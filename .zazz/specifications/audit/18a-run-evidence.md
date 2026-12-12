@@ -131,21 +131,39 @@ The header fields are:
 - `complete`
 - `limits[]`
 
-`complete` is false when any section holds a `null` count, a non-final source state, an excluded
-lock or a cut. `limits[]` is a closed list of codes:
+`complete` is computed over actionable conditions. It is false when any of these remains:
 
-| Code | Meaning |
-| --- | --- |
-| `copies_not_computed:<dir>` | The project's copies were not computed |
-| `locations_record_precision:<dir>` | The project has record precision only, so it has no location rows |
-| `locations_cap` | The location rows reached their cap |
-| `section_cut:<name>` | A section was cut to fit the file cap |
-| `single_detector` | One detector ran per project |
-| `osv_ranges_absent` | OSV details were not enriched, so no OSV range claims exist |
-| `response_not_captured:<source>` | The source's responses have no saved digest |
-| `excluded_lock:<owner>:<member>` | A member lock was not audited |
-| `scope_not_audited:<scope>` | The run did not audit that scope |
-| `legacy_bundle:<missing input>` | An older bundle lacks an input the builder uses |
+- a `null` count, native total or overlap fact whose reason is not informational
+- a non-final source state
+- an excluded lock
+- a cut
+- a limit code that is not informational
+
+**Informational codes.** These never make the evidence incomplete. Both lists are closed and
+named constants in the code:
+
+- **Null reasons:** `record_scope_not_tracked`, by design, and `scope_not_audited`, given only for
+  a scope the run did not request.
+- **Limit codes:** `single_detector`, `response_not_captured:<source>` and
+  `scope_not_audited:<scope>`.
+
+Every other null reason and limit code is actionable. Projects at record precision therefore
+stay incomplete, because their copies are not computed.
+
+`limits[]` is a closed list of codes:
+
+| Code | Meaning | Completeness |
+| --- | --- | --- |
+| `copies_not_computed:<dir>` | The project's copies were not computed | Actionable |
+| `locations_record_precision:<dir>` | The project has record precision only, so it has no location rows | Actionable |
+| `locations_cap` | The location rows reached their cap | Actionable |
+| `section_cut:<name>` | A section was cut to fit the file cap | Actionable |
+| `single_detector` | One detector ran per project | Informational |
+| `osv_ranges_absent` | OSV details were not enriched, so no OSV range claims exist | Actionable |
+| `response_not_captured:<source>` | The source's responses have no saved digest | Informational |
+| `excluded_lock:<owner>:<member>` | A member lock was not audited | Actionable |
+| `scope_not_audited:<scope>` | The run did not audit that scope | Informational |
+| `legacy_bundle:<missing input>` | An older bundle lacks an input the builder uses | Actionable |
 
 ### 4.3 `exposure`
 
@@ -274,12 +292,13 @@ falls back to `failed` with `unclassified_failure`.
 | `missing_input` | Project status `no_lockfile`, `unsupported` or `excluded`. Failure text "tool is unavailable". A source not requested, or skipped offline. | `provide_input`, `install_tool` or `enable_source` |
 | `failed` | A rejected pass, timeout, cancellation, parse error or other project failure. An enrichment `failed`. | `rerun_source` |
 | `stale` | Failure text "lockfile changed during audit", or a saved comparison capture with `inputs_stable: false` | `recapture` |
-| `partial` | Detector: the all pass was accepted but the production pass was not, or one of several Python inputs failed. Enrichment: details `partial` or `limit`. | `rerun_source` |
+| `partial` | Detector: the all pass was accepted but the production pass was not, or one of several Python inputs failed. Normalization marks that Python project `failed` and keeps the audited inputs' records, so the state derives from `python_inputs` when at least one input is `audited`. Enrichment: details `partial` or `limit`. | `rerun_source` |
 
 **Source rules.**
 
 - **Null counts.** `failed`, `missing_input` and `stale` detectors make their project's counts
-  `null`.
+  `null`. A `partial` Python detector keeps the audited inputs' counts; its state keeps the
+  evidence incomplete.
 - **`acquired`.** It is `{from, to, basis}`. `to` is the bundle's `generated_at`: an upper bound,
   because a raw replay rewrites it later. The basis is `upper_bound_bundle_written`, or
   `cache_window` when `from` = `to` − `oldest_hit_age_s`. External mode gives `null` with
@@ -359,6 +378,14 @@ record) where saved sources do not support one claim:
 - **Size.** The file cap is 2 MiB. Cuts go from the end, in the order `locations`, `disagreements`
   and `graph`. Each cut is counted and gets `section_cut`. The header and `exposure` are never
   cut.
+- **Limit error.** The sections that are never cut can exceed the cap alone. The builder then
+  fails with `evidence_limit` and returns no bytes:
+  - The writing commands skip `evidence.json` on their existing best-effort path, so their exit
+    code does not change.
+  - `report.html` and `summary.md` state "Evidence not written: `evidence_limit`" in place of the
+    evidence block.
+  - `audit query evidence` exits 3 with `evidence_limit` and prints nothing.
+  - `audit query validate` sees no file, which is valid (§4.1).
 - **Report section.** `report.html` gains `data-section="evidence"` in the section index:
   1. Units with their definitions and overlap
   2. Excluded locks beside the totals
@@ -630,6 +657,17 @@ fixed release are sanitized one by one, because a path after `fixed:` or `<` sta
 path filter recognizes. `TestEnrichCache` now compares the cache refresh with the cached run,
 since the evidence states each source's acquisition basis.
 
+2026-12-12 — Review pass 1 fixes:
+
+- §4.2: `complete` is computed over actionable conditions. The informational null reasons and
+  limit codes form a closed list, and every other reason and code makes the evidence incomplete.
+  Before this change, `complete` could never be true, because `unknown`-scope records are always
+  null.
+- §4.6: the Python detector `partial` is derived as real bundles write it: a `failed` project with
+  at least one `audited` input. Its audited inputs' counts stand.
+- §4.8: the `evidence_limit` error for evidence whose uncut sections exceed the cap. Before this
+  change, the writer published an oversized file, which `validate` then rejected with exit 3.
+
 ## 14. Acceptance record
 
 | AC | Tests | Result |
@@ -637,12 +675,12 @@ since the evidence states each source's acquisition basis.
 | 1 Units | `TestEvidenceUnits` (`audit/cli`) | Pass |
 | 2 Native records | `TestEvidenceNativeRecords` (`audit/internal/evidence`); report line: `TestEvidenceNativeReportLine` (`audit/cli`) | Pass |
 | 3 Locations | `TestEvidenceLocations` (`audit/cli`, `audit/internal/evidence`) | Pass |
-| 4 Source states | `TestEvidenceSourceStates` (`audit/cli`, `audit/internal/evidence`), `TestEvidenceSourceStateTable`, `TestEvidenceFailureText`, `TestEvidenceSeparateReceipts` | Pass |
+| 4 Source states | `TestEvidenceSourceStates` (`audit/cli`, `audit/internal/evidence`), `TestEvidenceSourceStateTable`, `TestEvidenceFailureText`, `TestEvidenceSeparateReceipts`; completeness: `TestEvidenceComplete` (`audit/internal/evidence`), `TestEvidenceCompleteRun` (`audit/cli`) | Pass |
 | 5 Feed and acquisition | `TestEvidenceFeedIdentity` (`audit/cli`, `audit/internal/evidence`) | Pass |
 | 6 Disagreements | `TestEvidenceDisagreements` | Pass |
 | 7 Lock consistency | `TestEvidenceGraphConsistency` | Pass |
 | 8 Compatibility | `TestEvidenceLegacyBundles`, `TestEvidenceValidate`, `TestFindingsGolden`, `TestSummaryGolden`, `TestEnrichCache` and the enriched golden; Framework consumer tests (`agent/internal/comparison`, `agent/internal/intake`). Only the `report.html` and `summary.md` goldens changed. | Pass |
 | 9 Parity, determinism, disclosure | `TestEvidenceParityAndDisclosure` (with the first-screen budget on the fixture and both report goldens), `TestEvidenceSectionListCap`, `TestEvidenceBlockLines` | Pass |
-| 10 Size and time | `TestEvidenceScale` (4 generated projects, 2,000 location rows: 728,132 bytes, built in about 85 ms; grown past the cap: 2,096,981 bytes after cutting every location and 2,735 disagreements), `TestEvidenceFileCap`, `TestEvidenceCutOrder`, `TestSummaryEvidenceCutOrder` | Pass |
+| 10 Size and time | `TestEvidenceScale` (4 generated projects, 2,000 location rows: 728,132 bytes, built in about 85 ms; grown past the cap: 2,096,981 bytes after cutting every location and 2,735 disagreements), `TestEvidenceFileCap`, `TestEvidenceCutOrder`, `TestSummaryEvidenceCutOrder`, `TestEvidenceLimit` (`audit/cli`, `audit/internal/evidence`) | Pass |
 | 11 Member lock | `TestEvidenceMemberLock` (JSON, HTML and `summary.md`), `TestEvidenceExcludedLocks`, `TestEvidenceManifestDrift`, `TestEvidenceLink`, `TestLockDrift` | Pass |
 | 12 Reproduction | Independent reviewer, from saved fixture bundles and public docs | Pending the review phase |

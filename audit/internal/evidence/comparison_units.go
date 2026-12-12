@@ -103,7 +103,7 @@ func unitResult(advisories []UnitAdvisory, successor bool) string {
 		return unitFullyCleared
 	case has(compare.OutcomeCleared) && (has(compare.OutcomeRemaining) || has(compare.OutcomeNew)):
 		return unitPartiallyCleared
-	case has(compare.OutcomeInconclusive):
+	case has(compare.OutcomeInconclusive) && !has(compare.OutcomeRemaining):
 		return unitInconclusive
 	default:
 		return unitUnchangedAffected

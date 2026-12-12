@@ -158,6 +158,13 @@ func summaryEvidence(e *evidence.Evidence, collapsed bool) string {
 	if e == nil {
 		return ""
 	}
+	if e.Unwritten != "" {
+		line := "Evidence not written: " + digest.CodeSpan(e.Unwritten) + "."
+		if collapsed {
+			return line + "\n\n"
+		}
+		return "## Run evidence\n\n- " + line + "\n\n"
+	}
 	pointer := "Full evidence: `report.html` (Run evidence) and `audit query evidence --bundle <this folder>`."
 	if collapsed {
 		return markdownSegments(evidenceCollapsed(e)) + " " + pointer + "\n\n"

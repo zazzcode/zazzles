@@ -72,7 +72,7 @@
       "additionalProperties": false
     },
     "complete": {
-      "description": "False when any section holds a null count, a non-final source state, an excluded lock or a cut.",
+      "description": "False when an actionable condition remains: a null other than record_scope_not_tracked or scope_not_audited, a non-final source state, an excluded lock, a cut, or a limit other than the informational single_detector, response_not_captured:<source> and scope_not_audited:<scope>.",
       "type": "boolean"
     },
     "limits": {

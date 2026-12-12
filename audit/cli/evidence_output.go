@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"io"
 	"path/filepath"
 
@@ -29,6 +30,8 @@ func (q *queryBundle) evidenceBytes(project string) ([]byte, error) {
 // evidence rebuilds it, writes it into dir and returns the struct it encodes, which the
 // reports render. A bundle the query reader refuses gets no evidence.json, which validation
 // treats as absent, so no command's exit code depends on it; the evidence is then nil.
+// Evidence over its file cap after every cut is not written either; the views then get a
+// stand-in that names evidence_limit.
 func writeEvidence(source, dir string) (*evidence.Evidence, error) {
 	q, err := openQuery(source)
 	if err != nil {
@@ -36,7 +39,9 @@ func writeEvidence(source, dir string) (*evidence.Evidence, error) {
 	}
 	defer q.close()
 	e, data, err := q.evidenceFitted("")
-	if err != nil {
+	if errors.Is(err, evidence.ErrLimit) {
+		return &evidence.Evidence{Unwritten: evidence.ErrLimit.Error()}, nil
+	} else if err != nil {
 		return nil, nil
 	}
 	if err := writeArtifact(filepath.Join(dir, evidenceName), func(w io.Writer) error {

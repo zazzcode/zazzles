@@ -116,8 +116,12 @@ audit compare --before DIR --after DIR [--parent DIR] [--objective FILE]
 - `comparisons[]`. A pair has one entry, with role `pair`. A chain has three: `parent_step`
   (before → parent), `immediate` (parent → after) and `full_stack` (before → after). The existing
   comparator computes each one independently.
-- `complete`
-- `limits[]`, the 18A codes plus `units_cap` and `section_cut:<name>`
+- `complete`. It is true when both sides' 18A evidence is complete and no actionable limit
+  applies. The 18A informational codes (`single_detector`, `response_not_captured:<source>` and
+  `scope_not_audited:<scope>`) leave it true. `side_evidence_unavailable:<side>`, `units_cap`,
+  `section_cut:<name>` and every other code make it false.
+- `limits[]`, the 18A codes plus `units_cap`, `side_evidence_unavailable:<side>` and
+  `section_cut:<name>`
 
 **Each comparison entry has:**
 
@@ -148,7 +152,8 @@ audit compare --before DIR --after DIR [--parent DIR] [--objective FILE]
   Each category is a count with up to eight example keys. The comparator's own `movement_counts`
   are copied alongside, labelled per package name.
 - **`associations`** gives the transition tallies `cleared`, `remaining`, `new` and
-  `inconclusive`, whole and selected. Both are always present.
+  `inconclusive`, whole and selected. `whole` is always present. `selected` is null with a
+  reason (`selected_reason`) when no objective is given.
 - **`basis_counts`** counts clears by basis: `+frozen_source`, `+common_predicate`,
   `+before_predicate`, `route_removed` and `record_removed`.
 - **`units[]`** gives a per-unit result (§4.4).
@@ -310,6 +315,10 @@ command.
 The JSON cap is 4 MiB, preflighted. Cuts go in this order: example keys and row-ID lists first,
 then disagreement rows, then units, then tracking entries, each with counts. Lookup is computed before cuts (§4.10). Tallies, deltas and claims are never cut. A
 result that cannot fit exits 3 with `comparison_evidence_limit` and prints nothing.
+
+In a chain, each cut stage walks the comparisons in their deterministic role order
+(`parent_step`, `immediate`, `full_stack`). A stage empties an earlier comparison's rows before
+it trims a later one's.
 
 ### 4.10 Tracking by advisory and library
 
@@ -716,6 +725,18 @@ remediated. Added §4.10 (per-advisory and per-library status with strength, and
   page does not hold the 18A rows. Unresolved transitions come from `units[]`.
 - `audit query schema comparison-evidence` was missing. The lead added it to `audit/cli/query.go`
   (a one-line name map entry) and widened §3 to cover that file.
+
+2026-12-12 — Review pass 1 fixes:
+
+- §4.2: `complete` is defined. It holds when both sides' run evidence is complete and only 18A
+  informational limits apply. Before this change, it required an empty `limits[]`, which every
+  run gives at least `single_detector`.
+- §4.2: `associations.selected` is null with `selected_reason` when no objective is given. This
+  is a wording fix to match the output.
+- §4.4: `unit_result` follows the table. A remaining advisory beside an inconclusive one, with
+  nothing cleared, is `unchanged_affected`. `inconclusive` requires that none remain. The code
+  and `TestComparisonEvidenceUnitResults` were corrected.
+- §4.9: chain cuts go in role order, as the code already did. This is documentation only.
 
 ## 14. Acceptance record
 

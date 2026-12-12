@@ -137,7 +137,8 @@ func TestEvidenceSourceStateTable(t *testing.T) {
 	accepted := []Pass{{Scope: "all", Exit: 1, SHA256: "a"}, {Scope: "prod", Exit: 1, SHA256: "p"}}
 	enriched := func(in Input) Input { in.Findings.AdvisoryDetails = "enabled"; return in }
 	unstable := func(in Input) Input { in.Run.Capture = &Capture{InputsStable: false}; return in }
-	python := npmProject("audited", "", library("x", "prod", advisory("GHSA-1", nil)))
+	// Normalization marks the project failed when one input fails and keeps the others' records.
+	python := npmProject("failed", "b.txt: canceled", library("x", "prod", advisory("GHSA-1", nil)))
 	python.Ecosystem, python.Tool.Name = "python", "pip-audit"
 	python.PythonInputs = []model.PythonInput{{Source: "a.txt", Status: "audited"}, {Source: "b.txt", Status: "failed", Reason: "canceled"}}
 	for _, tc := range []struct {

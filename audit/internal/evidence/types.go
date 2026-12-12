@@ -12,9 +12,11 @@ import (
 const (
 	Schema    = "zazzles.audit.evidence/v1"
 	Algorithm = "audit-evidence-1"
-	// FileLimit is the largest evidence.json the builder writes; sections are cut to fit it.
-	FileLimit = 2 << 20
 )
+
+// FileLimit is the largest evidence.json the builder writes; sections are cut to fit it. Tests
+// lower it.
+var FileLimit = 2 << 20
 
 // Input is the validated bundle; Build reads nothing else.
 type Input struct {
@@ -111,6 +113,9 @@ type Evidence struct {
 	DisagreementsCut int    `json:"disagreements_cut"`
 	Graph            Graph  `json:"graph"`
 	Needs            []Need `json:"evidence_needs"`
+	// Unwritten is set only on the stand-in the writers hand the views when evidence.json was
+	// not written: the reason, such as evidence_limit. It is never encoded.
+	Unwritten string `json:"-"`
 }
 
 // Bundle identifies the bundle the evidence was built from.

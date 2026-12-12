@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"cmp"
+	"errors"
 	"io/fs"
 	"maps"
 	"slices"
@@ -509,7 +510,9 @@ func (q *queryBundle) evidenceQuery(o queryOptions) ([]outLine, error) {
 	}
 	if o.section == "" {
 		data, err := evidence.Marshal(e)
-		if err != nil {
+		if errors.Is(err, evidence.ErrLimit) {
+			return nil, bundleFailure("evidence_limit", entry{"limit", evidence.FileLimit})
+		} else if err != nil {
 			return nil, err
 		}
 		return []outLine{{raw: bytes.TrimSuffix(data, []byte("\n"))}}, nil

@@ -297,8 +297,13 @@ func WriteHTMLDigest(w io.Writer, f model.Findings, sourceURL string, d *Digest)
 
 // WriteHTMLEvidence renders the report: the first screen from the digest's sections and the
 // evidence block, then the section index and the detail below it. e is the evidence written
-// beside the report, nil when none was built.
+// beside the report, nil when none was built, or a stand-in naming why evidence.json was not
+// written.
 func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Digest, e *evidence.Evidence) error {
+	unwritten := ""
+	if e != nil && e.Unwritten != "" {
+		unwritten, e = e.Unwritten, nil
+	}
 	hash := sha256.Sum256([]byte(script))
 	s := newScreen(f, d)
 	f = selectedFindings(f, d)
@@ -328,6 +333,7 @@ func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Diges
 		Advisories        []advisoryBlock
 		SelectedProjects  map[int]bool
 		Evidence          *evidence.Evidence
+		EvidenceUnwritten string
 	}{summarize(f), unfixedGroups(f, scope), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), sourceURL, template.JS(script),
-		s, releaseAgeLines(f.Projects, f.CandidateReport), details, others, advisoryBlocks(f, d), selectedProjects, e})
+		s, releaseAgeLines(f.Projects, f.CandidateReport), details, others, advisoryBlocks(f, d), selectedProjects, e, unwritten})
 }

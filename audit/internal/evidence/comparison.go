@@ -72,7 +72,7 @@ func NewComparisonEvidence(kind string, views []ComparisonView, sides ...*Eviden
 	}
 	slices.Sort(e.Limits)
 	e.Limits = slices.Compact(e.Limits)
-	e.Complete = complete && len(e.Limits) == 0
+	e.Complete = complete && !slices.ContainsFunc(e.Limits, actionableLimit)
 	return e
 }
 

@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
+	"errors"
 	"slices"
+	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -22,6 +24,32 @@ const (
 	limitScopeNotAudited   = "scope_not_audited:"
 	limitLegacyBundle      = "legacy_bundle:"
 )
+
+// ErrLimit is evidence whose sections that are never cut exceed FileLimit on their own.
+var ErrLimit = errors.New("evidence_limit")
+
+// Informational limit codes and null reasons, a closed list: by design, or a gap no rerun of
+// Audit closes, so they never make the evidence incomplete. Every other limit code and null
+// reason is actionable and does.
+var (
+	informationalLimits  = []string{limitSingleDetector, limitNotCaptured, limitScopeNotAudited}
+	informationalReasons = []string{reasonRecordScope, reasonScopeNotAudited}
+)
+
+// actionableLimit reports whether a limit code makes the evidence incomplete.
+func actionableLimit(code string) bool {
+	return !slices.ContainsFunc(informationalLimits, func(l string) bool {
+		if strings.HasSuffix(l, ":") {
+			return strings.HasPrefix(code, l)
+		}
+		return code == l
+	})
+}
+
+// actionableNull reports whether a value is null for a reason other than an informational one.
+func actionableNull(value *int, reason *string) bool {
+	return value == nil && (reason == nil || !slices.Contains(informationalReasons, *reason))
+}
 
 // Build derives the evidence from the validated bundle. It reads nothing beyond its input and
 // never fails on content: what the bundle cannot support is null with a reason.
@@ -51,7 +79,7 @@ func Build(in Input) (Evidence, error) {
 			excluded = append(excluded, p.Dir)
 			continue
 		}
-		v := projectView{index: i, project: p, records: p.Status == "audited" && !s.unstable()}
+		v := projectView{index: i, project: p, records: suppliesRecords(p) && !s.unstable()}
 		if v.records {
 			v.copies = computedCopies(in, i, p)
 			switch {
@@ -171,23 +199,23 @@ func (e *Evidence) order() {
 	})
 }
 
-// complete is false when any section holds a null count, a non-final source state, an
-// excluded lock or a cut.
+// complete is false when any section holds an actionable null, a non-final source state, an
+// excluded lock or a cut, or when any limit is actionable.
 func (e Evidence) complete() bool {
 	for _, s := range []ScopeCounts{e.Exposure.Scopes.All, e.Exposure.Scopes.Prod, e.Exposure.Scopes.Dev, e.Exposure.Scopes.Unknown} {
 		for _, c := range []Count{s.AffectedCopies, s.AdvisoryAssociations, s.AffectedRecords, s.DistinctAdvisories} {
-			if c.Value == nil {
+			if actionableNull(c.Value, c.Reason) {
 				return false
 			}
 		}
 	}
 	for _, n := range e.Exposure.Native {
-		if n.Value == nil {
+		if actionableNull(n.Value, n.Reason) {
 			return false
 		}
 	}
 	for _, o := range e.Exposure.Overlap {
-		if o.Value == nil {
+		if actionableNull(o.Value, o.Reason) {
 			return false
 		}
 	}
@@ -196,8 +224,8 @@ func (e Evidence) complete() bool {
 			return false
 		}
 	}
-	return len(e.Exposure.ExcludedLocks) == 0 && e.Locations.Omitted == 0 && e.Locations.Cut == 0 && e.DisagreementsCut == 0 &&
-		e.Graph.Cut == 0
+	return !slices.ContainsFunc(e.Limits, actionableLimit) && len(e.Exposure.ExcludedLocks) == 0 && e.Locations.Omitted == 0 &&
+		e.Locations.Cut == 0 && e.DisagreementsCut == 0 && e.Graph.Cut == 0
 }
 
 // cuts are the sections Marshal shortens to fit FileLimit, in order, each keeping its first
@@ -219,14 +247,16 @@ var cuts = []struct {
 }
 
 // Marshal encodes the evidence as compact canonical JSON with one trailing LF. Over FileLimit,
-// it cuts rows from the end of locations, then disagreements, then graph, until the file fits.
+// it cuts rows from the end of locations, then disagreements, then graph, until the file fits,
+// or fails with ErrLimit when it cannot.
 func Marshal(e Evidence) ([]byte, error) {
 	_, data, err := Fit(e)
 	return data, err
 }
 
 // Fit returns the evidence as Marshal writes it, cut to FileLimit, with its encoding. The views
-// render the returned struct, so they show what evidence.json holds.
+// render the returned struct, so they show what evidence.json holds. When the sections that are
+// never cut exceed FileLimit alone, it returns ErrLimit and no bytes.
 func Fit(e Evidence) (Evidence, []byte, error) {
 	data, err := encode(e)
 	if err != nil || len(data) <= FileLimit {
@@ -266,8 +296,12 @@ func Fit(e Evidence) (Evidence, []byte, error) {
 		cut, data, _, err := trial(low)
 		return cut, data, err
 	}
-	data, err = encode(e)
-	return e, data, err
+	if data, err = encode(e); err != nil {
+		return e, nil, err
+	} else if len(data) > FileLimit {
+		return e, nil, ErrLimit
+	}
+	return e, data, nil
 }
 
 func encode(e Evidence) ([]byte, error) {

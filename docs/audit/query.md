@@ -148,7 +148,8 @@ The run evidence, rebuilt from the folder as one compact JSON object: exposure b
 and scope, installed locations, the state of every source, open disagreements between sources,
 lock consistency and the evidence Audit does not observe. It is the content of
 [`evidence.json`](findings-schema.md#run-evidence), built the same way; the saved copy is never
-read. `--section` prints one section, `--project` keeps one project.
+read. `--section` prints one section, `--project` keeps one project. Evidence whose uncut
+sections exceed the 2 MiB file cap exits 3 with `evidence_limit` and prints nothing.
 
 `--link <dir>` adds what a separately audited member's run folder says about each excluded member
 lock. The linked folder must pass `validate`, or the command exits 3. A project of the linked
@@ -203,7 +204,7 @@ before they are held, so a stream that expands past 256 MiB is refused without b
 | ---: | --- |
 | 0 | Answered, including an empty result |
 | 2 | Usage error, unknown subcommand, unknown ID, name or project, or an ambiguous name |
-| 3 | Unreadable run folder, digest mismatch, a file invalid in its validation mode, missing candidate inputs for `release`, an evaluator mismatch for `release`, or an `evidence --link` folder that fails `validate` |
+| 3 | Unreadable run folder, digest mismatch, a file invalid in its validation mode, missing candidate inputs for `release`, an evaluator mismatch for `release`, an `evidence --link` folder that fails `validate`, or `evidence_limit` |
 
 Errors are one JSON object on standard error, such as `{"error":"unknown_id","id":"c-0000000000"}`,
 and nothing is printed on standard output with exit 2 or 3. Table output removes control

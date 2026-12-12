@@ -194,7 +194,7 @@ func (q *queryBundle) validateEvidence() (object, bool, error) {
 	invalid := func(err error) (object, bool, error) {
 		return append(line, entry{"result", schema.ResultInvalid}, entry{"reason", "evidence_mismatch"}, entry{"error", err.Error()}), true, nil
 	}
-	data, err := q.files.Read(evidenceName, evidence.FileLimit)
+	data, err := q.files.Read(evidenceName, int64(evidence.FileLimit))
 	if err != nil {
 		return invalid(err)
 	}
@@ -222,7 +222,9 @@ func (q *queryBundle) validateEvidence() (object, bool, error) {
 		return append(valid, entry{"notice", "evidence_stale"}), false, nil
 	}
 	rebuilt, err := q.evidenceBytes("")
-	if err != nil {
+	if errors.Is(err, evidence.ErrLimit) {
+		return invalid(err)
+	} else if err != nil {
 		return nil, false, err
 	}
 	if !bytes.Equal(rebuilt, data) {

@@ -193,8 +193,11 @@ func TestComparisonEvidenceUnitResults(t *testing.T) {
 		{"cleared beside a new advisory on the successor", []string{"cleared", "new"}, true, unitPartiallyCleared},
 		{"a removal clear", []string{"cleared"}, false, unitRemoved},
 		{"nothing cleared", []string{"remaining"}, true, unitUnchangedAffected},
-		{"inconclusive and nothing cleared", []string{"remaining", "inconclusive"}, true, unitInconclusive},
+		{"remaining beside inconclusive, nothing cleared", []string{"remaining", "inconclusive"}, true, unitUnchangedAffected},
+		{"only inconclusive", []string{"inconclusive"}, true, unitInconclusive},
+		{"inconclusive beside a new advisory", []string{"inconclusive", "new"}, true, unitInconclusive},
 		{"a clear beside an inconclusive advisory", []string{"cleared", "inconclusive"}, true, unitInconclusive},
+		{"a clear beside remaining and inconclusive", []string{"cleared", "remaining", "inconclusive"}, true, unitPartiallyCleared},
 	} {
 		if got := unitResult(adv(tc.outcomes...), tc.successor); got != tc.want {
 			t.Errorf("%s: %s, want %s", tc.name, got, tc.want)

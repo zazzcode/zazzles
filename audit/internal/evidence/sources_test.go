@@ -3,6 +3,7 @@ package evidence
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"strconv"
 	"strings"
@@ -221,6 +222,27 @@ func TestEvidenceFileCap(t *testing.T) {
 	}
 	if !bytes.Contains(data, []byte(`"section_cut:locations"`)) || bytes.Contains(data, []byte(`"locations_omitted":0,"cut":0`)) || !bytes.Contains(data, []byte(`"complete":false`)) {
 		t.Error("the cut is not counted and limited")
+	}
+}
+
+// Sections that are never cut can exceed the cap alone: Fit then refuses with evidence_limit
+// and returns no bytes, so no writer publishes an oversized file.
+func TestEvidenceLimit(t *testing.T) {
+	e, err := Build(runInput([]model.Project{npmProject("audited", "")}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	long := strings.Repeat("x", 10_000)
+	for i := range 300 {
+		e.Sources = append(e.Sources, SourceRow{Project: long + strconv.Itoa(i), Scope: "all", Source: "detector", Role: "detector", State: "matches", Gaps: []string{}})
+	}
+	e.Locations.Rows = append(e.Locations.Rows, Location{Project: ".", Package: long, Roots: []Root{}, Parents: []Parent{}, Advisories: []string{}})
+	_, data, err := Fit(e)
+	if !errors.Is(err, ErrLimit) || err.Error() != "evidence_limit" || data != nil {
+		t.Fatalf("Fit = %d bytes, %v; want no bytes and evidence_limit", len(data), err)
+	}
+	if data, err := Marshal(e); !errors.Is(err, ErrLimit) || data != nil {
+		t.Fatalf("Marshal = %d bytes, %v; want no bytes and evidence_limit", len(data), err)
 	}
 }
 

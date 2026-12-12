@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 	"github.com/zazzcode/zazzles/audit/internal/evidence"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
@@ -254,6 +255,35 @@ func TestEvidenceSourceStates(t *testing.T) {
 			}
 		})
 	}
+	// Normalization marks a Python project failed when one of its inputs fails and keeps the
+	// other inputs' records; the detector is partial and its counts stand.
+	t.Run("one of several Python inputs failed", func(t *testing.T) {
+		t.Setenv("PATH", t.TempDir())
+		root := t.TempDir()
+		target := filepath.Join(root, "target")
+		put(t, filepath.Join(target, "app", "uv.lock"), fixture(t, "osv-scanner/uv", "uv.lock"))
+		put(t, filepath.Join(target, "app", "poetry.lock"), fixture(t, "osv-scanner/poetry", "poetry.lock"))
+		put(t, filepath.Join(root, "uv.json"), fixture(t, "osv-scanner/uv", "audit.json"))
+		put(t, filepath.Join(root, "bad.json"), []byte("{bad"))
+		out := filepath.Join(root, "out")
+		expect(t, 3, testEnv(), "ingest", "--target", target, "--out", out,
+			"--osv-python", "app::uv.lock="+filepath.Join(root, "uv.json"), "--osv-python", "app::poetry.lock="+filepath.Join(root, "bad.json"))
+		if p := findings(t, out).Projects[0]; p.Status != "failed" || p.PythonInputs[0].Status == p.PythonInputs[1].Status {
+			t.Fatalf("fixture lost its mixed inputs: %+v", p)
+		}
+		e := savedEvidence(t, out)
+		want := []string{"app all partial python_input_failed rerun_source", "app prod partial python_input_failed rerun_source"}
+		if got := detectorRows(e); !slices.Equal(got, want) {
+			t.Errorf("detector rows %q, want %q", got, want)
+		}
+		all := e.Exposure.Scopes.All
+		if all.AffectedRecords.Value == nil || *all.AffectedRecords.Value == 0 || all.AffectedRecords.ProjectsCovered != 1 {
+			t.Errorf("records %s, want the audited input's records", countKey(all.AffectedRecords))
+		}
+		if e.Complete {
+			t.Error("complete with a partial detector")
+		}
+	})
 	t.Run("identical responses keep two receipts", func(t *testing.T) {
 		fakeTools(t, "npm", "pnpm")
 		e := savedEvidence(t, auditFixture(t, "npm/base", ""))
@@ -320,6 +350,56 @@ func TestEvidenceFeedIdentity(t *testing.T) {
 			}
 		}
 	})
+}
+
+// TestEvidenceCompleteRun audits against the fixture advisory services: every source answers,
+// so only informational limits remain and the evidence is complete. The offline run of the
+// same fixture stays incomplete (TestEvidenceSourceStates).
+func TestEvidenceCompleteRun(t *testing.T) {
+	t.Setenv(cachedir.EnvVar, t.TempDir())
+	t.Setenv("NVD_API_KEY", "test-capture-key")
+	fakeTools(t, "npm", "pnpm")
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, filepath.Join("evidence", "units", "npm"))
+	out := filepath.Join(dir, "bundle")
+	expect(t, 0, newAuditStubs(t).env(), "run", "--target", target, "--out", out, "--no-input")
+	e := savedEvidence(t, out)
+	want := []string{"response_not_captured:epss", "response_not_captured:kev", "response_not_captured:nvd", "response_not_captured:osv", "single_detector"}
+	if !e.Complete || !slices.Equal(e.Limits, want) {
+		t.Fatalf("complete %v, limits %v; want complete with %v", e.Complete, e.Limits, want)
+	}
+	if summary := string(get(t, filepath.Join(out, "summary.md"))); !strings.Contains(summary, "Evidence complete: yes, 5 limits.") {
+		t.Error("summary.md does not state the complete evidence")
+	}
+}
+
+// TestEvidenceLimit lowers the file cap below the sections that are never cut: the run writes
+// no evidence.json and says so in both views, the query fails with evidence_limit, and the
+// bundle validates as one without the file.
+func TestEvidenceLimit(t *testing.T) {
+	fakeTools(t, "npm", "pnpm")
+	defer func(limit int) { evidence.FileLimit = limit }(evidence.FileLimit)
+	evidence.FileLimit = 512
+	out, code := evidenceRun(t, "units/npm", "")
+	if code != 0 {
+		t.Fatalf("run exit %d", code)
+	}
+	if _, err := os.Stat(filepath.Join(out, evidenceName)); !os.IsNotExist(err) {
+		t.Fatalf("evidence.json written over its cap: %v", err)
+	}
+	for _, file := range []string{"summary.md", "report.html"} {
+		if text := string(get(t, filepath.Join(out, file))); !strings.Contains(text, "Evidence not written: ") ||
+			!strings.Contains(text, "evidence_limit") {
+			t.Errorf("%s does not state that the evidence was not written", file)
+		}
+	}
+	r := queryRun("evidence", "--bundle", out)
+	if r.code != exitNotClean || r.stdout != "" || !strings.Contains(r.stderr, `"error":"evidence_limit"`) {
+		t.Errorf("audit query evidence: exit %d\nstdout: %s\nstderr: %s", r.code, r.stdout, r.stderr)
+	}
+	if r := queryRun("validate", "--bundle", out); r.code != 0 || strings.Contains(r.stdout, evidenceName) {
+		t.Errorf("validate: exit %d\n%s%s", r.code, r.stdout, r.stderr)
+	}
 }
 
 func TestEvidenceValidate(t *testing.T) {

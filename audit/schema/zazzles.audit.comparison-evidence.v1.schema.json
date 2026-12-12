@@ -2581,7 +2581,7 @@
           }
         },
         "complete": {
-          "description": "False when any limit applies.",
+          "description": "True when both sides' run evidence is complete and no limit other than an informational one (single_detector, response_not_captured:<source>, scope_not_audited:<scope>) applies.",
           "type": "boolean"
         },
         "limits": {
@@ -2630,7 +2630,7 @@
           }
         },
         "complete": {
-          "description": "False when any limit applies.",
+          "description": "True when both sides' run evidence is complete and no limit other than an informational one (single_detector, response_not_captured:<source>, scope_not_audited:<scope>) applies.",
           "type": "boolean"
         },
         "limits": {

@@ -25,7 +25,8 @@ func WriteSummaryDigest(w io.Writer, f model.Findings, d *Digest) error {
 // WriteSummaryEvidence renders summary.md, the report's first screen in Markdown: the digest's
 // verdict, run conditions, action tables and Left open, written by the digest's own functions,
 // with the threshold result, the coverage lines the digest does not carry and the evidence
-// block; e is nil when no evidence was built.
+// block; e is nil when no evidence was built, or a stand-in naming why evidence.json was not
+// written.
 func WriteSummaryEvidence(w io.Writer, f model.Findings, d *Digest, e *evidence.Evidence) error {
 	if d == nil {
 		_, err := io.WriteString(w, summaryWithoutDigest(f, e))

@@ -56,11 +56,11 @@ func (s sourceBuilder) detector(i int, scope string) verdict {
 	if v, ok := projectStatus(p.Status); ok {
 		return v
 	}
-	if p.Status == "audited" {
+	if suppliesRecords(p) {
 		if s.unstable() {
 			return verdict{stateStale, "inputs_unstable", stepRecapture}
 		}
-		if slices.ContainsFunc(p.PythonInputs, func(input model.PythonInput) bool { return input.Status == "failed" }) {
+		if slices.ContainsFunc(p.PythonInputs, func(input model.PythonInput) bool { return input.Status != "audited" }) {
 			return verdict{statePartial, "python_input_failed", stepRerunSource}
 		}
 		if len(scopeLibraries(p.Libraries, scope)) > 0 {
@@ -79,6 +79,16 @@ func (s sourceBuilder) detector(i int, scope string) verdict {
 		}
 	}
 	return classify(p.Reason)
+}
+
+// suppliesRecords reports whether a project's detector supplied its records: an audited project,
+// or a Python project normalization marked failed because some inputs failed while at least
+// one was audited. That input's records stand and the detector is partial.
+func suppliesRecords(p model.Project) bool {
+	audited := func(input model.PythonInput) bool { return input.Status == "audited" }
+	notAudited := func(input model.PythonInput) bool { return !audited(input) }
+	return p.Status == "audited" ||
+		p.Status == "failed" && slices.ContainsFunc(p.PythonInputs, audited) && slices.ContainsFunc(p.PythonInputs, notAudited)
 }
 
 func (s sourceBuilder) unstable() bool {
@@ -162,7 +172,7 @@ func (s sourceBuilder) detectorRow(i int, scope string, v verdict) SourceRow {
 
 func (s sourceBuilder) enrichmentRow(p model.Project, scope, source string, detector verdict) SourceRow {
 	libraries := scopeLibraries(p.Libraries, scope)
-	v := s.enrichment(libraries, source, p.Status == "audited" && detector.supplies())
+	v := s.enrichment(libraries, source, suppliesRecords(p) && detector.supplies())
 	row := s.row(p.Dir, scope, source, roleEnrichment, v)
 	row.Feed.Identity = enrichmentFeeds[source]
 	row.Feed.Snapshot = snapshot(libraries, source)

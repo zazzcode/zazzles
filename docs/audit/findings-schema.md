@@ -422,7 +422,7 @@ bind it; [`audit query validate`](query.md#validate) rebuilds it to check it.
 | Key | Meaning |
 | --- | --- |
 | `bundle` | `target_revision`, `generated_at`, `mode`, `audit_version`, `findings_sha256` and `remediation_sha256` (null without a companion) |
-| `complete` | False when any count is null, a source state is not final, a member lock was excluded or a section was cut |
+| `complete` | False when an actionable condition remains: a null count, native total or overlap fact other than `record_scope_not_tracked` or `scope_not_audited`, a source state that is not final, an excluded member lock, a cut, or a limit other than the informational `single_detector`, `response_not_captured:<source>` and `scope_not_audited:<scope>` |
 | `limits` | Closed codes: `copies_not_computed:<dir>`, `locations_record_precision:<dir>`, `locations_cap`, `section_cut:<name>`, `single_detector`, `osv_ranges_absent`, `response_not_captured:<source>`, `excluded_lock:<owner>:<member>`, `scope_not_audited:<scope>`, `legacy_bundle:<missing input>` |
 | `exposure` | `units` with their definitions, `association_precision` per project, `scopes`, `native`, `overlap`, `not_covered` and `excluded_locks` |
 | `locations` | `rows`: each affected or unknown-status copy with `roots` and `parents` (five each, with totals), `advisories` and `origin` (`lockfile` or `native_report`); `locations_omitted` beyond 2,000 rows and `cut` |
@@ -470,8 +470,10 @@ folder), `reason` `member_lock_not_audited`, `deployment_gap` `open` and `next_s
 
 Rows sort by project, then section key, then ID. The file is capped at 2 MiB: `locations`,
 then `disagreements`, then `graph` rows are cut from the end, each cut counted and named by a
-`section_cut` limit; the header and `exposure` are never cut. Exported text is sanitized, and
-local absolute paths are replaced.
+`section_cut` limit; the header and `exposure` are never cut. When the sections that are never
+cut exceed the cap alone, no `evidence.json` is written, `report.html` and `summary.md` state
+"Evidence not written: `evidence_limit`", and `audit query evidence` exits 3 with
+`evidence_limit`. Exported text is sanitized, and local absolute paths are replaced.
 
 ### Comparison evidence
 
@@ -487,8 +489,10 @@ discriminated by `kind`:
 | `chain` | `comparisons[]` holds `parent_step`, `immediate` and `full_stack`, each computed on its own; no field adds counts across them |
 | `tracking` | A lookup: `query`, `alias_coverage` (`complete` or `incomplete`) and, per comparison, `role`, `comparison_id`, `status`, `binding`, `clearance_claim`, the matching `advisories` (each with `matched_by`: `id`, `alias` or `library`), `libraries`, `units` and the `rows` of matched `new` advisories |
 
-`complete` is false when any `limits` code applies: the sides' run evidence codes,
-`side_evidence_unavailable:<side>`, `units_cap` and `section_cut:<name>`.
+`complete` is true when both sides' run evidence is complete and no actionable `limits` code
+applies. The sides' informational codes (`single_detector`, `response_not_captured:<source>`,
+`scope_not_audited:<scope>`) are listed but leave it complete; `side_evidence_unavailable:<side>`,
+`units_cap`, `section_cut:<name>` and every other code make it false.
 
 | Comparison key | Meaning |
 | --- | --- |

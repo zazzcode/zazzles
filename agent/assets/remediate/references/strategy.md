@@ -1,5 +1,10 @@
 # Choose a trial
 
+[Check the runtime first](runtimes.md). Preserve the original baseline.
+If the runtime is end of life, establish a maintained runtime before
+comparing package strategies. Capture any required compatibility changes
+with that transition and use the same new base for both trials.
+
 [Measure a native fix](#measure-a-native-fix-first) when supported. Try patch,
 minor and major versions that need no caller edits. Consider a
 lock refresh within declared ranges. Use `relations` to identify the controlling
@@ -14,7 +19,7 @@ an incompatible parent pin. Rebuild native dependencies and exercise their
 callers before accepting a change across a supported version boundary.
 Use [branch management](stack.md) to separate migrations from compatible work.
 
-Next consider a bounded [caller or runtime migration](migration.md). Check the actual
+For remaining blockers, consider a [caller migration](migration.md). Check the actual
 runtime and platform. Changing an engines declaration cannot establish compatibility.
 Test removal of obsolete overrides separately before retaining a refresh.
 Establish a [CI control](ci.md) on the parent and watch every corrected draft.

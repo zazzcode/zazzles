@@ -7,7 +7,12 @@ branch ownership. Preserve local changes and other contributors' work.
 
 ## Choose review units
 
-- Put independently passing compatible bumps and in-range lock refreshes first.
+- For an [end-of-life release](runtimes.md), upgrade the runtime first.
+  Include only the dependency and caller changes required to make that
+  layer testable. If the target requires an atomic change, test the runtime
+  transition inside that proposal. Preserve existing published history.
+- On a maintained runtime, start with independently passing compatible
+  bumps and in-range lock refreshes.
   Include any required evidence snapshot in the same commit. Explain drift
   against a fresh unchanged baseline. Skip an empty first layer.
 - Keep a breaking upgrade with the smallest necessary caller, configuration,

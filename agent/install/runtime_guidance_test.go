@@ -1,0 +1,65 @@
+package main
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestInstallRuntimeLifecycleGuidance(t *testing.T) {
+	target := t.TempDir()
+	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
+
+	checks := []struct {
+		path    string
+		want    []string
+		ordered []string
+	}{
+		{"SKILL.md", []string{
+			"references/runtimes.md", "every remediation pass", "zero package findings", "node.js, python and php",
+			"before package selection or resolution",
+		}, nil},
+		{"references/dependencies.md", []string{
+			"runtimes.md", "zero package findings", "exact integrated commit", "unresolved runtime",
+		}, []string{
+			"check [runtime lifecycle](runtimes.md)", "capture audit at that clean revision",
+			"make the runtime upgrade the first implementation layer", "select and resolve package changes on the new runtime",
+			"compare both scopes to the original baseline",
+		}},
+		{"references/runtimes.md", []string{
+			"development, test, ci, build and deployment", "base images", "version files", "support documentation",
+			"compatibility floors", "local interpreter", "broad range", "engine declaration",
+			"https://nodejs.org/en/about/previous-releases", "https://github.com/nodejs/release#release-schedule",
+			"https://devguide.python.org/versions/", "https://www.php.net/supported-versions.php", "https://www.php.net/eol.php",
+			"observation date", "security-maintained", "vendor support", "hold only the affected work",
+			"upgrade to the current maintained stable", "node.js lts", "without waiting for owner approval",
+			"independently reviewed design", "authorized draft", "signed gates", "original advisory ids",
+			"actual runtime", "lockfiles", "all and production scopes", "final head", "report unresolved",
+		}, []string{
+			"before package selection or resolution", "retain the original runtime and dependency baselines",
+			"first implementation layer", "select package changes and regenerate lockfiles on the new runtime",
+			"compare both scopes against the original baselines",
+		}},
+	}
+	for _, dir := range []string{skillDir, guidesDir} {
+		for _, check := range checks {
+			path := dir + "/" + check.path
+			t.Run(path, func(t *testing.T) {
+				body := strings.Join(strings.Fields(strings.ToLower(readFixture(t, target, path))), " ")
+				for _, phrase := range check.want {
+					if !strings.Contains(body, phrase) {
+						t.Errorf("installed guidance omits %q", phrase)
+					}
+				}
+				remaining := body
+				for _, milestone := range check.ordered {
+					var found bool
+					_, remaining, found = strings.Cut(remaining, milestone)
+					if !found {
+						t.Fatalf("installed guidance omits or misorders %q", milestone)
+					}
+				}
+			})
+		}
+	}
+}

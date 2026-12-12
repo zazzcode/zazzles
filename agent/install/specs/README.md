@@ -22,10 +22,11 @@ The repository's own review and authorization rules still apply.
    Include acceptance tests for normal and error cases, a failing control,
    rollout and rollback. Identify decisions that require an owner.
 3. Obtain independent review of the design and pin the reviewed revision.
-   When authorized, implement and test that revision on a draft branch. Wait
-   for prior owner approval when the owner or target rules explicitly require
-   it. Preserve required human reviews and signed decision gates. Reopen review
-   and pin the new revision if the design changes materially.
+   For an end-of-life runtime, plan the upgrade before package changes.
+   The draft PR is the owner review gate. Implement and test authorized
+   proposals without prior owner approval unless explicit target rules
+   require it. Preserve required human reviews and signed decision gates.
+   Reopen review and pin the new revision if the design changes materially.
 4. Open drafts only with publication authority. Keep each PR in draft through
    independent agent review, fixes and re-review until the final head passes
    review. Only the owner, once satisfied, can mark the PR ready. A draft

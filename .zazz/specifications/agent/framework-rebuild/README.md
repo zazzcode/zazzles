@@ -67,3 +67,21 @@ Before enabling that path, specify a separate objective and verification
 contract. Test interruption, stale parents, incomplete service coverage and
 failed rollback. A maintenance change must never invent finding IDs or imply
 security clearance. This extension remains planned.
+
+## Runtime lifecycle at intake
+
+Every dependency run includes Node.js, Python and PHP lifecycle checks,
+even without package advisories. Before selecting package versions, inspect
+the actual runtime selectors, support commitments and dated upstream
+evidence. Keep compatible maintained lines. For an end-of-life line,
+preserve the original baseline and make the runtime upgrade the first
+change. Resolve and verify dependencies under the proposed runtime.
+For work already in flight, preserve published history and repeat affected
+comparisons. Unresolved runtime evidence stays visible through final review.
+
+The [installed procedure](../../../../agent/assets/remediate/references/runtimes.md)
+owns the decision sequence. Test the installed skill, guides and starters
+for early discovery, end-of-life upgrades, maintained and unknown lines,
+and draft review without a separate owner checkpoint. Rehearse a zero-finding
+run and an incompatible runtime trial. Keep signed decisions, finding
+identities and the future maintenance objective separate.

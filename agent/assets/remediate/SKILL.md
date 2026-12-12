@@ -1,6 +1,6 @@
 ---
 name: remediate
-description: "Plan, review, verify and resume dependency remediation from Zazzles Audit evidence. Use for unattended repairs, stalled upgrades, stacked PRs, caller migrations or separate Code Scan handoffs."
+description: "Plan, review, verify and resume dependency and runtime remediation. Use for Zazzles Audit findings, end-of-life runtimes, unattended repairs, stacked PRs, caller migrations or separate Code Scan handoffs."
 ---
 
 # Lead a remediation
@@ -18,6 +18,11 @@ practice, record the exact conflict and risk, use a safe compatible alternative
 and disclose the deviation. Hold only affected work if a decision is required.
 Never expose credentials, bypass a control or weaken a test to satisfy a rule.
 
+Check Node.js, Python and PHP support on every remediation pass before package
+selection or resolution, including when Audit reports zero package findings.
+Use the [runtime lifecycle card](references/runtimes.md) to verify target pins
+and make a required end-of-life upgrade the first implementation layer.
+
 Implement and test authorized branch proposals without waiting for owner
 approval unless stricter instructions apply. For refactors, pin an independently
 reviewed [design](references/migration.md) first. Publish only authorized
@@ -32,8 +37,9 @@ rejected decision with shell commands. Retain the last accepted head independent
 | Situation | Open only the relevant card |
 |---|---|
 | New or unattended dependency objective | [Dependency loop](references/dependencies.md) |
+| Runtime inventory, support status or end-of-life upgrade | [Runtime lifecycle](references/runtimes.md) |
 | Choosing a release or a parent | [Strategies](references/strategy.md) |
-| Compatible bumps first, stacked drafts or parent changes | [Branch management](references/stack.md) |
+| Ordering runtime and package changes, stacking drafts or changing parents | [Branch management](references/stack.md) |
 | Python or PHP with Composer and Symfony | [Ecosystem trials](references/ecosystems.md) |
 | Monitoring CI, failed jobs or release checks | [CI diagnosis](references/ci.md) |
 | Callers, runtime changes or missing tests | [Migration](references/migration.md) |
@@ -41,5 +47,5 @@ rejected decision with shell commands. Retain the last accepted head independent
 | Interrupted, rejected, incomplete or ready for delivery | [Recovery](references/recovery.md) |
 | Code Scan or mixed findings | [Source handoff](references/sources.md) |
 
-A hold affects its dependent work. Continue other eligible items. Report every
-unresolved finding and distinguish local results from remote publication.
+A hold affects its dependent work. Continue other eligible items. Report unresolved
+findings and runtime holds. Distinguish local results from remote publication.

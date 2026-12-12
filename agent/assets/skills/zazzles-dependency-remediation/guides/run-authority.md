@@ -56,6 +56,10 @@ reason from the Lead, unless they are exceptions below.
 
 ## When the agent stops early
 
+Before holding a route, cite the instruction that limits it or record the smallest authorized
+check that confirmed the blocker. Use the project's normal settings when the request leaves a
+routine choice open. Try a supported alternative within scope and keep independent work moving.
+
 The Lead stops for the committer only for an exception outside ordinary authority. An advance
 answer in the same request settles an exception within its stated limits. Otherwise hold the
 affected item with its question and keep independent items moving.

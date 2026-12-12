@@ -9,6 +9,8 @@ Set up Zazzles Remediation Skills and help me make my first plan in this reposit
 
 Read .zazzles/agent-rules.md. Show me the proposed rule-file changes before saving, apply the required items, and summarize optional recommendations. Check that you can load the installed skills listed in this guide. If discovery needs a fresh session, tell me what to paste there. If you can read the verified installed files, use them for planning while the catalog check is pending.
 
+If edits to the repository's agent rules are outside my authorization, leave those files alone and use the verified installed skill directly.
+
 Use the Dependency Audit findings I supply or an audit already under .zazzles/ephemeral/<run-id>/audit-start/findings.json. If the Zazzles audit command is available and there is no report, create one using step 8. Ask me for a report if you cannot find or generate one. Then use zazzles-dependency-remediation for a planning run, and stop once the reviewed plan is ready. Show me the plan path and the setup files ready for review.
 ```
 

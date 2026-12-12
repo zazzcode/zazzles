@@ -84,6 +84,10 @@ rule file already has a Zazzles section whose wording is from an earlier revisio
 `update` and `.zazzles/agent-rules.md` holds the current section. Apply it so the target rules
 match the installed skills.
 
+When the target's rule files cannot be edited, open the verified installed
+`zazzles-dependency-remediation` skill directly. Its authority and recovery guidance apply in
+that session.
+
 Commit the full skills, pointers, any linked folders they use, the `.zazzles/`
 support files, and the rule-file additions you applied. The install is meant to stay in the
 repository: you will audit and scan the project repeatedly over its life, and every later

@@ -622,7 +622,8 @@ func TestAgentRules(t *testing.T) {
 			files := tree(t, target)
 			rules := files[".zazzles/agent-rules.md"]
 			contains(t, rules, "`"+test.file+"` — **"+test.status+"**", heading,
-				"zazzles-dependency-remediation", ".zazzles/runs/", "committer's answer")
+				"zazzles-dependency-remediation", ".zazzles/runs/", "committer's answer",
+				"Do not turn assumptions into\nrestrictions.", "record it and continue authorized work")
 			contains(t, rules, test.extra...)
 			if test.name == "import" && strings.Contains(rules, "`CLAUDE.md` —") {
 				t.Error("CLAUDE.md only imports AGENTS.md")

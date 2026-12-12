@@ -135,3 +135,20 @@ func TestRelationshipCandidateCoverage(t *testing.T) {
 		t.Fatalf("candidate coverage %+v", report)
 	}
 }
+
+func TestComparisonBundleRoot(t *testing.T) {
+	dir := t.TempDir()
+	raw := filepath.Join(dir, "raw")
+	if err := os.Mkdir(raw, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if comparisonBundleRoot(raw) != raw {
+		t.Fatal("promoted arbitrary raw directory")
+	}
+	if err := os.WriteFile(filepath.Join(raw, "run.json"), []byte("{}"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if comparisonBundleRoot(raw) != dir || comparisonBundleRoot(dir) != dir {
+		t.Fatal("bundle and raw child have different trust boundaries")
+	}
+}

@@ -412,11 +412,14 @@ render() {
                 -e "s|@COMMIT@|$commit|g" "$script/zazzles-README.md.in" | sed -e 's/[[:space:]]*$//' -e '/^- [A-Za-z][A-Za-z ]*:$/d' ;;
     esac
 }
+private_runtime() {
+    [ -x "$1" ] && [ "$(find "./$1" -type f -user "$(id -u)" -perm 0700 -print)" = "./$1" ]
+}
 plan_file() {
     hash="$(file_state "$2")" || exit 1
     recorded="$(old_hash "$2")"
     if [ "$hash" != missing ] && [ -n "$recorded" ] && { [ "$hash" != "$recorded" ] || [ "$1" = config ]; }; then
-        if [ "$1" = runtime ] && [ "$hash" != "$recorded" ]; then
+        if { [ "$1" = runtime ] || [ "$2" = .zazzles/bin/.gitignore ]; } && [ "$hash" != "$recorded" ]; then
             fail 1 "Modified runtime file. Preserve local changes and restore the installed tool: $2"
         fi
         action=keep
@@ -433,7 +436,7 @@ plan_file() {
     fi
     next="${next%% *}"
     action=write
-    if [ "$hash" = "$next" ] && { [ "$1" != runtime ] || [ -x "$2" ]; }; then
+    if [ "$hash" = "$next" ] && { [ "$1" != runtime ] || private_runtime "$2"; }; then
         action=adopt
     elif [ "$hash" != missing ] && [ -z "$recorded" ] && ! has "$2" "$forced"; then
         fail 1 "Conflict at $2. To replace it, pass --force $2."
@@ -477,9 +480,10 @@ read_manifest() {
         function file_ok(path,kind,  folder,p,s) {
             if (!path_ok(path)) return 0
             if (kind=="config") return path==".zazzles/config.json"
-            if (kind=="runtime") return path ~ /^\.zazzles\/bin\/(audit|native-candidate|native-candidate\.bin)$/
+            if (kind=="runtime") return preview && path ~ /^\.zazzles\/bin\/(audit|native-candidate|native-candidate\.bin)$/
             if (kind=="docs") return index(path,".zazzles/docs/")==1
-            if (kind=="zazzles") return path ~ /^\.zazzles\/(bin\/\.gitignore|README\.md|SETUP\.md|agent-rules\.md|runs\/\.gitignore|ephemeral\/\.gitignore)$/
+            if (kind=="zazzles" && path==".zazzles/bin/.gitignore") return preview
+            if (kind=="zazzles") return path ~ /^\.zazzles\/(README\.md|SETUP\.md|agent-rules\.md|runs\/\.gitignore|ephemeral\/\.gitignore)$/
             for (folder in folders) {
                 if (folders[folder]!=kind || index(path,folder "/")!=1) continue
                 p=substr(path,length(folder)+2); split(p,s,"/")
@@ -521,7 +525,10 @@ read_manifest() {
                 else bad()
             } while (extra("}"))
             space()
-            if (length(data) || meta["schema"]!="zazzles.agent.manifest/v1" || !skill_root(meta["primary"]) ||
+            preview=(meta["schema"]=="zazzles.agent.manifest/v2")
+            if (preview && (kinds[".zazzles/bin/audit"]!="runtime" || kinds[".zazzles/bin/native-candidate"]!="runtime" ||
+                kinds[".zazzles/bin/native-candidate.bin"]!="runtime" || kinds[".zazzles/bin/.gitignore"]!="zazzles")) bad()
+            if (length(data) || (!preview && meta["schema"]!="zazzles.agent.manifest/v1") || !skill_root(meta["primary"]) ||
                 !meta["version"] || !meta["source_commit"] || !meta["installed_at"] || !seen["files"]) bad()
             print "primary|" meta["primary"]
             print "version|" meta["version"]
@@ -556,7 +563,9 @@ json_array() {
         END {print "]"}'
 }
 write_manifest() {
-    printf '{\n  "schema": "zazzles.agent.manifest/v1",\n  "version": "%s",\n' "$version"
+    schema=v1
+    if [ -n "$preview" ]; then schema=v2; fi
+    printf '{\n  "schema": "zazzles.agent.manifest/%s",\n  "version": "%s",\n' "$schema" "$version"
     printf '  "source_commit": "%s",\n  "installed_at": "%s",\n  "primary": "%s",\n' \
         "$commit" "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" "$primary"
     printf '  "pointer_dirs": %s,\n  "linked_dirs": %s,\n  "skills": %s,\n  "harnesses": %s,\n' \
@@ -662,12 +671,24 @@ DOCS
     fi
 }
 
+retain_runtime_ignore() {
+    for runtime_name in audit native-candidate native-candidate.bin; do
+        runtime_file=".zazzles/bin/$runtime_name"
+        runtime_state="$(file_state "$runtime_file")" || exit 1
+        if [ "$runtime_state" != missing ] && [ "$runtime_state" != "$(old_hash "$runtime_file")" ]; then return 0; fi
+    done
+    return 1
+}
 plan_removal() {
     while IFS='|' read -r path recorded kind; do
         [ -n "$path" ] || continue
         case "$path" in .zazzles/runs/*|.zazzles/ephemeral/*|.zazzles/specs/*) continue ;; esac
         if [ "$mode" = install ] && printf '%s\n' "$plan" | cut -d'|' -f1 | grep -Fxq -e "$path"; then continue; fi
         hash="$(file_state "$path")" || exit 1
+        if [ "$path" = .zazzles/bin/.gitignore ] && retain_runtime_ignore; then
+            printf 'keep ignore rules for retained runtime files %s\n' "$path"
+            continue
+        fi
         if [ "$hash" = "$recorded" ]; then
             add_plan "$path" "$kind" "$recorded" remove '' "$hash"
         elif [ "$hash" != missing ]; then
@@ -683,7 +704,7 @@ verify() {
     while IFS='|' read -r path recorded kind; do
         [ -n "$path" ] || continue
         hash="$(file_state "$path")" || exit 1
-        if [ "$kind" = runtime ] && [ "$hash" != missing ] && [ ! -x "$path" ]; then status=nonexecutable
+        if [ "$kind" = runtime ] && [ "$hash" != missing ] && ! private_runtime "$path"; then status=unsafe-mode
         elif [ "$hash" = "$recorded" ]; then status=match
         elif [ "$hash" = missing ]; then status=missing
         else status=modified; fi

@@ -30,6 +30,12 @@ a repository-local manifest alone cannot establish trust in a changed checkout.
 | `.zazzles/bin/` | Launcher and host executables for Agent and Audit, ignored by Git |
 | `.zazzles/manifest.json` | Owned paths and digests for verification, updates and rollback |
 
+The preview uses a v2 installation manifest for runtime ownership. Use this
+installer to verify or update either v1 or v2. Before using an older installer,
+rerun the current one without the preview flag to restore v1. Locally modified
+binaries retained on rollback keep their ignore rules. Confirm private mode
+0700 for the launcher and tools. The installer checks ownership and permissions.
+
 No Zazzles source checkout is needed during the run. Reinstall on each new host
 or clone before verification. Review host-specific manifest changes. Keep
 `--workflow-preview` on updates. Omitting it during a regular reinstall rolls

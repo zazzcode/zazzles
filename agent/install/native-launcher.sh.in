@@ -3,6 +3,9 @@
 set -eu
 umask 077
 unset CDPATH
+operator_path=$PATH
+PATH=/usr/bin:/bin
+export PATH
 bin=$(cd -P "$(dirname "$0")" && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/zazzles-run.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
@@ -25,4 +28,4 @@ if [ -n "${ZAZZLES_AUDIT_SHA256:-}" ] && [ "$ZAZZLES_AUDIT_SHA256" != '@AUDIT_SH
     exit 1
 fi
 export ZAZZLES_AUDIT_BIN="$work/audit" ZAZZLES_AUDIT_SHA256='@AUDIT_SHA@'
-"$work/native-candidate.bin" "$@"
+PATH="$operator_path" "$work/native-candidate.bin" "$@"

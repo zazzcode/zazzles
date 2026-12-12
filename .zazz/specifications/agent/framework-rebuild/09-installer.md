@@ -8,7 +8,9 @@ does not grant authority over applications or remote delivery.
 
 ## Implementation contract
 
-Keep v1 manifest semantics, scope rules and POSIX installer. Stage opt-in assets as one owned set. Reuse detection on precise mappings. Make upgrade and rollback preserve modified managed files and prior run records.
+Keep the default v1 format and POSIX installer. Preview runtime ownership requires
+v2 with its own exact executable allowlist. Read both versions. Use this installer
+without the preview flag to return to v1 before using an older installer. Stage opt-in assets as one owned set. Reuse detection on precise mappings. Make upgrade and rollback preserve modified managed files and prior run records.
 
 Use the [architecture](architecture.md) for shared evidence and authority boundaries
 and the [migration inventory](migration.md) for compatibility obligations. Apply the
@@ -45,6 +47,8 @@ behavior, and an independent review verifies the exact candidate. Preserve the p
 entry points while the [cutover](12-cutover.md) prerequisites are pending.
 
 ## Change log
+
+- 2026-12-12. Version preview ownership and test private modes and rollback to v1.
 
 - 2026-12-12. Install agent documentation locally and route target setup to it.
 

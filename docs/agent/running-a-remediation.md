@@ -198,7 +198,7 @@ fresh output directory. For example, a starting command with `--target .` must r
 candidate checkout root for its after-audit, with the output path resolved there. The plan
 can allow reuse of a reviewed item enriched audit when the combined gate verifies an exact
 match and the evidence still meets its freshness requirements. See
-[Candidate re-audit](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan-phase.md#candidate-re-audit).
+[Candidate re-audit](../../agent/assets/skills/zazzles-dependency-remediation/guides/gate-evidence.md#candidate-re-audit).
 For a supplied report, give
 the path to the original `findings.json` and retain its referenced companion at the same relative
 path. The agent checks the current lockfile, the companion's schema and digest, and records any
@@ -351,7 +351,7 @@ safe substitute or blocker before the affected implementation approval. See
 [W00 setup and exit](../../agent/assets/skills/zazzles-dependency-remediation/guides/gate-evidence.md#w00-setup-and-exit).
 If you ship a packaged application, review how the plan checks the build inputs and packaged
 dependencies. See
-[Packaging inputs and artifact identity](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan.md#packaging-inputs-and-artifact-identity).
+[Packaging inputs and artifact identity](../../agent/assets/skills/zazzles-dependency-remediation/guides/gate-evidence.md#packaging-inputs-and-artifact-identity).
 
 If the install or a service cannot run, the agent records the exact failure and handles it as a plan change. It can continue independent authorized work while the affected item waits for a needed change.
 

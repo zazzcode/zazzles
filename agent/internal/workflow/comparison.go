@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -78,7 +79,23 @@ type comparisonSummary struct {
 	} `json:"counts"`
 }
 
+// The public Audit CLI accepts either the bundle root or its raw child.
+// Resolve the location before checking the executable against evidence roots.
+func comparisonBundleRoot(dir string) string {
+	dir = filepath.Clean(dir)
+	if filepath.Base(dir) == "raw" {
+		if info, err := os.Lstat(filepath.Join(dir, "raw", "run.json")); err == nil && info.Mode().IsRegular() {
+			return dir
+		}
+		if info, err := os.Lstat(filepath.Join(dir, "run.json")); err == nil && info.Mode().IsRegular() {
+			return filepath.Dir(dir)
+		}
+	}
+	return dir
+}
+
 func VerifyComparison(ctx context.Context, tool AuditTool, request CompareRequest) (ComparisonReceipt, error) {
+	request.Before, request.After = comparisonBundleRoot(request.Before), comparisonBundleRoot(request.After)
 	if !filepath.IsAbs(tool.Path) || !filepath.IsAbs(request.Before) || !filepath.IsAbs(request.After) ||
 		!filepath.IsAbs(request.Objective) || request.Before == request.After {
 		return ComparisonReceipt{}, errors.New("comparison requires trusted Audit and distinct absolute evidence paths")

@@ -160,6 +160,7 @@ func (g relationshipIndex) describe(r CompareRequest, o boundedObjective, digest
 }
 
 func discoverRelationships(ctx context.Context, tool AuditTool, r CompareRequest) (*RelationshipReport, error) {
+	r.Before = comparisonBundleRoot(r.Before)
 	if !filepath.IsAbs(r.Before) || !filepath.IsAbs(r.Objective) || !isDigest(r.Manifest) {
 		return nil, errors.New("relationship discovery requires absolute baseline and objective paths and the intake manifest digest")
 	}

@@ -1,0 +1,29 @@
+{
+  "id": "GHSA-c2c2-c2c2-c2c2",
+  "aliases": [
+    "CVE-2026-10001",
+    "CVE-2026-10002"
+  ],
+  "summary": "Synthetic advisory GHSA-c2c2-c2c2-c2c2",
+  "affected": [
+    {
+      "package": {
+        "name": "lib-a",
+        "ecosystem": "npm"
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "1.1.0"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

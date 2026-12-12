@@ -15,6 +15,9 @@ generated; the tests in `audit/cli/compare_test.go` and `audit/internal/compare`
 | `composer/record/{before,after}` | `acme/lib` 1.1.0 → 1.2.0 past advisory `>=1.0.0,<1.2.0`; the dev advisory on `acme/devtool` stays |
 | `npm/evidence-moves/{before,after}` | Audit 18B graph delta: an unaffected control `ctl`, a copy `mv` moved from under `a` to the root, `pc` whose parent changes from `a` to `b`, `a`, `b` and `rep` replaced (`rep` 1.0.0 → 1.1.0 past advisory R, `<1.1.0`), and a new `newbad@1.0.0` affected by advisory N (`<2.0.0`) |
 | `npm/evidence-claims/{zero,mixed,unresolved,fix,common}/{before,after}` | Audit 18B clearance-claim cases (a) to (f), below |
+| `npm/evidence-claims/{removal,unknown,absent}/{before,after}` | Audit 18B tracking cases (g) to (j), below; (k) reuses `fix` |
+| `npm/evidence-aliases/{before,after}` | Audit 18B lookup: `lib-a` 1.0.0 → 1.1.0 past advisory `GHSA-c2c2-c2c2-c2c2` (`<1.1.0`); `lib-b` and `@scope/pkg` stay 1.0.0 under `GHSA-f3f3-f3f3-f3f3` and `GHSA-h4h4-h4h4-h4h4` (`<2.0.0`) |
+| `npm/evidence-aliases/osv/*.json` | Synthetic OSV records the tests serve offline: `CVE-2026-10001` is an alias of both `GHSA-c2c2-c2c2-c2c2` and `GHSA-f3f3-f3f3-f3f3`; `CVE-2026-10002` of the first only; `CVE-2026-10003` of `GHSA-h4h4-h4h4-h4h4` |
 | `npm/evidence-partial-repair/{before,after}` | One production dependency `lib` 2.1.0 → 2.4.0 under advisories X1 (`<2.3.0`), X2 (`<3.0.0`) and X3 (`>=2.0.0 <4.0.0`); the `all` and `prod` responses are byte-identical |
 | `contexts/*.json` | `--comparison-context` declarations, evidence origin `saved_outputs` |
 | `contexts/frozen-one-side.{json,bin}` | A declaration naming the frozen feed fixture `frozen-one-side.bin`, with receipts for `npm/base`'s responses; used on one side only |
@@ -59,6 +62,41 @@ it says frozen.
 | `evidence-partial-repair` | X1 clears on `anchor+before_predicate`; X2 and X3 remain on `lib@2.4.0`. The unit is `partially_cleared` with all three IDs linked to the replacement. Each side lists two receipts, `all` and `prod`, with one digest. `runtime_floor` is null with `engine_constraint_unavailable` (no remediation facts) |
 | `npm/base` → `npm/feed-drop` | Identical locks: two `same_lock_claims_differ` rows (`vuln` at `node_modules/a/node_modules/vuln` and `node_modules/b/node_modules/vuln`, advisory A, `affected` → `not_reported`); recovery `preserve_both_observations`; zero clears |
 | `npm/base` (`frozen-one-side`) → `npm/feed-drop` | The same two rows; recovery `replay_on_frozen_snapshot` naming the `before` side and the fixture digest `a0e1daad194bee320991949581d66692ffa755cbc4613766d82a3805d8b3a7bf` |
+
+## Tracking answer keys (Audit 18B §4.10)
+
+Written by hand before any tracking output existed. Unit counts are distinct comparator units
+(`basis: row_units`); `outcomes` count the key's advisory rows. Every pair uses the live `npm`
+context unless it says otherwise.
+
+| Pair | Key |
+| --- | --- |
+| `evidence-partial-repair` | X1 `remediated`, strength `live_feed_range`; X2 and X3 `open`, strength null, units before 1 and after 1. Library `lib` (`npm`): versions `2.1.0` → `2.4.0`, `partially_remediated`, strength `live_feed_range` |
+| `npm/base` → `npm/fix-one`, key A (`GHSA-aaaa-aaaa-aaaa@npm/vuln`) | Rows: cleared 1 (`anchor+common_predicate`), remaining 1. `partially_remediated` with `remaining_units`, strength `two_sided_predicate`; units before 2, after 1 |
+| Same pair, key B (`GHSA-bbbb-bbbb-bbbb@npm/clean`) | `new`: units before 0, after 1, rows new 1; strength null. Library `clean` is `new` |
+| (d) `evidence-claims/fix`, live | P `remediated`, strength `live_feed_range` |
+| (e) `evidence-claims/fix`, frozen on both sides | P `remediated`, strength `frozen_source` |
+| (g) `evidence-claims/removal`, live and bound | `gone@1.0.0` leaves the lock; G (`GHSA-gggg-gggg-gggg`) clears on `route_removed`. `remediated`, strength `removal`; units before 1, after 0. Library `gone`: versions `1.0.0` → none |
+| (h) `evidence-claims/removal`, frozen on both sides | The same clear on `route_removed` over a frozen pair: `remediated`, strength `frozen_source` |
+| (i) `evidence-claims/unknown`, both sides `--scope prod` | `k` is a production dependency and is also nested under the development tool `devtool`. The production copy 1.0.0 → 1.1.0 clears K (`GHSA-jjjj-jjjj-jjjj`) on `anchor+before_predicate`; the development copy is unknown on both sides and writes no row. `unverified` with `units_unknown`, strength `live_feed_range`; units before 1, after 0, unknown before 1, unknown after 1 |
+| (j) `evidence-claims/absent` | Root project `.` is unchanged and clean; project `svc` exists before only, with `s@1.0.0` under S (`GHSA-mmmm-mmmm-mmmm`). The comparator writes a `project_absent_after` scope row and no advisory row. S in `npm:svc` is `unverified` with `project_absent_after`; units before 1, after 0; every outcome 0; both scopes `all` |
+| (k) `evidence-claims/fix` without a comparison context | Binding `unbound`; P still clears (the comparator adds `binding_unbound`). `remediated`, strength `live_feed_range`, reasons include `binding_not_bound` |
+| `npm/base` → `npm/feed-drop` | A `unverified` with `feed_omission_same_version`; rows inconclusive 2; units before 2, after 0 |
+| `evidence-moves` | N (`newbad`) `new`; R `remediated` |
+| In-memory renumbering of `drift_test.go` (A and B share a title on `vuln@1.0.0`) | Both keys `unverified` with `identity_ambiguous` |
+
+Lookup on `npm/evidence-aliases`, both sides enriched from `osv/` unless it says otherwise:
+
+| Query | Key |
+| --- | --- |
+| `--advisory GHSA-c2c2-c2c2-c2c2` | One entry, `lib-a`, matched by ID, `remediated`; `alias_coverage` `complete` |
+| `--advisory cve-2026-10002` | The same entry, `matched_by: "alias"` |
+| `--advisory CVE-2026-10001` | Two entries: `lib-a` (`remediated`) and `lib-b` (`open`), both by alias, never merged |
+| `--library lib-b`, `--library lib-b@npm` | Library `lib-b`, `open`; `--library lib-b@pnpm` exits 2 with `unknown_library` |
+| `--library @scope/pkg@npm`, `--library @scope/pkg` | Library `@scope/pkg`, `open` |
+| `--advisory GHSA-9999-9999-9999` | Exit 2, `unknown_advisory`, empty stdout |
+| After side audited offline: `--advisory CVE-2026-10009` | Exit 2, `aliases_not_enriched`, empty stdout |
+| After side audited offline: `--advisory CVE-2026-10003` | `@scope/pkg` by alias through the enriched before side; `alias_coverage` `incomplete` |
 
 ## Reproduce
 

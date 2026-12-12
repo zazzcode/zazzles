@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"maps"
 	"slices"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // Read-only views over a computed delta for the comparison evidence. They copy what the
@@ -96,6 +98,45 @@ func (d *Delta) AdvisoryKey(project string, side int, pkg string, ids []string) 
 		}
 	}
 	return ""
+}
+
+// TrackedAdvisory returns the package and each side's facts of an advisory key of a project.
+// For a project on both sides they come from its catalog entry; for a project on one side,
+// from that side's records, keyed as the comparator keys them. ok is false for an unknown key.
+func (d *Delta) TrackedAdvisory(project, key string) (pkg string, before, after *AdvisoryFacts, ok bool) {
+	for _, pp := range d.Pair.Projects {
+		if pp.Key != project {
+			continue
+		}
+		if c := d.catalogs[pp]; c != nil {
+			e := c.entries[key]
+			if e == nil {
+				return "", nil, nil, false
+			}
+			return e.pkg, advisoryFacts(e.before), advisoryFacts(e.after), true
+		}
+		var facts [2]*AdvisoryFacts
+		for side, s := range []*state{pp.Before, pp.After} {
+			if s == nil {
+				continue
+			}
+			for _, r := range s.p.Records {
+				for _, a := range r.Advisories {
+					if advisoryKey(s.p.Ecosystem, r.Name, model.PrimaryAdvisoryID(a.IDs)) != key {
+						continue
+					}
+					pkg = r.Name
+					if facts[side] == nil {
+						facts[side] = advisoryFacts(&a)
+					} else {
+						facts[side].IDs = sortedUnique(append(facts[side].IDs, a.IDs...))
+					}
+				}
+			}
+		}
+		return pkg, facts[0], facts[1], pkg != ""
+	}
+	return "", nil, nil, false
 }
 
 // FeedFixture returns the frozen feed fixture a side's saved capture names, the digest it

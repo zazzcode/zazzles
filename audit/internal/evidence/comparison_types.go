@@ -285,21 +285,122 @@ type ClearanceClaim struct {
 	Statement *string  `json:"statement"`
 }
 
-// Tracking is the per-advisory and per-library remediation status (Audit 18B §4.10).
+// Tracking is the per-advisory and per-library remediation status (Audit 18B §4.10). It
+// groups the comparator's advisory rows, whole-scope, and decides no outcome.
 type Tracking struct {
 	Advisories []AdvisoryTrack `json:"advisories"`
-	Libraries  []LibraryTrack  `json:"libraries"`
+	// AdvisoriesCut and LibrariesCut count entries removed to fit the size cap.
+	AdvisoriesCut int            `json:"advisories_cut"`
+	Libraries     []LibraryTrack `json:"libraries"`
+	LibrariesCut  int            `json:"libraries_cut"`
+	// AliasesEnriched says which sides carry enrichment aliases; a lookup by CVE needs both.
+	AliasesEnriched AliasSides `json:"aliases_enriched"`
+}
+
+// AliasSides says, per side, whether its findings carry enriched advisory details.
+type AliasSides struct {
+	Before bool `json:"before"`
+	After  bool `json:"after"`
 }
 
 // AdvisoryTrack is one project and advisory key's remediation status.
 type AdvisoryTrack struct {
-	Project string `json:"project"`
-	Key     string `json:"key"`
+	Project   string `json:"project"`
+	Key       string `json:"key"`
+	Ecosystem string `json:"ecosystem"`
+	Package   string `json:"package"`
+	// IDs are both sides' tool IDs; Aliases the enrichment aliases, display and lookup only.
+	IDs        []string `json:"ids"`
+	Aliases    []string `json:"aliases"`
+	BandBefore *string  `json:"band_before"`
+	BandAfter  *string  `json:"band_after"`
+	// ScopeBefore and ScopeAfter are each side's audited scope, all or prod: a copy outside a
+	// prod run was not audited, which the unknown unit counts show.
+	ScopeBefore        string              `json:"scope_before"`
+	ScopeAfter         string              `json:"scope_after"`
+	UnitsBasis         string              `json:"units_basis"`
+	UnitsBefore        int                 `json:"units_before"`
+	UnitsAfter         int                 `json:"units_after"`
+	UnitsUnknownBefore int                 `json:"units_unknown_before"`
+	UnitsUnknownAfter  int                 `json:"units_unknown_after"`
+	OutcomesBasis      string              `json:"outcomes_basis"`
+	Outcomes           compare.Transitions `json:"outcomes"`
+	RowsTotal          int                 `json:"rows_total"`
+	BasisCounts        map[string]int      `json:"basis_counts"`
+	Status             string              `json:"status"`
+	Strength           *string             `json:"strength"`
+	Reasons            []string            `json:"reasons"`
+	RowIDs             []string            `json:"row_ids"`
+	RowIDsOmitted      int                 `json:"row_ids_omitted"`
 }
 
 // LibraryTrack is one project and package's remediation status.
 type LibraryTrack struct {
-	Project   string `json:"project"`
-	Ecosystem string `json:"ecosystem"`
-	Package   string `json:"package"`
+	Project            string            `json:"project"`
+	Ecosystem          string            `json:"ecosystem"`
+	Package            string            `json:"package"`
+	VersionsBefore     []string          `json:"versions_before"`
+	VersionsAfter      []string          `json:"versions_after"`
+	UnitsBasis         string            `json:"units_basis"`
+	UnitsBefore        int               `json:"units_before"`
+	UnitsAfter         int               `json:"units_after"`
+	UnitsUnknownBefore int               `json:"units_unknown_before"`
+	UnitsUnknownAfter  int               `json:"units_unknown_after"`
+	Advisories         []LibraryAdvisory `json:"advisories"`
+	Status             string            `json:"status"`
+	Strength           *string           `json:"strength"`
+}
+
+// LibraryAdvisory is one advisory entry of a library.
+type LibraryAdvisory struct {
+	Key      string  `json:"key"`
+	Status   string  `json:"status"`
+	Strength *string `json:"strength"`
+}
+
+// TrackingLookup is the answer to --advisory or --library: the matching tracking entries of
+// each comparison, computed from uncut data.
+type TrackingLookup struct {
+	Schema        string               `json:"schema"`
+	Kind          string               `json:"kind"`
+	Algorithm     string               `json:"algorithm"`
+	Query         TrackingQuery        `json:"query"`
+	AliasCoverage string               `json:"alias_coverage"`
+	Comparisons   []TrackingComparison `json:"comparisons"`
+}
+
+// TrackingQuery echoes the query: an advisory ID, or a library name and optional ecosystem.
+type TrackingQuery struct {
+	Advisory  *string `json:"advisory"`
+	Library   *string `json:"library"`
+	Ecosystem *string `json:"ecosystem"`
+}
+
+// TrackingComparison is one comparison's matches; a chain reports every role separately.
+type TrackingComparison struct {
+	Role         string          `json:"role"`
+	ComparisonID string          `json:"comparison_id"`
+	Status       string          `json:"status"`
+	Binding      compare.Binding `json:"binding"`
+	Claim        ClearanceClaim  `json:"clearance_claim"`
+	Advisories   []AdvisoryMatch `json:"advisories"`
+	Libraries    []LibraryTrack  `json:"libraries"`
+	// Units are the per-unit results that hold a matched advisory.
+	Units []UnitResult `json:"units"`
+	// Rows list the rows of matched advisories that are new, which have no baseline unit.
+	Rows []TrackedRows `json:"rows"`
+}
+
+// AdvisoryMatch is a matched advisory entry and how it matched: id, alias or library.
+type AdvisoryMatch struct {
+	AdvisoryTrack
+	MatchedBy string `json:"matched_by"`
+}
+
+// TrackedRows are the detail rows of one new advisory, retrievable with --row.
+type TrackedRows struct {
+	Project       string   `json:"project"`
+	Key           string   `json:"key"`
+	RowIDs        []string `json:"row_ids"`
+	RowIDsOmitted int      `json:"row_ids_omitted"`
 }

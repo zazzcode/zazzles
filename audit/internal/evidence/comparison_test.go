@@ -311,7 +311,19 @@ func TestComparisonEvidenceSizeCuts(t *testing.T) {
 	if data, err := MarshalComparison(doc); !errors.Is(err, ErrComparisonLimit) || data != nil {
 		t.Errorf("oversize: %d bytes, %v", len(data), err)
 	}
-	if !strings.Contains(string(full), `"tracking":{"advisories":[],"libraries":[]}`) {
-		t.Error("tracking is not the empty placeholder")
+	if len(v.Tracking.Advisories) != 3 || len(v.Tracking.Libraries) != 1 || !strings.Contains(string(full), `"advisories_cut":0`) {
+		t.Errorf("tracking = %+v", v.Tracking)
+	}
+
+	// Without room for any unit or tracking entry, tracking entries go last, with their counts.
+	bare := withoutUnits
+	bare.Tracking.Advisories, bare.Tracking.Libraries = []AdvisoryTrack{}, []LibraryTrack{}
+	ComparisonLimit = len(full)
+	base, _ = MarshalComparison(NewComparisonEvidence("pair", []ComparisonView{bare}, nil, nil))
+	ComparisonLimit = len(base) + 40
+	cut, _, err = FitComparison(doc)
+	if ct := cut.Comparisons[0].Tracking; err != nil || len(ct.Advisories) != 0 || ct.AdvisoriesCut != 3 || ct.LibrariesCut != 1 ||
+		!slices.Contains(cut.Limits, "section_cut:tracking") || cut.Comparisons[0].UnitsCut != 1 {
+		t.Errorf("tracking cut: %v %+v %+v", err, cut.Limits, ct)
 	}
 }

@@ -15,7 +15,8 @@ var ComparisonLimit = 4 << 20
 var ErrComparisonLimit = errors.New("comparison_evidence_limit")
 
 // comparisonCuts are the sections MarshalComparison shortens, in order. Example keys and row-ID
-// lists go first, then disagreement rows, then units. Tallies, deltas and claims are never cut.
+// lists go first, then disagreement rows, then units, then tracking entries. Tallies, deltas and
+// claims are never cut, and a lookup reads the uncut tracking.
 var comparisonCuts = []struct {
 	name string
 	rows func(v ComparisonView) int
@@ -32,6 +33,18 @@ var comparisonCuts = []struct {
 	{"units", func(v ComparisonView) int { return len(v.Units) }, func(v *ComparisonView, keep, total int) {
 		v.Units, v.UnitsCut = v.Units[:keep], total-keep
 	}},
+	{"tracking", func(v ComparisonView) int { return len(v.Tracking.Advisories) + len(v.Tracking.Libraries) }, keepTracking},
+}
+
+// keepTracking keeps the first keep tracking entries, advisories before libraries, and counts
+// the rest.
+func keepTracking(v *ComparisonView, keep, _ int) {
+	t := v.Tracking
+	advisories, libraries := len(t.Advisories)+t.AdvisoriesCut, len(t.Libraries)+t.LibrariesCut
+	t.Advisories = t.Advisories[:min(keep, len(t.Advisories))]
+	t.Libraries = t.Libraries[:min(max(keep-len(t.Advisories), 0), len(t.Libraries))]
+	t.AdvisoriesCut, t.LibrariesCut = advisories-len(t.Advisories), libraries-len(t.Libraries)
+	v.Tracking = t
 }
 
 // MarshalComparison encodes the document as compact JSON with one trailing LF, cut to
@@ -111,6 +124,9 @@ func exampleCount(v ComparisonView) int {
 	for _, g := range v.Inconclusive {
 		n += len(g.RowIDs)
 	}
+	for _, a := range v.Tracking.Advisories {
+		n += len(a.RowIDs)
+	}
 	return n
 }
 
@@ -136,6 +152,12 @@ func dropExamples(v *ComparisonView) {
 		groups[i].RowIDs = []string{}
 	}
 	v.Inconclusive = groups
+	advisories := slices.Clone(v.Tracking.Advisories)
+	for i := range advisories {
+		advisories[i].RowIDsOmitted += len(advisories[i].RowIDs)
+		advisories[i].RowIDs = []string{}
+	}
+	v.Tracking.Advisories = advisories
 }
 
 func emptied(categories map[string]Category) map[string]Category {

@@ -33,13 +33,13 @@ func BuildComparison(in ComparisonInput) (ComparisonView, error) {
 	}
 	s := in.Result.Summary
 	v := ComparisonView{Role: in.Role, ComparisonID: s.ComparisonID, Status: s.Status, StatusReasons: s.StatusReasons,
-		Binding: s.Binding, MovementCounts: s.MovementCounts, MovementCountsUnit: movementUnit, Needs: []Need{},
-		Tracking: Tracking{Advisories: []AdvisoryTrack{}, Libraries: []LibraryTrack{}}}
+		Binding: s.Binding, MovementCounts: s.MovementCounts, MovementCountsUnit: movementUnit, Needs: []Need{}}
 	v.Sides = Sides{Before: sideView(in.Pair.Before, in.Before), After: sideView(in.Pair.After, in.After)}
 	v.GraphDelta = graphDelta(in.Pair, in.Delta)
 	v.Associations = associations(s)
 	v.BasisCounts = basisCounts(in.Result.Rows)
-	units, omitted := unitResults(in)
+	aliases := newAliasIndex(in.Delta, in.Before.Findings, in.After.Findings)
+	units, omitted := unitResults(in, aliases)
 	v.Units, v.UnitsOmitted = units, omitted
 	v.Inconclusive, v.InconclusiveRowsTotal = inconclusiveGroups(in.Result.Rows)
 	v.SourceDisagreement = sourceDisagreement(in)
@@ -47,6 +47,7 @@ func BuildComparison(in ComparisonInput) (ComparisonView, error) {
 	if in.After.Evidence != nil {
 		v.Needs = append(v.Needs, in.After.Evidence.Needs...)
 	}
+	v.Tracking = tracking(in, aliases)
 	return v, nil
 }
 

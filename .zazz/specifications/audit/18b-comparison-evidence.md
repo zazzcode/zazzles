@@ -686,3 +686,17 @@ remediated. Added §4.10 (per-advisory and per-library status with strength, and
 - The output adds `key` and `successor_only` to unit advisories, `runtime_floor_reason`,
   `feed_fixture` on sides, `inconclusive_rows_total`, a claim `statement`, and the limit
   `side_evidence_unavailable:<side>`.
+
+2026-12-12 — Implementation of B-2 (opus). Spec gaps resolved:
+
+- Tracking entries add `rows_total`, `outcomes_basis`, `units_basis`, and both sides' audited
+  scope on every entry. `tracking` adds `advisories_cut`, `libraries_cut` and
+  `aliases_enriched`, which the lookup reads for `alias_coverage`.
+- A library's `units_before` and `units_after` count its units affected by any advisory. Its
+  unknown units are counted apart.
+- A key that no comparator row decided is `unverified` with `no_comparator_row`, so it never
+  reads `remediated`.
+- `matched_by` is `id`, `alias` or `library`. The lookup's `rows` list the row IDs of matched
+  `new` advisories.
+- The schema discriminates the pair, chain and tracking documents by `kind` in one file.
+- Case (i) uses a development copy in a `prod` audit, whose status is unknown.

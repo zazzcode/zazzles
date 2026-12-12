@@ -26,8 +26,7 @@ const (
 
 // unitResults gives one entry per baseline-affected unit: its successors, every advisory it had
 // and every advisory new on its successor, each with the row that decided it.
-func unitResults(in ComparisonInput) ([]UnitResult, int) {
-	aliases := newAliasIndex(in.Delta, in.Before.Findings, in.After.Findings)
+func unitResults(in ComparisonInput, aliases aliasIndex) ([]UnitResult, int) {
 	out := []UnitResult{}
 	for _, c := range in.Delta.Correspondences() {
 		for _, b := range c.Before {

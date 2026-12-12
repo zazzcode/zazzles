@@ -1,0 +1,6 @@
+{
+  "name": "claims-removal",
+  "dependencies": {
+    "keep": "1.0.0"
+  }
+}

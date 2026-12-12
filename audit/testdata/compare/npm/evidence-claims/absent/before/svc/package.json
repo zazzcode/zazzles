@@ -1,0 +1,6 @@
+{
+  "name": "claims-absent-svc",
+  "dependencies": {
+    "s": "1.0.0"
+  }
+}

@@ -24,7 +24,7 @@ import (
 )
 
 // compareUsage is the command line of audit compare.
-const compareUsage = "usage: audit compare --before DIR --after DIR [--objective FILE] [--format summary|jsonl|evidence] [--row ID]"
+const compareUsage = "usage: audit compare --before DIR --after DIR [--objective FILE] [--format summary|jsonl|evidence] [--row ID] [--advisory ID | --library NAME[@ECOSYSTEM]]"
 
 // objectiveLimit bounds the objective file a caller supplies.
 const objectiveLimit = 1 << 20
@@ -34,12 +34,14 @@ const objectiveLimit = 1 << 20
 // full before the first byte is written.
 func compareCommand(args []string, stdout, stderr io.Writer) int {
 	fs := flags("compare", stderr)
-	var before, after, objective, format, row string
+	var before, after, objective, format, row, advisory, library string
 	fs.StringVar(&before, "before", "", "baseline bundle directory (required)")
 	fs.StringVar(&after, "after", "", "candidate bundle directory (required)")
 	fs.StringVar(&objective, "objective", "", "objective JSON file keyed to the baseline")
 	fs.StringVar(&format, "format", "summary", "summary, jsonl or evidence")
 	fs.StringVar(&row, "row", "", "print one detail row by ID")
+	fs.StringVar(&advisory, "advisory", "", "with --format evidence, print the tracking of one advisory ID or alias")
+	fs.StringVar(&library, "library", "", "with --format evidence, print the tracking of one library, NAME[@ECOSYSTEM]")
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
 		return compareFailure(stderr, usageFailure("usage", compareUsage))
 	}
@@ -50,6 +52,12 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 		return compareFailure(stderr, usageFailure("usage", "--format is summary, jsonl or evidence"))
 	case row != "" && explicitlySet(fs, "format"):
 		return compareFailure(stderr, usageFailure("usage", "--row prints one detail object and takes no --format"))
+	case explicitlySet(fs, "advisory") && explicitlySet(fs, "library"):
+		return compareFailure(stderr, usageFailure("usage", "--advisory and --library exclude each other"))
+	case (explicitlySet(fs, "advisory") || explicitlySet(fs, "library")) && (row != "" || format != formatEvidence):
+		return compareFailure(stderr, usageFailure("usage", "--advisory and --library need an explicit --format evidence and take no --row"))
+	case explicitlySet(fs, "advisory") && advisory == "" || explicitlySet(fs, "library") && library == "":
+		return compareFailure(stderr, usageFailure("usage", "--advisory and --library need a value"))
 	}
 	var o *compare.Objective
 	var canonical []byte
@@ -83,7 +91,7 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 	var out bytes.Buffer
 	switch {
 	case format == formatEvidence:
-		data, err := comparisonEvidence(before, after, pair, delta, result)
+		data, err := comparisonEvidence(before, after, pair, delta, result, advisory, library)
 		if err != nil {
 			return compareFailure(stderr, err)
 		}

@@ -1,56 +1,22 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://zazzles.dev/schema/zazzles.audit.comparison-evidence.v1.schema.json",
-  "description": "audit compare --format evidence: a reviewer's view of one comparison or a chain, built from the existing comparison, the saved lock inventories and each side's run evidence. Every count is a comparator tally, a count of comparator rows, a placement count or a row-unit count, and names its basis.",
+  "description": "audit compare --format evidence: a reviewer's view of one comparison or a chain, built from the existing comparison, the saved lock inventories and each side's run evidence. Every count is a comparator tally, a count of comparator rows, a placement count or a row-unit count, and names its basis. With --advisory or --library it prints a tracking lookup instead.",
   "type": "object",
-  "properties": {
-    "schema": {
-      "description": "Format identifier.",
-      "type": "string",
-      "const": "zazzles.audit.comparison-evidence/v1"
+  "oneOf": [
+    {
+      "description": "A pair.",
+      "$ref": "#/$defs/PairDocument"
     },
-    "kind": {
-      "description": "A pair or a chain.",
-      "type": "string",
-      "enum": [
-        "pair",
-        "chain"
-      ]
+    {
+      "description": "A chain.",
+      "$ref": "#/$defs/ChainDocument"
     },
-    "algorithm": {
-      "description": "The rule set that built the document.",
-      "type": "string",
-      "const": "audit-comparison-evidence-1"
-    },
-    "comparisons": {
-      "description": "One comparison for a pair; three for a chain.",
-      "type": "array",
-      "items": {
-        "description": "A comparison.",
-        "$ref": "#/$defs/ComparisonView"
-      }
-    },
-    "complete": {
-      "description": "False when any limit applies.",
-      "type": "boolean"
-    },
-    "limits": {
-      "description": "Sorted limit codes: the sides' run-evidence codes, units_cap, side_evidence_unavailable:<side> and section_cut:<name>.",
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
+    {
+      "description": "A tracking lookup.",
+      "$ref": "#/$defs/TrackingLookup"
     }
-  },
-  "required": [
-    "algorithm",
-    "comparisons",
-    "complete",
-    "kind",
-    "limits",
-    "schema"
   ],
-  "additionalProperties": false,
   "$defs": {
     "Count": {
       "description": "One count: a measured value, or null with the reason a covered project cannot supply it.",
@@ -1815,60 +1781,7 @@
         },
         "clearance_claim": {
           "description": "The strongest claim the evidence supports for the compared states and scope.",
-          "type": "object",
-          "properties": {
-            "value": {
-              "description": "Claim.",
-              "type": "string",
-              "enum": [
-                "complete_for_scope",
-                "partial",
-                "none",
-                "no_baseline_association"
-              ]
-            },
-            "scope": {
-              "description": "Scope.",
-              "type": "string",
-              "enum": [
-                "whole",
-                "objective"
-              ]
-            },
-            "reasons": {
-              "description": "Unmet conditions of a partial claim, or graph_change_only.",
-              "type": "array",
-              "items": {
-                "description": "Reason.",
-                "type": "string",
-                "enum": [
-                  "live_feed_basis",
-                  "before_predicate_clears",
-                  "remaining_transitions",
-                  "new_transitions",
-                  "inconclusive_transitions",
-                  "binding_not_bound",
-                  "detection_incomplete",
-                  "status_partial",
-                  "graph_change_only"
-                ]
-              }
-            },
-            "statement": {
-              "description": "The statement of a no_baseline_association claim.",
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          },
-          "required": [
-            "reasons",
-            "scope",
-            "statement",
-            "value"
-          ],
-          "additionalProperties": false
+          "$ref": "#/$defs/ClearanceClaim"
         },
         "evidence_needs": {
           "description": "The after side's run-evidence needs.",
@@ -1879,66 +1792,8 @@
           }
         },
         "tracking": {
-          "description": "Per-advisory and per-library remediation status (built in a later phase).",
-          "type": "object",
-          "properties": {
-            "advisories": {
-              "description": "Advisory entries.",
-              "type": "array",
-              "items": {
-                "description": "An advisory entry.",
-                "type": "object",
-                "properties": {
-                  "project": {
-                    "description": "Project key.",
-                    "type": "string"
-                  },
-                  "key": {
-                    "description": "Advisory key.",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "key",
-                  "project"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "libraries": {
-              "description": "Library entries.",
-              "type": "array",
-              "items": {
-                "description": "A library entry.",
-                "type": "object",
-                "properties": {
-                  "project": {
-                    "description": "Project key.",
-                    "type": "string"
-                  },
-                  "ecosystem": {
-                    "description": "Ecosystem.",
-                    "type": "string"
-                  },
-                  "package": {
-                    "description": "Package.",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "ecosystem",
-                  "package",
-                  "project"
-                ],
-                "additionalProperties": false
-              }
-            }
-          },
-          "required": [
-            "advisories",
-            "libraries"
-          ],
-          "additionalProperties": false
+          "description": "Per-advisory and per-library remediation status (\u00a74.10).",
+          "$ref": "#/$defs/Tracking"
         }
       },
       "required": [
@@ -1962,6 +1817,916 @@
         "units",
         "units_cut",
         "units_omitted"
+      ],
+      "additionalProperties": false
+    },
+    "AdvisoryTrack": {
+      "description": "One project and advisory key's remediation status, grouped from the comparator's rows.",
+      "type": "object",
+      "properties": {
+        "project": {
+          "description": "Project key.",
+          "type": "string"
+        },
+        "key": {
+          "description": "The comparator's advisory key; an alias_conflict key keeps its #before or #after suffix and stays a separate entry.",
+          "type": "string"
+        },
+        "ecosystem": {
+          "description": "The project's ecosystem.",
+          "type": "string"
+        },
+        "package": {
+          "description": "The package, from the comparator's catalog entry, never parsed from the key.",
+          "type": "string"
+        },
+        "ids": {
+          "description": "Both sides' tool IDs, sorted.",
+          "type": "array",
+          "items": {
+            "description": "A tool ID.",
+            "type": "string"
+          }
+        },
+        "aliases": {
+          "description": "Enrichment aliases from either side's findings, sorted; display and lookup only, never a join.",
+          "type": "array",
+          "items": {
+            "description": "An alias.",
+            "type": "string"
+          }
+        },
+        "band_before": {
+          "description": "The before side's severity band; null when the before side does not report the advisory.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "band_after": {
+          "description": "The after side's severity band; null when the after side does not report the advisory.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope_before": {
+          "description": "The before side's audited scope, all or prod: a copy outside a prod run was not audited.",
+          "type": "string"
+        },
+        "scope_after": {
+          "description": "The after side's audited scope, all or prod.",
+          "type": "string"
+        },
+        "units_basis": {
+          "description": "Unit count basis: distinct comparator units.",
+          "type": "string",
+          "const": "row_units"
+        },
+        "units_before": {
+          "description": "Distinct before units the key affects.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "units_after": {
+          "description": "Distinct after units the key affects.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "units_unknown_before": {
+          "description": "Before units of the package whose status or version is unknown, which carry no key.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "units_unknown_after": {
+          "description": "After units of the package whose status or version is unknown, which carry no key.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "outcomes_basis": {
+          "description": "Outcome count basis: comparator rows.",
+          "type": "string",
+          "const": "comparator_rows"
+        },
+        "outcomes": {
+          "description": "The key's advisory rows by outcome; they sum to rows_total.",
+          "$ref": "#/$defs/Transitions"
+        },
+        "rows_total": {
+          "description": "The key's advisory rows.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "basis_counts": {
+          "description": "Cleared rows by clearing basis: +frozen_source, +common_predicate, +before_predicate, route_removed and record_removed.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "status": {
+          "description": "Status by the first matching rule: new, partially_remediated, open, unverified, then remediated.",
+          "type": "string",
+          "enum": [
+            "new",
+            "partially_remediated",
+            "open",
+            "unverified",
+            "remediated"
+          ]
+        },
+        "strength": {
+          "description": "The weakest clearing basis among the cleared rows: frozen_source, two_sided_predicate, removal (a route or record removal on a live feed) or live_feed_range; null without a cleared row.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "frozen_source",
+            "two_sided_predicate",
+            "removal",
+            "live_feed_range",
+            null
+          ]
+        },
+        "reasons": {
+          "description": "Sorted reasons: remaining_units, new_units, units_unknown, project_absent_before, project_absent_after, no_comparator_row, binding_not_bound and the inconclusive rows' mapped reasons.",
+          "type": "array",
+          "items": {
+            "description": "A reason.",
+            "type": "string"
+          }
+        },
+        "row_ids": {
+          "description": "Up to 50 of the key's detail row IDs.",
+          "type": "array",
+          "items": {
+            "description": "A row ID.",
+            "type": "string"
+          }
+        },
+        "row_ids_omitted": {
+          "description": "Row IDs beyond the list.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "aliases",
+        "band_after",
+        "band_before",
+        "basis_counts",
+        "ecosystem",
+        "ids",
+        "key",
+        "outcomes",
+        "outcomes_basis",
+        "package",
+        "project",
+        "reasons",
+        "row_ids",
+        "row_ids_omitted",
+        "rows_total",
+        "scope_after",
+        "scope_before",
+        "status",
+        "strength",
+        "units_after",
+        "units_basis",
+        "units_before",
+        "units_unknown_after",
+        "units_unknown_before"
+      ],
+      "additionalProperties": false
+    },
+    "LibraryTrack": {
+      "description": "One project, ecosystem and package with at least one advisory entry.",
+      "type": "object",
+      "properties": {
+        "project": {
+          "description": "Project key.",
+          "type": "string"
+        },
+        "ecosystem": {
+          "description": "The project's ecosystem.",
+          "type": "string"
+        },
+        "package": {
+          "description": "The package.",
+          "type": "string"
+        },
+        "versions_before": {
+          "description": "Versions of the package's located before units, sorted bytewise.",
+          "type": "array",
+          "items": {
+            "description": "A version.",
+            "type": "string"
+          }
+        },
+        "versions_after": {
+          "description": "Versions of the package's located after units, sorted bytewise.",
+          "type": "array",
+          "items": {
+            "description": "A version.",
+            "type": "string"
+          }
+        },
+        "units_basis": {
+          "description": "Unit count basis: distinct comparator units.",
+          "type": "string",
+          "const": "row_units"
+        },
+        "units_before": {
+          "description": "Distinct before units of the package affected by at least one advisory.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "units_after": {
+          "description": "Distinct after units of the package affected by at least one advisory.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "units_unknown_before": {
+          "description": "Before units of the package whose status or version is unknown.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "units_unknown_after": {
+          "description": "After units of the package whose status or version is unknown.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "advisories": {
+          "description": "The package's advisory entries.",
+          "type": "array",
+          "items": {
+            "description": "One advisory entry of the library.",
+            "type": "object",
+            "properties": {
+              "key": {
+                "description": "Advisory key.",
+                "type": "string"
+              },
+              "status": {
+                "description": "The advisory entry's status.",
+                "type": "string",
+                "enum": [
+                  "new",
+                  "partially_remediated",
+                  "open",
+                  "unverified",
+                  "remediated"
+                ]
+              },
+              "strength": {
+                "description": "The advisory entry's strength.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "frozen_source",
+                  "two_sided_predicate",
+                  "removal",
+                  "live_feed_range",
+                  null
+                ]
+              }
+            },
+            "required": [
+              "key",
+              "status",
+              "strength"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "status": {
+          "description": "Library status by the first matching rule: new, partially_remediated, open, unverified, then remediated.",
+          "type": "string",
+          "enum": [
+            "new",
+            "partially_remediated",
+            "open",
+            "unverified",
+            "remediated"
+          ]
+        },
+        "strength": {
+          "description": "The weakest strength among its advisories that have one; null when none has one.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "frozen_source",
+            "two_sided_predicate",
+            "removal",
+            "live_feed_range",
+            null
+          ]
+        }
+      },
+      "required": [
+        "advisories",
+        "ecosystem",
+        "package",
+        "project",
+        "status",
+        "strength",
+        "units_after",
+        "units_basis",
+        "units_before",
+        "units_unknown_after",
+        "units_unknown_before",
+        "versions_after",
+        "versions_before"
+      ],
+      "additionalProperties": false
+    },
+    "Tracking": {
+      "description": "Per-advisory and per-library remediation status, whole-scope. It groups the comparator's advisory rows and decides no outcome.",
+      "type": "object",
+      "properties": {
+        "advisories": {
+          "description": "Advisory entries by project and key.",
+          "type": "array",
+          "items": {
+            "description": "An advisory entry.",
+            "$ref": "#/$defs/AdvisoryTrack"
+          }
+        },
+        "advisories_cut": {
+          "description": "Advisory entries removed to fit the size cap; a lookup still finds them.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "libraries": {
+          "description": "Library entries by project, ecosystem and package.",
+          "type": "array",
+          "items": {
+            "description": "A library entry.",
+            "$ref": "#/$defs/LibraryTrack"
+          }
+        },
+        "libraries_cut": {
+          "description": "Library entries removed to fit the size cap.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "aliases_enriched": {
+          "description": "Whether each side's findings carry enriched advisory details, which supply aliases.",
+          "type": "object",
+          "properties": {
+            "before": {
+              "description": "The before side is enriched.",
+              "type": "boolean"
+            },
+            "after": {
+              "description": "The after side is enriched.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "after",
+            "before"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "advisories",
+        "advisories_cut",
+        "aliases_enriched",
+        "libraries",
+        "libraries_cut"
+      ],
+      "additionalProperties": false
+    },
+    "ClearanceClaim": {
+      "description": "The strongest claim the evidence supports for the compared states and scope.",
+      "type": "object",
+      "properties": {
+        "value": {
+          "description": "Claim.",
+          "type": "string",
+          "enum": [
+            "complete_for_scope",
+            "partial",
+            "none",
+            "no_baseline_association"
+          ]
+        },
+        "scope": {
+          "description": "Scope.",
+          "type": "string",
+          "enum": [
+            "whole",
+            "objective"
+          ]
+        },
+        "reasons": {
+          "description": "Unmet conditions of a partial claim, or graph_change_only.",
+          "type": "array",
+          "items": {
+            "description": "Reason.",
+            "type": "string",
+            "enum": [
+              "live_feed_basis",
+              "before_predicate_clears",
+              "remaining_transitions",
+              "new_transitions",
+              "inconclusive_transitions",
+              "binding_not_bound",
+              "detection_incomplete",
+              "status_partial",
+              "graph_change_only"
+            ]
+          }
+        },
+        "statement": {
+          "description": "The statement of a no_baseline_association claim.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "reasons",
+        "scope",
+        "statement",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "TrackingComparison": {
+      "description": "One comparison's matching tracking entries; a chain reports every role separately.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "description": "Comparison role.",
+          "type": "string",
+          "enum": [
+            "pair",
+            "parent_step",
+            "immediate",
+            "full_stack"
+          ]
+        },
+        "comparison_id": {
+          "description": "Comparison ID.",
+          "type": "string"
+        },
+        "status": {
+          "description": "Comparison status.",
+          "type": "string"
+        },
+        "binding": {
+          "description": "Binding.",
+          "$ref": "#/$defs/Binding"
+        },
+        "clearance_claim": {
+          "description": "The comparison's clearance claim; one advisory's status never changes it.",
+          "$ref": "#/$defs/ClearanceClaim"
+        },
+        "advisories": {
+          "description": "Matching advisory entries; one CVE can match several keys and none is merged.",
+          "type": "array",
+          "items": {
+            "description": "A matching advisory entry and how it matched.",
+            "type": "object",
+            "properties": {
+              "project": {
+                "description": "Project key.",
+                "type": "string"
+              },
+              "key": {
+                "description": "The comparator's advisory key; an alias_conflict key keeps its #before or #after suffix and stays a separate entry.",
+                "type": "string"
+              },
+              "ecosystem": {
+                "description": "The project's ecosystem.",
+                "type": "string"
+              },
+              "package": {
+                "description": "The package, from the comparator's catalog entry, never parsed from the key.",
+                "type": "string"
+              },
+              "ids": {
+                "description": "Both sides' tool IDs, sorted.",
+                "type": "array",
+                "items": {
+                  "description": "A tool ID.",
+                  "type": "string"
+                }
+              },
+              "aliases": {
+                "description": "Enrichment aliases from either side's findings, sorted; display and lookup only, never a join.",
+                "type": "array",
+                "items": {
+                  "description": "An alias.",
+                  "type": "string"
+                }
+              },
+              "band_before": {
+                "description": "The before side's severity band; null when the before side does not report the advisory.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "band_after": {
+                "description": "The after side's severity band; null when the after side does not report the advisory.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scope_before": {
+                "description": "The before side's audited scope, all or prod: a copy outside a prod run was not audited.",
+                "type": "string"
+              },
+              "scope_after": {
+                "description": "The after side's audited scope, all or prod.",
+                "type": "string"
+              },
+              "units_basis": {
+                "description": "Unit count basis: distinct comparator units.",
+                "type": "string",
+                "const": "row_units"
+              },
+              "units_before": {
+                "description": "Distinct before units the key affects.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "units_after": {
+                "description": "Distinct after units the key affects.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "units_unknown_before": {
+                "description": "Before units of the package whose status or version is unknown, which carry no key.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "units_unknown_after": {
+                "description": "After units of the package whose status or version is unknown, which carry no key.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "outcomes_basis": {
+                "description": "Outcome count basis: comparator rows.",
+                "type": "string",
+                "const": "comparator_rows"
+              },
+              "outcomes": {
+                "description": "The key's advisory rows by outcome; they sum to rows_total.",
+                "$ref": "#/$defs/Transitions"
+              },
+              "rows_total": {
+                "description": "The key's advisory rows.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "basis_counts": {
+                "description": "Cleared rows by clearing basis: +frozen_source, +common_predicate, +before_predicate, route_removed and record_removed.",
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "status": {
+                "description": "Status by the first matching rule: new, partially_remediated, open, unverified, then remediated.",
+                "type": "string",
+                "enum": [
+                  "new",
+                  "partially_remediated",
+                  "open",
+                  "unverified",
+                  "remediated"
+                ]
+              },
+              "strength": {
+                "description": "The weakest clearing basis among the cleared rows: frozen_source, two_sided_predicate, removal (a route or record removal on a live feed) or live_feed_range; null without a cleared row.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "frozen_source",
+                  "two_sided_predicate",
+                  "removal",
+                  "live_feed_range",
+                  null
+                ]
+              },
+              "reasons": {
+                "description": "Sorted reasons: remaining_units, new_units, units_unknown, project_absent_before, project_absent_after, no_comparator_row, binding_not_bound and the inconclusive rows' mapped reasons.",
+                "type": "array",
+                "items": {
+                  "description": "A reason.",
+                  "type": "string"
+                }
+              },
+              "row_ids": {
+                "description": "Up to 50 of the key's detail row IDs.",
+                "type": "array",
+                "items": {
+                  "description": "A row ID.",
+                  "type": "string"
+                }
+              },
+              "row_ids_omitted": {
+                "description": "Row IDs beyond the list.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "matched_by": {
+                "description": "How the entry matched: id (one of ids), alias (one of aliases only) or library.",
+                "type": "string",
+                "enum": [
+                  "id",
+                  "alias",
+                  "library"
+                ]
+              }
+            },
+            "required": [
+              "aliases",
+              "band_after",
+              "band_before",
+              "basis_counts",
+              "ecosystem",
+              "ids",
+              "key",
+              "matched_by",
+              "outcomes",
+              "outcomes_basis",
+              "package",
+              "project",
+              "reasons",
+              "row_ids",
+              "row_ids_omitted",
+              "rows_total",
+              "scope_after",
+              "scope_before",
+              "status",
+              "strength",
+              "units_after",
+              "units_basis",
+              "units_before",
+              "units_unknown_after",
+              "units_unknown_before"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "libraries": {
+          "description": "Library entries of the matches.",
+          "type": "array",
+          "items": {
+            "description": "A library entry.",
+            "$ref": "#/$defs/LibraryTrack"
+          }
+        },
+        "units": {
+          "description": "Per-unit results that hold a matched advisory.",
+          "type": "array",
+          "items": {
+            "description": "A unit result.",
+            "$ref": "#/$defs/UnitResult"
+          }
+        },
+        "rows": {
+          "description": "Detail rows of matched new advisories, which have no baseline unit.",
+          "type": "array",
+          "items": {
+            "description": "One new advisory's rows.",
+            "type": "object",
+            "properties": {
+              "project": {
+                "description": "Project key.",
+                "type": "string"
+              },
+              "key": {
+                "description": "Advisory key.",
+                "type": "string"
+              },
+              "row_ids": {
+                "description": "Up to 50 detail row IDs, each retrievable with --row.",
+                "type": "array",
+                "items": {
+                  "description": "A row ID.",
+                  "type": "string"
+                }
+              },
+              "row_ids_omitted": {
+                "description": "Row IDs beyond the list.",
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "key",
+              "project",
+              "row_ids",
+              "row_ids_omitted"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "advisories",
+        "binding",
+        "clearance_claim",
+        "comparison_id",
+        "libraries",
+        "role",
+        "rows",
+        "status",
+        "units"
+      ],
+      "additionalProperties": false
+    },
+    "PairDocument": {
+      "description": "A pair: one comparison.",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "description": "Format identifier.",
+          "type": "string",
+          "const": "zazzles.audit.comparison-evidence/v1"
+        },
+        "kind": {
+          "description": "A pair: one comparison.",
+          "type": "string",
+          "const": "pair"
+        },
+        "algorithm": {
+          "description": "The rule set that built the document.",
+          "type": "string",
+          "const": "audit-comparison-evidence-1"
+        },
+        "comparisons": {
+          "description": "One comparison for a pair; three for a chain.",
+          "type": "array",
+          "items": {
+            "description": "A comparison.",
+            "$ref": "#/$defs/ComparisonView"
+          }
+        },
+        "complete": {
+          "description": "False when any limit applies.",
+          "type": "boolean"
+        },
+        "limits": {
+          "description": "Sorted limit codes: the sides' run-evidence codes, units_cap, side_evidence_unavailable:<side> and section_cut:<name>.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "algorithm",
+        "comparisons",
+        "complete",
+        "kind",
+        "limits",
+        "schema"
+      ],
+      "additionalProperties": false
+    },
+    "ChainDocument": {
+      "description": "A chain: parent_step, immediate and full_stack.",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "description": "Format identifier.",
+          "type": "string",
+          "const": "zazzles.audit.comparison-evidence/v1"
+        },
+        "kind": {
+          "description": "A chain: parent_step, immediate and full_stack.",
+          "type": "string",
+          "const": "chain"
+        },
+        "algorithm": {
+          "description": "The rule set that built the document.",
+          "type": "string",
+          "const": "audit-comparison-evidence-1"
+        },
+        "comparisons": {
+          "description": "One comparison for a pair; three for a chain.",
+          "type": "array",
+          "items": {
+            "description": "A comparison.",
+            "$ref": "#/$defs/ComparisonView"
+          }
+        },
+        "complete": {
+          "description": "False when any limit applies.",
+          "type": "boolean"
+        },
+        "limits": {
+          "description": "Sorted limit codes: the sides' run-evidence codes, units_cap, side_evidence_unavailable:<side> and section_cut:<name>.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "algorithm",
+        "comparisons",
+        "complete",
+        "kind",
+        "limits",
+        "schema"
+      ],
+      "additionalProperties": false
+    },
+    "TrackingLookup": {
+      "description": "The answer to --advisory or --library, computed from the uncut tracking and units.",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "description": "Format identifier.",
+          "type": "string",
+          "const": "zazzles.audit.comparison-evidence/v1"
+        },
+        "kind": {
+          "description": "A tracking lookup.",
+          "type": "string",
+          "const": "tracking"
+        },
+        "algorithm": {
+          "description": "The rule set that built the document.",
+          "type": "string",
+          "const": "audit-comparison-evidence-1"
+        },
+        "query": {
+          "description": "The query: an advisory ID, or a library name and optional ecosystem.",
+          "type": "object",
+          "properties": {
+            "advisory": {
+              "description": "The --advisory value; null for a library query.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "library": {
+              "description": "The library name; null for an advisory query.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "ecosystem": {
+              "description": "The ecosystem after the library name's last @, when it is a known ecosystem; else null.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "advisory",
+            "ecosystem",
+            "library"
+          ],
+          "additionalProperties": false
+        },
+        "alias_coverage": {
+          "description": "incomplete when the query is a CVE and a side lacks enriched details; else complete.",
+          "type": "string",
+          "enum": [
+            "complete",
+            "incomplete"
+          ]
+        },
+        "comparisons": {
+          "description": "Each comparison, reported separately.",
+          "type": "array",
+          "items": {
+            "description": "A comparison.",
+            "$ref": "#/$defs/TrackingComparison"
+          }
+        }
+      },
+      "required": [
+        "algorithm",
+        "alias_coverage",
+        "comparisons",
+        "kind",
+        "query",
+        "schema"
       ],
       "additionalProperties": false
     }

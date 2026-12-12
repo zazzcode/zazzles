@@ -12,7 +12,10 @@
    base. Collect exact resolver, runtime, source and test evidence. Never run untrusted
    lifecycle scripts in a privileged workspace. If callers change, open
    [migration work](migration.md). Keep the original IDs.
-4. Obtain independent review of the exact group, changes and assertions. Request human
+4. Prepare and test authorized proposals on isolated branches. Keep all PRs
+   in draft through fixes and passing independent agent review of the final
+   head. Only the owner marks a PR ready when satisfied.
+   Obtain independent review of the exact group, changes and assertions. Request human
    approval when required. Dispatch only through the controller. Have the verifier
    observe the result and run fresh checks. Recheck every affected copy and advisory.
 5. Run `outcome REPO BEFORE.json AFTER.json` on both inventory requests. Check

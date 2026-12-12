@@ -32,9 +32,10 @@ When callers already need refactoring, compare the lowest clearing release and t
 latest supported stable release on the same baseline. Retain both trial receipts.
 Compare exact affected paths, callers, test effort, runtime and policy. If the same
 migration clears both, the Lead may recommend the latest supported option. The owner
-can compare reviewed work orders or separately authorized alternative drafts. Preserve
-existing approval for selecting above the lowest clearing release. The options must
-not be applied together.
+can compare reviewed work orders or authorized sibling drafts on the same
+parent. Present pros and cons and verify each option separately. Keep the
+signed approval requirement for selection above the lowest clearing release.
+Never apply mutually exclusive options together.
 
 Reject repeated trial identities within a proposal. Persist unsuccessful
 alternatives across rejection. A subsequent proposal may cite an unchanged

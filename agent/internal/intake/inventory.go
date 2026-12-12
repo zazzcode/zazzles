@@ -1,0 +1,421 @@
+package intake
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"maps"
+	"os/exec"
+	"path"
+	"slices"
+	"strings"
+	"time"
+
+	"gopkg.in/yaml.v3"
+)
+
+type gitFile struct{ id string }
+
+type nodeManifest struct {
+	Manager    string          `json:"packageManager"`
+	Workspaces json.RawMessage `json:"workspaces"`
+	Prod       json.RawMessage `json:"dependencies"`
+	Dev        json.RawMessage `json:"devDependencies"`
+	Optional   json.RawMessage `json:"optionalDependencies"`
+	Peer       json.RawMessage `json:"peerDependencies"`
+}
+
+const (
+	npmLock  = "package-lock.json"
+	pnpmLock = "pnpm-lock.yaml"
+)
+
+func (n nodeManifest) isProject() bool {
+	return n.Workspaces != nil || n.Prod != nil || n.Dev != nil || n.Optional != nil || n.Peer != nil
+}
+
+// Inventory reads the committed Git tree at revision, including lock contents and workspace
+// membership, using no files from the current checkout. Its automatic scope is npm and pnpm.
+func Inventory(repository, revision string) (string, []Project, error) {
+	if repository == "" || !gitHex(revision) {
+		return "", nil, fmt.Errorf("inventory requires a repository and a full Git revision")
+	}
+	commit, err := gitRead(repository, 128, "rev-parse", "--verify", revision+"^{commit}")
+	if err != nil {
+		return "", nil, err
+	}
+	if strings.TrimSpace(string(commit)) != revision {
+		return "", nil, fmt.Errorf("inventory revision must identify a commit")
+	}
+	tree, err := gitRead(repository, 128, "rev-parse", "--verify", revision+"^{tree}")
+	if err != nil {
+		return "", nil, err
+	}
+	treeID := strings.TrimSpace(string(tree))
+	if !gitHex(treeID) {
+		return "", nil, fmt.Errorf("Git returned an invalid tree ID")
+	}
+	list, err := gitRead(repository, manifestLimit, "ls-tree", "-r", "-z", "--full-tree", treeID)
+	if err != nil {
+		return "", nil, err
+	}
+	files, err := inventoryFiles(list)
+	if err != nil {
+		return "", nil, err
+	}
+	projects, err := nodeProjects(repository, files)
+	if err != nil {
+		return "", nil, err
+	}
+	if len(projects) == 0 {
+		return "", nil, fmt.Errorf("Git revision has no supported locked npm or pnpm project")
+	}
+	return treeID, projects, nil
+}
+
+func inventoryFiles(list []byte) (map[string]map[string]gitFile, error) {
+	byDir := map[string]map[string]gitFile{}
+	for row := range bytes.SplitSeq(bytes.TrimSuffix(list, []byte{0}), []byte{0}) {
+		if len(row) == 0 {
+			continue
+		}
+		meta, rawName, ok := bytes.Cut(row, []byte{'\t'})
+		fields := strings.Fields(string(meta))
+		name := string(rawName)
+		if !ok || len(fields) != 3 || !gitHex(fields[2]) {
+			return nil, fmt.Errorf("Git returned a malformed tree entry")
+		}
+		dir, file := path.Dir(name), path.Base(name)
+		if inventoryExcluded(dir) {
+			continue
+		}
+		if fields[1] == "commit" {
+			return nil, fmt.Errorf("Git submodule %q has unresolved project inventory", name)
+		}
+		if file == "composer.json" || file == "composer.lock" || file == "uv.lock" || file == "Pipfile.lock" ||
+			file == "poetry.lock" || file == "pyproject.toml" || file == "requirements.txt" || strings.HasPrefix(file, "requirements-") && strings.HasSuffix(file, ".txt") {
+			return nil, fmt.Errorf("%q requires an ecosystem inventory outside automatic npm/pnpm discovery", name)
+		}
+		if !slices.Contains([]string{"package.json", npmLock, pnpmLock, "pnpm-workspace.yaml", "yarn.lock", "bun.lock", "npm-shrinkwrap.json"}, file) {
+			continue
+		}
+		if !relativePath(name) || (fields[0] != "100644" && fields[0] != "100755") || fields[1] != "blob" {
+			return nil, fmt.Errorf("Git project input %q is unsafe or is not a regular blob", name)
+		}
+		if byDir[dir] == nil {
+			byDir[dir] = map[string]gitFile{}
+		}
+		byDir[dir][file] = gitFile{id: fields[2]}
+	}
+	return byDir, nil
+}
+
+func inventoryExcluded(dir string) bool {
+	for component := range strings.SplitSeq(dir, "/") {
+		switch component {
+		case ".zazzles", "node_modules", "vendor", ".git", ".venv", "venv", "site-packages",
+			".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", "dist", "build", "out", "coverage":
+			return true
+		}
+	}
+	return false
+}
+
+func nodeProjects(repository string, files map[string]map[string]gitFile) ([]Project, error) {
+	directories := slices.Sorted(maps.Keys(files))
+	var memberCandidates []string
+	for _, dir := range directories {
+		if files[dir]["package.json"].id != "" {
+			memberCandidates = append(memberCandidates, dir)
+		}
+	}
+	owners := map[string]string{}
+	var projects []Project
+	for _, dir := range directories {
+		input := files[dir]
+		locks := nodeLocks(input)
+		if owner, claimed := owners[dir]; claimed {
+			if len(locks) != 0 {
+				return nil, fmt.Errorf("workspace %q of %q has independent lockfile %q", dir, owner, locks[0])
+			}
+			continue
+		}
+		var m nodeManifest
+		if file := input["package.json"]; file.id != "" {
+			data, err := gitRead(repository, 1<<20, "cat-file", "blob", file.id)
+			if err != nil {
+				return nil, err
+			}
+			if json.Unmarshal(data, &m) != nil || bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
+				return nil, fmt.Errorf("project %q has a malformed committed package.json", dir)
+			}
+		}
+		if len(locks) == 0 && !m.isProject() && input["pnpm-workspace.yaml"].id == "" {
+			continue
+		}
+		if len(locks) != 1 || (locks[0] != npmLock && locks[0] != pnpmLock) {
+			return nil, fmt.Errorf("project %q requires one supported lockfile; found %v", dir, locks)
+		}
+		lockName := locks[0]
+		manager := "npm"
+		if lockName == pnpmLock {
+			manager = "pnpm"
+		}
+		if pinned, _, _ := strings.Cut(m.Manager, "@"); pinned != "" && pinned != manager {
+			return nil, fmt.Errorf("project %q packageManager conflicts with %s", dir, lockName)
+		}
+		lock, err := gitRead(repository, findingsLimit, "cat-file", "blob", input[lockName].id)
+		if err != nil {
+			return nil, err
+		}
+		var workspaceConfig []byte
+		if file := input["pnpm-workspace.yaml"]; manager == "pnpm" && file.id != "" {
+			data, err := gitRead(repository, 1<<20, "cat-file", "blob", file.id)
+			if err != nil {
+				return nil, err
+			}
+			workspaceConfig = append([]byte{}, data...)
+		}
+		members, err := projectMembers(dir, manager, m.Workspaces, lock, workspaceConfig, memberCandidates)
+		if err != nil {
+			return nil, fmt.Errorf("project %q: %w", dir, err)
+		}
+		for _, member := range members[1:] {
+			full := path.Join(dir, member)
+			if owner, claimed := owners[full]; claimed {
+				return nil, fmt.Errorf("workspace %q has multiple owners %q and %q", full, owner, dir)
+			}
+			owners[full] = dir
+		}
+		projects = append(projects, Project{ID: manager + ":" + dir, Dir: dir, Ecosystem: manager, Members: members, ExpectedLockSHA256: digest(lock)})
+	}
+	return projects, nil
+}
+
+func nodeLocks(files map[string]gitFile) []string {
+	var names []string
+	for _, name := range []string{npmLock, pnpmLock, "yarn.lock", "bun.lock", "npm-shrinkwrap.json"} {
+		if files[name].id != "" {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+func projectMembers(dir, manager string, workspace json.RawMessage, lock, workspaceConfig []byte, candidates []string) ([]string, error) {
+	if manager == "npm" {
+		patterns, err := npmWorkspacePatterns(workspace)
+		if err != nil {
+			return nil, err
+		}
+		return projectWorkspaceMembers(dir, patterns, candidates), nil
+	}
+	importers, err := pnpmMembers(lock)
+	if err != nil || (len(importers) == 0 && workspaceConfig != nil) {
+		return nil, fmt.Errorf("pnpm lock workspace importers are missing or unsupported")
+	}
+	if workspaceConfig == nil {
+		if len(importers) > 1 {
+			return nil, fmt.Errorf("pnpm lock contains workspace importers without a committed pnpm-workspace.yaml")
+		}
+		return []string{"."}, nil
+	}
+	patterns, err := pnpmWorkspacePatterns(workspaceConfig)
+	if err != nil {
+		return nil, err
+	}
+	members := projectWorkspaceMembers(dir, patterns, candidates)
+	if !sameSet(importers, members) {
+		return nil, fmt.Errorf("pnpm committed workspace members %v differ from lock importers %v", members, importers)
+	}
+	return members, nil
+}
+
+func projectWorkspaceMembers(dir string, patterns []workspacePattern, candidates []string) []string {
+	members := []string{"."}
+	for _, candidate := range candidates {
+		member := candidate
+		if dir != "." {
+			var ok bool
+			member, ok = strings.CutPrefix(candidate, dir+"/")
+			if !ok {
+				continue
+			}
+		}
+		if candidate == dir {
+			continue
+		}
+		matched := false
+		for _, pattern := range patterns {
+			if workspaceMatch(pattern.segments, strings.Split(member, "/")) {
+				matched = pattern.include
+			}
+		}
+		if matched {
+			members = append(members, member)
+		}
+	}
+	return members
+}
+
+type workspacePattern struct {
+	segments []string
+	include  bool
+}
+
+func npmWorkspacePatterns(raw json.RawMessage) ([]workspacePattern, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	var rawPatterns []string
+	if json.Unmarshal(raw, &rawPatterns) != nil || rawPatterns == nil {
+		var wrapped struct{ Packages []string }
+		if json.Unmarshal(raw, &wrapped) != nil || wrapped.Packages == nil {
+			return nil, fmt.Errorf("unsupported npm workspace declaration")
+		}
+		rawPatterns = wrapped.Packages
+	}
+	return workspacePatterns(rawPatterns, "npm")
+}
+
+func pnpmWorkspacePatterns(raw []byte) ([]workspacePattern, error) {
+	decoder := yaml.NewDecoder(bytes.NewReader(raw))
+	var doc yaml.Node
+	if err := decoder.Decode(&doc); err != nil || len(doc.Content) != 1 || doc.Content[0].Kind != yaml.MappingNode {
+		return nil, fmt.Errorf("pnpm-workspace.yaml must contain one mapping with explicit package patterns")
+	}
+	if err := decoder.Decode(&yaml.Node{}); err != io.EOF {
+		return nil, fmt.Errorf("multiple pnpm workspace documents are unsupported")
+	}
+	var list *yaml.Node
+	fields := doc.Content[0].Content
+	for i := 0; i < len(fields); i += 2 {
+		key := fields[i]
+		if key.Kind != yaml.ScalarNode || key.Tag != "!!str" {
+			return nil, fmt.Errorf("unsupported key in pnpm-workspace.yaml")
+		}
+		if key.Value == "packages" {
+			if list != nil {
+				return nil, fmt.Errorf("duplicate packages key in pnpm-workspace.yaml")
+			}
+			list = fields[i+1]
+		}
+	}
+	if list == nil || list.Kind != yaml.SequenceNode {
+		return nil, fmt.Errorf("pnpm-workspace.yaml requires an explicit packages list")
+	}
+	rawPatterns := make([]string, 0, len(list.Content))
+	for _, entry := range list.Content {
+		if entry.Kind != yaml.ScalarNode || entry.Tag != "!!str" {
+			return nil, fmt.Errorf("unsupported pnpm workspace pattern %q", entry.Value)
+		}
+		rawPatterns = append(rawPatterns, entry.Value)
+	}
+	return workspacePatterns(rawPatterns, "pnpm")
+}
+
+func workspacePatterns(rawPatterns []string, ecosystem string) ([]workspacePattern, error) {
+	var patterns []workspacePattern
+	for _, raw := range rawPatterns {
+		p, negative := strings.CutPrefix(raw, "!")
+		p = strings.TrimSuffix(strings.TrimPrefix(p, "./"), "/")
+		if !relativePath(p) || strings.ContainsAny(p, "[]{}()!#:") {
+			return nil, fmt.Errorf("unsupported %s workspace pattern %q", ecosystem, raw)
+		}
+		parts := strings.Split(p, "/")
+		for _, part := range parts {
+			if part != "**" && strings.Contains(part, "**") {
+				return nil, fmt.Errorf("unsupported %s workspace pattern %q", ecosystem, raw)
+			}
+		}
+		patterns = append(patterns, workspacePattern{segments: parts, include: !negative})
+	}
+	return patterns, nil
+}
+
+func workspaceMatch(pattern, name []string) bool {
+	// The reachable positions after each pattern segment avoid exponential globstar backtracking.
+	positions := make([]bool, len(name)+1)
+	positions[0] = true
+	for _, part := range pattern {
+		next := make([]bool, len(name)+1)
+		if part == "**" {
+			reached := false
+			for i, ok := range positions {
+				reached = reached || ok
+				next[i] = reached
+			}
+		} else {
+			for i, value := range name {
+				match, _ := path.Match(part, value)
+				next[i+1] = positions[i] && match
+			}
+		}
+		positions = next
+	}
+	return positions[len(name)]
+}
+
+func pnpmMembers(lock []byte) ([]string, error) {
+	decoder := yaml.NewDecoder(bytes.NewReader(lock))
+	var doc yaml.Node
+	if err := decoder.Decode(&doc); err != nil {
+		return nil, err
+	}
+	if err := decoder.Decode(&yaml.Node{}); err != io.EOF {
+		return nil, fmt.Errorf("multiple pnpm lock documents are unsupported by automatic inventory")
+	}
+	if len(doc.Content) != 1 || doc.Content[0].Kind != yaml.MappingNode {
+		return nil, fmt.Errorf("pnpm lock is not a YAML mapping")
+	}
+	var members map[string]bool
+	root := doc.Content[0].Content
+	for i := 0; i < len(root); i += 2 {
+		if root[i].Value != "importers" {
+			continue
+		}
+		if members != nil || root[i+1].Kind != yaml.MappingNode {
+			return nil, fmt.Errorf("duplicate or invalid pnpm importers")
+		}
+		members = map[string]bool{}
+		importers := root[i+1].Content
+		for j := 0; j < len(importers); j += 2 {
+			member := importers[j]
+			if member.Kind != yaml.ScalarNode || member.Tag != "!!str" || members[member.Value] {
+				return nil, fmt.Errorf("duplicate or invalid pnpm importer")
+			}
+			members[member.Value] = true
+		}
+	}
+	if members != nil && !members["."] {
+		return nil, fmt.Errorf("pnpm importers lack a root workspace")
+	}
+	return slices.Sorted(maps.Keys(members)), nil
+}
+
+func gitRead(repository string, limit int, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	flags := []string{"--no-replace-objects", "-C", repository}
+	cmd := exec.CommandContext(ctx, "/usr/bin/git", append(flags, args...)...)
+	cmd.Env = []string{"PATH=/usr/bin:/bin", "LC_ALL=C", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_NO_LAZY_FETCH=1"}
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	if err := cmd.Start(); err != nil {
+		return nil, fmt.Errorf("start read-only Git %s: %w", args[0], err)
+	}
+	data, err := io.ReadAll(io.LimitReader(stdout, int64(limit)+1))
+	if err != nil || len(data) > limit {
+		cancel()
+		_ = cmd.Wait()
+		return nil, fmt.Errorf("read-only Git %s output is unreadable or exceeds %d bytes", args[0], limit)
+	}
+	if err := cmd.Wait(); err != nil {
+		return nil, fmt.Errorf("read-only Git %s: %w", args[0], err)
+	}
+	return data, nil
+}

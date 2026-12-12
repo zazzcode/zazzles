@@ -6,7 +6,7 @@ Requires 01.
 
 ## Implementation contract
 
-Define an immutable pinned genesis and signed, chained events. Atomically publish a single event per sequence with exclusive creation. Conflicts require reread. Keep exact duplicates idempotent. Expose status, sign and record through a small Go command interface.
+Define an immutable pinned genesis and signed, chained events. Atomically publish a single event per sequence with exclusive creation. Conflicts require reread. Reject stale duplicate writes and expose their recorded result through status. Sign and record together under an exclusive lock.
 
 ## Acceptance
 

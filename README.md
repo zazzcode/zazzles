@@ -3,7 +3,7 @@
 **Find security problems. Fix them with confidence.**
 
 Zazzles checks your code and dependencies and reports the evidence behind its findings.
-The planned [Remediation Framework](#remediation-framework) will guide your coding agent
+The [Remediation Framework](#remediation-framework) guides your coding agent
 through tested dependency fixes and independent review.
 
 Zazzles is a modular security system of four modules. Use one on its own, or combine them.
@@ -326,9 +326,11 @@ coverage. [Dependency Audit sample reports](docs/samples/dependency-audit/README
 
 ## Remediation Framework
 
-**Design in progress.** The [remediation architecture](docs/agent/how-it-works.md)
-describes how the coding agent selects a strategy and how Go tools verify a fix.
-This checkout has no remediation installer.
+**Local preview.** [Install the tools](docs/agent/installing.md) and follow the
+[remediation walkthrough](docs/agent/running-a-remediation.md). Your coding
+agent chooses the strategy. Go verifies signed actions and reconciles Audit
+evidence on reviewed Git commits. Trials run in an authorized environment.
+[Architecture and coverage limits](docs/agent/how-it-works.md)
 
 ## Endpoint Probe
 

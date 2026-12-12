@@ -1,10 +1,22 @@
 # Remediation framework
 
-**Design in progress.** This checkout has no installable remediation package.
-The [architecture](how-it-works.md) describes how a coding agent and Go tools
-can turn [Dependency Audit evidence](../dependency-remediation-flow.md) into
-verified repairs. Installation and execution guides will accompany working tools.
+Remediation Skills help your coding agent turn saved Dependency Audit evidence
+into reviewed changes and verify every original finding on one integrated Git
+revision. The agent chooses the approach. The target-local `remediate` command
+qualifies evidence, enforces the signed workflow, and records what is ready,
+blocked, or verified.
 
-The first objective is to account for every dependency finding on the final
-revision. Each unresolved finding needs evidence of the obstacle, an owner and
-a concrete next step. Code Scan integration is planned separately.
+- [Install Remediation Skills](installing.md) in the application repository.
+- [Run a remediation](running-a-remediation.md) from saved captures through
+  local verification and draft publication preflight.
+- [Understand the architecture](how-it-works.md), including coverage,
+  relationship-aware comparison, and recovery.
+- [Contribute](contributing.md) to the controller, evidence adapters, installer,
+  and skill.
+
+The integrated dependency workflow covers locked npm and pnpm projects with
+both detector scopes and qualified frozen Audit evidence. Candidate preparation,
+test execution, and any hosted publication require separately authorized actors
+or tools. The included offline rehearsal exercises the controller with real
+Audit capture and comparison over synthetic evidence. Code Scan repairs use an
+[independent source handoff](how-it-works.md#code-scan-handoff).

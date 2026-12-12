@@ -48,4 +48,4 @@ combined change, record the verified outcome for the exact candidate.
 Repeat the behavior checks and verify production and all-dependency coverage
 on the integrated tree. A migration adds a reviewed specification and caller
 tests. The final journal status records the overall workflow outcome.
-[How grouping works](agent/how-it-works.md#how-grouping-works)
+[How grouping works](agent/how-it-works.md#compare-and-reconcile)

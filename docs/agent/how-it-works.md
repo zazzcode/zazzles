@@ -1,101 +1,140 @@
-# Remediation architecture
+# How remediation works
 
-[Framework overview](README.md) · [From audit to fixed dependencies](../dependency-remediation-flow.md)
+[Framework overview](README.md) · [Operator walkthrough](running-a-remediation.md)
 
-This design describes a proposed workflow. The coding agent chooses an approach.
-Go tools check which actions are eligible and what evidence supports each repair.
+## Authority and evidence
 
-## Follow one finding
+| Actor or component | Responsibility |
+|---|---|
+| Coding agent (lead) | Prioritize original findings, choose and compare strategies, prepare or coordinate isolated trials, and submit exact plans. |
+| Reviewer | Independently review design, tests, and the selected trial. Reject incomplete work or reopen a verified group before finalization. |
+| Owner | Pin the actual actors and policies and decide on the exact artifact when approval is required. |
+| Verifier | Independently observe the result, obtain fresh Audit captures and behavior measurements, and sign verification. |
+| Go controller | Check evidence and transitions, serialize writes, enforce prerequisites and path grants, and replay the journal. |
 
-```text
-Saved Audit evidence → qualified associations → strategy and reviewed plan
-                                                  ↓
-                         baseline behavior → candidate trial
-                                                  ↓
-                 caller changes needed? → design → API coverage → migration
-                                                  ↓
-                      reviewed spec → authorized change → independent checks
-                                                  ↓
-                          verified on the final tree or held with recovery steps
-```
+The operator pins the original Git commit and tree, executable, environment,
+policy, approval rules, initial capture and feed, original associations, path
+grants, and four distinct Ed25519 public keys. Keep keys with their respective
+actors and retain the latest accepted journal head in trusted storage outside
+the checkout. Signatures identify the pinned key that attested to an action.
+Keep sanitized trial and behavior inputs in the run's private,
+content-addressed artifact directory. The controller checks those bytes
+against their pins when accepting relevant actions and dispatching. Isolation
+and genuine evidence collection remain the operator's responsibility.
 
-The agent can discover a migration before a trial or during one. If no caller
-changes are needed, it skips the design branch. Each failed check leaves a
-reason and the next eligible action. A refactor request starts work.
+## Qualify the baseline
 
-## Architecture and ownership
+The intake adapter inventories the committed Git tree and reconciles locked
+npm and pnpm projects, workspace members, and lock digests against a combined
+saved Audit bundle. It validates bound file digests in a private snapshot and
+uses the public Audit CLI to replay the detector evidence. It checks both the
+all-dependency and production passes. The signed workflow additionally binds the
+capture's observed, stable inputs to Git and the declared baseline, checks the
+runtime and source evidence through Audit, and requires the pinned frozen feed
+on both sides. A capture from a dirty project can have the same Git revision
+label as a clean one, so the observed file bytes matter.
 
-| Component | Responsibility | Evidence to inspect |
-|---|---|---|
-| Coding agent | Recognize the pattern, compare alternatives, choose work and explain tradeoffs | Reviewed plan and selected trial |
-| Dependency adapter | Replay saved Audit inputs and identify common upgrade opportunities | Qualified scopes, manifest and declaration paths |
-| Go controller | Check actor, signed history, workflow order, group eligibility and retry conditions | Pinned genesis, current head and next action per finding |
-| Executor | Apply an authorized native dependency transaction or hand off a source change | Recorded intent, exact changed tree and recovery state |
-| Independent verifier | Reconcile all targets, coverage and expected behavior on the same candidate | Detailed comparison receipts and paired checks |
-| Human owner | Decide consequential specifications and publication under the selected policy | Approval of the exact reviewed artifact |
+An original ID tracks one advisory on one installed copy in one project. Scope
+membership at package level can leave the production advisory count unknown
+even when the production detector pass is qualified. An absent report, missing
+project, changed inputs, unsupported source, or unknown coverage leaves a hold.
+Readable strategy or coverage data can still inform investigation.
 
-A direct version change can proceed through the ordinary trial path. If a trial
-reveals a caller break, the finding stays open while the agent designs a migration,
-checks API coverage and closes test gaps. For an obsolete component, compare an
-alternative library with owned application code. A failed review sends the affected
-artifact back for revision. Independent work continues while the decision waits.
+## Choose and review a candidate
 
-## What the journal protects
+Start with patch, minor, or major upgrades that preserve callers, including
+lock refreshes inside existing ranges. Use `relations` to find controlling
+declarations and upgrades that may clear several children. A parent is identified
+by project, ecosystem, declaring manifest, and package. Its reachable targets
+come from observed paths. Its projected targets come from a full eligible
+single-controller recommendation and its action list. Shared children can
+appear under several parents. Count the association keys once and verify every
+child in the actual trial.
 
-The operator pins the starting revision, public actor keys, findings and policy.
-The helper returns a digest of that initial input. Each signed event names the
-previous head. The controller replays the chain and checks the role, prerequisites
-and exact artifact before accepting a transition. Keep the accepted head outside
-the checkout so an older valid prefix can be detected on resume.
+If upgrading requires caller or runtime changes, open design work with a caller
+and API inventory. Record coverage gaps and add tests before proposing the
+migration. If no maintained clearing release works, compare removal, maintained
+alternatives, platform facilities, and owned code. Audit publication history
+supports that judgment. A year without a publication warrants considering
+replacement. Unknown publication dates and the age of the installed version
+are distinct facts. Where effort and risk are comparable, evaluate the minimum
+clearing release and the latest supported stable release on the same base.
 
-A writer records its intent before an effect. After interruption, inspect the
-actual tree and dispatch claim before retrying. A new base requires fresh evidence.
-A local journal governs the integrated commands. Repository permissions and
-independent reviewers still govern other edits and external publication.
+Every plan pins its selected trial, allowed paths, and behavior contract. A
+behavior contract includes normal and error assertions for each API. Capture
+setup, teardown, logs, exact executed counts, observed assertions, and negative
+controls on both sides. For an intended behavior change record its rationale
+and obtain approval. Review and approval bind the exact shared subject and
+sorted finding IDs. A rejected subject cannot be submitted unchanged, and
+repeated rejections can exhaust the review budget. Disjoint work can continue
+while a design, decision, or technical blocker is pending.
 
-## What stays local
+## Dispatch and recover
 
-The installer supplies a launcher, Agent and Audit executables, setup and the
-same run guides in the target's skills and `.zazzles/docs/remediation/`.
-The operator checks the launcher against an independently retained digest.
-It verifies the tool bytes and runs temporary copies outside the target so
-the native writer can enforce its tool boundary. No additional model service
-is required. The application still needs its own toolchain and test harness.
+An authorized trial prepares a candidate commit in isolation. The controller
+checks that a passing trial is exactly one commit on the pinned base and that
+its changed paths match the reviewed plan. The dependency-only routes restrict
+changes to existing regular dependency files and permitted manifest fields.
 
-## How grouping works
+Dispatch checks the signed transition, prerequisites, and path reservations.
+It records an exclusive intent before creating a private Git reference under
+`refs/zazzles/` using compare-and-swap. This is the native write. The operator's
+checkout, index, branches, and remote publication remain under external control.
+If a response is lost, replay the journal and have the verifier inspect the
+private reference before proceeding. The verifier can record an absent
+transaction with evidence once the executor is stopped, or a failed candidate
+with observed evidence. Retry requires a different trial.
 
-1. The evidence reader
-   uses private snapshots of the baseline and candidate for both Audit and graph reads.
-   It checks the run manifest and referenced file digests. It reads installed
-   paths and full single-controller recommendations from `remediation.json`.
-   Look up `recommendation_id` and include all supporting resolution or refresh
-   steps in the trial. Ordered summary credits can include joint changes or
-   omit copies and are unsuitable for predicting one recommendation.
-   Project, ecosystem, declaring manifest and package identify a parent. A shared
-   child may occur under multiple parents. Never sum those lists to count findings.
-2. The relationship index joins
-   copies that share a boundary. For example, if A and B share one parent and B
-   and C share another, the three copies stay together while that group fits.
-   Unknown paths and record-only targets retain their own unit identities.
-3. The partitioner first submits the
-   full objective. Only an explicit v1 summary overflow on that fixed pair permits a split.
-   A large unpinned request is replayed on private snapshots before splitting. It tries
-   projects, workspace manifests, connected parents, shared upgrade projections,
-   installed units and finally single advisories. It packs the largest estimated
-   blocks first into the lighter of two requests, breaking ties by canonical key.
-   Only an overflowing request is split again. A singleton overflow stays held.
-4. The verifier checks every child
-   against the same pinned sides, binding, detail hashes, rows and outcomes. It
-   requires an exact union of the parent targets. If one child fails, the command
-   emits no partial receipt. Retain the entire `parts` array for replay.
+The complete group shares one subject. The status output shows shared plan
+and verification fields under the first ID. Other members point to that ID
+through `Group`. If a verified dependency-only group needs to be redesigned
+with other findings sharing its paths, an independent reviewer can reopen the
+whole group before finalization. The reopened work requires fresh review and
+verification. A technical blocker records failed alternatives, an owner, a
+next action, and a retry trigger. Approval waits and blocked work stay open.
 
-An explicit manifest pin rejects missing or altered referenced files. A valid
-manifest without a graph falls back to project and unit grouping. Missing hints never waive verification.
-A limit on report size must never determine the number of findings a run can address.
+## Compare and reconcile
 
-## Where Code Scan fits
+1. Freeze both Audit bundles once and validate their manifest-bound evidence.
+   Submit the full, exact bounded objective to public Audit comparison.
+2. Split only after an explicit summary overflow. At each split try project,
+   workspace, connected parent, shared recommendation, installed-unit, and
+   individual advisory boundaries. Shared labels join related units
+   transitively. Order the resulting blocks by estimated output size and
+   canonical key, then put each block in the lighter of two partitions.
+   Recurse only on overflow. A singleton that exceeds the limit stays held.
+3. Verify that each child binds the same immutable pair and agrees on the whole
+   comparison. Validate its detail hashes, counts, target mappings, and verdicts.
+   The union must contain every original target exactly once. A failed child
+   prevents a partial receipt. Keep every entry in `parts` for replay.
+4. Evaluate qualification separately from the observed clearances. A comparison
+   can list cleared IDs and still hold for source, coverage, movement, new
+   advisories, or inconclusive transitions. Keep `qualified`, `holds`, and the
+   exact `cleared` set together.
 
-A mixed run needs separate evidence for each source. Dependency verification
-uses Audit scopes and installed versions. Code Scan findings require their own
-identifiers, coverage checks, behavior tests and independent rescan evidence.
-Both sets of results must refer to the same integrated revision.
+The verifier uses `check` to qualify fresh evidence for the exact observed
+candidate. Finalization repeats the comparison and behavior checks for every
+original ID on a single integrated commit. The controller compares the
+integrated file set and entries with the verified trials and holds residual
+findings or unreviewed changes. A successful local result allows preparation of
+a draft packet. Independent packet review and a separate owner grant precede
+read-only host preflight.
+
+## Coverage limits
+
+The local run supports saved Audit evidence for the qualified npm and pnpm
+inventory. Python and Composer sources, container images, and deployed runtime
+coverage require independent qualification. The controller consumes
+observations from trusted external trial and verification environments. A
+lockfile result alone establishes neither the contents of a deployment nor
+the behavior of a running service. Work that requires an unqualified source,
+runtime, or permission stays pending.
+
+## Code Scan handoff
+
+Keep each original Code Scan fingerprint, rule, source span, revision, affected
+callers, analyzer coverage, and any existing reproduction evidence together.
+Carry that record into a separately authorized source repair, with reviewed
+behavior assertions and independent rescan evidence. A mixed remediation can
+share caller tests and the final commit while retaining separate dependency
+and Code Scan proof. The dependency controller has no Code Scan adapter.

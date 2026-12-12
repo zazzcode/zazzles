@@ -6,7 +6,7 @@ Requires 03.
 
 ## Implementation contract
 
-Index strategies by observed trigger. The Lead chooses between eligible routes. Connect existing bounded native proposals to their exact request and retained output. Preserve rejected alternatives and require new inputs after a failed route.
+Index strategies by observed trigger. The Lead chooses between eligible routes. Bind trial records to their exact commits, captured resolver output, environment and selected plan. Preserve rejected alternatives and require new inputs after a failed route.
 
 Expose a read-only dependency relationship report before trials. Bind it to the exact
 objective, baseline side and saved run. Index affected copies by project and ID. Preserve

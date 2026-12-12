@@ -1,0 +1,242 @@
+// Package cli wires the target-local remediation command.
+package cli
+
+import (
+	"bytes"
+	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"strings"
+
+	"github.com/zazzcode/zazzles/agent/internal/comparison"
+	"github.com/zazzcode/zazzles/agent/internal/control"
+	"github.com/zazzcode/zazzles/agent/internal/input"
+	"github.com/zazzcode/zazzles/agent/internal/intake"
+)
+
+const usage = `remediate commands
+  retain DIR FILE
+  inventory REPOSITORY REVISION BUNDLE
+  inspect REQUEST.json
+  discover BEFORE_BUNDLE AFTER_BUNDLE
+  objective REQUEST.json BEFORE_ID
+  pin OBJECTIVE.json
+  relations REQUEST.json
+  compare REQUEST.json
+  keygen NEW_PRIVATE_FILE
+  init RUN CONFIG.json
+  status RUN [HEAD]
+  act RUN HEAD ACTION.json < PRIVATE_FILE
+  check RUN HEAD EVIDENCE.json < VERIFIER_PRIVATE_FILE
+  preflight RUN HEAD HOST.json`
+
+// Run emits one JSON result on success and diagnostics on stderr on refusal.
+func Run(args []string, in io.Reader, out, diag io.Writer) int {
+	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
+		fmt.Fprintln(out, usage)
+		return 0
+	}
+	result, err := execute(args, in)
+	if err == nil {
+		if j, ok := result.(*control.Journal); ok {
+			compact(j)
+		}
+		err = json.NewEncoder(out).Encode(result)
+	}
+	if err != nil {
+		fmt.Fprintln(diag, err)
+		return 1
+	}
+	return 0
+}
+func execute(args []string, in io.Reader) (any, error) {
+	if len(args) < 2 {
+		return nil, errors.New(usage)
+	}
+	cmd, f := args[0], args[1]
+	switch len(args) {
+	case 2:
+		switch cmd {
+		case "keygen":
+			return keygen(f)
+		case "status":
+			return control.Read(f, "")
+		case "inspect":
+			return request(f, intake.Inspect)
+		case "pin":
+			return comparison.PinObjective(f)
+		case "relations":
+			return request(f, comparison.Relations)
+		case "compare":
+			return request(f, comparison.Compare)
+		}
+	case 3:
+		switch cmd {
+		case "retain":
+			file, err := os.Open(args[2])
+			if err != nil {
+				return nil, err
+			}
+			defer file.Close()
+			info, err := file.Stat()
+			if err != nil || !info.Mode().IsRegular() {
+				return nil, errors.New("regular sanitized file required")
+			}
+			return control.Retain(f, file)
+		case "init":
+			return initialize(f, args[2])
+		case "status":
+			return control.Read(f, args[2])
+		case "discover":
+			before, after, err := comparison.Discover(f, args[2])
+			return map[string]string{"before_id": before, "after_id": after}, err
+		case "objective":
+			var req intake.Request
+			if err := read(f, &req); err != nil {
+				return nil, err
+			}
+			r, err := intake.Inspect(req)
+			if err != nil {
+				return nil, err
+			}
+			if !r.Qualified {
+				return nil, fmt.Errorf("intake held: %v", r.Reasons)
+			}
+			return comparison.Bounded(req.Projects, args[2], r.Keys)
+		}
+	case 4:
+		if cmd == "inventory" {
+			return inventory(f, args[2], args[3])
+		}
+		if cmd == "act" || cmd == "check" || cmd == "preflight" {
+			return advance(cmd, f, args[2], args[3], in)
+		}
+	}
+	return nil, errors.New(usage)
+}
+
+func request[I, O any](file string, fn func(I) (O, error)) (any, error) {
+	var req I
+	if err := read(file, &req); err != nil {
+		return nil, err
+	}
+	return fn(req)
+}
+
+func read(file string, v any) error {
+	f, err := os.Open(file)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	const limit = 32 << 20
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil || len(data) > limit {
+		return errors.New("unreadable or oversized request")
+	}
+	if err := input.Unique(json.NewDecoder(bytes.NewReader(data)), 0); err != nil {
+		return err
+	}
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.DisallowUnknownFields()
+	if err := d.Decode(v); err != nil {
+		return err
+	}
+	if _, err := d.Token(); err != io.EOF {
+		return errors.New("trailing data")
+	}
+	return nil
+}
+func fileSum(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+func framework() (string, error) {
+	name, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	return fileSum(name)
+}
+func keygen(name string) (any, error) {
+	pub, k, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		return nil, err
+	}
+	f, err := os.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = f.WriteString(hex.EncodeToString(k.Seed()) + "\n"); err != nil {
+		f.Close()
+		return nil, err
+	}
+	return hex.EncodeToString(pub), f.Close()
+}
+func advance(cmd, dir, head, file string, in io.Reader) (any, error) {
+	if head == "" {
+		return nil, errors.New("expected head required")
+	}
+	j, err := control.Read(dir, head)
+	if err != nil {
+		return nil, err
+	}
+	build, err := framework()
+	if err != nil || build != j.State.Genesis.Framework {
+		return nil, errors.New("framework changed, start a fresh run")
+	}
+	if cmd == "preflight" {
+		var h control.Host
+		if err = read(file, &h); err != nil {
+			return nil, err
+		}
+		return j.State.Preflight(h), nil
+	}
+	var a control.Action
+	if cmd == "check" {
+		a, err = verification(j.State, file)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		if err = read(file, &a); err != nil {
+			return nil, err
+		}
+		if a.Kind == "verify" || a.Kind == "finish" || a.Proof != nil {
+			return nil, errors.New("verification requires check and fresh Audit evidence")
+		}
+	}
+	raw, err := io.ReadAll(io.LimitReader(in, 67))
+	if err != nil || len(raw) > 66 {
+		return nil, errors.New("unreadable key")
+	}
+	seed, err := hex.DecodeString(strings.TrimSpace(string(raw)))
+	if err != nil || len(seed) != ed25519.SeedSize {
+		return nil, errors.New("private seed on stdin required")
+	}
+	return control.Record(dir, head, a, ed25519.NewKeyFromSeed(seed))
+}
+
+// Shared plans and verification receipts appear once, under the first group ID.
+// This projection is used only for output. Replay always reads the signed records.
+func compact(j *control.Journal) {
+	for id, w := range j.State.Items {
+		if len(w.Group) > 1 && w.Group[0] != id {
+			w.Group = w.Group[:1]
+			w.Plan, w.Design, w.Checks, w.Blocker, w.Verified = nil, nil, nil, nil, nil
+		}
+	}
+}

@@ -2,7 +2,7 @@
 
 Each case needs a positive control, a failing control and an assertion about prohibited
 side effects. Preserve the fixture ID, command, expected decision, actual outcome,
-receipt and reviewed revision. All cases below are requirements awaiting verification.
+receipt and reviewed revision. The full matrix governs release. The [local inventory](implementation.md) names the exercised subset.
 
 ## Documentation gate for every milestone
 
@@ -37,9 +37,9 @@ Use synthetic equivalents so that offline runs require no application access.
 | A2.3 | Clean, abandoned-only, affected-and-abandoned and malformed saved detector pairs exercise findings, residuals, coverage and gate status. | 10, 11 |
 | A2.4 | Two refresh fixtures prove a redundant override disappears only with a safe replay. Preserve a necessary override and report why. | 04 |
 | A2.5 | A large bounded objective names the native cap and preserves batch behavior. A pinned wrapper executes via an absolute runtime under the restricted PATH. Release/dev, modified and missing VCS build details round-trip without invalidating saved evidence. | 03, 10 |
-| A3.1 | Generate twice from the same fixture and compare bytes. Feed the output to the existing proposal command and observe the expected eligible or held disposition. Cases for unobserved digest, unknown row, wrong parent and mismatched architecture produce no request. | 04 |
+| A3.1 | Generate twice from the same fixture and compare bytes. Feed the output to the signed proposal action and observe the expected eligible or held disposition. Cases for unobserved digest, unknown row, wrong parent and mismatched architecture produce no request. | 04 |
 | A3.2 | A retained success and a missing-trial hold traverse the real command boundary. A Composer plugin-sensitive resolution divergence yields the named hold and compact evidence. | 04, 11 |
-| A3.3 | Existing input schemas, retry and reviewed apply tests retain their results. | 04, 06 |
+| A3.3 | Unknown input fields, identical failed retries and direct write attempts are rejected without a new ref. | 04, 06 |
 | A4.1 | Install the skill with fixture assets and confirm intake routes a Composer project to the guide. A mixed target can choose both the relevant Node and Composer routes. | 08 |
 | A4.2 | An offline synthetic baseline inventory exercises production/dev, platform and framework-line validation. A fixture pair shows plugin-off drift stays held while a bounded, authorized plugin-aware witness holds the target line. | 03, 11 |
 | A4.3 | A locked npm fixture rewrites only a manifest newline and follows the protected-byte policy. Another fixture changes a constraint and requires review. | 04 |
@@ -55,7 +55,7 @@ Use synthetic equivalents so that offline runs require no application access.
 | A6.4 | Inject each failure boundary in a synthetic baseline harness. Catch masked exit zero and zero tests. Reproduce one deterministic deciding form, record the original flake rate, and report a changed image digest as different evidence. | 05 |
 | A7.1 | Synthetic workflow definitions and mocked GitHub responses exercise all four primary classes and unknown. Cover fork zero registrations without disabled proof, wrong-head runs, base/path mismatch and denied API reads. | 07 |
 | A7.2 | A closeout fixture records feed drift at base and records local tool version differences without turning either into hosted clearance. | 07, 10 |
-| A7.3 | An empty target installs via `--detected` without a TTY, verifies and uninstalls through existing commands. Repeated installation, dry-run, existing detection, manifest reuse and collision handling remain consistent. | 09 |
+| A7.3 | An empty target installs via `--detected` without a TTY, verifies and uninstalls through the installer. Repeated installation, dry-run, root detection, manifest reuse and collision handling remain consistent. | 09 |
 
 ## Release decision
 

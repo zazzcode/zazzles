@@ -12,16 +12,16 @@ Apply the approved item only through a qualified dependency writer or a supervis
 
 A different candidate, wrong target, unreviewed body, unknown comparison or changed scope holds completion. A known applied head resumes without a duplicate effect.
 
-## Native apply bridge
+## Private Git transaction
 
-A run can opt into an operator-pinned physical target root. An exact native item
+A run requires an operator-pinned physical Git root. An exact native item
 must match the open intent, recorded plan and spec digests, pinned Git parent, and
 the finding's allowed paths. The native helper independently validates the reviewed
 item digest, qualified execution receipt, tree and protected replacement bytes.
 
-Accept one signed dispatch event for the open intent before invoking the native
-helper. The signed event is the durable claim. A concurrent or repeated request
-with the same claim is read-only and requires reconciliation. The bridge never
+Accept one signed dispatch event for the open intent before invoking the private Git
+reference transaction. The signed event is the durable claim. A concurrent or repeated request
+with the same claim is refused and requires reconciliation. The bridge never
 interprets a failed or missing response as proof that the target stayed unchanged.
 An independent verifier observes the resulting candidate or confirms the original
 tree after execution has stopped. A review or technical hold prevents dispatch.

@@ -1,0 +1,238 @@
+package main
+
+import (
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"maps"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"slices"
+	"strings"
+)
+
+const (
+	binDir    = ".zazzles/bin"
+	skillDir  = ".agents/skills/remediate"
+	guidesDir = ".zazzles/docs/remediation"
+	setupPath = ".zazzles/SETUP.md"
+	ignore    = ".zazzles/.gitignore"
+	ignores   = "/bin/\n/install-state/\n/runs/\n"
+)
+
+const setupGuide = `# Remediation setup
+
+From the repository root, open the [local remediation guide](docs/remediation/SKILL.md)
+and follow the references for your task.
+
+Run the target-local tools from the repository root.
+
+%[1]ssh
+./.zazzles/bin/remediate --help
+./.zazzles/bin/audit version
+%[1]s
+
+To refresh this bundle, use the same trusted Zazzles checkout.
+
+%[1]ssh
+%[2]s install --target %[3]s
+%[1]s
+`
+
+var (
+	tools         = []string{"audit", "remediate"}
+	referenceName = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]*\.md$`)
+	//go:embed launcher.sh
+	launcher string
+)
+
+type buildFunc func(source, tool string) ([]byte, error)
+
+type bundle struct {
+	release *release
+	blobs   map[string][]byte
+}
+
+type release struct {
+	ID          string                 `json:"bundle_sha256"`
+	Executables []string               `json:"executables"`
+	Files       map[string]fingerprint `json:"files"`
+}
+
+func build(source, tool string) ([]byte, error) {
+	scratch, err := os.MkdirTemp("", "zazzles-build-")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(scratch)
+	output := filepath.Join(scratch, tool)
+	cmdDir := "./agent/cmd/remediate"
+	if tool == "audit" {
+		cmdDir = "./audit/cmd/audit"
+	}
+	cmd := exec.Command("go", "build", "-trimpath", "-o", output, cmdDir)
+	cmd.Dir = source
+	cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOFLAGS=", "GOWORK=off", "GOOS="+runtime.GOOS, "GOARCH="+runtime.GOARCH)
+	if combined, err := cmd.CombinedOutput(); err != nil {
+		return nil, fmt.Errorf("build %s: %w\n%s", tool, err, combined)
+	}
+	return os.ReadFile(output)
+}
+
+func capture(source, targetDir string, compile buildFunc) (bundle, error) {
+	var b bundle
+	abs, err := filepath.Abs(source)
+	if err != nil {
+		return b, err
+	}
+	if strings.ContainsAny(abs+targetDir, "\r\n") {
+		return b, fmt.Errorf("the source and target paths must fit on one setup command line")
+	}
+	b = bundle{release: &release{Executables: executables(), Files: map[string]fingerprint{}}, blobs: map[string][]byte{}}
+	if err := b.addGuides(filepath.Join(abs, "agent", "assets", "remediate")); err != nil {
+		return bundle{}, err
+	}
+	setup := fmt.Sprintf(setupGuide, "```", shellQuote(filepath.Join(abs, "agent", "install", "install.sh")), shellQuote(targetDir))
+	b.add(setupPath, []byte(setup), 0o644)
+	for _, tool := range tools {
+		payload, err := compile(abs, tool)
+		if err != nil {
+			return bundle{}, err
+		}
+		if len(payload) == 0 {
+			return bundle{}, fmt.Errorf("%s build returned an empty executable", tool)
+		}
+		private := path.Join(binDir, "."+tool)
+		b.add(private, payload, 0o700)
+		wrapper := strings.NewReplacer("@TOOL@", tool, "@SHA256@", b.release.Files[private].Digest).Replace(launcher)
+		b.add(path.Join(binDir, tool), []byte(wrapper), 0o700)
+	}
+	b.release.ID = b.release.fileID()
+	return b, b.release.validate()
+}
+
+func shellQuote(value string) string {
+	return "'" + strings.ReplaceAll(value, "'", "'\\''") + "'"
+}
+
+func (b bundle) add(name string, content []byte, mode fs.FileMode) {
+	hash := digest(content)
+	b.release.Files[name] = fingerprint{Digest: hash, Mode: mode}
+	b.blobs[hash] = content
+}
+
+func (b bundle) addGuides(assetDir string) error {
+	for _, dir := range []string{filepath.Dir(filepath.Dir(assetDir)), filepath.Dir(assetDir), assetDir, filepath.Join(assetDir, "references")} {
+		info, err := os.Lstat(dir)
+		if err != nil {
+			return err
+		}
+		if !info.IsDir() {
+			return fmt.Errorf("%s must be a real directory", dir)
+		}
+	}
+	references, err := os.ReadDir(filepath.Join(assetDir, "references"))
+	if err != nil {
+		return err
+	}
+	cards := []string{"SKILL.md"}
+	for _, reference := range references {
+		if !reference.Type().IsRegular() || !referenceName.MatchString(reference.Name()) {
+			return fmt.Errorf("invalid remediation reference %q", reference.Name())
+		}
+		cards = append(cards, path.Join("references", reference.Name()))
+	}
+	for _, card := range cards {
+		file := filepath.Join(assetDir, card)
+		info, err := os.Lstat(file)
+		if err != nil {
+			return err
+		}
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("%s must be a regular guide", file)
+		}
+		body, err := os.ReadFile(file)
+		if err != nil {
+			return err
+		}
+		b.add(path.Join(skillDir, card), body, 0o644)
+		b.add(path.Join(guidesDir, card), body, 0o644)
+	}
+	return nil
+}
+
+func executables() []string {
+	var result []string
+	for _, tool := range tools {
+		result = append(result, path.Join(binDir, "."+tool), path.Join(binDir, tool))
+	}
+	slices.Sort(result)
+	return result
+}
+
+func knownDigest(value string) bool {
+	decoded, err := hex.DecodeString(value)
+	return err == nil && len(decoded) == 32 && value == strings.ToLower(value)
+}
+
+func (r *release) fileID() string {
+	encoded, err := json.Marshal(r.Files)
+	if err != nil {
+		panic(err)
+	}
+	return digest(encoded)
+}
+
+func (r *release) validate() error {
+	if r == nil {
+		return nil
+	}
+	if r.ID != r.fileID() || !slices.Equal(r.Executables, executables()) {
+		return fmt.Errorf("invalid bundle ID or executable allowlist")
+	}
+	for _, name := range append(executables(), setupPath, skillDir+"/SKILL.md", guidesDir+"/SKILL.md") {
+		if _, ok := r.Files[name]; !ok {
+			return fmt.Errorf("missing managed file %s", name)
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(r.Files)) {
+		file := r.Files[name]
+		want, paired, err := managedFile(name)
+		if err != nil {
+			return err
+		}
+		if !knownDigest(file.Digest) || file.Mode != want {
+			return fmt.Errorf("invalid contents or mode for %s", name)
+		}
+		if paired != "" && r.Files[paired] != file {
+			return fmt.Errorf("guide copies differ for %s", name)
+		}
+	}
+	if len(r.Files) <= len(r.Executables)+3 {
+		return fmt.Errorf("the bundle has no remediation references")
+	}
+	return nil
+}
+
+func managedFile(name string) (fs.FileMode, string, error) {
+	switch {
+	case slices.Contains(executables(), name):
+		return 0o700, "", nil
+	case name == setupPath:
+		return 0o644, "", nil
+	}
+	for _, dirs := range [][2]string{{skillDir, guidesDir}, {guidesDir, skillDir}} {
+		card, inGuide := strings.CutPrefix(name, dirs[0]+"/")
+		ref, inRefs := strings.CutPrefix(card, "references/")
+		if inGuide && (card == "SKILL.md" || inRefs && referenceName.MatchString(ref)) {
+			return 0o644, path.Join(dirs[1], card), nil
+		}
+	}
+	return 0, "", fmt.Errorf("path %q is outside the bundle allowlist", name)
+}

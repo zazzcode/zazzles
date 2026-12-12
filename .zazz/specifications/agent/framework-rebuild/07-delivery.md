@@ -6,7 +6,7 @@ Requires 06.
 
 ## Implementation contract
 
-Capture a reviewed head, destination, base, files and body digest. Bind independent review and external authority separately. Use read-before-create and exact readback via an injected host interface. Unknown or conflicting remote state stops that action.
+Capture a reviewed head, destination, base, files and body digest. Bind independent review and external authority separately. Use read-before-create and exact readback against complete saved host observations. Unknown or conflicting remote state stops that action.
 
 ## Acceptance
 
@@ -16,7 +16,7 @@ Fake-host interruption after intent, ref, draft and readback produces at most on
 
 A draft packet names a destination, branch, base ref and revision, candidate head,
 body SHA-256, exact paths and finding IDs. It can be reviewed only after a combined
-run proof or after the named findings have been verified on that exact head.
+run proof on the exact integrated head.
 Keep implementation eligibility separate from delivery. Require an independent
 review of the packet and a separate operator decision bound to the same digest.
 

@@ -1,9 +1,10 @@
 # Dependency remediation implementation contracts
 
-**Clean-sheet design and implementation.** Begin with an empty `agent/`. Design the
-package layout, commands and data contracts from the user goals. These documents
-describe requirements and candidate strategies. Validate technical choices with
-experiments before adopting them. No implementation is assumed.
+See the [local implementation contract](implementation.md) for the selected design and tests.
+
+The [local preview](../../../../docs/agent/README.md) implements the signed
+dependency workflow. The contracts also cover release qualifications beyond the
+preview. Use the [capability inventory](implementation.md) to distinguish the two.
 
 The coding agent owns strategy, prioritization and delegation. Go enforces transitions
 and verifies evidence. A refactor creates work and keeps every affected finding open.

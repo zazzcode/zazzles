@@ -1,0 +1,65 @@
+# Install Remediation Skills
+
+Use a trusted Zazzles checkout and the Go version declared in its [go.mod](../../go.mod).
+The installer builds native Remediation and Dependency Audit binaries for macOS or Linux.
+It installs into an existing application directory. Use either an explicit path or
+`--detected` from inside the application.
+
+```sh
+installer=/path/to/trusted/zazzles/agent/install/install.sh
+"$installer" install --target /path/to/application --dry-run
+"$installer" install --target /path/to/application
+"$installer" verify --target /path/to/application
+```
+
+`--detected` selects the closest Git worktree root from the current directory.
+Outside a worktree, it selects the current directory. Both forms work without a TTY.
+A dry run builds and checks the proposed bundle without writing to the target.
+A path collision stops installation before replacing any managed files.
+Keep non-installer writers away from managed paths during update and removal.
+The installer serializes cooperating processes and rechecks bytes before changes.
+It cannot exclude an unrelated editor racing the final rename or unlink.
+
+## Use the installed tools
+
+From the target root, open `.zazzles/SETUP.md`. Agent hosts discover
+`.agents/skills/remediate/SKILL.md`. The same skill and reference cards are available at
+`.zazzles/docs/remediation/`.
+
+```sh
+./.zazzles/bin/remediate --help
+./.zazzles/bin/audit version
+```
+
+Each launcher checks the ownership, permissions and SHA-256 of its private executable.
+It executes a verified temporary copy outside the target. Retain the launcher's digest
+from a trusted installation if you need to verify the launcher independently. The
+installed tools work without the Zazzles checkout. Application runtimes, operator keys
+and service permissions belong to the operator. See the [workflow design](how-it-works.md).
+
+## Update, roll back and remove
+
+The setup guide records the exact install command. Repeat it from the same trusted
+source path to refresh the target. An identical bundle results in no changed managed
+files. The installer stores the active bundle and one previous bundle for rollback.
+`verify` checks managed paths, modes, hashes and the rollback archive.
+
+```sh
+"$installer" rollback --target /path/to/application --dry-run
+"$installer" rollback --target /path/to/application
+"$installer" remove --target /path/to/application --dry-run
+"$installer" remove --target /path/to/application
+```
+
+Updates and rollback require every managed file to match its recorded bytes and mode.
+If a path conflicts, retain any local changes in a separate file before restoring the
+expected managed version or choosing removal. Removal deletes matching managed files
+and lists preserved files. It retains locally edited files, user rules and
+`.zazzles/runs/`. The `.zazzles/.gitignore` keeps executables, installer state and runs
+out of Git and remains after removal. A pre-existing conflicting ignore file is
+preserved and reported.
+
+If installation was interrupted, the launchers and read-only installer checks report
+the unfinished transaction. Repeat a write operation to reconcile it from the stored
+bundle before proceeding. If a local edit conflicts with recovery, the installer
+reports the path and preserves the edit.

@@ -1,0 +1,334 @@
+# Run a dependency remediation
+
+[Install the tools](installing.md) · [How remediation works](how-it-works.md)
+
+This walkthrough uses one advisory on one installed npm copy. The same run
+can track many original associations, including groups that share a
+controlling declaration. For a self-contained offline rehearsal from
+the Zazzles checkout, run
+`go test ./agent/cli -run '^TestSignedAuditJourney$' -count=1`. It drives real
+Audit capture and comparison with a synthetic detector, feed, and behavior
+observations. The operator steps below use your own authorized artifacts
+and `jq` to pass JSON between commands.
+
+## Prepare both captures
+
+Use a trusted installation. From the application repository, set `repo`
+to its physical Git root, `work` to a private directory outside the project,
+and `tool` and `audit` to the absolute paths of the installed launchers.
+Set `base` and `trial` to full commit IDs. Prepare the trial as one commit
+directly on the base in an isolated environment and make its Git object
+available in the repository. Preserve the trial's resolver, runtime and test
+artifacts with their SHA-256 digests in a private evidence directory.
+
+Capture the base and trial from separate clean worktrees at those commits.
+Use combined all-dependency and production captures. Supply an
+[Audit comparison context declaration](../audit/query.md#capture-context)
+for each capture. Both declarations must name the original baseline
+revision, the same lineage, the appropriate roots, runtime and resolver,
+and the same actual frozen advisory fixture. Provide its name, file, observed
+digest, and receipts for the saved detector responses. The declarations and
+the isolated detector must describe the actual capture.
+
+```sh
+"$audit" run --target "$base_checkout" --out "$work/before" \
+  --offline --no-input --no-cache --comparison-context "$base_context"
+"$audit" run --target "$trial_checkout" --out "$work/after" \
+  --offline --no-input --no-cache --comparison-context "$trial_context"
+```
+
+The offline flag controls Audit enrichment. The detector environment must
+also be configured to use the frozen source. Saved registry captures can
+support descriptive investigation. Signed promotion requires the pinned
+frozen source and a context whose observed inputs match the committed files.
+
+## Identify the original objective
+
+```sh
+"$tool" inventory "$repo" "$base" "$work/before" > "$work/baseline.json"
+"$tool" inspect "$work/baseline.json" > "$work/intake.json"
+jq '{qualified, reasons, coverage, keys}' "$work/intake.json"
+"$tool" discover "$work/before" "$work/after" > "$work/sides.json"
+before_id=$(jq -er '.before_id' "$work/sides.json")
+after_id=$(jq -er '.after_id' "$work/sides.json")
+"$tool" objective "$work/baseline.json" "$before_id" > "$work/objective.json"
+"$tool" pin "$work/objective.json" > "$work/pin.json"
+```
+
+Check both scopes and every original key. If coverage is held, use the reasons
+to recover the missing evidence before initializing. Preserve all findings
+and their exact IDs. The one-item example below uses
+`id=$(jq -er '.keys | select(length == 1) | .[0]' "$work/intake.json")`.
+
+You can inspect shared fixes and rehearse comparison before authorizing a
+candidate. Here `feed_fixture` and `feed_sha` hold the independently agreed
+fixture name and lowercase SHA-256.
+
+```sh
+jq --arg bundle "$work/before" --arg file "$work/objective.json" \
+  '. + {before_bundle: $bundle, objective_file: $file}' \
+  "$work/pin.json" > "$work/relations.json"
+"$tool" relations "$work/relations.json"
+jq --arg bundle "$work/after" --arg side "$after_id" \
+  --arg feed "$feed_fixture" --arg sha "$feed_sha" \
+  '. + {after_bundle: $bundle, after_id: $side,
+        context: {feed_fixture: $feed, feed_fixture_sha256: $sha}}' \
+  "$work/relations.json" > "$work/compare.json"
+"$tool" compare "$work/compare.json" > "$work/comparison.json"
+jq '{qualified, holds, cleared}' "$work/comparison.json"
+```
+
+## Open the signed run
+
+Create `artifacts` as an absolute directory with mode `0700` in private
+storage. Examine inputs for secrets before retention. `retain` copies a
+sanitized file into this directory under its SHA-256 and prints the digest
+as a JSON string. Use the same directory throughout the run.
+
+```sh
+artifacts="$work/artifacts"
+mkdir -m 700 "$artifacts"
+environment_sha=$("$tool" retain "$artifacts" "$work/environment.json" | jq -er '.')
+policy_sha=$("$tool" retain "$artifacts" "$work/policy.json" | jq -er '.')
+```
+
+Each role holder runs `remediate keygen NEW_PRIVATE_FILE` independently
+and shares only its public key from standard output. The command writes a
+private seed to a new file. The operator verifies each actor's identity
+before pinning the public key. In the configuration, use the actual digests
+for environment and policy and insert the entire `baseline.json` object.
+This example shows the config shape with illustrative values.
+
+```json
+{
+  "Repository": "/absolute/physical/project",
+  "Artifacts": "/absolute/private/artifacts",
+  "Environment": "<environment SHA-256>",
+  "Policy": "<policy SHA-256>",
+  "Approval": "all",
+  "ReviewLimit": 2,
+  "Keys": {
+    "lead": "<lead public key>",
+    "reviewer": "<reviewer public key>",
+    "owner": "<owner public key>",
+    "verifier": "<verifier public key>"
+  },
+  "Baseline": {},
+  "Feed": {
+    "feed_fixture": "frozen-npm-example",
+    "feed_fixture_sha256": "<fixture SHA-256>"
+  },
+  "Paths": {
+    "copy|npm:.|<copy ID>|<advisory ID>": ["package-lock.json", "package.json"]
+  }
+}
+```
+
+Path grants must account for every original ID. Use sorted unique paths and
+IDs. Set `Requires` if individual IDs have prerequisites. Its keys are
+finding IDs and its values are sorted lists of prerequisite IDs.
+Use a new run directory and keep the latest accepted `Head` externally.
+
+```sh
+run="$work/run"
+"$tool" init "$run" "$work/config.json" > "$work/initial.json"
+head=$(jq -er '.Head' "$work/initial.json")
+"$tool" status "$run" "$head"
+```
+
+## Propose, review, dispatch, and observe
+
+The lead writes `propose.json`. Use the exact changed paths and passing
+trial, with the actual reviewed expectations and artifact digests.
+Retain the resolver, runtime, harness, runner, and resolver log first. The
+trial's `Evidence` digest identifies a retained JSON object with the same
+fields as the trial, omitting `Evidence` and adding integer `Exit` and the
+retained resolver `Log` digest. Use exit zero for a passing trial and a
+nonzero exit for a failed trial.
+
+```json
+{
+  "Kind": "propose",
+  "IDs": ["copy|npm:.|<copy ID>|<advisory ID>"],
+  "Subject": "",
+  "Plan": {
+    "Route": "minor",
+    "Spec": "Upgrade leaf to 1.1.0 and preserve lookup behavior.",
+    "Paths": ["package-lock.json", "package.json"],
+    "Checks": {
+      "Harness": "<harness SHA-256>",
+      "Runner": "<runner SHA-256>",
+      "Cases": [
+        {"API": "lookup", "ID": "known", "Kind": "success", "Before": "found", "After": "found"},
+        {"API": "lookup", "ID": "unknown", "Kind": "error", "Before": "missing", "After": "missing"}
+      ]
+    },
+    "Trials": [{
+      "Base": "<baseline commit>",
+      "Commit": "<trial commit>",
+      "Version": "1.1.0",
+      "Resolver": "<resolver SHA-256>",
+      "Runtime": "<runtime SHA-256>",
+      "Evidence": "<trial evidence SHA-256>",
+      "Outcome": "pass",
+      "Option": "minimum"
+    }],
+    "Selected": 0,
+    "Comparable": false,
+    "Consequential": false
+  }
+}
+```
+
+For each signed action, its role holder supplies their own key file on
+standard input. For example, the lead submits the plan with the current
+head.
+
+```sh
+"$tool" act "$run" "$head" "$work/propose.json" < "$lead_key" > "$work/proposed.json"
+head=$(jq -er '.Head' "$work/proposed.json")
+subject=$(jq -er --arg id "$id" '.State.Items[$id].Subject' "$work/proposed.json")
+```
+
+Use that exact subject and the complete group in every subsequent action.
+The independent reviewer records their decision and reason in `review.json`.
+
+```json
+{
+  "Kind": "review",
+  "IDs": ["copy|npm:.|<copy ID>|<advisory ID>"],
+  "Subject": "<current subject>",
+  "Reason": "Reviewed the exact trial commit, path set, and paired assertions."
+}
+```
+
+| Next action | Input and signer |
+|---|---|
+| `review` | Reviewer signs `act` with the exact subject and reason. |
+| `approve` | If the returned state requires approval, the owner signs `act` with kind `approve`, the same subject, and reason. |
+| `dispatch` | Lead signs `act` with kind `dispatch` and the reviewed subject. This claims the work and creates a private Git ref. |
+| `observe` | Verifier signs `act` with kind `observe` and the same subject after checking the private ref. |
+| `verify` | Verifier runs `check` with the qualified candidate evidence. |
+
+Run the following for each `act` step with the corresponding action file
+and the role holder's key. Advance the head only after success.
+
+```sh
+"$tool" act "$run" "$head" "$action_file" < "$role_key" > "$result_file" &&
+  head=$(jq -er '.Head' "$result_file")
+```
+
+Use the newest accepted head for every step. In a multi-ID group, shared
+records appear in full under the first ID. The remaining items point to it
+through `Group`. A migration opens `design`, `review-design`, and `tests`
+when needed before `propose`. An intended behavior change or a selected
+option other than `minimum` requires approval, as do consequential plans
+and applicable refactors. Read [the installed record formats](../../agent/assets/remediate/references/records.md)
+for the other action payloads.
+
+## Verify one group and then the integrated revision
+
+Run the same reviewed harness on the baseline and candidate in an
+authorized environment. Have the independent verifier preserve the
+original logs and negative controls. Generate the candidate intake request.
+Retain each side's setup and teardown artifacts and a sanitized JSON
+execution record. The digest for `Log` identifies the execution record,
+which contains the same fields as the observation with `Log` omitted.
+Use the actual commit, digests, counts, assertion results, and controls.
+
+```sh
+"$tool" inventory "$repo" "$trial" "$work/after" > "$work/candidate.json"
+```
+
+In `verify.json`, replace `Candidate` with that complete request. `BeforeID`
+and `AfterID` come from `discover`. Each ID has a `Baseline` and `Candidate`
+observation in `Behavior`. The block shows one observation in-place. Supply
+a second object with the candidate commit and its own measurements.
+
+```json
+{
+  "Kind": "verify",
+  "IDs": ["copy|npm:.|<copy ID>|<advisory ID>"],
+  "Subject": "<current subject>",
+  "Environment": "<pinned environment SHA-256>",
+  "Candidate": {},
+  "BeforeID": "<baseline side ID>",
+  "AfterID": "<candidate side ID>",
+  "Behavior": {
+    "copy|npm:.|<copy ID>|<advisory ID>": {
+      "Baseline": {
+        "Commit": "<baseline commit>",
+        "Harness": "<reviewed harness SHA-256>",
+        "Runner": "<reviewed runner SHA-256>",
+        "Setup": "<setup SHA-256>",
+        "Teardown": "<teardown SHA-256>",
+        "Log": "<execution log SHA-256>",
+        "Exit": 0,
+        "Executed": 2,
+        "Skipped": 0,
+        "Failed": 0,
+        "Actual": {"known": "found", "unknown": "missing"},
+        "Control": {"known": "missing", "unknown": "found"}
+      },
+      "Candidate": {}
+    }
+  }
+}
+```
+
+```sh
+"$tool" check "$run" "$head" "$work/verify.json" < "$verifier_key" > "$work/verified.json"
+head=$(jq -er '.Head' "$work/verified.json")
+```
+
+A verified group can still leave work open. To finish, prepare one integrated
+commit with the verified changes. Capture it using the original baseline
+context and frozen feed, rerun behavior checks against it, and generate its
+inventory and side ID. Prepare `finish.json` with the same evidence shape,
+`Kind` set to `finish`, an empty `Subject`, and `IDs` and `Behavior` covering
+every original association. Submit it with `check` and the latest head.
+Check `State.Complete`, `State.Final.Commit`, and `State.Final.Cleared` in
+the result. Blockers, open approvals, residual associations, and outstanding
+coverage remain visible before finalization.
+
+## Recover or prepare a draft
+
+If a dispatch response is lost, use `status RUN` to inspect the current
+chain. Compare it with the retained head and reconcile the private ref
+before adopting the newer head. An independently confirmed absent effect
+uses `absent` and a retained reason digest. A failed candidate uses `failed`
+with a retained reason digest before another trial. Hold and retry
+decisions also use retained evidence. If work shares paths with a verified
+dependency-only group, a reviewer can `reopen` that whole group before
+finalization so the lead can submit a regrouped candidate.
+
+After combined verification, the lead can submit a `packet` with destination,
+branch, base branch, base SHA, final head, body digest and exact changed paths.
+Bind all original IDs. The reviewer signs `review-packet` and the owner signs
+`grant-packet` for the returned delivery subject. An authorized host adapter
+must obtain a fresh observation. An example `host.json` for known absence
+of both resources has this shape.
+
+```json
+{
+  "Observed": true,
+  "Destination": "example/application",
+  "Branch": "remediation/leaf",
+  "Base": "main",
+  "BaseSHA": "<baseline commit>",
+  "RefStatus": "absent",
+  "DraftStatus": "absent",
+  "Ref": "",
+  "Draft": null,
+  "Error": ""
+}
+```
+
+```sh
+"$tool" preflight "$run" "$head" "$work/host.json"
+```
+
+The result is `hold`, `create-branch`, `create-draft`, or
+`verified-readback`. Present resources must include their observed value.
+Preflight reads the saved lookup. Authenticated host reads and any publication
+remain external under separate authority.

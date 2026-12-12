@@ -3,7 +3,7 @@
 ## Design scope
 
 Start from an empty implementation. The [public design](../../../../docs/agent/how-it-works.md)
-describes the responsibilities and proposed algorithms. Validate the boundaries
+describes the responsibilities and implementation algorithms. Validate the boundaries
 through focused tests. Revise the design as evidence improves and apply the
 [documentation gate](acceptance.md) to each milestone.
 
@@ -87,38 +87,20 @@ result, receipt digest, mistake, correction, open issue and resume action. Retai
 predecessors unchanged. Commit only sanitized synthetic fixtures and durable decisions.
 Each unit's change log records revisions and review outcomes separately.
 
-## Workflow v1 boundaries
+## Local workflow boundaries
 
-The controller reads an operator-pinned genesis,
-never learns trust from an event, and keeps private keys outside run storage. Use
-Ed25519 over compact canonical Go JSON with fixed field order, a domain string,
-the genesis pin, exact predecessor, sequence, event ID, actor, UTC time, action and
-typed data. The event's own content hash identifies it in the chain. Re-encoding
-validates wire semantics. New input semantics require a version change. The local
-operator provisions keys for actual roles. A local process with the same file access
-as a key holder can act as that holder, so runtime isolation remains an operator concern.
+The operator pins a private journal and four independent Ed25519 identities.
+Go signs canonical JSON containing the domain, previous digest, sequence,
+timestamp, role and typed action. The predecessor chain binds the genesis.
+The sequence and head provide replay identity. Exclusive publication prevents
+two concurrent requests from advancing the same head. A missing response
+requires inspection. The operator retains accepted heads outside the journal.
 
-The journal records verified
-attestations issued by separately configured roles, and records execution intent and
-outcome at the control boundary. The workflow can dispatch an exact approved item through a qualified dependency-only writer. It first checks the scope and records an exclusive claim.
-Other application effects and live host actions hold until their adapters are qualified.
-Callers retain observed results for reconciliation. Receipt adapters apply
-the corresponding verifier for source bytes, behavior, Audit and delivery. Unqualified
-inputs cannot be elevated solely by possessing a digest.
-
-A finding has a stable intake ID and one work lineage. Dependencies and relative resource
-paths are pinned at intake. A refactor diagnosis derives design, coverage and migration
-tasks and derives a tests item only when coverage has gaps. Every application writer
-requires an independently reviewed exact specification. A human grant is required when
-the pinned policy chooses all refactors, or consequential refactors and the recorded
-change triggers that policy.
-
-Only exact, qualified verification can clear a finding. Combined final proof must cover
-the entire objective and all expected scopes on one resulting tree. Technical blockers
-stay open with exhausted route evidence and an exact resume trigger. Closed review
-lineages retain the cap. The Lead chooses among Go-filtered eligible actions and can
-continue unrelated work while a dependency or human approval is held.
-
+The lead submits plans. Independent review, policy-driven owner approval,
+dispatch, observation and verification are separate transitions. The writer
+creates one private Git ref to an existing reviewed commit. There is no
+working-tree mutation or command to execute application scripts. Check the
+[local implementation contract](implementation.md) for the supported surface.
 
 ## Finding sources and future Code Scan support
 

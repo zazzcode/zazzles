@@ -1,0 +1,166 @@
+package control
+
+import (
+	"strings"
+	"testing"
+)
+
+func h(c string) string   { return strings.Repeat(c, 64) }
+func oid(c string) string { return strings.Repeat(c, 40) }
+func baseline() Genesis {
+	return Genesis{Base: oid("1"), ReviewLimit: 2, Approval: "consequential", Paths: map[string][]string{"a": {"api.js", "package-lock.json"}, "b": {"deps/package-lock.json"}}}
+}
+func accept(t *testing.T, s *State, a Action) {
+	t.Helper()
+	if err := s.apply(a); err != nil {
+		t.Fatalf("%s: %v", a.Kind, err)
+	}
+}
+func deny(t *testing.T, s *State, a Action) {
+	t.Helper()
+	before := digest(s)
+	if err := s.apply(a); err == nil || before != digest(s) {
+		t.Fatalf("%s should fail without mutation", a.Kind)
+	}
+}
+func testCase() Contract {
+	return Contract{Harness: h("1"), Runner: h("2"), Cases: []Case{
+		{ID: "good", API: "lookup", Kind: "success", Before: "200", After: "200"},
+		{ID: "bad", API: "lookup", Kind: "error", Before: "404", After: "404"},
+	}}
+}
+func proposal(id string) Action {
+	return Action{Kind: "propose", IDs: []string{id}, Plan: &Plan{Route: "patch", Spec: "Upgrade the locked child to the clearing patch.", Paths: baseline().Paths[id], Checks: testCase(), Trials: []Trial{{Base: oid("1"), Commit: oid("2"), Version: "1.2.3", Resolver: h("a"), Runtime: h("b"), Evidence: h("c"), Outcome: "pass", Option: "minimum"}}}}
+}
+func step(kind, id, subject string) Action {
+	return Action{Kind: kind, IDs: []string{id}, Subject: subject, Reason: "Reviewed exact inputs and outcomes"}
+}
+func TestRefactorHoldsOnlyItsOwnWork(t *testing.T) {
+	s := start(baseline())
+	d := Action{Kind: "design", IDs: []string{"a"}, Design: &Design{Route: "replace", Proposal: "Preserve lookup behavior", Callers: []string{"api.js"}, APIs: []string{"lookup"}, Gaps: []string{"bad"}, Consequential: true}}
+	accept(t, s, d)
+	if s.Items["a"].Next != "review-design" {
+		t.Fatal(s)
+	}
+	accept(t, s, step("review-design", "a", s.Items["a"].Subject))
+	if s.Items["a"].Next != "tests" {
+		t.Fatal(s)
+	}
+	p := proposal("a")
+	p.Plan.Route = "replace"
+	p.Subject = s.Items["a"].Subject
+	deny(t, s, p)
+	accept(t, s, Action{Kind: "tests", IDs: []string{"a"}, Subject: s.Items["a"].Subject, Checks: &p.Plan.Checks})
+	accept(t, s, p)
+	subject := s.Items["a"].Subject
+	accept(t, s, step("review", "a", subject))
+	deny(t, s, step("dispatch", "a", subject))
+	b := proposal("b")
+	accept(t, s, b)
+	bs := s.Items["b"].Subject
+	deny(t, s, step("dispatch", "b", bs))
+	accept(t, s, step("review", "b", bs))
+	accept(t, s, step("dispatch", "b", bs))
+	if s.Items["a"].Next != "approve" || s.Items["b"].Next != "observe" || s.Complete {
+		t.Fatal(s)
+	}
+	accept(t, s, step("approve", "a", subject))
+	accept(t, s, step("reject", "a", subject))
+	deny(t, s, p)
+	p.Plan.Spec += " Add rollback coverage."
+	accept(t, s, p)
+	deny(t, s, step("approve", "a", subject))
+	accept(t, s, step("review", "a", s.Items["a"].Subject))
+	if s.Items["a"].Next != "approve" {
+		t.Fatal("stale human approval")
+	}
+	accept(t, s, step("reject", "a", s.Items["a"].Subject))
+	p.Plan.Spec += " Revised."
+	deny(t, s, p)
+	if s.Items["a"].Next != "escalate" {
+		t.Fatal("cap reset")
+	}
+}
+func TestClosedVocabularyAndNoGroupBypass(t *testing.T) {
+	s := start(baseline())
+	p := proposal("b")
+	p.Plan.Route = "majro"
+	deny(t, s, p)
+	p.Plan.Route = "replace"
+	deny(t, s, p)
+	p.Plan.Route = "major"
+	p.Plan.Paths = []string{"api.js"}
+	deny(t, s, p)
+	p = proposal("b")
+	p.IDs = []string{"a", "b"}
+	s.Genesis.Paths["a"] = append(s.Genesis.Paths["a"], "deps/package-lock.json")
+	accept(t, s, p)
+	deny(t, s, step("review", "b", s.Items["b"].Subject))
+	deny(t, s, step("verify", "b", s.Items["b"].Subject))
+}
+
+func TestRejectedMigrationCannotBecomePatch(t *testing.T) {
+	s := start(baseline())
+	d := Action{Kind: "design", IDs: []string{"b"}, Design: &Design{Route: "runtime", Proposal: "Upgrade runtime", Callers: []string{"index.js"}, APIs: []string{"lookup"}}}
+	accept(t, s, d)
+	accept(t, s, step("reject", "b", s.Items["b"].Subject))
+	deny(t, s, proposal("b"))
+	d.Design.Proposal = "Upgrade runtime and replace the retired API"
+	accept(t, s, d)
+	accept(t, s, step("review-design", "b", s.Items["b"].Subject))
+	p := proposal("b")
+	p.Plan.Route = "runtime"
+	p.Subject = s.Items["b"].Subject
+	accept(t, s, p)
+}
+func TestConflictingIntegrationCanRegroup(t *testing.T) {
+	g := baseline()
+	g.Paths["a"] = g.Paths["b"]
+	s := start(g)
+	p := proposal("b")
+	p.IDs = []string{"a"}
+	accept(t, s, p)
+	sub := s.Items["a"].Subject
+	for _, k := range []string{"review", "dispatch", "observe"} {
+		accept(t, s, step(k, "a", sub))
+	}
+	accept(t, s, Action{Kind: "verify", IDs: []string{"a"}, Subject: sub, Proof: proof("a")})
+	q := proposal("b")
+	q.Plan.Trials[0].Commit = oid("3")
+	accept(t, s, q)
+	other := s.Items["b"].Subject
+	accept(t, s, step("review", "b", other))
+	deny(t, s, step("dispatch", "b", other))
+	accept(t, s, step("reject", "b", other))
+	accept(t, s, step("reopen", "a", sub))
+	q.IDs = []string{"a", "b"}
+	accept(t, s, q)
+	if s.Items["a"].Verified != nil || s.Items["a"].Next != "review" {
+		t.Fatal("regroup kept stale verification")
+	}
+}
+
+func TestStableAttemptAndMinimumLatest(t *testing.T) {
+	s := start(baseline())
+	p := proposal("b")
+	trial := p.Plan.Trials[0]
+	trial.Outcome = "fail"
+	second := trial
+	second.Evidence = h("d")
+	second.Option = "latest"
+	b := Action{Kind: "block", IDs: []string{"b"}, Blocker: &Blocker{Owner: "maintainer", Obstacle: "resolver", Next: "retry another version", Retry: "new release", Attempts: []Trial{trial, second}}}
+	deny(t, s, b)
+	second.Commit = oid("3")
+	second.Version = "1.3.0"
+	b.Blocker.Attempts[1] = second
+	accept(t, s, b)
+	accept(t, s, Action{Kind: "resume", IDs: b.IDs, Reason: h("e")})
+	deny(t, s, p)
+	s = start(baseline())
+	latest := p.Plan.Trials[0]
+	latest.Option = "latest"
+	second.Option = "alternative"
+	p.Plan.Comparable = true
+	p.Plan.Trials = append(p.Plan.Trials, second, latest)
+	deny(t, s, p)
+}

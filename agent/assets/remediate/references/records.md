@@ -1,0 +1,54 @@
+# Signed inputs
+
+Use JSON objects. Supply full Git commit IDs, lowercase SHA-256 digests, sorted
+unique IDs and paths. Use the physical repository root. Preserve raw evidence
+in trusted storage for independent review.
+
+- Config requires Repository, Baseline (inventory output), Artifacts (absolute
+  directory with mode 0700), Feed (feed_fixture and feed_fixture_sha256 from the
+  trusted frozen source), Environment and Policy
+  digests, Keys (lead, reviewer, owner, verifier public keys), Approval
+  (`all` refactors or `consequential`), ReviewLimit, Paths mapping each intake key
+  to permitted files, and optional Requires mapping IDs to prerequisite IDs.
+- An action requires Kind, IDs and the exact current Subject for the whole group.
+  Supply Reason for decisions. The lead can submit `design` with Design containing
+  Route, Proposal, Callers, APIs, Gaps and Consequential. Reviewer uses `review-design`.
+  For gaps the lead uses `tests` with Checks. The lead submits `propose` with Plan.
+- Plan requires Route, Spec, Paths, Checks, Trials, Selected (zero-based),
+  Comparable and Consequential. Routes are patch, minor, major, refresh, parent,
+  migrate, runtime, replace, remove, platform and owned. The latter six need design.
+  Each trial has Base, Commit, Version, Resolver, Runtime, Evidence, Outcome
+  (`pass` or `fail`) and Option (`minimum`, `latest` or `alternative`).
+  Resolver, Runtime and Evidence are digests. The commit must already exist locally.
+- Checks contains Harness and Runner digests and Cases with ID, API, Kind
+  (`success` or `error`), Before and After string values, and ChangeReason for changes.
+  Reviewer uses `review` or `reject`, owner uses `approve` if required, lead uses
+  `dispatch`, verifier uses `observe`. For `failed` or `absent` supply a Reason digest.
+- Check evidence has Kind (`verify` or `finish`), IDs, Subject (empty for finish),
+  Environment, Candidate (inventory output), BeforeID, AfterID and Behavior keyed
+  by every ID. Each entry has Baseline and Candidate runs. Each run has Commit,
+  Harness, Runner, Setup, Teardown, Log, Exit, Executed, Skipped, Failed, Actual
+  and Control. Use digests for artifacts. Actual and Control map case IDs to
+  observed string values. Controls must differ from the expected values.
+- For `block`, Blocker contains Owner, Obstacle, Next, Retry and Attempts (failed
+  trials). Use `resume` with new evidence in Reason when the trigger is met.
+- After finish use `packet` with Packet containing Destination, Branch, Base,
+  BaseSHA, Head, Body digest and Paths. Reviewer uses `review-packet` and owner
+  uses `grant-packet` with the delivery Subject. Host contains Observed, Error,
+  Destination, Branch, Base, BaseSHA, Ref (SHA or empty), Draft (packet or null)
+  and explicit RefStatus and DraftStatus (each present or absent).
+
+## Collect evidence
+
+Use one combined Audit run with both passes at each revision. Supply
+`--comparison-context` with the original baseline commit, lineage, project roots,
+runtime, resolver and real frozen fixture receipts. Preserve the exact input files.
+Audit's offline flag controls enrichment. Isolate the package manager separately.
+
+Use `retain` for all digest fields naming evidence, including resolver and runtime
+records, runner and harness, setup, teardown, logs, blocker and recovery evidence.
+Never retain credentials. Each trial's Evidence is a retained JSON object with the
+same fields as the trial, omitting Evidence and adding Exit and the digest of
+the resolver Log. Each behavior Log identifies the retained JSON observation with
+the same fields as that Run, omitting Log. Use zero exit for success. Preserve
+the raw logs externally for independent verification.

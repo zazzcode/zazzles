@@ -386,6 +386,56 @@ The report always returns `complete: false`. Keep source holds visible.
 Only the signed final check can complete a run. An empty lock entry alone
 cannot establish runtime removal.
 
+## Compare native and targeted trials
+
+Use the same original inventory and a separate capture for each candidate.
+Each capture must declare the original baseline revision and cover all and
+production dependencies. Make every exact candidate commit available in
+`repo`. In this example the saved native and targeted bundles are in
+`$work/native` and `$work/targeted`. Set `native_rev` and `targeted_rev` to
+their full commit IDs.
+
+```sh
+"$tool" inventory "$repo" "$native_rev" "$work/native" > "$work/native.json"
+"$tool" inventory "$repo" "$targeted_rev" "$work/targeted" > "$work/targeted.json"
+cat > "$work/trial-plan.json" <<'JSON'
+{
+  "baseline": "baseline.json",
+  "trials": [
+    {"label": "manager-proposal", "kind": "native", "candidate": "native.json"},
+    {"label": "targeted-upgrade", "kind": "targeted", "candidate": "targeted.json"}
+  ]
+}
+JSON
+"$tool" trials "$repo" "$work/trial-plan.json" > "$work/trial-report.json"
+jq '{baseline, complete, trials: [.trials[] |
+     {label, kind, elapsed_capture_seconds, first_draft, exclusive_clear_keys,
+      outcome: (.outcome | {state, original, cleared, current, after_copies,
+                            transitions: .comparison.whole_transitions,
+                            holds: .comparison.holds})}]}' "$work/trial-report.json"
+```
+
+The plan accepts absolute paths or paths relative to its own directory.
+Use unique labels and candidate revisions. A separate commit that kept the
+same locks can serve as an unchanged control. The command refuses a missing
+or mismatched capture, a repeated head, and a candidate capture that predates
+the baseline.
+
+Use `elapsed_capture_seconds` for the elapsed whole seconds between the
+baseline and candidate Audit assessments. For a first-draft observation,
+add an RFC3339 UTC `first_draft_utc` and the exact candidate `published_commit`
+to the entry. The draft time must be at or after baseline capture and can
+fall before or after candidate capture. The report labels this supplied
+observation `provided` and includes its `elapsed_seconds` from baseline.
+
+Trials appear in label order. `exclusive_clear_keys` lists exact original
+associations cleared by one trial alone among the supplied candidates.
+A single trial reports its outcome with an empty exclusive list. Keep the
+native manager's proposal counts with its resolver output and use the
+outcome for the independently re-audited copy and association counts.
+Review holds, remaining and new exposures, and inconclusive transitions
+before choosing a candidate. The report always returns `complete: false`.
+
 ## Review a stack
 
 Follow the installed [branch management guide](../../agent/assets/remediate/references/stack.md)

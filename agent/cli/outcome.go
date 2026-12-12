@@ -47,26 +47,44 @@ type currentAssociation struct {
 	Transition   comparison.CurrentTransition `json:"transition"`
 }
 
+type outcomeSide struct {
+	request  intake.Request
+	result   intake.Result
+	versions intake.Versions
+}
+
+func inspectOutcomeSide(repo string, request intake.Request, baseline string) (outcomeSide, error) {
+	side := outcomeSide{request: request}
+	result, err := inspectBound(repo, request, baseline, &side.versions)
+	side.result = result
+	return side, err
+}
+
 // outcome is descriptive. Only the signed finish action can complete a run.
 // An old key disappearing and a different key appearing need not be a fix.
 func outcome(repo, left, right string) (observation, error) {
-	var out observation
 	var base, candidate intake.Request
 	if err := read(left, &base); err != nil {
-		return out, err
+		return observation{}, err
 	}
 	if err := read(right, &candidate); err != nil {
-		return out, err
+		return observation{}, err
 	}
-	var before, after intake.Versions
-	b, err := inspectBound(repo, base, base.Revision, &before)
+	before, err := inspectOutcomeSide(repo, base, base.Revision)
 	if err != nil {
-		return out, err
+		return observation{}, err
 	}
-	a, err := inspectBound(repo, candidate, base.Revision, &after)
+	after, err := inspectOutcomeSide(repo, candidate, base.Revision)
 	if err != nil {
-		return out, err
+		return observation{}, err
 	}
+	return outcomeFromInspected(before, after)
+}
+
+func outcomeFromInspected(before, after outcomeSide) (observation, error) {
+	var out observation
+	base, candidate := before.request, after.request
+	b, a := before.result, after.result
 	if len(b.Keys) == 0 {
 		return out, errors.New("no original associations to verify")
 	}
@@ -82,7 +100,7 @@ func outcome(repo, left, right string) (observation, error) {
 		return out, errors.New("captures changed after inspection")
 	}
 	out = observation{Before: b.Revision, After: a.Revision, Original: len(b.Keys), Current: len(a.Keys), Cleared: len(r.Cleared), Comparison: r}
-	out.Packages = packageOutcomes(b, a, before, after, r.Cleared)
+	out.Packages = packageOutcomes(b, a, before.versions, after.versions, r.Cleared)
 	out.BeforeCopies, out.AfterCopies = countCopies(b.Associations), countCopies(a.Associations)
 	out.CurrentAssociations = currentAssociations(a.Associations, r)
 	switch {
@@ -90,7 +108,7 @@ func outcome(repo, left, right string) (observation, error) {
 		out.State = "unchanged_control"
 	case out.Current > 0:
 		out.State = "findings_present"
-	case !changedVersions(b.Associations, before, after) || out.Cleared != out.Original || r.WholeTransitions.Inconclusive > 0 || r.WholeTransitions.New > 0:
+	case !changedVersions(b.Associations, before.versions, after.versions) || out.Cleared != out.Original || r.WholeTransitions.Inconclusive > 0 || r.WholeTransitions.New > 0:
 		out.State = "inconclusive"
 	default:
 		out.State = "observed_zero"

@@ -2,7 +2,8 @@
 
 See the [local implementation contract](implementation.md) for the selected design and tests.
 
-See [application verification](application-verification.md) for field acceptance.
+See [application verification](application-verification.md) for field acceptance
+and [trial comparison](trial-comparison.md) for measuring competing repairs.
 
 The [local preview](../../../../docs/agent/README.md) implements the signed
 dependency workflow. The contracts also cover release qualifications beyond the

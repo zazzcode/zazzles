@@ -52,6 +52,14 @@ findings or use this output as a signed inventory.
 
 ## PHP and Composer
 
+Run the [coverage commands](#python) on each saved PHP scope. Check the
+manifest and lock digests at every root, including nested applications.
+The all-scope bundle needs both all and production passes. A production
+bundle only reports the production pass. Read the recorded exits and
+reasons before using the observations. Track abandonment separately.
+A bound pair still needs content-hash validation, platform checks and
+artifact verification. Review the recipe lock separately for Symfony.
+
 1. Pair composer.json with composer.lock in every root. Record actual PHP,
    extensions, Composer, platform overrides, plugins, repositories and scripts.
    Use Audit with its qualified

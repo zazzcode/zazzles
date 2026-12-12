@@ -64,6 +64,19 @@ results from partially audited projects. They do not establish installed
 copies, deployed groups or comparable advisory snapshots. Both `qualified`
 and `complete` stay false. The command has no journal or dispatch effects.
 
+### Diagnose Composer coverage
+
+The same `coverage` command compares each committed Composer manifest and
+lock pair to the saved raw inputs. It checks the expected native passes
+for that scope and reports missing projects independently. A failed pass
+keeps the pair held. Read any available advisory and abandonment results
+separately. Mixed repositories can show both Python and Composer results.
+
+A matching digest cannot establish that a lock is current for its manifest,
+that PHP satisfies the platform requirements or that the retrieved archives
+are authentic. The command inventories a committed Symfony recipe lock and
+leaves its review open. Both qualification flags remain false.
+
 ## Choose and review a candidate
 
 Start with patch, minor, or major upgrades that preserve callers, including

@@ -25,4 +25,4 @@
 
 A Composer lock needs platform, plugin and advisory matcher proof. A Python environment
 needs exact resolved groups and immutable origins. Keep these projects held for
-separate qualification. A lockfile result alone cannot certify an image or runtime.
+separate [ecosystem qualification](ecosystems.md). A lockfile result alone cannot certify an image or runtime.

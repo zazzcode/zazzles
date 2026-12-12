@@ -30,8 +30,15 @@ const setupGuide = `# Remediation setup
 From the repository root, open the [local remediation guide](docs/remediation/SKILL.md)
 and follow the references for your task. For refactors, start with the
 [specification guide](specs/README.md) and [index](specs/specs-index.md).
-These documents belong to this repository. Obtain owner acceptance of the
-exact specification revision before implementation.
+These documents belong to this repository. After independent review, pin the
+reviewed design and implement and test authorized draft branches. Wait for prior
+owner approval when the owner or target rules explicitly require it. A draft
+remains a proposal until approved and merged. Preserve required human reviews
+and signed decision gates. Leave merging to authorized humans.
+
+Keep each PR in draft through independent agent review, fixes and re-review.
+Require a passing review on the final head. Only the owner, once satisfied,
+can mark the PR ready.
 
 Run the target-local tools from the repository root.
 

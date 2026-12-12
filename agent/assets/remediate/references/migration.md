@@ -11,9 +11,16 @@ Read `.zazzles/specs/README.md`. Add a specification and a row in
 `.zazzles/specs/specs-index.md`. Follow target conventions for any required
 alternative location and link the document from the index. Identify affected
 findings and the owner. When authorized, open a specification-only draft.
-Obtain acceptance of the exact revision before implementation. Link the
-accepted design and later implementation PRs from the index. Revisit approval
-when the design changes. Keep signed reviews and approval gates in effect.
+Get independent review of the design. Pin the reviewed revision in the
+index and link each implementation draft. Repeat review if the design changes.
+Within authorized scope, implement and test on an isolated branch without
+waiting for owner approval unless the owner or target requires prior approval.
+A proposal stays a proposal until approved and merged. Record these events
+separately. Preserve signed review, dispatch and delivery requirements.
+
+Keep every PR in draft through independent agent review, fixes and re-review
+of the final head. Only the owner marks it ready after review passes and
+they are satisfied. Follow [branch management](stack.md) for alternatives.
 
 ## Verify the refactor
 
@@ -27,7 +34,7 @@ candidate and negative controls using the same reviewed harness and runner.
 Compare actual values to explicit expectations. Preserve setup, exit, teardown,
 executed counts and original logs. A green empty suite, skipped case or control
 that still passes is insufficient. Document the reason for every changed
-expectation and obtain approval for the exact migration specification.
+expectation and flag it for the owner and any required signed approval.
 
 Run suites with mutable fixtures separately from a fresh state. Keep initial
 failures and investigate any difference from CI. After the last manifest edit,

@@ -27,7 +27,11 @@ history stays unknown. Installed version age alone says nothing about maintenanc
 When migration effort and risk are comparable, preserve trials for the minimum
 clearing and latest supported stable releases on the same base. Compare caller
 edits, runtime, tests, risk and release policy. Offer both choices to the owner.
-Approve one exact choice. Separate alternative drafts require separate authority.
+For mutually exclusive solutions, compare the pros and cons in separate
+draft PRs from the same parent when publication is authorized. Recommend one
+option and explain the tradeoff. Leave both in draft through fixes and
+independent re-review. Only the owner marks a choice ready once satisfied
+and review passes. Preserve signed approval rules for the selected trial.
 
 ## Check the test runner before comparing upgrades
 

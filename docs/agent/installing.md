@@ -59,7 +59,10 @@ Installation creates two editable starter documents under `.zazzles/specs/`
 when missing. The [authoring guide](../../agent/install/specs/README.md)
 explains when to open a refactor specification. The
 [index](../../agent/install/specs/specs-index.md) tracks the purpose, finding
-references, review, accepted revision and implementation of each proposal.
+references, reviewed revision, implementation drafts and owner decisions.
+Follow the [draft workflow](running-a-remediation.md#work-in-draft-prs).
+Check existing guides for earlier approval rules and respect explicit target
+requirements. Propose any needed guide changes separately.
 Commit these files with the target repository. Keep run artifacts private.
 
 The installer preserves existing regular files, including customized guides

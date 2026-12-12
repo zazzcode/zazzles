@@ -9,6 +9,9 @@ blocked, or verified.
 - [Install Remediation Skills](installing.md) in the application repository.
 - [Run a remediation](running-a-remediation.md) from saved captures through
   local verification and draft publication preflight.
+- [Work in draft PRs](running-a-remediation.md#work-in-draft-prs) during
+  unattended runs. Only the owner marks a proposal ready after independent
+  agent review, fixes and a satisfactory final review.
 - [Understand the architecture](how-it-works.md), including coverage,
   relationship-aware comparison, and recovery.
 - [Contribute](contributing.md) to the controller, evidence adapters, installer,

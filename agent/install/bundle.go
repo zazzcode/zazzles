@@ -30,7 +30,10 @@ const (
 const setupGuide = `# Remediation setup
 
 From the repository root, open the [local remediation guide](docs/remediation/SKILL.md)
-and follow the references for your task.
+and follow the references for your task. For refactors, start with the
+[specification guide](specs/README.md) and [index](specs/specs-index.md).
+These documents belong to this repository. Review the proposed design
+before opening implementation PRs.
 
 Run the target-local tools from the repository root.
 

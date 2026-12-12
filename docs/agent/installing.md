@@ -27,6 +27,21 @@ All other collision checks remain in force. Verify and remove use the saved
 manifest. When multiple skill generations coexist, explicitly select
 `remediate` for this workflow.
 
+## Keep refactor specifications in the target
+
+Installation creates two editable starter documents under `.zazzles/specs/`
+when missing. The [authoring guide](../../agent/install/specs/README.md)
+explains when to open a refactor specification. The
+[index](../../agent/install/specs/specs-index.md) tracks the purpose, finding
+references, review, accepted revision and implementation of each proposal.
+Commit these files with the target repository. Keep run artifacts private.
+
+The installer preserves existing regular files, including customized guides
+and indexes. It rejects symbolic links and incompatible file types at the
+starter paths. An update restores missing starter documents. Verification,
+rollback and removal leave target specifications alone. Review the target's
+own Git ignore rules before committing.
+
 ## Use the installed tools
 
 From the target root, open the installed setup guide. Agent hosts discover

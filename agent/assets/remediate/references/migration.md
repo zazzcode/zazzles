@@ -1,5 +1,22 @@
 # Refactor without losing a finding
 
+## Propose the design in the target repository
+
+Reserve a separate specification for refactors. Keep routine compatible
+dependency updates and CI repairs in the work plan and implementation PR.
+A change to runtime behavior, callers, ownership or a public contract needs
+a design even when the dependency version change looks small.
+
+Read `.zazzles/specs/README.md`. Add a specification and a row in
+`.zazzles/specs/specs-index.md`. Follow target conventions for any required
+alternative location and link the document from the index. Identify affected
+findings and the owner. When authorized, open a specification-only draft.
+Obtain acceptance of the exact revision before implementation. Link the
+accepted design and later implementation PRs from the index. Revisit approval
+when the design changes. Keep signed reviews and approval gates in effect.
+
+## Verify the refactor
+
 Open design work before changing callers, runtime, public behavior or ownership.
 Inventory every caller and API, normal and error behavior, data flow, public
 contract, rollback and affected tests. Mark authentication, persistence, trust

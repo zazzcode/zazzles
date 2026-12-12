@@ -17,6 +17,8 @@ in trusted storage for independent review.
 - Plan requires Route, Spec, Paths, Checks, Trials, Selected (zero-based),
   Comparable and Consequential. Routes are patch, minor, major, refresh, parent,
   migrate, runtime, replace, remove, platform and owned. The latter six need design.
+  `Spec` is required text. Summarize a routine change inline. For a refactor,
+  reference the [accepted design](migration.md) and its exact revision.
   Each trial has Base, Commit, Version, Resolver, Runtime, Evidence, Outcome
   (`pass` or `fail`) and Option (`minimum`, `latest` or `alternative`).
   Each trial identity can occur once. Keep prior failures byte-identical when

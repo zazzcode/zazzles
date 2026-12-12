@@ -101,6 +101,9 @@ func run(args []string, source, caller string, compile buildFunc, out io.Writer)
 }
 
 func (t target) execute(opt options, source string, compile buildFunc, out io.Writer) error {
+	if _, err := t.planSpecs(opt.action); err != nil {
+		return err
+	}
 	pending, err := t.pending()
 	if err != nil {
 		return err
@@ -145,18 +148,29 @@ func (t target) execute(opt options, source string, compile buildFunc, out io.Wr
 	if err != nil {
 		return err
 	}
+	specs, err := t.planSpecs(opt.action)
+	if err != nil {
+		return err
+	}
 	if opt.dryRun {
 		fmt.Fprintf(out, "Dry run for %s\n", opt.dir)
+		specs.say(out, "would ")
 		tx.say(out, "would ")
 		return nil
 	}
+	if err := specs.seed(t); err != nil {
+		return err
+	}
+	specs.say(out, "")
 	if opt.action != "remove" {
 		if err := t.protectIgnores(true); err != nil {
 			return err
 		}
 	}
 	if reflect.DeepEqual(tx.Before, tx.After) {
-		fmt.Fprintf(out, "No changes to %s\n", opt.dir)
+		if len(specs.files) == 0 {
+			fmt.Fprintf(out, "No changes to %s\n", opt.dir)
+		}
 		return nil
 	}
 	unlock, err := t.acquire()

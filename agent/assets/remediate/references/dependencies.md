@@ -26,3 +26,14 @@
 A Composer lock needs platform, plugin and advisory matcher proof. A Python environment
 needs exact resolved groups and immutable origins. Keep these projects held for
 separate [ecosystem qualification](ecosystems.md). A lockfile result alone cannot certify an image or runtime.
+
+## Investigate a pnpm inventory hold
+
+Check the pinned manager, committed workspace patterns and importer keys
+against every project manifest. A leading YAML document marker is valid.
+If inventory reports multiple lock documents, preserve the complete lock.
+A manager can write a separate bootstrap document before the application
+graph. Inspect both for diagnosis. Never strip one to get a passing digest.
+Keep automatic comparison and signed verification on hold until the format
+is supported. Report any completed detector passes and independent installed
+checks separately.

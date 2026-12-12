@@ -72,5 +72,64 @@ func TestInventoryUsesCommittedWorkspacesAndLocks(t *testing.T) {
 	if _, _, err := Inventory(repo, revision); err == nil || !strings.Contains(err.Error(), "unsupported pnpm workspace pattern") {
 		t.Errorf("unsupported workspace pattern should stay held: %v", err)
 	}
+}
 
+func TestInventoryPnpmLockDocuments(t *testing.T) {
+	const lock = "---\nlockfileVersion: '9.0'\nimporters:\n  .: {}\n  sub/service: {}\n"
+	const importerError = `project ".": pnpm lock workspace importers are missing or unsupported`
+	for _, tc := range []struct {
+		name string
+		lock string
+		want string
+	}{
+		{"single explicit document", lock, ""},
+		{"second well-formed document", lock + "---\nprivate-example-key: sample\n",
+			`project ".": multiple pnpm lock documents are unsupported by automatic inventory`},
+		{"malformed first document", "---\nprivate-example-key: [\n", importerError},
+		{"malformed second document", lock + "---\nprivate-example-key: [\n", importerError},
+		{"missing importers", "---\nlockfileVersion: '9.0'\n", importerError},
+		{"missing root importer with second document", "---\nimporters:\n  sub/service: {}\n---\nprivate-example-key: sample\n", importerError},
+		{"missing member importer", "---\nimporters:\n  .: {}\n",
+			`project ".": pnpm committed workspace members [. sub/service] differ from lock importers [.]`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := t.TempDir()
+			files := map[string]string{
+				"package.json":             `{"packageManager":"pnpm@12.23.0"}`,
+				"pnpm-lock.yaml":           tc.lock,
+				"pnpm-workspace.yaml":      "packages:\n  - sub/*\n",
+				"sub/service/package.json": `{"name":"service"}`,
+			}
+			for name, contents := range files {
+				file := filepath.Join(repo, filepath.FromSlash(name))
+				if err := os.MkdirAll(filepath.Dir(file), 0700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(file, []byte(contents), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			fixtureGit(t, repo, "init", "-q")
+			fixtureGit(t, repo, "add", ".")
+			fixtureGit(t, repo, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "pnpm documents")
+			revision := fixtureGit(t, repo, "rev-parse", "HEAD")
+			tree, projects, err := Inventory(repo, revision)
+			if tc.want != "" {
+				if err == nil || err.Error() != tc.want || tree != "" || len(projects) != 0 {
+					t.Fatalf("Inventory = %q, %v, %v, want a hold with %q", tree, projects, err, tc.want)
+				}
+				return
+			}
+			if err != nil || len(projects) != 1 || !slices.Equal(projects[0].Members, []string{".", "sub/service"}) ||
+				projects[0].ExpectedLockSHA256 != digest([]byte(lock)) {
+				t.Fatalf("Inventory = %v, %v, want both committed members and the exact lock digest", projects, err)
+			}
+
+			projects[0].ExpectedLockSHA256 = digest([]byte(lock + "# changed evidence\n"))
+			request := Request{Revision: revision, Tree: tree, Projects: projects}
+			if err := Bind(repo, request, revision); err == nil || !strings.Contains(err.Error(), "inventory for pnpm:. differs") {
+				t.Fatalf("Bind = %v, want changed pnpm lock evidence rejected", err)
+			}
+		})
+	}
 }

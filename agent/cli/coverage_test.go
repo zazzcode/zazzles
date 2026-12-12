@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -117,59 +116,17 @@ esac
 		VCSRevision  string `json:"vcs_revision,omitempty"`
 		VCSModified  *bool  `json:"vcs_modified,omitempty"`
 	}
-	type rawSource struct {
-		Path   string `json:"path"`
-		SHA256 string `json:"sha256"`
-	}
-	type pass struct {
-		Source         string          `json:"source"`
-		SnapshotSHA256 string          `json:"snapshot_sha256"`
-		SourcesBound   bool            `json:"sources_bound"`
-		RawSources     json.RawMessage `json:"raw_sources"`
-	}
 	type diagnostic struct {
-		AuditBuild *build  `json:"audit_build"`
-		Revision   string  `json:"revision"`
-		Tree       string  `json:"tree"`
-		Scope      string  `json:"scope"`
-		Manifest   string  `json:"manifest_sha256"`
-		Findings   string  `json:"findings_sha256"`
-		Qualified  *bool   `json:"qualified"`
-		Complete   *bool   `json:"complete"`
-		Inputs     []input `json:"inputs"`
-		Projects   []struct {
-			Passes []pass `json:"passes"`
-		} `json:"projects"`
-	}
-	passFor := func(t *testing.T, doc diagnostic, source string) pass {
-		t.Helper()
-		for _, project := range doc.Projects {
-			for _, p := range project.Passes {
-				if p.Source == source {
-					return p
-				}
-			}
-		}
-		t.Fatalf("coverage is missing the pass for %s", source)
-		return pass{}
-	}
-	checkSources := func(t *testing.T, p pass, want ...rawSource) {
-		t.Helper()
-		if len(want) == 0 {
-			if p.RawSources != nil {
-				t.Errorf("%s: raw_sources must be omitted, got %s", p.Source, p.RawSources)
-			}
-			return
-		}
-		var got []rawSource
-		if p.RawSources != nil {
-			if err := json.Unmarshal(p.RawSources, &got); err != nil {
-				t.Fatal(err)
-			}
-		}
-		if !slices.Equal(got, want) {
-			t.Errorf("%s: raw_sources = %v, want %v", p.Source, got, want)
-		}
+		AuditBuild *build                  `json:"audit_build"`
+		Revision   string                  `json:"revision"`
+		Tree       string                  `json:"tree"`
+		Scope      string                  `json:"scope"`
+		Manifest   string                  `json:"manifest_sha256"`
+		Findings   string                  `json:"findings_sha256"`
+		Qualified  *bool                   `json:"qualified"`
+		Complete   *bool                   `json:"complete"`
+		Inputs     []input                 `json:"inputs"`
+		Projects   []coverageProjectPasses `json:"projects"`
 	}
 	check := func(t *testing.T, rev, bundle string, expectedCode int) (diagnostic, string) {
 		t.Helper()
@@ -202,15 +159,18 @@ esac
 		t.Run(tc.scope, func(t *testing.T) {
 			doc, output := check(t, revision, tc.argument, 0)
 			checkStrict(t, revision, tc.argument, output)
-			included := rawSource{"requirements/common.in", pin(t, common)}
-			constrained := rawSource{"pins/constraints.txt", pin(t, constraint)}
-			shared := rawSource{"independent/requirements.txt", pin(t, independent)}
-			checkSources(t, passFor(t, doc, "requirements.txt"), rawSource{"requirements.txt", pinSHA256}, included, constrained, shared)
-			checkSources(t, passFor(t, doc, "requirements-prod.txt"), rawSource{"requirements-prod.txt", pin(t, secondRoot)}, included, constrained)
-			checkSources(t, passFor(t, doc, shared.Path), shared)
-			lockPass := passFor(t, doc, "locked/uv.lock")
+			included := coverageRawSource{"requirements/common.in", pin(t, common)}
+			constrained := coverageRawSource{"pins/constraints.txt", pin(t, constraint)}
+			shared := coverageRawSource{"independent/requirements.txt", pin(t, independent)}
+			checkCoverageRawSources(t, requireCoveragePass(t, doc.Projects, "requirements.txt"),
+				coverageRawSource{"requirements.txt", pinSHA256}, included, constrained, shared)
+			checkCoverageRawSources(t, requireCoveragePass(t, doc.Projects, "requirements-prod.txt"),
+				coverageRawSource{"requirements-prod.txt", pin(t, secondRoot)}, included, constrained)
+			checkCoverageRawSources(t, requireCoveragePass(t, doc.Projects, shared.Path), shared)
+			lockPass := requireCoveragePass(t, doc.Projects, "locked/uv.lock")
 			lockSHA256 := pin(t, lock)
-			checkSources(t, lockPass, rawSource{"locked/osv-scanner.toml", pin(t, scannerConfig)}, rawSource{lockPass.Source, lockSHA256})
+			checkCoverageRawSources(t, lockPass,
+				coverageRawSource{"locked/osv-scanner.toml", pin(t, scannerConfig)}, coverageRawSource{lockPass.Source, lockSHA256})
 			if lockPass.SnapshotSHA256 != lockSHA256 || !lockPass.SourcesBound {
 				t.Errorf("OSV lock snapshot was not bound to the raw lock bytes: %+v", lockPass)
 			}
@@ -249,9 +209,9 @@ esac
 				t.Fatalf("lock precedence or deployed group hold disappeared: %s", output)
 			}
 			if tc.scope == "all" {
-				checkSources(t, passFor(t, doc, "requirements/dev.in"))
-				failed := passFor(t, doc, "requirements-test.txt")
-				checkSources(t, failed, rawSource{failed.Source, pin(t, filepath.Join(repo, failed.Source))})
+				checkCoverageRawSources(t, requireCoveragePass(t, doc.Projects, "requirements/dev.in"))
+				failed := requireCoveragePass(t, doc.Projects, "requirements-test.txt")
+				checkCoverageRawSources(t, failed, coverageRawSource{failed.Source, pin(t, filepath.Join(repo, failed.Source))})
 				if !strings.Contains(output, "requirements not pinned") || !strings.Contains(output, "code 42") {
 					t.Fatalf("detector and unpinned-input failures disappeared: %s", output)
 				}
@@ -378,8 +338,8 @@ esac
 		bundle := capture(t, "all", 3)
 		originalSHA256 := pin(t, generated)
 		doc, output := check(t, revision, bundle, 0)
-		observed := passFor(t, doc, source)
-		checkSources(t, observed, rawSource{source, originalSHA256})
+		observed := requireCoveragePass(t, doc.Projects, source)
+		checkCoverageRawSources(t, observed, coverageRawSource{source, originalSHA256})
 		normalizedSHA256 := fmt.Sprintf("%x", sha256.Sum256([]byte("generated==9.0\n")))
 		if observed.SourcesBound || observed.SnapshotSHA256 != normalizedSHA256 || observed.SnapshotSHA256 == originalSHA256 {
 			t.Fatalf("expected a distinct normalized input and an unbound raw source: %+v", observed)
@@ -444,8 +404,8 @@ esac
 		changedSHA256 := pin(t, pinned)
 		bundle := capture(t, "prod", 0)
 		doc, output := check(t, git(t, "rev-parse", "HEAD"), bundle, 0)
-		observed := passFor(t, doc, "requirements.txt")
-		checkSources(t, observed, rawSource{observed.Source, changedSHA256})
+		observed := requireCoveragePass(t, doc.Projects, "requirements.txt")
+		checkCoverageRawSources(t, observed, coverageRawSource{observed.Source, changedSHA256})
 		if observed.SourcesBound || changedSHA256 == pinSHA256 || observed.SnapshotSHA256 == "" || observed.SnapshotSHA256 == changedSHA256 {
 			t.Fatalf("expected the observed SHA-256 to differ from both the Git and normalized SHA-256: %+v", observed)
 		}
@@ -465,8 +425,8 @@ esac
 		}
 		rev := git(t, "rev-parse", "HEAD")
 		doc, output := check(t, rev, capture(t, "prod", 0), 0)
-		observed := passFor(t, doc, "locked/uv.lock")
-		checkSources(t, observed, rawSource{observed.Source, pin(t, lock)})
+		observed := requireCoveragePass(t, doc.Projects, "locked/uv.lock")
+		checkCoverageRawSources(t, observed, coverageRawSource{observed.Source, pin(t, lock)})
 		if observed.SourcesBound {
 			t.Fatal("omitted OSV-Scanner configuration was treated as bound")
 		}

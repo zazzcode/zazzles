@@ -1,5 +1,0 @@
-glob 7.2.3 dev moderate
-marked 4.3.0 dev moderate
-marked 4.3.0 prod high
-tough-cookie 4.0.0 dev moderate
-word-wrap 1.2.3 dev moderate

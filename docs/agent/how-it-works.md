@@ -1,11 +1,9 @@
-# How the remediation framework works
+# Remediation architecture
 
-[Framework overview](README.md) · [Run a remediation](running-a-remediation.md) ·
-[Command reference](workflow-preview.md)
+[Framework overview](README.md) · [From audit to fixed dependencies](../dependency-remediation-flow.md)
 
-The default skills guide a coding agent through a plan and reviewed phases.
-The opt-in workflow adds a Go controller and a signed record for each dependency
-finding. This page describes that redesign and the boundary with Code Scan.
+This design describes a proposed workflow. The coding agent chooses an approach.
+Go tools check which actions are eligible and what evidence supports each repair.
 
 ## Follow one finding
 
@@ -66,7 +64,7 @@ is required. The application still needs its own toolchain and test harness.
 
 ## How grouping works
 
-1. The [evidence reader](../../agent/internal/workflow/relationship_evidence.go)
+1. The evidence reader
    uses private snapshots of the baseline and candidate for both Audit and graph reads.
    It checks the run manifest and referenced file digests. It reads installed
    paths and full single-controller recommendations from `remediation.json`.
@@ -75,34 +73,29 @@ is required. The application still needs its own toolchain and test harness.
    omit copies and are unsuitable for predicting one recommendation.
    Project, ecosystem, declaring manifest and package identify a parent. A shared
    child may occur under multiple parents. Never sum those lists to count findings.
-2. The [relationship index](../../agent/internal/workflow/relationships.go) joins
+2. The relationship index joins
    copies that share a boundary. For example, if A and B share one parent and B
    and C share another, the three copies stay together while that group fits.
    Unknown paths and record-only targets retain their own unit identities.
-3. The [partitioner](../../agent/internal/workflow/partition.go) first submits the
+3. The partitioner first submits the
    full objective. Only an explicit v1 summary overflow on that fixed pair permits a split.
    A large unpinned request is replayed on private snapshots before splitting. It tries
    projects, workspace manifests, connected parents, shared upgrade projections,
    installed units and finally single advisories. It packs the largest estimated
    blocks first into the lighter of two requests, breaking ties by canonical key.
    Only an overflowing request is split again. A singleton overflow stays held.
-4. The [verifier](../../agent/internal/workflow/comparison.go) checks every child
+4. The verifier checks every child
    against the same pinned sides, binding, detail hashes, rows and outcomes. It
    requires an exact union of the parent targets. If one child fails, the command
    emits no partial receipt. Retain the entire `parts` array for replay.
 
 An explicit manifest pin rejects missing or altered referenced files. A valid
-manifest without a graph falls back to project and unit grouping. The private
-reader currently accepts up to 64 MiB per artifact and 256 MiB in total.
-For older comparison requests without this pin, a successful single comparison
-keeps its original output. An overflow uses available graph hints or falls back
-to grouping by project and unit. Missing hints never waive verification.
-The public 1 MiB objective input and detail limits remain in force.
+manifest without a graph falls back to project and unit grouping. Missing hints never waive verification.
+A limit on report size must never determine the number of findings a run can address.
 
 ## Where Code Scan fits
 
-The [mixed program](remediation-program.md#unattended-mixed-runs) preserves two
-sets of evidence. The dependency controller understands Audit scopes and versions.
-Code Scan findings require their own identifiers, coverage checks, behavior tests
-and independent rescan evidence. The current integration is a handoff. A common
-revision links the results without converting a code finding into a dependency.
+A mixed run needs separate evidence for each source. Dependency verification
+uses Audit scopes and installed versions. Code Scan findings require their own
+identifiers, coverage checks, behavior tests and independent rescan evidence.
+Both sets of results must refer to the same integrated revision.

@@ -12,7 +12,7 @@ below.
 |---|---|---|---|
 | **Code Scan** | Traces how untrusted input reaches sensitive operations in JavaScript, TypeScript, Python and PHP source, and has a decision model judge the checks along the way | Available | [Code Scan guide](scan/README.md) |
 | **Dependency Audit** | Finds known-vulnerable npm, pnpm, Python and Composer dependencies and adds advisory detail, dependency paths and fix targets | Available | [Dependency Audit guide](audit/README.md) |
-| **Remediation Framework** | Dependency remediation skills, an opt-in signed workflow and Code Scan handoff | In work | [Remediation Framework](agent/README.md) |
+| **Remediation Framework** | A remediation skill and Go tools for signed dependency workflows and a Code Scan handoff | In work | [Remediation Framework](agent/README.md) |
 | **Endpoint Probe** | Read-only checks of TLS and certificate settings on endpoints you own or are authorized to test | In work | [Endpoint Probe](probe/README.md) |
 
 <a id="first-steps"></a>
@@ -55,8 +55,6 @@ browser; no install or API key is needed. The [Code Scan samples](samples/README
 - [Remediation philosophy](philosophy.md) explains how to fix a finding while preserving intended
   behavior and existing protection.
 - [How remediation works](agent/how-it-works.md) describes the architecture, evidence and grouping algorithm.
-- [Run a remediation](agent/running-a-remediation.md) covers the default skills and opt-in workflow.
-- [Automate mixed runs](agent/remediation-program.md#unattended-mixed-runs) connects dependency and Code Scan work.
 
 ## Run in CI
 

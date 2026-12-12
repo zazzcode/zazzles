@@ -32,7 +32,7 @@ one-line description of what each delivers. The entries below describe each one.
 
 - [CI selective tests](ci-selective-tests.md) covers pull-request test selection and area jobs in CI.
 
-- [Dependency remediation MVP](agent/README.md) — draft series of six specifications for Remediation Skills under `agent/`, with a shared [contract](agent/contract.md): the `zazzles-dependency-remediation` skill and four companion skills read Dependency Audit's findings, plan every vulnerable library into three upgrade tiers or a replacement specification, and remediate through spec-driven PRs, with each specification, implementation and PR review done by separate agents; an install script places the skill set in the target's skill folder and `.zazzles/`. Not approved or implemented.
+- [Remediation framework](agent/README.md) covers strategy, workflow verification and installation.
 
 - [Dependency Audit](audit/README.md) — series of five specifications for the `audit` command under `audit/`, which runs the target's own package-manager audit and writes the `zazzles.audit/v1` findings file Remediation Skills read and an HTML report. [01 npm and pnpm](audit/01-node.md), [02 advisory enrichment](audit/02-enrichment.md) (OSV, NIST NVD, CISA KEV, EPSS), [03 Python](audit/03-python.md) and [04 PHP](audit/04-php.md) are drafted; 05 documentation follows. A separate first-release specification then publishes `scan` and `audit` binaries and promotes to `main`.
 

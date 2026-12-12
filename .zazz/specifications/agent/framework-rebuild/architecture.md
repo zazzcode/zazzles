@@ -1,22 +1,21 @@
-# Proposed architecture and shared implementation contract
+# Architecture and shared implementation contract
 
-## Implemented interfaces
+## Design scope
 
-The [public architecture](../../../../docs/agent/how-it-works.md) and [contributor guide](../../../../docs/agent/workflow-preview.md) own the current
-command sequence, relationship algorithm, evidence limits and source boundaries.
-The [installed automation router](../../../../agent/assets/workflow-preview/skills/zazzles-remediation-workflow-preview/automation.md)
-owns unattended routing. Keep both aligned with the [documentation gate](acceptance.md).
+Start from an empty implementation. The [public design](../../../../docs/agent/how-it-works.md)
+describes the responsibilities and proposed algorithms. Validate the boundaries
+through focused tests. Revise the design as evidence improves and apply the
+[documentation gate](acceptance.md) to each milestone.
 
 ## Authority and execution
 
 The user's existing coding agent is the Lead. It interprets project intent, selects
 strategies, delegates under the effective rules and revisits stalled items. The Go
-helper verifies evidence and orders eligible work. Its decisions apply only at
+helper verifies evidence and identifies eligible work. Its decisions apply only at
 integrated dispatch points. A local CLI cannot prevent arbitrary shell activity.
 No extra model, hosted service or background worker is required.
 
-Keep the [current contract](../contract.md), installed checkpoint mode and actual
-user permissions. The initial verifier runs offline in observation mode. Separate
+Respect target rules and the operator grant. Separate
 plan review, implementation, behavior verification, PR review and publication grants.
 A worker cannot author its own independent review. Bind trusted role assignments
 and approvals outside worker-authored events. If identity cannot be verified, hold
@@ -42,7 +41,7 @@ it cannot prove reviewer identity. Persist large receipts separately and verify 
 1. Discover the expected inventory before consuming reports. Reconcile baseline units,
    candidate survivors, additions, removals, moves and unknown matches separately.
 2. Replay events and validate the dependency graph. Reject cycles and orphan tasks.
-   Rank eligible work by policy urgency, prerequisites unlocked, production exposure,
+   The Lead ranks eligible work by policy urgency, prerequisites unlocked, production exposure,
    target impact, risk and stable ID. Log the reason for any allowed override.
 3. The Lead chooses the route. Verify prerequisites and reserve the affected files.
    Recheck revision, permissions and digests immediately before the side effect.
@@ -67,14 +66,11 @@ it cannot prove reviewer identity. Persist large receipts separately and verify 
 | Missing credentials, tool or source support | Record the exact operation and minimum capability needed. Progress other scopes. |
 | No viable technical route | Record reproducible negative evidence, alternatives exhausted and a concrete recovery trigger. Keep residual exposure visible. |
 
-## Decisions before activation
+## Approval policy
 
-The proposed default requests human approval of consequential refactor specifications
-before application writes, including authentication, persistence, public API or trust
-boundary changes. Design and tests can be prepared within existing permissions.
-The owner must settle that default, trusted approval transport, helper distribution
-and any changed review limits under [the change rule](../contract.md#11-change-rule).
-Until then preserve existing gates. Exercise both policies offline.
+Pin the approval mode at initialization. Use consequential review for changes to
+authentication, persistence, public APIs or trust boundaries. A grant is scoped to
+the exact specification. Changing the specification requires renewed approval.
 
 ## Common definition of done
 
@@ -91,9 +87,9 @@ result, receipt digest, mistake, correction, open issue and resume action. Retai
 predecessors unchanged. Commit only sanitized synthetic fixtures and durable decisions.
 Each unit's change log records revisions and review outcomes separately.
 
-## Candidate v1 implementation boundary
+## Workflow v1 boundaries
 
-The additive `native-candidate workflow` command reads an operator-pinned genesis,
+The controller reads an operator-pinned genesis,
 never learns trust from an event, and keeps private keys outside run storage. Use
 Ed25519 over compact canonical Go JSON with fixed field order, a domain string,
 the genesis pin, exact predecessor, sequence, event ID, actor, UTC time, action and
@@ -102,10 +98,9 @@ validates wire semantics. New input semantics require a version change. The loca
 operator provisions keys for actual roles. A local process with the same file access
 as a key holder can act as that holder, so runtime isolation remains an operator concern.
 
-The first runnable surface is an offline enforcement candidate. It handles verified
+The journal records verified
 attestations issued by separately configured roles, and records execution intent and
-outcome at the control boundary. The candidate command can dispatch an exact approved item through native-candidate's
-qualified dependency-only writer. It first checks the scope and records an exclusive claim.
+outcome at the control boundary. The workflow can dispatch an exact approved item through a qualified dependency-only writer. It first checks the scope and records an exclusive claim.
 Other application effects and live host actions hold until their adapters are qualified.
 Callers retain observed results for reconciliation. Receipt adapters apply
 the corresponding verifier for source bytes, behavior, Audit and delivery. Unqualified
@@ -116,8 +111,7 @@ paths are pinned at intake. A refactor diagnosis derives design, coverage and mi
 tasks and derives a tests item only when coverage has gaps. Every application writer
 requires an independently reviewed exact specification. A human grant is required when
 the pinned policy chooses all refactors, or consequential refactors and the recorded
-change triggers that policy. Opt-in policy is explicit in genesis. Existing installs
-continue under their existing rules pending cutover proof.
+change triggers that policy.
 
 Only exact, qualified verification can clear a finding. Combined final proof must cover
 the entire objective and all expected scopes on one resulting tree. Technical blockers
@@ -145,17 +139,6 @@ review for source changes. Missing analyzers, omitted paths or changed coverage 
 visible. The extension can add a profile and evidence types without changing the review
 cap, approval binding, event persistence or recovery semantics. Code Scan implementation
 is outside this dependency milestone.
-
-## Field evidence incorporated
-
-The consolidated five-application report, Astra 6.3 review, reporting backlog, strategy
-patterns, tooling recommendations, issue log and prototype were read from the source
-worktree's private review folder. The durable acceptance matrix carries their failure
-cases without copying application-specific captures. The highest priority is to prevent
-an independently reviewed draft from bypassing a rejected plan. Next are scope receipt
-identity, exact target credit, behavior assertions, isolated writes and resumable effects.
-The prototype demonstrates safe file reads and digest checks. Its output alone supplies
-neither intended scope, validated producer semantics nor clearance.
 
 ## Strategy inputs
 

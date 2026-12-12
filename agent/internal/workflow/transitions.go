@@ -20,6 +20,16 @@ func consume[T any](event Event, expectedRole, role string, accept func(T) error
 
 func (s *State) transition(actor Actor, e Event) error {
 	switch e.Action {
+	case "draft-review":
+		if e.Finding != "" {
+			return errors.New("draft review identifies its entire finding set")
+		}
+		return consume(e, "reviewer", actor.Role, s.reviewDraft)
+	case "draft-approve":
+		if e.Finding != "" {
+			return errors.New("draft approval uses the exact packet digest")
+		}
+		return consume(e, "operator", actor.Role, s.approveDraft)
 	case "intake":
 		if e.Finding != "" {
 			return errors.New("unexpected finding on inventory")
@@ -68,7 +78,7 @@ func (s *State) transition(actor Actor, e Event) error {
 	if item.Blocker != nil && e.Action != "resume" {
 		return errors.New("retry trigger required for blocked finding")
 	}
-	if item.execution != nil && e.Action != "applied" && e.Action != "resolve" && e.Action != "verify" {
+	if item.execution != nil && e.Action != "dispatch" && e.Action != "applied" && e.Action != "resolve" && e.Action != "verify" {
 		return errors.New("reconcile existing execution first")
 	}
 	switch e.Action {
@@ -82,6 +92,9 @@ func (s *State) transition(actor Actor, e Event) error {
 		return consume(e, "reviewer", actor.Role, func(v Review) error { return item.review(v, actor.ID) })
 	case "approve":
 		return consume(e, "operator", actor.Role, item.approve)
+	case "request-changes", "decline":
+		return consume(e, "operator", actor.Role, item.reject)
+
 	case "coverage":
 		return consume(e, "verifier", actor.Role, item.setCoverage)
 	case "baseline":
@@ -93,6 +106,8 @@ func (s *State) transition(actor Actor, e Event) error {
 		return consume(e, "verifier", actor.Role, func(v Trial) error { return item.trial(v, s.Base) })
 	case "begin":
 		return consume(e, "executor", actor.Role, func(v Execution) error { return s.begin(item, v) })
+	case "dispatch":
+		return consume(e, "executor", actor.Role, item.dispatch)
 	case "applied":
 		return consume(e, "executor", actor.Role, item.markApplied)
 	case "resolve":
@@ -122,7 +137,7 @@ func (i *Item) plan(plan Plan) error {
 		i.Trial = nil
 	}
 	i.Plan, i.PlanReview = plan, Review{}
-	if requiresRefactor(plan.Route) && !i.Refactor {
+	if routeKind(plan.Route) != DependencyOnly && !i.Refactor {
 		i.Refactor = true
 		i.Tasks = []string{"design", "coverage", "migration"}
 		i.baseline = nil
@@ -131,10 +146,6 @@ func (i *Item) plan(plan Plan) error {
 	delete(i.reviews, "spec")
 	delete(i.approvals, "spec")
 	return nil
-}
-
-func requiresRefactor(route string) bool {
-	return slices.Contains([]string{"replace", "migrate", "runtime-migration"}, route)
 }
 
 func (i *Item) refactor(refactor Refactor) error {
@@ -230,7 +241,21 @@ func (i *Item) invalidateProof(v Review) {
 	}
 }
 
+func (i *Item) reject(r OperatorReview) error {
+	a := r.Artifact
+	if (a.Kind != "spec" && a.Kind != "test-spec") || !isDigest(a.Digest) || i.artifacts[a.Kind] != a ||
+		!isDigest(r.Evidence) || !label(r.Reason) || i.humanVetoes[a].Evidence != "" {
+		return errors.New("operator decision requires an exact current specification and reason")
+	}
+	delete(i.approvals, a.Kind)
+	i.humanVetoes[a] = r
+	return nil
+}
+
 func (i *Item) approve(a Artifact) error {
+	if i.humanVetoes[a].Evidence != "" {
+		return errors.New("operator decision requires a revised specification")
+	}
 	if a.Kind != "spec" && a.Kind != "test-spec" {
 		return errors.New("unsupported approval subject")
 	}
@@ -297,6 +322,11 @@ func (i *Item) trial(t Trial, base string) error {
 			return errors.New("trial requires changed inputs")
 		}
 	}
+	if t.Change != nil {
+		if err := i.refactor(*t.Change); err != nil {
+			return err
+		}
+	}
 	i.attempts[t.Evidence], i.latest[t.Base+"\x00"+t.Route] = t, t.Evidence
 	i.Trial = &t
 	delete(i.artifacts, "spec")
@@ -316,6 +346,9 @@ func (s *State) beginPrerequisites(i *Item) error {
 	if i.Capped || i.PlanReview.Verdict != "ready" || !i.reviewed("spec") ||
 		i.Trial == nil || !i.Trial.Passed || i.Trial.Base != s.Base || i.baseline == nil {
 		return errors.New("execution requires a ready plan, spec, baseline and trial")
+	}
+	if i.humanVetoes[i.artifacts["spec"]].Evidence != "" {
+		return errors.New("operator requested a revised specification")
 	}
 	if i.needsHuman(s.Input.Policy) && i.approvals["spec"] != i.artifacts["spec"].Digest {
 		return errors.New("exact human approval required")
@@ -347,6 +380,9 @@ func (s *State) begin(i *Item, e Execution) error {
 	if i.Trial.Candidate != e.Candidate || i.artifacts["spec"].Digest != e.Spec {
 		return errors.New("execution differs from reviewed spec or exact trial")
 	}
+	if e.NativeItem != "" && (!isDigest(e.NativeItem) || s.Input.TargetRoot == "" || i.Refactor) {
+		return errors.New("native item requires a pinned target and dependency-only route")
+	}
 	i.execution = &e
 	return nil
 }
@@ -362,8 +398,16 @@ func overlap(a, b []string) bool {
 	return false
 }
 
+func (i *Item) dispatch(e Execution) error {
+	if i.execution == nil || e != *i.execution || !isDigest(e.NativeItem) || i.dispatched || i.applied {
+		return errors.New("dispatch requires an exact unused native execution intent")
+	}
+	i.dispatched = true
+	return nil
+}
+
 func (i *Item) markApplied(e Execution) error {
-	if i.execution == nil || *i.execution != e || i.applied {
+	if i.execution == nil || *i.execution != e || i.applied || e.NativeItem != "" && !i.dispatched {
 		return errors.New("applied result requires matching outstanding intent")
 	}
 	i.applied = true
@@ -376,7 +420,7 @@ func (i *Item) resolve(r Resolve, base string) error {
 	}
 	switch r.Outcome {
 	case "applied":
-		if i.applied || r.ObservedTree != i.execution.Candidate {
+		if i.applied || r.ObservedTree != i.execution.Candidate || i.execution.NativeItem != "" && !i.dispatched {
 			return errors.New("recovery did not observe the exact candidate")
 		}
 		i.applied = true
@@ -384,7 +428,7 @@ func (i *Item) resolve(r Resolve, base string) error {
 		if (r.Outcome == "restored") != i.applied || r.ObservedTree != base {
 			return errors.New("recovery did not observe the unchanged or restored base")
 		}
-		i.execution, i.applied = nil, false
+		i.execution, i.dispatched, i.applied = nil, false, false
 		if r.Outcome == "restored" {
 			i.Trial = nil
 			delete(i.artifacts, "spec")

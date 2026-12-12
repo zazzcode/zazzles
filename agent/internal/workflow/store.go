@@ -108,11 +108,22 @@ func load(root *os.Root, pin string) (*State, error) {
 func eventName(n int) string { return fmt.Sprintf("%08d.json", n) }
 
 func Append(dir, pin string, event Event) (*State, error) {
+	return appendEvent(dir, pin, event, false)
+}
+
+func appendEvent(dir, pin string, event Event, requireFresh bool) (*State, error) {
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return nil, err
 	}
 	defer root.Close()
+	if event.Action == "resolve" || event.Action == "applied" {
+		unlock, err := lockNative(root, event.Finding)
+		if err != nil {
+			return nil, err
+		}
+		defer unlock()
+	}
 	state, err := load(root, pin)
 	if err != nil {
 		return nil, err
@@ -122,6 +133,9 @@ func Append(dir, pin string, event Event) (*State, error) {
 		return nil, err
 	}
 	if sequence == state.Sequence {
+		if requireFresh {
+			return nil, errors.New("execution claim already recorded; reconcile the effect before retrying")
+		}
 		return state, nil
 	}
 	if state.Sequence > maxEvents {

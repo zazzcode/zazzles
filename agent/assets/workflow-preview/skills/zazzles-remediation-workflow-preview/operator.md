@@ -54,3 +54,28 @@ that the pinned locks came from the intended checkout.
 The preview replays its signed history on each command. Measure replay time
 before using it for large multi-project runs. The feature does not yet use saved
 checkpoints to accelerate replay.
+
+## Behavior and native apply
+
+Run `workflow behavior-plan --input PLAN.json` to obtain the frozen check digest
+for the `zazzles.remediation.behavior/v1` plan. Supply the pinned runner and harness
+digests, planned case IDs, assertion counts and behavior boundaries. The
+`workflow behavior-check` command compares observed setup, teardown, runner exit,
+and every case and assertion on baseline and candidate. For a new test, supply a
+negative control with one deliberately changed expectation on the baseline.
+
+For qualified native apply, intake pins the approved physical target root and local
+execution grant. The execution intent names the exact reviewed native item digest.
+Keep the native helper's independent item and execution pins in the operator environment.
+Use `workflow sign` for the executor's dispatch event, then submit it to
+`workflow native-apply` with the current head, item file and pinned target.
+The command records one claim before invoking the qualified writer. Resolve that claim
+using independent observation of the resulting or restored tree.
+
+## Draft decisions
+
+Record independent `draft-review` and operator `draft-approve` events for the exact
+packet. The packet records the destination, base, head, files, body digest and verified
+finding scope. Use `workflow draft-check` with a saved provider observation. The command
+returns the next create-only action or verifies exact readback. Live provider operations
+remain a separate qualification step.

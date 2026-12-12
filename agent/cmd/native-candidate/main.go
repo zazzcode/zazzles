@@ -12,10 +12,12 @@ import (
 )
 
 func main() {
-	if len(os.Args) > 1 && os.Args[1] == "workflow" {
-		os.Exit(workflow.Run(os.Args[2:], os.Stdout, os.Stderr))
-	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	if len(os.Args) > 1 && os.Args[1] == "workflow" {
+		code := workflow.Run(ctx, os.Args[2:], os.Stdout, os.Stderr)
+		stop()
+		os.Exit(code)
+	}
 	code := nativecandidate.Run(ctx, nativecandidate.AuditClient{Binary: os.Getenv("ZAZZLES_AUDIT_BIN")}, os.Args[1:], os.Stdout)
 	stop()
 	os.Exit(code)

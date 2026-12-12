@@ -21,7 +21,7 @@ provisions the helper and separate actor credentials outside the target.
    Verify the actual candidate and reconcile all original findings, both Audit scopes and the
    approved behavior checks before reporting the objective met.
 
-The preview supports local replay and evidence qualification. Its recorded intents cover
-the preview only. A preview hold continues to govern its scope. The legacy workflow can
+The preview supports local replay, evidence qualification and approved native dependency
+transactions. Keep other application writes and hosted effects on separately authorized workflows. A preview hold continues to govern its scope. The legacy workflow can
 serve a separately scoped run under its own verified evidence, authority and reviews.
 See [operator setup and command examples](operator.md).

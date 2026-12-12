@@ -32,3 +32,17 @@ entry points while the [cutover](12-cutover.md) prerequisites are pending.
 ## Change log
 
 - 2026-12-12. Defined implementation scope, ordering and verification for the redesign.
+
+## Draft preflight preview
+
+A draft packet names a destination, branch, base ref and revision, candidate head,
+body SHA-256, exact paths and finding IDs. It can be reviewed only after a combined
+run proof or after the named findings have been verified on that exact head.
+Keep implementation eligibility separate from delivery. Require an independent
+review of the packet and a separate operator decision bound to the same digest.
+
+The first delivery command reads a saved host observation and returns an explicit
+hold, create-branch, create-draft or verified-readback decision. Host lookup errors
+and incomplete observations hold every write. Existing refs and drafts must match
+the packet exactly. Use this preview with a fake host before introducing a live
+provider or automatic outbound action.

@@ -7,15 +7,16 @@ checks exact evidence, roles and transitions and derives the next action for eac
 | Scope | Verified behavior | Remaining qualification |
 |---|---|---|
 | Stage inventory | Compared all tracked Agent and Agent documentation paths with the pinned inventory. | Recheck against the manifest at final cutover. |
-| State and policy | Refactors open design, coverage and migration. A gap opens tests. Stale approvals, unresolved plans, reused evidence and wrong-target receipts withhold execution or clearance. | Bind the control layer to supported supervised application writers and observed candidate results. |
-| Recovery and replay | Signed events replay across CLI processes. Concurrent contenders cannot both append. Restored effects and independent findings can advance. | Measure performance on large journals and qualify external-effect reconciliation. |
-| Public Audit readers | The adapter reads and replays pinned saved results. A synthetic npm run qualifies both scopes, an absent scope stays missing, and a mismatched tree is refused. | Runtime, source and artifact qualification remains incomplete. The upstream v1 summary limit stays a capability hold. |
+| State and policy | Refactors open design, coverage and migration. A gap opens tests. Stale approvals, unresolved plans, reused evidence and wrong-target receipts withhold execution or clearance. | Prove source-changing refactors through a supervised application writer. |
+| Recovery and replay | Signed events replay across CLI processes. Concurrent contenders cannot both append. Restored effects and independent findings can advance. | Measure performance on large journals and rehearse application-level interruption. |
+| Public Audit readers | The adapter reads and replays pinned saved results. A synthetic npm run qualifies both scopes, an absent scope stays missing, and a mismatched tree is refused. | Freshness and fix hints come from qualified findings. Runtime, source and artifact qualification remains incomplete. The upstream v1 summary limit stays a capability hold. |
+| Native and draft boundaries | Native apply requires an exact signed claim and reviewed item on the pinned target. Saved host readback verifies an exact scoped draft and recovers from interrupted creates in a fake provider. | Rehearse qualified native writes and hosted effects end to end. |
 | Candidate skills and install | The opt-in installer adds the short router and cards alongside existing skills. Disposable rollback preserves local files and run progress. | Exercise a fresh coding agent in a complete application remediation and delivery rehearsal before retiring legacy assets. |
 
-The application dispatch, hosted draft delivery, whole-ecosystem evidence and final
-cutover milestones remain open. Verification in the signed journal relies on trusted
-actor attestations. The preview qualifies Audit outputs and simulates local work
-transitions. The existing supervised tooling retains the application write boundary.
+Supervised refactor execution, live hosted delivery, whole-ecosystem evidence and final
+cutover remain open. Verification in the signed journal relies on trusted
+actor attestations. The preview qualifies Audit and behavior outputs. Native dispatch uses the existing
+supervised writer and adds independent intent recovery.
 
 ## Verification
 
@@ -33,3 +34,8 @@ review invalidation, irreconcilable applied failures, stale blocker evidence, re
 assumptions, scope identity, Audit binary trust, and packaging. The preview incorporates
 the corresponding guards. Review at the proposed head remains distinct from review of
 earlier working snapshots.
+
+Draft #126 review identified unknown route spellings that could bypass migration work, absent
+initial coverage that could permit a false clean result, and nondeterministic combined check
+reconciliation. The revised candidate validates route kinds, requires original scope evidence
+at closeout, and rejects reuse of any applicable baseline check receipt.

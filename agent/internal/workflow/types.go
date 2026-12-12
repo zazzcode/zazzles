@@ -9,15 +9,16 @@ import (
 const Schema = "zazzles.remediation.workflow/v1"
 
 type Input struct {
-	Schema   string    `json:"schema"`
-	Run      string    `json:"run"`
-	Base     string    `json:"base"`
-	Profile  string    `json:"profile"`
-	Execute  bool      `json:"local_execution_grant"`
-	Policy   string    `json:"refactor_approval"`
-	Projects []string  `json:"projects"`
-	Findings []Finding `json:"findings"`
-	Actors   []Actor   `json:"actors"`
+	Schema     string    `json:"schema"`
+	Run        string    `json:"run"`
+	Base       string    `json:"base"`
+	Profile    string    `json:"profile"`
+	Execute    bool      `json:"local_execution_grant"`
+	TargetRoot string    `json:"native_target_root,omitempty"`
+	Policy     string    `json:"refactor_approval"`
+	Projects   []string  `json:"projects"`
+	Findings   []Finding `json:"findings"`
+	Actors     []Actor   `json:"actors"`
 }
 
 type Actor struct {
@@ -53,12 +54,13 @@ type Inventory struct {
 }
 
 type Scope struct {
-	Project  string `json:"project"`
-	Scope    string `json:"scope"`
-	Status   string `json:"status"`
-	Evidence string `json:"evidence"`
-	Lock     string `json:"lock,omitempty"`
-	Reason   string `json:"reason,omitempty"`
+	Strategies []StrategySignal `json:"strategy_signals,omitempty"`
+	Project    string           `json:"project"`
+	Scope      string           `json:"scope"`
+	Status     string           `json:"status"`
+	Evidence   string           `json:"evidence"`
+	Lock       string           `json:"lock,omitempty"`
+	Reason     string           `json:"reason,omitempty"`
 }
 
 type Plan struct {
@@ -78,6 +80,12 @@ type Review struct {
 type Artifact struct {
 	Kind   string `json:"kind"`
 	Digest string `json:"digest"`
+}
+
+type OperatorReview struct {
+	Artifact Artifact `json:"artifact"`
+	Reason   string   `json:"reason"`
+	Evidence string   `json:"evidence"`
 }
 
 type Refactor struct {
@@ -102,18 +110,20 @@ type Behavior struct {
 }
 
 type Trial struct {
-	Route     string `json:"route"`
-	Base      string `json:"base"`
-	Candidate string `json:"candidate,omitempty"`
-	Inputs    string `json:"inputs"`
-	Evidence  string `json:"evidence"`
-	Passed    bool   `json:"passed"`
-	Failure   string `json:"failure,omitempty"`
+	Route     string    `json:"route"`
+	Base      string    `json:"base"`
+	Candidate string    `json:"candidate,omitempty"`
+	Inputs    string    `json:"inputs"`
+	Evidence  string    `json:"evidence"`
+	Passed    bool      `json:"passed"`
+	Failure   string    `json:"failure,omitempty"`
+	Change    *Refactor `json:"required_refactor,omitempty"`
 }
 
 type Execution struct {
-	Candidate string `json:"candidate"`
-	Spec      string `json:"spec"`
+	NativeItem string `json:"native_item_sha256,omitempty"`
+	Candidate  string `json:"candidate"`
+	Spec       string `json:"spec"`
 }
 
 type Target struct {

@@ -97,9 +97,10 @@ as a key holder can act as that holder, so runtime isolation remains an operator
 
 The first runnable surface is an offline enforcement candidate. It handles verified
 attestations issued by separately configured roles, and records execution intent and
-outcome at the control boundary. The candidate command does not itself launch a resolver,
-write an application tree or contact a host. Callers must check the decision immediately
-before an authorized effect and record or reconcile its result. Receipt adapters apply
+outcome at the control boundary. The candidate command can dispatch an exact approved item through native-candidate's
+qualified dependency-only writer. It first checks the scope and records an exclusive claim.
+Other application effects and live host actions hold until their adapters are qualified.
+Callers retain observed results for reconciliation. Receipt adapters apply
 the corresponding verifier for source bytes, behavior, Audit and delivery. Unqualified
 inputs cannot be elevated solely by possessing a digest.
 
@@ -148,3 +149,13 @@ an independently reviewed draft from bypassing a rejected plan. Next are scope r
 identity, exact target credit, behavior assertions, isolated writes and resumable effects.
 The prototype demonstrates safe file reads and digest checks. Its output alone supplies
 neither intended scope, validated producer semantics nor clearance.
+
+## Strategy inputs
+
+The Lead starts with a dependency-only clearing release, then considers a bounded
+caller migration, then replacement or removal when a maintained clearing release is
+unavailable. Audit findings supply candidate versions and source evidence. Audit
+maintenance records supply publisher abandonment, version deprecation and the last
+observed publication. Use 365 days without a known publication to consider replacement.
+A stale installed version alone has a different meaning. Keep missing metadata unknown.
+The operator and Lead still assess behavior and select the route.

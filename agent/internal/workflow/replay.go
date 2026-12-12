@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -23,11 +24,14 @@ type State struct {
 	Sequence int
 	Items    map[string]*Item
 
-	actors   map[string]Actor
-	eventIDs map[string]string
-	coverage map[string]Scope
-	lastTime time.Time
-	final    string
+	actors         map[string]Actor
+	eventIDs       map[string]string
+	originCoverage map[string]Scope
+	coverage       map[string]Scope
+	lastTime       time.Time
+	draftReviews   map[string]DraftReview
+	draftApprovals map[string]string
+	final          string
 }
 
 type Item struct {
@@ -49,6 +53,7 @@ type Item struct {
 	baseline       *Behavior
 	artifacts      map[string]Artifact
 	reviews        map[string]Review
+	humanVetoes    map[Artifact]OperatorReview
 	approvals      map[string]string
 	reviewers      map[string]bool
 	attempts       map[string]Trial
@@ -56,6 +61,7 @@ type Item struct {
 	verifiedBefore string
 	resumes        map[string]bool
 	execution      *Execution
+	dispatched     bool
 	applied        bool
 }
 
@@ -190,6 +196,10 @@ func newState(input Input) (*State, error) {
 		!unique(input.Projects) || !slices.Contains([]string{"independent", "consequential", "all"}, input.Policy) {
 		return nil, errors.New("invalid workflow intake")
 	}
+	if input.TargetRoot != "" && (!filepath.IsAbs(input.TargetRoot) ||
+		filepath.Clean(input.TargetRoot) != input.TargetRoot || !input.Execute) {
+		return nil, errors.New("native target requires a clean absolute root and local execution grant")
+	}
 	keys := map[string]bool{}
 	actors := map[string]Actor{}
 	roles := map[string]bool{}
@@ -212,13 +222,18 @@ func newState(input Input) (*State, error) {
 			!unique(f.Paths) || len(f.Paths) == 0 {
 			return nil, errors.New("invalid or duplicate finding")
 		}
+		for _, route := range f.Routes {
+			if routeKind(route) == "" {
+				return nil, errors.New("unknown remediation strategy route")
+			}
+		}
 		for _, p := range f.Paths {
 			if !safePath(p) {
 				return nil, errors.New("unsafe finding path")
 			}
 		}
 		items[f.ID] = &Item{Finding: f, Disposition: "open", artifacts: map[string]Artifact{},
-			reviews: map[string]Review{}, approvals: map[string]string{}, reviewers: map[string]bool{},
+			reviews: map[string]Review{}, approvals: map[string]string{}, humanVetoes: map[Artifact]OperatorReview{}, reviewers: map[string]bool{},
 			attempts: map[string]Trial{}, latest: map[string]string{}, resumes: map[string]bool{}}
 	}
 	if err := validateGraph(items); err != nil {
@@ -226,7 +241,7 @@ func newState(input Input) (*State, error) {
 	}
 	pin := Pin(input)
 	return &State{Input: input, Pin: pin, Head: pin, Base: input.Base, Items: items, actors: actors,
-		eventIDs: map[string]string{}, coverage: map[string]Scope{}}, nil
+		eventIDs: map[string]string{}, coverage: map[string]Scope{}, draftReviews: map[string]DraftReview{}, draftApprovals: map[string]string{}}, nil
 }
 
 func validateGraph(items map[string]*Item) error {
@@ -287,7 +302,7 @@ func (s *State) record(e Event) error {
 		e.Time.IsZero() || e.Time.Location() != time.UTC || e.Time.Before(s.lastTime) {
 		return errors.New("stale or invalid event predecessor, sequence or time")
 	}
-	if s.final != "" {
+	if s.final != "" && e.Action != "draft-review" && e.Action != "draft-approve" {
 		return errors.New("run already finalized")
 	}
 	actor := s.actors[e.Actor]

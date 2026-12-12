@@ -213,3 +213,17 @@ func TestExactVerification(t *testing.T) {
 	}
 	s.deny("verifier", "finalize", "", proof, "open finding")
 }
+
+func TestHumanRequestForChangesCannotBeApprovedInPlace(t *testing.T) {
+	s := fixture(t)
+	s.plan("parser", "upgrade")
+	s.ok("verifier", "baseline", "parser", baseline())
+	s.ok("verifier", "trial", "parser", trial("upgrade"))
+	s.artifact("parser", "spec", "first")
+	a := Artifact{Kind: "spec", Digest: testDigest("first")}
+	s.ok("operator", "request-changes", "parser", OperatorReview{Artifact: a, Reason: "retain the old API response", Evidence: testDigest("operator review")})
+	s.deny("operator", "approve", "parser", a, "revised specification")
+	s.deny("executor", "begin", "parser", Execution{Candidate: trial("upgrade").Candidate, Spec: a.Digest}, "operator requested")
+	s.artifact("parser", "spec", "changed")
+	s.ok("operator", "approve", "parser", Artifact{Kind: "spec", Digest: testDigest("changed")})
+}

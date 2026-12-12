@@ -14,8 +14,8 @@ import (
 	"strings"
 )
 
-// Run is the local workflow command group. It never executes application or host writes.
-func Run(args []string, out, diagnostic io.Writer) int {
+// Run is the workflow command group. Application writes require an exact signed native claim.
+func Run(ctx context.Context, args []string, out, diagnostic io.Writer) int {
 	if len(args) == 0 {
 		fmtUsage(diagnostic)
 		return 2
@@ -28,14 +28,65 @@ func Run(args []string, out, diagnostic io.Writer) int {
 	key := flags.String("key", "", "private actor seed file")
 	id := flags.String("actor", "", "new actor ID")
 	role := flags.String("role", "", "new actor role")
+	item := flags.String("item", "", "reviewed native item file")
+	target := flags.String("target", "", "operator-pinned checkout")
 	head := flags.String("head", "", "exact expected journal head")
-	if err := flags.Parse(args[1:]); err != nil || flags.NArg() != 0 || (*run == "" && args[0] != "audit-compare" && args[0] != "audit-intake" && args[0] != "actor") || args[0] != "actor" && (*id != "" || *role != "") {
+	if err := flags.Parse(args[1:]); err != nil || flags.NArg() != 0 || (*run == "" && args[0] != "audit-compare" && args[0] != "audit-intake" && args[0] != "actor" && args[0] != "behavior-check" && args[0] != "behavior-plan") || args[0] != "actor" && (*id != "" || *role != "") || args[0] != "native-apply" && (*item != "" || *target != "") {
 		fmtUsage(diagnostic)
 		return 2
 	}
 	var result any
 	var err error
 	switch args[0] {
+	case "draft-check":
+		if *input == "" || !isDigest(*pin) || !isDigest(*head) || *key != "" {
+			fmtUsage(diagnostic)
+			return 2
+		}
+		var state *State
+		state, err = Load(*run, *pin)
+		if err == nil && state.Head != *head {
+			err = errors.New("unexpected run head; reload and reconcile")
+		}
+		if err == nil {
+			var query DraftQuery
+			query, err = readFile[DraftQuery](*input)
+			if err == nil {
+				result = state.DraftNext(query.Digest, query.Host)
+			}
+		}
+	case "behavior-plan":
+		if *input == "" || *run != "" || *pin != "" || *head != "" || *key != "" {
+			fmtUsage(diagnostic)
+			return 2
+		}
+		var plan BehaviorPlan
+		plan, err = readFile[BehaviorPlan](*input)
+		if err == nil {
+			var digest string
+			digest, err = PrepareBehavior(plan)
+			result = map[string]string{"check_sha256": digest}
+		}
+	case "native-apply":
+		if *input == "" || *item == "" || *target == "" || !isDigest(*pin) || !isDigest(*head) || *key != "" {
+			fmtUsage(diagnostic)
+			return 2
+		}
+		var event Event
+		event, err = readFile[Event](*input)
+		if err == nil {
+			result, err = DispatchNative(ctx, NativeApplyRequest{Run: *run, Pin: *pin, Head: *head, Target: *target, ItemFile: *item, Event: event}, trustedAudit())
+		}
+	case "behavior-check":
+		if *input == "" || *run != "" || *pin != "" || *head != "" || *key != "" {
+			fmtUsage(diagnostic)
+			return 2
+		}
+		var request BehaviorRequest
+		request, err = readFile[BehaviorRequest](*input)
+		if err == nil {
+			result, err = CheckBehavior(request)
+		}
 	case "actor":
 		if *key == "" || *input != "" || *run != "" || *pin != "" || *head != "" {
 			fmtUsage(diagnostic)
@@ -50,7 +101,7 @@ func Run(args []string, out, diagnostic io.Writer) int {
 		var request AuditIntakeRequest
 		request, err = readFile[AuditIntakeRequest](*input)
 		if err == nil {
-			result, err = InspectIntake(context.Background(), trustedAudit(), request)
+			result, err = InspectIntake(ctx, trustedAudit(), request)
 		}
 	case "audit-compare":
 		if *input == "" || *run != "" || *pin != "" || *head != "" || *key != "" {
@@ -60,7 +111,7 @@ func Run(args []string, out, diagnostic io.Writer) int {
 		var request CompareRequest
 		request, err = readFile[CompareRequest](*input)
 		if err == nil {
-			result, err = VerifyComparison(context.Background(), trustedAudit(), request)
+			result, err = VerifyComparison(ctx, trustedAudit(), request)
 		}
 	case "init":
 		var genesis Input
@@ -102,7 +153,7 @@ func trustedAudit() AuditTool {
 }
 
 func fmtUsage(out io.Writer) {
-	_, _ = io.WriteString(out, "usage: native-candidate workflow actor|init|status|sign|record|audit-intake|audit-compare [--run DIR] [--pin SHA256] [--head SHA256] [--input FILE] [--key SEED] [--actor ID --role ROLE]\n")
+	_, _ = io.WriteString(out, "usage: native-candidate workflow actor|init|status|sign|record|audit-intake|audit-compare|behavior-plan|behavior-check|native-apply|draft-check [--run DIR] [--pin SHA256] [--head SHA256] [--input FILE] [--key SEED] [--actor ID --role ROLE]\n")
 }
 
 func control(action, run, pin, head, input, key string) (any, error) {

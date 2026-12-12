@@ -6,22 +6,31 @@ import (
 )
 
 type Report struct {
-	Schema   string  `json:"schema"`
-	Pin      string  `json:"pin"`
-	Head     string  `json:"head"`
-	Base     string  `json:"base"`
-	Sequence int     `json:"sequence"`
-	Outcome  string  `json:"outcome"`
-	Final    string  `json:"final_tree,omitempty"`
-	Items    []Work  `json:"items"`
-	Coverage []Scope `json:"coverage"`
+	Schema   string        `json:"schema"`
+	Pin      string        `json:"pin"`
+	Head     string        `json:"head"`
+	Base     string        `json:"base"`
+	Sequence int           `json:"sequence"`
+	Outcome  string        `json:"outcome"`
+	Final    string        `json:"final_tree,omitempty"`
+	Items    []Work        `json:"items"`
+	Drafts   []DraftStatus `json:"drafts,omitempty"`
+	Coverage []Scope       `json:"coverage"`
+}
+
+type DraftStatus struct {
+	Digest   string      `json:"digest"`
+	Verdict  string      `json:"verdict"`
+	Approved bool        `json:"approved"`
+	Intent   DraftIntent `json:"intent"`
 }
 
 type Work struct {
-	Item      *Item      `json:"item"`
-	Action    string     `json:"next_action"`
-	Reason    string     `json:"reason,omitempty"`
-	Execution *Execution `json:"execution_intent,omitempty"`
+	Item       *Item      `json:"item"`
+	Action     string     `json:"next_action"`
+	Reason     string     `json:"reason,omitempty"`
+	Execution  *Execution `json:"execution_intent,omitempty"`
+	Dispatched bool       `json:"dispatch_claimed,omitempty"`
 }
 
 // Report shows the next prerequisite for each finding. Stable output order
@@ -32,9 +41,14 @@ func (s *State) Report() Report {
 	if s.final != "" {
 		report.Outcome = "verified"
 	}
+	for digest, review := range s.draftReviews {
+		report.Drafts = append(report.Drafts, DraftStatus{Digest: digest, Verdict: review.Verdict,
+			Approved: s.draftApprovals[digest] != "", Intent: review.Intent})
+	}
+	slices.SortFunc(report.Drafts, func(a, b DraftStatus) int { return cmp.Compare(a.Digest, b.Digest) })
 	for _, item := range s.Items {
 		action, reason := s.next(item)
-		report.Items = append(report.Items, Work{Item: item, Action: action, Reason: reason, Execution: item.execution})
+		report.Items = append(report.Items, Work{Item: item, Action: action, Reason: reason, Execution: item.execution, Dispatched: item.dispatched})
 	}
 	slices.SortFunc(report.Items, func(a, b Work) int { return cmp.Compare(a.Item.ID, b.Item.ID) })
 	for _, p := range s.Input.Projects {
@@ -57,6 +71,8 @@ func (s *State) next(i *Item) (string, string) {
 		return "verified", ""
 	case i.execution != nil && i.applied:
 		return "verify", "inspect the exact applied tree and target"
+	case i.execution != nil && i.execution.NativeItem != "" && !i.dispatched:
+		return "dispatch", "submit the exact reviewed native item and a fresh signed dispatch event"
 	case i.execution != nil:
 		return "resolve", "inspect the recorded intent before retrying"
 	case i.Blocker != nil:
@@ -75,6 +91,8 @@ func (s *State) next(i *Item) (string, string) {
 		return "test_spec", "write a tests-only specification for uncovered behavior"
 	case i.coverage != nil && i.coverage.Gaps && !i.reviewed("test-spec"):
 		return "review_test_spec", "resolve findings and review the exact tests-only specification"
+	case i.coverage != nil && i.coverage.Gaps && i.humanVetoes[i.artifacts["test-spec"]].Evidence != "":
+		return "revise_test_spec", i.humanVetoes[i.artifacts["test-spec"]].Reason
 	case i.coverage != nil && i.coverage.Gaps && i.approvals["test-spec"] == "":
 		return "approve_test_spec", "operator decision on the tests-only change"
 	case i.Plan.Digest == "" || i.PlanReview.Verdict == "revise":
@@ -91,6 +109,8 @@ func (s *State) next(i *Item) (string, string) {
 		return "spec", "prepare the exact implementation or migration specification"
 	case !i.reviewed("spec"):
 		return "review_spec", "resolve findings and review the exact specification"
+	case i.humanVetoes[i.artifacts["spec"]].Evidence != "":
+		return "revise_spec", i.humanVetoes[i.artifacts["spec"]].Reason
 	case i.needsHuman(s.Input.Policy) && i.approvals["spec"] == "":
 		return "approve_spec", "await a human decision on the exact refactor"
 	}

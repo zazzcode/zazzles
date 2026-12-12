@@ -34,6 +34,11 @@ func indexScopes(v Inventory, tree string, projects []string) (map[string]Scope,
 		default:
 			return nil, errors.New("unknown project scope status")
 		}
+		for _, signal := range p.Strategies {
+			if p.Status != "audited" || p.Scope != "all" || signal.Evidence != p.Evidence {
+				return nil, errors.New("strategy signal differs from its qualified Audit scope")
+			}
+		}
 		out[k], receipts[p.Evidence] = p, true
 	}
 	return out, nil
@@ -47,6 +52,9 @@ func (s *State) inventory(v Inventory) error {
 		return err
 	}
 	s.coverage = status
+	if s.Base == s.Input.Base {
+		s.originCoverage = status
+	}
 	return nil
 }
 
@@ -69,7 +77,7 @@ func (s *State) rebase(change Rebase) error {
 	s.Base = change.Base
 	clear(s.coverage)
 	for _, item := range s.Items {
-		item.execution, item.applied = nil, false
+		item.execution, item.dispatched, item.applied = nil, false, false
 		if item.Disposition == "verified" || item.Disposition == "recheck" {
 			item.Disposition = "recheck"
 			if item.Candidate == s.Base {
@@ -159,17 +167,34 @@ func (s *State) reaffirm(i *Item, v Verification) error {
 }
 
 func (s *State) finalize(v Verification) error {
+	for _, project := range s.Input.Projects {
+		if !audited(s.originCoverage, project) {
+			return errors.New("finalization requires qualified original project scopes")
+		}
+	}
 	var targets []string
-	baselines := map[string]*Behavior{}
 	for _, i := range s.Items {
 		if i.Disposition != "verified" {
 			return errors.New("run has an open finding")
 		}
 		targets = append(targets, i.ID)
-		if previous := baselines[i.baseline.Check]; previous != nil && previous.Cases != i.baseline.Cases {
+	}
+	type group struct {
+		cases    int
+		receipts map[string]bool
+	}
+	baselines := map[string]group{}
+	for _, id := range targets {
+		entry := s.Items[id].baseline
+		grouped, exists := baselines[entry.Check]
+		if exists && grouped.cases != entry.Cases {
 			return errors.New("inconsistent baseline assertion counts for one check")
 		}
-		baselines[i.baseline.Check] = i.baseline
+		if !exists {
+			grouped = group{cases: entry.Cases, receipts: map[string]bool{}}
+		}
+		grouped.receipts[entry.Evidence] = true
+		baselines[entry.Check] = grouped
 	}
 	if err := qualify(v, s.Input.Base, v.After, s.Input.Projects, targets); err != nil {
 		return err
@@ -178,7 +203,8 @@ func (s *State) finalize(v Verification) error {
 		return errors.New("final proof requires exactly the combined baseline checks")
 	}
 	for _, check := range v.CombinedChecks {
-		if !matchesBehavior(check, baselines[check.Check], v.After) {
+		expected, ok := baselines[check.Check]
+		if !ok || !validBehavior(check, v.After) || check.Cases != expected.cases || expected.receipts[check.Evidence] {
 			return errors.New("final proof missing or mismatched behavior evidence")
 		}
 		delete(baselines, check.Check)

@@ -43,12 +43,14 @@ type auditFile struct {
 }
 
 type auditProject struct {
-	Dir       string   `json:"dir"`
-	Ecosystem string   `json:"ecosystem"`
-	Members   []string `json:"workspaces"`
-	Status    string   `json:"status"`
-	Reason    string   `json:"reason"`
-	Tool      struct {
+	Maintenance *auditMaintenance `json:"maintenance"`
+	Libraries   []auditLibrary    `json:"libraries"`
+	Dir         string            `json:"dir"`
+	Ecosystem   string            `json:"ecosystem"`
+	Members     []string          `json:"workspaces"`
+	Status      string            `json:"status"`
+	Reason      string            `json:"reason"`
+	Tool        struct {
 		Name    string `json:"name"`
 		Version string `json:"version"`
 	} `json:"tool"`
@@ -203,7 +205,7 @@ func readBundleScope(ctx context.Context, client nativecandidate.AuditClient, re
 		replay := replayed[key]
 		if receipt.Status == "audited" && (replay.Status != "audited" || replay.Lock.Digest != receipt.Lock ||
 			replay.Tool != p.Tool || !sameMembers(replay.Members, p.Members)) {
-			receipt.Status, receipt.Reason = "failed", "native replay did not confirm this project's coverage"
+			receipt.Status, receipt.Reason, receipt.Strategies = "failed", "native replay did not confirm this project's coverage", nil
 		}
 		result[project.ID] = receipt
 	}
@@ -334,6 +336,9 @@ func auditScope(root *os.Root, want AuditProject, project auditProject, run audi
 	entry.Status, entry.Reason, entry.Lock = "audited", "", run.Lock.Digest
 	data, _ := json.Marshal([]string{bundle.Manifest, bundle.Findings, want.ID, bundle.Scope, project.Tool.Version, selected.Input.Digest, entry.Lock})
 	entry.Evidence = hash(data)
+	if bundle.Scope == "all" {
+		entry.Strategies = strategySignals(entry, project)
+	}
 	return entry
 }
 

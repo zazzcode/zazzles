@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -89,6 +90,19 @@ func TestEvidenceMemberLock(t *testing.T) {
 	ownerCounts := "2 (1/1) | 2 (1/1) | 2 (1/1) | 2 (1/1)"
 	if got := scopeKey(e.Exposure.Scopes.All); got != ownerCounts || scopeKey(e.Exposure.Scopes.Prod) != ownerCounts {
 		t.Errorf("owner all %s prod %s, want %s", got, scopeKey(e.Exposure.Scopes.Prod), ownerCounts)
+	}
+
+	// The report and summary.md show the lock beside the totals and in the first-screen block.
+	section, block, summary := evidenceViews(t, owner)
+	row := fmt.Sprintf(`<tr data-lock="apps/legacy/package-lock.json"><td><code>apps/legacy/package-lock.json</code></td><td><code>.</code></td>`+
+		`<td><code>apps/legacy</code></td><td>%d bytes</td><td><code>%s</code></td><td>late</td><td><code>member_lock_not_audited</code></td>`+
+		`<td>open</td><td><code>audit_member_separately</code></td></tr>`, len(lockBytes), digest(lockBytes))
+	if at := strings.Index(section, row); at < strings.Index(section, `class="evidence-units"`) || at > strings.Index(section, "Association precision") {
+		t.Errorf("the evidence section does not show the lock beside the totals:\n%s", section)
+	}
+	if !strings.Contains(block, "Excluded member locks: 1, not audited: <code>apps/legacy/package-lock.json</code> (owner <code>.</code>).") ||
+		!strings.Contains(summary, "Excluded member locks: 1, not audited: `apps/legacy/package-lock.json` (owner `.`).") {
+		t.Errorf("first-screen block or summary.md lacks the lock:\n%s\n%s", block, summary)
 	}
 
 	t.Run("owner counts do not depend on the member lock", func(t *testing.T) {

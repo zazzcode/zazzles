@@ -621,22 +621,20 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 		}); err != nil {
 			return err
 		}
-		if err := renderAt(stage, findings, "", built.view()); err != nil {
+		// The reports render the evidence built from the staged bundle.
+		e, err := stageEvidence(stage, &b.Manifest, rc)
+		if err != nil {
+			return err
+		}
+		if err := renderAt(stage, findings, "", built.view(), e); err != nil {
 			return err
 		}
 		render = rc.now().Sub(renderStart)
 		rc.add("render", render)
 		rc.add("publish", rc.now().Sub(started)-derive-render-digestTime-usageTime)
-		// The manifest is written last so it can carry the run's timings.
+		// The manifest is written again last so it carries the run's timings.
 		b.Manifest.Timings, b.Manifest.Cache = rc.record()
-		if err := writeArtifact(filepath.Join(stage, "raw", "run.json"), func(w io.Writer) error {
-			e := json.NewEncoder(w)
-			e.SetIndent("", "  ")
-			return e.Encode(b.Manifest)
-		}); err != nil {
-			return err
-		}
-		return writeEvidence(stage, stage)
+		return writeRunManifest(stage, b.Manifest)
 	})
 }
 

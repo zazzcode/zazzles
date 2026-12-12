@@ -56,4 +56,14 @@ Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, m
 - `services/ml` (python): failed, `requirements.txt: requirements not pinned; use pip-compile or uv pip compile (requirements.txt line 1)`.
 - `tools/gen` (go): unsupported, `unsupported ecosystem: go`.
 
+## Run evidence
+
+- Affected copies by scope: all null `detector_not_complete` (2/4 projects) · prod null `detector_not_complete` (2/4 projects) · dev null `detector_not_complete` (2/4 projects) · unknown null `detector_not_complete` (2/4 projects).
+- Excluded member locks: none.
+- Sources not final: 36: `clients/web` epss, all pass: `missing_input` (`skipped_offline`); `clients/web` kev, all pass: `missing_input` (`skipped_offline`); `clients/web` nvd, all pass: `missing_input` (`skipped_offline`); and 33 more.
+- Open disagreements: 0.
+- Inconsistent lock edges: 0.
+- Evidence complete: no, 6 limits.
+- Full evidence: `report.html` (Run evidence) and `audit query evidence --bundle <this folder>`.
+
 Detail: `digest.md` (commands and notes), `report.html` (evidence) and `audit query <subcommand> --bundle <this folder>`. Omitted to fit 60,000 bytes: none.

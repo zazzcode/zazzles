@@ -618,3 +618,31 @@ present. `raw/run.json` gains a project's `manifest_drift` beside `excluded_lock
 only when non-empty. Excluded locks carry `declared_not_locked`. Discovery returns owner, member
 and path. The capture adds size and digest. `--link` matches an isolated member bundle's `.`
 project by target name and ecosystem.
+
+2026-12-12 — Rendering. The report and `summary.md` render the struct written to `evidence.json`
+(after the file cap), so their values match the file. `run`, `ingest` and `enrich` write
+`raw/run.json` in the stage before building the evidence, render the reports from it, then write
+`raw/run.json` again with the final timings; the evidence never reads timings. The first-screen
+block sits at the end of the run conditions section: six fact lines and a link, under a heading.
+`summary.md` places it after the coverage lines, before the closing line; collapsed, it keeps the
+exposure line and gives the other facts as counts. Disclosure fix: OSV event versions and the NVD
+fixed release are sanitized one by one, because a path after `fixed:` or `<` starts no token the
+path filter recognizes. `TestEnrichCache` now compares the cache refresh with the cached run,
+since the evidence states each source's acquisition basis.
+
+## 14. Acceptance record
+
+| AC | Tests | Result |
+| --- | --- | --- |
+| 1 Units | `TestEvidenceUnits` (`audit/cli`) | Pass |
+| 2 Native records | `TestEvidenceNativeRecords` (`audit/internal/evidence`); report line: `TestEvidenceNativeReportLine` (`audit/cli`) | Pass |
+| 3 Locations | `TestEvidenceLocations` (`audit/cli`, `audit/internal/evidence`) | Pass |
+| 4 Source states | `TestEvidenceSourceStates` (`audit/cli`, `audit/internal/evidence`), `TestEvidenceSourceStateTable`, `TestEvidenceFailureText`, `TestEvidenceSeparateReceipts` | Pass |
+| 5 Feed and acquisition | `TestEvidenceFeedIdentity` (`audit/cli`, `audit/internal/evidence`) | Pass |
+| 6 Disagreements | `TestEvidenceDisagreements` | Pass |
+| 7 Lock consistency | `TestEvidenceGraphConsistency` | Pass |
+| 8 Compatibility | `TestEvidenceLegacyBundles`, `TestEvidenceValidate`, `TestFindingsGolden`, `TestSummaryGolden`, `TestEnrichCache` and the enriched golden; Framework consumer tests (`agent/internal/comparison`, `agent/internal/intake`). Only the `report.html` and `summary.md` goldens changed. | Pass |
+| 9 Parity, determinism, disclosure | `TestEvidenceParityAndDisclosure` (with the first-screen budget on the fixture and both report goldens), `TestEvidenceSectionListCap`, `TestEvidenceBlockLines` | Pass |
+| 10 Size and time | `TestEvidenceScale` (4 generated projects, 2,000 location rows: 728,132 bytes, built in about 85 ms; grown past the cap: 2,096,981 bytes after cutting every location and 2,735 disagreements), `TestEvidenceFileCap`, `TestEvidenceCutOrder`, `TestSummaryEvidenceCutOrder` | Pass |
+| 11 Member lock | `TestEvidenceMemberLock` (JSON, HTML and `summary.md`), `TestEvidenceExcludedLocks`, `TestEvidenceManifestDrift`, `TestEvidenceLink`, `TestLockDrift` | Pass |
+| 12 Reproduction | Independent reviewer, from saved fixture bundles and public docs | Pending the review phase |

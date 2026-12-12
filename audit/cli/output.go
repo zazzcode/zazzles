@@ -235,34 +235,6 @@ func writeArtifact(filename string, emit func(io.Writer) error) error {
 	return errors.Join(emit(f), f.Close())
 }
 
-// renderAt writes report.html and summary.md. d holds the digest records and the copy states of
-// the in-memory placement; nil when the bundle has no digest.
-func renderAt(dir string, f model.Findings, sourceURL string, d *report.Digest) error {
-	if err := writeArtifact(filepath.Join(dir, "report.html"), func(w io.Writer) error { return report.WriteHTMLDigest(w, f, sourceURL, d) }); err != nil {
-		return err
-	}
-	return writeArtifact(filepath.Join(dir, "summary.md"), func(w io.Writer) error { return report.WriteSummaryDigest(w, f, d) })
-}
-
-// writeEvidence builds evidence.json from the bundle at source, exactly as audit query
-// evidence rebuilds it, and writes it into dir. A bundle the query reader refuses gets no
-// evidence.json, which validation treats as absent, so no command's exit code depends on it.
-func writeEvidence(source, dir string) error {
-	q, err := openQuery(source)
-	if err != nil {
-		return nil
-	}
-	defer q.close()
-	data, err := q.evidenceBytes("")
-	if err != nil {
-		return nil
-	}
-	return writeArtifact(filepath.Join(dir, evidenceName), func(w io.Writer) error {
-		_, err := w.Write(data)
-		return err
-	})
-}
-
 func rawFile(root, item string) ([]byte, error) {
 	file, err := rawFilePath(root, item)
 	if err != nil {

@@ -210,7 +210,7 @@ func (t tuple) nvdFixClaims(a model.Advisory) []Claim {
 			continue
 		}
 		fixed := n.FixedRelease.Version
-		c := Claim{Source: "nvd", Advisory: n.CVE, Aliases: aliasesOf(a, n.CVE), Range: text(model.CleanText("<" + fixed)),
+		c := Claim{Source: "nvd", Advisory: n.CVE, Aliases: aliasesOf(a, n.CVE), Range: text("<" + model.CleanText(fixed)),
 			RangeState: facts.RangeUnsupportedSyntax, Claim: claimUnknown}
 		if t.policy.Valid(fixed) && t.policy.Valid(t.version) {
 			c.RangeState, c.Claim = facts.RangeValid, claimNotAffected
@@ -314,7 +314,8 @@ func eventText(events []model.OSVRangeEvent) string {
 	for _, e := range events {
 		for _, field := range [][2]string{{"introduced", e.Introduced}, {"fixed", e.Fixed}, {"last_affected", e.LastAffected}, {"limit", e.Limit}} {
 			if field[1] != "" {
-				parts = append(parts, field[0]+":"+field[1])
+				// Each version is sanitized on its own: a path after "fixed:" starts no token.
+				parts = append(parts, field[0]+":"+model.CleanText(field[1]))
 			}
 		}
 	}

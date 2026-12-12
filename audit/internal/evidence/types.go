@@ -330,6 +330,9 @@ type SourceRow struct {
 	NextStep            *string   `json:"next_step"`
 }
 
+// Final reports whether the source's state is final: matches or no_matches.
+func (r SourceRow) Final() bool { return r.State == stateMatches || r.State == stateNoMatches }
+
 // Acquired bounds when a source's data was acquired.
 type Acquired struct {
 	From  *string `json:"from"`

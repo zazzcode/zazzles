@@ -192,7 +192,7 @@ func (e Evidence) complete() bool {
 		}
 	}
 	for _, row := range e.Sources {
-		if row.State != stateMatches && row.State != stateNoMatches {
+		if !row.Final() {
 			return false
 		}
 	}
@@ -221,9 +221,16 @@ var cuts = []struct {
 // Marshal encodes the evidence as compact canonical JSON with one trailing LF. Over FileLimit,
 // it cuts rows from the end of locations, then disagreements, then graph, until the file fits.
 func Marshal(e Evidence) ([]byte, error) {
+	_, data, err := Fit(e)
+	return data, err
+}
+
+// Fit returns the evidence as Marshal writes it, cut to FileLimit, with its encoding. The views
+// render the returned struct, so they show what evidence.json holds.
+func Fit(e Evidence) (Evidence, []byte, error) {
 	data, err := encode(e)
 	if err != nil || len(data) <= FileLimit {
-		return data, err
+		return e, data, err
 	}
 	e.Complete = false
 	for _, section := range cuts {
@@ -233,14 +240,14 @@ func Marshal(e Evidence) ([]byte, error) {
 		}
 		e.Limits = append(slices.Clone(e.Limits), limitSectionCut+section.name)
 		slices.Sort(e.Limits)
-		fits := func(keep int) ([]byte, bool, error) {
+		trial := func(keep int) (Evidence, []byte, bool, error) {
 			cut := e
 			section.keep(&cut, keep, total)
 			data, err := encode(cut)
-			return data, err == nil && len(data) <= FileLimit, err
+			return cut, data, err == nil && len(data) <= FileLimit, err
 		}
-		if _, ok, err := fits(0); err != nil {
-			return nil, err
+		if _, _, ok, err := trial(0); err != nil {
+			return e, nil, err
 		} else if !ok {
 			section.keep(&e, 0, total)
 			continue
@@ -248,18 +255,19 @@ func Marshal(e Evidence) ([]byte, error) {
 		low, high := 0, total
 		for low < high {
 			mid := (low + high + 1) / 2
-			if _, ok, err := fits(mid); err != nil {
-				return nil, err
+			if _, _, ok, err := trial(mid); err != nil {
+				return e, nil, err
 			} else if ok {
 				low = mid
 			} else {
 				high = mid - 1
 			}
 		}
-		data, _, err = fits(low)
-		return data, err
+		cut, data, _, err := trial(low)
+		return cut, data, err
 	}
-	return encode(e)
+	data, err = encode(e)
+	return e, data, err
 }
 
 func encode(e Evidence) ([]byte, error) {

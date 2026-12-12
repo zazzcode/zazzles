@@ -47,10 +47,11 @@ func reportCommand(args []string, stdout, stderr io.Writer) int {
 		if err := plan.write(stage); err != nil {
 			return err
 		}
-		if err := writeEvidence(out, stage); err != nil {
+		e, err := writeEvidence(out, stage)
+		if err != nil {
 			return err
 		}
-		return renderAt(stage, f, *sourceURL, plan.view)
+		return renderAt(stage, f, *sourceURL, plan.view, e)
 	}); err != nil {
 		return operational(stderr, err)
 	}

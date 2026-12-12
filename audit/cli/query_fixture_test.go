@@ -163,7 +163,7 @@ func retouchFindings(t *testing.T, out string, change func(*model.Findings)) {
 	if err := os.Remove(filepath.Join(out, evidenceName)); err != nil {
 		t.Fatal(err)
 	}
-	if err := writeEvidence(out, out); err != nil {
+	if _, err := writeEvidence(out, out); err != nil {
 		t.Fatal(err)
 	}
 }

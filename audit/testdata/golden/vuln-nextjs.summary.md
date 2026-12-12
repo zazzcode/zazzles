@@ -48,4 +48,14 @@ Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, m
 | `dep:targets/react2shell/package.json:next#not_evaluated` | `next` `15.0.4`, `postcss` `8.4.31`, `sharp` `0.33.5` | `next` | 3 | critical | prod | none `next` |
 | `dep:package.json:eslint-config-next#not_evaluated` | `minimatch` `9.0.3` | `eslint-config-next` | 1 | high | dev | none `minimatch` |
 
+## Run evidence
+
+- Affected copies by scope: all 7 (1/1 projects) · prod 6 (1/1 projects) · dev 1 (1/1 projects) · unknown 0 (1/1 projects).
+- Excluded member locks: none.
+- Sources not final: 8: `.` epss, all pass: `missing_input` (`skipped_offline`); `.` kev, all pass: `missing_input` (`skipped_offline`); `.` nvd, all pass: `missing_input` (`skipped_offline`); and 5 more.
+- Open disagreements: 0.
+- Inconsistent lock edges: 0.
+- Evidence complete: no, 6 limits.
+- Full evidence: `report.html` (Run evidence) and `audit query evidence --bundle <this folder>`.
+
 Detail: `digest.md` (commands and notes), `report.html` (evidence) and `audit query <subcommand> --bundle <this folder>`. Omitted to fit 60,000 bytes: none.

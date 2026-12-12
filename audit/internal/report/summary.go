@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
+	"github.com/zazzcode/zazzles/audit/internal/evidence"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -16,33 +17,41 @@ const SummaryLimit = 60_000
 // WriteSummary renders summary.md for a bundle without a digest.
 func WriteSummary(w io.Writer, f model.Findings) error { return WriteSummaryDigest(w, f, nil) }
 
-// WriteSummaryDigest renders summary.md, the report's first screen in Markdown: the digest's
-// verdict, run conditions, action tables and Left open, written by the digest's own functions,
-// with the threshold result and the coverage lines the digest does not carry.
+// WriteSummaryDigest renders summary.md for a bundle without evidence.json.
 func WriteSummaryDigest(w io.Writer, f model.Findings, d *Digest) error {
+	return WriteSummaryEvidence(w, f, d, nil)
+}
+
+// WriteSummaryEvidence renders summary.md, the report's first screen in Markdown: the digest's
+// verdict, run conditions, action tables and Left open, written by the digest's own functions,
+// with the threshold result, the coverage lines the digest does not carry and the evidence
+// block; e is nil when no evidence was built.
+func WriteSummaryEvidence(w io.Writer, f model.Findings, d *Digest, e *evidence.Evidence) error {
 	if d == nil {
-		_, err := io.WriteString(w, summaryWithoutDigest(f))
+		_, err := io.WriteString(w, summaryWithoutDigest(f, e))
 		return err
 	}
-	_, err := io.WriteString(w, fittedSummary(f, d))
+	_, err := io.WriteString(w, fittedSummary(f, d, e))
 	return err
 }
 
 // Rule: when the summary exceeds its cap, development rows collapse by the digest's overflow
-// rules 1 and 2, then development rows with commands collapse. Workspace member rows are cut
-// before action rows in digest order, then Left open lines from the end.
-func fittedSummary(f model.Findings, d *Digest) string {
+// rules 1 and 2, then development rows with commands collapse, then the evidence block
+// collapses to one line. Workspace member rows are cut before action rows in digest order, then
+// Left open lines from the end.
+func fittedSummary(f model.Findings, d *Digest, e *evidence.Evidence) string {
 	none := digest.Cut{KeepRows: -1, KeepLines: -1}
 	for level := digest.CollapseDigest; level <= digest.CollapseCommands; level++ {
 		cut := none
 		cut.Level = level
-		if text := summaryText(f, d, cut); len(text) <= SummaryLimit {
+		if text := summaryText(f, d, cut, summaryEvidence(e, false)); len(text) <= SummaryLimit {
 			return text
 		}
 	}
+	block := summaryEvidence(e, true)
 	members := d.Header.MemberRows()
 	cut := digest.Cut{Level: digest.CollapseCommands, KeepRows: -1, KeepLines: -1, OmitMembers: members}
-	fits := func(c digest.Cut) bool { return len(summaryText(f, d, c)) <= SummaryLimit }
+	fits := func(c digest.Cut) bool { return len(summaryText(f, d, c, block)) <= SummaryLimit }
 	if !fits(cut) {
 		sections := digest.RenderSectionsCut(d.Header, d.Records, cut)
 		rows := 0
@@ -56,7 +65,7 @@ func fittedSummary(f model.Findings, d *Digest) string {
 	}
 	keptMembers := largest(members, func(n int) bool { c := cut; c.OmitMembers = members - n; return fits(c) })
 	cut.OmitMembers = members - keptMembers
-	return summaryText(f, d, cut)
+	return summaryText(f, d, cut, block)
 }
 
 // largest is the largest n in [0, limit] for which ok holds, ok being monotone; 0 when none.
@@ -82,7 +91,8 @@ func summaryTitle(b *strings.Builder, f model.Findings) {
 	b.WriteString(line + " · generated " + digest.CodeSpan(f.GeneratedAt) + "\n\n")
 }
 
-func summaryText(f model.Findings, d *Digest, cut digest.Cut) string {
+// summaryText is summary.md for one cut; block is the evidence block as the cut shows it.
+func summaryText(f model.Findings, d *Digest, cut digest.Cut, block string) string {
 	s := digest.RenderSectionsCut(d.Header, d.Records, cut)
 	var b strings.Builder
 	summaryTitle(&b, f)
@@ -96,6 +106,7 @@ func summaryText(f model.Findings, d *Digest, cut digest.Cut) string {
 	}
 	b.WriteString(s.LeftOpen)
 	summaryCoverage(&b, f)
+	b.WriteString(block)
 	var omitted []string
 	for _, part := range []struct {
 		n    int
@@ -124,7 +135,7 @@ func summaryText(f model.Findings, d *Digest, cut digest.Cut) string {
 
 // summaryWithoutDigest is summary.md for a bundle whose digest was not written: the run
 // conditions held in findings.json, the threshold and the coverage lines.
-func summaryWithoutDigest(f model.Findings) string {
+func summaryWithoutDigest(f model.Findings, e *evidence.Evidence) string {
 	var b strings.Builder
 	summaryTitle(&b, f)
 	b.WriteString("## Verdict\n\nNo digest for this bundle, so affected copies and actions are not stated. `report.html` lists the findings.\n\n")
@@ -145,6 +156,7 @@ func summaryWithoutDigest(f model.Findings) string {
 	b.WriteString("- Limits: " + limitsText(f.Limits) + ".\n\n")
 	summaryThreshold(&b, f, nil)
 	summaryCoverage(&b, f)
+	b.WriteString(summaryEvidence(e, false))
 	b.WriteString("Detail: `report.html` (evidence), `findings.json` and `audit query <subcommand> --bundle <this folder>`. Omitted to fit 60,000 bytes: none.\n")
 	return b.String()
 }

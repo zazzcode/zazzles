@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
+	"github.com/zazzcode/zazzles/audit/internal/evidence"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -77,7 +78,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"shortLocation":              shortLocation,
 	"releaseAgeLines":            releaseAgeLines,
 	"shortList":                  func(edges []string) []string { return shortEdges(edges, nil) },
-}).Parse(htmlSource))
+}).Funcs(evidenceFuncs).Parse(htmlSource))
 
 type overview struct {
 	model.Findings
@@ -289,9 +290,15 @@ func WriteHTMLWithSource(w io.Writer, f model.Findings, sourceURL string) error 
 	return WriteHTMLDigest(w, f, sourceURL, nil)
 }
 
-// WriteHTMLDigest renders the report: the first screen from the digest's sections, then the
-// section index and the detail below it.
+// WriteHTMLDigest renders the report of a bundle without evidence.json.
 func WriteHTMLDigest(w io.Writer, f model.Findings, sourceURL string, d *Digest) error {
+	return WriteHTMLEvidence(w, f, sourceURL, d, nil)
+}
+
+// WriteHTMLEvidence renders the report: the first screen from the digest's sections and the
+// evidence block, then the section index and the detail below it. e is the evidence written
+// beside the report, nil when none was built.
+func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Digest, e *evidence.Evidence) error {
 	hash := sha256.Sum256([]byte(script))
 	s := newScreen(f, d)
 	f = selectedFindings(f, d)
@@ -320,6 +327,7 @@ func WriteHTMLDigest(w io.Writer, f model.Findings, sourceURL string, d *Digest)
 		Others            []model.CandidateRecommendationSummary
 		Advisories        []advisoryBlock
 		SelectedProjects  map[int]bool
+		Evidence          *evidence.Evidence
 	}{summarize(f), unfixedGroups(f, scope), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), sourceURL, template.JS(script),
-		s, releaseAgeLines(f.Projects, f.CandidateReport), details, others, advisoryBlocks(f, d), selectedProjects})
+		s, releaseAgeLines(f.Projects, f.CandidateReport), details, others, advisoryBlocks(f, d), selectedProjects, e})
 }

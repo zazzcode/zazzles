@@ -18,7 +18,8 @@ import (
 )
 
 // queryUsage is the command line of audit query.
-const queryUsage = "usage: audit query <summary|deps|dep|copy|why|residual|advisories|release|evidence|schema|validate> [arguments] --bundle <dir> [--format jsonl|table] [filters]"
+const queryUsage = "usage: audit query <summary|deps|dep|copy|why|residual|advisories|release|evidence|schema|validate> [arguments] --bundle <dir> [--format jsonl|table] [filters]; " +
+	"audit query evidence --bundle <dir> [--project <dir>] [--section <name>] [--link <dir>]... prints JSON"
 
 // querySubcommands lists each subcommand with its positional argument count.
 var querySubcommands = map[string]int{

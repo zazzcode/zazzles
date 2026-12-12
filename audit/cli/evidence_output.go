@@ -1,0 +1,72 @@
+package cli
+
+import (
+	"io"
+	"path/filepath"
+
+	"github.com/zazzcode/zazzles/audit/internal/evidence"
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/report"
+)
+
+// evidenceFitted is the evidence the writing commands publish: rebuilt from the bundle and cut
+// to the file cap, with its encoding.
+func (q *queryBundle) evidenceFitted(project string) (evidence.Evidence, []byte, error) {
+	e, err := q.evidence(project)
+	if err != nil {
+		return evidence.Evidence{}, nil, err
+	}
+	return evidence.Fit(e)
+}
+
+// evidenceBytes is evidence.json as the writing commands publish it.
+func (q *queryBundle) evidenceBytes(project string) ([]byte, error) {
+	_, data, err := q.evidenceFitted(project)
+	return data, err
+}
+
+// writeEvidence builds evidence.json from the bundle at source, exactly as audit query
+// evidence rebuilds it, writes it into dir and returns the struct it encodes, which the
+// reports render. A bundle the query reader refuses gets no evidence.json, which validation
+// treats as absent, so no command's exit code depends on it; the evidence is then nil.
+func writeEvidence(source, dir string) (*evidence.Evidence, error) {
+	q, err := openQuery(source)
+	if err != nil {
+		return nil, nil
+	}
+	defer q.close()
+	e, data, err := q.evidenceFitted("")
+	if err != nil {
+		return nil, nil
+	}
+	if err := writeArtifact(filepath.Join(dir, evidenceName), func(w io.Writer) error {
+		_, err := w.Write(data)
+		return err
+	}); err != nil {
+		return nil, err
+	}
+	return &e, nil
+}
+
+// stageEvidence writes the staged bundle's run.json with the timings so far, then builds and
+// writes evidence.json from the staged bundle. The caller renders the reports from the result
+// and writes run.json again with the final timings, which the evidence does not read.
+func stageEvidence(stage string, m *manifest, rc *runContext) (*evidence.Evidence, error) {
+	m.Timings, m.Cache = rc.record()
+	if err := writeRunManifest(stage, *m); err != nil {
+		return nil, err
+	}
+	return writeEvidence(stage, stage)
+}
+
+// renderAt writes report.html and summary.md. d holds the digest records and the copy states of
+// the in-memory placement; nil when the bundle has no digest. e is the evidence written beside
+// them, nil when none was built; both views show its values and compute none.
+func renderAt(dir string, f model.Findings, sourceURL string, d *report.Digest, e *evidence.Evidence) error {
+	if err := writeArtifact(filepath.Join(dir, "report.html"), func(w io.Writer) error {
+		return report.WriteHTMLEvidence(w, f, sourceURL, d, e)
+	}); err != nil {
+		return err
+	}
+	return writeArtifact(filepath.Join(dir, "summary.md"), func(w io.Writer) error { return report.WriteSummaryEvidence(w, f, d, e) })
+}

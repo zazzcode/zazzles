@@ -28,7 +28,7 @@ numbers as `digest.md`:
 | First-screen section | What it shows |
 |---|---|
 | Verdict | The affected-copy total by scope, what the plan clears and leaves, the rows likely to need code changes, the decision set and a scope-by-band table |
-| Run conditions | The digest's conditions and the release-age policy. A condition that limits trust, such as a skipped source, an unscanned usage or uninspected vendored contents, is marked |
+| Run conditions | The digest's conditions and the release-age policy. A condition that limits trust, such as a skipped source, an unscanned usage or uninspected vendored contents, is marked. A run evidence block of at most 8 lines follows: affected copies by scope with the projects covered, excluded member locks, sources that are not final, open disagreements and inconsistent lock edges |
 | Actions | One table per project in canonical order. A row's **Detail** holds its command, usage, release-note links, alternatives and the copies it clears; its subject links to the per-dependency detail below |
 | Left open | Every copy that stays open, once, grouped by residual line with its kind: dependency residual, shared package, vendored owner or unattributed |
 
@@ -37,7 +37,7 @@ whole table shows. A list longer than 30 rows shows 30 and a collapsed remainder
 
 Below the first screen a section index leads to the per-dependency detail, advisories,
 maintenance and runtime lifecycle, services and images, coverage and limits, the other counting
-units and run provenance. Each advisory appears once, with its title, a short description, its
+units, the [run evidence](rules.md#run-evidence) and run provenance. Each advisory appears once, with its title, a short description, its
 weakness, the version that patches it and, for each affected copy, the version the plan installs
 there, which is a warning when it is still inside an affected range. A library row links to its
 advisories.
@@ -239,7 +239,8 @@ reads only that folder and never the network:
 ./bin/audit query why request@2.88.0 --bundle ./audit-results
 ```
 
-[Query a saved audit](query.md) lists every subcommand.
+[Query a saved audit](query.md) lists every subcommand. `audit query evidence` prints the run
+evidence that `evidence.json` holds.
 
 To check what a dependency change actually fixed, audit the baseline and the changed state with
 the same `--comparison-context <file>` declaration and compare the two run folders. The
@@ -359,10 +360,12 @@ output directory.
 
 `summary.md` is the report's first screen in Markdown: the digest's verdict, run conditions,
 action tables and Left open table, the `--fail-on` result with the affected copies at or above
-the threshold by scope, and the projects that were not audited or are incomplete. Every name,
+the threshold by scope, the projects that were not audited or are incomplete, and the run
+evidence block. Every name,
 version, path and command is in a code span, so it can be copied into a shell unchanged. It
 never exceeds 60,000 bytes, below the 65,536-character limit of a pull-request comment: when it
-would, development rows collapse first, then rows are cut from the end of the action order,
+would, development rows collapse first, then the run evidence block collapses to one line, then
+rows are cut from the end of the action order,
 production rows last, and the closing line states how many rows of which kind were omitted;
 every omitted row is in `digest.md`. It no longer lists advisories, EPSS or known-exploited entries, or per-controller
 detail; a job that searched the summary for those lines should read `findings.json` or use

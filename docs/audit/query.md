@@ -25,7 +25,7 @@ Every subcommand except `schema` needs it. Arguments and flags may come in any o
 | Flag | Applies to | Meaning |
 | --- | --- | --- |
 | `--bundle <dir>` | all but `schema` | The run folder. Required |
-| `--format jsonl\|table` | all but `schema` | JSON Lines, the default, or a plain table |
+| `--format jsonl\|table` | all but `schema` | JSON Lines, the default, or a plain table; `evidence` prints JSON only |
 | `--project <dir>` | all | Only one project directory, such as `.` or `targets/react2shell` |
 | `--member <dir>` | `summary`, `deps`, `dep`, `why`, `residual`, `advisories` | A target-relative workspace member |
 | `--scope prod\|dev` | `deps`, `residual`, `advisories` | Only one scope |
@@ -37,6 +37,8 @@ Every subcommand except `schema` needs it. Arguments and flags may come in any o
 | `--by controller\|owner\|reason` | `residual` | How left copies are grouped; default `controller` |
 | `--units` | `summary` | Add the other counting units |
 | `--limit <n>` | `deps`, `dep`, `why`, `residual`, `advisories`, `release` | At most n lines, default 200; a last line `{"more":n}` counts the rest |
+| `--section <name>` | `evidence` | Only one section: `exposure`, `locations`, `sources`, `disagreements`, `graph` or `evidence_needs` |
+| `--link <dir>` | `evidence` | A separately audited member's run folder; repeatable |
 
 A flag that does not apply to the subcommand is a usage error. Filters combine: a record or line
 is printed only when it matches every filter given.
@@ -140,10 +142,26 @@ that do not clear, as `from` and `range`). A copy reached through two installs o
 has two lines, which can differ. Lines are sorted by `copy`, `action` and `at`. An evaluation
 trace is not needed and not read.
 
+### `evidence`
+
+The run evidence, rebuilt from the folder as one compact JSON object: exposure by labelled unit
+and scope, installed locations, the state of every source, open disagreements between sources,
+lock consistency and the evidence Audit does not observe. It is the content of
+[`evidence.json`](findings-schema.md#run-evidence), built the same way; the saved copy is never
+read. `--section` prints one section, `--project` keeps one project.
+
+`--link <dir>` adds what a separately audited member's run folder says about each excluded member
+lock. The linked folder must pass `validate`, or the command exits 3. A project of the linked
+folder with the lock's directory and ecosystem gives `linked` when its lock digest equals the
+excluded lock's, and `stale_digest` with `reaudit_member_at_this_lock` when it does not; no match
+gives `unmatched`. A linked entry carries the folder's side ID, its saved installation context or
+`context_not_captured`, and its own counts, listed apart and never added to the owner's. The
+deployment gap stays `open`. Linked output is printed only and never written into a folder.
+
 ### `schema <kind>`
 
 The embedded JSON Schema, byte for byte: `findings`, `remediation`, `run`, `candidate-inputs`,
-`dependency`, `usage`, `comparison`, `comparison-objective` or `comparison-context`.
+`dependency`, `usage`, `comparison`, `comparison-objective`, `comparison-context` or `evidence`.
 
 ### `validate`
 
@@ -156,6 +174,13 @@ has `line`. Beyond the schema, a record line is invalid with a `reason` when it 
 UTF-8 (`invalid_utf8`); `deps` and `dep` exit 3 on such a file. A file run.json records must match its recorded digest. When any file is invalid the
 command exits 3 and prints its report on standard error instead of standard output, so a CI
 step can run it before uploading a run folder.
+
+`evidence.json` is not bound by `raw/run.json`; `validate` rebuilds it and prints a line only when
+there is something to say. A file from another evidence algorithm is valid with notice
+`evidence_algorithm_differs`. A file whose findings digest differs from the current
+`findings.json` is valid with notice `evidence_stale`, as after an older build refreshed the
+folder. A file with the same algorithm and findings digest whose bytes differ from the rebuild is
+invalid with reason `evidence_mismatch`. An absent file is valid.
 
 ## Older run folders
 
@@ -177,7 +202,7 @@ before they are held, so a stream that expands past 256 MiB is refused without b
 | ---: | --- |
 | 0 | Answered, including an empty result |
 | 2 | Usage error, unknown subcommand, unknown ID, name or project, or an ambiguous name |
-| 3 | Unreadable run folder, digest mismatch, a file invalid in its validation mode, missing candidate inputs for `release`, or an evaluator mismatch for `release` |
+| 3 | Unreadable run folder, digest mismatch, a file invalid in its validation mode, missing candidate inputs for `release`, an evaluator mismatch for `release`, or an `evidence --link` folder that fails `validate` |
 
 Errors are one JSON object on standard error, such as `{"error":"unknown_id","id":"c-0000000000"}`,
 and nothing is printed on standard output with exit 2 or 3. Table output removes control

@@ -523,15 +523,6 @@ func (q *queryBundle) evidenceQuery(o queryOptions) ([]outLine, error) {
 	return []outLine{{raw: data}}, nil
 }
 
-// evidenceBytes is evidence.json as the writing commands publish it.
-func (q *queryBundle) evidenceBytes(project string) ([]byte, error) {
-	e, err := q.evidence(project)
-	if err != nil {
-		return nil, err
-	}
-	return evidence.Marshal(e)
-}
-
 // evidence builds the run evidence from the validated bundle alone.
 func (q *queryBundle) evidence(project string) (evidence.Evidence, error) {
 	f, err := q.loadFindings()

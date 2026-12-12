@@ -70,6 +70,27 @@ targeted proposals on the same pinned base. Record decisions to adopt, reject
 or defer actions, explain divergence and verify what resolved in the actual
 locks and installs. Follow the [draft PR review checklist](stack.md#draft-pr-review-checklist).
 
+### Check the evaluated runtime
+
+- Check each project's runtime assessment even when the plan has no actions.
+  Before adopting advice, compare the recorded runtime source and evaluated
+  version with the independently measured release in each target environment,
+  its effective runtime selectors and explicit support promises. An unbound
+  runtime or a declared compatibility floor leaves the deployed release
+  unverified. Record the measured release and floor separately. Follow the
+  [runtime verification procedure](runtimes.md#establish-which-releases-are-in-use-or-supported).
+- Check the evaluated and measured releases against platform constraints and
+  minimum runtime versions of locked and proposed packages. Keep a compatible,
+  maintained line when it satisfies those requirements, the runtime selectors
+  and the support promises. Hold conflicting runtime advice and actions that
+  depend on it. Continue using independent recommendations with verified
+  prerequisites.
+- After a runtime change or when the assessment used a different or unbound
+  runtime, capture fresh Audit evidence for all and production scopes on the
+  selected, verified line before package selection. Run the native resolver on
+  that line. Record the conflict, why the plan diverged and the resolver outcome
+  in the review evidence.
+
 ## Recover and recheck
 
 Use the reported recovery step to select and run the authorized Audit action

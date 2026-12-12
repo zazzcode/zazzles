@@ -32,6 +32,14 @@ runtime, recommendation IDs, conditional actions and ordered plan alongside
 the full companion for selectors, impacts and exclusions. A project can have
 a useful partial plan even when installed copies are unsupported.
 
+Follow the [runtime check](../../agent/assets/remediate/references/recommendations.md#check-the-evaluated-runtime)
+even for an empty plan. A manifest minimum can differ from the release
+running in production. For example, a suggested runtime may be too old
+for a locked package. Verify each target and its support promises, keep
+the compatible maintained line and record the resolver result. Hold the
+conflicting advice and any dependent actions. Independent actions can
+still inform the trial.
+
 `recommendations_available` requires assessed projects without reported
 recommendation or intake gaps. A missing companion, a copy-only report or
 an older evaluator without recommendations leaves a hold. A replayed

@@ -24,7 +24,7 @@ import (
 )
 
 // compareUsage is the command line of audit compare.
-const compareUsage = "usage: audit compare --before DIR --after DIR [--objective FILE] [--format summary|jsonl] [--row ID]"
+const compareUsage = "usage: audit compare --before DIR --after DIR [--objective FILE] [--format summary|jsonl|evidence] [--row ID]"
 
 // objectiveLimit bounds the objective file a caller supplies.
 const objectiveLimit = 1 << 20
@@ -38,7 +38,7 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 	fs.StringVar(&before, "before", "", "baseline bundle directory (required)")
 	fs.StringVar(&after, "after", "", "candidate bundle directory (required)")
 	fs.StringVar(&objective, "objective", "", "objective JSON file keyed to the baseline")
-	fs.StringVar(&format, "format", "summary", "summary or jsonl")
+	fs.StringVar(&format, "format", "summary", "summary, jsonl or evidence")
 	fs.StringVar(&row, "row", "", "print one detail row by ID")
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
 		return compareFailure(stderr, usageFailure("usage", compareUsage))
@@ -46,8 +46,8 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 	switch {
 	case before == "" || after == "":
 		return compareFailure(stderr, usageFailure("usage", "--before and --after are required"))
-	case format != "summary" && format != "jsonl":
-		return compareFailure(stderr, usageFailure("usage", "--format is summary or jsonl"))
+	case format != "summary" && format != "jsonl" && format != formatEvidence:
+		return compareFailure(stderr, usageFailure("usage", "--format is summary, jsonl or evidence"))
 	case row != "" && explicitlySet(fs, "format"):
 		return compareFailure(stderr, usageFailure("usage", "--row prints one detail object and takes no --format"))
 	}
@@ -76,12 +76,18 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return compareFailure(stderr, sideFailure("after", err))
 	}
-	result, err := runCompare(bs, as, o, canonical)
+	pair, delta, result, err := runCompareDelta(bs, as, o, canonical)
 	if err != nil {
 		return compareFailure(stderr, err)
 	}
 	var out bytes.Buffer
 	switch {
+	case format == formatEvidence:
+		data, err := comparisonEvidence(before, after, pair, delta, result)
+		if err != nil {
+			return compareFailure(stderr, err)
+		}
+		out.Write(data)
 	case row != "":
 		line, ok := result.Row(row)
 		if !ok {
@@ -109,27 +115,34 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 
 // runCompare binds, compares and renders two loaded sides.
 func runCompare(before, after *compare.Side, o *compare.Objective, canonical []byte) (*compare.Result, error) {
+	_, _, result, err := runCompareDelta(before, after, o, canonical)
+	return result, err
+}
+
+// runCompareDelta binds, compares and renders two loaded sides, and returns the bound pair and
+// the computed delta the comparison evidence reads beside the rendered result.
+func runCompareDelta(before, after *compare.Side, o *compare.Objective, canonical []byte) (*compare.Pair, *compare.Delta, *compare.Result, error) {
 	pair, err := compare.Bind(before, after, o, canonical)
 	if err != nil {
 		var ie *compare.InputError
 		if errors.As(err, &ie) {
-			return nil, bundleFailure(ie.Code, entry{"message", ie.Message})
+			return nil, nil, nil, bundleFailure(ie.Code, entry{"message", ie.Message})
 		}
-		return nil, objectiveFailure(err)
+		return nil, nil, nil, objectiveFailure(err)
 	}
 	delta, err := compare.Compare(pair)
 	if err != nil {
-		return nil, bundleFailure("comparison_failed", entry{"message", err.Error()})
+		return nil, nil, nil, bundleFailure("comparison_failed", entry{"message", err.Error()})
 	}
 	result, err := compare.Render(delta)
 	if err != nil {
 		var le *compare.LimitError
 		if errors.As(err, &le) {
-			return nil, bundleFailure("comparison_limit", entry{"message", le.Message})
+			return nil, nil, nil, bundleFailure("comparison_limit", entry{"message", le.Message})
 		}
-		return nil, err
+		return nil, nil, nil, err
 	}
-	return result, nil
+	return pair, delta, result, nil
 }
 
 func compareFailure(stderr io.Writer, err error) int {

@@ -1,0 +1,6 @@
+{
+  "name": "partial-repair",
+  "dependencies": {
+    "lib": "^2.1.0"
+  }
+}

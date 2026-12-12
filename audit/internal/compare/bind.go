@@ -118,15 +118,15 @@ func Bind(before, after *Side, objective *Objective, canonical []byte) (*Pair, e
 		if b != nil {
 			pp.Before = newState(before, "before", b, names)
 		} else {
-			pp.Reasons = append(pp.Reasons, "project_absent_before")
+			pp.Reasons = append(pp.Reasons, ReasonProjectAbsentBefore)
 		}
 		if a != nil {
 			pp.After = newState(after, "after", a, names)
 		} else {
-			pp.Reasons = append(pp.Reasons, "project_absent_after")
+			pp.Reasons = append(pp.Reasons, ReasonProjectAbsentAfter)
 		}
 		if b != nil && a != nil && b.LockTarget != a.LockTarget {
-			pp.Reasons = append(pp.Reasons, "lock_role_changed")
+			pp.Reasons = append(pp.Reasons, ReasonLockRoleChanged)
 		}
 		pair.Projects = append(pair.Projects, pp)
 	}
@@ -139,24 +139,24 @@ func Bind(before, after *Side, objective *Objective, canonical []byte) (*Pair, e
 }
 
 func binding(before, after *Side) Binding {
-	b := Binding{Status: "bound", Reasons: []string{}, BeforeProvenance: before.Provenance, AfterProvenance: after.Provenance,
+	b := Binding{Status: BindingBound, Reasons: []string{}, BeforeProvenance: before.Provenance, AfterProvenance: after.Provenance,
 		BeforeDowngrades: sortedUnique(before.Downgrades), AfterDowngrades: sortedUnique(after.Downgrades)}
 	switch {
 	case before.Capture == nil && after.Capture == nil:
-		b.Status, b.Reasons = "unbound", []string{"capture_absent_after", "capture_absent_before"}
+		b.Status, b.Reasons = BindingUnbound, []string{ReasonCaptureAbsentAfter, ReasonCaptureAbsentBefore}
 	case before.Capture == nil:
-		b.Status, b.Reasons = "unbound", []string{"capture_absent_before"}
+		b.Status, b.Reasons = BindingUnbound, []string{ReasonCaptureAbsentBefore}
 	case after.Capture == nil:
-		b.Status, b.Reasons = "unbound", []string{"capture_absent_after"}
+		b.Status, b.Reasons = BindingUnbound, []string{ReasonCaptureAbsentAfter}
 	case before.Capture.Declared.Lineage != after.Capture.Declared.Lineage:
-		b.Status, b.Reasons = "conflict", []string{"lineage_conflict"}
+		b.Status, b.Reasons = BindingConflict, []string{ReasonLineageConflict}
 	default:
 		if before.Capture.Declared.BaselineRevision != after.Capture.Declared.BaselineRevision {
-			b.Reasons = append(b.Reasons, "baseline_revision_differs")
+			b.Reasons = append(b.Reasons, ReasonBaselineRevisionDiffers)
 		}
 		for _, side := range []*Side{before, after} {
 			if !side.Capture.Observed.InputsStable {
-				b.Reasons = append(b.Reasons, "inputs_changed_during_capture_"+sideLabel(side, before))
+				b.Reasons = append(b.Reasons, ReasonInputsChangedPrefix+sideLabel(side, before))
 			}
 			observed := map[string]bool{}
 			for _, p := range side.Projects {
@@ -164,16 +164,16 @@ func binding(before, after *Side) Binding {
 			}
 			for _, root := range side.Capture.Declared.ProjectRoots {
 				if !observed[root] {
-					b.Reasons = append(b.Reasons, "root_unobserved_"+sideLabel(side, before)+":"+root)
+					b.Reasons = append(b.Reasons, ReasonRootUnobservedPrefix+sideLabel(side, before)+":"+root)
 				}
 			}
 		}
 		if len(b.Reasons) != 0 {
-			b.Status = "bound_with_reasons"
+			b.Status = BindingBoundWithReasons
 		}
 	}
 	if before.Provenance == ProvenanceFiles || after.Provenance == ProvenanceFiles {
-		b.Reasons = append(b.Reasons, "weak_provenance")
+		b.Reasons = append(b.Reasons, ReasonWeakProvenance)
 	}
 	b.Reasons = sortedUnique(b.Reasons)
 	return b
@@ -284,7 +284,7 @@ func newState(side *Side, label string, p *Project, names map[string]bool) *stat
 		}
 		// A flat pin list is a complete inventory without edges: its directness gap limits
 		// edge claims, not whether a package is installed.
-		gaps := slices.DeleteFunc(slices.Clone(inv.Gaps), func(g string) bool { return g == "flat_directness_unknown" })
+		gaps := slices.DeleteFunc(slices.Clone(inv.Gaps), func(g string) bool { return g == ReasonFlatDirectnessUnknown })
 		s.complete = p.GraphReason == "" && len(gaps) == 0 && inv.RoutesComplete
 	}
 	if copyPrecision(p) {

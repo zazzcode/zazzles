@@ -47,7 +47,7 @@ func (b *builder) movementRows() (added, removed int, known bool) {
 	if moved == 0 && bs.p.Lock != nil && as.p.Lock != nil && bs.p.Lock.SHA256 != as.p.Lock.SHA256 {
 		b.d.movement.ByteOnlyChanges++
 		b.d.addRow(pp, KindMovement, "lockfile", []string{"lock:" + bs.p.LockTarget}, Row{Precision: precision,
-			Reasons: []string{"byte_only_change"}, Before: RowSide{Present: true, Value: bs.p.Lock.SHA256},
+			Reasons: []string{ReasonByteOnlyChange}, Before: RowSide{Present: true, Value: bs.p.Lock.SHA256},
 			After: RowSide{Present: true, Value: as.p.Lock.SHA256}, Refs: append(lockRefs(bs, "lockfile"), lockRefs(as, "lockfile")...)}, nil)
 	}
 	if !bs.p.EdgesAvailable || !as.p.EdgesAvailable {
@@ -92,22 +92,22 @@ func (b *builder) movementReasons(before, after []located, precision string) []s
 	}
 	switch {
 	case len(before) == 0:
-		reasons = append(reasons, "package_added")
+		reasons = append(reasons, ReasonPackageAdded)
 		m.PackagesAdded++
 	case len(after) == 0:
-		reasons = append(reasons, "package_removed")
+		reasons = append(reasons, ReasonPackageRemoved)
 		m.PackagesRemoved++
 	default:
 		if !slices.Equal(versions(before), versions(after)) {
-			reasons = append(reasons, "version_changed")
+			reasons = append(reasons, ReasonVersionChanged)
 			m.VersionsChanged++
 		}
 		if !slices.Equal(locations(before), locations(after)) && precision == PrecisionCopy {
-			reasons = append(reasons, "placement_moved")
+			reasons = append(reasons, ReasonPlacementMoved)
 			m.PlacementsMoved++
 		}
 		if len(reasons) == 0 && !slices.Equal(before, after) {
-			reasons = append(reasons, "version_changed")
+			reasons = append(reasons, ReasonVersionChanged)
 			m.VersionsChanged++
 		}
 	}
@@ -187,11 +187,11 @@ func (b *builder) declarationRows(precision string) {
 		var reason string
 		switch {
 		case !inB:
-			reason = "declaration_added"
+			reason = ReasonDeclarationAdded
 		case !inA:
-			reason = "declaration_removed"
+			reason = ReasonDeclarationRemoved
 		case before != after:
-			reason = "range_changed"
+			reason = ReasonRangeChanged
 		default:
 			continue
 		}
@@ -237,11 +237,11 @@ func (b *builder) inputRows() {
 		if inB && inA && x.State == y.State && x.SHA256 == y.SHA256 {
 			continue
 		}
-		reason := "input_changed"
+		reason := ReasonInputChanged
 		if !inB || x.State == "absent" {
-			reason = "input_added"
+			reason = ReasonInputAdded
 		} else if !inA || y.State == "absent" {
-			reason = "input_removed"
+			reason = ReasonInputRemoved
 		}
 		b.d.movement.InputsChanged++
 		var meta *rowMeta

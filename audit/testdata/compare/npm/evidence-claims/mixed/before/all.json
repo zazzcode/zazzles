@@ -1,0 +1,55 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "p": {
+      "name": "p",
+      "severity": "high",
+      "isDirect": false,
+      "effects": [],
+      "range": "<1.1.0",
+      "nodes": [
+        "node_modules/p"
+      ],
+      "via": [
+        {
+          "source": 3001,
+          "name": "p",
+          "dependency": "p",
+          "title": "Synthetic advisory P",
+          "url": "https://github.com/advisories/GHSA-pppp-pppp-pppp",
+          "severity": "high",
+          "range": "<1.1.0"
+        }
+      ],
+      "fixAvailable": true
+    },
+    "q": {
+      "name": "q",
+      "severity": "moderate",
+      "isDirect": false,
+      "effects": [],
+      "range": "<2.0.0",
+      "nodes": [
+        "node_modules/q"
+      ],
+      "via": [
+        {
+          "source": 3002,
+          "name": "q",
+          "dependency": "q",
+          "title": "Synthetic advisory Q",
+          "url": "https://github.com/advisories/GHSA-qqqq-qqqq-qqqq",
+          "severity": "moderate",
+          "range": "<2.0.0"
+        }
+      ],
+      "fixAvailable": true
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "high": 1,
+      "moderate": 1
+    }
+  }
+}

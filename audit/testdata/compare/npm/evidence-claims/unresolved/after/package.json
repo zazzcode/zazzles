@@ -1,0 +1,7 @@
+{
+  "name": "claims-unresolved",
+  "dependencies": {
+    "p": "1.1.0-beta.1",
+    "q": "1.0.0"
+  }
+}

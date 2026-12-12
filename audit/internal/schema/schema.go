@@ -28,6 +28,8 @@ const (
 	ComparisonContext   = "zazzles.audit.comparison-context.v1.schema.json"
 	// Evidence describes evidence.json, the run evidence companion.
 	Evidence = "zazzles.audit.evidence.v1.schema.json"
+	// ComparisonEvidence describes audit compare --format evidence.
+	ComparisonEvidence = "zazzles.audit.comparison-evidence.v1.schema.json"
 )
 
 // identifiers maps each document's `schema` value to its schema file.
@@ -42,6 +44,7 @@ var identifiers = map[string]string{
 	"zazzles.audit.comparison-objective/v1": ComparisonObjective,
 	"zazzles.audit.comparison-context/v1":   ComparisonContext,
 	"zazzles.audit.evidence/v1":             Evidence,
+	"zazzles.audit.comparison-evidence/v1":  ComparisonEvidence,
 }
 
 // ForIdentifier returns the schema file of a document's `schema` value.

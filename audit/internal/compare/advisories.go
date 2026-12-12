@@ -138,7 +138,7 @@ func (c *catalog) addPackageEntries(pkg string, nodes []advisoryNode) {
 		}
 		for _, i := range members {
 			a := nodes[i].adv
-			e := &entry{pkg: pkg, ambiguous: "alias_conflict",
+			e := &entry{pkg: pkg, ambiguous: ReasonAliasConflict,
 				key: advisoryKey(ecosystem, pkg, model.PrimaryAdvisoryID(a.IDs)) + "#" + []string{"before", "after"}[nodes[i].side]}
 			if nodes[i].side == 0 {
 				e.before = &a
@@ -159,11 +159,11 @@ func (c *catalog) markIdentityAmbiguous() {
 			continue
 		}
 		for _, other := range c.entries {
-			if other.pkg != e.pkg || other.before != nil || other.after == nil || other.ambiguous != "" && other.ambiguous != "identity_ambiguous" {
+			if other.pkg != e.pkg || other.before != nil || other.after == nil || other.ambiguous != "" && other.ambiguous != ReasonIdentityAmbiguous {
 				continue
 			}
 			if e.before.Title != "" && e.before.Title == other.after.Title || e.before.URL != "" && e.before.URL == other.after.URL {
-				e.ambiguous, other.ambiguous = "identity_ambiguous", "identity_ambiguous"
+				e.ambiguous, other.ambiguous = ReasonIdentityAmbiguous, ReasonIdentityAmbiguous
 			}
 		}
 	}
@@ -195,20 +195,20 @@ func (e *entry) sourceReasons() []string {
 		return reasons
 	}
 	if e.before.Affected != e.after.Affected || !slices.Equal(sortedUnique(e.before.FixVersions), sortedUnique(e.after.FixVersions)) {
-		reasons = append(reasons, "predicate_changed")
+		reasons = append(reasons, ReasonPredicateChanged)
 	}
 	if e.before.Severity != e.after.Severity {
-		reasons = append(reasons, "enrichment_changed")
+		reasons = append(reasons, ReasonEnrichmentChanged)
 	}
 	for _, id := range e.after.IDs {
 		if !slices.Contains(e.before.IDs, id) {
-			reasons = append(reasons, "alias_added")
+			reasons = append(reasons, ReasonAliasAdded)
 			break
 		}
 	}
 	for _, id := range e.before.IDs {
 		if !slices.Contains(e.after.IDs, id) {
-			reasons = append(reasons, "alias_removed")
+			reasons = append(reasons, ReasonAliasRemoved)
 			break
 		}
 	}

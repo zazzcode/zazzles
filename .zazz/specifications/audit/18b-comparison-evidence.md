@@ -135,13 +135,13 @@ audit compare --before DIR --after DIR [--parent DIR] [--objective FILE]
   - **`advisory_units`** (`basis: lineage`). It covers units of package names with an advisory on
     either side. That is the comparator's own universe, from `advisoryNames`. Copy-precision
     categories are `added`, `replaced`, `removed`, `unchanged` and `moved`. Record-precision
-    categories are `added`, `removed`, `changed` and `unchanged`. They come from the comparator's
-    correspondences.
+    categories are `added`, `removed`, `changed` and `unchanged`. Both add `ambiguous` for a
+    correspondence the comparator could not resolve to one lineage. They come from the
+    comparator's correspondences.
   - **`whole_lock`** (`basis: placement`). It covers every locked package on both saved
     inventories, keyed by placement. The categories are `added`, `removed`, `replaced` (same
-    placement, other version), `unchanged`, `moved` and `parent_changed`. `moved` is one removed
-    and one added copy of the same name and version, and nothing else of that name and version
-    changed. `parent_changed` is the same placement and version with different incoming edges.
+    placement, other version), `unchanged`, `moved` and `parent_changed`. `moved` is one removed and one added copy of
+    the same name and version, and nothing else of that name and version changed. `parent_changed` is the same placement and version with different incoming edges.
     This table describes movement only and is never lineage evidence.
 
   Each category is a count with up to eight example keys. The comparator's own `movement_counts`
@@ -187,11 +187,16 @@ Each group is `{reason, count, row_ids (≤ 50), evidence_needed, next_step}`.
 - `reach_gained:<dir>` and `reach_lost:<dir>`
 - `enrichment_changed`, `alias_added` and `alias_removed`
 
-An inconclusive row whose reasons are all annotations falls in the group `unmapped`, and the
-completeness test fails on it.
+**Row labels.** Reasons that only label cleared or new rows are not causes either:
+`route_removed`, `new_install`, `remediation_regression`, `newly_reported`, and the objective
+labels (`selected_*` and `*_to_*`).
 
-**Completeness test.** Every constant in `compare/reasons.go` is either mapped or listed as an
-annotation. A new reason without a decision fails the test.
+An inconclusive row whose reasons are all annotations or row labels falls in the group
+`unmapped`, and the completeness test fails on it.
+
+**Completeness test.** Every constant in `compare/reasons.go` is mapped, an annotation, a row
+label, or a reason that never reaches an advisory row (coverage, movement, binding status and
+basis constants). A new reason without a decision fails the test.
 
 ### 4.4 Per-unit results
 
@@ -209,7 +214,9 @@ This section answers the partial-repair field note. There is one entry per basel
   | `partially_cleared` | At least one advisory cleared and at least one remaining, on the same successor |
   | `removed` | A `route_removed` or `record_removed` clear |
   | `unchanged_affected` | No advisory cleared |
-  | `inconclusive` | Any advisory inconclusive and none cleared |
+  | `inconclusive` | Any advisory inconclusive and none remaining. This includes cleared plus inconclusive. |
+
+  A unit with a cleared advisory and an advisory new on its successor is `partially_cleared`.
 
 - **`runtime_floor`.** Set when an advisory is still remaining on the successor and the after
   bundle's recommendations hold a `runtime_option` for the unit's controller. It holds:
@@ -669,3 +676,13 @@ remediated. Added §4.10 (per-advisory and per-library status with strength, and
 - Lookup runs before size cuts.
 - The earlier tracking entry also touched §0, §3, §4.1, §4.2, §4.8, §4.9, invariant 6, §5, §7
   and §8.
+
+2026-12-12 — Implementation of B-1 (opus). Spec gaps resolved:
+
+- §4.3 gains the row-label class and the never-on-a-row class for the completeness test.
+- §4.4 states the cleared-plus-inconclusive and cleared-plus-new results.
+- §4.2 gains the `ambiguous` category in the `advisory_units` table. `movement_counts` is per comparison,
+  because the comparator tallies it only globally.
+- The output adds `key` and `successor_only` to unit advisories, `runtime_floor_reason`,
+  `feed_fixture` on sides, `inconclusive_rows_total`, a claim `statement`, and the limit
+  `side_evidence_unavailable:<side>`.

@@ -27,8 +27,8 @@ func (d *Delta) policyRows() {
 			Before: RowSide{Present: true, Value: s.before}, After: RowSide{Present: true, Value: s.after}}, nil)
 	}
 	if b.DiscoveryIncomplete || a.DiscoveryIncomplete {
-		d.reasons = append(d.reasons, "discovery_incomplete")
-		d.addRow(nil, KindCoverage, "discovery", nil, Row{Reasons: []string{"discovery_incomplete"},
+		d.reasons = append(d.reasons, ReasonDiscoveryIncomplete)
+		d.addRow(nil, KindCoverage, "discovery", nil, Row{Reasons: []string{ReasonDiscoveryIncomplete},
 			Before: RowSide{Present: true, Value: fmt.Sprint(!b.DiscoveryIncomplete)}, After: RowSide{Present: true, Value: fmt.Sprint(!a.DiscoveryIncomplete)}}, nil)
 	}
 }
@@ -111,14 +111,14 @@ func (b *builder) detectionDim() coverageDim {
 	if !okB || !okA {
 		det.status = "partial"
 	} else if bp.Tool != ap.Tool {
-		det.status, det.reasons = "changed", append(det.reasons, "detector_changed")
+		det.status, det.reasons = "changed", append(det.reasons, ReasonDetectorChanged)
 	} else if bp.ToolVersion != ap.ToolVersion {
-		det.status, det.reasons = "changed", append(det.reasons, "detector_version_changed")
+		det.status, det.reasons = "changed", append(det.reasons, ReasonDetectorVersionChanged)
 	}
 	b.comparable = okB && okA && bp.Tool == ap.Tool
 	b.sameDetector = b.comparable && bp.ToolVersion == ap.ToolVersion
 	if !b.comparable {
-		b.why = append(b.why, "detection_not_comparable")
+		b.why = append(b.why, ReasonDetectionNotComparable)
 	}
 	if missing := missingScopePasses(bp, ap); len(missing) != 0 {
 		det.reasons = append(det.reasons, missing...)
@@ -126,7 +126,7 @@ func (b *builder) detectionDim() coverageDim {
 			det.status = "partial"
 		}
 		b.comparable = false
-		b.why = append(b.why, "detection_not_comparable")
+		b.why = append(b.why, ReasonDetectionNotComparable)
 	}
 	return det
 }
@@ -145,7 +145,7 @@ func graphDim(pp *ProjectPair) coverageDim {
 				graph.status = "partial"
 			}
 			for _, g := range s.inv.Gaps {
-				if g != "flat_directness_unknown" {
+				if g != ReasonFlatDirectnessUnknown {
 					graph.reasons = append(graph.reasons, label+"_gap:"+g)
 				}
 			}
@@ -177,7 +177,7 @@ func memberDim(pp *ProjectPair) coverageDim {
 		}
 	}
 	if !slices.Equal(sortedUnique(bp.Members), sortedUnique(ap.Members)) {
-		member.reasons = append(member.reasons, "member_universe_changed")
+		member.reasons = append(member.reasons, ReasonMemberUniverseChanged)
 		if member.status == "complete" {
 			member.status = "changed"
 		}
@@ -191,9 +191,9 @@ func releaseDim(pp *ProjectPair) coverageDim {
 	release := coverageDim{name: "release_evidence", status: "complete"}
 	switch {
 	case bp.ReleaseAge != ap.ReleaseAge:
-		release.status, release.reasons = "changed", []string{"release_age_policy_changed"}
+		release.status, release.reasons = "changed", []string{ReasonReleaseAgeChanged}
 	case bp.ReleaseAge == "" && (pp.Ecosystem == "npm" || pp.Ecosystem == "pnpm"):
-		release.status, release.reasons = "unavailable", []string{"release_age_policy_not_captured"}
+		release.status, release.reasons = "unavailable", []string{ReasonReleaseAgeNotCaptured}
 	}
 	return release
 }
@@ -203,7 +203,7 @@ func (b *builder) enrichmentDim() coverageDim {
 	enrich := coverageDim{name: "enrichment", status: "complete"}
 	if b.d.Pair.Before.AdvisoryDetails != b.d.Pair.After.AdvisoryDetails ||
 		!slices.Equal(sortedUnique(b.d.Pair.Before.AdvisorySources), sortedUnique(b.d.Pair.After.AdvisorySources)) {
-		enrich.status, enrich.reasons = "changed", []string{"enrichment_sources_changed"}
+		enrich.status, enrich.reasons = "changed", []string{ReasonEnrichmentSources}
 	}
 	return enrich
 }
@@ -213,9 +213,9 @@ func (b *builder) candidateDim() coverageDim {
 	candidate := coverageDim{name: "candidate_evaluation", status: "complete"}
 	switch {
 	case b.d.Pair.Before.Evaluator != b.d.Pair.After.Evaluator:
-		candidate.status, candidate.reasons = "changed", []string{"evaluator_changed"}
+		candidate.status, candidate.reasons = "changed", []string{ReasonEvaluatorChanged}
 	case b.d.Pair.Before.Evaluator == 0:
-		candidate.status, candidate.reasons = "unavailable", []string{"candidate_evaluation_not_run"}
+		candidate.status, candidate.reasons = "unavailable", []string{ReasonCandidateEvalNotRun}
 	}
 	return candidate
 }
@@ -224,7 +224,7 @@ func (b *builder) candidateDim() coverageDim {
 func (b *builder) sourceDim() coverageDim {
 	source := coverageDim{name: "source", status: "complete"}
 	if !b.d.Pair.Frozen {
-		source.status, source.reasons = "partial", []string{"no_common_frozen_source"}
+		source.status, source.reasons = "partial", []string{ReasonNoCommonFrozenSource}
 	}
 	return source
 }
@@ -244,12 +244,12 @@ func missingScopePasses(bp, ap *Project) []string {
 	var missing []string
 	for scope := range ob {
 		if !oa[scope] {
-			missing = append(missing, "after_missing_pass_"+scope)
+			missing = append(missing, ReasonAfterMissingPassPrefix+scope)
 		}
 	}
 	for scope := range oa {
 		if !ob[scope] {
-			missing = append(missing, "before_missing_pass_"+scope)
+			missing = append(missing, ReasonBeforeMissingPassPrefix+scope)
 		}
 	}
 	slices.Sort(missing)
@@ -275,7 +275,7 @@ func (b *builder) projectPolicyRows() {
 			Before: RowSide{Present: true, Value: s.before}, After: RowSide{Present: true, Value: s.after}}, nil)
 	}
 	if !slices.Equal(sortedUnique(bp.Members), sortedUnique(ap.Members)) {
-		b.d.addRow(b.pp, KindScope, "members", nil, Row{Precision: PrecisionInconclusive, Reasons: []string{"member_universe_changed"},
+		b.d.addRow(b.pp, KindScope, "members", nil, Row{Precision: PrecisionInconclusive, Reasons: []string{ReasonMemberUniverseChanged},
 			Before: RowSide{Present: true, Value: strings.Join(sortedUnique(bp.Members), ",")},
 			After:  RowSide{Present: true, Value: strings.Join(sortedUnique(ap.Members), ",")}}, nil)
 	}

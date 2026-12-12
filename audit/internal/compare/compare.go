@@ -15,6 +15,17 @@ type Delta struct {
 	movement MovementCounts
 	coverage []Coverage
 	reasons  []string
+	// groups and catalogs record each project's correspondences and advisory catalog for the
+	// read-only accessors; no decision reads them.
+	groups   []recorded
+	catalogs map[*ProjectPair]*catalog
+}
+
+// recorded is one correspondence as transitions matched it, with the advisory rows it wrote.
+type recorded struct {
+	pp   *ProjectPair
+	g    group
+	rows []*Row
 }
 
 // rowMeta keeps what projection needs about a row without putting it on the wire.
@@ -68,7 +79,7 @@ type builder struct {
 
 // Compare computes the delta of a bound pair. It is deterministic and reads no file.
 func Compare(pair *Pair) (*Delta, error) {
-	d := &Delta{Pair: pair, meta: map[*Row]*rowMeta{}}
+	d := &Delta{Pair: pair, meta: map[*Row]*rowMeta{}, catalogs: map[*ProjectPair]*catalog{}}
 	edgesAdded, edgesRemoved, edgesKnown := 0, 0, true
 	d.policyRows()
 	both := 0
@@ -80,6 +91,7 @@ func Compare(pair *Pair) (*Delta, error) {
 		}
 		both++
 		b.cat = newCatalog(pp.Ecosystem, pp.Before, pp.After)
+		d.catalogs[pp] = b.cat
 		b.coverageRows()
 		b.affectedSets()
 		b.projectPolicyRows()
@@ -94,7 +106,7 @@ func Compare(pair *Pair) (*Delta, error) {
 		d.movement.EdgesAdded, d.movement.EdgesRemoved = &edgesAdded, &edgesRemoved
 	}
 	if both == 0 {
-		d.reasons = append(d.reasons, "no_project_on_both_sides")
+		d.reasons = append(d.reasons, ReasonNoProjectOnBothSides)
 	}
 	slices.SortStableFunc(d.Rows, compareRows)
 	for i := 1; i < len(d.Rows); i++ {

@@ -1,0 +1,32 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "p": {
+      "name": "p",
+      "severity": "high",
+      "isDirect": false,
+      "effects": [],
+      "range": "<1.1.0",
+      "nodes": [
+        "node_modules/p"
+      ],
+      "via": [
+        {
+          "source": 3001,
+          "name": "p",
+          "dependency": "p",
+          "title": "Synthetic advisory P",
+          "url": "https://github.com/advisories/GHSA-pppp-pppp-pppp",
+          "severity": "high",
+          "range": "<1.1.0"
+        }
+      ],
+      "fixAvailable": true
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "high": 1
+    }
+  }
+}

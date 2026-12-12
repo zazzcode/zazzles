@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -214,6 +215,9 @@ func (c AuditClient) runAudit(parent context.Context, limit int64, savedRun bool
 				return data, nil
 			}
 			if args[0] == "compare" && diagnostic.comparisonLimit() {
+				if exit.ExitCode() == 3 && len(data) == 0 && diagnostic.summaryOverflow() {
+					return nil, ErrSummaryOverflow
+				}
 				return nil, errors.New("Audit comparison_limit: the public comparison exceeded an evidence size limit")
 			}
 			return nil, fmt.Errorf("Audit %s exited %d", args[0], exit.ExitCode())
@@ -224,6 +228,18 @@ func (c AuditClient) runAudit(parent context.Context, limit int64, savedRun bool
 		return nil, errors.New("empty Audit response")
 	}
 	return data, nil
+}
+
+// ErrSummaryOverflow identifies only a v1 summary that cannot fit after trimming.
+var ErrSummaryOverflow = errors.New("Audit comparison_limit: reconciled summary exceeds 16384 bytes")
+
+func (d *auditDiagnostic) summaryOverflow() bool {
+	var failure struct{ Error, Message string }
+	if json.Unmarshal(d.Bytes(), &failure) != nil || failure.Error != "comparison_limit" {
+		return false
+	}
+	size, err := strconv.Atoi(strings.SplitN(strings.TrimPrefix(failure.Message, "the reconciled summary is "), " ", 2)[0])
+	return err == nil && size > 16<<10 && failure.Message == fmt.Sprintf("the reconciled summary is %d bytes, over its 16384-byte cap", size)
 }
 
 // CompareDetails replays the public, bounded Audit detail stream.

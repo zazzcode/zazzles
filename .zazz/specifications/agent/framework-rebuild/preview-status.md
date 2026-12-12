@@ -9,7 +9,7 @@ checks exact evidence, roles and transitions and derives the next action for eac
 | Stage inventory | Compared all tracked Agent and Agent documentation paths with the pinned inventory. | Recheck against the manifest at final cutover. |
 | State and policy | Refactors open design, coverage and migration. A gap opens tests. Stale approvals, unresolved plans, reused evidence and wrong-target receipts withhold execution or clearance. | Prove source-changing refactors through a supervised application writer. |
 | Recovery and replay | Signed events replay across CLI processes. Concurrent contenders cannot both append. Restored effects and independent findings can advance. | Measure performance on large journals and rehearse application-level interruption. |
-| Public Audit readers | The adapter reads and replays pinned saved results. A synthetic npm run qualifies both scopes, an absent scope stays missing, and a mismatched tree is refused. | Freshness and fix hints come from qualified findings. The original association inventory must match the finding ledger. Runtime, source and artifact qualification remains incomplete. The upstream v1 summary limit stays a capability hold. |
+| Public Audit readers | The adapter reads and replays pinned saved results. A synthetic npm run qualifies both scopes, an absent scope stays missing, and a mismatched tree is refused. | Freshness and fix hints come from qualified findings. The original association inventory must match the finding ledger. Runtime, source and artifact qualification remains incomplete. Agent can partition a bounded objective after a confirmed v1 summary overflow. Other limits remain holds. |
 | Native and draft boundaries | Native apply requires an exact signed claim and reviewed item on the pinned target. Saved host readback verifies an exact scoped draft and recovers from interrupted creates in a fake provider. | Rehearse qualified native writes and hosted effects end to end. |
 | Candidate skills and install | The opt-in installer adds the short router and cards alongside existing skills. Disposable rollback preserves local files and run progress. | Exercise a fresh coding agent in a complete application remediation and delivery rehearsal before retiring legacy assets. |
 
@@ -58,8 +58,9 @@ ID. Application files, branch and ignored evidence remained in place.
 - The complete public comparison reported 109 cleared advisory transitions and no new
   or inconclusive transitions in compared state. A one-target objective passed the
   workflow verifier. The 109-target bounded summary required 21,026 bytes against the
-  upstream 16,384-byte cap. The complete bounded decision remains held. Common frozen
-  source coverage also remains incomplete.
+  upstream 16,384-byte cap. With the full objective ID pinned, Agent verified 54 and 55
+  targets on the same pair and reconciled all 109 in one repeatable receipt. Reusing
+  the single-target ID was rejected. Common frozen source coverage remains incomplete.
 - Disposable copies used Node 24.21.0 and pnpm 11.25.0. Frozen offline installs with
   scripts disabled passed. Lint passed on each revision with its own ESLint version.
   The same Vitest 5.1.0 runner and catalog test bytes passed six cases on each side and

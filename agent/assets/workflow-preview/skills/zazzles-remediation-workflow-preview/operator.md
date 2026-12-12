@@ -16,6 +16,7 @@ native-candidate workflow status --run RUN --pin PIN
 native-candidate workflow sign --run RUN --pin PIN --head HEAD \
   --input EVENT.json --key PRIVATE_SEED >SIGNED.json
 native-candidate workflow record --run RUN --pin PIN --input SIGNED.json
+native-candidate workflow audit-objective --input OBJECTIVE.json
 native-candidate workflow audit-compare --input COMPARISON.json
 ```
 
@@ -24,8 +25,16 @@ Signing validates the transition and binds the current journal head. Recording r
 the signature, head and action before publishing the event. After contention, reread status
 and the affected evidence before re-signing the intended decision.
 
-The comparison command takes absolute saved bundle and objective paths, exact before, after
-and objective IDs, and expected target keys. The operator supplies the trusted binary and pin. It checks
+Review the bounded objective before comparing. Use `audit-objective` to compute its
+`objective_id` and `expected_targets`. Check these against the intended findings and pin
+them in the comparison request with `before_bundle`, `after_bundle`, `objective_file`
+(absolute paths), `before_id` and `after_id`. Computing a pin does not verify clearance.
+
+If Audit reports a v1 summary overflow, Agent divides the targets automatically. Each
+part must independently pass on the same evidence. Retain the entire
+`agent-partition-v1-` receipt including its `parts`. Each part has its own Audit ID.
+A missing target, failed part or singleton overflow blocks the whole receipt.
+The operator supplies the trusted binary and pin. It checks
 the versioned public Audit detail stream and emits a digest of the complete qualifying result.
 It supplies local objective evidence. The operator retains higher promotion proofs separately.
 

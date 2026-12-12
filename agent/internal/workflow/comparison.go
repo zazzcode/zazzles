@@ -3,6 +3,8 @@ package workflow
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"path/filepath"
@@ -30,6 +32,8 @@ type CompareRequest struct {
 }
 
 type ComparisonReceipt struct {
+	Parts      []ComparisonReceipt `json:"parts,omitempty"`
+	whole      string
 	Comparison string   `json:"comparison_id"`
 	Before     string   `json:"before_id"`
 	After      string   `json:"after_id"`
@@ -81,16 +85,22 @@ func VerifyComparison(ctx context.Context, tool AuditTool, request CompareReques
 	if err != nil {
 		return ComparisonReceipt{}, err
 	}
-	data, err := client.CompareDetails(ctx, nativecandidate.AuditPair{Before: request.Before, After: request.After, Objective: request.Objective})
+	receipt, err := compareObjective(request, func(path string) ([]byte, error) {
+		if path != request.Objective {
+			if _, err := client.VerifyBinary(tool.Digest, request.Before, request.After); err != nil {
+				return nil, err
+			}
+		}
+		return client.CompareDetails(ctx, nativecandidate.AuditPair{Before: request.Before, After: request.After, Objective: path})
+	})
 	if err != nil {
 		return ComparisonReceipt{}, err
 	}
 	if _, err := client.VerifyBinary(tool.Digest, request.Before, request.After); err != nil {
 		return ComparisonReceipt{}, errors.New("Audit executable changed during comparison")
 	}
-	receipt, err := qualifyComparison(request, data)
 	receipt.Audit = tool.Digest
-	return receipt, err
+	return receipt, nil
 }
 
 func taggedDigest(s, tag string) bool {
@@ -146,6 +156,9 @@ func qualifyComparison(r CompareRequest, data []byte) (ComparisonReceipt, error)
 	seen := make(map[string]bool, *summary.DetailCount)
 	represented := make(map[string]bool, len(targets))
 	counts := map[string]int{}
+	// Audit v1 projects objective keys onto the same ordered delta. Only the
+	// associations may vary between partitions of a single pinned comparison.
+	whole := sha256.New()
 	for len(details) > 0 {
 		line, rest, complete := bytes.Cut(details, []byte{'\n'})
 		if !complete || len(line) > 1<<20 || len(seen) >= *summary.DetailCount {
@@ -164,6 +177,7 @@ func qualifyComparison(r CompareRequest, data []byte) (ComparisonReceipt, error)
 			return ComparisonReceipt{}, errors.New("invalid or duplicate comparison detail row")
 		}
 		seen[row.ID] = true
+		whole.Write([]byte(row.ID + "|" + row.Kind + "|" + row.Outcome + "\n"))
 		if row.Kind != "advisory" {
 			continue
 		}
@@ -196,5 +210,5 @@ func qualifyComparison(r CompareRequest, data []byte) (ComparisonReceipt, error)
 	verified := slices.Clone(r.Targets)
 	slices.Sort(verified)
 	return ComparisonReceipt{Comparison: summary.ID, Before: summary.Before, After: summary.After, Objective: summary.Objective,
-		Targets: verified, Evidence: hash(data)}, nil
+		Targets: verified, Evidence: hash(data), whole: hex.EncodeToString(whole.Sum(nil))}, nil
 }

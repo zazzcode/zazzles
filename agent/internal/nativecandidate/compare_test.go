@@ -487,3 +487,21 @@ func TestComparisonDiagnosticKeepsPublicLimitReason(t *testing.T) {
 		t.Fatal("unexpected diagnostic handling")
 	}
 }
+
+func TestSummaryOverflowOnly(t *testing.T) {
+	for _, tc := range []struct {
+		message string
+		want    bool
+	}{
+		{"the reconciled summary is 21026 bytes, over its 16384-byte cap", true},
+		{"the reconciled summary is 16384 bytes, over its 16384-byte cap", false},
+		{"the detail stream exceeds its 67108864-byte limit", false},
+		{"the reconciled summary is 21026 bytes, over its 16384-byte cap!", false},
+	} {
+		var diagnostic auditDiagnostic
+		diagnostic.Write([]byte(`{"error":"comparison_limit","message":"` + tc.message + `"}`))
+		if diagnostic.summaryOverflow() != tc.want {
+			t.Errorf("wrong split decision for %q", tc.message)
+		}
+	}
+}

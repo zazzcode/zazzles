@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -83,6 +84,47 @@ func TestCIHoldsUnconfirmedEvidence(t *testing.T) {
 	}
 }
 
+func TestCIDistinguishesStepConclusions(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		steps      []map[string]any
+		code       string
+		conclusion string
+	}{
+		{"failed", []map[string]any{{"name": "Run tests", "conclusion": "failure"}}, "step_not_successful", "failure"},
+		{"skipped", []map[string]any{{"name": "Run tests", "conclusion": "skipped"}}, "step_not_successful", "skipped"},
+		{"cancelled", []map[string]any{{"name": "Run tests", "conclusion": "cancelled"}}, "step_not_successful", "cancelled"},
+		{"unrecognized", []map[string]any{{"name": "Run tests", "conclusion": "Failure "}}, "step_not_successful", "Failure "},
+		{"empty", []map[string]any{{"name": "Run tests", "conclusion": ""}}, "step_not_successful", ""},
+		{"absent", []map[string]any{{"name": "Run tests"}}, "step_not_successful", ""},
+		{"missing", nil, "missing_step", ""},
+		{"duplicate", []map[string]any{
+			{"name": "Run tests", "conclusion": "failure"},
+			{"name": "Run tests", "conclusion": "success"},
+		}, "duplicate_step", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			plan, observed := ciFixture()
+			ciJob(observed, 0)["steps"] = tc.steps
+			result, raw := ciResult(t, plan, observed)
+			if result.Status != "hold" || len(result.Issues) != 1 {
+				t.Fatalf("expected one step issue on hold, got %s", raw)
+			}
+			issue := result.Issues[0]
+			if issue.Code != tc.code || issue.Detail != "Run tests" {
+				t.Fatalf("expected %s for Run tests, got %s", tc.code, raw)
+			}
+			if tc.conclusion == "" {
+				if len(issue.Conclusion) != 0 {
+					t.Fatalf("expected conclusion to be omitted, got %s", raw)
+				}
+			} else if string(issue.Conclusion) != strconv.Quote(tc.conclusion) {
+				t.Fatalf("expected conclusion %q, got %s", tc.conclusion, raw)
+			}
+		})
+	}
+}
+
 func TestCIRejectsMalformedEvidence(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -148,7 +190,8 @@ func TestCIReportIsOrderIndependent(t *testing.T) {
 	ciJob(observed, 1)["conclusion"] = "failure"
 	ciProfiles(observed)[0]["passed"] = 0
 	ciProfiles(observed)[1]["configuration"] = "other.conf"
-	ciJob(plan, 1)["steps"] = []string{"Run tests", "Build"}
+	ciJob(plan, 1)["steps"] = []string{"Run tests", "Build", "Cleanup"}
+	ciJob(observed, 1)["steps"].([]map[string]any)[0]["conclusion"] = "cancelled"
 	_, first := ciResult(t, plan, observed)
 	slices.Reverse(ciJob(plan, 1)["steps"].([]string))
 	slices.Reverse(ciJob(observed, 1)["steps"].([]map[string]any))
@@ -201,7 +244,9 @@ type ciTestReport struct {
 }
 
 type ciTestIssue struct {
-	Code string
+	Code       string
+	Detail     string
+	Conclusion json.RawMessage
 }
 
 func ciResult(t *testing.T, plan, observed any) (ciTestReport, []byte) {

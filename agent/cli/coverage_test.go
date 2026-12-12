@@ -15,14 +15,14 @@ import (
 func TestReadOnlyPythonCoverage(t *testing.T) {
 	root := t.TempDir()
 	repo, bin := filepath.Join(root, "repo"), filepath.Join(root, "bin")
-	for _, dir := range []string{filepath.Join(repo, "requirements"), filepath.Join(repo, "locked"), bin} {
+	for _, dir := range []string{filepath.Join(repo, "requirements"), filepath.Join(repo, "locked"), filepath.Join(repo, "pins"), filepath.Join(repo, "independent"), bin} {
 		if err := os.MkdirAll(dir, 0700); err != nil {
 			t.Fatal(err)
 		}
 	}
 	t.Setenv("HOME", root)
 	t.Setenv("PATH", bin+":/usr/bin:/bin")
-	git := func(args ...string) string {
+	git := func(t *testing.T, args ...string) string {
 		t.Helper()
 		cmd := exec.Command("/usr/bin/git", args...)
 		cmd.Dir = repo
@@ -32,10 +32,13 @@ func TestReadOnlyPythonCoverage(t *testing.T) {
 		}
 		return strings.TrimSpace(string(out))
 	}
-	git("init", "-q")
-	git("config", "user.name", "Coverage Fixture")
-	git("config", "user.email", "coverage@example.invalid")
-	pinned := put(t, filepath.Join(repo, "requirements.txt"), []byte("# Keep raw bytes distinct from the detector input.\n-r requirements/common.in\n"))
+	git(t, "init", "-q")
+	git(t, "config", "user.name", "Coverage Fixture")
+	git(t, "config", "user.email", "coverage@example.invalid")
+	pinned := put(t, filepath.Join(repo, "requirements.txt"), []byte("# Keep raw bytes distinct from the detector input.\n-r requirements/common.in\n-c pins/constraints.txt\n-r independent/requirements.txt\n"))
+	constraint := put(t, filepath.Join(repo, "pins", "constraints.txt"), []byte("sample==1.0\n"))
+	put(t, filepath.Join(repo, "pins", ".python-version"), []byte("3.12\n"))
+	put(t, filepath.Join(repo, "independent", "requirements.txt"), []byte("sample==1.0\n"))
 	put(t, filepath.Join(repo, "requirements", "common.in"), []byte("sample==1.0\n"))
 	put(t, filepath.Join(repo, "requirements", "dev.in"), []byte("dev-package>=2\n"))
 	put(t, filepath.Join(repo, "requirements-test.txt"), []byte("test-package==2\n"))
@@ -49,9 +52,9 @@ version = "2.0"
 	put(t, filepath.Join(repo, "locked", "requirements.txt"), []byte("sample==1.0\n"))
 	put(t, filepath.Join(repo, "locked", "pyproject.toml"), []byte("[dependency-groups]\ndev = [\"locked-dev-package\"]\n"))
 	scannerConfig := put(t, filepath.Join(repo, "locked", "osv-scanner.toml"), []byte("# committed scanner settings\n"))
-	git("add", ".")
-	git("commit", "-qm", "Python inputs")
-	revision := git("rev-parse", "HEAD")
+	git(t, "add", ".")
+	git(t, "commit", "-qm", "Python inputs")
+	revision := git(t, "rev-parse", "HEAD")
 	pinSHA256 := pin(t, pinned)
 
 	stub := put(t, filepath.Join(bin, "pip-audit"), []byte(`#!/bin/sh
@@ -59,6 +62,9 @@ case "$1" in
   --version) printf 'pip-audit 2.10.1\n' ;;
   --help) printf '%s\n' '--requirement --no-deps --disable-pip --format --progress-spinner' ;;
   --requirement)
+    case "$PWD" in
+      */independent) if [ -f ../fail-independent ]; then exit 42; fi ;;
+    esac
     IFS= read -r package < "$2"
     if [ "$package" = "test-package==2" ]; then exit 42; fi
     printf '%s\n' '{"dependencies":[{"name":"sample","version":"1.0","vulns":[{"id":"PYSEC-2000-1","fix_versions":[]}]}],"fixes":[]}'
@@ -79,7 +85,7 @@ esac
 			t.Fatal(err)
 		}
 	}
-	capture := func(scope string, expectedCode int) string {
+	capture := func(t *testing.T, scope string, expectedCode int) string {
 		t.Helper()
 		bundle := t.TempDir()
 		var out bytes.Buffer
@@ -90,10 +96,11 @@ esac
 		return bundle
 	}
 	type input struct {
-		Path    string   `json:"path"`
-		SHA256  string   `json:"sha256"`
-		Status  string   `json:"status"`
-		Reasons []string `json:"reasons"`
+		Path      string   `json:"path"`
+		ProjectID string   `json:"project_id"`
+		SHA256    string   `json:"sha256"`
+		Status    string   `json:"status"`
+		Reasons   []string `json:"reasons"`
 	}
 	type diagnostic struct {
 		Revision  string  `json:"revision"`
@@ -119,7 +126,7 @@ esac
 		}
 		return doc, out.String() + diag.String()
 	}
-	all, prod := capture("all", 3), capture("prod", 0)
+	all, prod := capture(t, "all", 3), capture(t, "prod", 0)
 	for _, tc := range []struct{ scope, bundle, argument string }{
 		{"all", all, all},
 		{"prod", prod, filepath.Join(prod, "raw")},
@@ -127,7 +134,7 @@ esac
 		t.Run(tc.scope, func(t *testing.T) {
 			doc, output := check(t, revision, tc.argument, 0)
 			if doc.Qualified == nil || *doc.Qualified || doc.Complete == nil || *doc.Complete ||
-				doc.Revision != revision || doc.Tree != git("rev-parse", "HEAD^{tree}") || doc.Scope != tc.scope ||
+				doc.Revision != revision || doc.Tree != git(t, "rev-parse", "HEAD^{tree}") || doc.Scope != tc.scope ||
 				doc.Manifest != pin(t, filepath.Join(tc.bundle, "raw", "run.json")) || doc.Findings != pin(t, filepath.Join(tc.bundle, "findings.json")) ||
 				!strings.Contains(output, "PYSEC-2000-1") || !strings.Contains(output, "installed") {
 				t.Fatalf("diagnosis lacks identity, explicit holds or a positive finding: %s", output)
@@ -141,6 +148,9 @@ esac
 			}
 			if got := byPath["requirements/common.in"]; got.SHA256 == "" || got.Status != "bound" {
 				t.Fatalf("included requirements were not bound: %+v", got)
+			}
+			if got := byPath["pins/constraints.txt"]; got.SHA256 != pin(t, constraint) || got.Status != "bound" || got.ProjectID != "python:." || strings.Contains(output, "python:pins") {
+				t.Fatalf("nested constraint was mistaken for an independent project: %+v", got)
 			}
 			if got := byPath["pyproject.toml"]; got.SHA256 == "" || got.Status != "held" {
 				t.Fatalf("unbound Python metadata disappeared: %+v", got)
@@ -159,17 +169,33 @@ esac
 			}
 		})
 	}
+	t.Run("included file also owns an independent failed project", func(t *testing.T) {
+		marker := put(t, filepath.Join(repo, "fail-independent"), []byte{})
+		t.Cleanup(func() {
+			if err := os.Remove(marker); err != nil {
+				t.Error(err)
+			}
+		})
+		doc, output := check(t, revision, capture(t, "prod", 3), 0)
+		for _, entry := range doc.Inputs {
+			if entry.Path == "independent/requirements.txt" && entry.ProjectID == "python:independent" &&
+				entry.Status == "held" && strings.Contains(strings.Join(entry.Reasons, " "), "code 42") {
+				return
+			}
+		}
+		t.Fatalf("a successful parent include hid the independent failure: %s", output)
+	})
 	t.Run("wrong revision", func(t *testing.T) {
-		git("commit", "--allow-empty", "-qm", "another revision")
-		_, output := check(t, git("rev-parse", "HEAD"), all, 1)
+		git(t, "commit", "--allow-empty", "-qm", "another revision")
+		_, output := check(t, git(t, "rev-parse", "HEAD"), all, 1)
 		if !strings.Contains(output, "revision") {
 			t.Fatal(output)
 		}
 	})
 	t.Run("tracked source differs", func(t *testing.T) {
 		put(t, pinned, []byte("sample==1.0\n"))
-		bundle := capture("prod", 0)
-		doc, output := check(t, git("rev-parse", "HEAD"), bundle, 0)
+		bundle := capture(t, "prod", 0)
+		doc, output := check(t, git(t, "rev-parse", "HEAD"), bundle, 0)
 		if !strings.Contains(output, "SHA-256 differs") || !strings.Contains(output, "PYSEC-2000-1") {
 			t.Fatalf("must retain mismatched source hold and report positive observations: %s", output)
 		}
@@ -184,8 +210,8 @@ esac
 		if err := os.Remove(scannerConfig); err != nil {
 			t.Fatal(err)
 		}
-		rev := git("rev-parse", "HEAD")
-		doc, output := check(t, rev, capture("prod", 0), 0)
+		rev := git(t, "rev-parse", "HEAD")
+		doc, output := check(t, rev, capture(t, "prod", 0), 0)
 		for _, entry := range doc.Inputs {
 			if entry.Path == "locked/uv.lock" && entry.Status == "held" {
 				return

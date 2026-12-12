@@ -34,7 +34,8 @@ type pythonMarkers struct {
 	Machine  string `json:"machine"`
 }
 
-var pythonRequirementsName = regexp.MustCompile(`(?i)(?:^|[-_.])(?:requirements|constraints)(?:[-_.]|$)`)
+var pythonRequirementsName = regexp.MustCompile(`(?i)(?:^|[-_.])requirements(?:[-_.]|$)`)
+var pythonConstraintsName = regexp.MustCompile(`(?i)(?:^|[-_.])constraints(?:[-_.]|$)`)
 
 func pythonInput(name string) (dir, kind string) {
 	dir, file := path.Dir(name), path.Base(name)
@@ -56,8 +57,14 @@ func pythonInput(name string) (dir, kind string) {
 		}
 	}
 	lower := strings.ToLower(file)
-	if (strings.HasSuffix(lower, ".txt") || strings.HasSuffix(lower, ".in")) && (inRequirements || pythonRequirementsName.MatchString(file)) {
+	if !strings.HasSuffix(lower, ".txt") && !strings.HasSuffix(lower, ".in") {
+		return dir, ""
+	}
+	if inRequirements || pythonRequirementsName.MatchString(file) {
 		return dir, "requirements"
+	}
+	if pythonConstraintsName.MatchString(file) {
+		return dir, "included_source"
 	}
 	return dir, ""
 }
@@ -76,10 +83,17 @@ func (d *CoverageDiagnostic) reconcilePython(snapshot *committedSnapshot, saved 
 		if err := addDiagnosticInput(snapshot, inputs, id, name, kind); err != nil {
 			return err
 		}
-		projects[id] = true
-		if kind == "lock" {
-			locks[id] = true
+		switch kind {
+		case "metadata", "requirements":
+			projects[id] = true
+		case "lock":
+			projects[id], locks[id] = true, true
 			hasTOMLLock = hasTOMLLock || path.Base(name) != "Pipfile.lock"
+		}
+	}
+	for _, input := range inputs {
+		if input.Kind == "included_source" || !projects[input.ProjectID] {
+			input.ProjectID = ""
 		}
 	}
 	if len(projects) == 0 {
@@ -187,7 +201,8 @@ func pythonPassDiagnostics(snapshot *committedSnapshot, inputs map[string]*diagn
 		default:
 			for _, name := range rawPaths {
 				input := inputs[name]
-				if input.ProjectID == report.id() && len(input.Reasons) == 0 {
+				if (input.ProjectID == "" || input.ProjectID == report.id()) && len(input.Reasons) == 0 {
+					input.ProjectID = report.id()
 					input.Status = "bound"
 				}
 			}

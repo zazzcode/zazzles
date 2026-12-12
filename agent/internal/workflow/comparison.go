@@ -81,22 +81,18 @@ func VerifyComparison(ctx context.Context, tool AuditTool, request CompareReques
 		!filepath.IsAbs(request.Objective) || request.Before == request.After {
 		return ComparisonReceipt{}, errors.New("comparison requires trusted Audit and distinct absolute evidence paths")
 	}
-	client, err := (nativecandidate.AuditClient{Binary: tool.Path}).VerifyBinary(tool.Digest, request.Before, request.After)
-	if err != nil {
-		return ComparisonReceipt{}, err
-	}
+	source := nativecandidate.AuditClient{Binary: tool.Path}
 	receipt, err := compareObjective(request, func(path string) ([]byte, error) {
-		if path != request.Objective {
-			if _, err := client.VerifyBinary(tool.Digest, request.Before, request.After); err != nil {
-				return nil, err
-			}
+		client, err := source.VerifyBinary(tool.Digest, request.Before, request.After)
+		if err != nil {
+			return nil, err
 		}
 		return client.CompareDetails(ctx, nativecandidate.AuditPair{Before: request.Before, After: request.After, Objective: path})
 	})
 	if err != nil {
 		return ComparisonReceipt{}, err
 	}
-	if _, err := client.VerifyBinary(tool.Digest, request.Before, request.After); err != nil {
+	if _, err := source.VerifyBinary(tool.Digest, request.Before, request.After); err != nil {
 		return ComparisonReceipt{}, errors.New("Audit executable changed during comparison")
 	}
 	receipt.Audit = tool.Digest

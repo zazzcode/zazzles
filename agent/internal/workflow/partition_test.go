@@ -133,3 +133,69 @@ func TestAuditObjectivePin(t *testing.T) {
 		t.Fatalf("objective mismatch %+v %v", got, err)
 	}
 }
+
+func TestRejectInvalidObjectivePins(t *testing.T) {
+	for _, change := range []string{"project", "members", "duplicate member", "unsafe", "unit", "foreign", "empty", "oversize"} {
+		t.Run(change, func(t *testing.T) {
+			o := boundedObjective{Schema: "zazzles.audit.comparison-objective/v1", Kind: "bounded", Before: "s-" + testDigest("before"), Scope: "all", Projects: []auditSelection{{".", "npm", []string{"."}}}, Targets: []auditTarget{{".", "npm", "copy", "c-123", "GHSA-test"}}}
+			switch change {
+			case "project":
+				o.Projects = append(o.Projects, o.Projects[0])
+			case "members":
+				o.Projects[0].Members = nil
+			case "duplicate member":
+				o.Projects[0].Members = []string{".", "."}
+			case "unsafe":
+				o.Projects[0].Members = []string{"../secret"}
+			case "unit":
+				o.Targets[0].Unit = "unknown"
+			case "foreign":
+				o.Targets[0].Dir = "elsewhere"
+			case "empty":
+				o.Targets[0].Advisory = ""
+			}
+			data, _ := json.Marshal(o)
+			if change == "oversize" {
+				data = append(data, bytes.Repeat([]byte(" "), 1<<20)...)
+			}
+			path := filepath.Join(t.TempDir(), "objective.json")
+			if err := os.WriteFile(path, data, 0600); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := objectivePin(path); err == nil {
+				t.Fatal("issued invalid pin")
+			}
+		})
+	}
+}
+
+func TestOverflowUsesComparedSnapshot(t *testing.T) {
+	r, _, _ := comparisonFixture(t)
+	r.Objective = filepath.Join(t.TempDir(), "objective.json")
+	o := boundedObjective{Schema: "zazzles.audit.comparison-objective/v1", Kind: "bounded", Before: r.BeforeID, Scope: "all", Projects: []auditSelection{{".", "npm", []string{"."}}}, Targets: []auditTarget{{".", "npm", "copy", "c-123", "GHSA-test"}, {".", "npm", "copy", "c-456", "GHSA-test"}}}
+	pin, replacement := o.identity()
+	r.ObjectiveID, r.Targets = pin.ID, pin.Keys
+	o.Scope = "prod"
+	_, original := o.identity()
+	if err := os.WriteFile(r.Objective, original, 0600); err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	_, err := compareObjective(r, func(path string) ([]byte, error) {
+		calls++
+		if calls > 1 {
+			t.Fatal("partitioned a replacement objective")
+		}
+		data, err := os.ReadFile(path)
+		if err != nil || !bytes.Equal(data, original) {
+			t.Fatal("wrong input")
+		}
+		if err := os.WriteFile(r.Objective, replacement, 0600); err != nil {
+			t.Fatal(err)
+		}
+		return nil, nativecandidate.ErrSummaryOverflow
+	})
+	if err == nil || calls != 1 {
+		t.Fatal("expected a pin mismatch")
+	}
+}

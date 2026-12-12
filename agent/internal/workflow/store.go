@@ -154,36 +154,44 @@ func appendEvent(dir, pin string, event Event, requireFresh bool) (*State, error
 }
 
 func readDocument[T any](root fs.FS, name string) (T, error) {
-	var zero T
+	data, err := readDocumentBytes(root, name, maxDocument)
+	if err != nil {
+		var zero T
+		return zero, err
+	}
+	return Decode[T](data)
+}
+
+func readDocumentBytes(root fs.FS, name string, limit int) ([]byte, error) {
 	switch dir := root.(type) {
 	case interface {
 		Lstat(string) (fs.FileInfo, error)
 	}:
 		info, err := dir.Lstat(name)
 		if err != nil {
-			return zero, err
+			return nil, err
 		}
 		if !info.Mode().IsRegular() {
-			return zero, errors.New("workflow records must be regular files")
+			return nil, errors.New("workflow records must be regular files")
 		}
 	}
 	file, err := root.Open(name)
 	if err != nil {
-		return zero, err
+		return nil, err
 	}
 	defer file.Close()
 	info, err := file.Stat()
-	if err != nil || !info.Mode().IsRegular() || info.Size() > maxDocument {
-		return zero, errors.New("workflow document exceeds limit or is not regular")
+	if err != nil || !info.Mode().IsRegular() || info.Size() > int64(limit) {
+		return nil, errors.New("workflow document exceeds limit or is not regular")
 	}
-	data, err := io.ReadAll(io.LimitReader(file, maxDocument+1))
+	data, err := io.ReadAll(io.LimitReader(file, int64(limit)+1))
 	if err != nil {
-		return zero, err
+		return nil, err
 	}
-	if len(data) > maxDocument {
-		return zero, errors.New("workflow document exceeds limit")
+	if len(data) > limit {
+		return nil, errors.New("workflow document exceeds limit")
 	}
-	return Decode[T](data)
+	return data, nil
 }
 
 // Publish stages the complete immutable file and uses a hard link as an

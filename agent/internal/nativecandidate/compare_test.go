@@ -505,3 +505,27 @@ func TestSummaryOverflowOnly(t *testing.T) {
 		}
 	}
 }
+
+func TestAuditProcessSummaryOverflow(t *testing.T) {
+	for _, tc := range []struct {
+		name, output, exit string
+		split              bool
+	}{
+		{"overflow", "", "3", true},
+		{"partial output", "echo partial", "3", false},
+		{"wrong exit", "", "2", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			binary := filepath.Join(t.TempDir(), "audit")
+			script := "#!/bin/sh\n" + tc.output + "\n" + `echo '{"error":"comparison_limit","message":"the reconciled summary is 21026 bytes, over its 16384-byte cap"}' >&2
+exit ` + tc.exit + "\n"
+			if err := os.WriteFile(binary, []byte(script), 0700); err != nil {
+				t.Fatal(err)
+			}
+			data, err := (AuditClient{Binary: binary}).CompareDetails(t.Context(), AuditPair{})
+			if len(data) != 0 || err == nil || (err == ErrSummaryOverflow) != tc.split {
+				t.Fatalf("unexpected process result: %v", err)
+			}
+		})
+	}
+}

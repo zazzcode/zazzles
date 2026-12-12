@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -49,7 +50,11 @@ type objectiveIdentity struct {
 }
 
 func objectivePin(path string) (objectiveIdentity, error) {
-	o, err := loadObjective(path)
+	raw, err := objectiveBytes(path)
+	if err != nil {
+		return objectiveIdentity{}, err
+	}
+	o, err := parseObjective(raw)
 	if err != nil {
 		return objectiveIdentity{}, err
 	}
@@ -57,20 +62,39 @@ func objectivePin(path string) (objectiveIdentity, error) {
 	return pin, nil
 }
 
-func loadObjective(path string) (boundedObjective, error) {
-	o, err := readFile[boundedObjective](path)
+func objectiveBytes(path string) ([]byte, error) {
+	return readDocumentBytes(os.DirFS(filepath.Dir(path)), filepath.Base(path), 1<<20)
+}
+
+func parseObjective(raw []byte) (boundedObjective, error) {
+	o, err := Decode[boundedObjective](raw)
 	if err != nil {
 		return o, err
 	}
 	if o.Schema != "zazzles.audit.comparison-objective/v1" || o.Kind != "bounded" || !taggedDigest(o.Before, "s-") || len(o.Projects) == 0 || len(o.Targets) == 0 || (o.Scope != "all" && o.Scope != "prod") {
 		return o, errors.New("expected bounded Audit v1 objective")
 	}
+	validPath := func(v string) bool { return fs.ValidPath(v) && !strings.ContainsAny(v, "\\\x00") }
+	projects := make(map[string]bool, len(o.Projects))
 	for _, p := range o.Projects {
+		key := p.Ecosystem + ":" + p.Dir
+		if projects[key] || !validPath(p.Dir) || p.Ecosystem == "" || len(p.Members) == 0 {
+			return o, errors.New("invalid or duplicate objective project")
+		}
+		projects[key] = true
 		slices.Sort(p.Members)
+		for i, m := range p.Members {
+			if !validPath(m) || (i > 0 && m == p.Members[i-1]) {
+				return o, errors.New("invalid or duplicate objective member")
+			}
+		}
 	}
 	slices.SortFunc(o.Projects, func(a, b auditSelection) int { return cmp.Compare(a.Ecosystem+":"+a.Dir, b.Ecosystem+":"+b.Dir) })
 	slices.SortFunc(o.Targets, func(a, b auditTarget) int { return cmp.Compare(a.key(), b.key()) })
 	for i, t := range o.Targets {
+		if !projects[t.Ecosystem+":"+t.Dir] || (t.Unit != "copy" && t.Unit != "record") || t.ID == "" || t.Advisory == "" {
+			return o, errors.New("invalid or unselected objective target")
+		}
 		if i > 0 && t.key() == o.Targets[i-1].key() {
 			return o, errors.New("duplicate objective target")
 		}
@@ -97,14 +121,30 @@ func (o boundedObjective) identity() (objectiveIdentity, []byte) {
 }
 
 func compareObjective(r CompareRequest, compare func(string) ([]byte, error)) (ComparisonReceipt, error) {
-	data, err := compare(r.Objective)
+	// The overflow diagnostic carries no objective ID. Give Audit the same
+	// immutable input we will use to reconstruct the parent pin on overflow.
+	raw, err := objectiveBytes(r.Objective)
+	if err != nil {
+		return ComparisonReceipt{}, err
+	}
+	dir, err := os.MkdirTemp("", "audit-objective-")
+	if err != nil {
+		return ComparisonReceipt{}, err
+	}
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, "part.json")
+	parent := filepath.Join(dir, "parent.json")
+	if err := os.WriteFile(parent, raw, 0600); err != nil {
+		return ComparisonReceipt{}, err
+	}
+	data, err := compare(parent)
 	if err == nil {
 		return qualifyComparison(r, data)
 	}
 	if !errors.Is(err, nativecandidate.ErrSummaryOverflow) {
 		return ComparisonReceipt{}, err
 	}
-	o, err := loadObjective(r.Objective)
+	o, err := parseObjective(raw)
 	if err != nil {
 		return ComparisonReceipt{}, err
 	}
@@ -114,12 +154,6 @@ func compareObjective(r CompareRequest, compare func(string) ([]byte, error)) (C
 	if pin.ID != r.ObjectiveID || o.Before != r.BeforeID || !slices.Equal(pin.Keys, expected) {
 		return ComparisonReceipt{}, errors.New("overflowed objective differs from pinned identity or target set")
 	}
-	dir, err := os.MkdirTemp("", "audit-objective-")
-	if err != nil {
-		return ComparisonReceipt{}, err
-	}
-	defer os.RemoveAll(dir)
-	path := filepath.Join(dir, "part.json")
 	result := ComparisonReceipt{Before: r.BeforeID, After: r.AfterID, Objective: r.ObjectiveID}
 	// Depth-first traversal keeps the canonical order and only one detail stream live.
 	var split func([]auditTarget) error

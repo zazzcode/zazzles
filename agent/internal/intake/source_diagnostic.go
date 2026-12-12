@@ -13,6 +13,8 @@ const diagnosticInputLimit = 1024
 
 // CoverageDiagnostic reports replayed source evidence and omissions for one Audit scope.
 type CoverageDiagnostic struct {
+	RecommendationsAvailable bool `json:"recommendations_available"`
+
 	Revision            string              `json:"revision"`
 	Tree                string              `json:"tree"`
 	Scope               string              `json:"scope"`
@@ -45,6 +47,8 @@ type diagnosticInput struct {
 }
 
 type diagnosticProject struct {
+	RecommendationEvidence RecommendationEvidence `json:"recommendation_evidence"`
+
 	ID           string                  `json:"id"`
 	Outcome      string                  `json:"outcome"`
 	Reason       string                  `json:"reason,omitempty"`
@@ -133,6 +137,17 @@ func ReadCoverage(repository, revision, directory string) (CoverageDiagnostic, e
 	}
 	if err := result.reconcileComposer(snapshot, saved); err != nil {
 		return CoverageDiagnostic{}, err
+	}
+	result.RecommendationsAvailable = len(result.Projects) > 0 && !result.DiscoveryIncomplete
+	for i := range result.Projects {
+		p := &result.Projects[i]
+		bound := p.Expected && result.CaptureMode == "run" && len(p.Passes) > 0 && !result.DiscoveryIncomplete && !slices.ContainsFunc(p.Passes, func(pass diagnosticPass) bool {
+			return !pass.SourcesBound || pass.Status != "audited" || pass.Exit == nil || (*pass.Exit != 0 && *pass.Exit != 1)
+		})
+		p.RecommendationEvidence = saved.recommendations(p.ID, bound)
+		if p.RecommendationEvidence.Status != "available" {
+			result.RecommendationsAvailable = false
+		}
 	}
 	if len(result.Inputs) == 0 {
 		result.Reasons = append(result.Reasons, "no recognized committed Python or Composer inputs")

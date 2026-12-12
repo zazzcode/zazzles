@@ -63,6 +63,9 @@ func journeyCommand(args []string, seed string, out, diag *bytes.Buffer) int {
 	cmd.Stdout = out
 	cmd.Stderr = diag
 	if err := cmd.Run(); err != nil {
+		if exit, ok := err.(*exec.ExitError); ok && exit.ExitCode() == 2 {
+			return 2
+		}
 		fmt.Fprint(diag, err)
 		return 1
 	}

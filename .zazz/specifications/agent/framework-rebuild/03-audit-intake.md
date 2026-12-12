@@ -32,3 +32,31 @@ revision. Leave detectors and their documentation unchanged.
 - December 12, 2026. An application with complete workspace membership
   received a generic importer error because its manager wrote two YAML
   documents. Distinguish this condition while retaining the coverage hold.
+
+## Consume Audit recommendations before planning
+
+At each [required checkpoint](../../../../agent/assets/remediate/references/recommendations.md),
+require the authorized, supported Audit recommendation assessment. This
+includes zero-finding baselines and a fresh assessment on the selected
+runtime. Read the ordered plan, alternatives, targets and unresolved work.
+Compare with native and targeted trials. Record how each action informed
+the decision, including a reason for divergence. Keep this evidence separate
+from signed eligibility, installed coverage and deployment claims.
+
+For every expected project and scope, derive recommendation status and
+recovery from the same pinned, replayed Audit evidence used by intake.
+Expose these through inspect and source coverage, including missing and
+failed peers. Distinguish a computed empty assessment from copy-only,
+partial, legacy, unsupported or absent evidence. Preserve usable actions
+on a partial result. Require matching companion identity and offline
+reproduction before accepting candidate facts. A combined capture must
+identify its actual scope. Never count it as two independent evaluations.
+
+Test missing and empty evidence first. Exercise wrong pins, swapped or
+altered evidence, combined scopes, independent projects, incomplete
+discovery and unsupported inputs. Verify the installed instructions,
+replay before and after authorized recovery on private copies, and rerun
+the signed journey without changing its evidence contract. The agent
+handles authorized collection. Intake never issues a registry request
+or modifies captures. Missing evidence holds the planning assessment,
+while unrelated work and explicit signed decisions retain their own rules.

@@ -22,6 +22,23 @@ content-addressed artifact directory. The controller checks those bytes
 against their pins when accepting relevant actions and dispatching. Isolation
 and genuine evidence collection remain the operator's responsibility.
 
+## Check recommendation evidence
+
+The [planning check](running-a-remediation.md#require-audit-recommendations)
+uses the validated Audit snapshot and offline replay. Each JavaScript
+coverage row and Python or Composer project reports `recommendation_evidence`.
+The source scope and companion digest identify the assessment. Read the
+runtime, recommendation IDs, conditional actions and ordered plan alongside
+the full companion for selectors, impacts and exclusions. A project can have
+a useful partial plan even when installed copies are unsupported.
+
+`recommendations_available` requires assessed projects without reported
+recommendation or intake gaps. A missing companion, a copy-only report or
+an older evaluator without recommendations leaves a hold. A replayed
+empty list is a distinct observation. Neither presence nor absence changes
+the signed objective. The check reads local files and never contacts a
+registry. The authorized agent owns any collection or recovery.
+
 ## Qualify the baseline
 
 The intake adapter inventories the committed Git tree and reconciles locked

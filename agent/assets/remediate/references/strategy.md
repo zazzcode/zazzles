@@ -5,6 +5,12 @@ If the runtime is end of life, establish a maintained runtime before
 comparing package strategies. Capture any required compatibility changes
 with that transition and use the same new base for both trials.
 
+Read the [recommendation evidence](recommendations.md) for the pinned planning
+base. Compare Audit recommendations with native and targeted trials. Trace
+the exact actions, runtime constraints, selectors and affected copies into each
+trial. Explain divergence and record which actions you adopt, reject or defer
+with the supporting resolver, lockfile and audit evidence.
+
 [Measure a native fix](#measure-a-native-fix-first) when supported. Try patch,
 minor and major versions that need no caller edits. Consider a
 lock refresh within declared ranges. Use `relations` to identify the controlling

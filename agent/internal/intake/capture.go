@@ -110,6 +110,9 @@ type capture struct {
 	reports    map[string]*projectReport
 	copies     map[string]*projectCopies
 	candidates map[string]json.RawMessage
+
+	assessments map[string]candidateAssessment
+	evaluator   int
 }
 
 func bundleBase(directory string) string {

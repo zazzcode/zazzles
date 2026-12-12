@@ -1,0 +1,123 @@
+package intake
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"testing"
+
+	audit "github.com/zazzcode/zazzles/audit/cli"
+)
+
+// A copy-only companion on a clean project was previously indistinguishable
+// from an empty recommendation assessment in the planning workflow.
+func TestRecommendationEvidence(t *testing.T) {
+	repo := t.TempDir()
+	fixtureGit(t, repo, "init", "-q")
+	req := fixtureRequest(t, t.TempDir(), repo, "1.1.0", false, false)
+	inspect := func() Result {
+		t.Helper()
+		got, err := Inspect(req)
+		if err != nil || !got.Qualified || len(got.Coverage) != 4 {
+			t.Fatalf("unexpected intake: %v %v", err, got.Reasons)
+		}
+		return got
+	}
+	before := inspect()
+	if before.RecommendationsAvailable {
+		t.Fatal("copy evidence cannot replace recommendations")
+	}
+	for _, c := range before.Coverage {
+		if r := c.RecommendationEvidence; r.Status != "missing" || r.Recovery != "enrich_copy" || r.Recommendations != nil {
+			t.Fatalf("missing candidate evidence not reported for %s/%s", c.ProjectID, c.Scope)
+		}
+	}
+	dir := req.Bundles[0].Directory
+	var log bytes.Buffer
+	if code := audit.Run([]string{"enrich", "--out", dir, "--remediation-facts", "--offline", "--no-cache"}, audit.Env{}, &log, &log); code != 0 {
+		t.Fatalf("offline enrich %d: %s", code, log.String())
+	}
+	if stale, err := Inspect(req); err != nil || stale.Qualified {
+		t.Fatalf("stale pins accepted %v", err)
+	}
+	repin := func() {
+		for i := range req.Bundles {
+			req.Bundles[i].ManifestSHA256 = digest(fixtureFile(t, filepath.Join(dir, manifestPath)))
+			req.Bundles[i].FindingsSHA256 = digest(fixtureFile(t, filepath.Join(dir, findingsPath)))
+		}
+	}
+	repin()
+	after := inspect()
+	if !after.RecommendationsAvailable {
+		t.Fatalf("assessment unavailable: %+v", after.Coverage)
+	}
+	for _, c := range after.Coverage {
+		r := c.RecommendationEvidence
+		if r.Status != "available" || r.CaptureScope != "all" || r.Recommendations == nil || len(r.Recommendations) != 0 || r.Evaluator == 0 || r.CompanionSHA256 == "" {
+			t.Fatalf("empty assessment missing %+v", r)
+		}
+	}
+	file := filepath.Join(dir, companionPath)
+	if err := os.WriteFile(file, []byte("{}"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if bad, err := Inspect(req); err != nil || bad.Qualified {
+		t.Fatalf("changed evidence accepted %v", err)
+	}
+}
+
+func TestPartialRecommendationPlan(t *testing.T) {
+	dir := filepath.Join("..", "..", "..", "audit", "testdata", "recommendations", "bundle")
+	bundle, err := diagnosticBundle(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := loadCapture(bundle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id := range saved.reports {
+		evidence := saved.recommendations(id, true)
+		if evidence.Status != "partial" || evidence.Recovery != "review_gaps" || len(evidence.Reasons) == 0 || len(evidence.Recommendations) == 0 || len(evidence.Runtime) == 0 || evidence.Plan == nil || len(evidence.Plan.Actions) < 1 {
+			t.Fatalf("partial recommendations lost: %+v", evidence)
+		}
+		step := evidence.Plan.Actions[0]
+		if step.Action != "runtime-upgrade" || step.Package != "node" || step.Target != "24.x" {
+			t.Fatalf("lost ordered runtime prerequisite: %+v", step)
+		}
+		return
+	}
+	t.Fatal("no project")
+}
+
+func TestRecommendationLimits(t *testing.T) {
+	for _, tc := range []struct {
+		name, ecosystem, status string
+		bound                   bool
+		want, recovery          string
+	}{
+		{"partial from sources", "python", "computed", false, "partial", "recapture"},
+		{"unsupported", "php", "unsupported", true, "unsupported", "review_capability"},
+		{"unhandled ecosystem", "other", "computed", true, "unsupported", "review_capability"},
+		{"incomplete assessment", "pnpm", "partial", true, "partial", "review_gaps"},
+		{"unavailable runtime", "php", "computed", true, "partial", "review_gaps"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			id := tc.ecosystem + ":."
+			c := candidateAssessment{Status: tc.status, Recommendations: []recommendation{}}
+			if tc.name != "unavailable runtime" {
+				c.Runtime = []byte(`{"runtime":"test"}`)
+			}
+			s := capture{
+				evaluator:   10,
+				projects:    map[string]*projectRun{id: {Outcome: "audited"}},
+				reports:     map[string]*projectReport{id: {Ecosystem: tc.ecosystem, Status: "audited"}},
+				assessments: map[string]candidateAssessment{id: c},
+			}
+			r := s.recommendations(id, tc.bound)
+			if r.Status != tc.want || r.Recovery != tc.recovery || len(r.Reasons) == 0 {
+				t.Fatalf("%+v", r)
+			}
+		})
+	}
+}

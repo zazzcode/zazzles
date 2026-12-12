@@ -31,6 +31,30 @@ For a runtime-only change, follow the [draft workflow](#work-in-draft-prs)
 without inventing a package finding or starting an empty signed objective.
 Keep runtime evidence separate from advisory counts and signed decisions.
 
+## Require Audit recommendations
+
+Read [the evidence checklist](../../agent/assets/remediate/references/recommendations.md)
+at baseline intake, after a runtime change and on the final candidate,
+published and integrated heads. Inspect the actual assessment even if Audit
+reported no advisories. For eligible, authorized captures include
+`--remediation-facts` and, for npm or pnpm, `--package-freshness` when
+permitted. Use only authorized registries and advisory sources. The
+offline walkthrough can return a partial plan without registry data.
+
+Use `inspect --require-recommendations REQUEST` for the combined npm or
+pnpm inventory. For Python and Composer run
+`coverage --require-recommendations REPO REVISION BUNDLE` on each scope.
+Exit 2 returns diagnostic JSON with a planning hold. Preserve this evidence
+and follow each project's recovery step. Exit 1 reports a command error.
+Exit 0 concerns recommendation availability alone. Check runtime support
+and signed eligibility separately.
+
+Compare the recorded actions with the native preview and targeted trial.
+Record decisions and unresolved work in the draft. Preserve signed inputs.
+If an authorized enrichment can fill a gap, use a private copy, re-pin
+the new evidence and repeat validation. Recapture on the pinned revision
+when inputs are absent. Never infer clearance from missing recommendations.
+
 ## Prepare both captures
 
 Use a trusted installation. From the application repository, set `repo`
@@ -53,9 +77,9 @@ the isolated detector must describe the actual capture.
 
 ```sh
 "$audit" run --target "$base_checkout" --out "$work/before" \
-  --offline --no-input --no-cache --comparison-context "$base_context"
+  --offline --no-input --no-cache --remediation-facts --comparison-context "$base_context"
 "$audit" run --target "$trial_checkout" --out "$work/after" \
-  --offline --no-input --no-cache --comparison-context "$trial_context"
+  --offline --no-input --no-cache --remediation-facts --comparison-context "$trial_context"
 ```
 
 The offline flag controls Audit enrichment. The detector environment must
@@ -67,8 +91,15 @@ frozen source and a context whose observed inputs match the committed files.
 
 ```sh
 "$tool" inventory "$repo" "$base" "$work/before" > "$work/baseline.json"
-"$tool" inspect "$work/baseline.json" > "$work/intake.json"
-jq '{qualified, reasons, coverage, keys}' "$work/intake.json"
+"$tool" inspect --require-recommendations "$work/baseline.json" > "$work/intake.json"
+jq '{qualified, recommendations_available, reasons, coverage, keys}' "$work/intake.json"
+```
+
+Check the exit status of `inspect` before proceeding. Resolve or record
+planning holds and preserve their effect on affected work. After confirming
+the original objective and required evidence, continue with the side IDs.
+
+```sh
 "$tool" discover "$work/before" "$work/after" > "$work/sides.json"
 before_id=$(jq -er '.before_id' "$work/sides.json")
 after_id=$(jq -er '.after_id' "$work/sides.json")
@@ -294,6 +325,7 @@ Use the actual commit, digests, counts, assertion results, and controls.
 
 ```sh
 "$tool" inventory "$repo" "$trial" "$work/after" > "$work/candidate.json"
+"$tool" inspect --require-recommendations "$work/candidate.json" > "$work/candidate-intake.json"
 ```
 
 In `verify.json`, replace `Candidate` with that complete request. `BeforeID`
@@ -410,6 +442,7 @@ Preserve their actual source declarations.
 
 ```sh
 "$tool" inventory "$repo" "$trial" "$work/after" > "$work/candidate.json"
+"$tool" inspect --require-recommendations "$work/candidate.json" > "$work/candidate-intake.json"
 "$tool" outcome "$repo" "$work/baseline.json" "$work/candidate.json" > "$work/result.json"
 jq '{state, before_copies, after_copies, original, cleared, current, packages,
      holds: .comparison.holds}' "$work/result.json"

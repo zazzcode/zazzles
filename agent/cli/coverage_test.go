@@ -143,6 +143,13 @@ esac
 	} {
 		t.Run(tc.scope, func(t *testing.T) {
 			doc, output := check(t, revision, tc.argument, 0)
+			var strict, log bytes.Buffer
+			if code := journeyCommand([]string{"coverage", "--require-recommendations", repo, revision, tc.argument}, "", &strict, &log); code != 2 || strict.String() != output {
+				t.Fatalf("expected held evidence with unchanged JSON, got exit %d: %s", code, log.String())
+			}
+			if !strings.Contains(output, `"recommendation_evidence":{"status":"missing"`) || !strings.Contains(output, `"recommendations_available":false`) {
+				t.Fatal("recommendation gap absent from installed coverage")
+			}
 			if doc.Qualified == nil || *doc.Qualified || doc.Complete == nil || *doc.Complete ||
 				doc.Revision != revision || doc.Tree != git(t, "rev-parse", "HEAD^{tree}") || doc.Scope != tc.scope ||
 				doc.Manifest != pin(t, filepath.Join(tc.bundle, "raw", "run.json")) || doc.Findings != pin(t, filepath.Join(tc.bundle, "findings.json")) ||

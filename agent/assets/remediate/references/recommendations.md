@@ -1,0 +1,91 @@
+# Use Audit recommendation evidence
+
+## Capture and bind
+
+- Capture and read recommendation evidence at baseline intake, including when
+  Audit reports zero findings. After a runtime change, repeat on the verified
+  runtime before package selection. Repeat at the final candidate, each exact
+  published head and the exact integrated commit when available. This capture
+  is optional for exploratory trials.
+- Account for all and production scopes at each required revision. Use one
+  combined capture with both passes where the [signed intake contract](records.md#collect-evidence)
+  requires it. Record its actual recommendation assessment scope and reconcile
+  production evidence without counting the capture as two independent assessments.
+  For supervised Python and PHP use the matching
+  [coverage diagnostics](ecosystems.md) for the saved scopes.
+- Enable `--remediation-facts` on a supported, authorized Audit run or
+  external-file ingest for npm and pnpm, Python and PHP Composer. Add
+  `--package-freshness` for npm and pnpm where authorized. Keep archive
+  inspection (`--inspect-artifacts`) optional and off unless the download is
+  separately authorized. A recommendation run grants no permission for new
+  network access or disclosure of private data. Limit requests to authorized
+  sources and eligible public package identities. For networked captures or
+  recovery, set `--sources` to authorized advisory services and confirm the
+  registry access is in scope. If network is unavailable or outside the grant,
+  use authorized saved evidence or `--offline` capture. Audit offline mode
+  controls enrichment. Isolate native detector access separately and preserve
+  any resulting gaps.
+- Keep `findings.json`, `remediation.json`, `digest.md` and `raw/` in private
+  evidence storage. Verify the exact revision, project, scope, runtime,
+  resolver, Audit build and input digests. Retain signed comparison inputs
+  unchanged. When a signed capture cannot supply recommendations, keep
+  separately pinned descriptive evidence with its sources and limits.
+
+## Read the results before choosing changes
+
+Use the strict check at each required checkpoint. For npm and pnpm use
+the request from `inventory`. For Python and Composer check each scope
+separately against the same full Git revision.
+
+```sh
+"$tool" inspect --require-recommendations "$request"
+"$tool" coverage --require-recommendations "$repo" "$revision" "$bundle"
+```
+
+Exit 0 means the assessed projects returned recommendation evidence
+without reported gaps. Exit 2 preserves the JSON and signals a planning
+hold. Read the reasons, recover within authority and rerun the check.
+Exit 1 means the command failed. Only use results from a validated capture.
+The `recommendations_available` field answers the same question in ordinary
+diagnostic output. It cannot establish runtime support, installed clearance
+or signed qualification. A combined capture reports `capture_scope` as
+`all` on both rows. A missing assessment has no recommendation list.
+A computed list can be empty.
+
+Read `recommendation_evidence.status`, `recommendation_evidence.reasons` and
+`recommendation_evidence.recovery` in each npm or pnpm `inspect.coverage[]`
+row and each Python or Composer `coverage.projects[]` row. Distinguish
+`available`, `partial`, `missing` and `unsupported`. Use available actions in
+planning. Use evidence from a partial result for the paths it covers and keep
+the remaining gaps open. Recover missing evidence when authorized and retain
+unsupported paths as coverage gaps. Absent evidence cannot establish a zero
+result. Record an empty assessed result only when replay confirms the evaluator
+ran for the expected project and scope.
+
+Read the actual plan in `digest.md` and bound `remediation.json`. Trace the
+controller, ordered actions, target releases and alternatives, selectors, runtime
+requirements, conditional and remaining copies, advisory IDs and coverage gaps. Treat
+projected coverage as a trial hypothesis. Compare Audit actions with native and
+targeted proposals on the same pinned base. Record decisions to adopt, reject
+or defer actions, explain divergence and verify what resolved in the actual
+locks and installs. Follow the [draft PR review checklist](stack.md#draft-pr-review-checklist).
+
+## Recover and recheck
+
+Use the reported recovery step to select and run the authorized Audit action
+automatically within the existing grant.
+For `review_gaps`, inspect the provider, runtime and graph limits and retry
+only with better inputs. For `review_capability`, identify an alternative
+source or record a capability hold. For `recapture`, fix the missing input
+or binding and rerun on the pinned revision. Use `enrich_copy` as follows.
+With all original inputs present and bound, make a private disposable copy
+of the saved bundle. Use the installed `audit enrich --out disposable-copy --remediation-facts`
+on that copy with authorized sources only. Re-pin and replay the recovered
+evidence and read the status and plan again. Preserve both evidence versions.
+If required inputs or bindings are missing, make a fresh pinned capture for
+the same revision and scope. Never replace the signed baseline or substitute
+an enriched or separately captured bundle for a signed receipt.
+
+If recovery is blocked, record the project, scope, reason and next action.
+Continue independent work and hold closure for affected work. Keep the gaps
+and any verified results visible in the draft for owner review.

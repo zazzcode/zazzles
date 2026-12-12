@@ -7,6 +7,11 @@ a disposable checkout, isolated configuration and no inherited credentials.
 Inspect local help first. Require authority for resolution, installs and code
 execution. Builds, plugins, scripts and even test collection can run code.
 
+Capture eligible Python and Composer runs with `--remediation-facts` where
+supported and authorized. Read recommendation evidence in `coverage.projects[]`
+for both all and production scopes. Use the [recommendation evidence card](recommendations.md)
+to review actions and recover gaps. Keep the results separate from signed inventory.
+
 ## Compare the same producer
 
 Before each run, record the trusted installer's bundle digest and the

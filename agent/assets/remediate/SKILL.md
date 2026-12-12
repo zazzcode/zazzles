@@ -22,6 +22,9 @@ Check Node.js, Python and PHP support on every remediation pass before package
 selection or resolution, including when Audit reports zero package findings.
 Use the [runtime lifecycle card](references/runtimes.md) to verify target pins
 and make a required end-of-life upgrade the first implementation layer.
+Capture and read Audit recommendation evidence where supported and authorized.
+Use the [recommendation evidence card](references/recommendations.md) to check
+coverage and recover missing evidence before relying on a package plan.
 
 Implement and test authorized branch proposals without waiting for owner
 approval unless stricter instructions apply. For refactors, pin an independently
@@ -38,6 +41,7 @@ rejected decision with shell commands. Retain the last accepted head independent
 |---|---|
 | New or unattended dependency objective | [Dependency loop](references/dependencies.md) |
 | Runtime inventory, support status or end-of-life upgrade | [Runtime lifecycle](references/runtimes.md) |
+| Required Audit recommendations, coverage gaps or recovery | [Recommendation evidence](references/recommendations.md) |
 | Choosing a release or a parent | [Strategies](references/strategy.md) |
 | Ordering runtime and package changes, stacking drafts or changing parents | [Branch management](references/stack.md) |
 | Python or PHP with Composer and Symfony | [Ecosystem trials](references/ecosystems.md) |

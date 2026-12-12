@@ -39,6 +39,8 @@ func TestReadOnlyPythonCoverage(t *testing.T) {
 	constraint := put(t, filepath.Join(repo, "pins", "constraints.txt"), []byte("sample==1.0\n"))
 	put(t, filepath.Join(repo, "pins", ".python-version"), []byte("3.12\n"))
 	put(t, filepath.Join(repo, "independent", "requirements.txt"), []byte("sample==1.0\n"))
+	sibling := put(t, filepath.Join(repo, "independent", "requirements-prod.txt"), []byte("sample==1.0\n"))
+	put(t, filepath.Join(repo, "independent", "requirements-dev.txt"), []byte("sample==1.0\n"))
 	put(t, filepath.Join(repo, "requirements", "common.in"), []byte("sample==1.0\n"))
 	put(t, filepath.Join(repo, "requirements", "dev.in"), []byte("dev-package>=2\n"))
 	put(t, filepath.Join(repo, "requirements-test.txt"), []byte("test-package==2\n"))
@@ -89,12 +91,12 @@ esac
 			t.Fatal(err)
 		}
 	}
-	capture := func(t *testing.T, scope string, expectedCode int) string {
+	capture := func(t *testing.T, scope string, expectedCode int, options ...string) string {
 		t.Helper()
 		bundle := t.TempDir()
 		var out bytes.Buffer
 		args := []string{"run", "--target", repo, "--out", bundle, "--scope", scope, "--offline", "--no-input", "--no-cache"}
-		if code := audit.Run(args, audit.Env{}, &out, &out); code != expectedCode {
+		if code := audit.Run(append(args, options...), audit.Env{}, &out, &out); code != expectedCode {
 			t.Fatalf("Audit scope %s exited %d, want %d: %s", scope, code, expectedCode, out.String())
 		}
 		return bundle
@@ -186,6 +188,56 @@ esac
 			}
 		})
 	}
+	t.Run("recommendation recovery checks all expected sources", func(t *testing.T) {
+		if err := os.Rename(sibling, sibling+".absent"); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			if err := os.Rename(sibling+".absent", sibling); err != nil {
+				t.Error(err)
+			}
+		})
+		for _, tc := range []struct{ bundle, independent string }{
+			{prod, "enrich_copy"}, // development inputs omitted by design
+			{capture(t, "all", 3), "recapture"},
+			{capture(t, "prod", 0), "recapture"},
+		} {
+			var out, log bytes.Buffer
+			if code := journeyCommand([]string{"coverage", "--require-recommendations", repo, revision, tc.bundle}, "", &out, &log); code != 2 {
+				t.Fatalf("expected a recommendation hold, got %d: %s", code, log.String())
+			}
+			var got struct {
+				Projects []struct {
+					ID       string
+					Evidence struct{ Recovery string } `json:"recommendation_evidence"`
+				}
+			}
+			if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+				t.Fatal(err)
+			}
+			recovery := map[string]string{}
+			for _, project := range got.Projects {
+				recovery[project.ID] = project.Evidence.Recovery
+			}
+			if recovery["python:independent"] != tc.independent || recovery["python:locked"] != "recapture" {
+				t.Errorf("want independent %s and recapture for missing pyproject declarations, got %v", tc.independent, recovery)
+			}
+		}
+	})
+	t.Run("stale recommendation declarations", func(t *testing.T) {
+		file := filepath.Join(repo, "locked", "pyproject.toml")
+		original := get(t, file)
+		t.Cleanup(func() { put(t, file, original) })
+		put(t, file, []byte("[project]\nrequires-python = '>=3.13'\n"))
+		bundle := capture(t, "prod", 0, "--remediation-facts")
+		var out, log bytes.Buffer
+		if code := journeyCommand([]string{"coverage", "--require-recommendations", repo, revision, bundle}, "", &out, &log); code != 2 {
+			t.Fatalf("expected an evidence hold, got %d: %s", code, log.String())
+		}
+		if !strings.Contains(out.String(), "sanitized Python declarations cannot be bound") {
+			t.Fatalf("unverified Python declarations lack an explicit hold: %s", out.String())
+		}
+	})
 	t.Run("recorded Audit build", func(t *testing.T) {
 		clean, dirty := false, true
 		for _, tc := range []struct {

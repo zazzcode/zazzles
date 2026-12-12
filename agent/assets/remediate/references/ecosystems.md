@@ -23,23 +23,45 @@ If the binary changed, retain the original reports and recapture both
 sides and both scopes with one verified binary. Check the interpreter
 and platform again after switching tools.
 
-## Python
+## Check both scopes
 
-From the target root, save fresh all and production Audit runs in separate
-private directories. Use the full committed revision for each observation.
+For Python and Composer, run the strict coverage check before proceeding with
+an affected package plan. From the target root, set `all_bundle` and `prod_bundle`
+to the saved Audit runs and `work` to an existing private output directory.
+Use the same full committed revision for both observations. The example retains
+each exit code even when `set -e` is enabled.
 
 ```sh
 revision=$(git rev-parse HEAD)
-./.zazzles/bin/remediate coverage . "$revision" .zazzles/runs/base-all
-./.zazzles/bin/remediate coverage . "$revision" .zazzles/runs/base-prod
+all_status=0
+prod_status=0
+./.zazzles/bin/remediate coverage --require-recommendations . "$revision" "$all_bundle" \
+  > "$work/coverage-all.json" || all_status=$?
+./.zazzles/bin/remediate coverage --require-recommendations . "$revision" "$prod_bundle" \
+  > "$work/coverage-prod.json" || prod_status=$?
+printf 'All coverage exit %s\nProduction coverage exit %s\n' "$all_status" "$prod_status"
 ```
 
-Check each output's scope, revision, digests, holds, passes and limits.
-A zero exit means the diagnostic ran. Both qualification and completion
-remain false. Investigate missing inputs, failed passes and changed bytes.
+Handle each scope's status independently.
+
+- Exit 0 means recommendation evidence is available. Read the actions and
+  verify the scope, revision, digests, holds, detector passes and limits.
+- Exit 1 means the command failed. Diagnose and rerun that scope before
+  relying on its output. Treat unexpected codes as errors too.
+- Exit 2 returns diagnostic JSON with a planning hold. Preserve the JSON, read
+  affected project reasons and recover or recapture within the grant. If offline
+  evidence stays incomplete, continue independent supervised work and keep the
+  affected assessment open.
+
+Qualification and completion remain false. Investigate missing inputs, failed
+passes and changed bytes.
 An unpinned source needs the project's resolver. Keep any generated pins
 separate from the original evidence. Never count aliases as additional
 findings or use this output as a signed inventory.
+
+## Python
+
+Run the [strict coverage checks](#check-both-scopes) on both saved Python scopes.
 
 1. Inventory interpreters, platforms, indexes, active markers, extras, groups,
    constraints, includes, hashes and lock producer. Use Audit with
@@ -68,7 +90,7 @@ findings or use this output as a signed inventory.
 
 ## PHP and Composer
 
-Run the [coverage commands](#python) on each saved PHP scope. Check the
+Run the [strict coverage checks](#check-both-scopes) on both saved PHP scopes. Check the
 manifest and lock digests at every root, including nested applications.
 The all-scope bundle needs both all and production passes. A production
 bundle only reports the production pass. Read the recorded exits and

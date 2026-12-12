@@ -47,6 +47,7 @@ type diagnosticInput struct {
 }
 
 type diagnosticProject struct {
+	incompleteInputs       bool
 	RecommendationEvidence RecommendationEvidence `json:"recommendation_evidence"`
 
 	ID           string                  `json:"id"`
@@ -141,7 +142,7 @@ func ReadCoverage(repository, revision, directory string) (CoverageDiagnostic, e
 	result.RecommendationsAvailable = len(result.Projects) > 0 && !result.DiscoveryIncomplete
 	for i := range result.Projects {
 		p := &result.Projects[i]
-		bound := p.Expected && result.CaptureMode == "run" && len(p.Passes) > 0 && !result.DiscoveryIncomplete && !slices.ContainsFunc(p.Passes, func(pass diagnosticPass) bool {
+		bound := p.Expected && !p.incompleteInputs && result.CaptureMode == "run" && len(p.Passes) > 0 && !result.DiscoveryIncomplete && !slices.ContainsFunc(p.Passes, func(pass diagnosticPass) bool {
 			return !pass.SourcesBound || pass.Status != "audited" || pass.Exit == nil || (*pass.Exit != 0 && *pass.Exit != 1)
 		})
 		p.RecommendationEvidence = saved.recommendations(p.ID, bound)

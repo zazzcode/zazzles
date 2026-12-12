@@ -121,3 +121,23 @@ func TestRecommendationLimits(t *testing.T) {
 		})
 	}
 }
+
+func TestPythonRecommendationInventory(t *testing.T) {
+	const id = "python:."
+	for _, tc := range []struct {
+		name, kind, status, scope string
+		lock, missing             bool
+	}{
+		{"requirements-prod.txt", "requirements", "held", "prod", false, true},
+		{"requirements/dev.in", "requirements", "held", "prod", false, false},
+		{"requirements/dev.in", "requirements", "held", "all", false, true},
+		{"requirements/common.in", "requirements", "bound", "all", false, false},
+		{"requirements.txt", "requirements", "held", "all", true, false},
+		{"uv.lock", "lock", "held", "prod", true, true},
+	} {
+		inputs := map[string]*diagnosticInput{tc.name: {ProjectID: id, Path: tc.name, Kind: tc.kind, Status: tc.status}}
+		if got := missingPythonSource(inputs, id, tc.scope, tc.lock); got != tc.missing {
+			t.Errorf("%s in %s: missing=%t, want %t", tc.name, tc.scope, got, tc.missing)
+		}
+	}
+}

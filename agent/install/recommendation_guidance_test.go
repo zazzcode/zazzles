@@ -26,6 +26,10 @@ func TestInstallRecommendationEvidenceGuidance(t *testing.T) {
 		}},
 		{"references/ecosystems.md", []string{
 			"recommendations.md", "coverage.projects[]", "--remediation-facts", "all and production", "signed inventory",
+			`coverage --require-recommendations . "$revision" "$all_bundle"`,
+			`coverage --require-recommendations . "$revision" "$prod_bundle"`,
+			"|| all_status=$?", "|| prod_status=$?", "exit 0", "exit 1", "exit 2",
+			"continue independent supervised work", "](#check-both-scopes)",
 		}},
 		{"references/stack.md", []string{
 			"recommendations.md", "draft pr review checklist", "recommendation evidence", "exact published head", "only the owner",
@@ -53,6 +57,33 @@ func TestInstallRecommendationEvidenceGuidance(t *testing.T) {
 					}
 				}
 			})
+		}
+	}
+}
+
+func TestRecommendationWalkthroughOrdersStrictChecks(t *testing.T) {
+	body := readFixture(t, filepath.Join("..", ".."), "docs/agent/running-a-remediation.md")
+	for _, step := range []string{
+		`"$audit" run --target "$base_checkout"`,
+		`"$tool" inventory "$repo" "$base"`,
+		`"$tool" inspect --require-recommendations "$work/baseline.json"`,
+		`|| baseline_status=$?`,
+		`case "$baseline_status" in`,
+		`exit "$baseline_status"`,
+		`jq '{qualified, recommendations_available, reasons, coverage, keys}' "$work/intake.json"`,
+		"## Prepare and inspect the trial",
+		`"$audit" run --target "$trial_checkout"`,
+		`"$tool" inventory "$repo" "$trial"`,
+		`"$tool" inspect --require-recommendations "$work/candidate.json"`,
+		`|| candidate_status=$?`,
+		`case "$candidate_status" in`,
+		`exit "$candidate_status"`,
+		`"$tool" discover "$work/before" "$work/after"`,
+	} {
+		var found bool
+		_, body, found = strings.Cut(body, step)
+		if !found {
+			t.Fatalf("remediation walkthrough omits or misorders %q", step)
 		}
 	}
 }

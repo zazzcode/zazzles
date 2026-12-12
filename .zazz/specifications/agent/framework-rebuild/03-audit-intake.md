@@ -52,6 +52,10 @@ on a partial result. Require matching companion identity and offline
 reproduction before accepting candidate facts. A combined capture must
 identify its actual scope. Never count it as two independent evaluations.
 
+Reconcile Python inputs against committed siblings, lock precedence, included
+sources and scope omissions. Require fresh capture for missing inputs and
+keep sanitized declarations held unless their binding can be verified.
+
 Test missing and empty evidence first. Exercise wrong pins, swapped or
 altered evidence, combined scopes, independent projects, incomplete
 discovery and unsupported inputs. Verify the installed instructions,

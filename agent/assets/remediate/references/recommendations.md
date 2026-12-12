@@ -77,7 +77,13 @@ automatically within the existing grant.
 For `review_gaps`, inspect the provider, runtime and graph limits and retry
 only with better inputs. For `review_capability`, identify an alternative
 source or record a capability hold. For `recapture`, fix the missing input
-or binding and rerun on the pinned revision. Use `enrich_copy` as follows.
+or binding and rerun on the pinned revision. For Python, enrichment cannot
+restore a missing requirements file or collect omitted `pyproject.toml`
+declarations. If sanitized declarations still differ from the committed
+bytes after a fresh capture, retain the binding hold and verify the runtime
+and selectors separately. Retrying identical inputs cannot prove equality.
+
+Use `enrich_copy` as follows.
 With all original inputs present and bound, make a private disposable copy
 of the saved bundle. Use the installed `audit enrich --out disposable-copy --remediation-facts`
 on that copy with authorized sources only. Re-pin and replay the recovered

@@ -1,0 +1,37 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "memberdep": {
+      "name": "memberdep",
+      "severity": "high",
+      "isDirect": true,
+      "via": [
+        {
+          "source": 4102,
+          "name": "memberdep",
+          "dependency": "memberdep",
+          "title": "Synthetic memberdep advisory",
+          "url": "https://github.com/advisories/GHSA-em02-aaaa-aaaa",
+          "severity": "high",
+          "range": "<1.1.0"
+        }
+      ],
+      "effects": [],
+      "range": "<1.1.0",
+      "nodes": [
+        "node_modules/memberdep"
+      ],
+      "fixAvailable": false
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 1,
+      "critical": 0,
+      "total": 1
+    }
+  }
+}

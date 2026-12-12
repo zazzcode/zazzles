@@ -19,7 +19,7 @@ write it.
 `audit query evidence` rebuilds it. `--link DIR` links separately audited member bundles by lock
 digest. `report.html` and `summary.md` render the same facts. No existing JSON output changes,
 with one exception: `raw/run.json` gains an `excluded_locks` entry when discovery excludes a
-member lock.
+member lock, and a project's `manifest_drift` when its manifests declare names its lock lacks.
 
 ## 1. Required reading
 
@@ -56,9 +56,9 @@ member lock.
 
 1. **Existing outputs keep their bytes.** `findings.json`, `remediation.json`, `digest.md`,
    `dependencies.jsonl`, every `raw/**` file and every `audit compare` output are byte-identical to
-   the base for the same inputs. The one exception is the `run.json` `excluded_locks` entry, which
-   appears only when a member lock is excluded. Exit codes are unchanged, and `RunPhases` is
-   unchanged.
+   the base for the same inputs. The one exception is two optional `run.json` entries, each
+   written only when non-empty: `excluded_locks`, when a member lock is excluded, and a project's
+   `manifest_drift`. Exit codes are unchanged, and `RunPhases` is unchanged.
 2. **A pure function of the bundle.** `evidence.json` depends on the validated bundle only. It
    never reads the target, cache, clock or network, and a relocated bundle rebuilds to the same
    bytes. `--link` output is printed only and never written into a bundle.
@@ -76,10 +76,10 @@ member lock.
 | --- | --- | --- |
 | `audit/internal/evidence/*.go` and tests | New | Types, builder, classifiers, linking, order, caps |
 | `audit/internal/facts/candidate_advisories.go` | Modified | Export a read-only range classifier that shares `osvInterval`'s version policy. Copy decisions are unchanged. |
-| `audit/internal/run/detect.go` and its types | Modified | Return each excluded member lock as a structured record (owner, member, path, size, SHA-256) alongside the existing limit text |
-| `audit/cli/{output,manifest,run,ingest,enrich,report,query,query_views,query_release}.go` and `audit/cli/*_test.go` | Modified | Manifest `excluded_locks`. Write `evidence.json` as a managed, unbound file in every publish name list. `audit query evidence` and `--link`. Validation. |
+| `audit/internal/run/detect.go` and its types | Modified | Return each excluded member lock as a structured record (owner, member, path) alongside the existing limit text |
+| `audit/cli/{output,manifest,run,ingest,enrich,report,query,query_views,query_release}.go` and `audit/cli/*_test.go` | Modified | Manifest `excluded_locks` (size, SHA-256, `declared_not_locked`) and per-project `manifest_drift`, captured through the bounded, root-confined readers. Write `evidence.json` as a managed, unbound file in every publish name list. `audit query evidence` and `--link`. Validation. |
 | `audit/internal/report/{html.go,report.html,summary.go}` and a new `evidence.go` | Modified, new | Evidence section, first-screen block, `summary.md` block and its place in `fittedSummary`'s cut order. The native-count line fix. |
-| `audit/internal/schema/schema.go`, `audit/schema/zazzles.audit.{evidence.v1,run.v1}.schema.json` and their `docs/audit/schema/` mirrors | Modified, new | Publish the evidence schema. Add the optional `excluded_locks` to the run schema. |
+| `audit/internal/schema/schema.go`, `audit/schema/zazzles.audit.{evidence.v1,run.v1}.schema.json` and their `docs/audit/schema/` mirrors | Modified, new | Publish the evidence schema. Add the optional `excluded_locks` and `manifest_drift` to the run schema. |
 | `audit/testdata/evidence/**`; `audit/testdata/golden/{report.html,summary.md}` and new `evidence.json` goldens | New, modified | Fixtures, answer keys and goldens |
 | `docs/audit/{query,findings-schema,rules,how-it-works,README}.md`, `.zazz/architecture/sca-design.md`, `13-agent-ready-output/09-decision-first-report.md` change log | Modified | User contract. Record the 13.09 amendment. |
 | This spec, the plan and the series index | Modified | Acceptance record |
@@ -196,6 +196,8 @@ note. Each entry holds:
 - `path`, target-relative
 - `size` and `sha256`, from the run capture. Both are null with `legacy_bundle` when the bundle
   predates the capture.
+- `declared_not_locked`, the names the member's own `package.json` declares that its lock's root
+  entry lacks, from the run capture. Null when the bundle predates the capture.
 - `reason` (`member_lock_not_audited`)
 - `deployment_gap` (`open`)
 - `next_step` (`audit_member_separately`)
@@ -332,7 +334,10 @@ record) where saved sources do not support one claim:
   - `range_unsatisfied`: the resolved target version is outside the edge's range under the
     ecosystem policy.
   - `declared_not_locked`: a root manifest declaration has no entry in the lock's root
-    dependencies (npm, pnpm).
+    dependencies (npm, pnpm). The lock's own root entry gives one source. The other is the
+    project's captured `manifest_drift`: the manifests of the root and each importer the lock has
+    an entry for, read at run time. A name is reported once. A bundle without drift and one that
+    predates the capture cannot be told apart, so `graph_validation` stays partial.
 - **`unchecked_edges`.** Counts by reason: `override`, `alias_spec` (`npm:`), `local_spec`
   (`workspace:`, `link:`, `file:`), `vcs_or_tarball_spec`, `bundled`, `excluded`
   (optional peer, marker) and `unparseable_range`. None of these is ever reported inconsistent.
@@ -390,7 +395,12 @@ record) where saved sources do not support one claim:
 - **Range classes in evidence only.** A new copy reason would change `remediation/v1` meaning for
   strict readers.
 - **Linking by digest, not path.** A path or basename does not prove the same lock (Audit 15). The
-  linked counts stay separate, and the deployment gap stays open.
+  linked counts stay separate, and the deployment gap stays open. An isolated member audit has
+  the member directory as its target, so its project `.` matches a member whose directory name
+  equals that target's name, with the same ecosystem. Only an equal digest links it.
+- **Drift captured when present.** Root manifests are not saved, so a lock that predates a manifest
+  addition cannot be found from saved data. The run captures names and plain ranges only, never
+  file content. A path, URL, alias or repository spec keeps its name without a range.
 
 ## 6. Acceptance criteria
 
@@ -602,3 +612,9 @@ change.
 - The 13.09 amendment and its summary cut order.
 - Missing scope files.
 - Reproduction (AC 12) and the git identity check.
+
+2026-12-12 — Implementation finding: root manifests are not saved; capture drift only when
+present. `raw/run.json` gains a project's `manifest_drift` beside `excluded_locks`, each written
+only when non-empty. Excluded locks carry `declared_not_locked`. Discovery returns owner, member
+and path. The capture adds size and digest. `--link` matches an isolated member bundle's `.`
+project by target name and ecosystem.

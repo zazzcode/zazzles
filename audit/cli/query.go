@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
+	"github.com/zazzcode/zazzles/audit/internal/evidence"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
@@ -41,12 +42,14 @@ var queryFlagScope = map[string][]string{
 	"member":   {"summary", "deps", "dep", "why", "residual", "advisories"},
 	"limit":    {"deps", "dep", "why", "residual", "advisories", "release"},
 	"section":  {"evidence"},
+	"link":     {"evidence"},
 }
 
 // queryOptions holds the parsed command line of one query.
 type queryOptions struct {
 	sub, bundle, format, project, scope, by string
 	section                                 string
+	links                                   []string
 	classes, kinds, ids, bands              []string
 	decision, units                         bool
 	limit                                   int
@@ -130,6 +133,13 @@ func parseQuery(args []string) (queryOptions, error) {
 	fs.BoolVar(&o.units, "units", false, "add the other counting units")
 	fs.IntVar(&o.limit, "limit", 200, "most lines of a list output")
 	fs.StringVar(&o.section, "section", "", "one evidence section")
+	fs.Func("link", "a separately audited member bundle; repeatable", func(dir string) error {
+		if dir == "" {
+			return errors.New("--link requires a directory")
+		}
+		o.links = append(o.links, dir)
+		return nil
+	})
 	rest := args[1:]
 	for {
 		if err := fs.Parse(rest); err != nil {
@@ -406,3 +416,65 @@ func invalidFile(file string, line int, err error) *queryError {
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
+
+// linkedBundles validates each --link bundle as audit query validate does, exiting 3 on a
+// failure, and reads what linking needs: the Audit 15 side ID, the saved comparison capture,
+// and each project's lock digest, counts and lock consistency.
+func linkedBundles(dirs []string) ([]evidence.LinkedBundle, error) {
+	var out []evidence.LinkedBundle
+	for _, dir := range dirs {
+		linked, err := linkedBundle(dir)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, linked)
+	}
+	return out, nil
+}
+
+func linkedBundle(dir string) (evidence.LinkedBundle, error) {
+	q, err := openQuery(dir)
+	if err != nil {
+		return evidence.LinkedBundle{}, err
+	}
+	defer q.close()
+	if _, err := q.validate(queryOptions{}); err != nil {
+		return evidence.LinkedBundle{}, err
+	}
+	side, err := loadSide(dir)
+	if err != nil {
+		return evidence.LinkedBundle{}, err
+	}
+	f, err := q.loadFindings()
+	if err != nil {
+		return evidence.LinkedBundle{}, err
+	}
+	b := evidence.LinkedBundle{SideID: side.ID, Target: f.Target}
+	if c := side.Capture; c != nil {
+		d := c.Declared
+		b.Context = &evidence.InstallationContext{ProjectRoots: append([]string{}, d.ProjectRoots...), Runtime: []evidence.ContextTarget{},
+			Resolver: evidence.ContextResolver{Executable: d.Resolver.Executable, Version: d.Resolver.Version, ImageDigest: d.Resolver.ImageDigest}}
+		for _, r := range d.Runtime {
+			b.Context.Runtime = append(b.Context.Runtime, evidence.ContextTarget{Runtime: r.Runtime, Platform: r.Platform})
+		}
+	}
+	for i, p := range f.Projects {
+		lock := ""
+		switch {
+		case q.hasRun && i < len(q.m.Projects) && q.m.Projects[i].Lock != nil:
+			lock = q.m.Projects[i].Lock.SHA256
+		case p.Lockfile != nil:
+			lock = p.Lockfile.SHA256
+		}
+		if lock == "" {
+			continue
+		}
+		e, err := q.evidence(p.Dir)
+		if err != nil {
+			return evidence.LinkedBundle{}, err
+		}
+		b.Projects = append(b.Projects, evidence.LinkedProject{Dir: p.Dir, Ecosystem: p.Ecosystem, LockSHA256: lock,
+			Scopes: e.Exposure.Scopes, Consistency: e.Graph})
+	}
+	return b, nil
+}

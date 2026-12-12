@@ -64,6 +64,9 @@ func Build(in Input) (Evidence, error) {
 		views = append(views, v)
 	}
 	e.Exposure = exposure(views, excluded, f.Scope)
+	var memberLimits []string
+	e.Exposure.ExcludedLocks, memberLimits = excludedLocks(in)
+	e.Limits = append(e.Limits, memberLimits...)
 	for _, v := range views {
 		e.Exposure.Native = append(e.Exposure.Native, s.native(v))
 	}

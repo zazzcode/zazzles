@@ -213,6 +213,35 @@
       ],
       "additionalProperties": false
     },
+    "Scopes": {
+      "description": "Counts per scope.",
+      "type": "object",
+      "properties": {
+        "all": {
+          "description": "Every audited dependency.",
+          "$ref": "#/$defs/ScopeCounts"
+        },
+        "prod": {
+          "description": "Production scope.",
+          "$ref": "#/$defs/ScopeCounts"
+        },
+        "dev": {
+          "description": "Development scope.",
+          "$ref": "#/$defs/ScopeCounts"
+        },
+        "unknown": {
+          "description": "Unknown scope; records carry no unknown scope.",
+          "$ref": "#/$defs/ScopeCounts"
+        }
+      },
+      "required": [
+        "all",
+        "prod",
+        "dev",
+        "unknown"
+      ],
+      "additionalProperties": false
+    },
     "Exposure": {
       "description": "Counts by unit and scope; no figure adds two units.",
       "type": "object",
@@ -276,32 +305,7 @@
         },
         "scopes": {
           "description": "Counts per scope.",
-          "type": "object",
-          "properties": {
-            "all": {
-              "description": "Every audited dependency.",
-              "$ref": "#/$defs/ScopeCounts"
-            },
-            "prod": {
-              "description": "Production scope.",
-              "$ref": "#/$defs/ScopeCounts"
-            },
-            "dev": {
-              "description": "Development scope.",
-              "$ref": "#/$defs/ScopeCounts"
-            },
-            "unknown": {
-              "description": "Unknown scope; records carry no unknown scope.",
-              "$ref": "#/$defs/ScopeCounts"
-            }
-          },
-          "required": [
-            "all",
-            "prod",
-            "dev",
-            "unknown"
-          ],
-          "additionalProperties": false
+          "$ref": "#/$defs/Scopes"
         },
         "native": {
           "description": "One entry per project and tool: the native tool's own printed total.",
@@ -529,6 +533,16 @@
                   "null"
                 ]
               },
+              "declared_not_locked": {
+                "description": "Names the member's own manifest declares that this lock's root entry lacks, from the run capture; null for a bundle without it.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
               "reason": {
                 "description": "Why it is listed.",
                 "type": "string",
@@ -549,6 +563,13 @@
                 "enum": [
                   "audit_member_separately"
                 ]
+              },
+              "links": {
+                "description": "Linked observations; printed by audit query evidence --link only, never saved.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/LinkedObservation"
+                }
               }
             },
             "required": [
@@ -557,6 +578,7 @@
               "path",
               "size",
               "sha256",
+              "declared_not_locked",
               "reason",
               "deployment_gap",
               "next_step"
@@ -1215,6 +1237,277 @@
         "status",
         "owner",
         "reason"
+      ],
+      "additionalProperties": false
+    },
+    "LinkedObservation": {
+      "description": "What one separately audited bundle says about an excluded lock. Audit never closes the deployment gap.",
+      "type": "object",
+      "properties": {
+        "result": {
+          "description": "linked: a project at the member directory with this lock digest. stale_digest: the directory matches at another digest. unmatched: no linked project matches the directory and ecosystem.",
+          "type": "string",
+          "enum": [
+            "linked",
+            "stale_digest",
+            "unmatched"
+          ]
+        },
+        "side_id": {
+          "description": "The linked bundle's side ID, as audit compare computes it; null when unmatched.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "project": {
+          "description": "The linked bundle's project directory; null when unmatched.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lock_sha256": {
+          "description": "The linked project's saved lock digest; null when unmatched.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "installation_context": {
+          "description": "The linked bundle's saved comparison capture; null without one, or unless linked.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "resolver": {
+              "description": "The declared resolver.",
+              "type": "object",
+              "properties": {
+                "executable": {
+                  "description": "Resolver executable.",
+                  "type": "string"
+                },
+                "version": {
+                  "description": "Resolver version.",
+                  "type": "string"
+                },
+                "image_digest": {
+                  "description": "Resolver image digest.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "executable"
+              ],
+              "additionalProperties": false
+            },
+            "runtime": {
+              "description": "Declared runtimes and platforms.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "One runtime and platform.",
+                "properties": {
+                  "runtime": {
+                    "description": "Runtime.",
+                    "type": "string"
+                  },
+                  "platform": {
+                    "description": "Platform.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "runtime",
+                  "platform"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "project_roots": {
+              "description": "Declared project roots.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "resolver",
+            "runtime",
+            "project_roots"
+          ],
+          "additionalProperties": false
+        },
+        "context_reason": {
+          "description": "context_not_captured when a linked bundle saved no comparison capture.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "context_not_captured",
+            null
+          ]
+        },
+        "scopes": {
+          "description": "The linked project's own counts, never added to the owner's; null unless linked.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "all": {
+              "description": "Every audited dependency.",
+              "$ref": "#/$defs/ScopeCounts"
+            },
+            "prod": {
+              "description": "Production scope.",
+              "$ref": "#/$defs/ScopeCounts"
+            },
+            "dev": {
+              "description": "Development scope.",
+              "$ref": "#/$defs/ScopeCounts"
+            },
+            "unknown": {
+              "description": "Unknown scope; records carry no unknown scope.",
+              "$ref": "#/$defs/ScopeCounts"
+            }
+          },
+          "required": [
+            "all",
+            "prod",
+            "dev",
+            "unknown"
+          ],
+          "additionalProperties": false
+        },
+        "lock_consistency": {
+          "description": "The linked project's lock-consistency results; null unless linked.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "inconsistent_edges": {
+              "description": "Edges whose resolution contradicts the declaration.",
+              "type": "array",
+              "items": {
+                "description": "One inconsistent edge.",
+                "type": "object",
+                "properties": {
+                  "project": {
+                    "description": "Target-relative project directory.",
+                    "type": "string"
+                  },
+                  "from": {
+                    "description": "Declaring location.",
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "Declared name.",
+                    "type": "string"
+                  },
+                  "range": {
+                    "description": "Declared range.",
+                    "type": "string"
+                  },
+                  "resolved_version": {
+                    "description": "Resolved version.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "reason": {
+                    "description": "Inconsistency.",
+                    "type": "string",
+                    "enum": [
+                      "range_unsatisfied",
+                      "declared_not_locked"
+                    ]
+                  }
+                },
+                "required": [
+                  "project",
+                  "from",
+                  "name",
+                  "range",
+                  "resolved_version",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "unchecked_edges": {
+              "description": "Edges never checked, counted by class: override, alias_spec, local_spec, vcs_or_tarball_spec, bundled, excluded or unparseable_range.",
+              "type": "object",
+              "additionalProperties": {
+                "description": "One reason's count.",
+                "type": "integer"
+              }
+            },
+            "gaps": {
+              "description": "Copy-graph gap reasons and their counts.",
+              "type": "object",
+              "additionalProperties": {
+                "description": "One reason's count.",
+                "type": "integer"
+              }
+            },
+            "cut": {
+              "description": "Inconsistent edges removed to fit the 2 MiB file cap.",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "inconsistent_edges",
+            "unchecked_edges",
+            "gaps",
+            "cut"
+          ],
+          "additionalProperties": false
+        },
+        "recovery": {
+          "description": "reaudit_member_at_this_lock for a stale digest.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "reaudit_member_at_this_lock",
+            null
+          ]
+        },
+        "deployment_gap": {
+          "description": "Always open.",
+          "type": "string",
+          "enum": [
+            "open"
+          ]
+        },
+        "deployment_gap_reason": {
+          "description": "Audit does not verify the deployment context.",
+          "type": "string",
+          "enum": [
+            "context_unverified_by_audit"
+          ]
+        }
+      },
+      "required": [
+        "result",
+        "side_id",
+        "project",
+        "lock_sha256",
+        "installation_context",
+        "context_reason",
+        "scopes",
+        "lock_consistency",
+        "recovery",
+        "deployment_gap",
+        "deployment_gap_reason"
       ],
       "additionalProperties": false
     }

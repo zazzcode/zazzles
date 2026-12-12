@@ -8,11 +8,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
@@ -58,10 +60,13 @@ type manifest struct {
 	ComparisonContext *model.File `json:"comparison_context,omitempty"`
 	// Digest and Dependencies are digest.md and dependencies.jsonl; both are absent when the
 	// digest was not written, and limits then holds digest_unbalanced.
-	Digest       *digestFile  `json:"digest,omitempty"`
-	Dependencies *model.File  `json:"dependencies,omitempty"`
-	Limits       []string     `json:"limits"`
-	Projects     []projectRun `json:"projects"`
+	Digest       *digestFile `json:"digest,omitempty"`
+	Dependencies *model.File `json:"dependencies,omitempty"`
+	Limits       []string    `json:"limits"`
+	// ExcludedLocks is written only when discovery excludes a workspace member lockfile, so
+	// every other run.json keeps its bytes.
+	ExcludedLocks []excludedLock `json:"excluded_locks,omitempty"`
+	Projects      []projectRun   `json:"projects"`
 	// Timings and Cache describe the run that wrote the manifest, not its evidence.
 	Timings *model.RunTimings `json:"timings,omitempty"`
 	Cache   *model.RunCache   `json:"cache,omitempty"`
@@ -75,12 +80,35 @@ type projectRun struct {
 	Composer           *model.Input  `json:"composer_manifest,omitempty"`
 	PythonDeclarations *model.Input  `json:"python_declarations,omitempty"`
 	CopyDeclarations   *model.Input  `json:"copy_declarations,omitempty"`
+	// ManifestDrift lists the manifest declarations the saved lock has no root or importer
+	// entry for; written only when there is one.
+	ManifestDrift []manifestDrift `json:"manifest_drift,omitempty"`
 	// UsageEvidence is the captured usage scan, raw/projects/<n>/usage.json.
 	UsageEvidence *model.Input `json:"usage_evidence,omitempty"`
 	Passes        []passRun    `json:"passes"`
 	Python        []pythonRun  `json:"python,omitempty"`
 	Consent       string       `json:"lockfile_consent,omitempty"`
 	Action        string       `json:"lockfile_action,omitempty"`
+}
+
+// excludedLock is a workspace member lockfile discovery did not audit. Size and SHA256 are
+// absent when the file could not be read; DeclaredNotLocked names the member's own
+// declarations that lock has no root entry for.
+type excludedLock struct {
+	Owner             string   `json:"owner"`
+	Member            string   `json:"member"`
+	Path              string   `json:"path"`
+	Size              *int64   `json:"size,omitempty"`
+	SHA256            string   `json:"sha256,omitempty"`
+	DeclaredNotLocked []string `json:"declared_not_locked,omitempty"`
+}
+
+// manifestDrift is one manifest declaration absent from the lock: the project-relative
+// manifest, the name and the declared range, absent when the spec is not a plain range.
+type manifestDrift struct {
+	Manifest string `json:"manifest"`
+	Name     string `json:"name"`
+	Range    string `json:"range,omitempty"`
 }
 
 type reevaluation struct {
@@ -118,6 +146,8 @@ type bundle struct {
 	// when it lies inside the target.
 	usageTarget  string
 	usageExclude []string
+	// memberLocks are the member lockfiles discovery excluded, captured by captureLockDrift.
+	memberLocks []run.MemberLock
 }
 
 func newBundle(target string, options commonFlags, d run.Discovery, now time.Time, mode string) bundle {
@@ -139,7 +169,178 @@ func newBundle(target string, options commonFlags, d run.Discovery, now time.Tim
 	}
 	slices.Sort(m.Ecosystems)
 	m.Ecosystems = slices.Compact(m.Ecosystems)
-	return bundle{Manifest: m, Raw: map[string][]byte{}}
+	return bundle{Manifest: m, Raw: map[string][]byte{}, memberLocks: d.MemberLocks}
+}
+
+// captureLockDrift records, from the target and only when present, each excluded member lock
+// with its size, digest and the member declarations it lacks, and each audited npm or pnpm
+// project's manifest declarations its saved lock lacks. Files are read through the bounded,
+// root-confined readers; only names and plain ranges are kept.
+func (b *bundle) captureLockDrift(target string) {
+	root, err := os.OpenRoot(target)
+	if err != nil {
+		return
+	}
+	defer root.Close()
+	for _, lock := range b.memberLocks {
+		entry := excludedLock{Owner: lock.Owner, Member: lock.Member, Path: lock.Path}
+		if data, err := readBoundFile(root, lock.Path, copyByteLimit); err == nil {
+			size := int64(len(data))
+			entry.Size, entry.SHA256 = &size, digest(data)
+			if declared, err := readBoundDeclaration(root, path.Join(lock.Member, "package.json")); err == nil {
+				for _, d := range lockDrift(memberLockEcosystem(lock.Path), declared, data, ".") {
+					entry.DeclaredNotLocked = append(entry.DeclaredNotLocked, d.Name)
+				}
+			}
+		}
+		b.Manifest.ExcludedLocks = append(b.Manifest.ExcludedLocks, entry)
+	}
+	for i := range b.Manifest.Projects {
+		pr := &b.Manifest.Projects[i]
+		if pr.Lock == nil || !nodeCopies(pr.Project.Ecosystem) {
+			continue
+		}
+		for _, member := range pr.Project.Workspaces {
+			declared, err := readBoundDeclaration(root, path.Join(pr.Project.Dir, member, "package.json"))
+			if err == nil {
+				pr.ManifestDrift = append(pr.ManifestDrift, lockDrift(pr.Project.Ecosystem, declared, b.Raw[pr.Lock.Path], member)...)
+			}
+		}
+	}
+}
+
+// memberLockEcosystem names the package manager whose lock a member keeps, "" for one Audit
+// does not read.
+func memberLockEcosystem(lockPath string) string {
+	switch path.Base(lockPath) {
+	case "package-lock.json":
+		return "npm"
+	case "pnpm-lock.yaml":
+		return "pnpm"
+	}
+	return ""
+}
+
+// lockDrift lists the declarations of one manifest (dependencies, devDependencies and
+// optionalDependencies) that the lock's entry for that importer lacks, by name. A lock with no
+// entry for the importer, or one Audit cannot read, reports nothing.
+func lockDrift(ecosystem string, declared, lock []byte, member string) []manifestDrift {
+	var manifest struct {
+		Dependencies map[string]json.RawMessage `json:"dependencies"`
+		Development  map[string]json.RawMessage `json:"devDependencies"`
+		Optional     map[string]json.RawMessage `json:"optionalDependencies"`
+	}
+	locked, ok := lockedNames(ecosystem, lock, member)
+	if !ok || json.Unmarshal(declared, &manifest) != nil {
+		return nil
+	}
+	specs := map[string]string{}
+	for _, group := range []map[string]json.RawMessage{manifest.Development, manifest.Optional, manifest.Dependencies} {
+		for name, raw := range group {
+			var spec string
+			_ = json.Unmarshal(raw, &spec)
+			specs[name] = spec
+		}
+	}
+	var out []manifestDrift
+	for _, name := range slices.Sorted(maps.Keys(specs)) {
+		if locked[name] || !model.IsNPMPackageName(name) {
+			continue
+		}
+		out = append(out, manifestDrift{Manifest: path.Join(member, "package.json"), Name: name, Range: plainRange(specs[name])})
+	}
+	return out
+}
+
+// plainRange keeps a declared spec that is a plain range or tag; a path, URL, alias or
+// repository spec, which can name a local path or carry credentials, is dropped.
+func plainRange(spec string) string {
+	if len(spec) > 256 || strings.ContainsAny(spec, "/\\@") || model.CleanText(spec) != spec || model.HasFilePath(spec) {
+		return ""
+	}
+	return spec
+}
+
+// lockedNames is the set of names a lock's importer entry declares, false when the lock has no
+// such entry: npm's packages[""] or packages[member], pnpm's importers[member].
+func lockedNames(ecosystem string, lock []byte, member string) (map[string]bool, bool) {
+	names := map[string]bool{}
+	add := func(groups ...map[string]any) {
+		for _, group := range groups {
+			for name := range group {
+				names[name] = true
+			}
+		}
+	}
+	switch ecosystem {
+	case "npm":
+		type entry struct {
+			Dependencies map[string]any `json:"dependencies"`
+			Development  map[string]any `json:"devDependencies"`
+			Optional     map[string]any `json:"optionalDependencies"`
+			Peer         map[string]any `json:"peerDependencies"`
+		}
+		var parsed struct {
+			Packages map[string]*entry `json:"packages"`
+		}
+		key := member
+		if member == "." {
+			key = ""
+		}
+		if json.Unmarshal(lock, &parsed) != nil || parsed.Packages[key] == nil {
+			return nil, false
+		}
+		e := parsed.Packages[key]
+		add(e.Dependencies, e.Development, e.Optional, e.Peer)
+	case "pnpm":
+		type importer struct {
+			Dependencies map[string]any `yaml:"dependencies"`
+			Development  map[string]any `yaml:"devDependencies"`
+			Optional     map[string]any `yaml:"optionalDependencies"`
+			Specifiers   map[string]any `yaml:"specifiers"`
+		}
+		var parsed struct {
+			importer  `yaml:",inline"`
+			Importers map[string]*importer `yaml:"importers"`
+		}
+		docs, err := pnpm.SelectLockDocuments(lock)
+		if err != nil || docs.Project == nil || docs.Project.Decode(&parsed) != nil {
+			return nil, false
+		}
+		i := parsed.Importers[member]
+		if parsed.Importers == nil && member == "." {
+			i = &parsed.importer
+		}
+		if i == nil {
+			return nil, false
+		}
+		add(i.Dependencies, i.Development, i.Optional, i.Specifiers)
+	default:
+		return nil, false
+	}
+	return names, true
+}
+
+// readBoundFile reads a regular file under root of at most limit bytes, refusing one that
+// changes between its check and its open.
+func readBoundFile(root *os.Root, name string, limit int64) ([]byte, error) {
+	info, err := root.Lstat(name)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > limit {
+		return nil, errors.New("file unavailable")
+	}
+	f, err := root.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	if actual, err := f.Stat(); err != nil || !os.SameFile(info, actual) {
+		return nil, errors.New("file changed")
+	}
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err == nil && int64(len(data)) > limit {
+		return nil, errors.New("file exceeds limit")
+	}
+	return data, err
 }
 
 func layout(projects []model.Project) string {

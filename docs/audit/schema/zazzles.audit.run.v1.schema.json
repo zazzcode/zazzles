@@ -137,6 +137,13 @@
         "type": "string"
       }
     },
+    "excluded_locks": {
+      "description": "Workspace member lockfiles discovery excluded, each captured at run time; written only when discovery excludes one.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/excludedLock"
+      }
+    },
     "projects": {
       "description": "Every discovered project with the evidence saved for it.",
       "type": "array",
@@ -1950,6 +1957,13 @@
           "description": "The copy declarations of this project run.",
           "$ref": "#/$defs/Input"
         },
+        "manifest_drift": {
+          "description": "Declarations of the project's manifests (dependencies, devDependencies, optionalDependencies) that the saved lock's root or importer entry lacks, captured at run time; written only when there is one. An npm or pnpm importer the lock has no entry for is not checked.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/manifestDrift"
+          }
+        },
         "usage_evidence": {
           "description": "The captured usage scan of this project, raw/projects/<n>/usage.json (zazzles.audit.usage/v1); absent when the scan was off or the project was not an npm or pnpm project with affected copies.",
           "$ref": "#/$defs/Input"
@@ -2186,6 +2200,68 @@
         "prod",
         "dev",
         "exclusive"
+      ],
+      "additionalProperties": false
+    },
+    "excludedLock": {
+      "description": "A workspace member lockfile discovery did not audit.",
+      "type": "object",
+      "properties": {
+        "owner": {
+          "description": "Owning project directory, target-relative.",
+          "type": "string"
+        },
+        "member": {
+          "description": "Member directory, target-relative.",
+          "type": "string"
+        },
+        "path": {
+          "description": "Lockfile path, target-relative.",
+          "type": "string"
+        },
+        "size": {
+          "description": "Lockfile size in bytes; absent when the file could not be read.",
+          "type": "integer"
+        },
+        "sha256": {
+          "description": "Lockfile SHA-256; absent when the file could not be read.",
+          "type": "string"
+        },
+        "declared_not_locked": {
+          "description": "Names the member's own package.json declares (dependencies, devDependencies, optionalDependencies) that this lock's root entry lacks; npm and pnpm locks only.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "owner",
+        "member",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "manifestDrift": {
+      "description": "A manifest declaration the saved lock lacks.",
+      "type": "object",
+      "properties": {
+        "manifest": {
+          "description": "Project-relative manifest path.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Declared package name.",
+          "type": "string"
+        },
+        "range": {
+          "description": "Declared range; absent when the spec is a path, URL, alias or repository rather than a plain range or tag.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "manifest",
+        "name"
       ],
       "additionalProperties": false
     }

@@ -15,6 +15,8 @@ was generated; `audit/cli/evidence_test.go` and `audit/internal/evidence` assert
 | `sources/prod-rejected` | `units/npm` whose production pass exits 2 while the all pass is accepted |
 | `disagreements` | An npm lock and its audited findings project, one package per disagreement reason (read directly, no tool run) |
 | `graph/npm`, `graph/pnpm` | Locks whose declarations exercise each lock-consistency result and unchecked class (read directly) |
+| `member-lock` | npm workspace root that declares one member, `apps/legacy`, which keeps its own `package-lock.json`; that lock predates the member's addition of `late` |
+| `member-lock-relocked` | Overlay: `apps/legacy`'s lock regenerated after `late` was added (another digest) |
 
 ## Advisories
 
@@ -27,6 +29,8 @@ was generated; `audit/cli/evidence_test.go` and `audit/internal/evidence` assert
 | `GHSA-ev05-aaaa-aaaa` (npm 2005) | `uk` | `<1.2.0` | `node_modules/uk` |
 | `GHSA-ep01-aaaa-aaaa` (pnpm 3001) | `ps` | `<2.0.0` | one copy, members `apps/a` and `apps/b` |
 | `GHSA-ep02-aaaa-aaaa` (pnpm 3002) | `pd` | `<2.0.0` | one copy, root development dependency |
+| `GHSA-em01-aaaa-aaaa` (npm 4101) | `rootdep` | `<1.1.0` | `member-lock`: `node_modules/rootdep` |
+| `GHSA-em02-aaaa-aaaa` (npm 4102) | `memberdep` | `<1.1.0` | `member-lock`: `node_modules/memberdep` in the root lock and in the member lock |
 
 `uk` is locked without `dev`, so npm reports it in the production pass and its record is
 `prod`, while its only route starts at a development root: the copy's scope is `unknown`.
@@ -205,3 +209,23 @@ graph's edge reasons: npm `optional_peer_absent` is excluded, so the gaps are np
 | --- | --- |
 | `../recommendations/legacy08` (old layout, raw only) | builds; schema-valid; no `legacy_bundle` limit (it has `raw/run.json`, its lock and declarations) |
 | the old-layout fixture bundle without `raw/` | builds; limit `legacy_bundle:raw/run.json`; empty graph section; all five needs |
+
+### Member lock (`TestEvidenceMemberLock`, `member-lock`)
+
+The root lock resolves the member, `memberdep 1.0.0` and `late 2.0.0`; the member's own lock
+locks `memberdep 1.0.0` only, because it predates `late ^2.0.0` in `apps/legacy/package.json`.
+
+| Case | Result |
+| --- | --- |
+| Owner `raw/run.json` | `excluded_locks`: owner `.`, member `apps/legacy`, path `apps/legacy/package-lock.json`, the file's size and SHA-256, `declared_not_locked` [`late`]; no `manifest_drift` (the root lock covers both manifests) |
+| Owner evidence | the same lock beside the totals, `reason` `member_lock_not_audited`, `deployment_gap` `open`, `next_step` `audit_member_separately`; limit `excluded_lock:.:apps/legacy`; `complete: false`; needs add `deployment_context` |
+| Owner counts, all scope | `affected_copies` 2 (1/1), `advisory_associations` 2, `affected_records` 2, `distinct_advisories` 2; prod the same; dev 0; identical with the member lock removed |
+| Member audited alone (target `legacy`) | `raw/run.json` project `.` `manifest_drift` [`package.json late ^2.0.0`]; graph `inconsistent_edges` `. package.json late ^2.0.0` `declared_not_locked`; all scope 1 copy (`memberdep`) |
+| `--link` the member bundle | `linked`, `side_id` the member bundle's comparison side ID, `project` `.`, `context_reason` `context_not_captured`, the member's own all scope count 1 copy, its `declared_not_locked` edge; the owner's counts unchanged |
+| `--link` the member bundle with the `npm` comparison context | `linked`, `installation_context` resolver `npm 12.2.0`, runtime `node 24 linux-x64`, project roots `.` |
+| `--link` a member bundle of `member-lock-relocked` | `stale_digest`, `recovery` `reaudit_member_at_this_lock`, no counts |
+| `--link` a tampered bundle | exit 3, nothing printed to standard output |
+
+Every observation has `deployment_gap` `open` with `deployment_gap_reason`
+`context_unverified_by_audit`. A bundle without an excluded lock or drift has neither key in its
+`raw/run.json`.

@@ -48,6 +48,9 @@ type Run struct {
 	Mode    string
 	Cache   *model.RunCache
 	Capture *Capture
+	// ExcludedLocks is the run's capture of the member lockfiles discovery excluded; a bundle
+	// that predates the capture names them in its limits only.
+	ExcludedLocks []RunExcludedLock
 	// Projects is index-aligned with the findings projects.
 	Projects []RunProject
 }
@@ -58,6 +61,24 @@ type RunProject struct {
 	// PerInput marks a project audited once per input file (Python), whose responses have no
 	// single digest per pass scope.
 	PerInput bool
+	// Drift lists the manifest declarations the project's lock has no root or importer entry
+	// for, as captured at run time.
+	Drift []Drift
+}
+
+// RunExcludedLock is one captured member lockfile. Size and SHA256 are empty when the file
+// could not be read; DeclaredNotLocked names the member's own declarations its lock lacks.
+type RunExcludedLock struct {
+	Owner, Member, Path string
+	Size                *int64
+	SHA256              string
+	DeclaredNotLocked   []string
+}
+
+// Drift is one manifest declaration absent from the lock: the project-relative manifest, the
+// name and the declared range, empty when the spec is not a plain range.
+type Drift struct {
+	Manifest, Name, Range string
 }
 
 // Pass is one saved detector pass.
@@ -184,14 +205,74 @@ type NotCovered struct {
 
 // ExcludedLock is a workspace member lockfile discovery did not audit.
 type ExcludedLock struct {
-	Owner         string  `json:"owner"`
-	Member        string  `json:"member"`
-	Path          string  `json:"path"`
-	Size          *int64  `json:"size"`
-	SHA256        *string `json:"sha256"`
-	Reason        string  `json:"reason"`
-	DeploymentGap string  `json:"deployment_gap"`
-	NextStep      string  `json:"next_step"`
+	Owner  string  `json:"owner"`
+	Member string  `json:"member"`
+	Path   string  `json:"path"`
+	Size   *int64  `json:"size"`
+	SHA256 *string `json:"sha256"`
+	// DeclaredNotLocked names the member's own declarations its lock has no root entry for;
+	// null for a bundle without the capture.
+	DeclaredNotLocked []string `json:"declared_not_locked"`
+	Reason            string   `json:"reason"`
+	DeploymentGap     string   `json:"deployment_gap"`
+	NextStep          string   `json:"next_step"`
+	// Links holds the linked observations audit query evidence --link prints; never saved.
+	Links []LinkedObservation `json:"links,omitempty"`
+}
+
+// LinkedObservation is what one separately audited bundle says about an excluded lock.
+type LinkedObservation struct {
+	Result              string               `json:"result"`
+	SideID              *string              `json:"side_id"`
+	Project             *string              `json:"project"`
+	LockSHA256          *string              `json:"lock_sha256"`
+	InstallationContext *InstallationContext `json:"installation_context"`
+	ContextReason       *string              `json:"context_reason"`
+	// Scopes are the linked project's own counts, never added to the owner's.
+	Scopes              *Scopes `json:"scopes"`
+	LockConsistency     *Graph  `json:"lock_consistency"`
+	Recovery            *string `json:"recovery"`
+	DeploymentGap       string  `json:"deployment_gap"`
+	DeploymentGapReason string  `json:"deployment_gap_reason"`
+}
+
+// InstallationContext is the resolver, runtimes and project roots a linked bundle's saved
+// comparison capture declares.
+type InstallationContext struct {
+	Resolver     ContextResolver `json:"resolver"`
+	Runtime      []ContextTarget `json:"runtime"`
+	ProjectRoots []string        `json:"project_roots"`
+}
+
+// ContextResolver names the declared resolver.
+type ContextResolver struct {
+	Executable  string `json:"executable"`
+	Version     string `json:"version,omitempty"`
+	ImageDigest string `json:"image_digest,omitempty"`
+}
+
+// ContextTarget is one declared runtime and platform.
+type ContextTarget struct {
+	Runtime  string `json:"runtime"`
+	Platform string `json:"platform"`
+}
+
+// LinkedBundle is a validated, separately audited bundle that --link names.
+type LinkedBundle struct {
+	// SideID identifies the bundle as Audit 15 does.
+	SideID string
+	// Target is the bundle's target directory name.
+	Target string
+	// Context is nil when the bundle saved no comparison capture.
+	Context  *InstallationContext
+	Projects []LinkedProject
+}
+
+// LinkedProject is one project of a linked bundle with its own counts and lock consistency.
+type LinkedProject struct {
+	Dir, Ecosystem, LockSHA256 string
+	Scopes                     Scopes
+	Consistency                Graph
 }
 
 // Locations lists affected and unknown-status copies.

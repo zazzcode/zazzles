@@ -47,8 +47,13 @@ func consistency(in Input, views []projectView) (Graph, []string) {
 		if !nodeEcosystem(p.Ecosystem) || in.Graph == nil {
 			continue
 		}
+		var drift []Drift
+		if in.Run != nil && v.index < len(in.Run.Projects) {
+			drift = in.Run.Projects[v.index].Drift
+		}
 		c := lockCheck{project: p, graph: in.Graph(v.index), policy: in.Policy(p.Ecosystem)}
 		if c.graph == nil {
+			addDrift(&g, p.Dir, drift)
 			continue
 		}
 		if in.RawLock != nil {
@@ -65,6 +70,7 @@ func consistency(in Input, views []projectView) (Graph, []string) {
 			}
 		}
 		c.check(&g)
+		addDrift(&g, p.Dir, drift)
 	}
 	return g, limits
 }

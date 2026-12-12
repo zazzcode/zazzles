@@ -87,8 +87,10 @@ work in the proposal's order:
 - **New companions, not new fields in existing outputs.** `findings.json`, `remediation.json`,
   `dependencies.jsonl` and `comparison/v1` keep their bytes. Their readers reject unknown fields,
   and Framework 11 consumes `comparison/v1`.
-- **One narrow capture.** `raw/run.json` gains an optional `excluded_locks` entry, written only when
-  discovery excludes a member lock. Every other bundle writes the same `run.json` bytes as before,
+- **One narrow capture.** `raw/run.json` gains two optional entries, each written only when its
+  case occurs: `excluded_locks`, when discovery excludes a member lock, and a project's
+  `manifest_drift`, when a manifest declares a name its lock lacks. Root manifests are not saved,
+  so drift cannot be derived later. Every other bundle writes the same `run.json` bytes as before,
   so comparison side IDs and goldens hold. No other capture is added, including per-pass times,
   enrichment response digests and run phases. Those gaps are reported with explicit bases and
   reasons.

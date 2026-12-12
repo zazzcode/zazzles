@@ -500,6 +500,13 @@ func (q *queryBundle) evidenceQuery(o queryOptions) ([]outLine, error) {
 	if err != nil {
 		return nil, err
 	}
+	if len(o.links) > 0 {
+		linked, err := linkedBundles(o.links)
+		if err != nil {
+			return nil, err
+		}
+		e = evidence.Link(e, linked)
+	}
 	if o.section == "" {
 		data, err := evidence.Marshal(e)
 		if err != nil {
@@ -661,8 +668,15 @@ func (q *queryBundle) findingsDigest() (string, error) {
 // evidenceRun is the part of raw/run.json the evidence builder reads.
 func (q *queryBundle) evidenceRun() (*evidence.Run, error) {
 	run := &evidence.Run{Mode: q.m.Mode, Cache: q.m.Cache}
+	for _, l := range q.m.ExcludedLocks {
+		run.ExcludedLocks = append(run.ExcludedLocks, evidence.RunExcludedLock{Owner: l.Owner, Member: l.Member, Path: l.Path,
+			Size: l.Size, SHA256: l.SHA256, DeclaredNotLocked: l.DeclaredNotLocked})
+	}
 	for _, p := range q.m.Projects {
 		rp := evidence.RunProject{PerInput: len(p.Python) > 0}
+		for _, d := range p.ManifestDrift {
+			rp.Drift = append(rp.Drift, evidence.Drift{Manifest: d.Manifest, Name: d.Name, Range: d.Range})
+		}
 		for _, pass := range p.Passes {
 			rp.Passes = append(rp.Passes, evidence.Pass{Scope: pass.Scope, Exit: pass.Exit, Reason: pass.Reason, SHA256: pass.Input.SHA256})
 		}

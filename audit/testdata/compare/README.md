@@ -18,6 +18,7 @@ generated; the tests in `audit/cli/compare_test.go` and `audit/internal/compare`
 | `npm/evidence-claims/{removal,unknown,absent}/{before,after}` | Audit 18B tracking cases (g) to (j), below; (k) reuses `fix` |
 | `npm/evidence-aliases/{before,after}` | Audit 18B lookup: `lib-a` 1.0.0 → 1.1.0 past advisory `GHSA-c2c2-c2c2-c2c2` (`<1.1.0`); `lib-b` and `@scope/pkg` stay 1.0.0 under `GHSA-f3f3-f3f3-f3f3` and `GHSA-h4h4-h4h4-h4h4` (`<2.0.0`) |
 | `npm/evidence-aliases/osv/*.json` | Synthetic OSV records the tests serve offline: `CVE-2026-10001` is an alias of both `GHSA-c2c2-c2c2-c2c2` and `GHSA-f3f3-f3f3-f3f3`; `CVE-2026-10002` of the first only; `CVE-2026-10003` of `GHSA-h4h4-h4h4-h4h4` |
+| `npm/evidence-chain/{before,parent,after}` | Audit 18B chain: `p` and `r` 1.0.0 under advisories P (`<1.1.0`) and R (`<1.1.0`); the parent upgrades both to 1.1.0 and is clean; the candidate keeps `r@1.1.0` and goes back to `p@1.0.0`, which the feed reports under P again |
 | `npm/evidence-partial-repair/{before,after}` | One production dependency `lib` 2.1.0 → 2.4.0 under advisories X1 (`<2.3.0`), X2 (`<3.0.0`) and X3 (`>=2.0.0 <4.0.0`); the `all` and `prod` responses are byte-identical |
 | `contexts/*.json` | `--comparison-context` declarations, evidence origin `saved_outputs` |
 | `contexts/frozen-one-side.{json,bin}` | A declaration naming the frozen feed fixture `frozen-one-side.bin`, with receipts for `npm/base`'s responses; used on one side only |
@@ -97,6 +98,20 @@ Lookup on `npm/evidence-aliases`, both sides enriched from `osv/` unless it says
 | `--advisory GHSA-9999-9999-9999` | Exit 2, `unknown_advisory`, empty stdout |
 | After side audited offline: `--advisory CVE-2026-10009` | Exit 2, `aliases_not_enriched`, empty stdout |
 | After side audited offline: `--advisory CVE-2026-10003` | `@scope/pkg` by alias through the enriched before side; `alias_coverage` `incomplete` |
+
+## Chain answer keys (Audit 18B §4.7)
+
+Written by hand before any `--parent` output existed. `npm/evidence-chain` is audited three times
+with the live `npm` context; each role is its own comparison, and no count is added across roles.
+
+| Role | Key |
+| --- | --- |
+| `parent_step` (before → parent) | P and R clear on `anchor+before_predicate`: transitions cleared 2, remaining 0, new 0, inconclusive 0. Claim `partial`: `before_predicate_clears`, `live_feed_basis`. Units `p` and `r` `fully_cleared`. Tracking: P and R `remediated`, strength `live_feed_range` |
+| `immediate` (parent → after) | The parent has no affected unit: claim `no_baseline_association`, no unit. P on `p@1.0.0` is `new` (transitions new 1, cleared 0). Tracking: P `new` |
+| `full_stack` (before → after) | P remains on `p@1.0.0`; R clears on `anchor+before_predicate`: cleared 1, remaining 1. Claim `partial`: `before_predicate_clears`, `live_feed_basis`, `remaining_transitions`. Units: `p` `unchanged_affected`, `r` `fully_cleared`. Tracking: P `open`, R `remediated` |
+| Sums | `parent_step` cleared 2 plus `immediate` cleared 0 is not `full_stack` cleared 1 |
+| `all` objective on `.` (`npm`) | Applies to `full_stack` only: its whole and selected transitions are both present; the two steps stay descriptive |
+| `--advisory GHSA-pppp-pppp-pppp` | Every role is listed: `parent_step` `remediated`, `immediate` `new`, `full_stack` `open` |
 
 ## Reproduce
 

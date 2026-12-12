@@ -24,6 +24,7 @@
 | [Run folders](#run-folders) | Audit stores findings, HTML, Markdown, a manifest and raw evidence in an explicit output directory. |
 | [Limits](#limits) | The report lists run limits; the dependency audit does not assess source-code reachability. |
 | [Run evidence](#run-evidence) | Every count names its unit, scope and covered projects; a source that did not complete never yields a zero, and sources' disagreements and unaudited member locks stay visible. |
+| [Comparison evidence](#comparison-evidence) | A comparison groups the comparator's own rows; an advisory reads remediated only when every row cleared, with the weakest clear as its strength, and no count is added across comparisons. |
 | [Usage evidence](#usage-evidence) | A lexical scan reports each declared dependency as referenced, not-found or inconclusive; only not-found becomes `remove-unused`. |
 | [Dependency maintenance](#dependency-maintenance) | Vulnerability auditing checks resolved direct and transitive versions; `--package-freshness` adds maintenance rows. |
 | [Advisory enrichment](#advisory-enrichment) | How audit adds public advisory sources to findings; topics below. |
@@ -554,6 +555,52 @@ member lock separately before relying on the owner's counts for that member.
 
 A zero from a source that did not run, or a sum of two units, would look like a result. Keeping
 units, states and gaps apart lets a reviewer check each figure against its source.
+
+## Comparison evidence
+
+### What audit does
+
+`audit compare --format evidence|html` shows what a dependency change proved between two saved
+folders, and `--parent` adds a third. It decides no outcome of its own and applies these rules:
+
+- **Every count names its basis.** A figure is a comparator tally, a count of comparator rows,
+  a count of distinct comparator units (`row_units`) or a count over the two lock inventories
+  (`placement`). The placement table describes movement and is never lineage evidence.
+- **Tracking status.** Each advisory key of each project is, by the first rule that applies,
+  `new` (no unit had it before and a row is new), `partially_remediated` (a row cleared and
+  another remains or is new), `open` (a row remains or is new, none cleared), `unverified` (a
+  row is inconclusive, the project is on one side only, a unit of the package has an unknown
+  status, or no comparator row decided it) or `remediated` (every row cleared). A library takes
+  the same statuses from its advisories.
+- **Never remediated without evidence.** A one-sided project, an unknown unit or a key no row
+  decided is `unverified`, never `remediated`. A clear on a pair that is not bound carries
+  `binding_not_bound`. Aliases such as CVE IDs are used to find entries, never to join them.
+- **Strength.** `strength` is the weakest clear of an entry, from strongest to weakest:
+  `frozen_source` (a frozen feed, or a removal on a frozen pair), `two_sided_predicate`,
+  `removal` (on a live feed) and `live_feed_range` (the baseline's range alone). One entry's
+  status never changes the comparison's clearance claim.
+- **Clearance claim.** `complete_for_scope` needs both folders on one observed frozen feed, a
+  bound and complete comparison with complete detection, at least one affected baseline unit,
+  and no remaining, new or inconclusive transition. Otherwise a comparison with a clear is
+  `partial` with each unmet condition, `none` without one, or `no_baseline_association` when the
+  baseline has no affected unit.
+- **No sums across comparisons.** A chain's `parent_step`, `immediate` and `full_stack` are
+  three separate comparator runs. No field adds counts across them, across siblings or across
+  units of different kinds.
+
+[Comparison evidence fields](findings-schema.md#comparison-evidence)
+
+### What we recommend
+
+Read the clearance claim and the tracking strength before reporting a CVE as remediated, and
+replay both states on one frozen feed when the strength is `live_feed_range`. Compare two
+candidates from one parent as two invocations.
+
+### Why
+
+Grouping rows the comparator already decided keeps one source of truth for each outcome, and a
+weakest-clear strength shows how far each result can be trusted. A step-by-step sum would credit
+a fix that a later step undid.
 
 ## Candidate recommendations
 

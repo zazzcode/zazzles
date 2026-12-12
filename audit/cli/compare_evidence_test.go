@@ -1,7 +1,10 @@
 package cli
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -339,22 +342,69 @@ func TestComparisonEvidencePartialRepair(t *testing.T) {
 	}
 }
 
-// TestComparisonEvidenceCompatibility checks the evidence format leaves every other output
-// unchanged and keeps its usage rules.
+// TestComparisonEvidenceCompatibility checks, through the built binary, that the evidence and
+// html formats leave every other output unchanged and keep their usage rules.
 func TestComparisonEvidenceCompatibility(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "audit")
+	// Build before the fake tools replace PATH.
+	if out, err := exec.Command("go", "build", "-o", bin, "../cmd/audit").CombinedOutput(); err != nil {
+		t.Fatalf("build: %v\n%s", err, out)
+	}
 	fakeTools(t, "npm", "pnpm")
 	base := auditFixture(t, "npm/base", "npm")
+	run := func(want int, args ...string) (string, string) {
+		t.Helper()
+		cmd := exec.Command(bin, args...)
+		var stdout, stderr bytes.Buffer
+		cmd.Stdout, cmd.Stderr = &stdout, &stderr
+		code := 0
+		var exit *exec.ExitError
+		if err := cmd.Run(); errors.As(err, &exit) {
+			code = exit.ExitCode()
+		} else if err != nil {
+			t.Fatal(err)
+		}
+		if code != want || (code != 0) != (stdout.Len() == 0) {
+			t.Errorf("audit %v: exit %d, want %d; stdout %d bytes; stderr %q", args[5:], code, want, stdout.Len(), truncateText(stderr.String(), 300))
+		}
+		return stdout.String(), stderr.String()
+	}
+	for _, tc := range []struct{ golden, after string }{{"node-exact-clear", "npm/fix-one"}, {"node-feed-omission", "npm/feed-drop"}} {
+		after := auditFixture(t, tc.after, "npm")
+		golden := string(get(t, filepath.Join("../testdata/compare/golden", tc.golden+".jsonl")))
+		jsonl, _ := run(0, compareArgs(base, after, "--format", "jsonl")...)
+		run(0, compareArgs(base, after, "--format", "evidence")...)
+		run(0, compareArgs(base, after, "--format", "html")...)
+		summary, _ := run(0, compareArgs(base, after)...)
+		lines := strings.SplitAfter(jsonl, "\n")
+		if jsonl != golden || summary != lines[0] {
+			t.Errorf("%s: the jsonl or summary output differs from its golden", tc.golden)
+		}
+		for _, line := range lines[1 : len(lines)-1] {
+			var row struct{ ID string }
+			if err := json.Unmarshal([]byte(line), &row); err != nil {
+				t.Fatal(err)
+			}
+			if got, _ := run(0, compareArgs(base, after, "--row", row.ID)...); got != line {
+				t.Errorf("%s: row %s differs from its jsonl line", tc.golden, row.ID)
+			}
+		}
+	}
 	fix := auditFixture(t, "npm/fix-one", "npm")
-	summary := expect(t, 0, testEnv(), compareArgs(base, fix)...).stdout
-	_, _, lines := compareStream(t, base, fix)
-	compareEvidence(t, base, fix)
-	if again := expect(t, 0, testEnv(), compareArgs(base, fix)...).stdout; again != summary || summary != lines[0]+"\n" {
-		t.Error("the summary changed beside the evidence format")
+	for _, args := range [][]string{
+		{"--format", "evidence", "--row", "r-x"},
+		{"--parent", fix},
+		{"--parent", fix, "--format", "summary"},
+		{"--parent", fix, "--format", "jsonl"},
+		{"--parent", fix, "--row", "r-x"},
+		{"--parent", fix, "--format", "evidence", "--row", "r-x"},
+		{"--format", "xml"},
+	} {
+		if _, stderr := run(2, compareArgs(base, fix, args...)...); !strings.Contains(stderr, `"usage"`) {
+			t.Errorf("%v: stderr %q", args, stderr)
+		}
 	}
-	if got := expect(t, 2, testEnv(), compareArgs(base, fix, "--format", "evidence", "--row", "r-x")...); got.stdout != "" {
-		t.Errorf("--row with --format evidence printed %q", got.stdout)
-	}
-	if got := expect(t, 2, testEnv(), compareArgs(base, fix, "--format", "html")...); got.stdout != "" {
-		t.Errorf("--format html printed %q", got.stdout)
+	if _, stderr := run(3, compareArgs(base, fix, "--parent", t.TempDir(), "--format", "evidence")...); !strings.Contains(stderr, `"side":"parent"`) {
+		t.Errorf("invalid parent: stderr %q", stderr)
 	}
 }

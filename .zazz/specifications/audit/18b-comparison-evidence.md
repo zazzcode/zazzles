@@ -70,6 +70,7 @@ their bytes.
 | Files | New or modified | Change |
 | --- | --- | --- |
 | `audit/cli/compare.go`, new `audit/cli/compare_evidence.go`, and `audit/cli/compare*_test.go` | Modified, new | Two new formats, `--parent` and a third loaded side, `--advisory` and `--library` |
+| `audit/cli/query.go` | Modified | `audit query schema comparison-evidence` |
 | `audit/internal/compare/*.go` | Modified: decision-neutral only | Move each reason string literal into named constants in a new `reasons.go`. Add read-only accessors for correspondences, per-row reasons, capture origin and `Pair.Frozen`, per-unit affected keys, and the per-side key of an advisory (the catalog's `keyOf`). The goldens prove there is no behavior change. |
 | `audit/internal/facts/inventory.go` | Read, or a read-only accessor | Whole-lock inventories for the placement delta |
 | `audit/internal/evidence/comparison*.go` and tests | New | Builder. It reads each side's `findings.json` enrichment aliases. |
@@ -700,3 +701,34 @@ remediated. Added §4.10 (per-advisory and per-library status with strength, and
   `new` advisories.
 - The schema discriminates the pair, chain and tracking documents by `kind` in one file.
 - Case (i) uses a development copy in a `prod` audit, whose status is unknown.
+
+2026-12-12 — Implementation of B-3 (opus). Spec gaps resolved:
+
+- A chain lists its roles in the order `parent_step`, `immediate`, `full_stack`. Each step loads
+  its two folders afresh, and each comparison object equals the standalone pair's except for
+  `role`. A chain lookup lists every role, including a role with no match.
+- The HTML renders the uncut document. Lists show 30 rows with the remainder collapsed. When that
+  page passes 1.2 MB, the remainders are dropped and each list states its count and a
+  placeholder retrieval command without local paths. A page that still passes the cap exits 3
+  with `comparison_evidence_limit`.
+- The first block also shows the whole and selected transitions. Open qualifications name the
+  after side's IDs and the `audit query evidence --section disagreements` command, because the
+  page does not hold the 18A rows. Unresolved transitions come from `units[]`.
+- `audit query schema comparison-evidence` was missing. The lead added it to `audit/cli/query.go`
+  (a one-line name map entry) and widened §3 to cover that file.
+
+## 14. Acceptance record
+
+| AC | Tests | Result |
+| --- | --- | --- |
+| 1 Graph delta | `TestComparisonEvidenceGraphDelta` (`audit/cli`) | Pass |
+| 2 Inconclusive mapping | `TestComparisonEvidenceInconclusiveNeeds` (`audit/internal/evidence`, with the injected constant), `TestComparisonEvidenceInconclusiveFixtures` (`audit/cli`); goldens: `TestCompareReviewerGoldens` | Pass |
+| 3 Clearance claims | `TestComparisonEvidenceClearanceClaims` | Pass |
+| 4 Source disagreement | `TestComparisonEvidenceSourceDisagreement` | Pass |
+| 5 Chain | `TestComparisonEvidenceChain` (byte equality with each standalone pair, the clean-parent step, the objective on `full_stack`, the chain lookup, usage and an invalid parent) | Pass |
+| 6 Compatibility | `TestComparisonEvidenceCompatibility` (built binary: both compare goldens, every `--row` line and the summary; `--parent` with `summary`, `jsonl` or `--row` exits 2; an invalid parent exits 3 with empty stdout), `TestCompareReviewerGoldens`, `TestCompareBuiltCommand`; Framework consumer tests (`agent/internal/comparison`, `agent/internal/intake`) | Pass |
+| 7 Parity, determinism, disclosure and size | `TestComparisonEvidenceParityAndDisclosure` (JSON and HTML values for six pairs, a chain and a lookup; relocation; host paths; hostile text; the large planner packet: 800 units and 800 tracking entries, evidence 2,320,521 bytes built in about 40 ms, page 143,875 bytes, or 2,349,971 with collapsed remainders, rendered in about 38 ms), `TestComparisonEvidenceSizeCuts`, `TestComparisonEvidencePartialRepair` (relocated JSON) | Pass |
+| 8 Reproduction | Independent reviewer, from saved fixture bundles and public docs | Pending the review phase |
+| 9 Partial repair | `TestComparisonEvidencePartialRepair` (`audit/cli`), `TestComparisonEvidencePartialRepairRuntimeFloor`, `TestComparisonEvidenceUnitResults` (`audit/internal/evidence`) | Pass |
+| 10 Tracking | `TestComparisonEvidenceTracking` (`audit/cli`), `TestComparisonEvidenceTrackingIdentity`, `TestComparisonEvidenceTrackingRules` (`audit/internal/evidence`) | Pass |
+| 11 Lookup | `TestComparisonEvidenceLookup` (with the HTML lookup and `--parent`), `TestComparisonEvidenceLibraryQuery`, `TestComparisonEvidenceLookupErrors`; chain lookup in `TestComparisonEvidenceChain` | Pass |

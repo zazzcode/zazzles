@@ -370,6 +370,44 @@ func TestComparisonEvidenceLookup(t *testing.T) {
 		}
 	})
 
+	t.Run("the html lookup shows the JSON values", func(t *testing.T) {
+		l := lookup(t, before, after, "--advisory", "CVE-2026-10001")
+		page := expect(t, 0, testEnv(), compareArgs(before, after, "--format", "html", "--advisory", "CVE-2026-10001")...).stdout
+		section := roleSection(t, page, "pair")
+		var want []string
+		for _, a := range l.Comparisons[0].Advisories {
+			want = append(want, a.Project+" "+a.Key+" "+a.Status+" "+strengthCell(a.Strength))
+			if !strings.Contains(section, `data-matched-by="`+a.Project+" "+a.Key+`">alias<`) {
+				t.Errorf("%s is not shown matched by alias", a.Key)
+			}
+		}
+		if got := trackRows(section); !slices.Equal(slices.Sorted(slices.Values(got)), slices.Sorted(slices.Values(want))) || len(got) != 2 {
+			t.Errorf("page rows = %v, JSON %v", got, want)
+		}
+		if !strings.Contains(page, `data-alias-coverage="complete"`) || strings.Count(section, "<tr data-unit=") != len(l.Comparisons[0].Units) {
+			t.Error("the page lacks the alias coverage or the matched units")
+		}
+	})
+
+	t.Run("with --parent every role is reported", func(t *testing.T) {
+		got := expect(t, 0, testEnv(), compareArgs(before, after, "--parent", after, "--format", "evidence", "--advisory", "GHSA-c2c2-c2c2-c2c2")...)
+		var l evidence.TrackingLookup
+		if err := json.Unmarshal([]byte(got.stdout), &l); err != nil {
+			t.Fatal(err)
+		}
+		var roles []string
+		for _, c := range l.Comparisons {
+			var statuses []string
+			for _, a := range c.Advisories {
+				statuses = append(statuses, a.Status)
+			}
+			roles = append(roles, c.Role+" "+strings.Join(statuses, ","))
+		}
+		if !slices.Equal(roles, []string{"parent_step remediated", "immediate ", "full_stack remediated"}) {
+			t.Errorf("roles = %v", roles)
+		}
+	})
+
 	t.Run("an unenriched side", func(t *testing.T) {
 		offline := aliasBundle(t, "after", false)
 		got := expect(t, 2, testEnv(), compareArgs(before, offline, "--format", "evidence", "--advisory", "CVE-2026-10009")...)

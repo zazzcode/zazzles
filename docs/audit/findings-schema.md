@@ -46,6 +46,7 @@ Each JSON file of a bundle has a JSON Schema (draft 2020-12), published under
 | Each line `audit compare` prints | [`zazzles.audit.comparison.v1.schema.json`](schema/zazzles.audit.comparison.v1.schema.json) |
 | The `audit compare --objective` file | [`zazzles.audit.comparison-objective.v1.schema.json`](schema/zazzles.audit.comparison-objective.v1.schema.json) |
 | `evidence.json` | [`zazzles.audit.evidence.v1.schema.json`](schema/zazzles.audit.evidence.v1.schema.json) |
+| `audit compare --format evidence`, and its `--advisory` or `--library` lookup | [`zazzles.audit.comparison-evidence.v1.schema.json`](schema/zazzles.audit.comparison-evidence.v1.schema.json) |
 
 The schemas use only `$schema`, `$id`, `$defs`, local `$ref`, `type`, `properties`, `required`,
 `additionalProperties`, `items`, `enum`, `const`, `oneOf` discriminated by a `const` property,
@@ -471,6 +472,53 @@ Rows sort by project, then section key, then ID. The file is capped at 2 MiB: `l
 then `disagreements`, then `graph` rows are cut from the end, each cut counted and named by a
 `section_cut` limit; the header and `exposure` are never cut. Exported text is sanitized, and
 local absolute paths are replaced.
+
+### Comparison evidence
+
+`audit compare --format evidence` prints one compact object (schema
+`zazzles.audit.comparison-evidence/v1`, `algorithm` `audit-comparison-evidence-1`) built from
+the comparator's own rows and tallies, both saved lock inventories and each folder's run
+evidence. `--format html` renders the same object. One schema file holds three documents,
+discriminated by `kind`:
+
+| `kind` | Document |
+| --- | --- |
+| `pair` | `comparisons[]` holds one comparison, role `pair` |
+| `chain` | `comparisons[]` holds `parent_step`, `immediate` and `full_stack`, each computed on its own; no field adds counts across them |
+| `tracking` | A lookup: `query`, `alias_coverage` (`complete` or `incomplete`) and, per comparison, `role`, `comparison_id`, `status`, `binding`, `clearance_claim`, the matching `advisories` (each with `matched_by`: `id`, `alias` or `library`), `libraries`, `units` and the `rows` of matched `new` advisories |
+
+`complete` is false when any `limits` code applies: the sides' run evidence codes,
+`side_evidence_unavailable:<side>`, `units_cap` and `section_cut:<name>`.
+
+| Comparison key | Meaning |
+| --- | --- |
+| `role`, `comparison_id`, `status`, `status_reasons`, `binding` | Copied from the comparator |
+| `sides` | `before` and `after`: `side_id`, `target_revision`, `baseline_revision`, `lineage_present`, `generated_at`, `feed_fixture`, `locks[]`, `receipts[]` (one per project and pass scope, never merged), `scopes` and `excluded_locks` from the run evidence, `sources_by_state`, `open_qualifications` (run-evidence disagreement IDs whose reason is `range_*`) and `evidence_reason` |
+| `graph_delta[]` | Per project, `advisory_units` (`basis` `lineage`, `precision` `copy` or `record`: `added`, `replaced`, `removed`, `unchanged`, `moved`, `changed`, `ambiguous`) and `whole_lock` (`basis` `placement`: `added`, `removed`, `replaced`, `unchanged`, `moved`, `parent_changed`); each category a `count` with up to eight `examples`, or a null table with its reason |
+| `movement_counts`, `movement_counts_unit` | The comparator's movement tallies, per `package_name` |
+| `associations` | Transitions `cleared`, `remaining`, `new` and `inconclusive`, `whole` and `selected` (null with `selected_reason` when descriptive) |
+| `basis_counts` | Clears by `+frozen_source`, `+common_predicate`, `+before_predicate`, `route_removed` and `record_removed` |
+| `units[]` | Per baseline-affected unit: `before_unit`, `after_units`, `match_basis`, `unit_result`, `advisories[]` (`id`, `key`, `aliases`, `outcome`, `basis`, `row_id`, `successor_only`) and `runtime_floor` (`candidate_engines`, `declared_runtime`, `observed_runtime`, `compatibility` `not_inferred`) or `runtime_floor_reason`; `units_omitted` past 5,000 and `units_cut` |
+| `inconclusive[]`, `inconclusive_rows_total` | Rows by mapped reason: `count`, `non_additive`, `row_ids` (up to 50), `evidence_needed` and `next_step` |
+| `source_disagreement` | For identical locks: `rows[]` with `same_lock_claims_differ`, `sources_differ`, `recovery` (`replay_on_frozen_snapshot` naming the frozen side, or `preserve_both_observations`) and `linked_disagreements` |
+| `clearance_claim` | `value` (`complete_for_scope`, `partial`, `none` or `no_baseline_association`), `scope`, `reasons` and `statement` |
+| `evidence_needs` | The after side's run-evidence needs |
+| `tracking` | `advisories[]`, `libraries[]`, `advisories_cut`, `libraries_cut` and `aliases_enriched` per side |
+
+Each `tracking.advisories[]` entry has `project`, `key` (the comparator's advisory key, never
+parsed), `ecosystem`, `package`, `ids` (both sides' tool IDs), `aliases` (display and lookup
+only), `band_before`, `band_after`, `scope_before`, `scope_after`, `units_before`,
+`units_after`, `units_unknown_before` and `units_unknown_after` (`units_basis` `row_units`),
+`outcomes` (row counts by outcome, `outcomes_basis` `comparator_rows`), `rows_total`,
+`basis_counts`, `status` (`new`, `partially_remediated`, `open`, `unverified` or `remediated`),
+`strength` (`frozen_source`, `two_sided_predicate`, `removal` or `live_feed_range`; null without
+a clear), `reasons`, `row_ids` (up to 50) and `row_ids_omitted`. Each `tracking.libraries[]`
+entry has `project`, `ecosystem`, `package`, `versions_before`, `versions_after`, the four unit
+counts, `advisories[]` (`key`, `status`, `strength`), `status` and `strength`.
+
+The object and a lookup are capped at 4 MiB each. Example keys and row-ID lists are cut first,
+then `source_disagreement.rows`, `units` and tracking entries, each counted; tallies, deltas and
+claims are never cut, and a lookup reads the uncut tracking.
 
 ### Usage evidence
 

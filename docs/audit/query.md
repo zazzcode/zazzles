@@ -161,7 +161,8 @@ deployment gap stays `open`. Linked output is printed only and never written int
 ### `schema <kind>`
 
 The embedded JSON Schema, byte for byte: `findings`, `remediation`, `run`, `candidate-inputs`,
-`dependency`, `usage`, `comparison`, `comparison-objective`, `comparison-context` or `evidence`.
+`dependency`, `usage`, `comparison`, `comparison-objective`, `comparison-context`, `evidence` or
+`comparison-evidence`.
 
 ### `validate`
 
@@ -224,10 +225,14 @@ same bytes, wherever the folders are copied.
 ./bin/audit compare --before ./before --after ./after
 ./bin/audit compare --before ./before --after ./after --format jsonl
 ./bin/audit compare --before ./before --after ./after --row r-<id>
+./bin/audit compare --before ./before --after ./after --format html > comparison.html
+./bin/audit compare --before ./before --after ./after --format evidence --advisory CVE-2026-10001
 ```
 
 ```text
-audit compare --before DIR --after DIR [--objective FILE] [--format summary|jsonl] [--row ID]
+audit compare --before DIR --after DIR [--parent DIR] [--objective FILE]
+              [--format summary|jsonl|evidence|html] [--row ID]
+              [--advisory ID | --library NAME[@ECOSYSTEM]]
 ```
 
 | Flag | Meaning |
@@ -235,8 +240,11 @@ audit compare --before DIR --after DIR [--objective FILE] [--format summary|json
 | `--before <dir>` | The baseline run folder. Required |
 | `--after <dir>` | The run folder of the changed state. Required |
 | `--objective <file>` | A comparison objective (below). Without one the comparison is descriptive |
-| `--format summary\|jsonl` | One summary line, the default, or the summary followed by every detail row |
+| `--format summary\|jsonl\|evidence\|html` | One summary line, the default; the summary followed by every detail row; the [comparison evidence](#comparison-evidence) object; or that object as a standalone page |
 | `--row <id>` | Print one detail row by its `r-` ID; takes no `--format` |
+| `--parent <dir>` | The run folder between `--before` and `--after`: a chain of three comparisons. Needs `--format evidence` or `html` |
+| `--advisory <id>` | Print the remediation tracking of one tool ID or CVE alias. Needs `--format evidence` or `html` |
+| `--library <name[@ecosystem]>` | Print the remediation tracking of one library. Needs `--format evidence` or `html`; excludes `--advisory` |
 
 ### Capture context
 
@@ -364,15 +372,81 @@ crediting a clear. Retrieve the rows behind a number with `--row` or `--format j
 summary line of `--format jsonl` is byte-identical to the default output and each detail line to
 its `--row` answer. `audit run --fail-on` remains the separate whole-project gate.
 
+### Comparison evidence
+
+`--format evidence` prints one JSON object, `zazzles.audit.comparison-evidence/v1`
+([fields](findings-schema.md#comparison-evidence)), built from the computed comparison, the
+two saved lock inventories and each folder's [run evidence](#evidence). It decides nothing:
+every outcome is the comparator's, and every count names its `basis` (`comparator_tally`,
+`comparator_rows`, `lineage`, `placement` or `row_units`). It shows, per comparison:
+
+- each side's commit, lock digests and one receipt per project and pass scope
+- the graph delta in two tables: `advisory_units` (the comparator's units, lineage evidence) and
+  `whole_lock` (every locked package by placement, movement only)
+- the advisory transitions, clears by basis and one result per baseline-affected unit
+  (`fully_cleared`, `partially_cleared`, `removed`, `unchanged_affected` or `inconclusive`),
+  with the runtime floor a remaining fix would raise when remediation facts name one
+- inconclusive rows grouped by reason, each with the evidence that would resolve it
+- claims that differ between the sides over identical locks, and how to settle them
+- the clearance claim: `complete_for_scope` only when both folders were audited against one
+  frozen feed and nothing remains, is new or is inconclusive; otherwise `partial` with its
+  reasons, `none`, or `no_baseline_association`
+- remediation tracking for each advisory key and each library
+
+`--format html` renders the same object as a standalone page on standard output: the clearance
+claim, exposure, open qualifications and unresolved transitions first, then the advisory and
+library tracking tables, then the detail. Lists show 30 rows and collapse the rest; a page over
+1.2 MB states the remaining counts and this command instead.
+
+**Tracking.** Each advisory key of each project has a status, decided by the first rule that
+applies:
+
+| Status | When |
+| --- | --- |
+| `new` | No unit had the advisory before, and a row is `new` |
+| `partially_remediated` | At least one row cleared, and at least one remains or is new |
+| `open` | A row remains or is new, and none cleared |
+| `unverified` | A row is inconclusive, the project exists on one side only, a unit of the package has an unknown status, or no comparator row decided the key |
+| `remediated` | Every row cleared |
+
+`strength` is the weakest clear, strongest first: `frozen_source`, `two_sided_predicate`,
+`removal` (a removal on a live feed), `live_feed_range` (`+before_predicate`). A `remediated`
+advisory with `live_feed_range` is remediated on the baseline's range alone; a frozen-feed
+replay makes it stronger. A clear on a pair that is not bound adds `binding_not_bound`. A
+library is `new`, `partially_remediated`, `open`, `unverified` or `remediated` from its
+advisories in the same way. Unit counts are distinct comparator units and are never added
+across advisories or libraries.
+
+**Lookup.** `--advisory ID` matches an entry by one of its tool IDs or, case-insensitively, by
+an enrichment alias such as a CVE (`matched_by: "alias"`); one CVE can match several entries,
+and each is listed. npm and pnpm report GHSA IDs, so a CVE matches them only through the
+aliases that enrichment saved; when a folder lacks enriched details, `alias_coverage` is
+`incomplete`. `--library NAME[@ECOSYSTEM]` splits
+at the last `@` when the rest is an ecosystem, so `@scope/pkg@npm` works; `npm` and `pnpm` are
+distinct. The lookup is computed before any size cut and prints `kind` `tracking` with each
+comparison's status, binding, claim, matching entries and their units.
+
+**Chains.** `--parent DIR` runs the comparator three times, each on its own:
+`parent_step` (before to parent), `immediate` (parent to after) and `full_stack` (before to
+after). An objective applies to `full_stack` only. Never add counts across roles: a copy cleared
+in the parent step and reintroduced afterwards is cleared in one step and remaining in the full
+stack. A step from a clean parent reads `no_baseline_association`. Two candidates from one
+parent are two invocations, and their counts must not be added either. A lookup lists every
+role.
+
 ### Limits and errors
 
 Detail is bounded at 100,000 rows, 1 MiB per row and 64 MiB in all; a larger result exits 3 with
-`comparison_limit` and prints nothing. Both folders are read with the limits, root confinement
+`comparison_limit` and prints nothing. The evidence object and a lookup are capped at 4 MiB:
+example keys and row-ID lists are cut first, then disagreement rows, units and tracking entries,
+each cut counted and named by a `section_cut` limit; tallies, deltas and claims are never cut. A
+result that still does not fit, or a page over 1.2 MB with every list remainder dropped, exits 3
+with `comparison_evidence_limit` and prints nothing. Both folders are read with the limits, root confinement
 and digest checks of `audit query`.
 
 | Code | Meaning |
 | ---: | --- |
 | 0 | Compared, including a `partial` or `incomparable` result |
-| 2 | Usage error, unknown row, unreadable objective path, objective syntax or an objective that does not resolve against the baseline |
-| 3 | Invalid, tampered, unsafe, over-limit or unsupported input: a digest mismatch, swapped companion, symbolic link, truncated file, duplicate project, unknown schema major, an objective over 1 MiB or a detail limit |
+| 2 | Usage error, unknown row, unreadable objective path, objective syntax or an objective that does not resolve against the baseline. `--parent`, `--advisory` or `--library` without `--format evidence` or `html`, or with `--row`. A lookup that matches in no comparison: `unknown_advisory`, `unknown_library`, or `aliases_not_enriched` when a side lacks enrichment aliases |
+| 3 | Invalid, tampered, unsafe, over-limit or unsupported input: a digest mismatch, swapped companion, symbolic link, truncated file, duplicate project, unknown schema major, an objective over 1 MiB, a detail limit, an invalid `--parent` folder or `comparison_evidence_limit` |
 

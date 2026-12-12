@@ -420,6 +420,9 @@ func TestEvidenceValidate(t *testing.T) {
 		if got := queryOK(t, "schema", "evidence"); !strings.Contains(got, `"zazzles.audit.evidence/v1"`) {
 			t.Error("audit query schema evidence does not print the schema")
 		}
+		if got := queryOK(t, "schema", "comparison-evidence"); !strings.Contains(got, `"zazzles.audit.comparison-evidence/v1"`) {
+			t.Error("audit query schema comparison-evidence does not print the schema")
+		}
 	})
 }
 

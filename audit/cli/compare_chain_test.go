@@ -1,0 +1,203 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/compare"
+	"github.com/zazzcode/zazzles/audit/internal/evidence"
+	"github.com/zazzcode/zazzles/audit/internal/schema"
+)
+
+// The answer keys of these tests are the "Chain answer keys" table of
+// audit/testdata/compare/README.md, written by hand before any --parent output existed.
+
+// chainEvidence runs audit compare --parent --format evidence, validates the document against
+// the published schema, decodes it strictly and returns each comparison's raw bytes.
+func chainEvidence(t *testing.T, before, parent, after string, extra ...string) (evidence.ComparisonEvidence, []json.RawMessage) {
+	t.Helper()
+	got := expect(t, 0, testEnv(), compareArgs(before, after, append([]string{"--parent", parent, "--format", "evidence"}, extra...)...)...)
+	if err := schema.Validate(schema.ComparisonEvidence, []byte(got.stdout), schema.Current); err != nil {
+		t.Fatalf("chain does not match its schema: %v", err)
+	}
+	var e evidence.ComparisonEvidence
+	dec := json.NewDecoder(strings.NewReader(got.stdout))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&e); err != nil {
+		t.Fatalf("decode chain: %v", err)
+	}
+	var raw struct {
+		Comparisons []json.RawMessage `json:"comparisons"`
+	}
+	if err := json.Unmarshal([]byte(got.stdout), &raw); err != nil {
+		t.Fatal(err)
+	}
+	var roles []string
+	for _, v := range e.Comparisons {
+		roles = append(roles, v.Role)
+	}
+	if e.Kind != "chain" || !slices.Equal(roles, []string{"parent_step", "immediate", "full_stack"}) || len(raw.Comparisons) != 3 {
+		t.Fatalf("chain header = %s %v", e.Kind, roles)
+	}
+	return e, raw.Comparisons
+}
+
+// pairComparison is the raw comparison object of a standalone pair invocation.
+func pairComparison(t *testing.T, before, after string, extra ...string) json.RawMessage {
+	t.Helper()
+	_, out := compareEvidence(t, before, after, extra...)
+	var raw struct {
+		Comparisons []json.RawMessage `json:"comparisons"`
+	}
+	if err := json.Unmarshal([]byte(out), &raw); err != nil {
+		t.Fatal(err)
+	}
+	return raw.Comparisons[0]
+}
+
+func unitResults(v evidence.ComparisonView) map[string]string {
+	out := map[string]string{}
+	for _, u := range v.Units {
+		out[u.BeforeUnit.Name] = u.UnitResult
+	}
+	return out
+}
+
+func trackStatuses(v evidence.ComparisonView) map[string]string {
+	out := map[string]string{}
+	for _, a := range v.Tracking.Advisories {
+		out[a.IDs[0]] = a.Status + " " + strengthText(a.Strength)
+	}
+	return out
+}
+
+func chainObjective(t *testing.T, beforeID string) string {
+	t.Helper()
+	return writeJSON(t, filepath.Join(t.TempDir(), "objective.json"), map[string]any{"schema": compare.ObjectiveSchema, "kind": "all",
+		"before_id": beforeID, "scope": "all", "projects": []map[string]any{{"dir": ".", "ecosystem": "npm", "members": []string{"."}}}})
+}
+
+func TestComparisonEvidenceChain(t *testing.T) {
+	fakeTools(t, "npm", "pnpm")
+	before := auditFixture(t, "npm/evidence-chain/before", "npm")
+	parent := auditFixture(t, "npm/evidence-chain/parent", "npm")
+	after := auditFixture(t, "npm/evidence-chain/after", "npm")
+	e, raw := chainEvidence(t, before, parent, after)
+	step, immediate, full := e.Comparisons[0], e.Comparisons[1], e.Comparisons[2]
+	const p, r = "GHSA-pppp-pppp-pppp", "GHSA-rrrr-rrrr-rrrr"
+
+	t.Run("each role is its own comparison", func(t *testing.T) {
+		for i, pair := range [][2]string{{before, parent}, {parent, after}, {before, after}} {
+			want := pairComparison(t, pair[0], pair[1])
+			want = bytes.Replace(want, []byte(`{"role":"pair"`), []byte(`{"role":"`+e.Comparisons[i].Role+`"`), 1)
+			if !bytes.Equal(raw[i], want) {
+				t.Errorf("%s differs from its standalone pair:\n%s\n%s", e.Comparisons[i].Role, truncateText(string(raw[i]), 300), truncateText(string(want), 300))
+			}
+		}
+	})
+	t.Run("parent step", func(t *testing.T) {
+		w := step.Associations.Whole
+		if w.Cleared != 2 || w.Remaining != 0 || w.New != 0 || w.Inconclusive != 0 || step.BasisCounts.Counts["+before_predicate"] != 2 {
+			t.Errorf("parent step = %+v %v", w, step.BasisCounts.Counts)
+		}
+		checkClaim(t, step, "partial", "before_predicate_clears", "live_feed_basis")
+		if got := unitResults(step); len(got) != 2 || got["p"] != "fully_cleared" || got["r"] != "fully_cleared" {
+			t.Errorf("units = %v", got)
+		}
+		if got := trackStatuses(step); len(got) != 2 || got[p] != "remediated live_feed_range" || got[r] != "remediated live_feed_range" {
+			t.Errorf("tracking = %v", got)
+		}
+	})
+	t.Run("an immediate step from a clean parent", func(t *testing.T) {
+		checkClaim(t, immediate, "no_baseline_association")
+		if w := immediate.Associations.Whole; w.New != 1 || w.Cleared != 0 || len(immediate.Units) != 0 {
+			t.Errorf("immediate = %+v, %d units", w, len(immediate.Units))
+		}
+		if got := trackStatuses(immediate); len(got) != 1 || got[p] != "new " {
+			t.Errorf("tracking = %v", got)
+		}
+	})
+	t.Run("the full stack keeps the baseline's outcome", func(t *testing.T) {
+		if w := full.Associations.Whole; w.Cleared != 1 || w.Remaining != 1 || w.New != 0 {
+			t.Errorf("full stack = %+v", w)
+		}
+		checkClaim(t, full, "partial", "before_predicate_clears", "live_feed_basis", "remaining_transitions")
+		if got := unitResults(full); got["p"] != "unchanged_affected" || got["r"] != "fully_cleared" {
+			t.Errorf("units = %v", got)
+		}
+		if got := trackStatuses(full); got[p] != "open " || got[r] != "remediated live_feed_range" {
+			t.Errorf("tracking = %v", got)
+		}
+	})
+	t.Run("no sum across comparisons", func(t *testing.T) {
+		if step.Associations.Whole.Cleared+immediate.Associations.Whole.Cleared == full.Associations.Whole.Cleared {
+			t.Error("the key no longer separates the steps from the full stack")
+		}
+	})
+	t.Run("an objective applies to the full stack", func(t *testing.T) {
+		objective := chainObjective(t, decodeSummary(t, expect(t, 0, testEnv(), compareArgs(before, after)...).stdout).BeforeID)
+		o, raw := chainEvidence(t, before, parent, after, "--objective", objective)
+		for _, v := range o.Comparisons[:2] {
+			if v.Associations.Selected != nil || v.Associations.SelectedReason == nil || *v.Associations.SelectedReason != "descriptive" {
+				t.Errorf("%s is not descriptive: %+v", v.Role, v.Associations)
+			}
+		}
+		f := o.Comparisons[2].Associations
+		if f.Selected == nil || f.Whole != full.Associations.Whole {
+			t.Errorf("full stack with an objective: whole %+v selected %+v", f.Whole, f.Selected)
+		}
+		want := bytes.Replace(pairComparison(t, before, after, "--objective", objective), []byte(`{"role":"pair"`), []byte(`{"role":"full_stack"`), 1)
+		if !bytes.Equal(raw[2], want) {
+			t.Error("the full stack with an objective differs from its standalone pair")
+		}
+	})
+	t.Run("lookup reports every role", func(t *testing.T) {
+		got := expect(t, 0, testEnv(), compareArgs(before, after, "--parent", parent, "--format", "evidence", "--advisory", p)...)
+		if err := schema.Validate(schema.ComparisonEvidence, []byte(got.stdout), schema.Current); err != nil {
+			t.Fatalf("lookup does not match its schema: %v", err)
+		}
+		var l evidence.TrackingLookup
+		if err := json.Unmarshal([]byte(got.stdout), &l); err != nil {
+			t.Fatal(err)
+		}
+		var statuses []string
+		for _, c := range l.Comparisons {
+			for _, a := range c.Advisories {
+				statuses = append(statuses, c.Role+" "+a.Status)
+			}
+		}
+		if !slices.Equal(statuses, []string{"parent_step remediated", "immediate new", "full_stack open"}) {
+			t.Errorf("lookup = %v", statuses)
+		}
+		if c := l.Comparisons[1]; len(c.Units) != 0 || len(c.Rows) != 1 || c.Claim.Value != "no_baseline_association" {
+			t.Errorf("immediate lookup = %+v", c)
+		}
+		// R is tracked by two roles only; a role without a match is still listed.
+		got = expect(t, 0, testEnv(), compareArgs(before, after, "--parent", parent, "--format", "evidence", "--advisory", r)...)
+		if err := json.Unmarshal([]byte(got.stdout), &l); err != nil || len(l.Comparisons) != 3 || len(l.Comparisons[1].Advisories) != 0 {
+			t.Errorf("R lookup = %v %+v", err, l.Comparisons)
+		}
+		miss := expect(t, 2, testEnv(), compareArgs(before, after, "--parent", parent, "--format", "evidence", "--advisory", "GHSA-9999-9999-9999")...)
+		if miss.stdout != "" || !strings.Contains(miss.stderr, `"unknown_advisory"`) {
+			t.Errorf("no role matches: stdout %q stderr %q", miss.stdout, miss.stderr)
+		}
+	})
+	t.Run("usage and invalid parent", func(t *testing.T) {
+		for _, args := range [][]string{{}, {"--format", "summary"}, {"--format", "jsonl"}, {"--row", "r-x"}} {
+			got := expect(t, 2, testEnv(), compareArgs(before, after, append([]string{"--parent", parent}, args...)...)...)
+			if got.stdout != "" || !strings.Contains(got.stderr, `"usage"`) {
+				t.Errorf("--parent %v: stdout %q stderr %q", args, got.stdout, got.stderr)
+			}
+		}
+		for _, format := range []string{"evidence", "html"} {
+			got := expect(t, 3, testEnv(), compareArgs(before, after, "--parent", t.TempDir(), "--format", format)...)
+			if got.stdout != "" || !strings.Contains(got.stderr, `"side":"parent"`) {
+				t.Errorf("invalid parent (%s): stdout %q stderr %q", format, got.stdout, got.stderr)
+			}
+		}
+	})
+}

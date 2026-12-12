@@ -19,7 +19,10 @@ branch ownership. Preserve local changes and other contributors' work.
   immediate parent. Respect a target that requires one atomic change.
 - Run clean installs, installed version checks, meaningful tests and both
   Audit scopes for each head. Compare to its parent and the original base.
-  Recheck the integrated result. Never add sibling clearance counts.
+  For layers A → B → C use an A-pinned capture pair for A and C and
+  a B-pinned pair for B and C. Reusing the A-pinned candidate for B
+  will fail baseline binding. Recheck the integrated result. Never add
+  sibling clearance counts.
 
 ## Verify the plan
 

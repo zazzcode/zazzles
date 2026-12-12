@@ -21,17 +21,30 @@ type packageOutcome struct {
 }
 
 type observation struct {
-	BeforeCopies copyCounts        `json:"before_copies"`
-	AfterCopies  copyCounts        `json:"after_copies"`
-	State        string            `json:"state"`
-	Complete     bool              `json:"complete"`
-	Before       string            `json:"before_revision"`
-	After        string            `json:"after_revision"`
-	Original     int               `json:"original"`
-	Cleared      int               `json:"cleared"`
-	Current      int               `json:"current"`
-	Packages     []packageOutcome  `json:"packages"`
-	Comparison   comparison.Result `json:"comparison"`
+	BeforeCopies        copyCounts           `json:"before_copies"`
+	AfterCopies         copyCounts           `json:"after_copies"`
+	State               string               `json:"state"`
+	Complete            bool                 `json:"complete"`
+	Before              string               `json:"before_revision"`
+	After               string               `json:"after_revision"`
+	Original            int                  `json:"original"`
+	Cleared             int                  `json:"cleared"`
+	Current             int                  `json:"current"`
+	CurrentAssociations []currentAssociation `json:"current_associations"`
+	Packages            []packageOutcome     `json:"packages"`
+	Comparison          comparison.Result    `json:"comparison"`
+}
+
+type currentAssociation struct {
+	Key          string                       `json:"key"`
+	ProjectID    string                       `json:"project_id"`
+	Name         string                       `json:"name"`
+	Version      string                       `json:"version"`
+	Location     string                       `json:"location"`
+	PackageScope string                       `json:"package_scope"`
+	CopyID       string                       `json:"copy_id"`
+	AdvisoryID   string                       `json:"advisory_id"`
+	Transition   comparison.CurrentTransition `json:"transition"`
 }
 
 // outcome is descriptive. Only the signed finish action can complete a run.
@@ -71,6 +84,7 @@ func outcome(repo, left, right string) (observation, error) {
 	out = observation{Before: b.Revision, After: a.Revision, Original: len(b.Keys), Current: len(a.Keys), Cleared: len(r.Cleared), Comparison: r}
 	out.Packages = packageOutcomes(b, a, before, after, r.Cleared)
 	out.BeforeCopies, out.AfterCopies = countCopies(b.Associations), countCopies(a.Associations)
+	out.CurrentAssociations = currentAssociations(a.Associations, r)
 	switch {
 	case b.Tree == a.Tree || maps.Equal(lockDigests(base), lockDigests(candidate)):
 		out.State = "unchanged_control"
@@ -82,6 +96,18 @@ func outcome(repo, left, right string) (observation, error) {
 		out.State = "observed_zero"
 	}
 	return out, nil
+}
+
+func currentAssociations(items []intake.Association, result comparison.Result) []currentAssociation {
+	rows := make([]currentAssociation, 0, len(items))
+	for _, item := range items {
+		rows = append(rows, currentAssociation{
+			Key: item.Key, ProjectID: item.ProjectID, Name: item.Name, Version: item.Version, Location: item.Location,
+			PackageScope: item.PackageScope, CopyID: item.CopyID, AdvisoryID: item.AdvisoryID, Transition: result.CurrentTransition(item),
+		})
+	}
+	slices.SortFunc(rows, func(x, y currentAssociation) int { return cmp.Compare(x.Key, y.Key) })
+	return rows
 }
 
 func packageOutcomes(b, a intake.Result, before, after intake.Versions, cleared []string) []packageOutcome {

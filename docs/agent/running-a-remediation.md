@@ -374,6 +374,14 @@ package. Inspect the installed tree and exercise the affected callers too.
 | `inconclusive` | The evidence cannot explain every original association or affected version. |
 | `observed_zero` | No current findings were observed and the original affected versions left the checked locks. |
 
+Inspect `current_associations` for the exact project, copy, advisory, scope
+and location of each current entry. Its transition links to a validated Audit
+detail row. A renamed copy can still be affected. Treat `ambiguous`,
+`unmapped` or `inconclusive` entries as open and investigate the row IDs
+and reasons. The original target decisions are in `comparison.parts`.
+Incomplete frozen receipts produce an `invalid_frozen_evidence` hold even
+when the report has no external fixture pin.
+
 The report always returns `complete: false`. Keep source holds visible.
 Only the signed final check can complete a run. An empty lock entry alone
 cannot establish runtime removal.

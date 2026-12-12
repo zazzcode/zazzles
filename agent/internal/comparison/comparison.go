@@ -7,6 +7,9 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
+
+	"github.com/zazzcode/zazzles/agent/internal/intake"
 )
 
 // Request pins one immutable evidence pair and a complete bounded Audit objective.
@@ -59,6 +62,54 @@ type Result struct {
 	Qualified             bool        `json:"qualified"`
 	Holds                 []string    `json:"holds"`
 	Context               *Context    `json:"context,omitempty"`
+	afterTransitions      map[afterCopy][]afterTransition
+}
+
+// CurrentTransition describes an intake association's link to the whole Audit detail.
+type CurrentTransition struct {
+	Outcome         string   `json:"outcome"`
+	RowID           string   `json:"row_id,omitempty"`
+	AdvisoryKey     string   `json:"advisory_key,omitempty"`
+	MatchBasis      string   `json:"match_basis,omitempty"`
+	Reasons         []string `json:"reasons,omitempty"`
+	CandidateRowIDs []string `json:"candidate_row_ids,omitempty"`
+}
+
+type afterCopy struct {
+	project, id, name, version, location, scope string
+}
+
+type afterTransition struct {
+	CurrentTransition
+	advisoryIDs []string
+}
+
+// CurrentTransition matches the copy and advisory on the current side of a live comparison.
+// The projection is deliberately absent from the signed receipt and unavailable on replay.
+func (r Result) CurrentTransition(a intake.Association) CurrentTransition {
+	copyIdentity := afterCopy{a.ProjectID, a.CopyID, a.Name, a.Version, a.Location, a.PackageScope}
+	ecosystem, _, _ := strings.Cut(a.ProjectID, ":")
+	var match CurrentTransition
+	var candidates []string
+	for _, row := range r.afterTransitions[copyIdentity] {
+		if !namesAdvisory(row.advisoryIDs, ecosystem, a.Name, a.AdvisoryID) {
+			continue
+		}
+		if match.RowID == "" {
+			match = row.CurrentTransition
+		} else {
+			candidates = append(candidates, row.RowID)
+		}
+	}
+	if len(candidates) != 0 {
+		candidates = append(candidates, match.RowID)
+		slices.Sort(candidates)
+		return CurrentTransition{Outcome: "ambiguous", Reasons: []string{"multiple_matching_audit_transitions"}, CandidateRowIDs: candidates}
+	}
+	if match.RowID == "" {
+		return CurrentTransition{Outcome: "unmapped", Reasons: []string{"no_matching_audit_transition"}}
+	}
+	return match
 }
 
 const receiptSchema = "zazzles.agent.comparison/v1"
@@ -99,6 +150,13 @@ func compare(req Request, run auditRunner) (Result, error) {
 		}
 	}
 	state := comparator{dir: dir, pair: pair, beforeID: req.BeforeID, afterID: req.AfterID, run: run}
+	if req.Context == nil {
+		for i, label := range []string{"before", "after"} {
+			if err := checkFrozenEvidence(pair[i], nil); err != nil {
+				state.holds = append(state.holds, "invalid_frozen_evidence:"+label)
+			}
+		}
+	}
 	if err := state.collect(o); err != nil {
 		return Result{}, err
 	}
@@ -229,6 +287,7 @@ func (c *comparator) receipt(o objective, pin ObjectivePin, context *Context) (R
 		BeforeManifestSHA256: c.pair[0].digests["raw/run.json"], AfterManifestSHA256: c.pair[1].digests["raw/run.json"],
 		WholeDetailSHA256: c.first.wholeDigest, WholeTransitions: *s.Counts.Transitions.Whole, Coverage: s.Coverage,
 		Parts: c.parts, Context: context, Cleared: []string{}, Holds: []string{},
+		afterTransitions: c.first.afterTransitions,
 	}
 	var union []string
 	targetedRows := map[string]bool{}

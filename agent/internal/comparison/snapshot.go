@@ -220,6 +220,14 @@ func confirmContext(s snapshot, expected Context) error {
 	if expected.FeedFixture == "" || !validDigest(expected.FeedFixtureSHA256) {
 		return errors.New("context must pin a frozen feed fixture and SHA-256")
 	}
+	return checkFrozenEvidence(s, &expected)
+}
+
+// With no external pin, diagnose a malformed declaration without granting trust.
+func checkFrozenEvidence(s snapshot, expected *Context) error {
+	if expected == nil && s.manifest.Context == nil {
+		return nil
+	}
 	body, err := s.reference(s.manifest.Context, 4<<20)
 	if err != nil {
 		return fmt.Errorf("frozen comparison context: %w", err)
@@ -245,8 +253,11 @@ func confirmContext(s snapshot, expected Context) error {
 		return err
 	}
 	origin := capture.Declared.Origin
-	if origin.Class != "frozen_fixture" || origin.Fixture != expected.FeedFixture ||
-		origin.SHA256 != expected.FeedFixtureSHA256 || capture.Observed.SHA256 != expected.FeedFixtureSHA256 {
+	if expected == nil && origin.Class != "frozen_fixture" {
+		return nil
+	}
+	if origin.Class != "frozen_fixture" || origin.Fixture == "" || !validDigest(origin.SHA256) || capture.Observed.SHA256 != origin.SHA256 ||
+		expected != nil && (origin.Fixture != expected.FeedFixture || origin.SHA256 != expected.FeedFixtureSHA256) {
 		return errors.New("frozen comparison context differs from the operator pin")
 	}
 	return s.confirmFrozenReceipts(capture.Observed.Projects, origin.Receipts, origin.SHA256)

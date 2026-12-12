@@ -49,11 +49,19 @@ func validBranch(repo, branch string) bool {
 	return err == nil
 }
 
+func exactCommit(repo, id string) bool {
+	if !gitHex(id) {
+		return false
+	}
+	data, err := gitRead(repo, 128, "rev-parse", "--verify", id+"^{commit}")
+	return err == nil && strings.TrimSpace(string(data)) == id
+}
+
 // CheckStack rejects stale edges and cycles. Branch names are labels, never
 // revision expressions. Diff only the exact committed parent and child.
 func CheckStack(repo string, plan StackPlan) (StackReport, error) {
 	var zero StackReport
-	if !destination.MatchString(plan.Repository) || !validBranch(repo, plan.Base) || !gitHex(plan.BaseSHA) || len(plan.Layers) == 0 {
+	if !destination.MatchString(plan.Repository) || !validBranch(repo, plan.Base) || !exactCommit(repo, plan.BaseSHA) || len(plan.Layers) == 0 {
 		return zero, errors.New("expected repository, base, full revision and parent-first layers")
 	}
 	report := StackReport{State: "local", Paths: map[string][]string{}}
@@ -61,7 +69,7 @@ func CheckStack(repo string, plan StackPlan) (StackReport, error) {
 	seen := map[string]bool{plan.BaseSHA: true}
 	edges := map[string]Layer{}
 	for _, l := range plan.Layers {
-		if !validBranch(repo, l.Branch) || tips[l.Branch] != "" || !gitHex(l.Head) || seen[l.Head] || l.BaseSHA == "" || tips[l.Base] != l.BaseSHA {
+		if !validBranch(repo, l.Branch) || tips[l.Branch] != "" || !exactCommit(repo, l.Head) || seen[l.Head] || l.BaseSHA == "" || tips[l.Base] != l.BaseSHA {
 			return zero, fmt.Errorf("duplicate layer or invalid parent for %q", l.Branch)
 		}
 		if _, err := gitRead(repo, 0, "merge-base", "--is-ancestor", l.BaseSHA, l.Head); err != nil {
@@ -73,6 +81,19 @@ func CheckStack(repo string, plan StackPlan) (StackReport, error) {
 		}
 		report.Paths[l.Branch] = strings.Split(strings.TrimSuffix(string(paths), "\x00"), "\x00")
 		tips[l.Branch], seen[l.Head], edges[l.Branch] = l.Head, true, l
+	}
+	// Check every declared tip after collecting all heads. A later sibling
+	// can itself be an undeclared prerequisite of an earlier branch.
+	for _, l := range plan.Layers {
+		commits, err := gitRead(repo, 4<<20, "rev-list", l.BaseSHA+".."+l.Head, "--")
+		if err != nil {
+			return zero, fmt.Errorf("cannot verify dependencies of %q: %w", l.Branch, err)
+		}
+		for _, id := range strings.Fields(string(commits)) {
+			if id != l.Head && seen[id] {
+				return zero, fmt.Errorf("branch %q includes undeclared layer %s", l.Branch, id)
+			}
+		}
 	}
 	if plan.Observed == nil {
 		return report, nil

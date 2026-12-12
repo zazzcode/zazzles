@@ -219,6 +219,22 @@ func TestSignedAuditJourney(t *testing.T) {
 	currentHead, manifestPin = head, after.Bundles[0].ManifestSHA256
 	e.Behavior[id] = control.Pair{Baseline: measure(before.Revision), Candidate: measure(after.Revision)}
 	advanceRun("verifier", "check", e, true)
+	replayed := filepath.Join(dir, "replayed")
+	var diagnosticReplay bytes.Buffer
+	if code := audit.Run([]string{"ingest", "--raw", after.Bundles[0].Directory, "--out", replayed}, audit.Env{}, &diagnosticReplay, &diagnosticReplay); code != 0 {
+		t.Fatal(code, diagnosticReplay.String())
+	}
+	e.Candidate, err = inventory(repo, after.Revision, replayed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, e.AfterID, err = comparison.Discover(before.Bundles[0].Directory, replayed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifestPin = e.Candidate.Bundles[0].ManifestSHA256
+	e.Behavior[id] = control.Pair{Baseline: measure(before.Revision), Candidate: measure(after.Revision)}
+	advanceRun("verifier", "check", e, true)
 	integrated := capture("1.1.0", false)
 	_, e.AfterID, err = comparison.Discover(before.Bundles[0].Directory, integrated.Bundles[0].Directory)
 	if err != nil {

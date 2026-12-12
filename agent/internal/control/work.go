@@ -169,17 +169,7 @@ func (s *State) transition(w *Item, id string, a Action) error {
 		if slices.Contains(w.Rejected, w.Subject) {
 			return errors.New("unchanged rejected specification")
 		}
-		w.Failures = slices.Clone(w.Failures)
-		w.FailedTrials = maps.Clone(w.FailedTrials)
-		for _, t := range a.Plan.Trials {
-			if t.Outcome == "fail" && w.FailedTrials[t.identity()] == "" {
-				if w.FailedTrials == nil {
-					w.FailedTrials = map[string]string{}
-				}
-				w.FailedTrials[t.identity()] = digest(t)
-				w.Failures = append(w.Failures, t.identity())
-			}
-		}
+		w.retainFailures(a.Plan.Trials)
 		w.Group, w.Plan, w.Next = a.IDs, a.Plan, "review"
 	case "review":
 		if w.Next != "review" || !filled(a.Reason) {
@@ -250,6 +240,7 @@ func (s *State) transition(w *Item, id string, a Action) error {
 			return errors.New("retry needs new evidence")
 		}
 		w.Retries = append(slices.Clone(w.Retries), a.Reason)
+		w.ResumeFailureCount = len(w.Failures)
 		w.Blocker, w.Next = nil, "plan"
 		if w.Design != nil && w.Checks == nil {
 			w.Next = "review-design"
@@ -299,13 +290,20 @@ func (s *State) block(w *Item, b *Blocker) error {
 		return errors.New("technical hold requires owner, attempted alternatives, recovery and trigger")
 	}
 	seen := map[string]bool{}
+	fresh := false
 	for _, t := range b.Attempts {
-		if !s.validTrial(t) || t.Outcome != "fail" || seen[t.identity()] || slices.Contains(w.Failures, t.identity()) {
-			return errors.New("need distinct failed trials")
+		key := t.identity()
+		index := slices.Index(w.Failures, key)
+		if !s.validTrial(t) || t.Outcome != "fail" || seen[key] || index >= 0 && w.FailedTrials[key] != digest(t) {
+			return errors.New("need distinct failed trials with exact evidence")
 		}
-		seen[t.identity()] = true
-		w.Failures = append(slices.Clone(w.Failures), t.identity())
+		seen[key] = true
+		fresh = fresh || index < 0 || index >= w.ResumeFailureCount
 	}
+	if !fresh {
+		return errors.New("need new failure after resume")
+	}
+	w.retainFailures(b.Attempts)
 	w.Blocker, w.Next = b, "blocked"
 	return nil
 }
@@ -356,4 +354,27 @@ func (s *State) invalidate(ids []string, updates map[string]*Item) error {
 		}
 	}
 	return nil
+}
+
+func (w *Item) retainFailures(trials []Trial) {
+	cloned := false
+	for _, t := range trials {
+		if t.Outcome != "fail" {
+			continue
+		}
+		key := t.identity()
+		if w.FailedTrials[key] != "" {
+			continue
+		}
+		if !cloned {
+			w.Failures = slices.Clone(w.Failures)
+			w.FailedTrials = maps.Clone(w.FailedTrials)
+			if w.FailedTrials == nil {
+				w.FailedTrials = map[string]string{}
+			}
+			cloned = true
+		}
+		w.FailedTrials[key] = digest(t)
+		w.Failures = append(w.Failures, key)
+	}
 }

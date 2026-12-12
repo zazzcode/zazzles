@@ -158,7 +158,7 @@ func verification(g control.Genesis, file string) (control.Action, error) {
 	}
 	hash := sha256.Sum256(raw)
 	candidateRaw, _ := json.Marshal(input.Candidate)
-	a = control.Action{Kind: input.Kind, IDs: input.IDs, Subject: input.Subject, Proof: &control.Proof{CapturedAt: candidate.GeneratedAt, Candidate: candidateRaw, Commit: candidate.Revision, Tree: candidate.Tree, Comparison: hex.EncodeToString(hash[:]), Behavior: input.Behavior, Cleared: r.Cleared, Receipt: raw}}
+	a = control.Action{Kind: input.Kind, IDs: input.IDs, Subject: input.Subject, Proof: &control.Proof{CapturedAt: candidate.AssessedAt, Candidate: candidateRaw, Commit: candidate.Revision, Tree: candidate.Tree, Comparison: hex.EncodeToString(hash[:]), Behavior: input.Behavior, Cleared: r.Cleared, Receipt: raw}}
 	return a, nil
 }
 

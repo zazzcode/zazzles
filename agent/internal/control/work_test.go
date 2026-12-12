@@ -234,3 +234,30 @@ func TestPrerequisitesAndGroupInvalidation(t *testing.T) {
 		t.Fatal("transitive review not invalidated", d)
 	}
 }
+
+func TestRejectedPlanCanCiteFailedAlternativeInBlocker(t *testing.T) {
+	s := start(baseline())
+	p := proposal("b")
+	failed := p.Plan.Trials[0]
+	failed.Outcome = "fail"
+	failed.Option = "latest"
+	failed.Commit = oid("4")
+	failed.Version = "2"
+	p.Plan.Trials = append(p.Plan.Trials, failed)
+	accept(t, s, p)
+	accept(t, s, step("reject", "b", s.Items["b"].Subject))
+	other := failed
+	other.Commit = oid("5")
+	other.Version = "3"
+	other.Option = "alternative"
+	b := Action{Kind: "block", IDs: p.IDs, Blocker: &Blocker{Owner: "maintainer", Obstacle: "no compatible route", Next: "repeat on release", Retry: "new version", Attempts: []Trial{failed, other}}}
+	b.Blocker.Attempts[0].Evidence = h("4")
+	deny(t, s, b)
+	b.Blocker.Attempts[0] = failed
+	accept(t, s, b)
+	if len(s.Items["b"].Failures) != 2 {
+		t.Fatal("duplicate failure")
+	}
+	accept(t, s, Action{Kind: "resume", IDs: p.IDs, Reason: h("e")})
+	deny(t, s, b)
+}

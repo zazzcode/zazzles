@@ -73,3 +73,7 @@ There is no production release or claim of automatic application repair.
   first publication. Share a single committed-input snapshot, one raw Git diff per
   candidate and one signed replay per action. Bound each comparison snapshot to
   referenced evidence and public companion files, 4,096 files and 1 GiB per side.
+- A second review caught a replayed report with a new render time, an excess
+  write-lock duration and a lost path from a rejected trial to an evidenced hold.
+  Use the observed assessment time, prepare comparisons before locking and
+  allow exact failed alternatives in a hold with new evidence after resumption.

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"slices"
+	"time"
 )
 
 const (
@@ -26,6 +27,7 @@ type comparisonCapture struct {
 		ProjectRoots     []string `json:"project_roots"`
 	} `json:"declared"`
 	Observed struct {
+		AssessedAt   time.Time         `json:"assessed_at"`
 		Scope        string            `json:"scope"`
 		InputsStable bool              `json:"inputs_stable"`
 		Discovery    string            `json:"discovery"`

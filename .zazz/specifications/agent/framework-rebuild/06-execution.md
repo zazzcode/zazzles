@@ -32,6 +32,7 @@ an unrelated target and an already recorded dispatch claim.
 
 Verify the operator's frozen source against declared and observed baseline
 evidence and the public source verdict before run creation. Require a fresh
-integrated Audit capture generated after the last signed event. Both behavior
+integrated Audit observation after the last signed event. Verify the original
+manifest-bound `observed.assessed_at` even if public replay renders a later report. Both behavior
 runs and their retained logs bind the latest journal head and integrated
 manifest digest. Reusing group evidence or changing the head holds completion.

@@ -94,6 +94,7 @@ type projectReport struct {
 func (p projectReport) id() string { return p.Ecosystem + ":" + p.Dir }
 
 type capture struct {
+	assessedAt time.Time
 	bundle     Bundle
 	manifest   manifest
 	findings   findings
@@ -145,6 +146,15 @@ func loadCapture(b Bundle) (*capture, error) {
 	snapshot := filepath.Join(private, "saved")
 	if err := copyEvidence(root, snapshot, run, report); err != nil {
 		return nil, err
+	}
+	// Raw replay updates report timestamps but retains the original observations.
+	if ref := s.manifest.Context; ref != nil && ref.Path == comparisonContextPath {
+		var c comparisonCapture
+		raw, err := os.ReadFile(filepath.Join(snapshot, comparisonContextPath))
+		if err != nil || len(raw) > comparisonContextLimit || json.Unmarshal(raw, &c) != nil {
+			return nil, fmt.Errorf("invalid comparison observation")
+		}
+		s.assessedAt = c.Observed.AssessedAt
 	}
 	if err := s.replay(snapshot, filepath.Join(private, "replayed")); err != nil {
 		return nil, err

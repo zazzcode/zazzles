@@ -97,6 +97,7 @@ type Item struct {
 	Rejected                     []string
 	Failures                     []string
 	FailedTrials                 map[string]string
+	ResumeFailureCount           int
 	Verified                     *Proof
 }
 

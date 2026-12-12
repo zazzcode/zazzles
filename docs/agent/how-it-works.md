@@ -81,6 +81,8 @@ checks that a passing trial is exactly one commit on the pinned base and that
 its changed paths match the reviewed plan. The dependency-only routes restrict
 changes to existing regular dependency files and permitted manifest fields.
 
+Verification prepares its comparison outside the write lock. Under the lock,
+the controller replays the signed chain and rechecks the configuration and head.
 Dispatch checks the signed transition, prerequisites, and path reservations.
 It records an exclusive intent before creating a private Git reference under
 `refs/zazzles/` using compare-and-swap. This is the native write. The operator's
@@ -97,7 +99,8 @@ with other findings sharing its paths, an independent reviewer can reopen the
 whole group before finalization. The reopened work requires fresh review and
 verification. Reopening also invalidates dependent plans and approvals through
 shared groups and prerequisite chains. Reconcile active dependents first.
-A technical blocker records failed alternatives, an owner, a
+A technical blocker can cite exact prior failures. After resumption,
+include at least one new failed attempt before blocking again. Record an owner, a
 next action, and a retry trigger. Approval waits and blocked work stay open.
 
 ## Compare and reconcile
@@ -126,7 +129,9 @@ next action, and a retry trigger. Approval waits and blocked work stay open.
 The verifier uses `check` to qualify fresh evidence for the exact observed
 candidate. Finalization repeats the comparison and behavior checks for every
 original ID on a single integrated commit. The final capture must postdate
-the latest signed event. Bind new behavior logs to that head and the integrated
+the latest signed event. The time comes from the manifest-bound comparison
+context (`observed.assessed_at`). A fresh render of old detector evidence
+retains its original assessment time. Bind new behavior logs to that head and the integrated
 capture digest. Keep clocks synchronized. The controller compares the
 integrated file set and entries with the verified trials and holds residual
 findings or unreviewed changes. A successful local result allows preparation of

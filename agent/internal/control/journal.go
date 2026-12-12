@@ -179,9 +179,9 @@ func Read(dir, expected string) (*Journal, error) {
 			return nil, err
 		}
 		if n == 0 {
-			var g Genesis
-			if json.Unmarshal(raw, &g) != nil || !bytes.Equal(raw, wire(g)) || g.validate() != nil {
-				return nil, errors.New("invalid genesis")
+			g, err := decodeGenesis(raw)
+			if err != nil {
+				return nil, err
 			}
 			j.State = start(g)
 		} else if err := j.replay(raw); err != nil {
@@ -227,10 +227,49 @@ func (j *Journal) replay(raw []byte) error {
 	return nil
 }
 
+func decodeGenesis(raw []byte) (Genesis, error) {
+	var g Genesis
+	if json.Unmarshal(raw, &g) != nil || !bytes.Equal(raw, wire(g)) || g.validate() != nil {
+		return Genesis{}, errors.New("invalid genesis")
+	}
+	return g, nil
+}
+
+// Prepare against read-only operator configuration. Only the later signed
+// replay under lock can authorize the action or permit a local write.
+func prepareAction(dir, build string, prepare func(Genesis) (Action, error)) (Action, string, error) {
+	info, err := os.Lstat(dir)
+	if err != nil || !info.IsDir() || info.Mode().Perm()&0077 != 0 {
+		return Action{}, "", errors.New("private run directory required")
+	}
+	path := filepath.Join(dir, "00000000.json")
+	info, err = os.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() {
+		return Action{}, "", errors.New("invalid genesis file")
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return Action{}, "", err
+	}
+	g, err := decodeGenesis(raw)
+	if err != nil {
+		return Action{}, "", err
+	}
+	if g.Framework != build {
+		return Action{}, "", errors.New("framework changed, start a fresh run")
+	}
+	a, err := prepare(g)
+	return a, sum(raw), err
+}
+
 // Record is the sole dispatch boundary. A persisted claim is never executed on replay.
 func Record(dir, expected, build string, key ed25519.PrivateKey, prepare func(Genesis) (Action, error)) (*Journal, error) {
 	if !hash(expected) || len(key) != ed25519.PrivateKeySize {
 		return nil, errors.New("head and signing key required")
+	}
+	a, pin, err := prepareAction(dir, build, prepare)
+	if err != nil {
+		return nil, err
 	}
 	root, err := os.Open(dir)
 	if err != nil {
@@ -246,12 +285,8 @@ func Record(dir, expected, build string, key ed25519.PrivateKey, prepare func(Ge
 		return nil, err
 	}
 	g := j.State.Genesis
-	if build != g.Framework {
-		return nil, errors.New("framework changed, start a fresh run")
-	}
-	a, err := prepare(g)
-	if err != nil {
-		return nil, err
+	if digest(g) != pin {
+		return nil, errors.New("run changed during preparation")
 	}
 	e := event{"zazzles.local/1", expected, time.Now().UTC().Format(time.RFC3339Nano), role(a.Kind), j.Sequence + 1, a}
 	if hex.EncodeToString(key.Public().(ed25519.PublicKey)) != g.Keys[e.Role] {

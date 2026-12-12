@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"sync"
+	"syscall"
 	"testing"
 )
 
@@ -235,5 +236,35 @@ func TestExactDiffRecords(t *testing.T) {
 		if _, err := parseChanges(malformed); err == nil {
 			t.Fatalf("accepted %q", malformed)
 		}
+	}
+}
+
+func TestPrepareWithoutWriteLock(t *testing.T) {
+	g, keys, p := repo(t)
+	dir := filepath.Join(t.TempDir(), "run")
+	j, err := Create(dir, g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = Record(dir, j.Head, g.Framework, keys["lead"], func(Genesis) (Action, error) {
+		independent, err := os.Open(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer independent.Close()
+		if err := syscall.Flock(int(independent.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+			t.Fatal("writer blocked during preparation", err)
+		}
+		independent.Close()
+		if _, err := submitRecord(dir, j.Head, p, keys["lead"]); err != nil {
+			t.Fatal(err)
+		}
+		return p, nil
+	})
+	if err == nil {
+		t.Fatal("appended after concurrent update")
+	}
+	if latest, err := Read(dir, ""); err != nil || latest.Sequence != 1 {
+		t.Fatal("lost concurrent update", err)
 	}
 }

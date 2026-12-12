@@ -34,9 +34,11 @@ in trusted storage for independent review.
   observed string values. Controls must differ from the expected values.
   For `finish`, capture the integrated revision after the last journal event.
   Rerun both sides. Include JournalHead (the latest Head) and Capture
-  (the integrated ManifestSHA256) in each run and its retained log.
+  (the integrated `bundles[0].manifest_sha256`) in each run and its retained log.
+  Replaying an old capture preserves its old assessment time.
 - For `block`, Blocker contains Owner, Obstacle, Next, Retry and Attempts (failed
-  trials). Use `resume` with new evidence in Reason when the trigger is met.
+  trials). Cite exact failed alternatives. A new blocker after resumption
+  requires at least one new failure. Use `resume` with new evidence in Reason when the trigger is met.
 - After finish use `packet` with Packet containing Destination, Branch, Base,
   BaseSHA, Head, Body digest and Paths. Reviewer uses `review-packet` and owner
   uses `grant-packet` with the delivery Subject. Host contains Observed, Error,

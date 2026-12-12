@@ -29,6 +29,18 @@ clearing and latest supported stable releases on the same base. Compare caller
 edits, runtime, tests, risk and release policy. Offer both choices to the owner.
 Approve one exact choice. Separate alternative drafts require separate authority.
 
+## Select the ecosystem
+
+- **Python**. Match the [lock producer and marker environment](ecosystems.md#python).
+  Compare a native proposal with a scoped re-lock and clean installs.
+- **PHP**. Use [Composer](ecosystems.md#php-and-composer) constraints and
+  both locked scopes. Check platform requirements on the real runtime.
+- **Symfony**. Apply the [Flex and application checks](ecosystems.md#symfony)
+  alongside Composer. Keep recipe and caller changes reviewable.
+
+Python and PHP trials remain supervised and held for qualification. The
+following verified inventory comparison applies to npm and pnpm.
+
 ## Measure a native fix first
 
 In a disposable checkout of the same pinned base, use the project's trusted

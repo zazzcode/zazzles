@@ -27,6 +27,7 @@ rejected decision with shell commands. Retain the last accepted head independent
 | New or unattended dependency objective | [Dependency loop](references/dependencies.md) |
 | Choosing a release or a parent | [Strategies](references/strategy.md) |
 | Compatible bumps first, stacked drafts or parent changes | [Branch management](references/stack.md) |
+| Python or PHP with Composer and Symfony | [Ecosystem trials](references/ecosystems.md) |
 | Monitoring CI, failed jobs or release checks | [CI diagnosis](references/ci.md) |
 | Callers, runtime changes or missing tests | [Migration](references/migration.md) |
 | Initial configuration or signed actions | [Control interface](references/control.md) |

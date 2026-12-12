@@ -1,0 +1,31 @@
+# 09 Installation and recovery
+
+## Capability and scope
+
+Requires 08.
+
+## Implementation contract
+
+Install one complete bundle. Emit a versioned ownership manifest with an exact executable allowlist. Preserve modified managed files and run records.
+
+Install the same self-contained agent guides in the primary skill and the target root
+under `.zazzles/docs/remediation/`. The setup guide must route to the local entry,
+including when the Zazzles checkout is absent. Repeating the generated update command
+refreshes the same bundle. Verify identical card content, dry run, managed rollback
+and retention of local notes. Public architecture and user flows live under
+`docs/agent/`. Development contracts remain under `.zazz/`.
+
+Build the matching Agent and Audit commands from the trusted checkout during
+installation. Install private host executables and a hash-checking launcher under
+`.zazzles/bin/`. Keep binaries out of version control. Stage, verify and remove
+them under the same ownership and conflict rules as managed guides. Prove operation
+without a Zazzles checkout in the target, refusal of a substituted executable,
+and the external runtime boundary for native writes. Keep actor credentials,
+application runtimes and live service permissions under operator control.
+
+## Acceptance
+
+Disposable shell runs cover dry-run, unattended repeats, collision, fresh installation and recovery with local modifications retained.
+
+First publication must never overwrite a late collision. Stop after publication
+and verify the next write can reconcile without relaxing foreign hardlink checks.

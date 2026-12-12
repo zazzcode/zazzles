@@ -21,7 +21,7 @@ prebuilt binaries for both. The Remediation Framework and Endpoint Probe are in 
 | --- | --- | --- | --- |
 | [**Code Scan**](#code-scan) | Your application source: how untrusted input reaches databases, shells, files, templates and other sensitive operations, and whether the checks along the way protect them | Vulnerabilities, poor practices, open questions and protected code, each with its evidence | Available for JavaScript, TypeScript, Python and PHP |
 | [**Dependency Audit**](#dependency-audit) | The packages your application installs | Known-vulnerable versions with advisory detail, dependency paths and fix targets | Available for npm, pnpm, Python and Composer |
-| [**Remediation Framework**](#remediation-framework) | Zazzles Dependency Audit findings for npm and pnpm | Skills and playbooks for planning, implementing, verifying and independently reviewing dependency fixes | In work |
+| [**Remediation Framework**](#remediation-framework) | Zazzles Dependency Audit findings for npm and pnpm | Agent-led planning and signed Go workflows for dependency fixes | In work |
 | [**Endpoint Probe**](#endpoint-probe) | Endpoints you own or are authorized to test | TLS and certificate issues with evidence and steps to fix and verify them | In work |
 
 ```mermaid
@@ -35,8 +35,8 @@ flowchart LR
     prs --> you["You review<br/>and merge"]
 ```
 
-Run any module on its own, in any order. The remediation skills do not need a fresh scan: your
-coding agent can start from an existing report from Zazzles or another tool.
+Run any module on its own, in any order. The proposed remediation workflow starts
+from saved Zazzles Audit evidence. Code Scan findings use a separate handoff.
 
 ## What makes Zazzles different
 
@@ -51,7 +51,7 @@ coding agent can start from an existing report from Zazzles or another tool.
   Review results name the fact that is missing. A failed run, a missing tool or an unassessed
   candidate is reported as such, never as a clean result, and an empty report is not a safety
   verdict.
-- **Findings lead to fixes.** Remediation Skills guide your coding agent to fix every
+- **Findings lead to fixes.** The framework will guide your coding agent to fix every
   finding with tested changes that preserve intended behavior and existing protection. [Remediation philosophy](docs/philosophy.md)
 - **Output for people, agents and pipelines.** Code Scan and Dependency Audit write HTML for
   people, JSON for coding agents, and SARIF or a Markdown summary for security platforms and CI.
@@ -326,20 +326,11 @@ coverage. [Dependency Audit sample reports](docs/samples/dependency-audit/README
 
 ## Remediation Framework
 
-**In work.** The declared development version is [`0.1.0-dev`](agent/VERSION). Install the
-skills in your delivery repository and keep them in Git. Your coding agent loads them to
-plan and run npm and pnpm dependency remediation from Zazzles Dependency Audit findings.
-The installer records the installed version and source revision in `.zazzles/manifest.json`
-and the generated `.zazzles/README.md`. The installer’s `--verify` output reports both.
-
-| When | Start here |
-| --- | --- |
-| Install, update, or identify an installed revision | [Installation and verification](docs/agent/installing.md) |
-| Save an audit, plan the fixes, and execute locally or unattended | [Worked remediation run](docs/agent/running-a-remediation.md#worked-local-run-for-a-known-vulnerable-lab) |
-| Repair a known-vulnerable lab or scope a later Code Scan phase | [Remediation program](docs/agent/remediation-program.md) |
-| Set authority, exceptions, or draft publication limits | [Checkpoints](docs/agent/checkpoints.md) |
-
-For the installed entry point and playbooks, see the [framework module](agent/README.md).
+**Local preview.** [Install the tools](docs/agent/installing.md) and follow the
+[remediation walkthrough](docs/agent/running-a-remediation.md). Your coding
+agent chooses the strategy. Go verifies signed actions and reconciles Audit
+evidence on reviewed Git commits. Trials run in an authorized environment.
+[Architecture and coverage limits](docs/agent/how-it-works.md)
 
 ## Endpoint Probe
 
@@ -354,7 +345,7 @@ services report.
   and how to verify the fix.
 - **More settings later,** such as HTTP security configuration.
 
-Your coding agent can fix its findings with Remediation Skills, like those of any other module. [Endpoint Probe plans](docs/probe/README.md)
+Remediation support for probe findings is planned. [Endpoint Probe plans](docs/probe/README.md)
 
 <a id="project-direction"></a>
 <a id="project-goals-scan-inspect-audit-and-fix"></a>

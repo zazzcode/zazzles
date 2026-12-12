@@ -1,0 +1,158 @@
+# How remediation works
+
+[Framework overview](README.md) · [Operator walkthrough](running-a-remediation.md)
+
+## Authority and evidence
+
+| Actor or component | Responsibility |
+|---|---|
+| Coding agent (lead) | Prioritize original findings, choose and compare strategies, prepare or coordinate isolated trials, and submit exact plans. |
+| Reviewer | Independently review design, tests, and the selected trial. Reject incomplete work or reopen a verified group before finalization. |
+| Owner | Pin the actual actors and policies and decide on the exact artifact when approval is required. |
+| Verifier | Independently observe the result, obtain fresh Audit captures and behavior measurements, and sign verification. |
+| Go controller | Check evidence and transitions, serialize writes, enforce prerequisites and path grants, and replay the journal. |
+
+The operator pins the original Git commit and tree, executable, environment,
+policy, approval rules, initial capture and feed, original associations, path
+grants, and four distinct Ed25519 public keys. Keep keys with their respective
+actors and retain the latest accepted journal head in trusted storage outside
+the checkout. Signatures identify the pinned key that attested to an action.
+Keep sanitized trial and behavior inputs in the run's private,
+content-addressed artifact directory. The controller checks those bytes
+against their pins when accepting relevant actions and dispatching. Isolation
+and genuine evidence collection remain the operator's responsibility.
+
+## Qualify the baseline
+
+The intake adapter inventories the committed Git tree and reconciles locked
+npm and pnpm projects, workspace members, and lock digests against a combined
+saved Audit bundle. It validates bound file digests in a private snapshot and
+uses the public Audit CLI to replay the detector evidence. It checks both the
+all-dependency and production passes. The signed workflow additionally binds the
+capture's observed, stable inputs to Git and the declared baseline, checks the
+runtime and source evidence through Audit, and requires the pinned frozen feed
+on both sides. A capture from a dirty project can have the same Git revision
+label as a clean one, so the observed file bytes matter.
+
+An original ID tracks one advisory on one installed copy in one project. Scope
+membership at package level can leave the production advisory count unknown
+even when the production detector pass is qualified. An absent report, missing
+project, changed inputs, unsupported source, or unknown coverage leaves a hold.
+Readable strategy or coverage data can still inform investigation.
+
+## Choose and review a candidate
+
+Start with patch, minor, or major upgrades that preserve callers, including
+lock refreshes inside existing ranges. Use `relations` to find controlling
+declarations and upgrades that may clear several children. A parent is identified
+by project, ecosystem, declaring manifest, and package. Its reachable targets
+come from observed paths. Its projected targets come from a full eligible
+single-controller recommendation and its action list. Shared children can
+appear under several parents. Count the association keys once and verify every
+child in the actual trial.
+
+If upgrading requires caller or runtime changes, open design work with a caller
+and API inventory. Record coverage gaps and add tests before proposing the
+migration. If no maintained clearing release works, compare removal, maintained
+alternatives, platform facilities, and owned code. Audit publication history
+supports that judgment. A year without a publication warrants considering
+replacement. Unknown publication dates and the age of the installed version
+are distinct facts. Where effort and risk are comparable, evaluate the minimum
+clearing release and the latest supported stable release on the same base.
+
+Each proposed group requires verified prerequisites outside the group.
+A trial identity combines base, commit, version, resolver and runtime. A
+proposal may include each identity once. Failed alternatives remain recorded
+across rejection. Cite their exact records when comparing new alternatives.
+
+Every plan pins its selected trial, allowed paths, and behavior contract. A
+behavior contract includes normal and error assertions for each API. Capture
+setup, teardown, logs, exact executed counts, observed assertions, and negative
+controls on both sides. For an intended behavior change record its rationale
+and obtain approval. Review and approval bind the exact shared subject and
+sorted finding IDs. A rejected subject cannot be submitted unchanged, and
+repeated rejections can exhaust the review budget. Disjoint work can continue
+while a design, decision, or technical blocker is pending.
+
+## Dispatch and recover
+
+An authorized trial prepares a candidate commit in isolation. The controller
+checks that a passing trial is exactly one commit on the pinned base and that
+its changed paths match the reviewed plan. The dependency-only routes restrict
+changes to existing regular dependency files and permitted manifest fields.
+
+Verification prepares its comparison outside the write lock. Under the lock,
+the controller replays the signed chain and rechecks the configuration and head.
+Dispatch checks the signed transition, prerequisites, and path reservations.
+It records an exclusive intent before creating a private Git reference under
+`refs/zazzles/` using compare-and-swap. This is the native write. The operator's
+checkout, index, branches, and remote publication remain under external control.
+If a response is lost, replay the journal and have the verifier inspect the
+private reference before proceeding. The verifier can record an absent
+transaction with evidence once the executor is stopped, or a failed candidate
+with observed evidence. Retry requires a different trial.
+
+The complete group shares one subject. The status output shows shared plan
+and verification fields under the first ID. Other members point to that ID
+through `Group`. If a verified dependency-only group needs to be redesigned
+with other findings sharing its paths, an independent reviewer can reopen the
+whole group before finalization. The reopened work requires fresh review and
+verification. Reopening also invalidates dependent plans and approvals through
+shared groups and prerequisite chains. Reconcile active dependents first.
+A technical blocker can cite exact prior failures. After resumption,
+include at least one new failed attempt before blocking again. Record an owner, a
+next action, and a retry trigger. Approval waits and blocked work stay open.
+
+## Compare and reconcile
+
+1. Freeze both Audit bundles once and validate their manifest-bound evidence.
+   Snapshot only public evidence files and referenced inputs. Each comparison
+   side has a limit of 4,096 files and 1 GiB, with smaller limits by file type.
+   Initialization checks the frozen fixture name, declared and observed hashes
+   and Audit source coverage before creating a signed run.
+   Submit the full, exact bounded objective to public Audit comparison.
+2. Split only after an explicit summary overflow. At each split try project,
+   workspace, connected parent, shared recommendation, installed-unit, and
+   individual advisory boundaries. Shared labels join related units
+   transitively. Order the resulting blocks by estimated output size and
+   canonical key, then put each block in the lighter of two partitions.
+   Recurse only on overflow. A singleton that exceeds the limit stays held.
+3. Verify that each child binds the same immutable pair and agrees on the whole
+   comparison. Validate its detail hashes, counts, target mappings, and verdicts.
+   The union must contain every original target exactly once. A failed child
+   prevents a partial receipt. Keep every entry in `parts` for replay.
+4. Evaluate qualification separately from the observed clearances. A comparison
+   can list cleared IDs and still hold for source, coverage, movement, new
+   advisories, or inconclusive transitions. Keep `qualified`, `holds`, and the
+   exact `cleared` set together.
+
+The verifier uses `check` to qualify fresh evidence for the exact observed
+candidate. Finalization repeats the comparison and behavior checks for every
+original ID on a single integrated commit. The final capture must postdate
+the latest signed event. The time comes from the manifest-bound comparison
+context (`observed.assessed_at`). A fresh render of old detector evidence
+retains its original assessment time. Bind new behavior logs to that head and the integrated
+capture digest. Keep clocks synchronized. The controller compares the
+integrated file set and entries with the verified trials and holds residual
+findings or unreviewed changes. A successful local result allows preparation of
+a draft packet. Independent packet review and a separate owner grant precede
+read-only host preflight.
+
+## Coverage limits
+
+The local run supports saved Audit evidence for the qualified npm and pnpm
+inventory. Python and Composer sources, container images, and deployed runtime
+coverage require independent qualification. The controller consumes
+observations from trusted external trial and verification environments. A
+lockfile result alone establishes neither the contents of a deployment nor
+the behavior of a running service. Work that requires an unqualified source,
+runtime, or permission stays pending.
+
+## Code Scan handoff
+
+Keep each original Code Scan fingerprint, rule, source span, revision, affected
+callers, analyzer coverage, and any existing reproduction evidence together.
+Carry that record into a separately authorized source repair, with reviewed
+behavior assertions and independent rescan evidence. A mixed remediation can
+share caller tests and the final commit while retaining separate dependency
+and Code Scan proof. The dependency controller has no Code Scan adapter.

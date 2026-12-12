@@ -1,0 +1,34 @@
+# Dependency remediation implementation contracts
+
+See the [local implementation contract](implementation.md) for the selected design and tests.
+
+The [local preview](../../../../docs/agent/README.md) implements the signed
+dependency workflow. The contracts also cover release qualifications beyond the
+preview. Use the [capability inventory](implementation.md) to distinguish the two.
+
+The coding agent owns strategy, prioritization and delegation. Go enforces transitions
+and verifies evidence. A refactor creates work and keeps every affected finding open.
+
+Read the [architecture](architecture.md), [acceptance matrix](acceptance.md) and
+[release criteria](12-release.md). For each unit start with a failing
+control, prove the intended outcome and check that denied actions leave no effects.
+Run the affected tests, review the exact revision independently and log unresolved risks.
+A hold needs an owner, evidence, alternatives, recovery action and retry trigger.
+
+## Dependencies
+
+| Unit | Deliverable | Requires | First demonstrable result |
+|---|---|---|---|
+| [00](00-baseline.md) | Evidence inventory | Agreed starting tree | Reject missing expected evidence. |
+| [01](01-state-and-policy.md) | Lead queue and action verifier | 00 | A replacement opens work automatically. An unrelated item advances during a hold. |
+| [02](02-run-store.md) | Event storage, replay and control interface | 01 | Resume after interruption and explain each decision from the same input. |
+| [03](03-audit-intake.md) | Project discovery, capability and evidence checks | 02 | A failed project can no longer appear clean. |
+| [04](04-strategy-and-trials.md) | Strategy index, native proposals and trials | 03 | Compare alternatives on the same base and account for collateral changes. |
+| [05](05-refactor-and-behavior.md) | Design, tests and refactor workflow | 03 | A missing API assertion becomes a prerequisite with its own proof. |
+| [06](06-execution.md) | Approved execution and exact verification | 04, 05 | One fixture completes the whole local remediation path. |
+| [07](07-delivery.md) | Independent review, publication and recovery | 06 | An interrupted draft request resumes without duplicates against a fake host. |
+| [08](08-skills.md) | Skill and local guidance | 07 | A fresh agent can resume from the installed guides. |
+| [09](09-installer.md) | Installation and recovery | 08 | Updates and uninstall preserve user changes. |
+| [10](10-audit-output.md) | Audit reporting and lossless comparison | 00 | Large objectives retain an exact, independently checkable decision. |
+| [11](11-source-coverage.md) | Source, artifact and ecosystem qualification | 03, 10 | Supported inputs have proven provenance. Unsupported inputs retain useful evidence. |
+| [12](12-release.md) | Release verification | 09, 11 | Ship one supported entry path with rollback and no silent loss of coverage. |

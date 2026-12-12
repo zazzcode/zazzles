@@ -1,433 +1,347 @@
-# Run a remediation from objective to closeout
+# Run a dependency remediation
 
-[Remediation Framework](README.md) · [Tiers](remediation-tiers.md) ·
-[Checkpoints](checkpoints.md) · [Agents and reviews](agents-and-reviews.md)
+[Install the tools](installing.md) · [How remediation works](how-it-works.md)
 
-Use this guide when starting or resuming a dependency remediation run. Start with the
-[worked local run](#worked-local-run-for-a-known-vulnerable-lab). Consult
-[verification and closeout](#7-read-the-closeout) to interpret results and
-[the program phases](remediation-program.md) when adding a code phase.
+This walkthrough uses one advisory on one installed npm copy. The same run
+can track many original associations, including groups that share a
+controlling declaration. For a self-contained offline rehearsal from
+the Zazzles checkout, run
+`go test ./agent/cli -run '^TestSignedAuditJourney$' -count=1`. It drives real
+Audit capture and comparison with a synthetic detector, feed, and behavior
+observations. The operator steps below use your own authorized artifacts
+and `jq` to pass JSON between commands.
 
-| When | Section |
-| --- | --- |
-| First run or operator prompts | [Worked local run](#worked-local-run-for-a-known-vulnerable-lab) |
-| Audit inputs and scope | [Audit the checkout](#1-audit-the-checkout), [state the objective](#2-state-the-objective-and-confirm-the-scope) |
-| Planning and execution | [Review the plan](#3-review-the-plan), [baseline](#4-capture-the-regression-baseline), [fix the items](#5-fix-the-items-one-agent-per-phase) |
-| Delivery and evidence | [Drafts and stacks](#6-draft-pull-requests-and-stacks), [closeout](#7-read-the-closeout), [file locations](#where-your-files-go) |
+## Prepare both captures
 
-## Worked local run for a known-vulnerable lab
+Use a trusted installation. From the application repository, set `repo`
+to its physical Git root, `work` to a private directory outside the project,
+and `tool` and `audit` to the absolute paths of the installed launchers.
+Set `base` and `trial` to full commit IDs. Prepare the trial as one commit
+directly on the base in an isolated environment and make its Git object
+available in the repository. Preserve the trial's resolver, runtime and test
+artifacts with their SHA-256 digests in a private evidence directory.
 
-This example repairs `zazzcode/vuln-nextjs-fixed` and keeps `zazzcode/vuln-nextjs` as the
-reference lab. Use your own repository paths. The dependency goal is to clear all in-scope
-production and development findings across the audited npm and pnpm workspaces and pass
-the functional checks. Evaluate known bundled copies separately from the lockfile audit.
-
-### Install the framework
-
-Run these commands from the Zazzles framework checkout. Review the dry run before applying it.
-Keep the installed framework in a setup commit before auditing the app.
-
-```sh
-target_repo=/path/to/vuln-nextjs-fixed
-sh agent/install/install.sh --target "$target_repo" --detected --dry-run
-sh agent/install/install.sh --target "$target_repo" --detected --yes
-sh agent/install/install.sh --target "$target_repo" --verify
-```
-
-Open the target checkout in your coding agent and follow its generated `.zazzles/SETUP.md`.
-See [installation](installing.md) for skill discovery, committing and pinning a source revision.
-
-### Run Dependency Audit and save the findings
-
-Give your agent this prompt, or run the equivalent audit yourself after completing the
-clean-commit and ignore-rule setup in [Audit the checkout](#1-audit-the-checkout).
-
-```text
-Run a Zazzles Dependency Audit on zazzcode/vuln-nextjs-fixed, the delivery fork. Check that
-.zazzles/ephemeral/ is ignored by the committed root .gitignore. Use production and development
-scope across all workspaces. Capture a comparison context for the run. Save the output, audit command, input revision and lockfile digests
-under .zazzles/ephemeral/. Report the findings.json path and any coverage gaps. Stop after audit.
-```
-
-Prepare the run's declaration with its actual resolver, runtime, roots and evidence origin.
-Save it as comparison-context.json in the ignored run directory named below. Use the Zazzles
-`audit` on your PATH. [Capture context](../audit/query.md#capture-context)
+Capture the base and trial from separate clean worktrees at those commits.
+Use combined all-dependency and production captures. Supply an
+[Audit comparison context declaration](../audit/query.md#capture-context)
+for each capture. Both declarations must name the original baseline
+revision, the same lineage, the appropriate roots, runtime and resolver,
+and the same actual frozen advisory fixture. Provide its name, file, observed
+digest, and receipts for the saved detector responses. The declarations and
+the isolated detector must describe the actual capture.
 
 ```sh
-(
-  audit_run=".zazzles/ephemeral/$(date +%Y-%m-%d)-1"   # the run ID; tell the agent to use it
-  mkdir -p "$audit_run" || exit
-  printf 'audit run --target . --scope all --package-freshness --remediation-facts --no-input --comparison-context "%s" --out "%s"\n' \
-    "$audit_run/comparison-context.json" "$audit_run/audit-start" > "$audit_run/command.txt"
-  audit_status=0
-  audit run --target . --scope all --package-freshness --remediation-facts --no-input \
-    --comparison-context "$audit_run/comparison-context.json" --out "$audit_run/audit-start" > "$audit_run/audit-start.log" 2>&1 || audit_status=$?
-  printf '%s\n' "$audit_status" > "$audit_run/audit-exit.txt"
-  if [ "$audit_status" -ne 0 ]; then
-    printf 'Audit exited %s. Read %s\n' "$audit_status" "$audit_run/audit-start.log" >&2
-    exit "$audit_status"
-  fi
-  printf '%s\n' "$audit_run/audit-start/findings.json"
-)
+"$audit" run --target "$base_checkout" --out "$work/before" \
+  --offline --no-input --no-cache --comparison-context "$base_context"
+"$audit" run --target "$trial_checkout" --out "$work/after" \
+  --offline --no-input --no-cache --comparison-context "$trial_context"
 ```
 
-Check the audit exit and reported coverage. Keep `findings.json`, any digest-linked remediation
-companion, the raw outputs and logs together in the ignored run directory.
+The offline flag controls Audit enrichment. The detector environment must
+also be configured to use the frozen source. Saved registry captures can
+support descriptive investigation. Signed promotion requires the pinned
+frozen source and a context whose observed inputs match the committed files.
 
-### Create the plan
-
-Paste the actual findings path from the audit. A planning-only request ends with a plan
-and its review status, at Plan approval.
-
-```text
-Use zazzles-dependency-remediation with <findings.json path>. Plan remediation for
-zazzcode/vuln-nextjs-fixed from this checkout. The reference lab is zazzcode/vuln-nextjs.
-Include all audited production and development workspaces and fix in-scope intentional
-dependency vulnerabilities on the delivery fork. Keep the reference lab intact. Record
-the baseline checks, any uncovered package artifacts, and a dedicated retirement item
-for each affected teaching scenario. Save the plan and stop once the reviewed plan is ready.
-```
-
-### Run the remediation
-
-There are two ways to run. Paste the plan path from the plan you created.
-
-**Just do it** (the default). The agent plans and executes, and puts up the set of draft pull
-requests if you grant it. You hear from it again at pull request review.
-
-```text
-Execute <plan.md path> on zazzcode/vuln-nextjs-fixed. Just do it: clear every in-scope
-production and development dependency finding across all audited workspaces, including
-intentional teaching pins. Retire their scenario expectations in reviewed items, preserve
-ordinary app behavior, and keep zazzcode/vuln-nextjs as the reference lab. Verify native and
-Zazzles audits, known bundled copies and functional checks. Record blockers with evidence and
-continue independent items. You may open draft pull requests. Finish with the reviewed
-closeout and exact final revision.
-```
-
-**Review the plan first.** Start from the request that created the plan without the stop. The
-agent stops once after the reviewed plan, you read it and reply, and it then runs to the end.
-
-```text
-Use zazzles-dependency-remediation with <findings.json path>. Remediate zazzcode/vuln-nextjs-fixed
-as in my plan request, but review the plan first: stop once the reviewed plan is ready, and after
-I approve it run to the end. You may open draft pull requests.
-```
-
-Delete the last sentence of the prompt to keep everything on local branches; the run then ends
-with a local closeout that tells you how to publish. You can optionally narrow scope, name
-teaching scenarios to preserve, allow a specific package override or vendored patch. See
-[checkpoints](checkpoints.md#letting-the-agent-decide-for-one-run).
-
-When you later want to repair intentionally vulnerable code, name the code phase explicitly
-and supply the configured Code Scan findings for the remediated revision. Use the same
-delivery target and exception choices. See [Code Scan and code remediation](remediation-program.md#code-scan-and-code-remediation).
-
-## 1. Audit the checkout
-
-Step zero of every run is a [Dependency Audit](../audit/README.md) of the code as it is now. The
-agent finds the `audit` command, checks that it really is Zazzles Dependency Audit, and runs it
-over production and development dependencies. Before the first audit it adds
-`.zazzles/ephemeral/` to the repository's root `.gitignore`, commits that on a local working
-branch and audits that clean commit. The output goes to a fresh folder such as
-`.zazzles/ephemeral/<run-id>/audit-start/`, which Git ignores, with the exact
-command saved beside it. Item and combined re-audits use the phase document's verified candidate
-checkout and the same audit scope and project selection. When running a new audit, use a
-fresh output directory. For example, a starting command with `--target .` must run from the
-candidate checkout root for its after-audit, with the output path resolved there. The plan
-can allow reuse of a reviewed item enriched audit when the combined gate verifies an exact
-match and the evidence still meets its freshness requirements. See
-[Candidate re-audit](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan-phase.md#candidate-re-audit).
-For a supplied report, give
-the path to the original `findings.json` and retain its referenced companion at the same relative
-path. The agent checks the current lockfile, the companion's schema and digest, and records any
-missing evidence. It reuses verified audit facts and investigates gaps that affect a decision.
-
-For an npm or pnpm planning run, enable `--remediation-facts` when gathering release
-evidence. Bring the companion and raw bundle to the agent. It can use Audit’s controller,
-exact child targets, selectors and remaining copies to shape the plan. Carry each named
-resolution into the lockfile preview and keep linked gaps open until verified. The
-[Audit report guide](../audit/README.md#read-candidate-recommendations) explains the fields.
-
-## 2. State the objective and confirm the scope
-
-The agent records Scope after auditing, with counts by record, path, scope, advisory and
-occurrence. In remediation mode the default is to clear production and development findings
-across the audited npm and pnpm workspaces, including intentionally vulnerable findings in the
-requested phase. It records the target, the reference lab when applicable and any explicit
-preservation exceptions in the plan and `context.md`.
-
-The Lead uses the stated objective and [run authority](checkpoints.md#letting-the-agent-decide-for-one-run)
-to proceed with the authorized work and stops only for the
-[listed exceptions](checkpoints.md#when-the-agent-stops-early).
-
-## 3. Review the plan
-
-Open `.zazzles/runs/<run-id>/plan.md` for the summary of versions, holds, expected results
-and work order. Its table of contents links each assignment to the documents used to carry it
-out. The ledger below lists every vulnerable library. For each installed
-copy it shows the package you control that decides its version. It also shows:
-
-- **Baseline checks.** How your project is installed, built and tested, which services the tests
-  need, and which ordinary operation exercises each dependency being changed.
-- **Parent groups.** Copies that only a change to a parent can clear, with the releases an
-  investigator examined, rejected and has not yet examined.
-- **Coverage.** Whether the audit reported runtime, database service and container image
-  results. When it did not, the plan says `coverage unknown` and lists the versions declared in
-  your Compose, CI and container files. A proposed driver or runtime upgrade is checked against
-  them.
-- **Planned pull requests.** What each would carry and what it would be based on.
-- **Test dispositions.** At Plan approval, affected assertions are marked keep, revise, replace, add, disable (comment out) or retire (delete). A test that carries
-  an attack payload for an in-scope dependency flaw is commented out, never deleted, with a note
-  naming the scenario and item. One proving a code-level flaw is kept (code phase) and listed in
-  the carry-forward file for the code phase's test-update item.
-  Preserve ordinary and unaffected assertions, including those in mixed tests. A retired SCA-001
-  fixture can keep a benign App Router smoke check that expects HTTP 200 and the ordinary form
-  from a loopback request. Review the affected wrappers, linked gaps and observable pass
-  criteria in the phase document. See
-  [Test disposition review at plan approval](../../agent/assets/skills/zazzles-dependency-remediation/guides/gate-evidence.md#test-disposition-review-at-plan-approval).
-
-The agent plans to zero first: it decides for each controlling package whether to remove,
-replace, upgrade, override or except it, and checks with a lockfile-only preview that the whole
-set reaches zero findings before writing any specification. It then writes the
-[plan set](remediation-program.md#the-plan-set): `plan.md` with what needs your decision, the counts
-and the left-open lines, and one document per phase.
-Each phase document records its dependencies, steps with exact commands, expected results and evidence,
-the checks with the audit result it predicts, what to do on a failure, its undo and its checkpoint. Each phase after `00` also lists the code weaknesses it knows of in the code it rewrites (or `none`), and each is offered to you as an option in `plan.md`. A weakness stays with the code scan unless you choose to fix it in that phase. Plan approval records your decision or the Lead’s delegated one.
-
-The plan carries forward applicable maintenance findings from Dependency Audit and records
-unknown coverage where the report lacks that evidence. Review the publisher's lifecycle policy
-or a dated maintainer statement for support on the candidate release line. See
-[Dependency Audit maintenance rules](../audit/rules.md#dependency-maintenance) and
-[package freshness reporting](../audit/README.md#runtime-and-dependency-maintenance).
-
-### Which line a major upgrade targets
-
-When a fix needs a breaking upgrade, the agent does not stop at the first release line that clears
-the finding. Fixes are backported only to supported lines, and the cost of crossing a major is paid
-either way, so a maintained application is better served by the later line. For each crossing the
-agent compares two candidates in the disposable clone: `smallest`, the first line that clears, and
-`latest`, the newest line that is not a prerelease, not deprecated, past the release-age floor and
-not a first release (`x.0.0`). It plans `latest` when it clears at least every copy `smallest`
-clears, the project's checks pass and its refactor is not large; otherwise it plans `smallest`. It
-decides and records the choice; it does not ask. A person is asked only when `latest` needs a large
-refactor and the run reviews the plan first. In a just-do-it run `smallest` is executed and the
-later line is recorded as a `Later line not taken:` decision, which the closeout report lists.
-
-Set `upgrades.posture` in `.zazzles/config.json` to `living` (the default; an absent key means
-`living`) or `frozen`. `frozen` plans the smallest move that clears, as in earlier revisions. The
-plan's Run table shows the posture and where it came from, and the `### Target line` section of the
-summary shows one row per candidate with its target, copies cleared, overrides and deprecated
-packages left, refactor size, end-of-support date and whether it was chosen. When no phase crosses a
-major it says so. The plan lint checks the section, and the plan review checks the evidence kept
-under `evidence/target-line/`.
-
-The plan's commit on the run's branch keeps the plan as it was approved, so you can later compare what
-was planned with what was done.
-
-### Optional native planning evidence
-
-The ordinary plan starts with the saved Audit digest. If you opt into native
-candidate planning, give the agent the trusted absolute paths and SHA-256 digests
-for `native-candidate` and its matching Audit binary. Provision these tools separately
-from the skill installer, outside the application checkout.
-
-The agent binds a [native request](../../agent/schema/zazzles.native.request.v1.schema.json)
-to the starting revision, captured Audit bundle, objective and allowed project paths.
-The paths in the request are relative to its directory. Keep the request, baseline
-and result in your private run evidence. Set `native_candidate` and `trusted_audit`
-to the verified executable paths, and `request_file` and `new_result_dir` to the
-request and a new result directory.
+## Identify the original objective
 
 ```sh
-ZAZZLES_AUDIT_BIN="$trusted_audit" "$native_candidate" propose \
-  --request "$request_file" --out "$new_result_dir"
-ZAZZLES_AUDIT_BIN="$trusted_audit" "$native_candidate" inspect \
-  --result "$new_result_dir"
+"$tool" inventory "$repo" "$base" "$work/before" > "$work/baseline.json"
+"$tool" inspect "$work/baseline.json" > "$work/intake.json"
+jq '{qualified, reasons, coverage, keys}' "$work/intake.json"
+"$tool" discover "$work/before" "$work/after" > "$work/sides.json"
+before_id=$(jq -er '.before_id' "$work/sides.json")
+after_id=$(jq -er '.after_id' "$work/sides.json")
+"$tool" objective "$work/baseline.json" "$before_id" > "$work/objective.json"
+"$tool" pin "$work/objective.json" > "$work/pin.json"
 ```
 
-Without trial evidence, proposal prepares recipe commands and publishes held results.
-A zero exit means the result was created or checked. An empty `ranked_eligible_ids` leaves the
-package changes in ordinary digest-first planning. Keep the hold reason and Audit IDs
-in the findings ledger. The agent still reviews the exact plan revision and verifies
-the actual changes with your behavior checks and a same-scope Audit comparison.
+Check both scopes and every original key. If coverage is held, use the reasons
+to recover the missing evidence before initializing. Preserve all findings
+and their exact IDs. The one-item example below uses
+`id=$(jq -er '.keys | select(length == 1) | .[0]' "$work/intake.json")`.
 
-A trusted isolation supervisor can provide a retained trial manifest and its independent
-SHA-256. Set `ZAZZLES_NATIVE_TRIALS_SHA256` to that digest and append
-`--trials "$trial_manifest"` to the proposal command. The helper verifies the
-materialized bytes and reruns the saved comparisons. Use the same manifest digest
-with `inspect --result "$new_result_dir" --candidate ID` to retrieve one eligible
-patch. Review that patch and its deciding checks at its exact parent.
+You can inspect shared fixes and rehearse comparison before authorizing a
+candidate. Here `feed_fixture` and `feed_sha` hold the independently agreed
+fixture name and lowercase SHA-256.
 
-For the qualified single-root npm fixture, the operator can pin the provisioned
-local image in `ZAZZLES_NATIVE_OCI_IMAGE_ID` and add `--materialize-target DIR`.
-The helper runs the scheduled attempts in isolated trials on copies of the
-sealed inputs and checks the materialized Audit evidence. Set
-`ZAZZLES_NATIVE_TRIALS_SHA256` to the proposal's `trials_sha256` value before
-inspection. Use the clean synthetic Git parent from the request and put the
-result outside the target. The helper holds nonfixture inputs without running npm.
+```sh
+jq --arg bundle "$work/before" --arg file "$work/objective.json" \
+  '. + {before_bundle: $bundle, objective_file: $file}' \
+  "$work/pin.json" > "$work/relations.json"
+"$tool" relations "$work/relations.json"
+jq --arg bundle "$work/after" --arg side "$after_id" \
+  --arg feed "$feed_fixture" --arg sha "$feed_sha" \
+  '. + {after_bundle: $bundle, after_id: $side,
+        context: {feed_fixture: $feed, feed_fixture_sha256: $sha}}' \
+  "$work/relations.json" > "$work/compare.json"
+"$tool" compare "$work/compare.json" > "$work/comparison.json"
+jq '{qualified, holds, cleared}' "$work/comparison.json"
+```
 
-A separately qualified exact item can be applied after review. The operator provides
-the trusted isolated execution receipt digest and the exact reviewed item digest in
-`ZAZZLES_NATIVE_EXECUTION_SHA256` and `ZAZZLES_NATIVE_APPROVED_ITEM_SHA256`.
-Put the reviewed item at the result root to keep its private receipts resolvable.
-Run `native-candidate apply --item FILE --target DIR` with the trusted helper and Audit
-binary. Apply replays the evidence and verifies the Git parent and every input before
-installing the saved bytes. It journals changes for interruption recovery. Continue
-with the approved behavior checks and a fresh Audit comparison on the patched target.
+## Open the signed run
 
-## 4. Capture the regression baseline
+Create `artifacts` as an absolute directory with mode `0700` in private
+storage. Examine inputs for secrets before retention. `retain` copies a
+sanitized file into this directory under its SHA-256 and prints the digest
+as a JSON string. Use the same directory throughout the run.
 
-Before any dependency changes, a separate agent installs from your unchanged lockfile, runs your
-build and tests, exercises the ordinary operations and saves the results under
-`.zazzles/runs/<run-id>/evidence/run/phase-00/`. It records test names and counts, service versions and the
-seed check. A suite that finds no tests or continues past a failed seed is recorded as a gap, not
-as a pass. The helper scripts are frozen with checksums and reused for each approved comparison.
+```sh
+artifacts="$work/artifacts"
+mkdir -m 700 "$artifacts"
+environment_sha=$("$tool" retain "$artifacts" "$work/environment.json" | jq -er '.')
+policy_sha=$("$tool" retain "$artifacts" "$work/policy.json" | jq -er '.')
+```
 
-Review the baseline runbook at plan approval. It binds setup, readiness and fixture checks, the checks that
-may run, evidence capture and teardown. When a prerequisite is missing, review the named owner,
-safe substitute or blocker before the affected implementation approval. See
-[W00 setup and exit](../../agent/assets/skills/zazzles-dependency-remediation/guides/gate-evidence.md#w00-setup-and-exit).
-If you ship a packaged application, review how the plan checks the build inputs and packaged
-dependencies. See
-[Packaging inputs and artifact identity](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan.md#packaging-inputs-and-artifact-identity).
+Each role holder runs `remediate keygen NEW_PRIVATE_FILE` independently
+and shares only its public key from standard output. The command writes a
+private seed to a new file. The operator verifies each actor's identity
+before pinning the public key. In the configuration, use the actual digests
+for environment and policy and insert the entire `baseline.json` object.
+This example shows the config shape with illustrative values.
 
-If the install or a service cannot run, the agent records the exact failure and handles it as a plan change. It can continue independent authorized work while the affected item waits for a needed change.
+```json
+{
+  "Repository": "/absolute/physical/project",
+  "Artifacts": "/absolute/private/artifacts",
+  "Environment": "<environment SHA-256>",
+  "Policy": "<policy SHA-256>",
+  "Approval": "all",
+  "ReviewLimit": 2,
+  "Keys": {
+    "lead": "<lead public key>",
+    "reviewer": "<reviewer public key>",
+    "owner": "<owner public key>",
+    "verifier": "<verifier public key>"
+  },
+  "Baseline": {},
+  "Feed": {
+    "feed_fixture": "frozen-npm-example",
+    "feed_fixture_sha256": "<fixture SHA-256>"
+  },
+  "Paths": {
+    "copy|npm:.|<copy ID>|<advisory ID>": ["package-lock.json", "package.json"]
+  }
+}
+```
 
-Start with ordinary checks at
-the affected boundary, such as a direct HTTP or command check. Plan per-batch checks and
-broader suite triggers at plan approval. Keep required CI checks and verify combined changes at the
-agreed integration gates. Add an early tests-only item for missing or unnecessarily slow
-coverage. Verify the new assertions on unchanged dependencies and record how long they take.
-Stack an upgrade on the test item if it needs those checks before they merge.
+Path grants must account for every original ID. Use sorted unique paths and
+IDs. Set `Requires` if individual IDs have prerequisites. Its keys are
+finding IDs and its values are sorted lists of prerequisite IDs.
+Use a new run directory and keep the latest accepted `Head` externally.
 
-## How fast it goes
+```sh
+run="$work/run"
+"$tool" init "$run" "$work/config.json" > "$work/initial.json"
+head=$(jq -er '.Head' "$work/initial.json")
+"$tool" status "$run" "$head"
+```
 
-The agent plans in two speeds. Fixes that need no research, such as refreshes inside your
-declared ranges and plain patch or minor batches, are planned and started first, right after the
-baseline. Copies that are pinned, bundled or need a breaking change are researched in parallel
-and added to the plan as their reports arrive. Expect the first draft pull request early and the
-harder groups later. The closeout report records the time each phase and item took.
+## Propose, review, dispatch, and observe
 
-If you set the objective to everything that needs no breaking change, each major upgrade, runtime
-change or database migration is planned and held with its evidence and next step, not attempted.
+The lead writes `propose.json`. Use the exact changed paths and passing
+trial, with the actual reviewed expectations and artifact digests.
+Retain the resolver, runtime, harness, runner, and resolver log first. The
+trial's `Evidence` digest identifies a retained JSON object with the same
+fields as the trial, omitting `Evidence` and adding integer `Exit` and the
+retained resolver `Log` digest. Use exit zero for a passing trial and a
+nonzero exit for a failed trial.
 
-## What the audit does and what the agent does
+```json
+{
+  "Kind": "propose",
+  "IDs": ["copy|npm:.|<copy ID>|<advisory ID>"],
+  "Subject": "",
+  "Plan": {
+    "Route": "minor",
+    "Spec": "Upgrade leaf to 1.1.0 and preserve lookup behavior.",
+    "Paths": ["package-lock.json", "package.json"],
+    "Checks": {
+      "Harness": "<harness SHA-256>",
+      "Runner": "<runner SHA-256>",
+      "Cases": [
+        {"API": "lookup", "ID": "known", "Kind": "success", "Before": "found", "After": "found"},
+        {"API": "lookup", "ID": "unknown", "Kind": "error", "Before": "missing", "After": "missing"}
+      ]
+    },
+    "Trials": [{
+      "Base": "<baseline commit>",
+      "Commit": "<trial commit>",
+      "Version": "1.1.0",
+      "Resolver": "<resolver SHA-256>",
+      "Runtime": "<runtime SHA-256>",
+      "Evidence": "<trial evidence SHA-256>",
+      "Outcome": "pass",
+      "Option": "minimum"
+    }],
+    "Selected": 0,
+    "Comparable": false,
+    "Consequential": false
+  }
+}
+```
 
-Dependency Audit reports coverage, affected resolutions and paths, controlling packages,
-and evidence for coordinated refreshes or upgrades. The agent verifies each proposed
-resolution in a package-manager preview and re-audits the resulting lockfile. Independent artifact evidence may be needed for bundled copies absent
-from the lock graph. The agent verifies a sample of those facts and then spends its effort on what only it
-can do: reading how your application uses each package, checking your tests, agreeing the grouping
-with you, and making and verifying each change. It researches only what the audit could not
-establish.
+For each signed action, its role holder supplies their own key file on
+standard input. For example, the lead submits the plan with the current
+head.
 
-## 5. Fix the items, one agent per phase
+```sh
+"$tool" act "$run" "$head" "$work/propose.json" < "$lead_key" > "$work/proposed.json"
+head=$(jq -er '.Head' "$work/proposed.json")
+subject=$(jq -er --arg id "$id" '.State.Items[$id].Subject' "$work/proposed.json")
+```
 
-For each item the Lead writes a specification, has it reviewed, and records the implementation approval decision
-under the run’s authority. One executor per phase then applies its phase document: it makes each change with the
-package manager, repeats the approved checks, re-audits, and later applies review fixes and repairs CI for its own drafts. Items run one at a time: each
-branches from the local integration branch's head and, once reviewed, the Lead fast-forwards that
-branch to it. Browser and integration suites take turns. A separate reviewer checks each result.
-See [tiers](remediation-tiers.md) for Tier 1 batches and parent-led upgrades.
+Use that exact subject and the complete group in every subsequent action.
+The independent reviewer records their decision and reason in `review.json`.
 
-Each change phase compares the audit of its actual parent with the audit of its commit. Read the
-comparison ID, objective verdict, regressions and any holds in Verify. Final verification checks
-the promised targets and the high-severity floor separately against the starting audit. The dry-run
-copy list remains the reproduction check. [Audit comparison output](../audit/query.md#compare-two-saved-audits)
+```json
+{
+  "Kind": "review",
+  "IDs": ["copy|npm:.|<copy ID>|<advisory ID>"],
+  "Subject": "<current subject>",
+  "Reason": "Reviewed the exact trial commit, path set, and paired assertions."
+}
+```
 
-If an independent item advances integration while another is held, the Lead resolves the hold
-and resumes from the current reviewed head. The Lead recomputes the preview and gates there
-and obtains approval for any changed contract. The decision policy and phase order are in
-[the planning process](../../agent/assets/skills/zazzles-dependency-remediation/process/03-plan.md).
+| Next action | Input and signer |
+|---|---|
+| `review` | Reviewer signs `act` with the exact subject and reason. |
+| `approve` | If the returned state requires approval, the owner signs `act` with kind `approve`, the same subject, and reason. |
+| `dispatch` | Lead signs `act` with kind `dispatch` and the reviewed subject. This claims the work and creates a private Git ref. |
+| `observe` | Verifier signs `act` with kind `observe` and the same subject after checking the private ref. |
+| `verify` | Verifier runs `check` with the qualified candidate evidence. |
 
-The Lead keeps only the plan, the context file and `run-state.md` in view, rewrites the
-run state after every event, and hands off to a fresh session at a wave boundary or before its
-context fills. A new session can resume from those files alone.
+Run the following for each `act` step with the corresponding action file
+and the role holder's key. Advance the head only after success.
 
-## 6. Draft pull requests and stacks
+```sh
+"$tool" act "$run" "$head" "$action_file" < "$role_key" > "$result_file" &&
+  head=$(jq -er '.Head' "$result_file")
+```
 
-The plan decides, for each change phase, whether its pull request is `parallel` (targets the base
-branch, reviewable and mergeable in any order, allowed only when the planner dry-ran the phase alone on
-the base) or `stacked on <nn>` (targets the branch of the phase it depends on, or a phase not proven
-alone). Its `### Pull requests` section lists the parallel pull requests, each stack, the files parallel
-phases share (a second merge that touches the lockfile means rerunning that phase's own commands on the
-new base, never a hand merge) and a recommended merge order. The serial run branch stays the verified
-combined result. Plan documents and evidence stay local under `.zazzles/runs/` and are not committed
-unless you ask; each pull request body is self-contained and carries no machine-local path, user name
-or credential-file location (the phase checks it before it is posted). Each draft body opens with a title line, **Summary**, **What was done**,
-**Why (justification)** and **Incidental security effects**, before the evidence tables. See
-[pull request bodies](remediation-program.md#pull-request-bodies).
+Use the newest accepted head for every step. In a multi-ID group, shared
+records appear in full under the first ID. The remaining items point to it
+through `Group`. A migration opens `design`, `review-design`, and `tests`
+when needed before `propose`. An intended behavior change or a selected
+option other than `minimum` requires approval, as do consequential plans
+and applicable refactors. Read [the installed record formats](../../agent/assets/remediate/references/records.md)
+for the other action payloads.
 
-When your start request grants draft publication, the agent opens each draft with the repository, base
-and head named in the phase's checkpoint; a stacked draft targets its predecessor's branch while that is
-unmerged, and you or the host retarget it after a merge. The `zazzles-stacked-prs` skill manages stacked
-layers: it uses the GitHub CLI stack extension (`gh stack`) when installed (install it yourself with
-`gh extension install github/gh-stack`; the agent never installs it) and explicit bases otherwise,
-as the `pull_requests.stacking` setting selects. Without a grant or a hosted repository the topology is
-still planned and the checkpoints are local branches and tags.
+## Verify one group and then the integrated revision
 
-The agent opens drafts only. It never marks a pull request ready and never merges.
+Run the same reviewed harness on the baseline and candidate in an
+authorized environment. Have the independent verifier preserve the
+original logs and negative controls. Generate the candidate intake request.
+Retain each side's setup and teardown artifacts and a sanitized JSON
+execution record. The digest for `Log` identifies the execution record,
+which contains the same fields as the observation with `Log` omitted.
+Use the actual commit, digests, counts, assertion results, and controls.
 
-## 7. Read the closeout
+```sh
+"$tool" inventory "$repo" "$trial" "$work/after" > "$work/candidate.json"
+```
 
-Every run that changed something ends with `.zazzles/runs/<run-id>/closeout.md`. Its first page
-answers three separate questions:
+In `verify.json`, replace `Candidate` with that complete request. `BeforeID`
+and `AfterID` come from `discover`. Each ID has a `Baseline` and `Candidate`
+observation in `Behavior`. The block shows one observation in-place. Supply
+a second object with the candidate commit and its own measurements.
 
-| Question | Answer |
-| --- | --- |
-| Was your objective met? | `met`, `partial` or `unmet`, measured from accepted audit evidence for the final lockfile in both production and all-dependency scope |
-| Is every original finding accounted for? | Each has one of: `fixed`, `partially fixed`, `blocked with evidence`, `open`, `deferred by scope` |
-| Which work items passed? | The items that met their own acceptance checks |
+```json
+{
+  "Kind": "verify",
+  "IDs": ["copy|npm:.|<copy ID>|<advisory ID>"],
+  "Subject": "<current subject>",
+  "Environment": "<pinned environment SHA-256>",
+  "Candidate": {},
+  "BeforeID": "<baseline side ID>",
+  "AfterID": "<candidate side ID>",
+  "Behavior": {
+    "copy|npm:.|<copy ID>|<advisory ID>": {
+      "Baseline": {
+        "Commit": "<baseline commit>",
+        "Harness": "<reviewed harness SHA-256>",
+        "Runner": "<reviewed runner SHA-256>",
+        "Setup": "<setup SHA-256>",
+        "Teardown": "<teardown SHA-256>",
+        "Log": "<execution log SHA-256>",
+        "Exit": 0,
+        "Executed": 2,
+        "Skipped": 0,
+        "Failed": 0,
+        "Actual": {"known": "found", "unknown": "missing"},
+        "Control": {"known": "missing", "unknown": "found"}
+      },
+      "Candidate": {}
+    }
+  }
+}
+```
 
-A run in which every approved item passed can still be `partial`. The report lists each remaining
-package copy, the parent that controls it, what was tried, and the next step or the decision that
-is missing. Findings that appeared during the run are listed as `newly introduced`. Counts are
-labeled with what they count, because the package manager's audit and Dependency Audit count
-different things.
+```sh
+"$tool" check "$run" "$head" "$work/verify.json" < "$verifier_key" > "$work/verified.json"
+head=$(jq -er '.Head' "$work/verified.json")
+```
 
-The closeout lists held dependency items and references `carry-forward.md`. That
-file records code weaknesses already addressed by the dependency phases and code
-weaknesses in touched files deferred to Code Scan. The code team verifies the first
-set and uses the deferred entries as starting points. For the next phase, hand over
-the exact integrated revision, the reviewed closeout, the final saved Audit pair and
-objective, the regression results, and the carry-forward file.
+A verified group can still leave work open. To finish, prepare one integrated
+commit with the verified changes. Capture it using the original baseline
+context and frozen feed, rerun behavior checks against it, and generate its
+inventory and side ID. Prepare `finish.json` with the same evidence shape,
+`Kind` set to `finish`, an empty `Subject`, and `IDs` and `Behavior` covering
+every original association.
 
-[Code Scan and code remediation](remediation-program.md#code-scan-and-code-remediation)
+Generate the integrated capture **after** the last journal event. Use
+synchronized clocks. Audit preserves the original assessment time on replay.
+Rendering a saved run again cannot refresh it. Rerun both baseline and integrated behavior tests.
+Include `JournalHead` (the latest `Head`) and `Capture` (the integrated
+inventory's `bundles[0].manifest_sha256`) in **both** runs for every ID
+and in the retained JSON records used to compute their respective `Log`
+digests. Changing the head invalidates that final evidence.
 
-The report also has a "Framework feedback" list: each material plan-review finding of the run, marked
-`mechanical` or `judgment`.
+```sh
+"$tool" check "$run" "$head" "$work/finish.json" < "$verifier_key" > "$work/final.json"
+```
 
-A separate closeout reviewer rechecks the report against your original findings and objective and
-writes `closeout-review-<n>.md`. If it disagrees with the verdict, you see both positions.
+Check `State.Complete`, `State.Final.Commit`, and `State.Final.Cleared` in
+the result. Blockers, open approvals, residual associations, and outstanding
+coverage remain visible before finalization.
 
-## Run it again later
+## Recover or prepare a draft
 
-Keep the installed framework committed. When a later audit or scan reports new findings, start a
-new run from the new `findings.json`. It gets its own run folder, baseline and closeout, and the
-specifications from earlier runs stay in the repository as the history of each change.
+If a dispatch response is lost, use `status RUN` to inspect the current
+chain. Compare it with the retained head and reconcile the private ref
+before adopting the newer head. An independently confirmed absent effect
+uses `absent` and a retained reason digest. A failed candidate uses `failed`
+with a retained reason digest before another trial. Hold and retry
+decisions also use retained evidence. If work shares paths with a verified
+dependency-only group, a reviewer can `reopen` that whole group before
+finalization so the lead can submit a regrouped candidate.
 
-### Test a framework update in a fresh round
+After combined verification, the lead can submit a `packet` with destination,
+branch, base branch, base SHA, final head, body digest and exact changed paths.
+Bind all original IDs. The reviewer signs `review-packet` and the owner signs
+`grant-packet` for the returned delivery subject. An authorized host adapter
+must obtain a fresh observation. An example `host.json` for known absence
+of both resources has this shape.
 
-Keep a pilot on its installed revision until the first approved fix has been verified and
-re-audited, or until a reproducible framework blocker is documented. A new round is useful when
-a reviewed and tested framework change addresses that observation. Record which result should
-improve, such as audit coverage reconciled, elapsed time to the first reviewable plan and fix,
-review rework, or the time spent on an investigation the audit already covered.
+```json
+{
+  "Observed": true,
+  "Destination": "example/application",
+  "Branch": "remediation/leaf",
+  "Base": "main",
+  "BaseSHA": "<baseline commit>",
+  "RefStatus": "absent",
+  "DraftStatus": "absent",
+  "Ref": "",
+  "Draft": null,
+  "Error": ""
+}
+```
 
-Start the next round from a pristine app baseline and install the exact new framework revision.
-Reuse the same audit only when it still matches the lockfile and supports the same comparison.
-Preserve both runs. Record timestamps and compare the same checkpoints, audit coverage,
-candidate and preview scope, named test outcomes, audit delta and review rework. Identify
-milestones that a round has yet to reach. Use a different app or ecosystem to test portability after the revised workflow works on
-the original baseline. When the first app exposes each route, record verified examples of
-a compatible upgrade, parent-led change and behavior-preserving replacement. Review the
-remaining record and path dispositions before choosing the next sample.
+```sh
+"$tool" preflight "$run" "$head" "$work/host.json"
+```
 
-## Where your files go
-
-| Folder | Contents | In Git |
-| --- | --- | --- |
-| `.zazzles/runs/` | Plan ledger and plan set, context, run state and handoffs, baseline, investigations, prompts, logs, readable audit reports and archives, closeout, carry-forward list | Ignored |
-| `.zazzles/ephemeral/` | Audit output, the recorded audit command, and your own exports and notes | Ignored, also by a root `.gitignore` rule |
-| `.zazzles/specs/` | Work-item specifications, unless your repository has its own place | Tracked |
+The result is `hold`, `create-branch`, `create-draft`, or
+`verified-readback`. Present resources must include their observed value.
+Preflight reads the saved lookup. Authenticated host reads and any publication
+remain external under separate authority.

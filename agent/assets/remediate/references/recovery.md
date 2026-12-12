@@ -1,0 +1,23 @@
+# Resume safely
+
+Read `status RUN HEAD` using the retained head. If a response was lost, inspect
+`status RUN` read-only. Compare the SHA-256 of the eight-digit sequence file
+(e.g. `00000003.json`) with the independently retained Head for that sequence.
+Only adopt a newer head after replay and after confirming the intervening actions. A missing tool, key, permission or evidence holds the affected action.
+Preserve unrelated edits and continue disjoint work.
+
+| Observation | Next action |
+|---|---|
+| Rejected design or plan | Repair the named issue. Keep prior review counts. Escalate at the cap. |
+| Claim recorded | Independent verifier inspects the private ref with `observe`. Never repeat a write on a missing response. |
+| No ref after executor stopped | Verifier records `absent` with stopping evidence. Supply a new trial. |
+| Verified group conflicts with another plan | Reviewer can use `reopen` before finish, starting with dependents. Reopening cancels pending dependent reviews and approvals. Regroup and repeat review. |
+| Failed candidate | Verifier records `failed` and evidence. Choose a different approach on the pinned base. |
+| Policy, environment, tool or base changed | Preserve the old run and reconcile claims. Start a new pinned run and repeat review and checks. |
+| Alternatives exhausted | Record a technical blocker with failed trials, owner, next action and retry trigger. Preserve exposure. |
+| Human decision outstanding | Leave approval pending and continue independent work. |
+
+After combined local verification, bind a draft packet to the exact head, body,
+destination and paths. Require independent review and separate owner authority.
+Preflight only advises on complete saved host observations. Re-read after interruption.
+Live publication is external. Never merge or close a pull request.

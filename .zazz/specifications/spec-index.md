@@ -110,11 +110,11 @@ Specifications live in [`audit/`](audit/README.md).
 
 ## 3. Remediation Skills (`agent/`)
 
-Specifications live in [`agent/`](agent/README.md), with a shared [contract](agent/contract.md).
+[Implementation contracts](agent/framework-rebuild/README.md) define the workflow and its verification boundaries.
 
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
-| 62 | [Dependency remediation MVP: series index](agent/README.md): [01 skill and plan](agent/01-skill-and-plan.md), [02 install script](agent/02-install.md), [03 Tier 1 and the agent loop](agent/03-tier-1-minor-bumps.md), [03.1 regression baseline, parent-led upgrades and closeout](agent/03-1-parent-upgrades-and-closeout.md), [04 Tier 2 and test work items](agent/04-tier-2-major-bumps.md), [05 Tier 3 and replacement](agent/05-tier-3-and-replacement.md), [06 Python, Composer and closure](agent/06-python-composer-closure.md) | The `zazzles-dependency-remediation` skill set and its install script: a coding agent reads Audit's `findings.json`, plans every vulnerable library into three upgrade tiers or a replacement specification when no upgrade exists, and carries out each work item, test work included, through a spec-driven remediation: a specification reviewed by a separate agent and greenlit by the committer, implementation by a separate agent, and a draft PR reviewed by another | 2026-12-04 | Plan order 3. Drafted for owner review in the `remediation-agent-sca-mvp` worktree |
+| 62 | [Dependency remediation](agent/README.md) | Agent-led strategy, Go verification, signed evidence and independent review | 2026-12-12 | In progress |
 
 ## 4. Endpoint Probe (`probe/`)
 

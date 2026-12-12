@@ -1,12 +1,21 @@
 package cli
 
 import (
+	"bytes"
 	"cmp"
+	"io/fs"
 	"maps"
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/audit/internal/compare"
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
+	"github.com/zazzcode/zazzles/audit/internal/evidence"
+	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
+	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
+	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
 // summary states the verdict's totals. With stored records it reads dependencies.jsonl and
@@ -479,4 +488,154 @@ func residualScope(copies []depdigest.CopyState) string {
 		}
 	}
 	return scope
+}
+
+// evidenceSections are the sections audit query evidence --section prints.
+var evidenceSections = []string{"exposure", "locations", "sources", "disagreements", "graph", "evidence_needs"}
+
+// evidenceQuery prints the evidence rebuilt from the bundle, or one section of it. It never
+// reads a saved evidence.json.
+func (q *queryBundle) evidenceQuery(o queryOptions) ([]outLine, error) {
+	e, err := q.evidence(o.project)
+	if err != nil {
+		return nil, err
+	}
+	if o.section == "" {
+		data, err := evidence.Marshal(e)
+		if err != nil {
+			return nil, err
+		}
+		return []outLine{{raw: bytes.TrimSuffix(data, []byte("\n"))}}, nil
+	}
+	sections := map[string]any{"exposure": e.Exposure, "locations": e.Locations, "sources": e.Sources,
+		"disagreements": e.Disagreements, "graph": e.Graph, "evidence_needs": e.Needs}
+	data, err := compactJSON(sections[o.section])
+	if err != nil {
+		return nil, err
+	}
+	return []outLine{{raw: data}}, nil
+}
+
+// evidenceBytes is evidence.json as the writing commands publish it.
+func (q *queryBundle) evidenceBytes(project string) ([]byte, error) {
+	e, err := q.evidence(project)
+	if err != nil {
+		return nil, err
+	}
+	return evidence.Marshal(e)
+}
+
+// evidence builds the run evidence from the validated bundle alone.
+func (q *queryBundle) evidence(project string) (evidence.Evidence, error) {
+	f, err := q.loadFindings()
+	if err != nil {
+		return evidence.Evidence{}, err
+	}
+	findingsSHA, err := q.findingsDigest()
+	if err != nil {
+		return evidence.Evidence{}, err
+	}
+	companion, err := q.loadCompanion()
+	if err != nil {
+		return evidence.Evidence{}, err
+	}
+	// A saved lock that fails its digest fails the build; one that does not parse leaves the
+	// copy's parents named by location.
+	var lockErr error
+	in := evidence.Input{Findings: f, FindingsSHA256: findingsSHA, Project: project,
+		Graph: func(i int) *facts.Graph {
+			graph, err := q.evidenceGraph(f, i)
+			if err != nil && lockErr == nil {
+				lockErr = err
+			}
+			return graph
+		}}
+	switch {
+	case q.hasRun && q.m.Remediation != nil:
+		in.RemediationSHA256 = q.m.Remediation.SHA256
+	case !q.hasRun && f.Remediation != nil:
+		in.RemediationSHA256 = f.Remediation.SHA256
+	}
+	if companion != nil && len(companion.Projects) > 0 {
+		in.Copies = companion.Projects
+	}
+	if q.hasRun {
+		if in.Run, err = q.evidenceRun(); err != nil {
+			return evidence.Evidence{}, err
+		}
+		in.RawPass = func(i int, scope string) ([]byte, error) {
+			for _, pass := range q.m.Projects[i].Passes {
+				if pass.Scope == scope {
+					return q.load(pass.Input.Path, pass.Input.SHA256, copyByteLimit)
+				}
+			}
+			return nil, fs.ErrNotExist
+		}
+	}
+	e, err := evidence.Build(in)
+	if err == nil {
+		err = lockErr
+	}
+	return e, err
+}
+
+// evidenceGraph reads project i's saved lock graph. Unlike graphFor it reports a lock that
+// fails its digest.
+func (q *queryBundle) evidenceGraph(f model.Findings, i int) (*facts.Graph, error) {
+	if !q.hasRun || i >= len(q.m.Projects) || q.m.Projects[i].Lock == nil {
+		return nil, nil
+	}
+	lock := q.m.Projects[i].Lock
+	data, err := q.load(lock.Path, lock.SHA256, copyByteLimit)
+	if err != nil {
+		return nil, err
+	}
+	read := npm.CopyGraph
+	switch f.Projects[i].Ecosystem {
+	case "npm":
+	case "pnpm":
+		read = pnpm.CopyGraph
+	default:
+		return nil, nil
+	}
+	if graph, err := read(data, f.Projects[i].Workspaces); err == nil {
+		return &graph, nil
+	}
+	return nil, nil
+}
+
+// findingsDigest is the SHA-256 of the findings file loadFindings reads.
+func (q *queryBundle) findingsDigest() (string, error) {
+	name, sum := advisoryEvidencePath, ""
+	if q.hasRun && q.m.AdvisoryEvidence != nil {
+		name, sum = q.m.AdvisoryEvidence.Path, q.m.AdvisoryEvidence.SHA256
+	}
+	if sum != "" {
+		return sum, nil
+	}
+	data, err := q.load(name, "", schema.FindingsLimit)
+	if err != nil {
+		return "", err
+	}
+	return digest(data), nil
+}
+
+// evidenceRun is the part of raw/run.json the evidence builder reads.
+func (q *queryBundle) evidenceRun() (*evidence.Run, error) {
+	run := &evidence.Run{Mode: q.m.Mode, Cache: q.m.Cache}
+	for _, p := range q.m.Projects {
+		rp := evidence.RunProject{PerInput: len(p.Python) > 0}
+		for _, pass := range p.Passes {
+			rp.Passes = append(rp.Passes, evidence.Pass{Scope: pass.Scope, Exit: pass.Exit, Reason: pass.Reason, SHA256: pass.Input.SHA256})
+		}
+		run.Projects = append(run.Projects, rp)
+	}
+	var side compare.Side
+	if err := loadComparisonContext(q, q.m, &side); err != nil {
+		return nil, err
+	}
+	if c := side.Capture; c != nil {
+		run.Capture = &evidence.Capture{InputsStable: c.Observed.InputsStable, FeedFixtureSHA256: c.Observed.FeedFixtureSHA256}
+	}
+	return run, nil
 }

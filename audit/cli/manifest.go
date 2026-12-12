@@ -428,11 +428,14 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 		rc.add("publish", rc.now().Sub(started)-derive-render-digestTime-usageTime)
 		// The manifest is written last so it can carry the run's timings.
 		b.Manifest.Timings, b.Manifest.Cache = rc.record()
-		return writeArtifact(filepath.Join(stage, "raw", "run.json"), func(w io.Writer) error {
+		if err := writeArtifact(filepath.Join(stage, "raw", "run.json"), func(w io.Writer) error {
 			e := json.NewEncoder(w)
 			e.SetIndent("", "  ")
 			return e.Encode(b.Manifest)
-		})
+		}); err != nil {
+			return err
+		}
+		return writeEvidence(stage, stage)
 	})
 }
 

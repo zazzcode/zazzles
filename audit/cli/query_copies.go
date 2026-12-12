@@ -2,12 +2,12 @@ package cli
 
 import (
 	"cmp"
-	"encoding/json"
 	"path"
 	"slices"
 	"strings"
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
+	"github.com/zazzcode/zazzles/audit/internal/evidence"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
@@ -566,16 +566,8 @@ func (q *queryBundle) nativeCount(i int, p model.Project) (int, string, bool) {
 	if err != nil {
 		return 0, "", false
 	}
-	var output struct {
-		Metadata struct {
-			Vulnerabilities map[string]json.Number `json:"vulnerabilities"`
-		} `json:"metadata"`
-	}
-	if json.Unmarshal(data, &output) != nil {
-		return 0, "", false
-	}
-	total, err := output.Metadata.Vulnerabilities["total"].Int64()
-	if err != nil {
+	total, ok := evidence.NativeTotal(data)
+	if !ok {
 		return 0, "", false
 	}
 	tool := p.Tool.Name

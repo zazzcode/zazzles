@@ -1,0 +1,32 @@
+{
+  "advisories": {
+    "3001": {
+      "id": 3001,
+      "github_advisory_id": "GHSA-ep01-aaaa-aaaa",
+      "module_name": "ps",
+      "severity": "high",
+      "title": "Synthetic ps advisory",
+      "vulnerable_versions": "<2.0.0",
+      "patched_versions": "",
+      "findings": [
+        {
+          "version": "1.0.0",
+          "paths": [
+            "apps__a>ps",
+            "apps__b>ps"
+          ]
+        }
+      ]
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 1,
+      "critical": 0,
+      "total": 1
+    }
+  }
+}

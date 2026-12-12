@@ -1,0 +1,1179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zazzles.dev/schema/zazzles.audit.evidence.v1.schema.json",
+  "description": "evidence.json: the run evidence companion Audit derives from a validated bundle. It states exposure by labelled unit and scope, installed locations, source states, disagreements, lock consistency and the evidence Audit does not observe. Counts a source cannot support are null with a reason.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "description": "Format identifier.",
+      "type": "string",
+      "const": "zazzles.audit.evidence/v1"
+    },
+    "kind": {
+      "description": "Evidence kind.",
+      "type": "string",
+      "const": "run"
+    },
+    "algorithm": {
+      "description": "The rule set that built the document. Validation rebuilds and compares only when it is this build's, audit-evidence-1.",
+      "type": "string"
+    },
+    "bundle": {
+      "description": "The bundle the evidence was built from.",
+      "type": "object",
+      "properties": {
+        "target_revision": {
+          "description": "The target's revision; null when not recorded.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "generated_at": {
+          "description": "When the bundle was written; an upper bound on when its evidence was acquired.",
+          "type": "string"
+        },
+        "mode": {
+          "description": "raw/run.json mode; null for a bundle without one.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "run",
+            "external",
+            null
+          ]
+        },
+        "audit_version": {
+          "description": "Audit version that wrote the findings.",
+          "type": "string"
+        },
+        "findings_sha256": {
+          "description": "SHA-256 of findings.json.",
+          "type": "string"
+        },
+        "remediation_sha256": {
+          "description": "SHA-256 of remediation.json; null without a companion.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "target_revision",
+        "generated_at",
+        "mode",
+        "audit_version",
+        "findings_sha256",
+        "remediation_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "complete": {
+      "description": "False when any section holds a null count, a non-final source state, an excluded lock or a cut.",
+      "type": "boolean"
+    },
+    "limits": {
+      "description": "Sorted, unique limit codes from a closed list.",
+      "type": "array",
+      "items": {
+        "description": "One limit code.",
+        "type": "string",
+        "pattern": "^(copies_not_computed:.+|locations_record_precision:.+|locations_cap|section_cut:(locations|disagreements|graph)|single_detector|osv_ranges_absent|response_not_captured:(osv|nvd|kev|epss)|excluded_lock:.+:.+|scope_not_audited:(all|prod|dev|unknown)|legacy_bundle:.+)$"
+      }
+    },
+    "exposure": {
+      "description": "Exposure by labelled unit and scope.",
+      "$ref": "#/$defs/Exposure"
+    },
+    "locations": {
+      "description": "Affected and unknown-status copies.",
+      "$ref": "#/$defs/Locations"
+    },
+    "sources": {
+      "description": "One row per project x pass scope x source, never merged.",
+      "type": "array",
+      "items": {
+        "description": "One source row.",
+        "$ref": "#/$defs/SourceRow"
+      }
+    },
+    "disagreements": {
+      "description": "Installed tuples where saved sources do not support one claim.",
+      "type": "array",
+      "items": {
+        "description": "One disagreement.",
+        "$ref": "#/$defs/Disagreement"
+      }
+    },
+    "graph": {
+      "description": "Lock-consistency results.",
+      "$ref": "#/$defs/Graph"
+    },
+    "evidence_needs": {
+      "description": "Evidence Audit does not observe.",
+      "type": "array",
+      "items": {
+        "description": "One need.",
+        "$ref": "#/$defs/Need"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "kind",
+    "algorithm",
+    "bundle",
+    "complete",
+    "limits",
+    "exposure",
+    "locations",
+    "sources",
+    "disagreements",
+    "graph",
+    "evidence_needs"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Count": {
+      "description": "One count: a measured value, or null with the reason a covered project cannot supply it.",
+      "type": "object",
+      "properties": {
+        "value": {
+          "description": "The measured count; null when a covered project cannot supply it. Never a zero from a failed source.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "reason": {
+          "description": "Why the value is null.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "scope_not_audited",
+            "detector_not_complete",
+            "copies_not_computed",
+            "record_scope_not_tracked",
+            null
+          ]
+        },
+        "projects_covered": {
+          "description": "Projects that supplied the value.",
+          "type": "integer"
+        },
+        "projects_total": {
+          "description": "Projects the count covers: every project not excluded by --ecosystems.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "value",
+        "reason",
+        "projects_covered",
+        "projects_total"
+      ],
+      "additionalProperties": false
+    },
+    "ScopeCounts": {
+      "description": "One count per unit for one scope; the native unit is reported per tool in native.",
+      "type": "object",
+      "properties": {
+        "affected_copies": {
+          "description": "Affected installed copies.",
+          "$ref": "#/$defs/Count"
+        },
+        "advisory_associations": {
+          "description": "Advisory x copy pairs, or advisory x record pairs at record precision.",
+          "$ref": "#/$defs/Count"
+        },
+        "affected_records": {
+          "description": "Package-version records with an advisory.",
+          "$ref": "#/$defs/Count"
+        },
+        "distinct_advisories": {
+          "description": "Distinct primary advisory IDs.",
+          "$ref": "#/$defs/Count"
+        }
+      },
+      "required": [
+        "affected_copies",
+        "advisory_associations",
+        "affected_records",
+        "distinct_advisories"
+      ],
+      "additionalProperties": false
+    },
+    "Exposure": {
+      "description": "Counts by unit and scope; no figure adds two units.",
+      "type": "object",
+      "properties": {
+        "units": {
+          "description": "The closed list of units and their definitions.",
+          "type": "array",
+          "items": {
+            "description": "One unit.",
+            "type": "object",
+            "properties": {
+              "unit": {
+                "description": "Unit name.",
+                "type": "string",
+                "enum": [
+                  "affected_copies",
+                  "advisory_associations",
+                  "affected_records",
+                  "distinct_advisories",
+                  "native_records"
+                ]
+              },
+              "definition": {
+                "description": "What the unit counts.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "unit",
+              "definition"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "association_precision": {
+          "description": "Each project's advisory association precision.",
+          "type": "array",
+          "items": {
+            "description": "One project's precision.",
+            "type": "object",
+            "properties": {
+              "project": {
+                "description": "Target-relative project directory.",
+                "type": "string"
+              },
+              "precision": {
+                "description": "copy or record.",
+                "type": "string",
+                "enum": [
+                  "copy",
+                  "record"
+                ]
+              }
+            },
+            "required": [
+              "project",
+              "precision"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "scopes": {
+          "description": "Counts per scope.",
+          "type": "object",
+          "properties": {
+            "all": {
+              "description": "Every audited dependency.",
+              "$ref": "#/$defs/ScopeCounts"
+            },
+            "prod": {
+              "description": "Production scope.",
+              "$ref": "#/$defs/ScopeCounts"
+            },
+            "dev": {
+              "description": "Development scope.",
+              "$ref": "#/$defs/ScopeCounts"
+            },
+            "unknown": {
+              "description": "Unknown scope; records carry no unknown scope.",
+              "$ref": "#/$defs/ScopeCounts"
+            }
+          },
+          "required": [
+            "all",
+            "prod",
+            "dev",
+            "unknown"
+          ],
+          "additionalProperties": false
+        },
+        "native": {
+          "description": "One entry per project and tool: the native tool's own printed total.",
+          "type": "array",
+          "items": {
+            "description": "One native total.",
+            "type": "object",
+            "properties": {
+              "project": {
+                "description": "Target-relative project directory.",
+                "type": "string"
+              },
+              "tool": {
+                "description": "Detector tool.",
+                "type": "string"
+              },
+              "tool_version": {
+                "description": "Tool version; null when unknown.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "pass_scope": {
+                "description": "The saved pass the total was read from; null when none was read.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "all",
+                  "prod",
+                  null
+                ]
+              },
+              "unit": {
+                "description": "The tool's own unit; null for a tool that prints no total.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "vulnerable_packages",
+                  "advisories",
+                  null
+                ]
+              },
+              "value": {
+                "description": "The tool's printed total; null when absent.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "reason": {
+                "description": "Why the value is null or not reconciled with Audit's units.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "native_total_mismatch",
+                  "native_unit_unreconciled",
+                  "native_total_absent",
+                  null
+                ]
+              },
+              "reconciliation": {
+                "description": "npm entries with an advisory object and entries that only name packages; null for other tools.",
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "advisory_entries": {
+                    "description": "Entries whose via holds an advisory object.",
+                    "type": "integer"
+                  },
+                  "derived_entries": {
+                    "description": "Entries whose via names packages only.",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "advisory_entries",
+                  "derived_entries"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "project",
+              "tool",
+              "tool_version",
+              "pass_scope",
+              "unit",
+              "value",
+              "reason",
+              "reconciliation"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "overlap": {
+          "description": "Non-additive facts relating units.",
+          "type": "array",
+          "items": {
+            "description": "One overlap fact.",
+            "type": "object",
+            "properties": {
+              "fact": {
+                "description": "Fact name.",
+                "type": "string",
+                "enum": [
+                  "advisories_in_both_scopes",
+                  "records_with_several_copies",
+                  "copies_with_several_advisories",
+                  "copies_shared_by_members"
+                ]
+              },
+              "units": {
+                "description": "The units the fact relates.",
+                "type": "array",
+                "items": {
+                  "description": "One unit.",
+                  "type": "string",
+                  "enum": [
+                    "affected_copies",
+                    "advisory_associations",
+                    "affected_records",
+                    "distinct_advisories",
+                    "native_records"
+                  ]
+                }
+              },
+              "value": {
+                "description": "The fact's count; null with a reason when its units are not measured.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "reason": {
+                "description": "Why the value is null.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "scope_not_audited",
+                  "detector_not_complete",
+                  "copies_not_computed",
+                  "record_scope_not_tracked",
+                  null
+                ]
+              }
+            },
+            "required": [
+              "fact",
+              "units",
+              "value",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "not_covered": {
+          "description": "Projects a count does not cover, and why.",
+          "type": "array",
+          "items": {
+            "description": "One uncovered project.",
+            "type": "object",
+            "properties": {
+              "project": {
+                "description": "Target-relative project directory.",
+                "type": "string"
+              },
+              "reason": {
+                "description": "Why the project is not covered.",
+                "type": "string",
+                "enum": [
+                  "excluded",
+                  "detector_not_complete",
+                  "copies_not_computed"
+                ]
+              }
+            },
+            "required": [
+              "project",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "excluded_locks": {
+          "description": "Workspace member lockfiles discovery did not audit; never added to the owner's counts.",
+          "type": "array",
+          "items": {
+            "description": "One excluded lock.",
+            "type": "object",
+            "properties": {
+              "owner": {
+                "description": "Owning project directory.",
+                "type": "string"
+              },
+              "member": {
+                "description": "Member directory.",
+                "type": "string"
+              },
+              "path": {
+                "description": "Target-relative lockfile path.",
+                "type": "string"
+              },
+              "size": {
+                "description": "Lockfile size from the run capture; null for a bundle without it.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "sha256": {
+                "description": "Lockfile SHA-256 from the run capture; null for a bundle without it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reason": {
+                "description": "Why it is listed.",
+                "type": "string",
+                "enum": [
+                  "member_lock_not_audited"
+                ]
+              },
+              "deployment_gap": {
+                "description": "Audit never closes the gap.",
+                "type": "string",
+                "enum": [
+                  "open"
+                ]
+              },
+              "next_step": {
+                "description": "The recovery.",
+                "type": "string",
+                "enum": [
+                  "audit_member_separately"
+                ]
+              }
+            },
+            "required": [
+              "owner",
+              "member",
+              "path",
+              "size",
+              "sha256",
+              "reason",
+              "deployment_gap",
+              "next_step"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "units",
+        "association_precision",
+        "scopes",
+        "native",
+        "overlap",
+        "not_covered",
+        "excluded_locks"
+      ],
+      "additionalProperties": false
+    },
+    "Locations": {
+      "description": "Affected and unknown-status copies at copy precision.",
+      "type": "object",
+      "properties": {
+        "rows": {
+          "description": "Rows by project, then copy-companion order.",
+          "type": "array",
+          "items": {
+            "description": "One location.",
+            "$ref": "#/$defs/Location"
+          }
+        },
+        "locations_omitted": {
+          "description": "Rows beyond the 2,000-row cap; audit query copy reaches them.",
+          "type": "integer"
+        },
+        "cut": {
+          "description": "Rows removed to fit the 2 MiB file cap.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rows",
+        "locations_omitted",
+        "cut"
+      ],
+      "additionalProperties": false
+    },
+    "Location": {
+      "description": "One installed copy.",
+      "type": "object",
+      "properties": {
+        "copy": {
+          "description": "Copy ID.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "project": {
+          "description": "Target-relative project directory.",
+          "type": "string"
+        },
+        "package": {
+          "description": "Package name.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Installed version; null when the lock records none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope": {
+          "description": "Copy scope.",
+          "type": "string",
+          "enum": [
+            "prod",
+            "dev",
+            "unknown"
+          ]
+        },
+        "status": {
+          "description": "Copy status.",
+          "type": "string",
+          "enum": [
+            "affected",
+            "unknown"
+          ]
+        },
+        "roots": {
+          "description": "Declarations that start the copy's paths, at most five.",
+          "type": "array",
+          "items": {
+            "description": "One root declaration.",
+            "type": "object",
+            "properties": {
+              "manifest": {
+                "description": "Project-relative manifest.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Declared name.",
+                "type": "string"
+              },
+              "range": {
+                "description": "Declared range.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "manifest",
+              "name",
+              "range"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "roots_total": {
+          "description": "Distinct roots before the cap.",
+          "type": "integer"
+        },
+        "parents": {
+          "description": "Packages or manifests that declare the copy, at most five.",
+          "type": "array",
+          "items": {
+            "description": "One parent.",
+            "type": "object",
+            "properties": {
+              "name": {
+                "description": "Parent package name, the declaring manifest for a root declaration, or the parent's location without a graph node.",
+                "type": "string"
+              },
+              "version": {
+                "description": "Parent version from the lock graph.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "range": {
+                "description": "Declared range.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "version",
+              "range"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "parents_total": {
+          "description": "Distinct parents before the cap.",
+          "type": "integer"
+        },
+        "advisories": {
+          "description": "Primary advisory IDs.",
+          "type": "array",
+          "items": {
+            "description": "One advisory ID.",
+            "type": "string"
+          }
+        },
+        "origin": {
+          "description": "lockfile, or native_report when only the native report names the location as affected.",
+          "type": "string",
+          "enum": [
+            "lockfile",
+            "native_report"
+          ]
+        }
+      },
+      "required": [
+        "copy",
+        "project",
+        "package",
+        "version",
+        "scope",
+        "status",
+        "roots",
+        "roots_total",
+        "parents",
+        "parents_total",
+        "advisories",
+        "origin"
+      ],
+      "additionalProperties": false
+    },
+    "SourceRow": {
+      "description": "One project x pass scope x source.",
+      "type": "object",
+      "properties": {
+        "project": {
+          "description": "Target-relative project directory.",
+          "type": "string"
+        },
+        "scope": {
+          "description": "Pass scope.",
+          "type": "string",
+          "enum": [
+            "all",
+            "prod"
+          ]
+        },
+        "source": {
+          "description": "detector or the enrichment source.",
+          "type": "string",
+          "enum": [
+            "detector",
+            "osv",
+            "nvd",
+            "kev",
+            "epss"
+          ]
+        },
+        "role": {
+          "description": "Source role.",
+          "type": "string",
+          "enum": [
+            "detector",
+            "enrichment"
+          ]
+        },
+        "state": {
+          "description": "Closed source state.",
+          "type": "string",
+          "enum": [
+            "matches",
+            "no_matches",
+            "missing_input",
+            "failed",
+            "stale",
+            "partial"
+          ]
+        },
+        "reason": {
+          "description": "Closed reason code; null for a final state.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tool_version": {
+          "description": "Detector tool version; null for enrichment or when unknown.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "acquired": {
+          "description": "When the data was acquired; null for supplied external output.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "from": {
+              "description": "Earliest acquisition: generated_at minus the oldest cache hit age; null without one.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "to": {
+              "description": "Upper bound: the bundle's generated_at.",
+              "type": "string"
+            },
+            "basis": {
+              "description": "How the window was derived.",
+              "type": "string",
+              "enum": [
+                "upper_bound_bundle_written",
+                "cache_window"
+              ]
+            }
+          },
+          "required": [
+            "from",
+            "to",
+            "basis"
+          ],
+          "additionalProperties": false
+        },
+        "feed": {
+          "description": "The advisory feed and its snapshot.",
+          "type": "object",
+          "properties": {
+            "identity": {
+              "description": "Feed identity.",
+              "type": "string"
+            },
+            "snapshot": {
+              "description": "KEV catalog version, newest NVD last_modified, or a frozen-fixture digest; null for a live source.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "snapshot_reason": {
+              "description": "Why the snapshot is null.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "live_source",
+                null
+              ]
+            }
+          },
+          "required": [
+            "identity",
+            "snapshot",
+            "snapshot_reason"
+          ],
+          "additionalProperties": false
+        },
+        "response_sha256": {
+          "description": "The pass input digest for a detector; null for enrichment, whose responses are not captured.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "response_granularity": {
+          "description": "What the digest covers.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "pass",
+            null
+          ]
+        },
+        "gaps": {
+          "description": "Sorted gap codes.",
+          "type": "array",
+          "items": {
+            "description": "One gap code.",
+            "type": "string",
+            "enum": [
+              "response_absent",
+              "response_not_captured",
+              "response_per_input",
+              "supplied_output"
+            ]
+          }
+        },
+        "next_step": {
+          "description": "Recovery step; null for a final state.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "provide_input",
+            "install_tool",
+            "enable_source",
+            "rerun_source",
+            "recapture",
+            null
+          ]
+        }
+      },
+      "required": [
+        "project",
+        "scope",
+        "source",
+        "role",
+        "state",
+        "reason",
+        "tool_version",
+        "acquired",
+        "feed",
+        "response_sha256",
+        "response_granularity",
+        "gaps",
+        "next_step"
+      ],
+      "additionalProperties": false
+    },
+    "Disagreement": {
+      "description": "One installed tuple where saved sources disagree.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Domain-tagged SHA-256 of the tuple key.",
+          "type": "string"
+        },
+        "claims": {
+          "description": "One claim per source.",
+          "type": "array",
+          "items": {
+            "description": "One source's claim.",
+            "type": "object",
+            "properties": {
+              "source": {
+                "description": "Claiming source.",
+                "type": "string"
+              },
+              "advisory": {
+                "description": "Advisory ID.",
+                "type": "string"
+              },
+              "aliases": {
+                "description": "Captured aliases.",
+                "type": "array",
+                "items": {
+                  "description": "One alias.",
+                  "type": "string"
+                }
+              },
+              "range": {
+                "description": "Affected range.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "range_state": {
+                "description": "Range classification.",
+                "type": "string",
+                "enum": [
+                  "valid",
+                  "invalid_interval",
+                  "unsupported_syntax",
+                  "absent"
+                ]
+              },
+              "claim": {
+                "description": "The claim.",
+                "type": "string",
+                "enum": [
+                  "affected",
+                  "not_affected",
+                  "unknown"
+                ]
+              }
+            },
+            "required": [
+              "source",
+              "advisory",
+              "aliases",
+              "range",
+              "range_state",
+              "claim"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "alias_basis": {
+          "description": "How the claims' IDs were related.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Disagreement reason.",
+          "type": "string",
+          "enum": [
+            "range_excludes_reported_version",
+            "range_invalid_interval",
+            "range_unsupported_syntax",
+            "advisory_absent_from_source",
+            "alias_unlinked",
+            "fix_version_disagrees"
+          ]
+        },
+        "state": {
+          "description": "Always open.",
+          "type": "string",
+          "enum": [
+            "open"
+          ]
+        },
+        "next_step": {
+          "description": "Recovery.",
+          "type": "string",
+          "enum": [
+            "source_reconciliation",
+            "supported_advisory_range",
+            "alias_evidence"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "claims",
+        "alias_basis",
+        "reason",
+        "state",
+        "next_step"
+      ],
+      "additionalProperties": false
+    },
+    "Graph": {
+      "description": "Lock consistency.",
+      "type": "object",
+      "properties": {
+        "inconsistent_edges": {
+          "description": "Edges whose resolution contradicts the declaration.",
+          "type": "array",
+          "items": {
+            "description": "One inconsistent edge.",
+            "type": "object",
+            "properties": {
+              "project": {
+                "description": "Target-relative project directory.",
+                "type": "string"
+              },
+              "from": {
+                "description": "Declaring location.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Declared name.",
+                "type": "string"
+              },
+              "range": {
+                "description": "Declared range.",
+                "type": "string"
+              },
+              "resolved_version": {
+                "description": "Resolved version.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reason": {
+                "description": "Inconsistency.",
+                "type": "string",
+                "enum": [
+                  "range_unsatisfied",
+                  "declared_not_locked"
+                ]
+              }
+            },
+            "required": [
+              "project",
+              "from",
+              "name",
+              "range",
+              "resolved_version",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "unchecked_edges": {
+          "description": "Edges never checked, counted by reason.",
+          "type": "object",
+          "additionalProperties": {
+            "description": "One reason's count.",
+            "type": "integer"
+          }
+        },
+        "gaps": {
+          "description": "Copy-graph gap reasons and their counts.",
+          "type": "object",
+          "additionalProperties": {
+            "description": "One reason's count.",
+            "type": "integer"
+          }
+        }
+      },
+      "required": [
+        "inconsistent_edges",
+        "unchecked_edges",
+        "gaps"
+      ],
+      "additionalProperties": false
+    },
+    "Need": {
+      "description": "Evidence Audit does not observe.",
+      "type": "object",
+      "properties": {
+        "need": {
+          "description": "The need.",
+          "type": "string",
+          "enum": [
+            "installation",
+            "graph_validation",
+            "tests",
+            "hosted_checks",
+            "installed_inventory",
+            "deployment_context"
+          ]
+        },
+        "status": {
+          "description": "Always not observed.",
+          "type": "string",
+          "enum": [
+            "not_observed_by_audit"
+          ]
+        },
+        "owner": {
+          "description": "Owner.",
+          "type": "string",
+          "enum": [
+            "framework"
+          ]
+        },
+        "reason": {
+          "description": "Why it is needed.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "need",
+        "status",
+        "owner",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

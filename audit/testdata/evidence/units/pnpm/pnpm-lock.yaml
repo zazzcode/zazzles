@@ -1,0 +1,17 @@
+lockfileVersion: '9.0'
+importers:
+  .:
+    devDependencies:
+      pd: {specifier: 1.0.0, version: 1.0.0}
+  apps/a:
+    dependencies:
+      ps: {specifier: 1.0.0, version: 1.0.0}
+  apps/b:
+    dependencies:
+      ps: {specifier: 1.0.0, version: 1.0.0}
+packages:
+  pd@1.0.0: {resolution: {integrity: sha512-pd-1.0.0}}
+  ps@1.0.0: {resolution: {integrity: sha512-ps-1.0.0}}
+snapshots:
+  pd@1.0.0: {}
+  ps@1.0.0: {}

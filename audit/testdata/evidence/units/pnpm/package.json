@@ -1,0 +1,6 @@
+{
+  "name": "evidence-units-pnpm",
+  "devDependencies": {
+    "pd": "1.0.0"
+  }
+}

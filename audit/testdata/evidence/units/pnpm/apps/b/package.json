@@ -1,0 +1,6 @@
+{
+  "name": "b",
+  "dependencies": {
+    "ps": "1.0.0"
+  }
+}

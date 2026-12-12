@@ -17,7 +17,11 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
-var managed = []string{"raw", companionName, digestName, dependenciesName, "report.html", "summary.md", "findings.json"}
+// evidenceName is the run evidence companion. The manifest does not bind it; validation
+// rebuilds it from the bundle instead.
+const evidenceName = "evidence.json"
+
+var managed = []string{"raw", companionName, digestName, dependenciesName, evidenceName, "report.html", "summary.md", "findings.json"}
 
 // legacyNames are caches older bundles kept inside the output directory. They are accepted,
 // and removed, when such a bundle is replaced or refreshed; new bundles never contain them.
@@ -212,7 +216,7 @@ func publish(out string, names []string, replacing bool, prepare func(string) er
 	}
 	for _, name := range names {
 		err := os.Rename(filepath.Join(next, name), filepath.Join(out, name))
-		if (name == companionName || name == digestName || name == dependenciesName || slices.Contains(legacyNames, name)) && errors.Is(err, os.ErrNotExist) {
+		if (name == companionName || name == digestName || name == dependenciesName || name == evidenceName || slices.Contains(legacyNames, name)) && errors.Is(err, os.ErrNotExist) {
 			continue
 		}
 		if err != nil {
@@ -238,6 +242,25 @@ func renderAt(dir string, f model.Findings, sourceURL string, d *report.Digest) 
 		return err
 	}
 	return writeArtifact(filepath.Join(dir, "summary.md"), func(w io.Writer) error { return report.WriteSummaryDigest(w, f, d) })
+}
+
+// writeEvidence builds evidence.json from the bundle at source, exactly as audit query
+// evidence rebuilds it, and writes it into dir. A bundle the query reader refuses gets no
+// evidence.json, which validation treats as absent, so no command's exit code depends on it.
+func writeEvidence(source, dir string) error {
+	q, err := openQuery(source)
+	if err != nil {
+		return nil
+	}
+	defer q.close()
+	data, err := q.evidenceBytes("")
+	if err != nil {
+		return nil
+	}
+	return writeArtifact(filepath.Join(dir, evidenceName), func(w io.Writer) error {
+		_, err := w.Write(data)
+		return err
+	})
 }
 
 func rawFile(root, item string) ([]byte, error) {

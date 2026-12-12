@@ -1,0 +1,143 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "a": {
+      "name": "a",
+      "severity": "high",
+      "isDirect": true,
+      "via": [
+        "shared",
+        "vuln"
+      ],
+      "effects": [],
+      "range": "",
+      "nodes": [
+        "node_modules/a"
+      ],
+      "fixAvailable": false
+    },
+    "b": {
+      "name": "b",
+      "severity": "high",
+      "isDirect": true,
+      "via": [
+        "shared",
+        "vuln"
+      ],
+      "effects": [],
+      "range": "",
+      "nodes": [
+        "node_modules/b"
+      ],
+      "fixAvailable": false
+    },
+    "u": {
+      "name": "u",
+      "severity": "moderate",
+      "isDirect": true,
+      "via": [
+        "uk"
+      ],
+      "effects": [],
+      "range": "",
+      "nodes": [
+        "node_modules/u"
+      ],
+      "fixAvailable": false
+    },
+    "shared": {
+      "name": "shared",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 2002,
+          "name": "shared",
+          "dependency": "shared",
+          "title": "Synthetic shared advisory one",
+          "url": "https://github.com/advisories/GHSA-ev02-aaaa-aaaa",
+          "severity": "moderate",
+          "range": "<2.0.0"
+        },
+        {
+          "source": 2003,
+          "name": "shared",
+          "dependency": "shared",
+          "title": "Synthetic shared advisory two",
+          "url": "https://github.com/advisories/GHSA-ev03-aaaa-aaaa",
+          "severity": "low",
+          "range": "<1.5.0"
+        }
+      ],
+      "effects": [
+        "a",
+        "b"
+      ],
+      "range": "<2.0.0",
+      "nodes": [
+        "node_modules/shared"
+      ],
+      "fixAvailable": false
+    },
+    "uk": {
+      "name": "uk",
+      "severity": "moderate",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 2005,
+          "name": "uk",
+          "dependency": "uk",
+          "title": "Synthetic uk advisory",
+          "url": "https://github.com/advisories/GHSA-ev05-aaaa-aaaa",
+          "severity": "moderate",
+          "range": "<1.2.0"
+        }
+      ],
+      "effects": [
+        "u"
+      ],
+      "range": "<1.2.0",
+      "nodes": [
+        "node_modules/uk"
+      ],
+      "fixAvailable": false
+    },
+    "vuln": {
+      "name": "vuln",
+      "severity": "high",
+      "isDirect": false,
+      "via": [
+        {
+          "source": 2001,
+          "name": "vuln",
+          "dependency": "vuln",
+          "title": "Synthetic vuln advisory",
+          "url": "https://github.com/advisories/GHSA-ev01-aaaa-aaaa",
+          "severity": "high",
+          "range": "<1.1.0"
+        }
+      ],
+      "effects": [
+        "a",
+        "b"
+      ],
+      "range": "<1.1.0",
+      "nodes": [
+        "node_modules/a/node_modules/vuln",
+        "node_modules/b/node_modules/vuln"
+      ],
+      "fixAvailable": false
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 3,
+      "high": 3,
+      "critical": 0,
+      "total": 6
+    }
+  }
+}

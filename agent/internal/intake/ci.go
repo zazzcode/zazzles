@@ -73,7 +73,8 @@ type ciStep struct {
 type ciIssue struct {
 	Code string `json:"code"`
 	ciJobKey
-	Detail string `json:"detail,omitempty"`
+	Detail     string `json:"detail,omitempty"`
+	Conclusion string `json:"conclusion,omitempty"`
 }
 
 // CheckCI compares saved evidence without consulting Git or the host.
@@ -221,7 +222,7 @@ func (r *CIReport) add(code string, key ciJobKey, detail string) {
 
 func compareCIIssues(a, b ciIssue) int {
 	return cmp.Or(cmp.Compare(a.Workflow, b.Workflow), cmp.Compare(a.Event, b.Event), cmp.Compare(a.Name, b.Name),
-		cmp.Compare(a.Code, b.Code), cmp.Compare(a.Detail, b.Detail))
+		cmp.Compare(a.Code, b.Code), cmp.Compare(a.Detail, b.Detail), cmp.Compare(a.Conclusion, b.Conclusion))
 }
 
 func (r *CIReport) checkJob(expected ciExpectedJob, observed ciObservedJob) {
@@ -267,7 +268,9 @@ func (r *CIReport) checkSteps(key ciJobKey, required []string, observed []ciStep
 		case len(list) > 1:
 			r.add("duplicate_step", key, name)
 		case list[0] != "success":
-			r.add("step_not_successful", key, name)
+			r.Issues = append(r.Issues, ciIssue{
+				Code: "step_not_successful", ciJobKey: key, Detail: name, Conclusion: list[0],
+			})
 		}
 	}
 }

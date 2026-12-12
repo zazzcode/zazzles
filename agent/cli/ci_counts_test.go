@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"math"
 	"slices"
 	"strings"
@@ -108,6 +109,68 @@ func TestCICountsCheckJobAndProfileBounds(t *testing.T) {
 	}
 }
 
+func TestCICountsDistinguishExplicitFailures(t *testing.T) {
+	type issue struct{ code, detail string }
+	for _, tc := range []struct {
+		name string
+		edit func(map[string]any)
+		want []issue
+	}{
+		{"positive job failures with unknown passes", func(o map[string]any) {
+			ciJob(o, 2)["tests"] = map[string]int{"failed": 1}
+		}, []issue{{"tests_failed", ""}, {"tests_not_passing", ""}}},
+		{"positive profile failures with unknown passes", func(o map[string]any) {
+			delete(ciProfiles(o)[1], "passed")
+			ciProfiles(o)[1]["failed"] = 1
+		}, []issue{{"profile_failed", "custom.conf"}, {"profile_not_passing", "custom.conf"}}},
+		{"missing counts", func(o map[string]any) {
+			delete(ciJob(o, 2), "tests")
+			delete(ciProfiles(o)[1], "failed")
+		}, []issue{{"profile_not_passing", "custom.conf"}, {"tests_not_passing", ""}}},
+		{"missing and null failure counts", func(o map[string]any) {
+			delete(ciJob(o, 2)["tests"].(map[string]int), "failed")
+			ciProfiles(o)[1]["failed"] = nil
+		}, []issue{{"profile_not_passing", "custom.conf"}, {"tests_not_passing", ""}}},
+		{"negative failure counts", func(o map[string]any) {
+			ciJob(o, 2)["tests"].(map[string]int)["failed"] = -1
+			ciProfiles(o)[1]["failed"] = -1
+		}, []issue{{"profile_not_passing", "custom.conf"}, {"tests_not_passing", ""}}},
+		{"zero failure counts with no passes", func(o map[string]any) {
+			ciJob(o, 2)["tests"].(map[string]int)["passed"] = 0
+			ciProfiles(o)[1]["passed"] = 0
+		}, []issue{{"profile_not_passing", "custom.conf"}, {"tests_not_passing", ""}}},
+		{"duplicate job with positive failures", func(o map[string]any) {
+			duplicate := maps.Clone(ciJob(o, 2))
+			duplicate["tests"] = map[string]int{"passed": 4, "failed": 1}
+			ciProfiles(o)[1]["failed"] = 1
+			o["jobs"] = append(o["jobs"].([]map[string]any), duplicate)
+		}, []issue{{"duplicate_job", ""}}},
+		{"duplicate profile with positive failures", func(o map[string]any) {
+			duplicate := maps.Clone(ciProfiles(o)[1])
+			duplicate["failed"] = 1
+			ciJob(o, 2)["profiles"] = append(ciProfiles(o), duplicate)
+		}, []issue{{"duplicate_profile", "custom.conf"}}},
+		{"unselected profile with positive failures", func(o map[string]any) {
+			profile := map[string]any{"configuration": "other", "passed": 0, "failed": 1}
+			ciJob(o, 2)["profiles"] = append(ciProfiles(o), profile)
+		}, []issue{{"unexpected_profile", "other"}}},
+		{"non-test job with positive failures", func(o map[string]any) {
+			ciJob(o, 3)["tests"] = map[string]int{"passed": 0, "failed": 1}
+		}, []issue{{"unexpected_tests", ""}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			plan, observed := ciFixture()
+			tc.edit(observed)
+			report, raw := ciResult(t, plan, observed)
+			if report.Status != "hold" || !slices.EqualFunc(report.Issues, tc.want, func(got ciTestIssue, want issue) bool {
+				return got.Code == want.code && got.Detail == want.detail && len(got.Conclusion) == 0
+			}) {
+				t.Fatalf("expected hold with issues %+v, got %s", tc.want, raw)
+			}
+		})
+	}
+}
+
 func TestCICountsRejectInvalidBounds(t *testing.T) {
 	for _, tc := range []struct {
 		name, field string
@@ -140,6 +203,8 @@ func TestCICountIssuesRemainOrderIndependent(t *testing.T) {
 	ciJob(plan, 2)["max_skipped"] = 0
 	ciJob(observed, 2)["tests"].(map[string]int)["skipped"] = 1
 	ciProfiles(observed)[0]["skipped"], ciProfiles(observed)[1]["skipped"] = -2, -1
+	ciJob(observed, 2)["tests"].(map[string]int)["failed"] = 2
+	ciProfiles(observed)[0]["failed"], ciProfiles(observed)[1]["failed"] = 1, 1
 	_, first := ciResult(t, plan, observed)
 	slices.Reverse(ciJob(plan, 2)["profiles"].([]string))
 	slices.Reverse(ciProfiles(observed))

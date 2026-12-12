@@ -191,7 +191,11 @@ func TestRecoverAfterNewManagedFilePublication(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := target.protectIgnores(true); err != nil {
+	layout, err := target.planLayout("install")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := layout.apply(target); err != nil {
 		t.Fatal(err)
 	}
 	if err := target.begin(tx, bundle); err != nil {

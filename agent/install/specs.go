@@ -32,11 +32,8 @@ type specsPlan struct {
 	files     []specTemplate
 }
 
-func (t target) planSpecs(action string) (specsPlan, error) {
+func (t target) planSpecs() (specsPlan, error) {
 	var plan specsPlan
-	if action != "install" {
-		return plan, nil
-	}
 	if err := t.checkDirectories(specsDir); err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return specsPlan{createDir: true, files: specTemplates}, nil

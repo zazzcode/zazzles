@@ -27,6 +27,32 @@ All other collision checks remain in force. Verify and remove use the saved
 manifest. When multiple skill generations coexist, explicitly select
 `remediate` for this workflow.
 
+## Check the target layout
+
+Review the files you intend to share. The installer never stages them.
+Inspect your own ignore rules and any local paths in generated setup instructions.
+
+| Under `.zazzles/` | Purpose | Git policy |
+|---|---|---|
+| `.gitignore` and `specs/` | Project rules, design decisions and review history | Track with the target |
+| Setup guide and `docs/remediation/` | Generated operating instructions | Review before sharing |
+| `runs/` | Per-run inputs, evidence and resumable state | Ignore |
+| `ephemeral/` | Temporary experiments, scratch notes and local handoffs | Ignore |
+| `bin/` and `install-state/` | Executables, manifests and rollback state | Ignore |
+
+New run and scratch directories use mode `0700`. Existing owner-controlled
+directories may be readable by others. Review permissions before saving
+private material. Never store credentials there. Ignore rules cannot protect
+files already tracked by Git.
+
+From the repository root, confirm that the first command identifies both
+ignore rules and the second lists the shareable specifications.
+
+```sh
+git check-ignore -v .zazzles/runs/example.json .zazzles/ephemeral/note.md
+git ls-files --cached --others --exclude-standard -- .zazzles/specs/
+```
+
 ## Keep refactor specifications in the target
 
 Installation creates two editable starter documents under `.zazzles/specs/`
@@ -76,10 +102,11 @@ files. The installer stores the active bundle and one previous bundle for rollba
 Updates and rollback require every managed file to match its recorded bytes and mode.
 If a path conflicts, retain any local changes in a separate file before restoring the
 expected managed version or choosing removal. Removal deletes matching managed files
-and lists preserved files. It retains locally edited files, user rules and
-`.zazzles/runs/`. The `.zazzles/.gitignore` keeps executables, installer state and runs
-out of Git and remains after removal. A pre-existing conflicting ignore file is
-preserved and reported.
+and lists preserved files. It retains locally edited files, user rules,
+specifications, run evidence, scratch work and `.zazzles/.gitignore`. The
+installer recognizes the previous unmodified three-rule ignore file and
+adds the scratch rule on refresh. A conflicting file is preserved and
+reported. Refresh before verifying an older installation.
 
 First publication requires an atomic rename that refuses an existing
 destination on macOS or Linux. Unsupported filesystems stop the installation.

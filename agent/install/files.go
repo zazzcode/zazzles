@@ -42,9 +42,15 @@ func (t target) checkDirectories(dir string) error {
 	if !info.IsDir() {
 		return fmt.Errorf("%s is not a real directory", dir)
 	}
-	if dir == binDir || dir == stateDir || dir == blobDir {
+	if directoryMode(dir) == 0o700 {
 		stat, ok := info.Sys().(*syscall.Stat_t)
-		if !ok || int(stat.Uid) != os.Geteuid() || info.Mode() != fs.ModeDir|0o700 {
+		owned := ok && int(stat.Uid) == os.Geteuid()
+		if dir == runsDir || dir == ephemeralDir {
+			mode := info.Mode().Perm()
+			if !owned || mode&0o700 != 0o700 || mode&0o022 != 0 {
+				return fmt.Errorf("%s must be accessible to its owner and writable only by that owner", dir)
+			}
+		} else if !owned || info.Mode() != fs.ModeDir|0o700 {
 			return fmt.Errorf("%s must be user-owned with mode 0700", dir)
 		}
 	}
@@ -59,17 +65,22 @@ func (t target) makeDirectories(dir string) error {
 	if err := t.makeDirectories(path.Dir(dir)); err != nil {
 		return err
 	}
-	mode := fs.FileMode(0o755)
-	if dir == binDir || dir == stateDir || dir == blobDir {
-		mode = 0o700
-	}
-	if err := t.root.Mkdir(dir, mode); err != nil && !errors.Is(err, fs.ErrExist) {
+	if err := t.root.Mkdir(dir, directoryMode(dir)); err != nil && !errors.Is(err, fs.ErrExist) {
 		return err
 	}
 	if err := t.checkDirectories(dir); err != nil {
 		return err
 	}
 	return t.syncDirectory(path.Dir(dir))
+}
+
+func directoryMode(dir string) fs.FileMode {
+	switch dir {
+	case binDir, stateDir, blobDir, runsDir, ephemeralDir:
+		return 0o700
+	default:
+		return 0o755
+	}
 }
 
 func regular(info fs.FileInfo) bool {

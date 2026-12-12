@@ -162,13 +162,30 @@ func (c AuditClient) Verify(ctx context.Context, pair AuditPair, saved Compariso
 // output discards diagnostic text, which may contain private target paths.
 // Limit both the bytes retained and the time spent in the external command.
 func (c AuditClient) output(parent context.Context, pair AuditPair, limit int64, extra ...string) ([]byte, error) {
+	args := []string{"compare", "--before", pair.Before, "--after", pair.After, "--objective", pair.Objective}
+	return c.runAudit(parent, limit, false, append(args, extra...))
+}
+
+// ValidateBundle uses the public Audit query command and returns its file verdicts.
+func (c AuditClient) ValidateBundle(ctx context.Context, bundle string) ([]byte, error) {
+	return c.runAudit(ctx, 4<<20, false, []string{"query", "validate", "--bundle", bundle, "--format", "jsonl"})
+}
+
+// ReplayBundle asks Audit to verify native exit and detector semantics offline.
+// A saved report can contain failed projects or gate findings and still replay.
+func (c AuditClient) ReplayBundle(ctx context.Context, bundle, output string) error {
+	_, err := c.runAudit(ctx, 4<<20, true, []string{"ingest", "--raw", bundle, "--out", output})
+	return err
+}
+
+func (c AuditClient) runAudit(parent context.Context, limit int64, savedRun bool, args []string) ([]byte, error) {
 	if !filepath.IsAbs(c.Binary) {
 		return nil, errors.New("Audit binary must have a trusted absolute path")
 	}
 	ctx, cancel := context.WithTimeout(parent, 2*time.Minute)
 	defer cancel()
-	args := []string{"compare", "--before", pair.Before, "--after", pair.After, "--objective", pair.Objective}
-	cmd := exec.CommandContext(ctx, c.Binary, append(args, extra...)...)
+
+	cmd := exec.CommandContext(ctx, c.Binary, args...)
 	cmd.Env = []string{}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -191,14 +208,22 @@ func (c AuditClient) output(parent context.Context, pair AuditPair, limit int64,
 	if err != nil {
 		var exit *exec.ExitError
 		if errors.As(err, &exit) {
-			return nil, fmt.Errorf("Audit compare exited %d", exit.ExitCode())
+			if savedRun && (exit.ExitCode() == 1 || exit.ExitCode() == 3) && len(bytes.TrimSpace(data)) != 0 {
+				return data, nil
+			}
+			return nil, fmt.Errorf("Audit %s exited %d", args[0], exit.ExitCode())
 		}
-		return nil, errors.New("Audit compare failed")
+		return nil, fmt.Errorf("Audit %s failed", args[0])
 	}
 	if len(bytes.TrimSpace(data)) == 0 {
 		return nil, errors.New("empty Audit response")
 	}
 	return data, nil
+}
+
+// CompareDetails replays the public, bounded Audit detail stream.
+func (c AuditClient) CompareDetails(ctx context.Context, pair AuditPair) ([]byte, error) {
+	return c.output(ctx, pair, (64<<20)+(16<<10)+1, "--format", "jsonl")
 }
 
 // AuditRow is the bounded subset of a detail row used in planning.

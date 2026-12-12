@@ -7,7 +7,7 @@ umask 022
 fail() { printf '%s\n' "$2" >&2; exit "$1"; }
 usage() {
     fail 2 'Usage: install.sh --target DIR [--detected | --harness ID[,ID…] | --skills-dir DIR]
-       [--pointer-dir DIR|none]… [--dry-run] [--yes] [--force PATH]…
+       [--pointer-dir DIR|none]… [--workflow-preview] [--dry-run] [--yes] [--force PATH]…
        [--source-commit HEX]   (7-40 lowercase hex digits; otherwise the script'"'"'s Git
                                 checkout, then agent/SOURCE_COMMIT, then "unknown")
        install.sh --target DIR --verify
@@ -378,13 +378,24 @@ rule_step() {
     sed -n '/^@RULE_STEP@$/,$p' "$script/SETUP.md.in" | sed '1d' |
         RULE_NOTICE="$1" RULE_STAGING="$staging" template
 }
+asset_path() {
+    case "$1" in
+        skills/zazzles-remediation-workflow-preview/*)
+            if [ -n "$preview" ]; then
+                printf '%s/%s\n' "$assets/workflow-preview" "$1"
+                return
+            fi ;;
+    esac
+    printf '%s/%s\n' "$assets" "$1"
+}
 render() {
+    local_asset="$(asset_path "$3")"
     case "$1" in
         skill|docs|config|ignore)
-            [ ! -L "$assets/$3" ] && [ -f "$assets/$3" ] && cat "$assets/$3" ;;
+            [ ! -L "$local_asset" ] && [ -f "$local_asset" ] && cat "$local_asset" ;;
         pointer)
             awk 'NR==1 && $0!="---" {exit 1} NR>1 && $0=="---" {print; closed=1; exit}
-                {print} END {if (!closed) exit 1}' "$assets/$3" || return 1
+                {print} END {if (!closed) exit 1}' "$local_asset" || return 1
             sed -e "s|@PRIMARY@|$primary|g" -e "s|@SKILL@|${3#skills/}|g" "$script/pointer-SKILL.md.in" ;;
         rules)
             RECOMMENDATIONS="$recommendations" RULE_SECTION="$rule_section" template "$script/agent-rules.md.in" ;;
@@ -549,6 +560,11 @@ write_manifest() {
 }
 prepare_install() {
     paths="$(asset_files skills)" || fail 1 'Invalid skill asset path.'
+    if [ -n "$preview" ]; then
+        preview_paths="$(assets="$assets/workflow-preview" asset_files skills/zazzles-remediation-workflow-preview)" ||
+            fail 1 'Invalid workflow preview assets.'
+        paths="$(lines "$paths" "$preview_paths")"
+    fi
     skills=
     while IFS= read -r source; do
         case "$source" in skills/*/SKILL.md)
@@ -731,7 +747,7 @@ apply_plan() {
             hash="$(sha < "$draft")"
             [ "${hash%% *}" = "$expected" ] || fail 1 "Assets changed: $path"
             # A skill script keeps its executable bit; the manifest hashes content only.
-            if [ "$kind" = skill ] && [ -x "$assets/$source" ]; then chmod +x "$draft"; fi
+            if [ "$kind" = skill ] && [ -x "$(asset_path "$source")" ]; then chmod +x "$draft"; fi
         else
             : > "$draft"
         fi
@@ -770,7 +786,7 @@ PLAN
     committed=1
 }
 
-target= mode=install choice= flags= pointers_flag= forced= dry= yes= source_flag=
+target= mode=install choice= flags= pointers_flag= forced= dry= yes= source_flag= preview= from_flag=
 script="$(cd -P "$(dirname "$0")" && pwd)"
 assets="$script/../assets"
 while [ "$#" -gt 0 ]; do
@@ -780,7 +796,8 @@ while [ "$#" -gt 0 ]; do
     esac
     case "$1" in
         --target) target="$2"; shift ;;
-        --from) assets="$2"; shift ;;
+        --from) assets="$2"; from_flag=1; shift ;;
+        --workflow-preview) preview=1 ;;
         --detected|--harness|--skills-dir)
             [ -z "$choice" ] || usage
             choice="$1"
@@ -798,9 +815,10 @@ while [ "$#" -gt 0 ]; do
 done
 [ -n "$target" ] || usage
 if [ "$mode" = install ]; then
+    [ -z "$preview" ] || [ -z "$from_flag" ] || usage
     case "$assets" in /*) ;; *) assets="./$assets" ;; esac
     assets="$(cd -P "$assets" && pwd)" || fail 2 'Asset folder is unavailable.'
-elif [ -n "$choice$pointers_flag$forced$source_flag" ] || { [ "$mode" = verify ] && [ -n "$dry$yes" ]; }; then
+elif [ -n "$choice$pointers_flag$forced$source_flag$preview" ] || { [ "$mode" = verify ] && [ -n "$dry$yes" ]; }; then
     usage
 fi
 case "$target" in /*) ;; *) target="./$target" ;; esac

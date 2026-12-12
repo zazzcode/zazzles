@@ -77,3 +77,17 @@ After plan approval, a request to carry out the plan can continue with the
 [Design](../.zazz/architecture/remediation-skills.md) ·
 [Delivery series](../.zazz/specifications/agent/README.md) ·
 [Trial results](../.zazz/evaluation/remediation-skills-results.md)
+
+## Dependency workflow preview
+
+The [framework redesign](../.zazz/specifications/agent/framework-rebuild/README.md) provides an
+opt-in local workflow preview. Install it alongside the existing skills.
+
+```sh
+sh agent/install/install.sh --target TARGET --detected --workflow-preview --yes
+```
+
+Provision the matching native-candidate helper separately. See the
+[preview operator guide](assets/workflow-preview/skills/zazzles-remediation-workflow-preview/operator.md)
+for actor setup, event replay and Audit evidence checks. Rerun the regular installer to remove
+the managed preview skill while preserving local edits and run records.

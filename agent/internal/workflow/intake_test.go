@@ -1,0 +1,48 @@
+package workflow
+
+import (
+	"encoding/json"
+	"os"
+	"testing"
+)
+
+func TestAuditIntakeScopeEvidence(t *testing.T) {
+	dir := t.TempDir()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	write := func(name string, value any) string {
+		t.Helper()
+		data, err := json.Marshal(value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := root.WriteFile(name, data, 0600); err != nil {
+			t.Fatal(err)
+		}
+		return hash(data)
+	}
+	detector := auditFile{Path: "detector.json", Scope: "prod"}
+	detector.Digest = write(detector.Path, map[string]any{"auditReportVersion": 2, "vulnerabilities": map[string]any{}, "metadata": map[string]any{"vulnerabilities": map[string]int{"total": 0}}})
+	lock := auditFile{Path: "package-lock.json", Scope: "lockfile"}
+	lock.Digest = write(lock.Path, map[string]int{"lockfileVersion": 3})
+	p := AuditProject{ID: "root", Dir: ".", Ecosystem: "npm", Members: []string{"."}, LockSHA256: lock.Digest}
+	project := auditProject{Dir: p.Dir, Ecosystem: p.Ecosystem, Members: p.Members, Status: "audited", Lock: lock}
+	project.Tool.Name, project.Tool.Version = "npm", "12.0.0"
+	zero := 0
+	entry := auditProjectRun{Project: project, Status: "audited", Lock: lock, Passes: []auditPass{{Scope: "prod", Exit: &zero, Input: detector}}}
+	scope := auditScope(root, p, project, entry, AuditBundle{Scope: "production", Manifest: testDigest("manifest")})
+	if scope.Status != "audited" || scope.Lock != lock.Digest {
+		t.Fatalf("%+v", scope)
+	}
+	_ = write(detector.Path, map[string]string{"error": "detector_error"})
+	if got := auditScope(root, p, project, entry, AuditBundle{Scope: "production", Manifest: testDigest("manifest")}); got.Status == "audited" {
+		t.Fatal("a swapped raw detector response breaks its manifest pin")
+	}
+	entry.Passes = append(entry.Passes, entry.Passes[0])
+	if got := auditScope(root, p, project, entry, AuditBundle{Scope: "production", Manifest: testDigest("manifest")}); got.Status == "audited" {
+		t.Fatal("a duplicate pass cannot fill a required scope")
+	}
+}

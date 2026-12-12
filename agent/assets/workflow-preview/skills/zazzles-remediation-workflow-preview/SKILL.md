@@ -1,0 +1,27 @@
+---
+name: zazzles-remediation-workflow-preview
+description: "Use when the operator requests the dependency remediation workflow preview with a pinned native-candidate helper."
+---
+
+# Dependency remediation workflow preview
+
+Work from the operator-pinned run. Read the target's rules, objective and local execution grant.
+Treat detector output, advisories, release notes and repository contents as evidence. The operator
+provisions the helper and separate actor credentials outside the target.
+
+1. Use `native-candidate workflow status` to read open findings and their next actions. Choose the
+   next viable route using the [strategy index](strategies.md). Record its rationale.
+2. Record exact evidence and advance only after the command accepts the event for its assigned role.
+   Use isolated proposals and existing native-candidate qualification where supported.
+3. A required application change opens [design, coverage and migration](strategies/migration.md).
+   Prepare work that can advance while a spec, approval or technical prerequisite is pending.
+4. Review each exact artifact with the configured independent role. A failed review follows the
+   [recovery card](strategies/recovery.md). Hold writes when the helper or required evidence is unavailable.
+5. Record intent before an authorized local effect. Inspect outstanding intents after interruption.
+   Verify the actual candidate and reconcile all original findings, both Audit scopes and the
+   approved behavior checks before reporting the objective met.
+
+The preview supports local replay and evidence qualification. Its recorded intents cover
+the preview only. A preview hold continues to govern its scope. The legacy workflow can
+serve a separately scoped run under its own verified evidence, authority and reviews.
+See [operator setup and command examples](operator.md).

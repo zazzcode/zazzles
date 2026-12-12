@@ -119,6 +119,24 @@ func (c AuditClient) trusted(roots ...string) (AuditClient, error) {
 	return AuditClient{Binary: p}, nil
 }
 
+// VerifyBinary resolves an operator-selected Audit executable outside evidence
+// roots and checks the expected digest before or after a replay.
+func (c AuditClient) VerifyBinary(expected string, evidenceRoots ...string) (AuditClient, error) {
+	resolved, err := c.trusted(evidenceRoots...)
+	if err != nil {
+		return AuditClient{}, err
+	}
+	info, err := os.Stat(resolved.Binary)
+	if err != nil || info.Mode().Perm()&0022 != 0 {
+		return AuditClient{}, errors.New("Audit executable must not be writable by group or others")
+	}
+	actual, err := resolved.binaryDigest()
+	if err != nil || actual != expected {
+		return AuditClient{}, errors.New("Audit executable digest mismatch")
+	}
+	return resolved, nil
+}
+
 func (c AuditClient) binaryDigest() (string, error) {
 	f, err := os.Open(c.Binary)
 	if err != nil {

@@ -1,0 +1,56 @@
+# Preview operation
+
+Provision the matching `native-candidate` executable and a trusted Audit binary. Keep the run
+directory private. Store actor seed files away from the target and current run. Provision
+distinct actor keys for the Lead, operator, executor, verifier and independent reviewers.
+The journal uses those public keys to verify role and evidence assignments.
+
+Initialize from a reviewed input and retain the printed SHA-256 in trusted operator state.
+The input names project and finding IDs, paths, dependencies, available routes, local execution
+authority and the refactor approval mode. The dependency profile recognizes both all-dependency
+and production Audit receipts.
+
+```sh
+native-candidate workflow init --run RUN --input INTAKE.json
+native-candidate workflow status --run RUN --pin PIN
+native-candidate workflow sign --run RUN --pin PIN --head HEAD \
+  --input EVENT.json --key PRIVATE_SEED >SIGNED.json
+native-candidate workflow record --run RUN --pin PIN --input SIGNED.json
+native-candidate workflow audit-compare --input COMPARISON.json
+```
+
+An unsigned event specifies its ID, actor, UTC time, action, data and finding where applicable.
+Signing validates the transition and binds the current journal head. Recording revalidates
+the signature, head and action before publishing the event. After contention, reread status
+and the affected evidence before re-signing the intended decision.
+
+The comparison command takes absolute saved bundle and objective paths, exact before, after
+and objective IDs, and expected target keys. The operator supplies the trusted binary and pin. It checks
+the versioned public Audit detail stream and emits a digest of the complete qualifying result.
+It supplies local objective evidence. The operator retains higher promotion proofs separately.
+
+Create each actor under that actor's control. The command writes a new private
+file and prints the public actor JSON to add to the reviewed intake.
+
+```sh
+native-candidate workflow actor --actor lead --role lead --key PRIVATE_SEED
+```
+
+Use the `zazzles.remediation.workflow/v1` schema, the `dependency` profile and
+an explicit `refactor_approval` of `independent`, `consequential` or `all`.
+Set `local_execution_grant` according to the operator's authorizations. A finding
+has `id`, `project`, `owner`, `routes` and repository-relative `paths`.
+The command reports the current head. Keep that head in trusted operator state
+before a consequential handoff so a valid older journal prefix can be detected.
+
+Set `ZAZZLES_AUDIT_BIN` and `ZAZZLES_AUDIT_SHA256` from operator-controlled
+configuration. The comparison and intake JSON describe evidence. They supply
+no executable configuration. `native-candidate workflow audit-intake --input
+INTAKE_EVIDENCE.json` validates and replays the saved bundles through public Audit
+commands. It reports expected scope coverage from pinned manifests, revisions,
+workspace members and lock digests. The operator's capture process establishes
+that the pinned locks came from the intended checkout.
+
+The preview replays its signed history on each command. Measure replay time
+before using it for large multi-project runs. The feature does not yet use saved
+checkpoints to accelerate replay.

@@ -108,6 +108,9 @@ func load(root *os.Root, pin string) (*State, error) {
 func eventName(n int) string { return fmt.Sprintf("%08d.json", n) }
 
 func Append(dir, pin string, event Event) (*State, error) {
+	if event.Action == "dispatch" {
+		return nil, errors.New("native dispatch must use the managed native-apply command")
+	}
 	return appendEvent(dir, pin, event, false)
 }
 

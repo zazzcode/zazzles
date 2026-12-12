@@ -28,12 +28,13 @@ type Actor struct {
 }
 
 type Finding struct {
-	ID        string   `json:"id"`
-	Project   string   `json:"project"`
-	Owner     string   `json:"owner"`
-	Routes    []string `json:"routes"`
-	Paths     []string `json:"paths"`
-	DependsOn []string `json:"depends_on,omitempty"`
+	Association string   `json:"audit_association"`
+	ID          string   `json:"id"`
+	Project     string   `json:"project"`
+	Owner       string   `json:"owner"`
+	Routes      []string `json:"routes"`
+	Paths       []string `json:"paths"`
+	DependsOn   []string `json:"depends_on,omitempty"`
 }
 
 type Event struct {
@@ -54,19 +55,21 @@ type Inventory struct {
 }
 
 type Scope struct {
-	Strategies []StrategySignal `json:"strategy_signals,omitempty"`
-	Project    string           `json:"project"`
-	Scope      string           `json:"scope"`
-	Status     string           `json:"status"`
-	Evidence   string           `json:"evidence"`
-	Lock       string           `json:"lock,omitempty"`
-	Reason     string           `json:"reason,omitempty"`
+	Associations []string         `json:"audit_associations"`
+	Strategies   []StrategySignal `json:"strategy_signals,omitempty"`
+	Project      string           `json:"project"`
+	Scope        string           `json:"scope"`
+	Status       string           `json:"status"`
+	Evidence     string           `json:"evidence"`
+	Lock         string           `json:"lock,omitempty"`
+	Reason       string           `json:"reason,omitempty"`
 }
 
 type Plan struct {
-	Digest string `json:"digest"`
-	Route  string `json:"route"`
-	Reason string `json:"priority_rationale,omitempty"`
+	Covers []string `json:"covers_findings,omitempty"`
+	Digest string   `json:"digest"`
+	Route  string   `json:"route"`
+	Reason string   `json:"priority_rationale,omitempty"`
 }
 
 type Review struct {
@@ -110,14 +113,16 @@ type Behavior struct {
 }
 
 type Trial struct {
-	Route     string    `json:"route"`
-	Base      string    `json:"base"`
-	Candidate string    `json:"candidate,omitempty"`
-	Inputs    string    `json:"inputs"`
-	Evidence  string    `json:"evidence"`
-	Passed    bool      `json:"passed"`
-	Failure   string    `json:"failure,omitempty"`
-	Change    *Refactor `json:"required_refactor,omitempty"`
+	Targets    []string  `json:"qualified_findings,omitempty"`
+	NativeItem string    `json:"qualified_native_item_sha256,omitempty"`
+	Route      string    `json:"route"`
+	Base       string    `json:"base"`
+	Candidate  string    `json:"candidate,omitempty"`
+	Inputs     string    `json:"inputs"`
+	Evidence   string    `json:"evidence"`
+	Passed     bool      `json:"passed"`
+	Failure    string    `json:"failure,omitempty"`
+	Change     *Refactor `json:"required_refactor,omitempty"`
 }
 
 type Execution struct {
@@ -167,4 +172,9 @@ type Resolve struct {
 type Rebase struct {
 	Base     string `json:"base"`
 	Evidence string `json:"evidence"`
+}
+
+type TrialChoice struct {
+	Evidence string `json:"trial_evidence"`
+	Reason   string `json:"rationale"`
 }

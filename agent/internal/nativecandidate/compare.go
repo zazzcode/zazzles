@@ -187,6 +187,8 @@ func (c AuditClient) runAudit(parent context.Context, limit int64, savedRun bool
 
 	cmd := exec.CommandContext(ctx, c.Binary, args...)
 	cmd.Env = []string{}
+	var diagnostic auditDiagnostic
+	cmd.Stderr = &diagnostic
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return nil, err
@@ -211,6 +213,9 @@ func (c AuditClient) runAudit(parent context.Context, limit int64, savedRun bool
 			if savedRun && (exit.ExitCode() == 1 || exit.ExitCode() == 3) && len(bytes.TrimSpace(data)) != 0 {
 				return data, nil
 			}
+			if args[0] == "compare" && diagnostic.comparisonLimit() {
+				return nil, errors.New("Audit comparison_limit: the full objective exceeds the public summary cap")
+			}
 			return nil, fmt.Errorf("Audit %s exited %d", args[0], exit.ExitCode())
 		}
 		return nil, fmt.Errorf("Audit %s failed", args[0])
@@ -224,6 +229,25 @@ func (c AuditClient) runAudit(parent context.Context, limit int64, savedRun bool
 // CompareDetails replays the public, bounded Audit detail stream.
 func (c AuditClient) CompareDetails(ctx context.Context, pair AuditPair) ([]byte, error) {
 	return c.output(ctx, pair, (64<<20)+(16<<10)+1, "--format", "jsonl")
+}
+
+// Keep only a bounded diagnostic prefix. Never pass through saved bundle
+// paths or untrusted detector text as a control message.
+type auditDiagnostic struct{ bytes.Buffer }
+
+func (d *auditDiagnostic) Write(p []byte) (int, error) {
+	const limit = 4096
+	if remaining := limit - d.Len(); remaining > 0 {
+		_, _ = d.Buffer.Write(p[:min(len(p), remaining)])
+	}
+	return len(p), nil
+}
+
+func (d *auditDiagnostic) comparisonLimit() bool {
+	var failure struct {
+		Error string `json:"error"`
+	}
+	return json.Unmarshal(d.Bytes(), &failure) == nil && failure.Error == "comparison_limit"
 }
 
 // AuditRow is the bounded subset of a detail row used in planning.

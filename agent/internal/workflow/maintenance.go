@@ -2,11 +2,13 @@ package workflow
 
 import (
 	"cmp"
+	"encoding/json"
 	"slices"
 	"time"
 )
 
 type auditLibrary struct {
+	Scope   string `json:"scope"`
 	Name    string `json:"name"`
 	Version string `json:"version"`
 	Fix     struct {
@@ -18,9 +20,12 @@ type auditLibrary struct {
 	Abandoned *struct {
 		Replacement string `json:"replacement"`
 	} `json:"abandoned"`
-	Advisories []struct {
-		IDs []string `json:"ids"`
-	} `json:"advisories"`
+	Advisories []auditAdvisory `json:"advisories"`
+}
+
+type auditAdvisory struct {
+	ID  string   `json:"id"`
+	IDs []string `json:"ids"`
 }
 
 type auditMaintenance struct {
@@ -38,6 +43,7 @@ type auditPackageHealth struct {
 }
 
 type StrategySignal struct {
+	Associations        []string `json:"audit_associations"`
 	Package             string   `json:"package"`
 	Version             string   `json:"version"`
 	Advisories          []string `json:"advisory_ids"`
@@ -90,6 +96,9 @@ func strategySignal(scope Scope, library auditLibrary, health auditPackageHealth
 		ReleaseActivity: releaseActivity(asOf, health), LastPublished: health.LastPublished, AssessedOn: asOf,
 		Evidence: scope.Evidence, Advisories: []string{}}
 	for _, advisory := range library.Advisories {
+		if key := associationKey(library, advisory); key != "" {
+			hint.Associations = append(hint.Associations, key)
+		}
 		for _, id := range advisory.IDs {
 			if label(id) {
 				hint.Advisories = append(hint.Advisories, id)
@@ -98,6 +107,8 @@ func strategySignal(scope Scope, library auditLibrary, health auditPackageHealth
 	}
 	slices.Sort(hint.Advisories)
 	hint.Advisories = slices.Compact(hint.Advisories)
+	slices.Sort(hint.Associations)
+	hint.Associations = slices.Compact(hint.Associations)
 	if hint.ReleaseActivity == "no_recent_release" {
 		hint.Reasons = append(hint.Reasons, "no_known_publication_in_365_days")
 	}
@@ -123,7 +134,7 @@ func releaseActivity(asOf string, health auditPackageHealth) string {
 		if err != nil {
 			return "unknown"
 		}
-		upper = lower.Add(24 * time.Hour)
+		upper = lower.Add(24*time.Hour - time.Nanosecond)
 	}
 	const year = 365 * 24 * time.Hour
 	if last.After(upper) || health.NoRecentRelease && upper.Sub(last) < year ||
@@ -136,4 +147,33 @@ func releaseActivity(asOf string, health auditPackageHealth) string {
 		return "no_recent_release"
 	}
 	return "recent_release"
+}
+
+func associationKey(lib auditLibrary, advisory auditAdvisory) string {
+	if !label(lib.Name) || !label(lib.Version) || !label(advisory.ID) {
+		return ""
+	}
+	data, _ := json.Marshal([]string{"zazzles.audit.association/v1", lib.Name, lib.Version, advisory.ID})
+	return hash(data)
+}
+
+func observedAssociations(project auditProject, productionOnly bool) ([]string, bool) {
+	keys := []string{}
+	for _, lib := range project.Libraries {
+		if productionOnly && lib.Scope != "prod" {
+			if lib.Scope != "dev" {
+				return nil, false
+			}
+			continue
+		}
+		for _, advisory := range lib.Advisories {
+			key := associationKey(lib, advisory)
+			if key == "" {
+				return nil, false
+			}
+			keys = append(keys, key)
+		}
+	}
+	slices.Sort(keys)
+	return slices.Compact(keys), true
 }

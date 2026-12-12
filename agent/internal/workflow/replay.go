@@ -35,6 +35,7 @@ type State struct {
 }
 
 type Item struct {
+	GroupedBy string `json:"grouped_by,omitempty"`
 	Finding
 	Disposition string   `json:"disposition"`
 	Tasks       []string `json:"tasks,omitempty"`
@@ -56,6 +57,7 @@ type Item struct {
 	humanVetoes    map[Artifact]OperatorReview
 	approvals      map[string]string
 	reviewers      map[string]bool
+	rejectedTrials map[string]bool
 	attempts       map[string]Trial
 	latest         map[string]string
 	verifiedBefore string
@@ -217,7 +219,7 @@ func newState(input Input) (*State, error) {
 	}
 	items := map[string]*Item{}
 	for _, f := range input.Findings {
-		if !label(f.ID) || items[f.ID] != nil || !slices.Contains(input.Projects, f.Project) ||
+		if !label(f.ID) || !isDigest(f.Association) || items[f.ID] != nil || !slices.Contains(input.Projects, f.Project) ||
 			actors[f.Owner].Role != "lead" || !unique(f.DependsOn) || !unique(f.Routes) || len(f.Routes) == 0 ||
 			!unique(f.Paths) || len(f.Paths) == 0 {
 			return nil, errors.New("invalid or duplicate finding")
@@ -234,7 +236,7 @@ func newState(input Input) (*State, error) {
 		}
 		items[f.ID] = &Item{Finding: f, Disposition: "open", artifacts: map[string]Artifact{},
 			reviews: map[string]Review{}, approvals: map[string]string{}, humanVetoes: map[Artifact]OperatorReview{}, reviewers: map[string]bool{},
-			attempts: map[string]Trial{}, latest: map[string]string{}, resumes: map[string]bool{}}
+			attempts: map[string]Trial{}, rejectedTrials: map[string]bool{}, latest: map[string]string{}, resumes: map[string]bool{}}
 	}
 	if err := validateGraph(items); err != nil {
 		return nil, err

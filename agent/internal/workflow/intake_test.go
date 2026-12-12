@@ -46,3 +46,9 @@ func TestAuditIntakeScopeEvidence(t *testing.T) {
 		t.Fatal("a duplicate pass cannot fill a required scope")
 	}
 }
+
+func TestNativeProductionPassCanComeFromAllScopeCapture(t *testing.T) {
+	if !observesScope("all", "production") || observesScope("prod", "all") {
+		t.Fatal("all-scope capture should serve both pass receipts while production alone cannot")
+	}
+}

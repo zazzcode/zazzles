@@ -62,7 +62,7 @@ func TestTechnicalBlockerNeedsCurrentFailedAlternatives(t *testing.T) {
 
 func TestMissingScopeLeavesIndependentProjectEligible(t *testing.T) {
 	s := fixture(t)
-	s.ok("verifier", "intake", "", coverage(s.input.Base, "worker"))
+	s.ok("verifier", "intake", "", intakeCoverage(s.input, "worker"))
 	s.plan("templates", "replace")
 	s.deny("verifier", "trial", "templates", trial("replace"), "scope evidence unavailable")
 	s.plan("parser", "upgrade")

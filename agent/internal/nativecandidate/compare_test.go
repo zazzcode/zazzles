@@ -474,3 +474,16 @@ func TestCandidateAuditContract(t *testing.T) {
 		})
 	}
 }
+
+func TestComparisonDiagnosticKeepsPublicLimitReason(t *testing.T) {
+	var out auditDiagnostic
+	limit := []byte("{\"error\":\"comparison_limit\",\"message\":\"details\"}\n")
+	if n, err := out.Write(limit); n != len(limit) || err != nil || !out.comparisonLimit() {
+		t.Fatal("expected recognized comparison limit")
+	}
+	out.Reset()
+	oversize := bytes.Repeat([]byte("x"), 8192)
+	if n, err := out.Write(oversize); n != len(oversize) || err != nil || out.Len() != 4096 || out.comparisonLimit() {
+		t.Fatal("unexpected diagnostic handling")
+	}
+}

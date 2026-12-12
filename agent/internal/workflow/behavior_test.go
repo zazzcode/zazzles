@@ -32,6 +32,7 @@ func TestBehaviorEvidence(t *testing.T) {
 		want   string
 	}{
 		{"exact parity", func(*BehaviorRequest) {}, ""},
+		{"one-sided API plan", func(r *BehaviorRequest) { r.Plan.Cases = r.Plan.Cases[:1] }, "normal and error"},
 		{"empty green", func(r *BehaviorRequest) { r.Baseline.Cases = nil }, "case"},
 		{"masked setup failure", func(r *BehaviorRequest) { r.Baseline.Setup.Status = "failed" }, "setup"},
 		{"incomplete candidate assertions", func(r *BehaviorRequest) {

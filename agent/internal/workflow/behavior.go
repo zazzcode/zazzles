@@ -84,7 +84,7 @@ func CheckBehavior(r BehaviorRequest) (BehaviorProof, error) {
 	if r.Negative != nil {
 		control := r.Negative
 		if cases[control.Case].ID == "" || control.Observation.Tree != r.Baseline.Tree ||
-			!isDigest(control.Change) || control.Change == plan.Harness {
+			!isDigest(control.Change) {
 			return BehaviorProof{}, errors.New("negative control must change an expected assertion on the baseline")
 		}
 		if _, err := observeBehavior(control.Observation, check, plan.Runner, cases, control.Case); err != nil {
@@ -122,6 +122,7 @@ func validateBehaviorPlan(plan BehaviorPlan) (map[string]BehaviorCase, error) {
 		return nil, errors.New("behavior requires a pinned runner, harness and case inventory")
 	}
 	cases := make(map[string]BehaviorCase, len(plan.Cases))
+	api := map[string]bool{}
 	for _, c := range plan.Cases {
 		if !label(c.ID) || cases[c.ID].ID != "" || c.Assertions < 1 ||
 			!slices.Contains([]string{"unit", "integration", "api", "browser"}, c.Boundary) ||
@@ -129,6 +130,12 @@ func validateBehaviorPlan(plan BehaviorPlan) (map[string]BehaviorCase, error) {
 			return nil, errors.New("invalid or duplicate planned behavior case")
 		}
 		cases[c.ID] = c
+		if c.Boundary == "api" {
+			api[c.Expectation] = true
+		}
+	}
+	if plan.Authored && len(api) > 0 && (!api["normal"] || !api["error"]) {
+		return nil, errors.New("authored API behavior requires normal and error assertions")
 	}
 	return cases, nil
 }

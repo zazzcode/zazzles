@@ -39,7 +39,9 @@ native-candidate workflow actor --actor lead --role lead --key PRIVATE_SEED
 Use the `zazzles.remediation.workflow/v1` schema, the `dependency` profile and
 an explicit `refactor_approval` of `independent`, `consequential` or `all`.
 Set `local_execution_grant` according to the operator's authorizations. A finding
-has `id`, `project`, `owner`, `routes` and repository-relative `paths`.
+has `id`, `project`, `audit_association`, `owner`, `routes` and repository-relative `paths`.
+Use the association keys from qualified original Audit intake. The journal checks them
+against the declared finding ledger before that project can advance.
 The command reports the current head. Keep that head in trusted operator state
 before a consequential handoff so a valid older journal prefix can be detected.
 
@@ -70,7 +72,10 @@ Keep the native helper's independent item and execution pins in the operator env
 Use `workflow sign` for the executor's dispatch event, then submit it to
 `workflow native-apply` with the current head, item file and pinned target.
 The command records one claim before invoking the qualified writer. Resolve that claim
-using independent observation of the resulting or restored tree.
+using independent observation of the resulting or restored tree. After an interruption
+with mixed bytes, use the original signed claim, current journal head and `--recover`
+to re-enter the existing native transaction. The per-finding lock protects recovery
+while the earlier writer is still active.
 
 ## Draft decisions
 
@@ -79,3 +84,14 @@ packet. The packet records the destination, base, head, files, body digest and v
 finding scope. Use `workflow draft-check` with a saved provider observation. The command
 returns the next create-only action or verifies exact readback. Live provider operations
 remain a separate qualification step.
+
+Use `workflow native-proposal --input RETAINED.json` to qualify a native proposal
+without resolving again. Supply its retained directory, staged request ID and Git parent.
+The existing trial-manifest pin applies. The result includes verified alternatives and
+explicit holds. Keep the choice and its rationale in the run before reviewing the exact spec.
+
+Set `ZAZZLES_GIT_BIN` to the operator-selected absolute Git path. The
+`workflow draft-package --target REPO --input DRAFT.json` command verifies the named
+commit ancestry and exact changed paths against the draft payload. Include its output
+with the independent draft review. A separate provider observation proves the current
+remote refs and draft body.

@@ -72,6 +72,9 @@ func (s *State) transition(actor Actor, e Event) error {
 			return errors.New("reverify the finding on the rebased tree")
 		}
 	}
+	if item.GroupedBy != "" && item.Disposition == "open" {
+		return errors.New("finding belongs to an active parent-upgrade group")
+	}
 	if item.Disposition == "verified" {
 		return errors.New("finding already verified")
 	}
@@ -83,7 +86,12 @@ func (s *State) transition(actor Actor, e Event) error {
 	}
 	switch e.Action {
 	case "plan":
-		return consume(e, "lead", actor.Role, item.plan)
+		return consume(e, "lead", actor.Role, func(plan Plan) error {
+			if err := s.checkGroup(item, plan); err != nil {
+				return err
+			}
+			return item.plan(plan)
+		})
 	case "refactor":
 		return consume(e, "lead", actor.Role, item.refactor)
 	case "artifact":
@@ -99,6 +107,13 @@ func (s *State) transition(actor Actor, e Event) error {
 		return consume(e, "verifier", actor.Role, item.setCoverage)
 	case "baseline":
 		return consume(e, "verifier", actor.Role, func(v Behavior) error { return item.setBaseline(v, s.Base) })
+	case "choose-trial":
+		return consume(e, "lead", actor.Role, func(v TrialChoice) error {
+			if !s.covered(item.Project) {
+				return errors.New("project scope evidence unavailable")
+			}
+			return item.chooseTrial(v, s.Base)
+		})
 	case "trial":
 		if !s.covered(item.Project) {
 			return errors.New("project scope evidence unavailable")
@@ -107,11 +122,26 @@ func (s *State) transition(actor Actor, e Event) error {
 	case "begin":
 		return consume(e, "executor", actor.Role, func(v Execution) error { return s.begin(item, v) })
 	case "dispatch":
-		return consume(e, "executor", actor.Role, item.dispatch)
+		return consume(e, "executor", actor.Role, func(v Execution) error {
+			if err := s.beginPrerequisites(item); err != nil {
+				return err
+			}
+			return item.dispatch(v)
+		})
 	case "applied":
 		return consume(e, "executor", actor.Role, item.markApplied)
 	case "resolve":
-		return consume(e, "verifier", actor.Role, func(v Resolve) error { return item.resolve(v, s.Base) })
+		return consume(e, "verifier", actor.Role, func(v Resolve) error {
+			if err := item.resolve(v, s.Base); err != nil {
+				return err
+			}
+			if item.execution == nil {
+				for _, id := range item.Plan.Covers {
+					s.Items[id].GroupedBy = ""
+				}
+			}
+			return nil
+		})
 	case "verify":
 		return consume(e, "verifier", actor.Role, func(v Verification) error { return s.verify(item, v) })
 	case "block":
@@ -133,7 +163,7 @@ func (i *Item) plan(plan Plan) error {
 	if i.Rounds == 3 {
 		return errors.New("plan lineage stopped at review cap")
 	}
-	if i.Plan.Route != plan.Route {
+	if i.Plan.Route != plan.Route || !sameMembers(i.Plan.Covers, plan.Covers) {
 		i.Trial = nil
 	}
 	i.Plan, i.PlanReview = plan, Review{}
@@ -234,7 +264,7 @@ func (i *Item) review(v Review, reviewer string) error {
 
 func (i *Item) invalidateProof(v Review) {
 	if v.Verdict == "revise" && (v.Cause == "check" || v.Cause == "trial") {
-		i.Trial = nil
+		i.rejectTrial()
 		if v.Cause == "check" {
 			i.baseline = nil
 		}
@@ -311,8 +341,13 @@ func validBehavior(b Behavior, tree string) bool {
 func (i *Item) trial(t Trial, base string) error {
 	if i.Capped || i.Plan.Route == "" || t.Route != i.Plan.Route || t.Base != base || !isDigest(t.Inputs) ||
 		!isDigest(t.Evidence) || t.Passed && (!isDigest(t.Candidate) || t.Candidate == t.Base || t.Failure != "") ||
-		!t.Passed && (t.Candidate != "" || !label(t.Failure)) {
+		!t.Passed && (t.Candidate != "" || t.NativeItem != "" || !label(t.Failure)) ||
+		t.NativeItem != "" && (!isDigest(t.NativeItem) || t.Change != nil) {
 		return errors.New("invalid, ineligible or unbound trial")
+	}
+	if t.Passed && len(i.Plan.Covers) != 0 && (!unique(t.Targets) ||
+		!sameMembers(t.Targets, append([]string{i.ID}, i.Plan.Covers...))) {
+		return errors.New("passing grouped trial must qualify every finding")
 	}
 	if _, exists := i.attempts[t.Evidence]; exists {
 		return errors.New("trial evidence was already recorded")
@@ -333,6 +368,29 @@ func (i *Item) trial(t Trial, base string) error {
 	delete(i.reviews, "spec")
 	delete(i.approvals, "spec")
 	return nil
+}
+
+func (i *Item) chooseTrial(choice TrialChoice, base string) error {
+	t, found := i.attempts[choice.Evidence]
+	if i.Capped || !found || !t.Passed || i.rejectedTrials[t.Evidence] || t.Base != base ||
+		t.Route != i.Plan.Route || !label(choice.Reason) ||
+		len(i.Plan.Covers) != 0 && !sameMembers(t.Targets, append([]string{i.ID}, i.Plan.Covers...)) {
+		return errors.New("trial choice requires a qualified same-base alternative and rationale")
+	}
+	if i.Trial == nil || i.Trial.Evidence != t.Evidence {
+		i.Trial = &t
+		delete(i.artifacts, "spec")
+		delete(i.reviews, "spec")
+		delete(i.approvals, "spec")
+	}
+	return nil
+}
+
+func (i *Item) rejectTrial() {
+	if i.Trial != nil {
+		i.rejectedTrials[i.Trial.Evidence] = true
+		i.Trial = nil
+	}
 }
 
 func (i *Item) needsHuman(policy string) bool {
@@ -356,6 +414,9 @@ func (s *State) beginPrerequisites(i *Item) error {
 	if !s.covered(i.Project) {
 		return errors.New("project scope evidence unavailable")
 	}
+	if err := s.checkGroup(i, i.Plan); err != nil {
+		return err
+	}
 	for _, d := range i.DependsOn {
 		if s.Items[d].Disposition != "verified" {
 			return fmt.Errorf("finding dependency %s is open", d)
@@ -377,13 +438,45 @@ func (s *State) begin(i *Item, e Execution) error {
 	if err := s.beginPrerequisites(i); err != nil {
 		return err
 	}
-	if i.Trial.Candidate != e.Candidate || i.artifacts["spec"].Digest != e.Spec {
+	if i.Trial.Candidate != e.Candidate || i.Trial.NativeItem != e.NativeItem || i.artifacts["spec"].Digest != e.Spec {
 		return errors.New("execution differs from reviewed spec or exact trial")
 	}
 	if e.NativeItem != "" && (!isDigest(e.NativeItem) || s.Input.TargetRoot == "" || i.Refactor) {
 		return errors.New("native item requires a pinned target and dependency-only route")
 	}
 	i.execution = &e
+	for _, id := range i.Plan.Covers {
+		s.Items[id].GroupedBy = i.ID
+	}
+	return nil
+}
+
+func (s *State) checkGroup(item *Item, plan Plan) error {
+	if len(plan.Covers) == 0 {
+		return nil
+	}
+	if plan.Route != "parent-upgrade" || !unique(plan.Covers) {
+		return errors.New("only a parent-upgrade can group distinct related findings")
+	}
+	for _, id := range plan.Covers {
+		child := s.Items[id]
+		if child == nil || child == item || child.Owner != item.Owner || child.Project != item.Project ||
+			child.Disposition != "open" || child.Refactor || child.Blocker != nil ||
+			child.Plan.Digest != "" || child.GroupedBy != "" && child.GroupedBy != item.ID ||
+			!slices.Contains(child.Routes, "parent-upgrade") {
+			return errors.New("group requires eligible, independently unplanned child findings")
+		}
+		for _, p := range child.Paths {
+			if !slices.Contains(item.Paths, p) {
+				return errors.New("child finding has paths outside parent scope")
+			}
+		}
+		for _, prerequisite := range child.DependsOn {
+			if s.Items[prerequisite].Disposition != "verified" {
+				return errors.New("child finding has an unresolved prerequisite")
+			}
+		}
+	}
 	return nil
 }
 
@@ -407,7 +500,7 @@ func (i *Item) dispatch(e Execution) error {
 }
 
 func (i *Item) markApplied(e Execution) error {
-	if i.execution == nil || *i.execution != e || i.applied || e.NativeItem != "" && !i.dispatched {
+	if i.execution == nil || *i.execution != e || i.applied || e.NativeItem != "" {
 		return errors.New("applied result requires matching outstanding intent")
 	}
 	i.applied = true
@@ -430,7 +523,7 @@ func (i *Item) resolve(r Resolve, base string) error {
 		}
 		i.execution, i.dispatched, i.applied = nil, false, false
 		if r.Outcome == "restored" {
-			i.Trial = nil
+			i.rejectTrial()
 			delete(i.artifacts, "spec")
 			delete(i.reviews, "spec")
 			delete(i.approvals, "spec")
@@ -459,7 +552,12 @@ func (i *Item) block(b Blocker, base string) error {
 		}
 		rejected[trial.Route] = true
 	}
-	if len(rejected) != len(i.Routes) || i.Trial != nil && i.Trial.Passed {
+	for _, attempt := range i.attempts {
+		if attempt.Base == base && attempt.Passed && !i.rejectedTrials[attempt.Evidence] {
+			return errors.New("a qualified route remains on the current base")
+		}
+	}
+	if len(rejected) != len(i.Routes) {
 		return errors.New("technical routes remain to be evaluated")
 	}
 	i.Blocker, i.Disposition = &b, "blocked"

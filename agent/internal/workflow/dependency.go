@@ -26,6 +26,10 @@ func indexScopes(v Inventory, tree string, projects []string) (map[string]Scope,
 			if !isDigest(p.Lock) || locks[p.Project] != "" && locks[p.Project] != p.Lock {
 				return nil, errors.New("audit scopes have missing or different lock identities")
 			}
+			if p.Scope == "all" && (p.Associations == nil || !unique(p.Associations) ||
+				slices.ContainsFunc(p.Associations, func(key string) bool { return !isDigest(key) })) {
+				return nil, errors.New("all-scope Audit evidence requires an exact association inventory")
+			}
 			locks[p.Project] = p.Lock
 		case "failed", "unsupported", "missing", "excluded":
 			if !label(p.Reason) {
@@ -53,6 +57,23 @@ func (s *State) inventory(v Inventory) error {
 	}
 	s.coverage = status
 	if s.Base == s.Input.Base {
+		expected := map[string]map[string]bool{}
+		for _, f := range s.Input.Findings {
+			if expected[f.Project] == nil {
+				expected[f.Project] = map[string]bool{}
+			}
+			expected[f.Project][f.Association] = true
+		}
+		for _, project := range s.Input.Projects {
+			key := scopeKey(project, "all")
+			receipt := status[key]
+			ledger := expected[project]
+			if receipt.Status == "audited" && (len(receipt.Associations) != len(ledger) ||
+				slices.ContainsFunc(receipt.Associations, func(key string) bool { return !ledger[key] })) {
+				receipt.Status, receipt.Reason = "failed", "original Audit associations do not match the run finding ledger"
+				status[key] = receipt
+			}
+		}
 		s.originCoverage = status
 	}
 	return nil
@@ -75,9 +96,9 @@ func (s *State) rebase(change Rebase) error {
 		}
 	}
 	s.Base = change.Base
-	clear(s.coverage)
+	s.coverage = map[string]Scope{}
 	for _, item := range s.Items {
-		item.execution, item.dispatched, item.applied = nil, false, false
+		item.execution, item.dispatched, item.applied, item.GroupedBy = nil, false, false, ""
 		if item.Disposition == "verified" || item.Disposition == "recheck" {
 			item.Disposition = "recheck"
 			if item.Candidate == s.Base {
@@ -100,7 +121,7 @@ func resetWork(item *Item) {
 	if item.Refactor {
 		item.Tasks = []string{"design", "coverage", "migration"}
 	}
-	item.Blocker, item.Disposition = nil, "open"
+	item.Blocker, item.Disposition, item.GroupedBy = nil, "open", ""
 	clear(item.artifacts)
 	clear(item.reviews)
 	clear(item.approvals)
@@ -142,13 +163,17 @@ func (s *State) verify(i *Item, v Verification) error {
 	if i.execution == nil || !i.applied || !s.covered(i.Project) {
 		return errors.New("verification requires an exact applied candidate and baseline scopes")
 	}
-	if err := qualify(v, s.Base, i.execution.Candidate, []string{i.Project}, []string{i.ID}); err != nil {
+	targets := append([]string{i.ID}, i.Plan.Covers...)
+	if err := qualify(v, s.Base, i.execution.Candidate, []string{i.Project}, targets); err != nil {
 		return err
 	}
 	if !matchesBehavior(v.Checks, i.baseline, v.After) || len(v.CombinedChecks) != 0 {
 		return errors.New("verification behavior differs from baseline assertions")
 	}
-	i.Disposition, i.Candidate, i.verifiedBefore = "verified", v.After, v.Before
+	for _, id := range targets {
+		member := s.Items[id]
+		member.Disposition, member.Candidate, member.verifiedBefore, member.baseline = "verified", v.After, v.Before, i.baseline
+	}
 	return nil
 }
 

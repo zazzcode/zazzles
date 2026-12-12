@@ -13,6 +13,7 @@ import (
 )
 
 type NativeApplyRequest struct {
+	Recover  bool
 	Run      string
 	Pin      string
 	Head     string
@@ -53,7 +54,7 @@ func DispatchNative(ctx context.Context, r NativeApplyRequest, audit AuditTool) 
 	if err != nil {
 		return Report{}, err
 	}
-	if state.Head != r.Head || r.Event.Previous != r.Head || r.Event.Action != "dispatch" {
+	if state.Head != r.Head || r.Event.Action != "dispatch" {
 		return Report{}, errors.New("native dispatch requires the exact current head and signed claim")
 	}
 	target, err := filepath.EvalSymlinks(r.Target)
@@ -95,7 +96,7 @@ func DispatchNative(ctx context.Context, r NativeApplyRequest, audit AuditTool) 
 	if err := ctx.Err(); err != nil {
 		return Report{}, err
 	}
-	claimed, err := appendEvent(r.Run, r.Pin, r.Event, true)
+	claimed, err := claimNative(state, r, finding)
 	if err != nil {
 		return Report{}, err
 	}
@@ -103,4 +104,29 @@ func DispatchNative(ctx context.Context, r NativeApplyRequest, audit AuditTool) 
 		return Report{}, errors.New("native apply did not report success; inspect and reconcile the recorded claim")
 	}
 	return claimed.Report(), nil
+}
+
+// claimNative allows recovery only for the exact unresolved claim. The
+// existing write transaction reconciles mixed images or reads its receipt.
+// The caller holds the per-finding native lock.
+func claimNative(state *State, r NativeApplyRequest, finding *Item) (*State, error) {
+	if !r.Recover {
+		if r.Event.Previous != r.Head {
+			return nil, errors.New("native claim is stale")
+		}
+		return appendEvent(r.Run, r.Pin, r.Event, true)
+	}
+	digest, err := eventDigest(r.Event)
+	claimed, found := state.eventIDs[r.Event.ID]
+	if err != nil || !found || claimed != digest || !finding.dispatched || finding.applied {
+		return nil, errors.New("recovery requires the exact recorded unresolved native claim")
+	}
+	execution, err := Decode[Execution](r.Event.Data)
+	if err != nil || finding.execution == nil || execution != *finding.execution {
+		return nil, errors.New("recovery intent changed")
+	}
+	if err := state.beginPrerequisites(finding); err != nil {
+		return nil, err
+	}
+	return state, nil
 }

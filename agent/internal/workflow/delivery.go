@@ -25,9 +25,10 @@ type DraftIntent struct {
 }
 
 type DraftReview struct {
-	Intent   DraftIntent `json:"intent"`
-	Verdict  string      `json:"verdict"`
-	Evidence string      `json:"evidence"`
+	Package  DraftPackageProof `json:"package"`
+	Intent   DraftIntent       `json:"intent"`
+	Verdict  string            `json:"verdict"`
+	Evidence string            `json:"evidence"`
 }
 
 type DraftApproval struct {
@@ -106,6 +107,9 @@ func (s *State) reviewDraft(r DraftReview) error {
 	if err := s.checkDraft(r.Intent); err != nil {
 		return err
 	}
+	if !r.Package.matches(r.Intent.DraftPayload) {
+		return errors.New("draft review requires matching packaged ancestry and exact Git paths")
+	}
 	digest := r.Intent.digest()
 	if s.draftReviews[digest].Verdict != "" {
 		return errors.New("draft packet already reviewed")
@@ -141,9 +145,9 @@ func (s *State) DraftNext(digest string, h HostObservation) DraftDecision {
 		return DraftDecision{"hold", "host destination or base drifted"}
 	}
 	switch {
-	case h.Branch == "absent" && h.BranchHead == "" && h.Draft == "absent" && h.OpenDraft == nil:
+	case h.Branch == "absent" && h.BranchHead == "" && h.Draft == "absent" && !h.IsDraft && h.OpenDraft == nil:
 		return DraftDecision{Action: "create_branch"}
-	case h.Branch == "found" && h.BranchHead == d.Head && h.Draft == "absent" && h.OpenDraft == nil:
+	case h.Branch == "found" && h.BranchHead == d.Head && h.Draft == "absent" && !h.IsDraft && h.OpenDraft == nil:
 		return DraftDecision{Action: "create_draft"}
 	case h.Branch == "found" && h.BranchHead == d.Head && h.Draft == "found" && h.IsDraft && h.OpenDraft != nil:
 		observed := *h.OpenDraft

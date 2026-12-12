@@ -32,3 +32,19 @@ entry points while the [cutover](12-cutover.md) prerequisites are pending.
 ## Change log
 
 - 2026-12-12. Defined implementation scope, ordering and verification for the redesign.
+
+## Parent upgrades and comparable migration options
+
+A parent-led plan can name additional findings controlled by the same change. Record
+every member before review. One exact candidate can clear the group only when its
+verified objective names all members, includes each project's applicable scope, and
+shows no relevant regressions. A scope under an independent review cap, a distinct
+refactor requirement, or a separate active write cannot be absorbed into the group.
+
+When callers already need refactoring, compare the lowest clearing release and the
+latest supported stable release on the same baseline. Retain both trial receipts.
+Compare exact affected paths, callers, test effort, runtime and policy. If the same
+migration clears both, the Lead may recommend the latest supported option. The owner
+can compare reviewed work orders or separately authorized alternative drafts. Preserve
+existing approval for selecting above the lowest clearing release. The options must
+not be applied together.

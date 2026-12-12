@@ -51,3 +51,30 @@ func TestFinalizationRejectsAllBaselineReceiptReuse(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestFinalizationAfterRebaseRetainsOriginalScopeEvidence(t *testing.T) {
+	s := fixture(t)
+	s.input.Findings = nil
+	s = resetScenario(t, s)
+	candidate := testDigest("rebased tree")
+	s.ok("operator", "rebase", "", Rebase{Base: candidate, Evidence: testDigest("recorded lineage")})
+	s.ok("verifier", "intake", "", coverage(candidate, "app", "worker"))
+	zero := 0
+	s.ok("verifier", "finalize", "", Verification{Before: s.input.Base, After: candidate,
+		Scope: coverage(candidate, "app", "worker"), Regressions: &zero, Evidence: testDigest("both baselines retained")})
+}
+
+func TestIntakeRetainsUnassignedAuditFindings(t *testing.T) {
+	s := fixture(t)
+	s.input.Findings = nil
+	s = resetScenario(t, s)
+	scopes := coverage(s.input.Base, "app", "worker")
+	scopes.Scopes[0].Associations = []string{testDigest("an observed advisory association")}
+	s.ok("verifier", "intake", "", scopes)
+	if s.state.covered("app") || !s.state.covered("worker") {
+		t.Fatal("an omitted finding must hold its own project only")
+	}
+	zero := 0
+	s.deny("verifier", "finalize", "", Verification{Before: s.input.Base, After: s.input.Base, Scope: scopes,
+		Regressions: &zero, Evidence: testDigest("ignored baseline row")}, "original project scopes")
+}

@@ -11,6 +11,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
+
+	"github.com/zazzcode/zazzles/agent/internal/nativecandidate"
 	"strings"
 )
 
@@ -29,15 +32,48 @@ func Run(ctx context.Context, args []string, out, diagnostic io.Writer) int {
 	id := flags.String("actor", "", "new actor ID")
 	role := flags.String("role", "", "new actor role")
 	item := flags.String("item", "", "reviewed native item file")
+	recoverNative := flags.Bool("recover", false, "resume the exact unresolved native transaction")
 	target := flags.String("target", "", "operator-pinned checkout")
 	head := flags.String("head", "", "exact expected journal head")
-	if err := flags.Parse(args[1:]); err != nil || flags.NArg() != 0 || (*run == "" && args[0] != "audit-compare" && args[0] != "audit-intake" && args[0] != "actor" && args[0] != "behavior-check" && args[0] != "behavior-plan") || args[0] != "actor" && (*id != "" || *role != "") || args[0] != "native-apply" && (*item != "" || *target != "") {
+	command := args[0]
+	needsRun := slices.Contains([]string{"init", "status", "sign", "record", "native-apply", "draft-check"}, command)
+	if err := flags.Parse(args[1:]); err != nil || flags.NArg() != 0 || needsRun != (*run != "") ||
+		command != "actor" && (*id != "" || *role != "") ||
+		command != "native-apply" && (*item != "" || *recoverNative) ||
+		command != "native-apply" && command != "draft-package" && *target != "" {
 		fmtUsage(diagnostic)
 		return 2
 	}
 	var result any
 	var err error
-	switch args[0] {
+	switch command {
+	case "draft-package":
+		if *input == "" || *target == "" || *pin != "" || *head != "" || *key != "" {
+			fmtUsage(diagnostic)
+			return 2
+		}
+		var payload DraftPayload
+		payload, err = readFile[DraftPayload](*input)
+		if err == nil {
+			result, err = VerifyDraftPackage(ctx, os.Getenv("ZAZZLES_GIT_BIN"), *target, payload)
+		}
+	case "native-proposal":
+		if *input == "" || *pin != "" || *head != "" || *key != "" {
+			fmtUsage(diagnostic)
+			return 2
+		}
+		type proposalRequest struct {
+			Directory string `json:"directory"`
+			RequestID string `json:"request_id"`
+			Parent    string `json:"parent"`
+		}
+		var request proposalRequest
+		request, err = readFile[proposalRequest](*input)
+		if err == nil {
+			tool := trustedAudit()
+			result, err = nativecandidate.VerifyWorkflowProposal(ctx, nativecandidate.AuditClient{Binary: tool.Path},
+				request.Directory, request.RequestID, request.Parent, tool.Digest)
+		}
 	case "draft-check":
 		if *input == "" || !isDigest(*pin) || !isDigest(*head) || *key != "" {
 			fmtUsage(diagnostic)
@@ -75,7 +111,7 @@ func Run(ctx context.Context, args []string, out, diagnostic io.Writer) int {
 		var event Event
 		event, err = readFile[Event](*input)
 		if err == nil {
-			result, err = DispatchNative(ctx, NativeApplyRequest{Run: *run, Pin: *pin, Head: *head, Target: *target, ItemFile: *item, Event: event}, trustedAudit())
+			result, err = DispatchNative(ctx, NativeApplyRequest{Recover: *recoverNative, Run: *run, Pin: *pin, Head: *head, Target: *target, ItemFile: *item, Event: event}, trustedAudit())
 		}
 	case "behavior-check":
 		if *input == "" || *run != "" || *pin != "" || *head != "" || *key != "" {
@@ -153,7 +189,7 @@ func trustedAudit() AuditTool {
 }
 
 func fmtUsage(out io.Writer) {
-	_, _ = io.WriteString(out, "usage: native-candidate workflow actor|init|status|sign|record|audit-intake|audit-compare|behavior-plan|behavior-check|native-apply|draft-check [--run DIR] [--pin SHA256] [--head SHA256] [--input FILE] [--key SEED] [--actor ID --role ROLE]\n")
+	_, _ = io.WriteString(out, "usage: native-candidate workflow actor|init|status|sign|record|audit-intake|audit-compare|behavior-plan|behavior-check|native-apply|native-proposal|draft-package|draft-check [--run DIR] [--pin SHA256] [--head SHA256] [--input FILE] [--key SEED] [--actor ID --role ROLE]\n")
 }
 
 func control(action, run, pin, head, input, key string) (any, error) {

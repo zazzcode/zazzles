@@ -26,11 +26,12 @@ type DraftStatus struct {
 }
 
 type Work struct {
-	Item       *Item      `json:"item"`
-	Action     string     `json:"next_action"`
-	Reason     string     `json:"reason,omitempty"`
-	Execution  *Execution `json:"execution_intent,omitempty"`
-	Dispatched bool       `json:"dispatch_claimed,omitempty"`
+	Alternatives []Trial    `json:"qualified_alternatives,omitempty"`
+	Item         *Item      `json:"item"`
+	Action       string     `json:"next_action"`
+	Reason       string     `json:"reason,omitempty"`
+	Execution    *Execution `json:"execution_intent,omitempty"`
+	Dispatched   bool       `json:"dispatch_claimed,omitempty"`
 }
 
 // Report shows the next prerequisite for each finding. Stable output order
@@ -48,7 +49,14 @@ func (s *State) Report() Report {
 	slices.SortFunc(report.Drafts, func(a, b DraftStatus) int { return cmp.Compare(a.Digest, b.Digest) })
 	for _, item := range s.Items {
 		action, reason := s.next(item)
-		report.Items = append(report.Items, Work{Item: item, Action: action, Reason: reason, Execution: item.execution, Dispatched: item.dispatched})
+		work := Work{Item: item, Action: action, Reason: reason, Execution: item.execution, Dispatched: item.dispatched}
+		for _, attempt := range item.attempts {
+			if attempt.Base == s.Base && attempt.Passed && !item.rejectedTrials[attempt.Evidence] {
+				work.Alternatives = append(work.Alternatives, attempt)
+			}
+		}
+		slices.SortFunc(work.Alternatives, func(a, b Trial) int { return cmp.Compare(a.Evidence, b.Evidence) })
+		report.Items = append(report.Items, work)
 	}
 	slices.SortFunc(report.Items, func(a, b Work) int { return cmp.Compare(a.Item.ID, b.Item.ID) })
 	for _, p := range s.Input.Projects {
@@ -69,6 +77,8 @@ func (s *State) next(i *Item) (string, string) {
 		return "reaffirm", "verify the earlier fix on the new base or reopen the finding"
 	case i.Disposition == "verified":
 		return "verified", ""
+	case i.GroupedBy != "":
+		return "grouped", "await exact verification by controlling parent " + i.GroupedBy
 	case i.execution != nil && i.applied:
 		return "verify", "inspect the exact applied tree and target"
 	case i.execution != nil && i.execution.NativeItem != "" && !i.dispatched:

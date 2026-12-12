@@ -8,10 +8,17 @@ func TestDraftDeliveryRecovery(t *testing.T) {
 	intent := DraftIntent{DraftPayload: DraftPayload{Repository: "fixture/project", BaseRef: "stage", Base: base, Branch: "repair/parser", Head: head,
 		Body: testDigest("reviewed draft"), Title: "Repair parser", Files: []string{"worker/lock"}}, Findings: []string{"parser"}}
 	pin := intent.digest()
-	review := DraftReview{Intent: intent, Verdict: "ready", Evidence: testDigest("review")}
+	proof := DraftPackageProof{Base: base, Head: head, BaseTree: base, HeadTree: head, Paths: intent.Files}
+	proof.PayloadSHA256, proof.PathsSHA256 = proof.digests(intent.DraftPayload)
+	review := DraftReview{Intent: intent, Package: proof, Verdict: "ready", Evidence: testDigest("review")}
 	s.deny("reviewer", "draft-review", "", review, "verified")
 	s.state.Items["parser"].Disposition = "verified"
 	s.state.Items["parser"].Candidate = DigestRevision(head)
+	mismatch := review
+	mismatch.Package.Base = head
+	if err := s.state.reviewDraft(mismatch); err == nil {
+		t.Fatal("draft review accepted a foreign packaged diff")
+	}
 	if err := s.state.reviewDraft(review); err != nil {
 		t.Fatal(err)
 	}
@@ -25,6 +32,11 @@ func TestDraftDeliveryRecovery(t *testing.T) {
 	}
 	if decision := s.state.DraftNext(pin, observed); decision.Action != "create_branch" {
 		t.Fatalf("%+v", decision)
+	}
+	inconsistent := observed
+	inconsistent.IsDraft = true
+	if decision := s.state.DraftNext(pin, inconsistent); decision.Action != "hold" {
+		t.Fatal("contradictory host observation permitted branch creation")
 	}
 	// The reply is lost after the provider created the branch.
 	observed.Branch, observed.BranchHead = "found", head

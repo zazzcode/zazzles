@@ -9,7 +9,7 @@ checks exact evidence, roles and transitions and derives the next action for eac
 | Stage inventory | Compared all tracked Agent and Agent documentation paths with the pinned inventory. | Recheck against the manifest at final cutover. |
 | State and policy | Refactors open design, coverage and migration. A gap opens tests. Stale approvals, unresolved plans, reused evidence and wrong-target receipts withhold execution or clearance. | Prove source-changing refactors through a supervised application writer. |
 | Recovery and replay | Signed events replay across CLI processes. Concurrent contenders cannot both append. Restored effects and independent findings can advance. | Measure performance on large journals and rehearse application-level interruption. |
-| Public Audit readers | The adapter reads and replays pinned saved results. A synthetic npm run qualifies both scopes, an absent scope stays missing, and a mismatched tree is refused. | Freshness and fix hints come from qualified findings. Runtime, source and artifact qualification remains incomplete. The upstream v1 summary limit stays a capability hold. |
+| Public Audit readers | The adapter reads and replays pinned saved results. A synthetic npm run qualifies both scopes, an absent scope stays missing, and a mismatched tree is refused. | Freshness and fix hints come from qualified findings. The original association inventory must match the finding ledger. Runtime, source and artifact qualification remains incomplete. The upstream v1 summary limit stays a capability hold. |
 | Native and draft boundaries | Native apply requires an exact signed claim and reviewed item on the pinned target. Saved host readback verifies an exact scoped draft and recovers from interrupted creates in a fake provider. | Rehearse qualified native writes and hosted effects end to end. |
 | Candidate skills and install | The opt-in installer adds the short router and cards alongside existing skills. Disposable rollback preserves local files and run progress. | Exercise a fresh coding agent in a complete application remediation and delivery rehearsal before retiring legacy assets. |
 
@@ -39,3 +39,35 @@ Draft #126 review identified unknown route spellings that could bypass migration
 initial coverage that could permit a false clean result, and nondeterministic combined check
 reconciliation. The revised candidate validates route kinds, requires original scope evidence
 at closeout, and rejects reuse of any applicable baseline check receipt.
+
+Parent-led trials and verification account for every child in the approved scope. The
+Lead can compare and reselect same-base alternatives with a recorded rationale. Existing
+authority for choosing above the lowest clearing release still applies.
+
+## First application rehearsal
+
+The assigned Next.js fixed regression checkout supplied preserved Audit captures for
+baseline `b1ce8148` and candidate `08748505`. Both revisions were read by exact Git object
+ID. Application files, branch and ignored evidence remained in place.
+
+- The qualified intake replayed the saved pnpm capture once per revision and recovered
+  its separate all-dependency and production receipts. The indexed advisory associations
+  changed from 109 to zero across all dependencies and from 99 to zero in production.
+  Association counts are distinct from installed-copy counts.
+- The complete public comparison reported 109 cleared advisory transitions and no new
+  or inconclusive transitions in compared state. A one-target objective passed the
+  workflow verifier. The 109-target bounded summary required 21,026 bytes against the
+  upstream 16,384-byte cap. The complete bounded decision remains held. Common frozen
+  source coverage also remains incomplete.
+- Disposable copies used Node 24.21.0 and pnpm 11.25.0. Frozen offline installs with
+  scripts disabled passed. Lint passed on each revision with its own ESLint version.
+  The same Vitest 5.1.0 runner and catalog test bytes passed six cases on each side and
+  produced paired behavior evidence. The candidate's static catalog integrity check
+  passed across 178 sources and 189 expectation rows.
+- The draft packaging verifier independently confirmed exact local ancestry and 29
+  changed paths for the saved candidate. This rehearsal produced local evidence.
+  Application publication and broader runtime and artifact coverage remain open.
+
+The one-year maintenance policy uses Audit publication evidence. The Lead can compare
+parent-led or alternative migrations from a common base while the Go verifier retains
+each attempt's reason, exact prerequisites and measured effect.

@@ -65,7 +65,7 @@ func TestWorkflowProcess(t *testing.T) {
 	}
 	input := workflow.Input{Schema: workflow.Schema, Run: "synthetic", Base: processDigest("base"),
 		Profile: "dependency", Policy: "consequential", Projects: []string{"app"},
-		Findings: []workflow.Finding{{ID: "renderer", Project: "app", Owner: "lead", Routes: []string{"replace"}, Paths: []string{"package-lock.json"}}}}
+		Findings: []workflow.Finding{{ID: "renderer", Association: processDigest("rendering advisory"), Project: "app", Owner: "lead", Routes: []string{"replace"}, Paths: []string{"package-lock.json"}}}}
 	for _, role := range []string{"lead", "operator", "reviewer", "executor", "verifier"} {
 		input.Actors = append(input.Actors, readActor(command(0, "actor", "--actor", role, "--role", role, "--key", filepath.Join(dir, role+".key"))))
 	}

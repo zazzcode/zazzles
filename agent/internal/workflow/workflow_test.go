@@ -29,8 +29,8 @@ func fixture(t *testing.T) *scenario {
 		Schema: Schema, Profile: "dependency", Execute: true, Run: "synthetic", Base: testDigest("base"), Policy: "consequential",
 		Projects: []string{"app", "worker"},
 		Findings: []Finding{
-			{ID: "templates", Project: "app", Owner: "lead", Routes: []string{"replace"}, Paths: []string{"app/lock"}},
-			{ID: "parser", Project: "worker", Owner: "lead", Routes: []string{"upgrade"}, Paths: []string{"worker/lock"}},
+			{ID: "templates", Association: testDigest("templates association"), Project: "app", Owner: "lead", Routes: []string{"replace"}, Paths: []string{"app/lock"}},
+			{ID: "parser", Association: testDigest("parser association"), Project: "worker", Owner: "lead", Routes: []string{"upgrade"}, Paths: []string{"worker/lock"}},
 		},
 	}
 	keys := make(map[string]ed25519.PrivateKey)
@@ -49,7 +49,7 @@ func fixture(t *testing.T) *scenario {
 		t.Fatal(err)
 	}
 	s := &scenario{t: t, input: input, state: state, keys: keys}
-	s.ok("verifier", "intake", "", coverage(input.Base, "app", "worker"))
+	s.ok("verifier", "intake", "", intakeCoverage(input, "app", "worker"))
 	return s
 }
 
@@ -89,11 +89,27 @@ func (s *scenario) deny(actor, action, target string, data any, reason string) {
 	}
 }
 
+func intakeCoverage(input Input, projects ...string) Inventory {
+	result := coverage(input.Base, projects...)
+	for idx := range result.Scopes {
+		scope := &result.Scopes[idx]
+		if scope.Scope != "all" {
+			continue
+		}
+		for _, finding := range input.Findings {
+			if finding.Project == scope.Project {
+				scope.Associations = append(scope.Associations, finding.Association)
+			}
+		}
+	}
+	return result
+}
+
 func coverage(tree string, projects ...string) Inventory {
 	result := Inventory{Tree: tree}
 	for _, project := range projects {
 		for _, scope := range []string{"all", "production"} {
-			result.Scopes = append(result.Scopes, Scope{Project: project, Scope: scope, Status: "audited",
+			result.Scopes = append(result.Scopes, Scope{Project: project, Scope: scope, Status: "audited", Associations: []string{},
 				Evidence: testDigest(project + scope + tree), Lock: testDigest(project + tree)})
 		}
 	}

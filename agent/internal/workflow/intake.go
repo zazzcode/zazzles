@@ -112,11 +112,17 @@ func InspectIntake(ctx context.Context, tool AuditTool, request AuditIntakeReque
 		return Inventory{}, err
 	}
 	result := Inventory{Tree: request.Tree}
+	captures := map[AuditBundle]map[string]Scope{}
 	for _, scope := range []string{"all", "production"} {
 		bundle := bundles[scope]
-		evidence := readBundleScope(ctx, client, request, bundle)
+		bundle.Scope = ""
+		evidence, read := captures[bundle]
+		if !read && bundle.Directory != "" {
+			evidence = readBundleScopes(ctx, client, request, bundle)
+			captures[bundle] = evidence
+		}
 		for _, p := range request.Projects {
-			entry, ok := evidence[p.ID]
+			entry, ok := evidence[scopeKey(p.ID, scope)]
 			if !ok {
 				entry = missingScope(p.ID, scope, bundle.Manifest)
 			}
@@ -142,10 +148,7 @@ func missingScope(project, scope, manifest string) Scope {
 	return entry
 }
 
-func readBundleScope(ctx context.Context, client nativecandidate.AuditClient, req AuditIntakeRequest, bundle AuditBundle) map[string]Scope {
-	if bundle.Scope == "" {
-		return nil
-	}
+func readBundleScopes(ctx context.Context, client nativecandidate.AuditClient, req AuditIntakeRequest, bundle AuditBundle) map[string]Scope {
 	root, err := os.OpenRoot(bundle.Directory)
 	if err != nil {
 		return nil
@@ -160,7 +163,7 @@ func readBundleScope(ctx context.Context, client nativecandidate.AuditClient, re
 		Projects []auditProjectRun `json:"projects"`
 	}
 	if parseExternal(raw, &manifest) != nil || manifest.Schema != "zazzles.audit.run/v1" ||
-		manifest.Revision != req.Revision || manifest.Scope != auditScopeName(bundle.Scope) ||
+		manifest.Revision != req.Revision || manifest.Scope != "all" && manifest.Scope != "prod" ||
 		manifest.Findings.Path != "" && (manifest.Findings.Path != "findings.json" || manifest.Findings.Digest != bundle.Findings) {
 		return nil
 	}
@@ -195,19 +198,27 @@ func readBundleScope(ctx context.Context, client nativecandidate.AuditClient, re
 		runs[key] = run
 	}
 	result := map[string]Scope{}
+	matched := map[string]bool{}
 	for _, p := range original {
 		key := scopeKey(p.Dir, p.Ecosystem)
 		project := expected[key]
-		if project.ID == "" || result[project.ID].Project != "" {
+		if project.ID == "" || matched[project.ID] {
 			return nil
 		}
-		receipt := auditScope(root, project, p, runs[key], bundle)
-		replay := replayed[key]
-		if receipt.Status == "audited" && (replay.Status != "audited" || replay.Lock.Digest != receipt.Lock ||
-			replay.Tool != p.Tool || !sameMembers(replay.Members, p.Members)) {
-			receipt.Status, receipt.Reason, receipt.Strategies = "failed", "native replay did not confirm this project's coverage", nil
+		matched[project.ID] = true
+		for _, scope := range []string{"all", "production"} {
+			if !observesScope(manifest.Scope, scope) {
+				continue
+			}
+			bundle.Scope = scope
+			receipt := auditScope(root, project, p, runs[key], bundle)
+			replay := replayed[key]
+			if receipt.Status == "audited" && (replay.Status != "audited" || replay.Lock.Digest != receipt.Lock ||
+				replay.Tool != p.Tool || !sameMembers(replay.Members, p.Members)) {
+				receipt.Status, receipt.Reason, receipt.Strategies, receipt.Associations = "failed", "native replay did not confirm this project's coverage", nil, nil
+			}
+			result[scopeKey(project.ID, scope)] = receipt
 		}
-		result[project.ID] = receipt
 	}
 	if auditBytes(root, auditFile{Path: "raw/run.json", Digest: bundle.Manifest}) == nil {
 		return nil
@@ -288,6 +299,10 @@ func validatedReport(data []byte) bool {
 	return checked["raw/run.json"] && checked["findings.json"]
 }
 
+func observesScope(bundleScope, scope string) bool {
+	return bundleScope == auditScopeName(scope) || bundleScope == "all" && scope == "production"
+}
+
 func auditScopeName(scope string) string {
 	if scope == "production" {
 		return "prod"
@@ -336,6 +351,12 @@ func auditScope(root *os.Root, want AuditProject, project auditProject, run audi
 	entry.Status, entry.Reason, entry.Lock = "audited", "", run.Lock.Digest
 	data, _ := json.Marshal([]string{bundle.Manifest, bundle.Findings, want.ID, bundle.Scope, project.Tool.Version, selected.Input.Digest, entry.Lock})
 	entry.Evidence = hash(data)
+	keys, ok := observedAssociations(project, bundle.Scope == "production")
+	if !ok {
+		entry.Status, entry.Reason = "failed", "Audit finding identity or production scope is incomplete"
+		return entry
+	}
+	entry.Associations = keys
 	if bundle.Scope == "all" {
 		entry.Strategies = strategySignals(entry, project)
 	}

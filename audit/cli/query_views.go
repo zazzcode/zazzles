@@ -539,16 +539,45 @@ func (q *queryBundle) evidence(project string) (evidence.Evidence, error) {
 	if err != nil {
 		return evidence.Evidence{}, err
 	}
-	// A saved lock that fails its digest fails the build; one that does not parse leaves the
-	// copy's parents named by location.
+	// A saved lock or declaration file that fails its digest fails the build; a lock that does
+	// not parse leaves the copy's parents named by location and the lock unchecked.
 	var lockErr error
-	in := evidence.Input{Findings: f, FindingsSHA256: findingsSHA, Project: project,
+	fail := func(err error) {
+		if lockErr == nil {
+			lockErr = err
+		}
+	}
+	locks := map[int][]byte{}
+	rawLock := func(i int) ([]byte, error) {
+		if data, ok := locks[i]; ok {
+			return data, nil
+		}
+		if !q.hasRun || i >= len(q.m.Projects) || q.m.Projects[i].Lock == nil {
+			return nil, fs.ErrNotExist
+		}
+		lock := q.m.Projects[i].Lock
+		data, err := q.load(lock.Path, lock.SHA256, copyByteLimit)
+		if err != nil {
+			fail(err)
+			return nil, err
+		}
+		locks[i] = data
+		return data, nil
+	}
+	in := evidence.Input{Findings: f, FindingsSHA256: findingsSHA, Project: project, RawLock: rawLock, Policy: versionPolicy,
 		Graph: func(i int) *facts.Graph {
-			graph, err := q.evidenceGraph(f, i)
-			if err != nil && lockErr == nil {
-				lockErr = err
+			data, err := rawLock(i)
+			if err != nil {
+				return nil
 			}
-			return graph
+			return evidenceGraph(data, f.Projects[i])
+		},
+		Overrides: func(i int) ([]string, bool) {
+			names, captured, err := q.overrides(i)
+			if err != nil {
+				fail(err)
+			}
+			return names, captured
 		}}
 	switch {
 	case q.hasRun && q.m.Remediation != nil:
@@ -579,29 +608,38 @@ func (q *queryBundle) evidence(project string) (evidence.Evidence, error) {
 	return e, err
 }
 
-// evidenceGraph reads project i's saved lock graph. Unlike graphFor it reports a lock that
-// fails its digest.
-func (q *queryBundle) evidenceGraph(f model.Findings, i int) (*facts.Graph, error) {
-	if !q.hasRun || i >= len(q.m.Projects) || q.m.Projects[i].Lock == nil {
-		return nil, nil
-	}
-	lock := q.m.Projects[i].Lock
-	data, err := q.load(lock.Path, lock.SHA256, copyByteLimit)
-	if err != nil {
-		return nil, err
-	}
+// evidenceGraph parses a project's saved npm or pnpm lock; nil when it does not parse.
+func evidenceGraph(data []byte, p model.Project) *facts.Graph {
 	read := npm.CopyGraph
-	switch f.Projects[i].Ecosystem {
+	switch p.Ecosystem {
 	case "npm":
 	case "pnpm":
 		read = pnpm.CopyGraph
 	default:
-		return nil, nil
+		return nil
 	}
-	if graph, err := read(data, f.Projects[i].Workspaces); err == nil {
-		return &graph, nil
+	if graph, err := read(data, p.Workspaces); err == nil {
+		return &graph
 	}
-	return nil, nil
+	return nil
+}
+
+// overrides names the packages project i's saved declarations pin by an override, captured or
+// not, and reports false when the bundle holds no declarations file for it.
+func (q *queryBundle) overrides(i int) ([]string, bool, error) {
+	if !q.hasRun || i >= len(q.m.Projects) || q.m.Projects[i].CopyDeclarations == nil {
+		return nil, false, nil
+	}
+	input := q.m.Projects[i].CopyDeclarations
+	data, err := q.load(input.Path, input.SHA256, copyFileLimit)
+	if err != nil {
+		return nil, false, err
+	}
+	declarations, ok := loadCopyDeclarations(data)
+	if !ok {
+		return nil, true, nil
+	}
+	return append(slices.Sorted(maps.Keys(declarations.Overrides)), declarations.UncapturedOverrides...), true, nil
 }
 
 // findingsDigest is the SHA-256 of the findings file loadFindings reads.

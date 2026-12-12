@@ -422,3 +422,49 @@ func TestEvidenceValidate(t *testing.T) {
 		}
 	})
 }
+
+// TestEvidenceLegacyBundles builds evidence from the saved legacy bundles: each builds and
+// keeps its schema, and a bundle without an input the builder uses names it in a
+// legacy_bundle limit.
+func TestEvidenceLegacyBundles(t *testing.T) {
+	fakeTools(t)
+	findingsOnly := oldLayoutBundle(t, t.TempDir())
+	if err := os.RemoveAll(filepath.Join(findingsOnly, "raw")); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name, bundle string
+		legacy       []string
+		graph        bool
+	}{
+		{"legacy08", filepath.Join("..", "testdata", "recommendations", "legacy08"), nil, true},
+		{"evaluator 4", evaluatorFourBundle(t, t.TempDir()), nil, true},
+		{"findings only", findingsOnly, []string{"legacy_bundle:raw/run.json"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			data := []byte(queryOK(t, "evidence", "--bundle", tc.bundle) + "\n")
+			if err := schema.Validate(schema.Evidence, data, schema.Current); err != nil {
+				t.Fatalf("evidence breaks its schema: %v", err)
+			}
+			var e evidence.Evidence
+			if err := json.Unmarshal(data, &e); err != nil {
+				t.Fatal(err)
+			}
+			var legacy []string
+			for _, limit := range e.Limits {
+				if strings.HasPrefix(limit, "legacy_bundle:") {
+					legacy = append(legacy, limit)
+				}
+			}
+			if !slices.Equal(legacy, tc.legacy) {
+				t.Errorf("legacy limits %v, want %v", legacy, tc.legacy)
+			}
+			if checked := len(e.Graph.Gaps)+len(e.Graph.UncheckedEdges)+len(e.Graph.InconsistentEdges) > 0; checked != tc.graph {
+				t.Errorf("graph %+v, checked %v", e.Graph, tc.graph)
+			}
+			if len(e.Needs) != 5 {
+				t.Errorf("needs %+v, want the five that need no excluded lock", e.Needs)
+			}
+		})
+	}
+}

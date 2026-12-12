@@ -30,6 +30,15 @@ type Input struct {
 	RawPass func(project int, scope string) ([]byte, error)
 	// Graph reads a project's saved lockfile graph; nil when it is unavailable.
 	Graph func(project int) *facts.Graph
+	// RawLock reads a project's saved lockfile, whose declared specs classify the edges the
+	// graph cannot check; nil leaves them unclassified.
+	RawLock func(project int) ([]byte, error)
+	// Overrides names the packages a captured manifest override pins in a project, and false
+	// when the bundle holds no declarations file for it.
+	Overrides func(project int) ([]string, bool)
+	// Policy is an ecosystem's version policy; nil builds neither disagreements nor lock
+	// consistency.
+	Policy func(ecosystem string) facts.VersionPolicy
 	// Project restricts every section to one project directory; "" keeps every project.
 	Project string
 }
@@ -77,8 +86,10 @@ type Evidence struct {
 	Locations     Locations      `json:"locations"`
 	Sources       []SourceRow    `json:"sources"`
 	Disagreements []Disagreement `json:"disagreements"`
-	Graph         Graph          `json:"graph"`
-	Needs         []Need         `json:"evidence_needs"`
+	// DisagreementsCut counts rows removed to fit the file cap.
+	DisagreementsCut int    `json:"disagreements_cut"`
+	Graph            Graph  `json:"graph"`
+	Needs            []Need `json:"evidence_needs"`
 }
 
 // Bundle identifies the bundle the evidence was built from.
@@ -252,9 +263,14 @@ type Feed struct {
 	SnapshotReason *string `json:"snapshot_reason"`
 }
 
-// Disagreement is an installed tuple where saved sources do not support one claim.
+// Disagreement is an installed tuple, a copy or a record, where saved sources do not support
+// one claim.
 type Disagreement struct {
 	ID         string  `json:"id"`
+	Project    string  `json:"project"`
+	Package    string  `json:"package"`
+	Version    *string `json:"version"`
+	Copy       *string `json:"copy"`
 	Claims     []Claim `json:"claims"`
 	AliasBasis string  `json:"alias_basis"`
 	Reason     string  `json:"reason"`
@@ -277,6 +293,8 @@ type Graph struct {
 	InconsistentEdges []InconsistentEdge `json:"inconsistent_edges"`
 	UncheckedEdges    map[string]int     `json:"unchecked_edges"`
 	Gaps              map[string]int     `json:"gaps"`
+	// Cut counts inconsistent edges removed to fit the file cap.
+	Cut int `json:"cut"`
 }
 
 // InconsistentEdge is a lock edge whose resolution contradicts its declaration.

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
+	"github.com/zazzcode/zazzles/audit/internal/evidence"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 )
@@ -245,19 +246,14 @@ func disagreement(v fixedVersions) []template.HTML {
 	for _, fixed := range v.database {
 		database = append(database, fixed...)
 	}
-	if len(database) == 0 {
-		return nil
-	}
+	disagreeing, stated := evidence.DisagreeingFixes(database, v.nvd)
 	var out []template.HTML
-	for _, fixed := range v.nvd {
-		if !slices.ContainsFunc(database, func(d string) bool { return model.CompareVersions(d, fixed) == 0 }) {
-			var m markup
-			m.text("Sources disagree: NVD fixes in ").code(fixed).text(", the advisory database in ")
-			slices.SortFunc(database, model.CompareVersions)
-			codes(&m, slices.Compact(database))
-			m.text(".")
-			out = append(out, m.html())
-		}
+	for _, fixed := range disagreeing {
+		var m markup
+		m.text("Sources disagree: NVD fixes in ").code(fixed).text(", the advisory database in ")
+		codes(&m, stated)
+		m.text(".")
+		out = append(out, m.html())
 	}
 	return out
 }

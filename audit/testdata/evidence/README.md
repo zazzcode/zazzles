@@ -13,6 +13,8 @@ was generated; `audit/cli/evidence_test.go` and `audit/internal/evidence` assert
 | `../compare/composer/record/before` | Reused: Composer at record precision; `acme/lib` (production) and `acme/devtool` (development) |
 | `sources/failed` | `units/npm` with both passes exiting 2 (a rejected detector) |
 | `sources/prod-rejected` | `units/npm` whose production pass exits 2 while the all pass is accepted |
+| `disagreements` | An npm lock and its audited findings project, one package per disagreement reason (read directly, no tool run) |
+| `graph/npm`, `graph/pnpm` | Locks whose declarations exercise each lock-consistency result and unchecked class (read directly) |
 
 ## Advisories
 
@@ -118,3 +120,88 @@ test state; unmapped text is `failed` with `unclassified_failure`.
 | OSV fetched | `osv` | null | `live_source` | | null |
 | OSV answered from the cache, oldest hit 3600 s | `osv` | | | `from` 1 hour before `to`, `cache_window` | |
 | External mode | detector | | | null, gap `supplied_output` | |
+
+### Disagreements (`TestEvidenceDisagreements`, `disagreements/`)
+
+`disagreements/` is one npm project at the root: `package-lock.json` locks each package below at
+`node_modules/<name>`, version `1.0.0`, as a production root, and `project.json` holds its audited
+findings project. The npm detector also reports `npm-advisory:4001` at `node_modules/conflict`.
+The run enriched advisory details with `osv` and `nvd`. Every detector range is `<2.0.0` except
+`conflict`'s `<1.0.0`.
+
+| Package | Advisories | Saved source evidence |
+| --- | --- | --- |
+| `conflict` | `GHSA-dg01-aaaa-aaaa` (npm 4001) | detector range `<1.0.0`, reported at the location |
+| `unordered` | `GHSA-dg02-aaaa-aaaa` | OSV range `introduced 2.0.0, fixed 1.0.0` |
+| `badbound` | `GHSA-dg03-aaaa-aaaa` | OSV range `introduced 0, fixed release-2` |
+| `absent` | `GHSA-dg04-aaaa-aaaa` | OSV lookup `not_found` |
+| `twoids` | `GHSA-dg05-aaaa-aaaa` (alias `CVE-2026-0051`), `CVE-2026-0050`, `CVE-2026-0051` | none relating `CVE-2026-0050` |
+| `fixes` | `GHSA-dg06-aaaa-aaaa` (`CVE-2026-0006`) | OSV `introduced 0, fixed 1.2.0`; NVD fixed release `1.3.0` |
+| `eq` | `GHSA-dg07-aaaa-aaaa` | OSV `introduced 2.0.0, fixed 3.0.0` |
+
+Copies (status and reason, unchanged by the range classifier): `conflict` is `unknown`
+`advisory_conflict`; every other copy is `affected` with no reason.
+
+Rows, each `state: open`, claims sorted by source then advisory. A claim is `source advisory range range_state claim`; `-` is a null
+range. `eq` is the equal-totals case: the detector and OSV each state one affected interval, on
+different versions, so the row stands and no agreement fact is written.
+
+| Tuple | Reason | Claims | `alias_basis` | `next_step` |
+| --- | --- | --- | --- | --- |
+| `conflict@1.0.0`, its copy | `range_excludes_reported_version` | `detector GHSA-dg01 - absent affected`; `detector GHSA-dg01 <1.0.0 valid not_affected` | `same_advisory` | `source_reconciliation` |
+| `unordered@1.0.0` | `range_invalid_interval` | `detector GHSA-dg02 <2.0.0 valid affected`; `osv GHSA-dg02 introduced:2.0.0 fixed:1.0.0 invalid_interval unknown` | `same_id` | `supported_advisory_range` |
+| `badbound@1.0.0` | `range_unsupported_syntax` | `detector GHSA-dg03 <2.0.0 valid affected`; `osv GHSA-dg03 introduced:0 fixed:release-2 unsupported_syntax unknown` | `same_id` | `supported_advisory_range` |
+| `absent@1.0.0` | `advisory_absent_from_source` | `detector GHSA-dg04 <2.0.0 valid affected`; `osv GHSA-dg04 - absent unknown` | `same_id` | `source_reconciliation` |
+| `twoids@1.0.0` | `alias_unlinked` | `detector CVE-2026-0050 <2.0.0 valid affected`; `detector GHSA-dg05 <2.0.0 valid affected` | `none` | `alias_evidence` |
+| `fixes@1.0.0` | `fix_version_disagrees` | `nvd CVE-2026-0006 <1.3.0 valid affected`; `osv GHSA-dg06 introduced:0 fixed:1.2.0 valid affected` | `same_id` | `source_reconciliation` |
+| `eq@1.0.0` | `range_excludes_reported_version` | `detector GHSA-dg07 <2.0.0 valid affected`; `osv GHSA-dg07 introduced:2.0.0 fixed:3.0.0 valid not_affected` | `same_id` | `source_reconciliation` |
+
+`CVE-2026-0050` and `CVE-2026-0051` share a namespace, and `GHSA-dg05` names `CVE-2026-0051` as
+an alias, so neither pair is unlinked. The limits hold no `osv_ranges_absent`.
+
+Without advisory details (the same project, enrichment removed, not enriched): the limit
+`osv_ranges_absent`, no claim from `osv` or `nvd`, and only the `conflict` row and two `twoids`
+`alias_unlinked` rows, since without the captured alias `GHSA-dg05` no longer names
+`CVE-2026-0051`.
+
+### Lock consistency (`TestEvidenceGraphConsistency`, `graph/`)
+
+`graph/npm/package-lock.json` (root manifest declarations, each locked at `node_modules/<name>`
+unless stated) with the override `ov` captured from the manifest:
+
+| Declaration | Lock | Result |
+| --- | --- | --- |
+| `low ^2.0.0` | `1.0.0` | inconsistent `range_unsatisfied`, from `package.json`, resolved `1.0.0` |
+| `missing ^1.0.0` | no entry | inconsistent `declared_not_locked`, from `package.json`, resolved null |
+| `ok ^1.0.0` | `1.0.0` | consistent, counted nowhere |
+| `ov ^1.0.0` | `3.0.0`, overridden | unchecked `override` |
+| `al npm:real@^1.0.0` | `real 1.0.0` | unchecked `alias_spec` |
+| `loc file:../loc` | a link | unchecked `local_spec` |
+| `g github:owner/g` | `1.0.0` from git | unchecked `vcs_or_tarball_spec` |
+| `bp ^1.0.0` → `bc ^2.0.0` | `bc 1.0.0` bundled in `bp` | `bp` consistent; `bc` unchecked `bundled` |
+| `pp ^1.0.0` → optional peer `opt ^1.0.0` | `opt` absent | `pp` consistent; `opt` unchecked `excluded` |
+| `tag latest` | `1.0.0` | unchecked `unparseable_range` |
+
+`graph/pnpm/pnpm-lock.yaml`, importer `.` (the lock's own `overrides` pin `pov`):
+
+| Declaration | Lock | Result |
+| --- | --- | --- |
+| `plow ^2.0.0` | `1.0.0` | inconsistent `range_unsatisfied` |
+| `pmiss ^1.0.0` | `1.0.0` without a snapshot | inconsistent `declared_not_locked` |
+| `pov ^1.0.0` | `3.0.0`, overridden | unchecked `override` |
+| `pw workspace:^1.0.0` | `link:packages/pw` | unchecked `local_spec` |
+
+Totals over both projects: inconsistent 4; unchecked `override` 2, `alias_spec` 1, `local_spec`
+2, `vcs_or_tarball_spec` 1, `bundled` 1, `excluded` 1, `unparseable_range` 1. Gaps are the copy
+graph's edge reasons: npm `optional_peer_absent` is excluded, so the gaps are npm
+`unresolved_dependency` 2 (`missing`, `loc`), `unavailable_range` 1 (`g`) and pnpm
+`missing_snapshot` 1. Evidence needs: `graph_validation`, `hosted_checks`, `installation`,
+`installed_inventory` and `tests`, each `not_observed_by_audit`, owner `framework`;
+`deployment_context` only with an excluded lock.
+
+### Legacy bundles (`TestEvidenceLegacyBundles`)
+
+| Bundle | Result |
+| --- | --- |
+| `../recommendations/legacy08` (old layout, raw only) | builds; schema-valid; no `legacy_bundle` limit (it has `raw/run.json`, its lock and declarations) |
+| the old-layout fixture bundle without `raw/` | builds; limit `legacy_bundle:raw/run.json`; empty graph section; all five needs |

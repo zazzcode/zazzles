@@ -108,6 +108,10 @@
         "$ref": "#/$defs/Disagreement"
       }
     },
+    "disagreements_cut": {
+      "description": "Disagreement rows removed to fit the 2 MiB file cap.",
+      "type": "integer"
+    },
     "graph": {
       "description": "Lock-consistency results.",
       "$ref": "#/$defs/Graph"
@@ -132,6 +136,7 @@
     "locations",
     "sources",
     "disagreements",
+    "disagreements_cut",
     "graph",
     "evidence_needs"
   ],
@@ -950,6 +955,28 @@
           "description": "Domain-tagged SHA-256 of the tuple key.",
           "type": "string"
         },
+        "project": {
+          "description": "Target-relative project directory.",
+          "type": "string"
+        },
+        "package": {
+          "description": "Package name of the tuple.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Installed version of the tuple.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "copy": {
+          "description": "Copy ID when the tuple is an installed copy; null for a record.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "claims": {
           "description": "One claim per source.",
           "type": "array",
@@ -1013,7 +1040,14 @@
         },
         "alias_basis": {
           "description": "How the claims' IDs were related.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "same_advisory",
+            "same_id",
+            "captured_alias",
+            "lookup_only",
+            "none"
+          ]
         },
         "reason": {
           "description": "Disagreement reason.",
@@ -1046,6 +1080,10 @@
       },
       "required": [
         "id",
+        "project",
+        "package",
+        "version",
+        "copy",
         "claims",
         "alias_basis",
         "reason",
@@ -1109,7 +1147,7 @@
           }
         },
         "unchecked_edges": {
-          "description": "Edges never checked, counted by reason.",
+          "description": "Edges never checked, counted by class: override, alias_spec, local_spec, vcs_or_tarball_spec, bundled, excluded or unparseable_range.",
           "type": "object",
           "additionalProperties": {
             "description": "One reason's count.",
@@ -1123,12 +1161,17 @@
             "description": "One reason's count.",
             "type": "integer"
           }
+        },
+        "cut": {
+          "description": "Inconsistent edges removed to fit the 2 MiB file cap.",
+          "type": "integer"
         }
       },
       "required": [
         "inconsistent_edges",
         "unchecked_edges",
-        "gaps"
+        "gaps",
+        "cut"
       ],
       "additionalProperties": false
     },

@@ -2,6 +2,7 @@ package evidence
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"strconv"
 	"strings"
@@ -218,7 +219,43 @@ func TestEvidenceFileCap(t *testing.T) {
 	if len(data) > FileLimit || !bytes.HasSuffix(data, []byte("}\n")) || bytes.Count(data, []byte("\n")) != 1 {
 		t.Fatalf("%d bytes, want at most %d with one trailing LF", len(data), FileLimit)
 	}
-	if !bytes.Contains(data, []byte(`"section_cut:locations"`)) || bytes.Contains(data, []byte(`"cut":0`)) || !bytes.Contains(data, []byte(`"complete":false`)) {
+	if !bytes.Contains(data, []byte(`"section_cut:locations"`)) || bytes.Contains(data, []byte(`"locations_omitted":0,"cut":0`)) || !bytes.Contains(data, []byte(`"complete":false`)) {
 		t.Error("the cut is not counted and limited")
+	}
+}
+
+func TestEvidenceCutOrder(t *testing.T) {
+	e, err := Build(runInput([]model.Project{npmProject("audited", "")}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	long := strings.Repeat("x", 10_000)
+	for range 50 {
+		e.Locations.Rows = append(e.Locations.Rows, Location{Project: ".", Package: long, Roots: []Root{}, Parents: []Parent{}, Advisories: []string{}})
+	}
+	for range 300 {
+		e.Disagreements = append(e.Disagreements, Disagreement{Project: ".", Package: long, Claims: []Claim{}, State: "open"})
+	}
+	e.Graph.InconsistentEdges = []InconsistentEdge{{Project: ".", Name: long}}
+	data, err := Marshal(e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cut Evidence
+	if err := json.Unmarshal(data, &cut); err != nil {
+		t.Fatal(err)
+	}
+	if len(data) > FileLimit || cut.Complete {
+		t.Fatalf("%d bytes, complete %v", len(data), cut.Complete)
+	}
+	// Locations go first and whole; disagreements are cut only as far as needed; graph stays.
+	if len(cut.Locations.Rows) != 0 || cut.Locations.Cut != 50 || cut.DisagreementsCut == 0 || len(cut.Disagreements)+cut.DisagreementsCut != 300 ||
+		len(cut.Disagreements) == 0 || cut.Graph.Cut != 0 || len(cut.Graph.InconsistentEdges) != 1 {
+		t.Errorf("cuts: locations %d/%d disagreements %d/%d graph %d/%d", len(cut.Locations.Rows), cut.Locations.Cut,
+			len(cut.Disagreements), cut.DisagreementsCut, len(cut.Graph.InconsistentEdges), cut.Graph.Cut)
+	}
+	limits := strings.Join(cut.Limits, " ")
+	if !strings.Contains(limits, "section_cut:locations") || !strings.Contains(limits, "section_cut:disagreements") || strings.Contains(limits, "section_cut:graph") {
+		t.Errorf("limits %v", cut.Limits)
 	}
 }

@@ -118,7 +118,7 @@ func claimNative(state *State, r NativeApplyRequest, finding *Item) (*State, err
 	}
 	digest, err := eventDigest(r.Event)
 	claimed, found := state.eventIDs[r.Event.ID]
-	if err != nil || !found || claimed != digest || !finding.dispatched || finding.applied {
+	if err != nil || !found || claimed != digest || finding.dispatchClaim != r.Event.ID || finding.applied {
 		return nil, errors.New("recovery requires the exact recorded unresolved native claim")
 	}
 	execution, err := Decode[Execution](r.Event.Data)

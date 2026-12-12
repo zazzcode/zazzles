@@ -214,7 +214,7 @@ func (c AuditClient) runAudit(parent context.Context, limit int64, savedRun bool
 				return data, nil
 			}
 			if args[0] == "compare" && diagnostic.comparisonLimit() {
-				return nil, errors.New("Audit comparison_limit: the full objective exceeds the public summary cap")
+				return nil, errors.New("Audit comparison_limit: the public comparison exceeded an evidence size limit")
 			}
 			return nil, fmt.Errorf("Audit %s exited %d", args[0], exit.ExitCode())
 		}

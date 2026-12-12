@@ -9,3 +9,8 @@ For Git sources, preserve immutable commit and distribution provenance. Label pr
 with their declared input and detection limits. Report bundled or embedded code separately
 with located, inspected and identifiable counts. A comparator can clear its exact target
 only when the deciding row covers it. An oversized or partial result stays held.
+
+
+A qualified combined capture can prove that its independent production detector pass ran.
+Use a dedicated production findings report for exact production advisory counts. For
+all scopes, a retained original advisory association keeps the corresponding finding open.

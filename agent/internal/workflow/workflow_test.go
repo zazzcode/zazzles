@@ -223,6 +223,9 @@ func TestExactVerification(t *testing.T) {
 	proof.Scope.Scopes = proof.Scope.Scopes[:1]
 	s.deny("verifier", "verify", id, proof, "scope")
 	proof.Scope = coverage(tree, "worker")
+	proof.Scope.Scopes[0].Associations = []string{s.state.Items[id].Association}
+	s.deny("verifier", "verify", id, proof, "association remains")
+	proof.Scope.Scopes[0].Associations = []string{}
 	s.ok("verifier", "verify", id, proof)
 	if s.state.Items[id].Disposition != "verified" || s.state.Report().Outcome != "partial" {
 		t.Fatalf("%+v", s.state.Report())

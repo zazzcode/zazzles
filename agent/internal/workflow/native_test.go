@@ -129,3 +129,30 @@ func TestNativeDispatchRechecksCurrentScope(t *testing.T) {
 	s.ok("verifier", "intake", "", intakeCoverage(s.input, "app"))
 	s.deny("executor", "dispatch", "parser", intent, "scope evidence unavailable")
 }
+
+func TestNativeRecoveryRejectsEarlierClaimForSameIntent(t *testing.T) {
+	s := fixture(t)
+	s.input.TargetRoot = t.TempDir()
+	s = resetScenario(t, s)
+	s.plan("parser", "upgrade")
+	s.ok("verifier", "baseline", "parser", baseline())
+	trial := trial("upgrade")
+	trial.NativeItem = testDigest("native")
+	s.ok("verifier", "trial", "parser", trial)
+	s.artifact("parser", "spec", "native")
+	intent := Execution{Candidate: trial.Candidate, Spec: testDigest("native"), NativeItem: trial.NativeItem}
+	s.ok("executor", "begin", "parser", intent)
+	s.ok("executor", "dispatch", "parser", intent)
+	prior := s.events[len(s.events)-1]
+	s.ok("verifier", "resolve", "parser", Resolve{Execution: intent, Outcome: "absent", ObservedTree: s.input.Base, Evidence: testDigest("first never took effect")})
+	s.ok("executor", "begin", "parser", intent)
+	s.ok("executor", "dispatch", "parser", intent)
+	r := NativeApplyRequest{Event: prior, Recover: true}
+	if _, err := claimNative(s.state, r, s.state.Items["parser"]); err == nil {
+		t.Fatal("recovery reused the earlier claim for the same item")
+	}
+	r.Event = s.events[len(s.events)-1]
+	if _, err := claimNative(s.state, r, s.state.Items["parser"]); err != nil {
+		t.Fatalf("active claim could not resume: %v", err)
+	}
+}

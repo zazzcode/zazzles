@@ -26,8 +26,8 @@ func indexScopes(v Inventory, tree string, projects []string) (map[string]Scope,
 			if !isDigest(p.Lock) || locks[p.Project] != "" && locks[p.Project] != p.Lock {
 				return nil, errors.New("audit scopes have missing or different lock identities")
 			}
-			if p.Scope == "all" && (p.Associations == nil || !unique(p.Associations) ||
-				slices.ContainsFunc(p.Associations, func(key string) bool { return !isDigest(key) })) {
+			if p.Scope == "all" && p.Associations == nil || p.Associations != nil &&
+				(!unique(p.Associations) || slices.ContainsFunc(p.Associations, func(key string) bool { return !isDigest(key) })) {
 				return nil, errors.New("all-scope Audit evidence requires an exact association inventory")
 			}
 			locks[p.Project] = p.Lock
@@ -44,6 +44,13 @@ func indexScopes(v Inventory, tree string, projects []string) (map[string]Scope,
 			}
 		}
 		out[k], receipts[p.Evidence] = p, true
+	}
+	for _, project := range projects {
+		a, p := out[scopeKey(project, "all")], out[scopeKey(project, "production")]
+		if a.Status == "audited" && p.Status == "audited" &&
+			slices.ContainsFunc(p.Associations, func(key string) bool { return !slices.Contains(a.Associations, key) }) {
+			return nil, errors.New("production associations do not reconcile with the all scope")
+		}
 	}
 	return out, nil
 }
@@ -98,7 +105,7 @@ func (s *State) rebase(change Rebase) error {
 	s.Base = change.Base
 	s.coverage = map[string]Scope{}
 	for _, item := range s.Items {
-		item.execution, item.dispatched, item.applied, item.GroupedBy = nil, false, false, ""
+		item.execution, item.dispatchClaim, item.applied, item.GroupedBy = nil, "", false, ""
 		if item.Disposition == "verified" || item.Disposition == "recheck" {
 			item.Disposition = "recheck"
 			if item.Candidate == s.Base {
@@ -127,7 +134,7 @@ func resetWork(item *Item) {
 	clear(item.approvals)
 }
 
-func qualify(v Verification, before, after string, projects, targets []string) error {
+func (s *State) qualify(v Verification, before, after string, projects, targets []string) error {
 	if !isDigest(v.After) || len(targets) != 0 && v.After == before || v.Before != before || v.After != after ||
 		!isDigest(v.Evidence) || v.Regressions == nil || *v.Regressions != 0 {
 		return errors.New("verification requires exact trees, comparison and zero regressions")
@@ -151,6 +158,14 @@ func qualify(v Verification, before, after string, projects, targets []string) e
 			return fmt.Errorf("verification missing required scope for %s", project)
 		}
 	}
+	for _, id := range targets {
+		f := s.Items[id]
+		for _, scope := range []string{"all", "production"} {
+			if slices.Contains(scopes[scopeKey(f.Project, scope)].Associations, f.Association) {
+				return fmt.Errorf("original Audit association remains in candidate scope for %s", id)
+			}
+		}
+	}
 	return nil
 }
 
@@ -164,7 +179,7 @@ func (s *State) verify(i *Item, v Verification) error {
 		return errors.New("verification requires an exact applied candidate and baseline scopes")
 	}
 	targets := append([]string{i.ID}, i.Plan.Covers...)
-	if err := qualify(v, s.Base, i.execution.Candidate, []string{i.Project}, targets); err != nil {
+	if err := s.qualify(v, s.Base, i.execution.Candidate, []string{i.Project}, targets); err != nil {
 		return err
 	}
 	if !matchesBehavior(v.Checks, i.baseline, v.After) || len(v.CombinedChecks) != 0 {
@@ -181,7 +196,7 @@ func (s *State) reaffirm(i *Item, v Verification) error {
 	if !s.covered(i.Project) {
 		return errors.New("reverification requires current baseline scope evidence")
 	}
-	if err := qualify(v, i.verifiedBefore, s.Base, []string{i.Project}, []string{i.ID}); err != nil {
+	if err := s.qualify(v, i.verifiedBefore, s.Base, []string{i.Project}, []string{i.ID}); err != nil {
 		return err
 	}
 	if !matchesBehavior(v.Checks, i.baseline, v.After) || len(v.CombinedChecks) != 0 {
@@ -221,7 +236,7 @@ func (s *State) finalize(v Verification) error {
 		grouped.receipts[entry.Evidence] = true
 		baselines[entry.Check] = grouped
 	}
-	if err := qualify(v, s.Input.Base, v.After, s.Input.Projects, targets); err != nil {
+	if err := s.qualify(v, s.Input.Base, v.After, s.Input.Projects, targets); err != nil {
 		return err
 	}
 	if len(v.CombinedChecks) != len(baselines) || v.Checks != (Behavior{}) {

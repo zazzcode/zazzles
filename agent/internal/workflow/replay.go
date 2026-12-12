@@ -63,7 +63,7 @@ type Item struct {
 	verifiedBefore string
 	resumes        map[string]bool
 	execution      *Execution
-	dispatched     bool
+	dispatchClaim  string
 	applied        bool
 }
 

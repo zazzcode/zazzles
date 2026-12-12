@@ -38,3 +38,34 @@ func TestParentUpgradeVerifiesEveryGroupedFinding(t *testing.T) {
 		}
 	}
 }
+
+func TestParentCannotAbsorbChildWithCappedReviewAfterRebase(t *testing.T) {
+	s := fixture(t)
+	s.input.Findings[0].Project = "worker"
+	s.input.Findings[0].Paths = []string{"worker/lock"}
+	s.input.Findings[0].Routes = []string{"parent-upgrade", "replace"}
+	s.input.Findings[1].Routes = []string{"parent-upgrade", "upgrade"}
+	s = resetScenario(t, s)
+	s.ok("lead", "plan", "templates", Plan{Route: "parent-upgrade", Digest: testDigest("round one")})
+	s.ok("reviewer", "review", "templates", Review{Kind: "plan", Digest: testDigest("round one"), Verdict: "revise", Cause: "text", Evidence: testDigest("review one")})
+	s.ok("lead", "plan", "templates", Plan{Route: "parent-upgrade", Digest: testDigest("round two")})
+	s.ok("other-reviewer", "review", "templates", Review{Kind: "plan", Digest: testDigest("round two"), Verdict: "revise", Cause: "trial", Evidence: testDigest("review two")})
+	s.ok("operator", "rebase", "", Rebase{Base: testDigest("new base"), Evidence: testDigest("real rebase")})
+	group := Plan{Route: "parent-upgrade", Digest: testDigest("parent and children"), Covers: []string{"templates"}}
+	s.deny("lead", "plan", "parser", group, "group requires eligible")
+	s.plan("parser", "upgrade")
+}
+
+func TestParentCannotDiscardChildBaseline(t *testing.T) {
+	s := fixture(t)
+	s.input.Findings[0].Project = "worker"
+	s.input.Findings[0].Paths = []string{"worker/lock"}
+	s.input.Findings[0].Routes = []string{"parent-upgrade"}
+	s.input.Findings[1].Routes = []string{"parent-upgrade"}
+	s = resetScenario(t, s)
+	s.ok("verifier", "baseline", "templates", baseline())
+	group := Plan{Route: "parent-upgrade", Digest: testDigest("group"), Covers: []string{"templates"}}
+	s.deny("lead", "plan", "parser", group, "distinct child behavior baseline")
+	s.ok("verifier", "baseline", "parser", baseline())
+	s.ok("lead", "plan", "parser", group)
+}

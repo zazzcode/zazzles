@@ -31,7 +31,7 @@ type Work struct {
 	Action       string     `json:"next_action"`
 	Reason       string     `json:"reason,omitempty"`
 	Execution    *Execution `json:"execution_intent,omitempty"`
-	Dispatched   bool       `json:"dispatch_claimed,omitempty"`
+	Claim        string     `json:"dispatch_claim,omitempty"`
 }
 
 // Report shows the next prerequisite for each finding. Stable output order
@@ -49,7 +49,7 @@ func (s *State) Report() Report {
 	slices.SortFunc(report.Drafts, func(a, b DraftStatus) int { return cmp.Compare(a.Digest, b.Digest) })
 	for _, item := range s.Items {
 		action, reason := s.next(item)
-		work := Work{Item: item, Action: action, Reason: reason, Execution: item.execution, Dispatched: item.dispatched}
+		work := Work{Item: item, Action: action, Reason: reason, Execution: item.execution, Claim: item.dispatchClaim}
 		for _, attempt := range item.attempts {
 			if attempt.Base == s.Base && attempt.Passed && !item.rejectedTrials[attempt.Evidence] {
 				work.Alternatives = append(work.Alternatives, attempt)
@@ -81,7 +81,7 @@ func (s *State) next(i *Item) (string, string) {
 		return "grouped", "await exact verification by controlling parent " + i.GroupedBy
 	case i.execution != nil && i.applied:
 		return "verify", "inspect the exact applied tree and target"
-	case i.execution != nil && i.execution.NativeItem != "" && !i.dispatched:
+	case i.execution != nil && i.execution.NativeItem != "" && i.dispatchClaim == "":
 		return "dispatch", "submit the exact reviewed native item and a fresh signed dispatch event"
 	case i.execution != nil:
 		return "resolve", "inspect the recorded intent before retrying"

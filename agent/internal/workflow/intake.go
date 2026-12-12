@@ -211,7 +211,7 @@ func readBundleScopes(ctx context.Context, client nativecandidate.AuditClient, r
 				continue
 			}
 			bundle.Scope = scope
-			receipt := auditScope(root, project, p, runs[key], bundle)
+			receipt := auditScope(root, project, p, runs[key], bundle, manifest.Scope)
 			replay := replayed[key]
 			if receipt.Status == "audited" && (replay.Status != "audited" || replay.Lock.Digest != receipt.Lock ||
 				replay.Tool != p.Tool || !sameMembers(replay.Members, p.Members)) {
@@ -310,7 +310,7 @@ func auditScopeName(scope string) string {
 	return scope
 }
 
-func auditScope(root *os.Root, want AuditProject, project auditProject, run auditProjectRun, bundle AuditBundle) Scope {
+func auditScope(root *os.Root, want AuditProject, project auditProject, run auditProjectRun, bundle AuditBundle, reportScope string) Scope {
 	entry := missingScope(want.ID, bundle.Scope, bundle.Manifest)
 	if project.Status != "audited" {
 		switch project.Status {
@@ -351,7 +351,7 @@ func auditScope(root *os.Root, want AuditProject, project auditProject, run audi
 	entry.Status, entry.Reason, entry.Lock = "audited", "", run.Lock.Digest
 	data, _ := json.Marshal([]string{bundle.Manifest, bundle.Findings, want.ID, bundle.Scope, project.Tool.Version, selected.Input.Digest, entry.Lock})
 	entry.Evidence = hash(data)
-	keys, ok := observedAssociations(project, bundle.Scope == "production")
+	keys, ok := scopeAssociations(project, bundle.Scope, reportScope)
 	if !ok {
 		entry.Status, entry.Reason = "failed", "Audit finding identity or production scope is incomplete"
 		return entry

@@ -8,7 +8,6 @@ import (
 )
 
 type auditLibrary struct {
-	Scope   string `json:"scope"`
 	Name    string `json:"name"`
 	Version string `json:"version"`
 	Fix     struct {
@@ -157,15 +156,15 @@ func associationKey(lib auditLibrary, advisory auditAdvisory) string {
 	return hash(data)
 }
 
-func observedAssociations(project auditProject, productionOnly bool) ([]string, bool) {
+// An all-scope report carries exact all-scope advisories, but gives only
+// package-level production membership. A production pass can be qualified
+// from that bundle without projecting all of a package's advisories into prod.
+func scopeAssociations(project auditProject, requestedScope, reportScope string) ([]string, bool) {
+	if requestedScope == "production" && reportScope == "all" {
+		return nil, true
+	}
 	keys := []string{}
 	for _, lib := range project.Libraries {
-		if productionOnly && lib.Scope != "prod" {
-			if lib.Scope != "dev" {
-				return nil, false
-			}
-			continue
-		}
 		for _, advisory := range lib.Advisories {
 			key := associationKey(lib, advisory)
 			if key == "" {

@@ -51,8 +51,9 @@ baseline `b1ce8148` and candidate `08748505`. Both revisions were read by exact 
 ID. Application files, branch and ignored evidence remained in place.
 
 - The qualified intake replayed the saved pnpm capture once per revision and recovered
-  its separate all-dependency and production receipts. The indexed advisory associations
-  changed from 109 to zero across all dependencies and from 99 to zero in production.
+  its separate all-dependency and production detector receipts. Indexed all-dependency
+  advisory associations changed from 109 to zero. The combined report keeps production
+  association counts unavailable without a dedicated production findings report.
   Association counts are distinct from installed-copy counts.
 - The complete public comparison reported 109 cleared advisory transitions and no new
   or inconclusive transitions in compared state. A one-target objective passed the

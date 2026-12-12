@@ -126,7 +126,7 @@ func (s *State) transition(actor Actor, e Event) error {
 			if err := s.beginPrerequisites(item); err != nil {
 				return err
 			}
-			return item.dispatch(v)
+			return item.dispatch(v, e.ID)
 		})
 	case "applied":
 		return consume(e, "executor", actor.Role, item.markApplied)
@@ -461,10 +461,13 @@ func (s *State) checkGroup(item *Item, plan Plan) error {
 	for _, id := range plan.Covers {
 		child := s.Items[id]
 		if child == nil || child == item || child.Owner != item.Owner || child.Project != item.Project ||
-			child.Disposition != "open" || child.Refactor || child.Blocker != nil ||
+			child.Disposition != "open" || child.Capped || child.Refactor || child.Blocker != nil ||
 			child.Plan.Digest != "" || child.GroupedBy != "" && child.GroupedBy != item.ID ||
 			!slices.Contains(child.Routes, "parent-upgrade") {
 			return errors.New("group requires eligible, independently unplanned child findings")
+		}
+		if child.baseline != nil && (item.baseline == nil || *child.baseline != *item.baseline) {
+			return errors.New("group would discard a distinct child behavior baseline")
 		}
 		for _, p := range child.Paths {
 			if !slices.Contains(item.Paths, p) {
@@ -491,11 +494,11 @@ func overlap(a, b []string) bool {
 	return false
 }
 
-func (i *Item) dispatch(e Execution) error {
-	if i.execution == nil || e != *i.execution || !isDigest(e.NativeItem) || i.dispatched || i.applied {
+func (i *Item) dispatch(e Execution, claim string) error {
+	if i.execution == nil || e != *i.execution || !isDigest(e.NativeItem) || i.dispatchClaim != "" || i.applied {
 		return errors.New("dispatch requires an exact unused native execution intent")
 	}
-	i.dispatched = true
+	i.dispatchClaim = claim
 	return nil
 }
 
@@ -513,7 +516,7 @@ func (i *Item) resolve(r Resolve, base string) error {
 	}
 	switch r.Outcome {
 	case "applied":
-		if i.applied || r.ObservedTree != i.execution.Candidate || i.execution.NativeItem != "" && !i.dispatched {
+		if i.applied || r.ObservedTree != i.execution.Candidate || i.execution.NativeItem != "" && i.dispatchClaim == "" {
 			return errors.New("recovery did not observe the exact candidate")
 		}
 		i.applied = true
@@ -521,7 +524,7 @@ func (i *Item) resolve(r Resolve, base string) error {
 		if (r.Outcome == "restored") != i.applied || r.ObservedTree != base {
 			return errors.New("recovery did not observe the unchanged or restored base")
 		}
-		i.execution, i.dispatched, i.applied = nil, false, false
+		i.execution, i.dispatchClaim, i.applied = nil, "", false
 		if r.Outcome == "restored" {
 			i.rejectTrial()
 			delete(i.artifacts, "spec")

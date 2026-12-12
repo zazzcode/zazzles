@@ -67,6 +67,10 @@ case "$1" in
     esac
     IFS= read -r package < "$2"
     if [ "$package" = "test-package==2" ]; then exit 42; fi
+    if [ "$package" = "generated==9.0" ]; then
+      printf '%s\n' '{"dependencies":[{"name":"generated","version":"9.0","vulns":[{"id":"PYSEC-2000-2","fix_versions":[]}]}],"fixes":[]}'
+      exit 1
+    fi
     printf '%s\n' '{"dependencies":[{"name":"sample","version":"1.0","vulns":[{"id":"PYSEC-2000-1","fix_versions":[]}]}],"fixes":[]}'
     exit 1 ;;
   *) exit 79 ;;
@@ -102,15 +106,21 @@ esac
 		Status    string   `json:"status"`
 		Reasons   []string `json:"reasons"`
 	}
+	type build struct {
+		AuditVersion string `json:"audit_version"`
+		VCSRevision  string `json:"vcs_revision,omitempty"`
+		VCSModified  *bool  `json:"vcs_modified,omitempty"`
+	}
 	type diagnostic struct {
-		Revision  string  `json:"revision"`
-		Tree      string  `json:"tree"`
-		Scope     string  `json:"scope"`
-		Manifest  string  `json:"manifest_sha256"`
-		Findings  string  `json:"findings_sha256"`
-		Qualified *bool   `json:"qualified"`
-		Complete  *bool   `json:"complete"`
-		Inputs    []input `json:"inputs"`
+		AuditBuild *build  `json:"audit_build"`
+		Revision   string  `json:"revision"`
+		Tree       string  `json:"tree"`
+		Scope      string  `json:"scope"`
+		Manifest   string  `json:"manifest_sha256"`
+		Findings   string  `json:"findings_sha256"`
+		Qualified  *bool   `json:"qualified"`
+		Complete   *bool   `json:"complete"`
+		Inputs     []input `json:"inputs"`
 	}
 	check := func(t *testing.T, rev, bundle string, expectedCode int) (diagnostic, string) {
 		t.Helper()
@@ -169,6 +179,85 @@ esac
 			}
 		})
 	}
+	t.Run("recorded Audit build", func(t *testing.T) {
+		clean, dirty := false, true
+		for _, tc := range []struct {
+			name string
+			want *build
+		}{
+			{"clean dev build", &build{"dev", strings.Repeat("a", 40), &clean}},
+			{"different dev build", &build{"dev", strings.Repeat("b", 40), &dirty}},
+			{"unknown VCS state", &build{AuditVersion: "dev"}},
+			{"legacy capture without build", nil},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				bundle := capture(t, "prod", 0)
+				for _, file := range []string{filepath.Join(bundle, "raw", "run.json"), filepath.Join(bundle, "findings.json")} {
+					var doc, run map[string]json.RawMessage
+					if err := json.Unmarshal(get(t, file), &doc); err != nil {
+						t.Fatal(err)
+					}
+					if tc.want == nil {
+						delete(doc, "run")
+					} else {
+						if err := json.Unmarshal(doc["run"], &run); err != nil {
+							t.Fatal(err)
+						}
+						encoded, err := json.Marshal(tc.want)
+						if err != nil {
+							t.Fatal(err)
+						}
+						run["build"] = encoded
+						doc["run"], err = json.Marshal(run)
+						if err != nil {
+							t.Fatal(err)
+						}
+					}
+					put(t, file, doc)
+				}
+				got, output := check(t, revision, bundle, 0)
+				if !strings.Contains(output, "Audit executable identity is unverified") ||
+					got.Qualified == nil || *got.Qualified || got.Complete == nil || *got.Complete {
+					t.Errorf("recorded metadata lost the executable or qualification hold: %s", output)
+				}
+				b := got.AuditBuild
+				if tc.want == nil {
+					if b != nil || !strings.Contains(output, `"audit_build":null`) {
+						t.Fatalf("legacy capture reported a build: %s", output)
+					}
+					return
+				}
+				if b == nil || b.AuditVersion != tc.want.AuditVersion || b.VCSRevision != tc.want.VCSRevision ||
+					(b.VCSModified == nil) != (tc.want.VCSModified == nil) ||
+					(b.VCSModified != nil && *b.VCSModified != *tc.want.VCSModified) {
+					t.Fatalf("recorded build differs from the bundle: %s", output)
+				}
+				if tc.want.VCSModified == nil && !strings.Contains(output, `"vcs_modified":null`) {
+					t.Fatalf("unknown modification state was not explicit: %s", output)
+				}
+			})
+		}
+	})
+	t.Run("untracked observed pin stays held", func(t *testing.T) {
+		generated := put(t, filepath.Join(repo, "requirements", "generated.txt"), []byte("generated==9.0\n"))
+		t.Cleanup(func() {
+			if err := os.Remove(generated); err != nil {
+				t.Error(err)
+			}
+		})
+		doc, output := check(t, revision, capture(t, "all", 3), 0)
+		if doc.Revision != revision || doc.Qualified == nil || *doc.Qualified || doc.Complete == nil || *doc.Complete ||
+			!strings.Contains(output, "PYSEC-2000-2") {
+			t.Fatalf("untracked input lost the positive observation or qualification hold: %s", output)
+		}
+		for _, entry := range doc.Inputs {
+			if entry.Path == "requirements/generated.txt" && entry.Status == "held" && entry.SHA256 == "" &&
+				strings.Contains(strings.Join(entry.Reasons, " "), "matching revision labels cannot bind any observed bytes") {
+				return
+			}
+		}
+		t.Fatalf("untracked input lacks an explicit raw evidence hold: %s", output)
+	})
 	t.Run("included file also owns an independent failed project", func(t *testing.T) {
 		marker := put(t, filepath.Join(repo, "fail-independent"), []byte{})
 		t.Cleanup(func() {

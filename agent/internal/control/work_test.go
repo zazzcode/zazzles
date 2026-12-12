@@ -1,6 +1,7 @@
 package control
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -260,4 +261,62 @@ func TestRejectedPlanCanCiteFailedAlternativeInBlocker(t *testing.T) {
 	}
 	accept(t, s, Action{Kind: "resume", IDs: p.IDs, Reason: h("e")})
 	deny(t, s, b)
+}
+
+func TestSharedSubjectRetainsMemberChecks(t *testing.T) {
+	g := baseline()
+	g.Paths["a"] = g.Paths["b"]
+	p := proposal("b")
+	p.IDs = []string{"a", "b"}
+	s := start(g)
+	subject := digest([]any{p.IDs, (*Design)(nil), p.Plan})
+	s.Items["b"].Rejected = []string{subject}
+	deny(t, s, p)
+	s.Items["b"].Rejected = nil
+	accept(t, s, p)
+	for _, id := range p.IDs {
+		if s.Items[id].Subject != subject {
+			t.Fatalf("wrong digest for %s", id)
+		}
+	}
+}
+
+func BenchmarkSharedProposal(b *testing.B) {
+	g := baseline()
+	p := proposal("b")
+	p.IDs = nil
+	g.Paths = map[string][]string{}
+	for i := range 1000 {
+		id := fmt.Sprintf("copy|npm:.|%064x|%064x", i, i+1)
+		g.Paths[id] = p.Plan.Paths
+		p.IDs = append(p.IDs, id)
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		if err := start(g).apply(p); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func TestGroupRejectionRestoresReviewedDesign(t *testing.T) {
+	g := baseline()
+	g.Paths["a"] = g.Paths["b"]
+	s := start(g)
+	p := proposal("b")
+	p.IDs = []string{"a", "b"}
+	p.Plan.Route = "replace"
+	d := &Design{Route: "replace", Proposal: "Preserve the lookup contract", Callers: []string{"api.js"}, APIs: []string{"lookup"}}
+	accept(t, s, Action{Kind: "design", IDs: p.IDs, Design: d})
+	p.Subject = digest([]any{p.IDs, d})
+	accept(t, s, Action{Kind: "review-design", IDs: p.IDs, Subject: p.Subject, Reason: "reviewed"})
+	accept(t, s, p)
+	accept(t, s, Action{Kind: "reject", IDs: p.IDs, Subject: digest([]any{p.IDs, d, p.Plan}), Reason: "revise"})
+	for _, id := range p.IDs {
+		if s.Items[id].Subject != p.Subject || s.Items[id].Next != "plan" {
+			t.Fatal("design lost for", id)
+		}
+	}
+	p.Plan.Spec += " Revise both callers."
+	accept(t, s, p)
 }

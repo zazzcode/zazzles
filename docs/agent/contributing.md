@@ -60,3 +60,11 @@ go test ./agent/cli -count=1 -run '^TestSignedAuditJourney$' -args \
   -installed-tool "$target/.zazzles/bin/remediate"
 agent/install/install.sh remove --target "$target"
 ```
+
+Measure the cost of validating a shared 1,000-finding proposal independently
+of Audit and Git I/O with this benchmark. Compare allocation totals and elapsed
+time on the same machine.
+
+```sh
+go test ./agent/internal/control -run '^$' -bench '^BenchmarkSharedProposal$' -benchmem
+```

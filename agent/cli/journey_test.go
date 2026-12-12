@@ -136,6 +136,7 @@ func TestSignedAuditJourney(t *testing.T) {
 	if journeyCommand([]string{"init", run, put(t, file, c)}, "", &initial, &diagnostic) != 0 {
 		t.Fatal(diagnostic.String())
 	}
+	var lastDenial string
 	var j control.Journal
 	if err := json.Unmarshal(initial.Bytes(), &j); err != nil {
 		t.Fatal(err)
@@ -146,6 +147,7 @@ func TestSignedAuditJourney(t *testing.T) {
 		var output, diag bytes.Buffer
 		code := journeyCommand([]string{cmd, run, head, put(t, file, v)}, seeds[role], &output, &diag)
 		if denied {
+			lastDenial = diag.String()
 			if code == 0 || output.Len() != 0 {
 				t.Fatal("unexpected permission")
 			}
@@ -235,6 +237,9 @@ func TestSignedAuditJourney(t *testing.T) {
 	manifestPin = e.Candidate.Bundles[0].ManifestSHA256
 	e.Behavior[id] = control.Pair{Baseline: measure(before.Revision), Candidate: measure(after.Revision)}
 	advanceRun("verifier", "check", e, true)
+	if !strings.Contains(lastDenial, "fresh integrated capture required") {
+		t.Fatalf("unexpected replay refusal: %s", lastDenial)
+	}
 	integrated := capture("1.1.0", false)
 	_, e.AfterID, err = comparison.Discover(before.Bundles[0].Directory, integrated.Bundles[0].Directory)
 	if err != nil {

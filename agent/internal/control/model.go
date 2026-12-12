@@ -87,6 +87,9 @@ type State struct {
 
 // Item reports the next action and the evidence that still constrains it.
 type Item struct {
+	// Rebuilt from the signed design action on replay. Resetting a plan
+	// restores this subject for every member without hashing the group again.
+	designSubject                string
 	Retries                      []string
 	Next, Subject, Claim, Reason string
 	Group                        []string

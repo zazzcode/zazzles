@@ -91,6 +91,19 @@ func (s *State) apply(a Action) error {
 			return err
 		}
 	}
+	// A signed action has one review subject. Hash the complete membership
+	// once while retaining every member's grant, rejection and trial checks.
+	first := s.Items[a.IDs[0]]
+	if first == nil {
+		return fmt.Errorf("unknown finding %s", a.IDs[0])
+	}
+	var subject string
+	switch a.Kind {
+	case "design":
+		subject = digest([]any{a.IDs, a.Design})
+	case "propose":
+		subject = digest([]any{a.IDs, first.Design, a.Plan})
+	}
 	// Validate each member on a copy before changing any sibling.
 	updates := map[string]*Item{}
 	for _, id := range a.IDs {
@@ -102,7 +115,10 @@ func (s *State) apply(a Action) error {
 		if len(w.Group) > 0 && (w.Group[0] != a.IDs[0] || len(w.Group) != len(a.IDs) || id == a.IDs[0] && !slices.Equal(w.Group, a.IDs)) {
 			return errors.New("cannot split active group")
 		}
-		if err := s.transition(&w, id, a); err != nil {
+		if a.Kind == "propose" && w.Design != first.Design {
+			return errors.New("cannot mix distinct reviewed designs")
+		}
+		if err := s.transition(&w, id, a, subject); err != nil {
 			return fmt.Errorf("%s (%s): %w", id, w.Next, err)
 		}
 		updates[id] = &w
@@ -116,7 +132,7 @@ func (s *State) apply(a Action) error {
 	return nil
 }
 
-func (s *State) transition(w *Item, id string, a Action) error {
+func (s *State) transition(w *Item, id string, a Action, subject string) error {
 	if w.Next == "escalate" || w.Next == "verified" && a.Kind != "reopen" {
 		return errors.New("lineage closed for new work")
 	}
@@ -134,7 +150,7 @@ func (s *State) transition(w *Item, id string, a Action) error {
 				return errors.New("invalid caller")
 			}
 		}
-		w.Subject = digest([]any{a.IDs, d})
+		w.Subject, w.designSubject = subject, subject
 		if slices.Contains(w.Rejected, w.Subject) {
 			return errors.New("unchanged rejected design")
 		}
@@ -165,7 +181,7 @@ func (s *State) transition(w *Item, id string, a Action) error {
 		if err := s.validatePlan(id, a.Plan); err != nil {
 			return err
 		}
-		w.Subject = digest([]any{a.IDs, w.Design, a.Plan})
+		w.Subject = subject
 		if slices.Contains(w.Rejected, w.Subject) {
 			return errors.New("unchanged rejected specification")
 		}
@@ -190,7 +206,7 @@ func (s *State) transition(w *Item, id string, a Action) error {
 		}
 		w.Rejected = append(slices.Clone(w.Rejected), w.Subject)
 		if w.Next == "review-design" {
-			w.Design, w.Checks, w.Next, w.Subject = nil, nil, "design", ""
+			w.Design, w.Checks, w.Next, w.Subject, w.designSubject = nil, nil, "design", "", ""
 		} else {
 			w.reset()
 		}
@@ -255,7 +271,7 @@ func (s *State) transition(w *Item, id string, a Action) error {
 func (w *Item) reset() {
 	w.Next, w.Subject, w.Plan, w.Claim = "plan", "", nil, ""
 	if w.Design != nil {
-		w.Subject = digest([]any{w.Group, w.Design})
+		w.Subject = w.designSubject
 	} else {
 		w.Group = nil
 	}

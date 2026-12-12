@@ -77,3 +77,6 @@ There is no production release or claim of automatic application repair.
   write-lock duration and a lost path from a rejected trial to an evidenced hold.
   Use the observed assessment time, prepare comparisons before locking and
   allow exact failed alternatives in a hold with new evidence after resumption.
+- Scale testing identified repeated full-group hashing. Compute each shared design
+  or proposal subject once per action. Restore the reviewed design subject after
+  rejection. Preserve every member's permission, rejection and trial checks.

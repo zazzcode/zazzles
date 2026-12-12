@@ -18,3 +18,18 @@ existing target files on refresh, rollback and removal.
    in Go tests and an actual installation. Document which files are shareable
    and where to keep private material. Keep the feature independent of scanner
    internals. Require Agent race tests, vet, Markdown, review and readback.
+
+## Private test environments
+
+Reproduce the ignore-file race and interrupted publication tests under both
+`umask 077` and `umask 022`. The fixtures must supply the exact intended
+file mode so each test reaches the operation it claims to exercise. Keep
+the restrictive mask in place. Preserve refusal of a real legacy file with
+an unexpected mode. Limit this stacked correction to test setup and this
+contract. Apply the same verification and review gates as above.
+
+## Implementation and review change log
+
+- December 12, 2026. A private test run masked fixture permissions before
+  collision and recovery checks. Make these controls independent of the
+  caller's mask without changing installer behavior.

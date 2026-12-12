@@ -51,6 +51,12 @@ specification below.
 | 11 | [Native dependency candidates](11-native-candidate-planning.md) | An optional trusted helper that resolves a bounded candidate with a pinned project tool in isolation, reads the Audit comparison of the actual bytes, and carries one verified patch through a reviewed phase and exact apply | [10](10-code-weaknesses-in-touched-code.md), [Audit 15](../audit/15-bundle-comparison.md), [Audit 16](../audit/16-member-lockfiles.md), [Audit 17](../audit/17-optional-peers.md), 12 | [Draft PR #113](https://github.com/zazzcode/zazzles/pull/113), partial implementation; native recipe qualification pending |
 | 12 | [Verify phases with `audit compare`](12-compare-phase-verification.md) | Each phase proves its clears and regressions with `audit compare` and a bounded objective; final verification compares baseline and result under the severity rule; undecided rows are holds; the dry-run copy list stays only as the reproduction check; contract §8 loses the hand comparison | 10, Audit 15–17 | [Draft PR #111](https://github.com/zazzcode/zazzles/pull/111) |
 
+## Framework redesign
+
+The [redesign series](framework-rebuild/README.md) owns the replacement architecture and
+implementation milestones. The [field findings](framework-improvements/README.md) explain
+the observed failures and regression requirements.
+
 ## Delivery
 
 The [prioritized NodeGoat pilot follow-up](../../project/nodegoat-remediation-pilot.md) assigns

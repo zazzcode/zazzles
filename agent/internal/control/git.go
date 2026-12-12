@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"maps"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -33,40 +34,35 @@ func (g Genesis) checkBase() error {
 	}
 	return nil
 }
-func (g Genesis) changes(head string) ([]string, error) {
+func (g Genesis) changes(head string) (map[string]change, error) {
 	if !commit(head) || len(head) != len(g.Base) || head == g.Base {
 		return nil, errors.New("exact different commit required")
 	}
 	if _, err := g.git("merge-base", "--is-ancestor", g.Base, head); err != nil {
 		return nil, errors.New("candidate does not descend from base")
 	}
-	out, err := g.git("diff-tree", "-r", "--no-commit-id", "--no-renames", "--name-only", "-z", g.Base, head)
+	out, err := g.git("diff-tree", "-r", "--no-commit-id", "--no-renames", "--raw", "--no-abbrev", "-z", g.Base, head)
 	if err != nil || out == "" {
 		return nil, errors.New("no candidate changes")
 	}
-	files := strings.Split(strings.TrimSuffix(out, "\x00"), "\x00")
-	slices.Sort(files)
-	for _, f := range files {
-		if !safe(f) {
-			return nil, errors.New("protected path")
-		}
-	}
-	return files, nil
+	return parseChanges(out)
 }
 func (g Genesis) checkPlan(p *Plan) error {
+	seen := map[string]bool{}
 	for i, t := range p.Trials {
-		if t.Outcome != "pass" {
+		if t.Outcome != "pass" || seen[t.Commit] {
 			continue
 		}
+		seen[t.Commit] = true
 		parent, err := g.git("rev-list", "--parents", "-1", t.Commit)
 		if err != nil || parent != t.Commit+" "+g.Base {
 			return errors.New("trial must be one commit on the exact base")
 		}
 		files, err := g.changes(t.Commit)
-		if err != nil || !slices.Equal(files, p.Paths) {
+		if err != nil {
 			return fmt.Errorf("trial %d differs from reviewed file set", i)
 		}
-		if err := g.validateFiles(t.Commit, files, allowedUpgrade(p.Route)); err != nil {
+		if err := g.validateFiles(files, p.Paths, allowedUpgrade(p.Route)); err != nil {
 			return err
 		}
 	}
@@ -80,9 +76,7 @@ func (g Genesis) promote(w *Item) error {
 	if err := g.checkBase(); err != nil {
 		return err
 	}
-	if err := g.checkPlan(w.Plan); err != nil {
-		return err
-	}
+	// precheck validated immutable commit IDs. update-ref rechecks absence atomically.
 	_, err := g.git("update-ref", "--no-deref", g.ref(w), w.Plan.Trials[w.Plan.Selected].Commit, strings.Repeat("0", len(g.Base)))
 	return err
 }
@@ -123,7 +117,7 @@ func (s *State) precheck(a Action, prior *Item) error {
 		}
 	case "packet":
 		files, err := g.changes(a.Packet.Head)
-		if err != nil || !slices.Equal(files, a.Packet.Paths) {
+		if err != nil || !slices.Equal(slices.Sorted(maps.Keys(files)), a.Packet.Paths) {
 			return errors.New("packet differs from final diff")
 		}
 	case "finish":
@@ -138,33 +132,31 @@ func (s *State) checkIntegration(head string) error {
 	if err != nil {
 		return err
 	}
-	expected := map[string]string{}
+	reviewed := map[string]map[string]change{head: files}
+	expected := map[string]change{}
 	seen := map[string]bool{}
 	for _, w := range s.Items {
 		if seen[w.Subject] {
 			continue
 		}
 		seen[w.Subject] = true
-		for _, f := range w.Plan.Paths {
-			blob, err := g.git("ls-tree", w.Verified.Commit, "--", ":(literal)"+f)
+		commit := w.Verified.Commit
+		if reviewed[commit] == nil {
+			reviewed[commit], err = g.changes(commit)
 			if err != nil {
 				return err
 			}
-			if prev, ok := expected[f]; ok && prev != blob {
-				return fmt.Errorf("conflicting trials for %s require a grouped candidate", f)
+		}
+		for _, f := range w.Plan.Paths {
+			approved, ok := reviewed[commit][f]
+			if !ok || files[f] != approved {
+				return fmt.Errorf("unreviewed integrated change to %s", f)
 			}
-			expected[f] = blob
+			expected[f] = approved
 		}
 	}
 	if len(files) != len(expected) {
 		return errors.New("integrated file set differs from approved trials")
-	}
-	for _, f := range files {
-		v, ok := expected[f]
-		got, err := g.git("ls-tree", head, "--", ":(literal)"+f)
-		if !ok || err != nil || v != got {
-			return fmt.Errorf("unreviewed integrated change to %s", f)
-		}
 	}
 	return nil
 }

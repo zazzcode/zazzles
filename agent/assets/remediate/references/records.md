@@ -19,6 +19,8 @@ in trusted storage for independent review.
   migrate, runtime, replace, remove, platform and owned. The latter six need design.
   Each trial has Base, Commit, Version, Resolver, Runtime, Evidence, Outcome
   (`pass` or `fail`) and Option (`minimum`, `latest` or `alternative`).
+  Each trial identity can occur once. Keep prior failures byte-identical when
+  citing them alongside a new option. Verify external prerequisites before proposing.
   Resolver, Runtime and Evidence are digests. The commit must already exist locally.
 - Checks contains Harness and Runner digests and Cases with ID, API, Kind
   (`success` or `error`), Before and After string values, and ChangeReason for changes.
@@ -30,6 +32,9 @@ in trusted storage for independent review.
   Harness, Runner, Setup, Teardown, Log, Exit, Executed, Skipped, Failed, Actual
   and Control. Use digests for artifacts. Actual and Control map case IDs to
   observed string values. Controls must differ from the expected values.
+  For `finish`, capture the integrated revision after the last journal event.
+  Rerun both sides. Include JournalHead (the latest Head) and Capture
+  (the integrated ManifestSHA256) in each run and its retained log.
 - For `block`, Blocker contains Owner, Obstacle, Next, Retry and Attempts (failed
   trials). Use `resume` with new evidence in Reason when the trigger is met.
 - After finish use `packet` with Packet containing Destination, Branch, Base,

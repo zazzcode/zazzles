@@ -35,3 +35,10 @@ migration clears both, the Lead may recommend the latest supported option. The o
 can compare reviewed work orders or separately authorized alternative drafts. Preserve
 existing approval for selecting above the lowest clearing release. The options must
 not be applied together.
+
+Reject repeated trial identities within a proposal. Persist unsuccessful
+alternatives across rejection. A subsequent proposal may cite an unchanged
+failure alongside a different successful trial. Require verified external
+prerequisites at proposal. Reopening a prerequisite invalidates pending
+dependent reviews and approvals transitively, including shared groups.
+Reconcile active dependent claims and verified groups first.

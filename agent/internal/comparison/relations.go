@@ -147,7 +147,7 @@ func loadRelations(s snapshot, o objective) (relationships, error) {
 	}
 	r := relationships{report: RelationReport{
 		BeforeID: pin.BeforeID, ObjectiveID: pin.ObjectiveID,
-		BeforeManifestSHA256: s.digests["raw/run.json"], BeforeFindingsSHA256: s.digests["findings.json"],
+		BeforeManifestSHA256: s.digests["raw/run.json"], BeforeFindingsSHA256: s.digests[s.findings],
 		Parents: []Parent{}, UnmappedTargets: []string{},
 	}, byTarget: map[string]relationLabels{}}
 	var c companion
@@ -253,7 +253,7 @@ func loadRelations(s snapshot, o objective) (relationships, error) {
 }
 
 func indexAdvisories(s snapshot) (map[string][][]string, error) {
-	data, err := readFile(filepath.Join(s.dir, "findings.json"), 64<<20)
+	data, err := readFile(filepath.Join(s.dir, s.findings), 64<<20)
 	if err != nil {
 		return nil, err
 	}

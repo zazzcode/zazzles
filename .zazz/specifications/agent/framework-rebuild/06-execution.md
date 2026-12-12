@@ -29,3 +29,9 @@ tree after execution has stopped. A review or technical hold prevents dispatch.
 Start the bridge test with an accepted intent whose item names a path outside the
 finding. Assert no invocation. Also cover stale journals, changed item digests,
 an unrelated target and an already recorded dispatch claim.
+
+Verify the operator's frozen source against declared and observed baseline
+evidence and the public source verdict before run creation. Require a fresh
+integrated Audit capture generated after the last signed event. Both behavior
+runs and their retained logs bind the latest journal head and integrated
+manifest digest. Reusing group evidence or changing the head holds completion.

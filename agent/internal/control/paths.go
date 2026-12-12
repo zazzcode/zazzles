@@ -28,29 +28,48 @@ func dependencyFieldsOnly(old, new []byte) bool {
 	return reflect.DeepEqual(protected[0], protected[1])
 }
 
-func (g Genesis) validateFiles(head string, files []string, dependency bool) error {
-	changes, err := g.git("diff-tree", "--raw", "-r", "--no-renames", "--no-commit-id", "-z", g.Base, head)
-	if err != nil {
-		return err
+type change struct {
+	oldMode, newMode, before, after string
+}
+
+// Parse NUL-delimited raw records so names, modes and blobs share one observation.
+func parseChanges(raw string) (map[string]change, error) {
+	if !strings.HasSuffix(raw, "\x00") {
+		return nil, errors.New("incomplete Git records")
 	}
-	fields := strings.Split(strings.TrimSuffix(changes, "\x00"), "\x00")
-	if len(fields) != 2*len(files) {
-		return errors.New("inconsistent Git change records")
+	fields := strings.Split(strings.TrimSuffix(raw, "\x00"), "\x00")
+	if len(fields)%2 != 0 {
+		return nil, errors.New("missing Git path")
 	}
+	files := make(map[string]change, len(fields)/2)
 	for i := 0; i < len(fields); i += 2 {
 		meta, name := strings.Fields(fields[i]), fields[i+1]
-		if len(meta) != 5 {
-			return errors.New("invalid Git record")
+		_, duplicate := files[name]
+		if duplicate || !safe(name) || len(meta) != 5 || !strings.HasPrefix(meta[0], ":") {
+			return nil, errors.New("invalid, duplicate or protected Git path")
 		}
-		old, new := strings.TrimPrefix(meta[0], ":"), meta[1]
-		for _, mode := range []string{old, new} {
+		files[name] = change{strings.TrimPrefix(meta[0], ":"), meta[1], meta[2], meta[3]}
+	}
+	return files, nil
+}
+
+func (g Genesis) validateFiles(files map[string]change, paths []string, dependency bool) error {
+	if len(files) != len(paths) {
+		return errors.New("trial differs from reviewed file set")
+	}
+	for _, name := range paths {
+		c, ok := files[name]
+		if !ok {
+			return fmt.Errorf("missing reviewed path %s", name)
+		}
+		for _, mode := range []string{c.oldMode, c.newMode} {
 			if mode != "100644" && (dependency || mode != "000000" && mode != "100755") {
 				return fmt.Errorf("unsafe file type or mode for %s", name)
 			}
 		}
 		if dependency && path.Base(name) == "package.json" {
-			before, e1 := g.git("cat-file", "blob", meta[2])
-			after, e2 := g.git("cat-file", "blob", meta[3])
+			before, e1 := g.git("cat-file", "blob", c.before)
+			after, e2 := g.git("cat-file", "blob", c.after)
 			if e1 != nil || e2 != nil || !dependencyFieldsOnly([]byte(before), []byte(after)) {
 				return fmt.Errorf("manifest changes outside dependency fields require migration design: %s", name)
 			}

@@ -26,3 +26,6 @@ application runtimes and live service permissions under operator control.
 ## Acceptance
 
 Disposable shell runs cover dry-run, unattended repeats, collision, fresh installation and recovery with local modifications retained.
+
+First publication must never overwrite a late collision. Stop after publication
+and verify the next write can reconcile without relaxing foreign hardlink checks.

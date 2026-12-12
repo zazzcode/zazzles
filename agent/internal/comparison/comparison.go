@@ -82,9 +82,6 @@ func compare(req Request, run auditRunner) (Result, error) {
 	if !validID(req.AfterID, "s-") {
 		return Result{}, errors.New("after_id must pin an Audit side")
 	}
-	if req.Context != nil && (req.Context.FeedFixture == "" || !validDigest(req.Context.FeedFixtureSHA256)) {
-		return Result{}, errors.New("context must pin a frozen feed fixture and SHA-256")
-	}
 	dir, err := os.MkdirTemp("", "zazzles-comparison-")
 	if err != nil {
 		return Result{}, err
@@ -228,7 +225,7 @@ func (c *comparator) receipt(o objective, pin ObjectivePin, context *Context) (R
 	s := c.first.summary
 	r := Result{
 		Schema: receiptSchema, BeforeID: c.beforeID, AfterID: c.afterID, ObjectiveID: pin.ObjectiveID,
-		BeforeFindingsSHA256: c.pair[0].digests["findings.json"], AfterFindingsSHA256: c.pair[1].digests["findings.json"],
+		BeforeFindingsSHA256: c.pair[0].digests[c.pair[0].findings], AfterFindingsSHA256: c.pair[1].digests[c.pair[1].findings],
 		BeforeManifestSHA256: c.pair[0].digests["raw/run.json"], AfterManifestSHA256: c.pair[1].digests["raw/run.json"],
 		WholeDetailSHA256: c.first.wholeDigest, WholeTransitions: *s.Counts.Transitions.Whole, Coverage: s.Coverage,
 		Parts: c.parts, Context: context, Cleared: []string{}, Holds: []string{},

@@ -104,30 +104,33 @@ func initialize(dir, file string) (any, error) {
 	if _, err := hex.DecodeString(c.Feed.FeedFixtureSHA256); err != nil {
 		return nil, err
 	}
+	if err := comparison.ValidateBaselineContext(c.Baseline.Bundles[0].Directory, r.ManifestSHA256, c.Feed); err != nil {
+		return nil, err
+	}
 	feed, _ := json.Marshal(c.Feed)
 	g := control.Genesis{Artifacts: c.Artifacts, Feed: feed, Base: r.Revision, Tree: r.Tree, Repository: c.Repository, Environment: c.Environment, Policy: c.Policy, Framework: build, Keys: c.Keys, Approval: c.Approval, ReviewLimit: c.ReviewLimit, Paths: c.Paths, Requires: c.Requires, Baseline: raw}
 	return control.Create(dir, g)
 }
 
-func verification(s *control.State, file string) (control.Action, error) {
+func verification(g control.Genesis, file string) (control.Action, error) {
 	var input evidence
 	var a control.Action
 	if err := read(file, &input); err != nil {
 		return a, err
 	}
-	if input.Kind != "verify" && input.Kind != "finish" || input.Environment != s.Genesis.Environment {
+	if input.Kind != "verify" && input.Kind != "finish" || input.Environment != g.Environment {
 		return a, errors.New("expected verify or finish under the pinned environment")
 	}
 	var base intake.Request
-	if err := json.Unmarshal(s.Genesis.Baseline, &base); err != nil {
+	if err := json.Unmarshal(g.Baseline, &base); err != nil {
 		return a, err
 	}
-	candidate, err := qualify(s.Genesis.Repository, input.Candidate, s.Genesis.Base)
+	candidate, err := qualify(g.Repository, input.Candidate, g.Base)
 	if err != nil {
 		return a, err
 	}
 	for _, id := range input.IDs {
-		if s.Items[id] == nil || slices.Contains(candidate.Keys, id) {
+		if g.Paths[id] == nil || slices.Contains(candidate.Keys, id) {
 			return a, fmt.Errorf("unknown or remaining target %s", id)
 		}
 	}
@@ -135,7 +138,7 @@ func verification(s *control.State, file string) (control.Action, error) {
 		return a, errors.New("final candidate has residual findings")
 	}
 	var feed comparison.Context
-	if err := json.Unmarshal(s.Genesis.Feed, &feed); err != nil {
+	if err := json.Unmarshal(g.Feed, &feed); err != nil {
 		return a, err
 	}
 	r, err := compareEvidence(base, input, feed)
@@ -155,7 +158,7 @@ func verification(s *control.State, file string) (control.Action, error) {
 	}
 	hash := sha256.Sum256(raw)
 	candidateRaw, _ := json.Marshal(input.Candidate)
-	a = control.Action{Kind: input.Kind, IDs: input.IDs, Subject: input.Subject, Proof: &control.Proof{Candidate: candidateRaw, Commit: candidate.Revision, Tree: candidate.Tree, Comparison: hex.EncodeToString(hash[:]), Behavior: input.Behavior, Cleared: r.Cleared, Receipt: raw}}
+	a = control.Action{Kind: input.Kind, IDs: input.IDs, Subject: input.Subject, Proof: &control.Proof{CapturedAt: candidate.GeneratedAt, Candidate: candidateRaw, Commit: candidate.Revision, Tree: candidate.Tree, Comparison: hex.EncodeToString(hash[:]), Behavior: input.Behavior, Cleared: r.Cleared, Receipt: raw}}
 	return a, nil
 }
 

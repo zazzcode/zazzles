@@ -38,6 +38,9 @@ func TestBindChecksExactCommittedInputs(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(repository, "package.json"), []byte("{}"), 0600); err != nil {
 		t.Fatal(err)
 	}
+	t.Run("one committed snapshot per binding", func(t *testing.T) {
+		checkCommittedSnapshot(t, repository, revision, tree, projects, files)
+	})
 	for _, tc := range []struct {
 		name  string
 		edit  func(*bindingFixture)
@@ -101,6 +104,38 @@ func TestBindChecksExactCommittedInputs(t *testing.T) {
 		})
 	}
 
+}
+
+func checkCommittedSnapshot(t *testing.T, repository, revision, tree string, projects []Project, files map[string]string) {
+	t.Helper()
+	f := bindingFixtureFor(revision, projects[0], files)
+	req := Request{Tree: tree, Revision: revision, Projects: projects, Bundles: f.save(t, t.TempDir())}
+	listings := 0
+	blobs := map[string]int{}
+	snapshot := newSnapshot(repository)
+	snapshot.read = func(limit int, args ...string) ([]byte, error) {
+		switch args[0] {
+		case "ls-tree":
+			listings++
+		case "cat-file":
+			blobs[args[2]]++
+		}
+		return gitRead(repository, limit, args...)
+	}
+	if err := snapshot.bind(req, revision); err != nil {
+		t.Fatal(err)
+	}
+	if listings != 1 || len(blobs) != len(files) {
+		t.Errorf("got %d tree listings and %d distinct blobs, want one listing and %d blobs", listings, len(blobs), len(files))
+	}
+	for id, reads := range blobs {
+		if reads != 1 {
+			t.Errorf("read blob %s %d times, want once", id, reads)
+		}
+	}
+	if _, err := snapshot.blob(snapshot.objects["package.json"].id, 1); err == nil {
+		t.Error("cached manifest bypassed a stricter size limit")
+	}
 }
 
 type bindingFixture struct {

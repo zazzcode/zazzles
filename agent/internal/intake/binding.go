@@ -1,14 +1,12 @@
 package intake
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"maps"
 	"os"
 	"path"
 	"slices"
-	"strings"
 )
 
 const (
@@ -73,10 +71,14 @@ type gitTreeObject struct {
 // Bind checks the saved Audit capture against the exact committed resolver inputs at the
 // request revision. Inspect separately validates the captured Audit data and detector coverage.
 func Bind(repository string, req Request, baselineRevision string) error {
+	return newSnapshot(repository).bind(req, baselineRevision)
+}
+
+func (s *committedSnapshot) bind(req Request, baselineRevision string) error {
 	if !gitHex(baselineRevision) {
 		return fmt.Errorf("comparison capture binding requires a full baseline revision")
 	}
-	tree, projects, err := Inventory(repository, req.Revision)
+	tree, projects, err := s.inventory(req.Revision)
 	if err != nil {
 		return err
 	}
@@ -93,13 +95,9 @@ func Bind(repository string, req Request, baselineRevision string) error {
 			return fmt.Errorf("requested inventory for %s differs from the committed revision", p.ID)
 		}
 	}
-	objects, err := committedObjects(repository, tree)
-	if err != nil {
-		return err
-	}
 	inputs := make(map[string]map[string]committedInput, len(projects))
 	for _, p := range projects {
-		inputs[p.ID], err = committedInputs(repository, p, objects)
+		inputs[p.ID], err = s.committedInputs(p)
 		if err != nil {
 			return fmt.Errorf("%s: %w", p.ID, err)
 		}
@@ -263,27 +261,7 @@ func verifyCaptureInputs(inputs []observedInput, expected map[string]committedIn
 	return nil
 }
 
-func committedObjects(repository, tree string) (map[string]gitTreeObject, error) {
-	data, err := gitRead(repository, manifestLimit, "ls-tree", "-r", "-t", "-z", "--full-tree", tree)
-	if err != nil {
-		return nil, err
-	}
-	objects := map[string]gitTreeObject{}
-	for row := range bytes.SplitSeq(bytes.TrimSuffix(data, []byte{0}), []byte{0}) {
-		if len(row) == 0 {
-			continue
-		}
-		meta, filename, ok := bytes.Cut(row, []byte{'\t'})
-		fields := strings.Fields(string(meta))
-		if !ok || len(fields) != 3 || !gitHex(fields[2]) {
-			return nil, fmt.Errorf("Git returned a malformed committed tree entry")
-		}
-		objects[string(filename)] = gitTreeObject{mode: fields[0], kind: fields[1], id: fields[2]}
-	}
-	return objects, nil
-}
-
-func committedInputs(repository string, p Project, objects map[string]gitTreeObject) (map[string]committedInput, error) {
+func (s *committedSnapshot) committedInputs(p Project) (map[string]committedInput, error) {
 	// Match the input roles of Dependency Audit's public comparison capture.
 	roles := map[string]string{
 		"package.json": "root_manifest", ".npmrc": "registry_policy",
@@ -308,20 +286,20 @@ func committedInputs(repository string, p Project, objects map[string]gitTreeObj
 	for _, name := range slices.Sorted(maps.Keys(roles)) {
 		file, role := path.Join(p.Dir, name), roles[name]
 		in := committedInput{role: role, state: "absent"}
-		if object, exists := objects[file]; exists {
+		if object, exists := s.objects[file]; exists {
 			if object.kind != "blob" || (object.mode != "100644" && object.mode != "100755") {
 				return nil, fmt.Errorf("committed Audit input %q is not a regular blob", file)
 			}
-			raw, err := gitRead(repository, largeLimit, "cat-file", "blob", object.id)
+			blob, err := s.blob(object.id, largeLimit)
 			if err != nil {
 				return nil, fmt.Errorf("read committed Audit input %q: %w", file, err)
 			}
-			in.state, in.size, in.sha256 = "present", int64(len(raw)), digest(raw)
+			in.state, in.size, in.sha256 = "present", int64(len(blob.data)), blob.sha256
 			if role == "root_manifest" || role == "member_manifest" {
-				manifests[path.Dir(name)] = raw
+				manifests[path.Dir(name)] = blob.data
 			}
 			if name == lock {
-				locked = raw
+				locked = blob.data
 			}
 		} else if role == "root_manifest" || role == "member_manifest" || name == lock {
 			return nil, fmt.Errorf("required committed Audit input %q is absent", file)

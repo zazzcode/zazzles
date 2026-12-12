@@ -39,17 +39,62 @@ func (n nodeManifest) isProject() bool {
 // Inventory reads the committed Git tree at revision, including lock contents and workspace
 // membership, using no files from the current checkout. Its automatic scope is npm and pnpm.
 func Inventory(repository, revision string) (string, []Project, error) {
-	if repository == "" || !gitHex(revision) {
+	return newSnapshot(repository).inventory(revision)
+}
+
+// A snapshot lives for a single Inventory or Bind call. Keep tree entries for
+// mode checks even when two paths share the same immutable blob.
+type committedSnapshot struct {
+	read    func(limit int, args ...string) ([]byte, error)
+	objects map[string]gitTreeObject
+	blobs   map[string]committedBlob
+	size    int
+}
+
+type committedBlob struct {
+	data   []byte
+	sha256 string
+}
+
+func newSnapshot(repository string) *committedSnapshot {
+	return &committedSnapshot{
+		read: func(limit int, args ...string) ([]byte, error) {
+			return gitRead(repository, limit, args...)
+		},
+		objects: make(map[string]gitTreeObject),
+		blobs:   make(map[string]committedBlob),
+	}
+}
+
+func (s *committedSnapshot) blob(id string, limit int) (committedBlob, error) {
+	if b, ok := s.blobs[id]; ok {
+		if len(b.data) > limit {
+			return committedBlob{}, fmt.Errorf("committed blob exceeds %d bytes", limit)
+		}
+		return b, nil
+	}
+	data, err := s.read(min(limit, snapshotLimit-s.size), "cat-file", "blob", id)
+	if err != nil {
+		return committedBlob{}, err
+	}
+	b := committedBlob{data: data, sha256: digest(data)}
+	s.blobs[id] = b
+	s.size += len(data)
+	return b, nil
+}
+
+func (s *committedSnapshot) inventory(revision string) (string, []Project, error) {
+	if !gitHex(revision) {
 		return "", nil, fmt.Errorf("inventory requires a repository and a full Git revision")
 	}
-	commit, err := gitRead(repository, 128, "rev-parse", "--verify", revision+"^{commit}")
+	commit, err := s.read(128, "rev-parse", "--verify", revision+"^{commit}")
 	if err != nil {
 		return "", nil, err
 	}
 	if strings.TrimSpace(string(commit)) != revision {
 		return "", nil, fmt.Errorf("inventory revision must identify a commit")
 	}
-	tree, err := gitRead(repository, 128, "rev-parse", "--verify", revision+"^{tree}")
+	tree, err := s.read(128, "rev-parse", "--verify", revision+"^{tree}")
 	if err != nil {
 		return "", nil, err
 	}
@@ -57,15 +102,15 @@ func Inventory(repository, revision string) (string, []Project, error) {
 	if !gitHex(treeID) {
 		return "", nil, fmt.Errorf("Git returned an invalid tree ID")
 	}
-	list, err := gitRead(repository, manifestLimit, "ls-tree", "-r", "-z", "--full-tree", treeID)
+	list, err := s.read(manifestLimit, "ls-tree", "-r", "-t", "-z", "--full-tree", treeID)
 	if err != nil {
 		return "", nil, err
 	}
-	files, err := inventoryFiles(list)
+	files, err := s.inventoryFiles(list)
 	if err != nil {
 		return "", nil, err
 	}
-	projects, err := nodeProjects(repository, files)
+	projects, err := s.nodeProjects(files)
 	if err != nil {
 		return "", nil, err
 	}
@@ -75,7 +120,7 @@ func Inventory(repository, revision string) (string, []Project, error) {
 	return treeID, projects, nil
 }
 
-func inventoryFiles(list []byte) (map[string]map[string]gitFile, error) {
+func (s *committedSnapshot) inventoryFiles(list []byte) (map[string]map[string]gitFile, error) {
 	byDir := map[string]map[string]gitFile{}
 	for row := range bytes.SplitSeq(bytes.TrimSuffix(list, []byte{0}), []byte{0}) {
 		if len(row) == 0 {
@@ -86,6 +131,10 @@ func inventoryFiles(list []byte) (map[string]map[string]gitFile, error) {
 		name := string(rawName)
 		if !ok || len(fields) != 3 || !gitHex(fields[2]) {
 			return nil, fmt.Errorf("Git returned a malformed tree entry")
+		}
+		s.objects[name] = gitTreeObject{mode: fields[0], kind: fields[1], id: fields[2]}
+		if fields[1] == "tree" {
+			continue
 		}
 		dir, file := path.Dir(name), path.Base(name)
 		if inventoryExcluded(dir) {
@@ -123,7 +172,7 @@ func inventoryExcluded(dir string) bool {
 	return false
 }
 
-func nodeProjects(repository string, files map[string]map[string]gitFile) ([]Project, error) {
+func (s *committedSnapshot) nodeProjects(files map[string]map[string]gitFile) ([]Project, error) {
 	directories := slices.Sorted(maps.Keys(files))
 	var memberCandidates []string
 	for _, dir := range directories {
@@ -144,10 +193,11 @@ func nodeProjects(repository string, files map[string]map[string]gitFile) ([]Pro
 		}
 		var m nodeManifest
 		if file := input["package.json"]; file.id != "" {
-			data, err := gitRead(repository, 1<<20, "cat-file", "blob", file.id)
+			blob, err := s.blob(file.id, 1<<20)
 			if err != nil {
 				return nil, err
 			}
+			data := blob.data
 			if json.Unmarshal(data, &m) != nil || bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
 				return nil, fmt.Errorf("project %q has a malformed committed package.json", dir)
 			}
@@ -166,19 +216,19 @@ func nodeProjects(repository string, files map[string]map[string]gitFile) ([]Pro
 		if pinned, _, _ := strings.Cut(m.Manager, "@"); pinned != "" && pinned != manager {
 			return nil, fmt.Errorf("project %q packageManager conflicts with %s", dir, lockName)
 		}
-		lock, err := gitRead(repository, findingsLimit, "cat-file", "blob", input[lockName].id)
+		lock, err := s.blob(input[lockName].id, findingsLimit)
 		if err != nil {
 			return nil, err
 		}
 		var workspaceConfig []byte
 		if file := input["pnpm-workspace.yaml"]; manager == "pnpm" && file.id != "" {
-			data, err := gitRead(repository, 1<<20, "cat-file", "blob", file.id)
+			blob, err := s.blob(file.id, 1<<20)
 			if err != nil {
 				return nil, err
 			}
-			workspaceConfig = append([]byte{}, data...)
+			workspaceConfig = blob.data
 		}
-		members, err := projectMembers(dir, manager, m.Workspaces, lock, workspaceConfig, memberCandidates)
+		members, err := projectMembers(dir, manager, m.Workspaces, lock.data, workspaceConfig, memberCandidates)
 		if err != nil {
 			return nil, fmt.Errorf("project %q: %w", dir, err)
 		}
@@ -189,7 +239,7 @@ func nodeProjects(repository string, files map[string]map[string]gitFile) ([]Pro
 			}
 			owners[full] = dir
 		}
-		projects = append(projects, Project{ID: manager + ":" + dir, Dir: dir, Ecosystem: manager, Members: members, ExpectedLockSHA256: digest(lock)})
+		projects = append(projects, Project{ID: manager + ":" + dir, Dir: dir, Ecosystem: manager, Members: members, ExpectedLockSHA256: lock.sha256})
 	}
 	return projects, nil
 }
@@ -396,6 +446,9 @@ func pnpmMembers(lock []byte) ([]string, error) {
 }
 
 func gitRead(repository string, limit int, args ...string) ([]byte, error) {
+	if repository == "" {
+		return nil, fmt.Errorf("inventory requires a repository and a full Git revision")
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	flags := []string{"--no-replace-objects", "-C", repository}

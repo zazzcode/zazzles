@@ -9,6 +9,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"time"
 )
 
 type Request struct {
@@ -34,6 +35,7 @@ type Bundle struct {
 }
 
 type Result struct {
+	GeneratedAt    time.Time     `json:"generated_at"`
 	Tree           string        `json:"tree"`
 	Revision       string        `json:"revision"`
 	ManifestSHA256 string        `json:"manifest_sha256,omitempty"`
@@ -137,6 +139,7 @@ func Inspect(request Request) (Result, error) {
 			} else {
 				saved = loaded.capture
 				if scope == "all" {
+					result.GeneratedAt = saved.findings.GeneratedAt
 					result.ManifestSHA256, result.FindingsSHA256 = b.ManifestSHA256, b.FindingsSHA256
 				}
 			}

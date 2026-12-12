@@ -28,6 +28,7 @@ type signed struct {
 
 // Journal exposes the exact replay head callers must retain outside the run.
 type Journal struct {
+	last     time.Time
 	Head     string
 	Sequence int
 	State    *State
@@ -204,16 +205,30 @@ func (j *Journal) replay(raw []byte) error {
 	if e.Domain != "zazzles.local/1" || e.Previous != j.Head || e.Sequence != j.Sequence+1 || e.Role != role(e.Action.Kind) || !ed25519.Verify(key, wire(e), record.Signature) {
 		return errors.New("invalid chain or signature")
 	}
+	at, err := time.Parse(time.RFC3339Nano, e.UTC)
+	if err != nil || at.Before(j.last) {
+		return errors.New("invalid or decreasing event time")
+	}
 	if e.Action.Kind == "verify" || e.Action.Kind == "finish" {
-		if err := validateSource(j.State.Genesis, e.Action); err != nil {
+		if err := validateSource(j.State.Genesis, e.Action, j.Head); err != nil {
 			return err
 		}
 	}
-	return j.State.apply(e.Action)
+	if e.Action.Kind == "finish" {
+		captured := e.Action.Proof.CapturedAt
+		if !captured.After(j.last) || captured.After(at) {
+			return errors.New("fresh integrated capture required after latest journal event")
+		}
+	}
+	if err := j.State.apply(e.Action); err != nil {
+		return err
+	}
+	j.last = at
+	return nil
 }
 
 // Record is the sole dispatch boundary. A persisted claim is never executed on replay.
-func Record(dir, expected string, a Action, key ed25519.PrivateKey) (*Journal, error) {
+func Record(dir, expected, build string, key ed25519.PrivateKey, prepare func(Genesis) (Action, error)) (*Journal, error) {
 	if !hash(expected) || len(key) != ed25519.PrivateKeySize {
 		return nil, errors.New("head and signing key required")
 	}
@@ -231,6 +246,13 @@ func Record(dir, expected string, a Action, key ed25519.PrivateKey) (*Journal, e
 		return nil, err
 	}
 	g := j.State.Genesis
+	if build != g.Framework {
+		return nil, errors.New("framework changed, start a fresh run")
+	}
+	a, err := prepare(g)
+	if err != nil {
+		return nil, err
+	}
 	e := event{"zazzles.local/1", expected, time.Now().UTC().Format(time.RFC3339Nano), role(a.Kind), j.Sequence + 1, a}
 	if hex.EncodeToString(key.Public().(ed25519.PublicKey)) != g.Keys[e.Role] {
 		return nil, fmt.Errorf("%s signature required", e.Role)

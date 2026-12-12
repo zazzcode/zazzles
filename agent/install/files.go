@@ -195,10 +195,7 @@ func (t target) publish(tmp, name string, expected *fingerprint) error {
 	if expected != nil {
 		return t.root.Rename(tmp, name)
 	}
-	if err := t.root.Link(tmp, name); err != nil {
-		return err
-	}
-	return t.root.Remove(tmp)
+	return t.publishNew(tmp, name)
 }
 
 func stageFile(f *os.File, body []byte, mode fs.FileMode) error {

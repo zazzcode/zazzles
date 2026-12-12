@@ -164,3 +164,73 @@ func TestStableAttemptAndMinimumLatest(t *testing.T) {
 	p.Plan.Trials = append(p.Plan.Trials, second, latest)
 	deny(t, s, p)
 }
+
+func TestContradictoryTrialCannotReenter(t *testing.T) {
+	s := start(baseline())
+	p := proposal("b")
+	failed := p.Plan.Trials[0]
+	failed.Outcome = "fail"
+	failed.Option = "alternative"
+	failed.Evidence = h("f")
+	p.Plan.Trials = append(p.Plan.Trials, failed)
+	deny(t, s, p)
+	failed.Commit = oid("4")
+	failed.Version = "2.1.1"
+	p.Plan.Trials[1] = failed
+	accept(t, s, p)
+	accept(t, s, step("reject", "b", s.Items["b"].Subject))
+	changed := proposal("b")
+	changed.Plan.Trials[0] = failed
+	changed.Plan.Trials[0].Outcome = "pass"
+	changed.Plan.Trials[0].Evidence = h("4")
+	deny(t, s, changed)
+	p.Plan.Spec += " Include prior failure for comparison."
+	accept(t, s, p)
+}
+
+func TestReopenInvalidatesDependentApproval(t *testing.T) {
+	g := baseline()
+	g.Requires = map[string][]string{"b": {"a"}}
+	s := start(g)
+	p := proposal("a")
+	p.Plan.Paths = []string{"package-lock.json"}
+	accept(t, s, p)
+	sub := s.Items["a"].Subject
+	for _, k := range []string{"review", "dispatch", "observe"} {
+		accept(t, s, step(k, "a", sub))
+	}
+	accept(t, s, Action{Kind: "verify", IDs: []string{"a"}, Subject: sub, Proof: proof("a")})
+	b := proposal("b")
+	b.Plan.Consequential = true
+	accept(t, s, b)
+	subject := s.Items["b"].Subject
+	accept(t, s, step("review", "b", subject))
+	accept(t, s, step("approve", "b", subject))
+	accept(t, s, step("reopen", "a", sub))
+	if s.Items["b"].Next != "plan" || s.Items["b"].Subject != "" {
+		t.Fatal("kept stale dependent review")
+	}
+	deny(t, s, step("dispatch", "b", subject))
+}
+
+func TestPrerequisitesAndGroupInvalidation(t *testing.T) {
+	g := baseline()
+	g.Paths["c"] = g.Paths["b"]
+	g.Paths["d"] = g.Paths["b"]
+	g.Requires = map[string][]string{"b": {"a"}, "d": {"c"}}
+	s := start(g)
+	deny(t, s, proposal("b"))
+	s.Items["a"] = &Item{Next: "verified", Subject: "previous", Plan: proposal("a").Plan, Verified: proof("a")}
+	accept(t, s, Action{Kind: "propose", IDs: []string{"b", "c"}, Plan: proposal("b").Plan})
+	s.Items["d"] = &Item{Next: "plan", Group: []string{"d"}, Design: &Design{Route: "replace"}, Checks: &Contract{}, Rejected: []string{"older"}}
+	accept(t, s, step("reopen", "a", "previous"))
+	for _, id := range []string{"b", "c"} {
+		if s.Items[id].Plan != nil || s.Items[id].Next != "plan" {
+			t.Fatalf("stale group plan for %s", id)
+		}
+	}
+	d := s.Items["d"]
+	if d.Next != "review-design" || d.Checks != nil || len(d.Rejected) != 1 {
+		t.Fatal("transitive review not invalidated", d)
+	}
+}

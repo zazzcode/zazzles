@@ -175,3 +175,44 @@ func TestNewFileAppearsBeforePublication(t *testing.T) {
 	}
 	assertContents(t, dir, "new", "user")
 }
+
+func TestRecoverAfterNewManagedFilePublication(t *testing.T) {
+	dir, source := t.TempDir(), fixtureSource(t)
+	target, err := openTarget(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer target.root.Close()
+	bundle, err := capture(source, dir, fakeBuild)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tx, err := target.prepare("install", manifest{Version: schemaVersion}, bundle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := target.protectIgnores(true); err != nil {
+		t.Fatal(err)
+	}
+	if err := target.begin(tx, bundle); err != nil {
+		t.Fatal(err)
+	}
+
+	// Stop just after publishing a new destination, before syncing the
+	// directory or completing the transaction.
+	const dest = skillDir + "/SKILL.md"
+	const staged = skillDir + "/.install-fixture"
+	writeFixture(t, dir, staged, "# Remediation\n", 0o644)
+	if err := target.publishNew(staged, dest); err != nil {
+		t.Fatal(err)
+	}
+	assertAbsent(t, dir, staged)
+	if err := target.require(dest, ownedFile(tx.After.Current, dest)); err != nil {
+		t.Fatalf("published file is not a single-link recovery candidate: %v", err)
+	}
+
+	invoke(t, source, dir, "install", "--detected")
+	invoke(t, source, dir, "verify", "--detected")
+	assertAbsent(t, dir, pendingPath)
+	assertContents(t, dir, dest, "# Remediation\n")
+}

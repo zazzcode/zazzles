@@ -286,7 +286,19 @@ commit with the verified changes. Capture it using the original baseline
 context and frozen feed, rerun behavior checks against it, and generate its
 inventory and side ID. Prepare `finish.json` with the same evidence shape,
 `Kind` set to `finish`, an empty `Subject`, and `IDs` and `Behavior` covering
-every original association. Submit it with `check` and the latest head.
+every original association.
+
+Generate the integrated capture **after** the last journal event. Use
+synchronized clocks. Rerun both baseline and integrated behavior tests.
+Include `JournalHead` (the latest `Head`) and `Capture` (the integrated
+inventory's `Bundles[0].ManifestSHA256`) in **both** runs for every ID
+and in the retained JSON records used to compute their respective `Log`
+digests. Changing the head invalidates that final evidence.
+
+```sh
+"$tool" check "$run" "$head" "$work/finish.json" < "$verifier_key" > "$work/final.json"
+```
+
 Check `State.Complete`, `State.Final.Commit`, and `State.Final.Cleared` in
 the result. Blockers, open approvals, residual associations, and outstanding
 coverage remain visible before finalization.

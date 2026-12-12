@@ -190,15 +190,18 @@ func advance(cmd, dir, head, file string, in io.Reader) (any, error) {
 	if head == "" {
 		return nil, errors.New("expected head required")
 	}
-	j, err := control.Read(dir, head)
+	build, err := framework()
 	if err != nil {
 		return nil, err
 	}
-	build, err := framework()
-	if err != nil || build != j.State.Genesis.Framework {
-		return nil, errors.New("framework changed, start a fresh run")
-	}
 	if cmd == "preflight" {
+		j, err := control.Read(dir, head)
+		if err != nil {
+			return nil, err
+		}
+		if build != j.State.Genesis.Framework {
+			return nil, errors.New("framework changed, start a fresh run")
+		}
 		var h control.Host
 		if err = read(file, &h); err != nil {
 			return nil, err
@@ -206,12 +209,7 @@ func advance(cmd, dir, head, file string, in io.Reader) (any, error) {
 		return j.State.Preflight(h), nil
 	}
 	var a control.Action
-	if cmd == "check" {
-		a, err = verification(j.State, file)
-		if err != nil {
-			return nil, err
-		}
-	} else {
+	if cmd != "check" {
 		if err = read(file, &a); err != nil {
 			return nil, err
 		}
@@ -227,7 +225,12 @@ func advance(cmd, dir, head, file string, in io.Reader) (any, error) {
 	if err != nil || len(seed) != ed25519.SeedSize {
 		return nil, errors.New("private seed on stdin required")
 	}
-	return control.Record(dir, head, a, ed25519.NewKeyFromSeed(seed))
+	return control.Record(dir, head, build, ed25519.NewKeyFromSeed(seed), func(g control.Genesis) (control.Action, error) {
+		if cmd == "check" {
+			return verification(g, file)
+		}
+		return a, nil
+	})
 }
 
 // Shared plans and verification receipts appear once, under the first group ID.

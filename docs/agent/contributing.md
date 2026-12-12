@@ -47,3 +47,16 @@ child. Record descriptive and qualified outcomes separately. For installer or
 documentation changes, exercise the installed command from a fresh target
 with the source checkout absent from its runtime inputs. Keep any local
 captures, private keys, and application evidence out of committed fixtures.
+
+To run the signed journey through the target launcher, use a new disposable
+target and the trusted source checkout as the test driver. The launcher runs
+in fresh processes with the target as home and a minimal system path.
+
+```sh
+target=$(mktemp -d)
+agent/install/install.sh install --target "$target"
+agent/install/install.sh verify --target "$target"
+go test ./agent/cli -count=1 -run '^TestSignedAuditJourney$' -args \
+  -installed-tool "$target/.zazzles/bin/remediate"
+agent/install/install.sh remove --target "$target"
+```

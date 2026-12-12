@@ -20,6 +20,7 @@ type Case struct {
 // Run contains observed values and results from deliberately perturbed controls.
 // Exit is required even when zero. A verifier vouches for the raw test provenance.
 type Run struct {
+	JournalHead, Capture                          string `json:",omitempty"`
 	Commit, Harness, Runner, Setup, Teardown, Log string
 	Exit                                          *int
 	Executed, Skipped, Failed                     int

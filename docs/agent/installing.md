@@ -59,6 +59,9 @@ and lists preserved files. It retains locally edited files, user rules and
 out of Git and remains after removal. A pre-existing conflicting ignore file is
 preserved and reported.
 
+First publication requires an atomic rename that refuses an existing
+destination on macOS or Linux. Unsupported filesystems stop the installation.
+
 If installation was interrupted, the launchers and read-only installer checks report
 the unfinished transaction. Repeat a write operation to reconcile it from the stored
 bundle before proceeding. If a local edit conflicts with recovery, the installer

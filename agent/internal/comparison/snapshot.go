@@ -1,6 +1,7 @@
 package comparison
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -14,32 +15,38 @@ import (
 
 const bundleFileLimit = 256 << 20
 
+const (
+	runManifestName  = "raw/run.json"
+	findingsName     = "findings.json"
+	runManifestLimit = 16 << 20
+	findingsLimit    = 64 << 20
+)
+
 type snapshot struct {
 	dir      string
 	digests  map[string]string
 	manifest runManifest
+	findings string
 }
 
-type fileRef struct {
-	Path   string `json:"path"`
-	SHA256 string `json:"sha256"`
+type snapshotLimits struct {
+	files int
+	bytes int64
 }
 
-type runManifest struct {
-	Remediation *fileRef `json:"remediation"`
-	Context     *fileRef `json:"comparison_context"`
-	Projects    []struct {
-		Project project `json:"project"`
-		Passes  []struct {
-			Scope  string `json:"scope"`
-			Reason string `json:"reason"`
-			Exit   *int   `json:"exit"`
-		} `json:"passes"`
-	} `json:"projects"`
+type snapshotCopier struct {
+	s      *snapshot
+	root   *os.Root
+	limits snapshotLimits
+	copied int64
 }
 
 func captureBundle(input, destination string) (snapshot, error) {
-	s := snapshot{dir: destination, digests: map[string]string{}}
+	return captureBoundedBundle(input, destination, snapshotLimits{files: 4096, bytes: 1 << 30})
+}
+
+func captureBoundedBundle(input, destination string, limits snapshotLimits) (snapshot, error) {
+	s := snapshot{dir: destination, digests: map[string]string{}, findings: findingsName}
 	if input == "" {
 		return s, errors.New("bundle path is required")
 	}
@@ -54,87 +61,122 @@ func captureBundle(input, destination string) (snapshot, error) {
 		return s, err
 	}
 	defer root.Close()
-	copyFile := func(name string) error {
-		limit := int64(bundleFileLimit)
-		if name == "raw/run.json" {
-			limit = 16 << 20
+	copier := snapshotCopier{s: &s, root: root, limits: limits}
+	err = copier.copy(runManifestName, runManifestLimit)
+	if errors.Is(err, fs.ErrNotExist) {
+		if err := copier.copy(findingsName, findingsLimit); err != nil {
+			return s, err
 		}
-		if name == "findings.json" {
-			limit = 64 << 20
-		}
-		local := filepath.FromSlash(name)
-		info, err := root.Lstat(local)
-		if err != nil {
-			return err
-		}
-		if !info.Mode().IsRegular() || info.Size() > limit {
-			return fmt.Errorf("%s is not a bounded regular file", name)
-		}
-		f, err := root.Open(local)
-		if err != nil {
-			return err
-		}
-		defer f.Close()
-		actual, err := f.Stat()
-		if err != nil {
-			return err
-		}
-		if !os.SameFile(info, actual) {
-			return fmt.Errorf("%s changed identity while opening", name)
-		}
-		dst := filepath.Join(destination, local)
-		if err := os.MkdirAll(filepath.Dir(dst), 0700); err != nil {
-			return err
-		}
-		out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0400)
-		if err != nil {
-			return err
-		}
-		digest := sha256.New()
-		written, copyErr := io.Copy(io.MultiWriter(out, digest), io.LimitReader(f, limit+1))
-		closeErr := out.Close()
-		if err := errors.Join(copyErr, closeErr); err != nil {
-			return err
-		}
-		if written > limit {
-			return fmt.Errorf("%s exceeds snapshot byte limit", name)
-		}
-		s.digests[name] = hex.EncodeToString(digest.Sum(nil))
+		err := copier.optional(companionName, bundleFileLimit)
+		return s, err
+	}
+	if err != nil {
+		return s, err
+	}
+	data, err := readFile(filepath.Join(destination, runManifestName), runManifestLimit)
+	if err != nil {
+		return s, err
+	}
+	if err := uniqueJSON(json.NewDecoder(bytes.NewReader(data)), 0); err != nil {
+		return s, err
+	}
+	if err := json.Unmarshal(data, &s.manifest); err != nil {
+		return s, err
+	}
+	err = copier.manifestEvidence()
+	return s, err
+}
+
+func (c *snapshotCopier) optional(name string, limit int64) error {
+	err := c.copy(name, limit)
+	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
-	for _, name := range []string{"findings.json", "remediation.json", "dependencies.jsonl", "digest.md"} {
-		if err := copyFile(name); err != nil && (name == "findings.json" || !errors.Is(err, fs.ErrNotExist)) {
-			return s, err
-		}
+	return err
+}
+
+func (c *snapshotCopier) copy(name string, limit int64) error {
+	if name == "." || !safePath(name) {
+		return fmt.Errorf("invalid referenced evidence path %q", name)
 	}
-	if info, err := root.Lstat("raw"); errors.Is(err, fs.ErrNotExist) {
-		return s, nil
-	} else if err != nil {
-		return s, err
-	} else if !info.IsDir() {
-		return s, errors.New("raw evidence is not a bundle directory")
+	if c.s.digests[name] != "" {
+		return nil
 	}
-	if err := fs.WalkDir(root.FS(), "raw", func(name string, entry fs.DirEntry, err error) error {
+	local := filepath.FromSlash(name)
+	for parent := filepath.Dir(local); parent != "."; parent = filepath.Dir(parent) {
+		info, err := c.root.Lstat(parent)
 		if err != nil {
 			return err
 		}
-		if entry.IsDir() {
-			return nil
-		}
-		return copyFile(name)
-	}); err != nil {
-		return s, err
-	}
-	if s.digests["raw/run.json"] != "" {
-		data, err := readFile(filepath.Join(destination, "raw", "run.json"), 16<<20)
-		if err != nil {
-			return s, err
-		}
-		if err := json.Unmarshal(data, &s.manifest); err != nil {
-			return s, err
+		if !info.IsDir() {
+			return fmt.Errorf("%s is not a bundle directory", parent)
 		}
 	}
-	return s, nil
+	info, err := c.root.Lstat(local)
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() || info.Size() > limit {
+		return fmt.Errorf("%s is not a bounded regular file", name)
+	}
+	if len(c.s.digests) >= c.limits.files {
+		return fmt.Errorf("%s exceeds aggregate snapshot file count limit", name)
+	}
+	remaining := c.limits.bytes - c.copied
+	if info.Size() > remaining {
+		return fmt.Errorf("%s exceeds aggregate snapshot byte limit", name)
+	}
+	written, err := c.copyRegular(local, name, info, min(limit, remaining))
+	if err != nil {
+		if errors.Is(err, errSnapshotFileGrew) && remaining <= limit {
+			return fmt.Errorf("%s exceeds aggregate snapshot byte limit", name)
+		}
+		return err
+	}
+	c.copied += written
+	return nil
+}
+
+var errSnapshotFileGrew = errors.New("file exceeds snapshot byte limit")
+
+func (c *snapshotCopier) copyRegular(local, name string, info fs.FileInfo, limit int64) (int64, error) {
+	f, err := c.root.Open(local)
+	if err != nil {
+		return 0, err
+	}
+	defer f.Close()
+	actual, err := f.Stat()
+	if err != nil {
+		return 0, err
+	}
+	if !os.SameFile(info, actual) {
+		return 0, fmt.Errorf("%s changed identity while opening", name)
+	}
+	dst := filepath.Join(c.s.dir, local)
+	if err := os.MkdirAll(filepath.Dir(dst), 0700); err != nil {
+		return 0, err
+	}
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0400)
+	if err != nil {
+		return 0, err
+	}
+	digest := sha256.New()
+	written, copyErr := io.Copy(io.MultiWriter(out, digest), io.LimitReader(f, limit))
+	if copyErr == nil && written == limit {
+		var extra [1]byte
+		n, err := f.Read(extra[:])
+		switch {
+		case n != 0:
+			copyErr = fmt.Errorf("%s: %w", name, errSnapshotFileGrew)
+		case err != nil && !errors.Is(err, io.EOF):
+			copyErr = err
+		}
+	}
+	if err := errors.Join(copyErr, out.Close()); err != nil {
+		return 0, err
+	}
+	c.s.digests[name] = hex.EncodeToString(digest.Sum(nil))
+	return written, nil
 }
 
 func (s snapshot) reference(ref *fileRef, limit int64) ([]byte, error) {
@@ -175,6 +217,9 @@ func (s snapshot) scopeHolds(label string, projects []project) []string {
 }
 
 func confirmContext(s snapshot, expected Context) error {
+	if expected.FeedFixture == "" || !validDigest(expected.FeedFixtureSHA256) {
+		return errors.New("context must pin a frozen feed fixture and SHA-256")
+	}
 	body, err := s.reference(s.manifest.Context, 4<<20)
 	if err != nil {
 		return fmt.Errorf("frozen comparison context: %w", err)
@@ -200,4 +245,41 @@ func confirmContext(s snapshot, expected Context) error {
 		return errors.New("frozen comparison context differs from the operator pin")
 	}
 	return nil
+}
+
+// ValidateBaselineContext verifies the frozen source declared and observed in the
+// exact manifest admitted by intake, including Audit’s detector response receipts.
+func ValidateBaselineContext(bundle, manifestSHA string, expected Context) error {
+	if !validDigest(manifestSHA) {
+		return errors.New("baseline context requires the admitted manifest SHA-256")
+	}
+	dir, err := os.MkdirTemp("", "zazzles-baseline-context-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	s, err := captureBundle(bundle, filepath.Join(dir, "baseline"))
+	if err != nil {
+		return err
+	}
+	if s.digests[runManifestName] != manifestSHA {
+		return errors.New("baseline context manifest differs from admitted evidence")
+	}
+	if err := confirmContext(s, expected); err != nil {
+		return err
+	}
+	data, err := runPublic(s.dir, s.dir, "")
+	if err != nil {
+		return err
+	}
+	p, err := parseStream(data, nil, nil, "", "", [2]snapshot{s, s})
+	if err != nil {
+		return err
+	}
+	for _, dim := range p.summary.Coverage {
+		if dim.Dimension == "source" && dim.Status == "complete" {
+			return nil
+		}
+	}
+	return errors.New("baseline Audit source coverage does not prove the pinned frozen fixture")
 }

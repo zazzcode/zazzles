@@ -68,3 +68,8 @@ There is no production release or claim of automatic application repair.
   missing host lookup state, raw companion paths and protected manifest changes.
   Require retained resolver and test observations and verify signed receipt
   identity again on replay. Reopen verified work before regrouping.
+- Exact-diff review added rejection tests for conflicting outcomes, stale dependent
+  approvals, unqualified baseline sources, copied final observations and interrupted
+  first publication. Share a single committed-input snapshot, one raw Git diff per
+  candidate and one signed replay per action. Bound each comparison snapshot to
+  referenced evidence and public companion files, 4,096 files and 1 GiB per side.

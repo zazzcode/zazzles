@@ -60,6 +60,11 @@ replacement. Unknown publication dates and the age of the installed version
 are distinct facts. Where effort and risk are comparable, evaluate the minimum
 clearing release and the latest supported stable release on the same base.
 
+Each proposed group requires verified prerequisites outside the group.
+A trial identity combines base, commit, version, resolver and runtime. A
+proposal may include each identity once. Failed alternatives remain recorded
+across rejection. Cite their exact records when comparing new alternatives.
+
 Every plan pins its selected trial, allowed paths, and behavior contract. A
 behavior contract includes normal and error assertions for each API. Capture
 setup, teardown, logs, exact executed counts, observed assertions, and negative
@@ -90,12 +95,18 @@ and verification fields under the first ID. Other members point to that ID
 through `Group`. If a verified dependency-only group needs to be redesigned
 with other findings sharing its paths, an independent reviewer can reopen the
 whole group before finalization. The reopened work requires fresh review and
-verification. A technical blocker records failed alternatives, an owner, a
+verification. Reopening also invalidates dependent plans and approvals through
+shared groups and prerequisite chains. Reconcile active dependents first.
+A technical blocker records failed alternatives, an owner, a
 next action, and a retry trigger. Approval waits and blocked work stay open.
 
 ## Compare and reconcile
 
 1. Freeze both Audit bundles once and validate their manifest-bound evidence.
+   Snapshot only public evidence files and referenced inputs. Each comparison
+   side has a limit of 4,096 files and 1 GiB, with smaller limits by file type.
+   Initialization checks the frozen fixture name, declared and observed hashes
+   and Audit source coverage before creating a signed run.
    Submit the full, exact bounded objective to public Audit comparison.
 2. Split only after an explicit summary overflow. At each split try project,
    workspace, connected parent, shared recommendation, installed-unit, and
@@ -114,7 +125,9 @@ next action, and a retry trigger. Approval waits and blocked work stay open.
 
 The verifier uses `check` to qualify fresh evidence for the exact observed
 candidate. Finalization repeats the comparison and behavior checks for every
-original ID on a single integrated commit. The controller compares the
+original ID on a single integrated commit. The final capture must postdate
+the latest signed event. Bind new behavior logs to that head and the integrated
+capture digest. Keep clocks synchronized. The controller compares the
 integrated file set and entries with the verified trials and holds residual
 findings or unreviewed changes. A successful local result allows preparation of
 a draft packet. Independent packet review and a separate owner grant precede

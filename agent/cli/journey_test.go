@@ -120,6 +120,18 @@ func TestSignedAuditJourney(t *testing.T) {
 	}
 	run := filepath.Join(dir, "run")
 	file := filepath.Join(dir, "input")
+	t.Run("reject wrong frozen feed before journal creation", func(t *testing.T) {
+		invalid := c
+		invalid.Feed.FeedFixtureSHA256 = sum
+		var out, diag bytes.Buffer
+		badRun := run + "-bad"
+		if journeyCommand([]string{"init", badRun, put(t, file, invalid)}, "", &out, &diag) == 0 {
+			t.Fatal("created run despite wrong feed")
+		}
+		if _, err := os.Stat(badRun); !os.IsNotExist(err) {
+			t.Fatal("journal created on feed mismatch")
+		}
+	})
 	var initial, diagnostic bytes.Buffer
 	if journeyCommand([]string{"init", run, put(t, file, c)}, "", &initial, &diagnostic) != 0 {
 		t.Fatal(diagnostic.String())
@@ -177,9 +189,10 @@ func TestSignedAuditJourney(t *testing.T) {
 	advanceRun("lead", "act", action, false)
 	action.Kind = "observe"
 	advanceRun("verifier", "act", action, false)
+	var currentHead, manifestPin string
 	measure := func(sha string) control.Run {
 		exit := 0
-		run := control.Run{Commit: sha, Harness: contract.Harness, Runner: contract.Runner, Setup: keep("setup passed"), Teardown: keep("teardown passed"), Exit: &exit, Executed: 2, Actual: map[string]string{"known": "found", "unknown": "missing"}, Control: map[string]string{"known": "missing", "unknown": "found"}}
+		run := control.Run{JournalHead: currentHead, Capture: manifestPin, Commit: sha, Harness: contract.Harness, Runner: contract.Runner, Setup: keep("setup passed"), Teardown: keep("teardown passed"), Exit: &exit, Executed: 2, Actual: map[string]string{"known": "found", "unknown": "missing"}, Control: map[string]string{"known": "missing", "unknown": "found"}}
 		run.Log = keep(run)
 		return run
 	}
@@ -202,6 +215,20 @@ func TestSignedAuditJourney(t *testing.T) {
 	}
 	e.Kind = "finish"
 	e.Subject = ""
+	advanceRun("verifier", "check", e, true)
+	currentHead, manifestPin = head, after.Bundles[0].ManifestSHA256
+	e.Behavior[id] = control.Pair{Baseline: measure(before.Revision), Candidate: measure(after.Revision)}
+	advanceRun("verifier", "check", e, true)
+	integrated := capture("1.1.0", false)
+	_, e.AfterID, err = comparison.Discover(before.Bundles[0].Directory, integrated.Bundles[0].Directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.Candidate = integrated
+	advanceRun("verifier", "check", e, true)
+	manifestPin = integrated.Bundles[0].ManifestSHA256
+	e.Behavior[id] = control.Pair{Baseline: measure(before.Revision), Candidate: measure(integrated.Revision)}
+
 	s = advanceRun("verifier", "check", e, false)
 	if !s.Complete || s.Final.Commit != after.Revision || !slices.Equal(s.Final.Cleared, findings.Keys) {
 		t.Fatal("missing combined proof")
@@ -247,7 +274,9 @@ func frozenFixture(t *testing.T, dir, repo string) func(string, bool) intake.Req
 		put(t, filepath.Join(repo, "package.json"), []byte(manifest))
 		put(t, filepath.Join(repo, "package-lock.json"), []byte(lock))
 		git("add", ".")
-		git("commit", "-qm", version)
+		if git("status", "--porcelain") != "" {
+			git("commit", "-qm", version)
+		}
 		rev := git("rev-parse", "HEAD")
 		report := `{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"vulnerabilities":{"total":0}}}`
 		t.Setenv("FAKE_AUDIT_CODE", "0")
@@ -271,7 +300,10 @@ func frozenFixture(t *testing.T, dir, repo string) func(string, bool) intake.Req
 		ctx["baseline_revision"] = base
 		ctx["evidence_origin"] = map[string]any{"class": "frozen_fixture", "feed_fixture": "fixture", "feed_fixture_sha256": feed, "feed_fixture_file": "feed", "receipts": receipts}
 		decl := put(t, filepath.Join(dir, "ctx.json"), ctx)
-		bundle := filepath.Join(dir, "capture-"+version)
+		bundle, err := os.MkdirTemp(dir, "capture-"+version+"-")
+		if err != nil {
+			t.Fatal(err)
+		}
 		var out bytes.Buffer
 		if code := audit.Run([]string{"run", "--target", repo, "--out", bundle, "--offline", "--no-input", "--no-cache", "--comparison-context", decl}, audit.Env{}, &out, &out); code != 0 {
 			t.Fatalf("audit exit %d: %s", code, out.String())

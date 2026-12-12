@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"slices"
 	"strings"
+	"time"
 )
 
 // Genesis is the operator's immutable authority and objective.
@@ -67,6 +68,7 @@ type Blocker struct {
 
 // Proof binds verifier observations to a candidate and its reviewed contracts.
 type Proof struct {
+	CapturedAt               time.Time
 	Candidate                json.RawMessage
 	Receipt                  json.RawMessage
 	Commit, Tree, Comparison string
@@ -94,6 +96,7 @@ type Item struct {
 	Blocker                      *Blocker
 	Rejected                     []string
 	Failures                     []string
+	FailedTrials                 map[string]string
 	Verified                     *Proof
 }
 

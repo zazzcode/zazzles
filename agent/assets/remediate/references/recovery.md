@@ -11,7 +11,7 @@ Preserve unrelated edits and continue disjoint work.
 | Rejected design or plan | Repair the named issue. Keep prior review counts. Escalate at the cap. |
 | Claim recorded | Independent verifier inspects the private ref with `observe`. Never repeat a write on a missing response. |
 | No ref after executor stopped | Verifier records `absent` with stopping evidence. Supply a new trial. |
-| Verified group conflicts with another plan | Reviewer can use `reopen` before finish, starting with dependents. Regroup and repeat review. |
+| Verified group conflicts with another plan | Reviewer can use `reopen` before finish, starting with dependents. Reopening cancels pending dependent reviews and approvals. Regroup and repeat review. |
 | Failed candidate | Verifier records `failed` and evidence. Choose a different approach on the pinned base. |
 | Policy, environment, tool or base changed | Preserve the old run and reconcile claims. Start a new pinned run and repeat review and checks. |
 | Alternatives exhausted | Record a technical blocker with failed trials, owner, next action and retry trigger. Preserve exposure. |

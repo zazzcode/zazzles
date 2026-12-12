@@ -39,10 +39,14 @@ func (s *State) validatePlan(id string, p *Plan) error {
 		}
 	}
 	options := map[string]string{}
+	identities := map[string]bool{}
 	for _, t := range p.Trials {
-		if !s.validTrial(t) || options[t.Option] != "" || slices.Contains(w.Failures, t.identity()) {
+		key := t.identity()
+		repeated := slices.Contains(w.Failures, key) && (t.Outcome != "fail" || w.FailedTrials[key] != digest(t))
+		if !s.validTrial(t) || options[t.Option] != "" || identities[key] || repeated {
 			return errors.New("invalid, repeated or stale trial")
 		}
+		identities[key] = true
 		options[t.Option] = t.Commit
 	}
 	if p.Trials[p.Selected].Outcome != "pass" || p.Comparable && (options["minimum"] == "" || options["latest"] == "") {
@@ -103,6 +107,11 @@ func (s *State) apply(a Action) error {
 		}
 		updates[id] = &w
 	}
+	if a.Kind == "reopen" {
+		if err := s.invalidate(a.IDs, updates); err != nil {
+			return err
+		}
+	}
 	maps.Copy(s.Items, updates)
 	return nil
 }
@@ -145,6 +154,11 @@ func (s *State) transition(w *Item, id string, a Action) error {
 		}
 		w.Checks, w.Next = a.Checks, "plan"
 	case "propose":
+		for _, dep := range s.Genesis.Requires[id] {
+			if _, joint := slices.BinarySearch(a.IDs, dep); !joint && s.Items[dep].Next != "verified" {
+				return fmt.Errorf("waiting for %s", dep)
+			}
+		}
 		if w.Next != "plan" {
 			return errors.New("plan is not eligible")
 		}
@@ -154,6 +168,17 @@ func (s *State) transition(w *Item, id string, a Action) error {
 		w.Subject = digest([]any{a.IDs, w.Design, a.Plan})
 		if slices.Contains(w.Rejected, w.Subject) {
 			return errors.New("unchanged rejected specification")
+		}
+		w.Failures = slices.Clone(w.Failures)
+		w.FailedTrials = maps.Clone(w.FailedTrials)
+		for _, t := range a.Plan.Trials {
+			if t.Outcome == "fail" && w.FailedTrials[t.identity()] == "" {
+				if w.FailedTrials == nil {
+					w.FailedTrials = map[string]string{}
+				}
+				w.FailedTrials[t.identity()] = digest(t)
+				w.Failures = append(w.Failures, t.identity())
+			}
 		}
 		w.Group, w.Plan, w.Next = a.IDs, a.Plan, "review"
 	case "review":
@@ -213,11 +238,6 @@ func (s *State) transition(w *Item, id string, a Action) error {
 		if w.Next != "verified" || !filled(a.Reason) {
 			return errors.New("independent reopening requires reason")
 		}
-		for dep, reqs := range s.Genesis.Requires {
-			if !slices.Contains(a.IDs, dep) && slices.Contains(reqs, id) && slices.Contains([]string{"observe", "verify", "verified"}, s.Items[dep].Next) {
-				return fmt.Errorf("reconcile dependent %s first", dep)
-			}
-		}
 		w.Verified = nil
 		w.Rejected = append(slices.Clone(w.Rejected), w.Subject)
 		w.reset()
@@ -231,6 +251,9 @@ func (s *State) transition(w *Item, id string, a Action) error {
 		}
 		w.Retries = append(slices.Clone(w.Retries), a.Reason)
 		w.Blocker, w.Next = nil, "plan"
+		if w.Design != nil && w.Checks == nil {
+			w.Next = "review-design"
+		}
 	default:
 		return errors.New("unknown transition")
 	}
@@ -284,5 +307,53 @@ func (s *State) block(w *Item, b *Blocker) error {
 		w.Failures = append(slices.Clone(w.Failures), t.identity())
 	}
 	w.Blocker, w.Next = b, "blocked"
+	return nil
+}
+
+// invalidate follows reverse prerequisites and shared review groups. A live
+// claim must first be reconciled, so stage all changes until the walk succeeds.
+func (s *State) invalidate(ids []string, updates map[string]*Item) error {
+	reverse := map[string][]string{}
+	for _, dep := range slices.Sorted(maps.Keys(s.Genesis.Requires)) {
+		for _, id := range s.Genesis.Requires[dep] {
+			reverse[id] = append(reverse[id], dep)
+		}
+	}
+	queue := slices.Clone(ids)
+	for len(queue) > 0 {
+		id := queue[0]
+		queue = queue[1:]
+		for _, dep := range reverse[id] {
+			if updates[dep] != nil {
+				continue
+			}
+			group := s.Items[dep].Group
+			if len(group) == 0 {
+				group = []string{dep}
+			}
+			for _, member := range group {
+				if updates[member] != nil {
+					continue
+				}
+				w := *s.Items[member]
+				switch w.Next {
+				case "observe", "verify", "verified":
+					return fmt.Errorf("reconcile dependent %s first", member)
+				case "escalate", "design":
+				case "blocked":
+					w.Checks = nil
+				default:
+					w.reset()
+					w.Checks = nil
+					w.Reason = "prerequisite reopened"
+					if w.Design != nil {
+						w.Next = "review-design"
+					}
+				}
+				updates[member] = &w
+				queue = append(queue, member)
+			}
+		}
+	}
 	return nil
 }

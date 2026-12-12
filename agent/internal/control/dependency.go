@@ -11,7 +11,7 @@ import (
 
 // validateSource is the sole source-specific replay boundary. It checks the
 // original signed inventory and the verifier's exact candidate and comparison.
-func validateSource(g Genesis, a Action) error {
+func validateSource(g Genesis, a Action, head string) error {
 	p := a.Proof
 	var r comparison.Result
 	var base, candidate intake.Request
@@ -33,6 +33,15 @@ func validateSource(g Genesis, a Action) error {
 		for i, b := range side.bundles {
 			if b.Scope != []string{"all", "production"}[i] || b.ManifestSHA256 != side.manifest || b.FindingsSHA256 != side.findings {
 				return errors.New("scope or capture digest mismatch")
+			}
+		}
+	}
+	if a.Kind == "finish" {
+		for _, pair := range p.Behavior {
+			for _, run := range []Run{pair.Baseline, pair.Candidate} {
+				if run.JournalHead != head || run.Capture != r.AfterManifestSHA256 {
+					return errors.New("combined run must bind the latest head and integrated manifest")
+				}
 			}
 		}
 	}

@@ -89,6 +89,9 @@ func repo(t *testing.T) (Genesis, map[string]ed25519.PrivateKey, Action) {
 	p.Plan.Checks.Runner = keep("runner")
 	return g, priv, p
 }
+func submitRecord(dir, head string, a Action, k ed25519.PrivateKey) (*Journal, error) {
+	return Record(dir, head, h("4"), k, func(Genesis) (Action, error) { return a, nil })
+}
 func TestJournalDispatchRecovery(t *testing.T) {
 	g, k, p := repo(t)
 	dir := filepath.Join(t.TempDir(), "run")
@@ -98,7 +101,7 @@ func TestJournalDispatchRecovery(t *testing.T) {
 	}
 	submit := func(a Action, role string) {
 		t.Helper()
-		j, err = Record(dir, j.Head, a, k[role])
+		j, err = submitRecord(dir, j.Head, a, k[role])
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -107,33 +110,33 @@ func TestJournalDispatchRecovery(t *testing.T) {
 	submit(p, "lead")
 	subject := j.State.Items["a"].Subject
 	dispatch := step("dispatch", "a", subject)
-	if _, err := Record(dir, j.Head, dispatch, k["lead"]); err == nil {
+	if _, err := submitRecord(dir, j.Head, dispatch, k["lead"]); err == nil {
 		t.Fatal("direct dispatch bypass")
 	}
 	review := step("review", "a", subject)
-	if _, err := Record(dir, j.Head, review, k["lead"]); err == nil {
+	if _, err := submitRecord(dir, j.Head, review, k["lead"]); err == nil {
 		t.Fatal("self-review")
 	}
-	if _, err := Record(dir, first, review, k["reviewer"]); err == nil {
+	if _, err := submitRecord(dir, first, review, k["reviewer"]); err == nil {
 		t.Fatal("stale head")
 	}
 	submit(review, "reviewer")
 	head := j.Head
 	var wg sync.WaitGroup
 	for range 2 {
-		wg.Go(func() { _, _ = Record(dir, head, dispatch, k["lead"]) })
+		wg.Go(func() { _, _ = submitRecord(dir, head, dispatch, k["lead"]) })
 	}
 	wg.Wait()
 	j, err = Read(dir, "")
 	if err != nil || j.Sequence != 3 || j.State.Items["a"].Next != "observe" {
 		t.Fatal(j, err)
 	}
-	if _, err := Record(dir, j.Head, dispatch, k["lead"]); err == nil {
+	if _, err := submitRecord(dir, j.Head, dispatch, k["lead"]); err == nil {
 		t.Fatal("repeated dispatch")
 	}
 	denyAbsent := step("absent", "a", subject)
 	denyAbsent.Reason = g.Environment
-	if _, err := Record(dir, j.Head, denyAbsent, k["verifier"]); err == nil {
+	if _, err := submitRecord(dir, j.Head, denyAbsent, k["verifier"]); err == nil {
 		t.Fatal("lost existing claim")
 	}
 	submit(step("observe", "a", subject), "verifier")
@@ -217,5 +220,20 @@ func TestReplayRejectsUnboundVerifierRecord(t *testing.T) {
 func TestProtectedManifestPrecision(t *testing.T) {
 	if dependencyFieldsOnly([]byte(`{"config":{"id":9007199254740992}}`), []byte(`{"config":{"id":9007199254740993}}`)) {
 		t.Fatal("lost precise protected value")
+	}
+}
+
+func TestExactDiffRecords(t *testing.T) {
+	old, new := oid("1"), oid("2")
+	row := ":100644 100644 " + old + " " + new + " M\x00"
+	raw := row + "b/space file\x00" + row + "a\x00"
+	changed, err := parseChanges(raw)
+	if err != nil || changed["b/space file"].before != old || changed["a"].after != new {
+		t.Fatal(changed, err)
+	}
+	for _, malformed := range []string{"", raw + row, raw + row + "a\x00", row + ".env\x00", row + "a"} {
+		if _, err := parseChanges(malformed); err == nil {
+			t.Fatalf("accepted %q", malformed)
+		}
 	}
 }

@@ -22,6 +22,7 @@ import (
 const usage = `remediate commands
   retain DIR FILE
   inventory REPOSITORY REVISION BUNDLE
+  coverage REPOSITORY REVISION BUNDLE
   inspect REQUEST.json
   stack REPOSITORY PLAN.json
   trials REPOSITORY PLAN.json
@@ -125,6 +126,9 @@ func execute(args []string, in io.Reader) (any, error) {
 		}
 		if cmd == "inventory" {
 			return inventory(f, args[2], args[3])
+		}
+		if cmd == "coverage" {
+			return intake.ReadCoverage(f, args[2], args[3])
 		}
 		if cmd == "act" || cmd == "check" || cmd == "preflight" {
 			return advance(cmd, f, args[2], args[3], in)

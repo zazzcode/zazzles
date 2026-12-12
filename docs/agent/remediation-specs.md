@@ -12,6 +12,22 @@ Each specification also names its **phase and base**, the phase document it belo
 exact base, and lists **incidental security effects**: any code-level weakness the route changes,
 or `none`. Those feed the run's carry-forward list for the code scan.
 
+## Preview review sequence
+
+Use the signed workflow for the [preview run](running-a-remediation.md#worked-preview-run).
+If a trial breaks a caller, capture the failing check, affected interface and
+expected behavior. Review the design and rollback. Map each caller to normal
+and error cases. For gaps, approve a tests-only specification and verify that
+the negative control fails before accepting the new baseline.
+
+Review the migration specification against the chosen trial and exact base.
+Check the [operator decision](checkpoints.md#preview-approval-policy) for this
+digest. An approval for an earlier draft cannot authorize the revision. Require
+behavior parity and verified remediation after the change. Document any intended
+behavior change separately.
+
+The phase-document and Tier 1 checklist conventions below apply to the default skills.
+
 ## Phase documents
 
 A phase document, described in the [plan set](remediation-program.md#the-plan-set), is the work order

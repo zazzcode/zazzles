@@ -2,6 +2,23 @@
 
 [Remediation Skills](README.md) · [Specifications](remediation-specs.md) · [Checkpoints](checkpoints.md)
 
+## Review the signed workflow
+
+In the [preview](how-it-works.md), the coding agent chooses strategy and the
+controller enforces roles. Provision distinct actor keys. The Lead records the
+plan. An independent reviewer checks the exact artifact. The operator records
+required decisions. The executor records intent before applying a change and
+the verifier checks the resulting tree. Preserve reviewer findings and fix
+evidence against the revision reviewed.
+
+Check `review_plan`, `review_design`, `review_test_spec` and `review_spec` in
+status. On revision, address the finding and obtain a fresh review. If the
+review limit is reached, escalate that item and continue independent work.
+For a draft, check the packaged Git paths and the saved provider observation.
+The local draft decision does not publish the PR.
+
+## Default skill roles
+
 | Role | Skill and responsibility |
 | --- | --- |
 | Committer | Owns scope, go-ahead (greenlight), changes to the specification, publication and merge |

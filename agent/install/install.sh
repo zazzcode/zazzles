@@ -391,6 +391,7 @@ asset_path() {
 render() {
     local_asset="$(asset_path "$3")"
     case "$1" in
+        runtime) cat "$runtime/$3" ;;
         skill|docs|config|ignore)
             [ ! -L "$local_asset" ] && [ -f "$local_asset" ] && cat "$local_asset" ;;
         pointer)
@@ -403,10 +404,10 @@ render() {
             # Drop blank lines left at the end of the file by the template.
             sed '/^@RULE_STEP@$/,$d' "$script/SETUP.md.in" | awk 'NF {for (; blank > 0; blank--) print ""; print; next} {blank++}' |
                 ADD_PATHS="$(printf '%s\n' "$visible_folders" .zazzles | paste -sd' ' -)" \
-                REQUIRED_RULES="$rule_early" RECOMMENDED_RULES="$rule_late" SKILL_CHECKS="$checks" \
+                PREVIEW_NOTE="$preview_note" REQUIRED_RULES="$rule_early" RECOMMENDED_RULES="$rule_late" SKILL_CHECKS="$checks" \
                 SKILL_COUNT="$(printf '%s\n' "$skills" | awk 'END {print NR}')" SKILL_LIST="$skill_list" template ;;
         readme)
-            sed -e "s|@PRIMARY@|$primary|g" -e "s|@POINTERS@|$(printf '%s\n' "$pointer_dirs" | paste -sd, -)|g" \
+            sed -e "s|@PREVIEW_UPDATE@|$preview_update|g" -e "s|@PRIMARY@|$primary|g" -e "s|@POINTERS@|$(printf '%s\n' "$pointer_dirs" | paste -sd, -)|g" \
                 -e "s|@LINKED@|$(printf '%s\n' "$linked" | paste -sd, -)|g" -e "s|@VERSION@|$version|g" \
                 -e "s|@COMMIT@|$commit|g" "$script/zazzles-README.md.in" | sed -e 's/[[:space:]]*$//' -e '/^- [A-Za-z][A-Za-z ]*:$/d' ;;
     esac
@@ -415,17 +416,24 @@ plan_file() {
     hash="$(file_state "$2")" || exit 1
     recorded="$(old_hash "$2")"
     if [ "$hash" != missing ] && [ -n "$recorded" ] && { [ "$hash" != "$recorded" ] || [ "$1" = config ]; }; then
+        if [ "$1" = runtime ] && [ "$hash" != "$recorded" ]; then
+            fail 1 "Modified runtime file. Preserve local changes and restore the installed tool: $2"
+        fi
         action=keep
         if [ "$hash" != "$recorded" ]; then action='keep locally modified'; fi
         add_plan "$2" "$1" "$recorded" "$action" "$3" "$hash"
         return
     fi
-    content="$(render "$1" "$2" "$3" && printf '.')" || fail 1 "Cannot render: $2"
-    content="${content%.}"
-    next="$(printf '%s' "$content" | sha)" || exit 1
+    if [ "$1" = runtime ]; then
+        next="$(sha < "$runtime/$3")" || exit 1
+    else
+        content="$(render "$1" "$2" "$3" && printf '.')" || fail 1 "Cannot render: $2"
+        content="${content%.}"
+        next="$(printf '%s' "$content" | sha)" || exit 1
+    fi
     next="${next%% *}"
     action=write
-    if [ "$hash" = "$next" ]; then
+    if [ "$hash" = "$next" ] && { [ "$1" != runtime ] || [ -x "$2" ]; }; then
         action=adopt
     elif [ "$hash" != missing ] && [ -z "$recorded" ] && ! has "$2" "$forced"; then
         fail 1 "Conflict at $2. To replace it, pass --force $2."
@@ -469,8 +477,9 @@ read_manifest() {
         function file_ok(path,kind,  folder,p,s) {
             if (!path_ok(path)) return 0
             if (kind=="config") return path==".zazzles/config.json"
+            if (kind=="runtime") return path ~ /^\.zazzles\/bin\/(audit|native-candidate|native-candidate\.bin)$/
             if (kind=="docs") return index(path,".zazzles/docs/")==1
-            if (kind=="zazzles") return path ~ /^\.zazzles\/(README\.md|SETUP\.md|agent-rules\.md|runs\/\.gitignore|ephemeral\/\.gitignore)$/
+            if (kind=="zazzles") return path ~ /^\.zazzles\/(bin\/\.gitignore|README\.md|SETUP\.md|agent-rules\.md|runs\/\.gitignore|ephemeral\/\.gitignore)$/
             for (folder in folders) {
                 if (folders[folder]!=kind || index(path,folder "/")!=1) continue
                 p=substr(path,length(folder)+2); split(p,s,"/")
@@ -558,6 +567,23 @@ write_manifest() {
         printf "%s    {\"path\": \"%s\", \"sha256\": \"%s\", \"kind\": \"%s\"}", sep, $1, $3, kind
         sep=",\n" } END {print "\n  ]\n}"}'
 }
+prepare_runtime() {
+    # Build only from the installer checkout, before writing any target files.
+    runtime="$(mktemp -d "${TMPDIR:-/tmp}/zazzles-build.XXXXXXXX")"
+    trap 'rm -rf "$runtime"' 0
+    runtime="$(cd -P "$runtime" && pwd)"
+    (cd "$script/../.." && go build -mod=readonly -buildvcs=false -o "$runtime/" ./agent/cmd/native-candidate ./audit/cmd/audit) ||
+        fail 1 'Cannot build preview tools. Check Go and the dependencies of this Zazzles revision.'
+    mv "$runtime/native-candidate" "$runtime/native-candidate.bin"
+    helper_hash="$(sha < "$runtime/native-candidate.bin")"
+    audit_hash="$(sha < "$runtime/audit")"
+    HELPER_SHA="${helper_hash%% *}" AUDIT_SHA="${audit_hash%% *}" template "$script/native-launcher.sh.in" > "$runtime/native-candidate"
+    printf 'Trusted launcher SHA-256: %s\n' "$(sha < "$runtime/native-candidate" | cut -d' ' -f1)"
+    plan_file ignore .zazzles/bin/.gitignore zazzles/ephemeral.gitignore
+    for binary in audit native-candidate.bin native-candidate; do
+        plan_file runtime ".zazzles/bin/$binary" "$binary"
+    done
+}
 prepare_install() {
     paths="$(asset_files skills)" || fail 1 'Invalid skill asset path.'
     if [ -n "$preview" ]; then
@@ -589,6 +615,9 @@ ALIASES
         name="${source#skills/}"; name="${name%%/*}"
         has "$name" "$skills" || fail 1 "Missing skill header: $name"
         plan_file skill "$primary/${source#skills/}" "$source"
+        if [ -n "$preview" ] && [ "$name" = zazzles-remediation-workflow-preview ]; then
+            plan_file docs ".zazzles/docs/remediation/${source#skills/*/}" "$source"
+        fi
     done <<PATHS
 $paths
 PATHS
@@ -603,6 +632,14 @@ SKILLS
 $pointer_dirs
 POINTERS
     [ ! -L "$assets/zazzles" ] || fail 1 'Unsafe asset directory.'
+    preview_note= preview_update=
+    if [ -n "$preview" ]; then
+        prepare_runtime
+        preview_note='For the workflow preview, start with the [local automation guide](docs/remediation/automation.md) and [operator setup](docs/remediation/operator.md). The planning prompts below describe the default workflow.
+
+'
+        preview_update=' --workflow-preview'
+    fi
     prepare_guides
     plan_file readme .zazzles/README.md ''
     plan_file setup .zazzles/SETUP.md ''
@@ -646,7 +683,8 @@ verify() {
     while IFS='|' read -r path recorded kind; do
         [ -n "$path" ] || continue
         hash="$(file_state "$path")" || exit 1
-        if [ "$hash" = "$recorded" ]; then status=match
+        if [ "$kind" = runtime ] && [ "$hash" != missing ] && [ ! -x "$path" ]; then status=nonexecutable
+        elif [ "$hash" = "$recorded" ]; then status=match
         elif [ "$hash" = missing ]; then status=missing
         else status=modified; fi
         printf '%s %s\n' "$status" "$path"
@@ -704,6 +742,7 @@ prune_dirs() {
 cleanup() {
     code="$?"
     trap - 0
+    if [ -n "$runtime" ]; then rm -rf "$runtime"; fi
     if [ -z "$committed" ]; then
         while IFS='|' read -r path previous after; do
             [ -n "$path" ] || continue
@@ -746,6 +785,7 @@ apply_plan() {
             render "$kind" "$path" "$source" > "$draft"
             hash="$(sha < "$draft")"
             [ "${hash%% *}" = "$expected" ] || fail 1 "Assets changed: $path"
+            if [ "$kind" = runtime ]; then chmod 700 "$draft"; fi
             # A skill script keeps its executable bit; the manifest hashes content only.
             if [ "$kind" = skill ] && [ -x "$(asset_path "$source")" ]; then chmod +x "$draft"; fi
         else
@@ -786,7 +826,7 @@ PLAN
     committed=1
 }
 
-target= mode=install choice= flags= pointers_flag= forced= dry= yes= source_flag= preview= from_flag=
+runtime= target= mode=install choice= flags= pointers_flag= forced= dry= yes= source_flag= preview= from_flag=
 script="$(cd -P "$(dirname "$0")" && pwd)"
 assets="$script/../assets"
 while [ "$#" -gt 0 ]; do

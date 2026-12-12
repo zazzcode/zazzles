@@ -15,6 +15,67 @@ Use this guide when starting or resuming a dependency remediation run. Start wit
 | Planning and execution | [Review the plan](#3-review-the-plan), [baseline](#4-capture-the-regression-baseline), [fix the items](#5-fix-the-items-one-agent-per-phase) |
 | Delivery and evidence | [Drafts and stacks](#6-draft-pull-requests-and-stacks), [closeout](#7-read-the-closeout), [file locations](#where-your-files-go) |
 
+## Worked preview run
+
+Use this path for the redesigned workflow. The worked lab and numbered sections
+below describe the default skills. Keep the signed run and default phase plan
+separate. Start by [installing the preview](installing.md#install-the-workflow-preview).
+Then open the target repository and give your coding agent this request.
+
+```text
+Read .zazzles/SETUP.md and .zazzles/docs/remediation/automation.md.
+Use the workflow preview. Start with the saved Dependency Audit reports for
+this revision, covering all workspaces and both scopes. Prepare a read-only
+plan. Show parent opportunities, remaining findings, proposed behavior checks
+and any evidence gaps. Do not change application files or publish.
+```
+
+### Check the plan
+
+Ask for the current revision, all-scope association count, production coverage
+and unresolved projects. Review each declared parent by its manifest. A direct
+upgrade can leave some reachable copies behind. Ask which ones the full Audit
+recommendation covers and what other resolution steps it requires. See the
+[command inputs](workflow-preview.md#try-the-read-only-commands).
+
+In a saved Next.js rehearsal, two manifests declared the same package. The
+root workspace had 60 targets and the other had 49. The helper kept each
+workspace together after the 109-target summary exceeded the Audit output
+limit. All 109 verified in the compared state. Frozen source coverage remained
+incomplete. A partition is a verification request, never a proposed PR boundary.
+
+### Authorize a run and resume it
+
+Decide which local writes are allowed and choose a [refactor approval policy](checkpoints.md#preview-approval-policy).
+Have the operator provision the roles and reviewed input using the installed
+`.zazzles/docs/remediation/operator.md`. Keep actor keys outside the checkout.
+From the target root, initialize once and retain the printed pin and head.
+
+```sh
+.zazzles/bin/native-candidate workflow init --run "$RUN" --input "$INTAKE"
+.zazzles/bin/native-candidate workflow status --run "$RUN" --pin "$PIN"
+```
+
+RUN names the private run directory. INTAKE is the reviewed journal input, distinct
+from the saved Audit request. On resume use only the status command. Check the
+head against your last trusted checkpoint. For example, tell the agent to continue
+as follows after authorizing the intended scope.
+
+```text
+Continue the pinned dependency run using .zazzles/docs/remediation/dependency-loop.md.
+Advance eligible work under the recorded grants. Keep approval waits separate
+from technical blockers. Show verified IDs, unresolved items and recovery steps.
+Preserve Code Scan carry-forward items for the combined candidate. Stay local.
+```
+
+### Read the result
+
+Inspect `items[].next_action`, `coverage`, `head` and `outcome`. A grouped child
+awaits its parent's exact verification. A held item needs an owner and a retry
+trigger. A verified dependency result covers the reported final tree. For mixed
+work require the [separate code ledger](remediation-program.md#unattended-mixed-runs)
+at the same revision. Hosted delivery remains a separately authorized step.
+
 ## Worked local run for a known-vulnerable lab
 
 This example repairs `zazzcode/vuln-nextjs-fixed` and keeps `zazzcode/vuln-nextjs` as the

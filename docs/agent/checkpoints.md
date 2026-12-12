@@ -3,6 +3,26 @@
 [Remediation Skills](README.md) · [Tiers](remediation-tiers.md) · [Agents and reviews](agents-and-reviews.md) ·
 [Glossary](README.md#glossary)
 
+## Preview approval policy
+
+Choose `refactor_approval` when creating the signed run. All modes require
+independent artifact review.
+
+| Mode | When the operator must approve the refactor specification |
+|---|---|
+| `independent` | The independent review suffices for this gate |
+| `consequential` | When impact goes beyond routine changes |
+| `all` | For every refactor |
+
+An uncovered behavior requires a separate reviewed and approved tests-only
+specification and negative control. Review the exact digest before recording
+`approve`, `request-changes` or `decline`. A changed artifact needs a new
+decision. An unanswered request keeps that item waiting. Independent items
+can proceed. Local execution and draft publication each require their own
+authority. See the [worked preview run](running-a-remediation.md#worked-preview-run).
+
+## Default skill checkpoints
+
 You decide at two points: the **start request** and **pull request review**. In between, the agent
 plans, specifies, implements and reviews on its own. The purpose is to automate remediation; the
 pull request is the real decision point for each fix.

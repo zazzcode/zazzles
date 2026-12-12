@@ -9,6 +9,35 @@ Use this guide to choose [program phases](#phases), plan a
 vulnerabilities in the requested scopes and verify the repaired app. Work can stay local or
 be delivered as reviewed drafts with your authorization.
 
+## Unattended mixed runs
+
+From the target root, start at `.zazzles/docs/remediation/automation.md`. Give
+the job the exact revision, authorized sources, allowed effects, policy,
+private evidence directory and accepted checkpoint. The operator can request
+a read-only pass first.
+
+```text
+Use the installed workflow preview. Reconcile both sources on the same candidate.
+Use dependency-loop.md for the signed dependency run and code-scan-loop.md
+for the separate Code Scan ledger. Keep approval waits and coverage gaps visible.
+Continue independent work. Return the verified IDs, outstanding IDs, evidence
+locations and retry triggers. Do not publish or merge.
+```
+
+The preview journal accepts dependency findings only. Carry incidental source
+changes to the configured [Code Scan phase](#code-scan-and-code-remediation).
+Use the saved code report and compare rule, location, caller coverage, behavior
+and the rerun on the candidate. Preserve original IDs across moved files.
+
+For example, if dependencies verify but the code report excludes one caller,
+report the dependency result for that revision and keep the code item open.
+Name the owner who can restore coverage and the report needed to resume.
+If a later repair changes the tree, refresh both sources before combined closeout.
+A missing helper holds the dependent step. Work with its own evidence and
+authorization can continue.
+
+The following phase table describes the default program.
+
 ## Phases
 
 Each phase has an input, numbered deliverables, an exit criterion and the checkpoints it uses. A phase is done

@@ -3,6 +3,20 @@
 When a dependency has no suitable maintained fix, identify what the project relies on and choose
 how to preserve that behavior. Keep every affected path visible while the team decides.
 
+## Recognize a replacement in the preview
+
+Read the qualified Audit maintenance signals. A year without a published
+release, explicit abandonment or deprecation prompts a replacement assessment.
+An old installed version alone says little about a project's current activity.
+Compare the maintained upgrade path with a substitute library and a small
+application-owned implementation. Include API compatibility, long-term ownership,
+removal of transitive copies and rollback cost.
+
+Use `replace` or `remove-component` for a replacement route. The finding stays
+open through [design and coverage](remediation-specs.md#preview-review-sequence).
+Verify the removed dependency across all affected workspaces and rerun behavior
+checks. Record a missing runtime or service as a specific recovery requirement.
+
 ## Establish the options
 
 Start with the affected copy, its controlling package, and the releases and advisory ranges that

@@ -16,7 +16,7 @@ From a Zazzles checkout, replace `../my-app` with the path to this repository. U
 install using the same choices or provide new folder flags.
 
 ```sh
-agent/install/install.sh --target ../my-app --detected --yes
+agent/install/install.sh --target ../my-app --detected@PREVIEW_UPDATE@ --yes
 ```
 
 Verify the installed files:

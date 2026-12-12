@@ -1,6 +1,6 @@
 # Set up Zazzles Remediation Skills
 
-Use this guide for setup and your first run. Start with the planning prompt below, or start a
+@PREVIEW_NOTE@Use this guide for setup and your first run. Start with the planning prompt below, or start a
 remediation with [one of the two start prompts](#6-run-the-remediation) once the framework and
 starting audit are ready. Identify the installation version and source revision in [manifest.json](manifest.json).
 

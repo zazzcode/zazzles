@@ -15,6 +15,21 @@ and the [migration inventory](migration.md) for compatibility obligations. Apply
 linked [acceptance cases](acceptance.md) that name this unit. A hold carries owner,
 evidence, failed alternatives, recovery action and a retry trigger.
 
+Install the same self-contained agent guides in the primary skill and the target root
+under `.zazzles/docs/remediation/`. The setup guide must route to the local entry,
+including when the Zazzles checkout is absent. Repeating the generated update command
+keeps the preview selected. Verify identical card content, dry run, managed rollback
+and retention of local notes. Public architecture and user flows live under
+`docs/agent/`. Development contracts remain under `.zazz/`.
+
+Build the matching Agent and Audit commands from the trusted checkout during opt-in
+installation. Install private host executables and a hash-checking launcher under
+`.zazzles/bin/`. Keep binaries out of version control. Stage, verify and remove
+them under the same ownership and conflict rules as managed guides. Prove operation
+without a Zazzles checkout in the target, refusal of a substituted executable,
+and the external runtime boundary for native writes. Keep actor credentials,
+application runtimes and live service permissions under operator control.
+
 ## Acceptance and implementation order
 
 1. Add the failing `InstallRebuildRoundTrip` synthetic case for the negative control described below.
@@ -30,5 +45,7 @@ behavior, and an independent review verifies the exact candidate. Preserve the p
 entry points while the [cutover](12-cutover.md) prerequisites are pending.
 
 ## Change log
+
+- 2026-12-12. Install agent documentation locally and route target setup to it.
 
 - 2026-12-12. Defined implementation scope, ordering and verification for the redesign.

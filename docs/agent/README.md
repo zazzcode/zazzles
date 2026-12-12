@@ -3,6 +3,21 @@
 [Zazzles documentation](../README.md) · [Framework module](../../agent/README.md) ·
 [Remediation philosophy](../philosophy.md)
 
+## Choose the workflow
+
+| Goal | Start here |
+|---|---|
+| Run the existing skills with a plan and phases | [Default walkthrough](running-a-remediation.md#worked-local-run-for-a-known-vulnerable-lab) |
+| Use the signed dependency workflow | [Install the preview](installing.md#install-the-workflow-preview) and [run it](running-a-remediation.md#worked-preview-run) |
+| Understand the redesign or contribute | [How it works](how-it-works.md) and [commands and tests](workflow-preview.md) |
+| Automate dependency and code work | [Mixed runs](remediation-program.md#unattended-mixed-runs) |
+
+The preview is opt-in. It installs its runtime and agent guides into the target.
+The signed journal covers dependency findings. The separate Code Scan workflow
+keeps its own ledger. Choose one dependency workflow per run.
+
+## Default workflow
+
 Start with the [install, audit, plan and execute example](running-a-remediation.md#worked-local-run-for-a-known-vulnerable-lab)
 for a first run. Use [the program phases](remediation-program.md#phases) to choose dependency
 or code remediation, and [checkpoints](checkpoints.md) to see what you say at the start and what you decide at pull request review.
@@ -23,15 +38,13 @@ carries out the approved items. [From audit to fixed dependencies](../dependency
 explains that split and the three rule layers: package-manager behavior and framework, plugin and
 runtime conventions in Audit, and remediation guidance in the skill's ecosystem guides and playbooks.
 
-For the opt-in redesign, see the [workflow architecture, contributor guide and automation examples](workflow-preview.md).
-
 ## Glossary
 
 Other pages link here instead of redefining these terms.
 
 ### Checkpoints
 
-You decide at two points: the start request and pull request review. A checkpoint is a decision
+The default workflow asks for start and pull request decisions. The preview can also require [exact-spec approval](checkpoints.md#preview-approval-policy). A checkpoint is a decision
 point in the run that the agent settles itself and records in the plan with its evidence. Details are in [checkpoints](checkpoints.md).
 
 - **Scope.** After the audit, the agent sets the scope and objective. The default is every

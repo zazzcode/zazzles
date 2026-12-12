@@ -1,0 +1,28 @@
+#!/bin/sh
+# Verify the launcher against the trusted install receipt before first use.
+set -eu
+umask 077
+unset CDPATH
+bin=$(cd -P "$(dirname "$0")" && pwd)
+work=$(mktemp -d "${TMPDIR:-/tmp}/zazzles-run.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
+check() {
+    if command -v sha256sum >/dev/null 2>&1; then actual=$(sha256sum < "$1")
+    else actual=$(shasum -a 256 < "$1"); fi
+    [ "${actual%% *}" = "$2" ] || { echo "Installed runtime digest mismatch: $1" >&2; exit 1; }
+}
+# Native execution keeps tools outside the application and evidence roots.
+for name in audit native-candidate.bin; do
+    [ -f "$bin/$name" ] && [ ! -L "$bin/$name" ] || exit 1
+    cp "$bin/$name" "$work/$name"
+    chmod 700 "$work/$name"
+done
+check "$work/native-candidate.bin" '@HELPER_SHA@'
+check "$work/audit" '@AUDIT_SHA@'
+if [ -n "${ZAZZLES_AUDIT_SHA256:-}" ] && [ "$ZAZZLES_AUDIT_SHA256" != '@AUDIT_SHA@' ]; then
+    echo 'Operator Audit digest differs from the installed tool.' >&2
+    exit 1
+fi
+export ZAZZLES_AUDIT_BIN="$work/audit" ZAZZLES_AUDIT_SHA256='@AUDIT_SHA@'
+"$work/native-candidate.bin" "$@"

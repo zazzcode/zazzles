@@ -57,7 +57,7 @@ audit. A dry-run copy list checks reproduction. Each undecided result retains it
 When C1 opts into native planning, follow the
 [native evidence card](assets/skills/zazzles-dependency-remediation/guides/native-candidates.md).
 It covers the trusted helper and Audit binary, retained holds, and digest-first
-routing. The [runtime design](../.zazz/architecture/remediation-skills.md#optional-native-candidate-helper)
+routing. The [runtime design](../docs/agent/how-it-works.md)
 documents the isolation and replay boundaries. At closeout, pin the verified revision
 and hand off the reviewed Audit evidence and `carry-forward.md` to the subsequent
 [Code Scan phase](../docs/agent/remediation-program.md#code-scan-and-code-remediation).
@@ -74,20 +74,18 @@ After plan approval, a request to carry out the plan can continue with the
 | [Tier 1](assets/skills/zazzles-dependency-remediation/playbooks/tier-1-minor-bump.md) | Small updates inside the range you already allow |
 | [Parent-led upgrades](assets/skills/zazzles-dependency-remediation/playbooks/parent-upgrade.md) | Vulnerable copies that a parent package pins, bundles or shares, which a refresh cannot clear |
 
-[Design](../.zazz/architecture/remediation-skills.md) ·
-[Delivery series](../.zazz/specifications/agent/README.md) ·
-[Trial results](../.zazz/evaluation/remediation-skills-results.md)
+[Architecture](../docs/agent/how-it-works.md) · [Contributor checks](../docs/agent/workflow-preview.md#contributor-checks)
 
 ## Dependency workflow preview
 
-The [framework redesign](../.zazz/specifications/agent/framework-rebuild/README.md) provides an
+The [framework redesign](../docs/agent/running-a-remediation.md#worked-preview-run) provides an
 opt-in local workflow preview. Install it alongside the existing skills.
 
 ```sh
 sh agent/install/install.sh --target TARGET --detected --workflow-preview --yes
 ```
 
-Provision the matching native-candidate helper separately. See the
+The installer builds the host tools and installs local run guides under `.zazzles/`. See the
 [preview operator guide](assets/workflow-preview/skills/zazzles-remediation-workflow-preview/operator.md)
 for actor setup, event replay and Audit evidence checks. Rerun the regular installer to remove
 the managed preview skill while preserving local edits and run records.

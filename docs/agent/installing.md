@@ -3,6 +3,42 @@
 Use this guide when adding, updating or verifying the framework in your target repository.
 After installation, follow the [worked audit-to-execution example](running-a-remediation.md#worked-local-run-for-a-known-vulnerable-lab).
 
+## Install the workflow preview
+
+Use a trusted full Zazzles checkout with the Go toolchain from `go.mod`, its
+module dependencies, POSIX shell tools and a SHA-256 utility. Set TARGET to an
+existing application checkout. Review the plan, then apply and verify it.
+
+```sh
+sh agent/install/install.sh --target "$TARGET" --skills-dir .agents/skills --workflow-preview --dry-run
+sh agent/install/install.sh --target "$TARGET" --skills-dir .agents/skills --workflow-preview --yes
+sh agent/install/install.sh --target "$TARGET" --verify
+```
+
+Use the application's selected skills folder in place of `.agents/skills`.
+The preview builds the matching host tools, including during dry run. Retain
+the printed launcher SHA-256 outside the target. Before executing from the
+application root, compare it with the digest of `.zazzles/bin/native-candidate`
+using `shasum -a 256` or `sha256sum`. Stop on a mismatch. Verification against
+a repository-local manifest alone cannot establish trust in a changed checkout.
+
+| Installed location | Purpose |
+|---|---|
+| `.zazzles/SETUP.md` | Starting instructions and local links |
+| `.zazzles/docs/remediation/` | Operator guide, automation router, both remediation loops and strategy cards |
+| Selected skills directory | Discoverable preview skill with the same agent guidance and existing companion skills |
+| `.zazzles/bin/` | Launcher and host executables for Agent and Audit, ignored by Git |
+| `.zazzles/manifest.json` | Owned paths and digests for verification, updates and rollback |
+
+No Zazzles source checkout is needed during the run. Reinstall on each new host
+or clone before verification. Review host-specific manifest changes. Keep
+`--workflow-preview` on updates. Omitting it during a regular reinstall rolls
+back managed preview files and preserves local notes and run history.
+Credentials, application build tools, the configured Code Scan workflow and
+permissions remain operator inputs. Start the [worked preview run](running-a-remediation.md#worked-preview-run).
+
+The remaining setup and manual helper instructions apply to the default installation.
+
 ## Have your coding agent do the setup
 
 Open the repository you want to remediate in your coding agent and paste this prompt.

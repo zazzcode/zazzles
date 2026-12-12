@@ -3,6 +3,25 @@
 [Remediation Skills](README.md) · [Specifications](remediation-specs.md) ·
 [Checkpoints](checkpoints.md)
 
+## Preview strategy patterns
+
+Use observed behavior to choose the route. Keep tier labels for the default
+planning workflow described below.
+
+| Evidence | Preview route | What to check |
+|---|---|---|
+| A patch, minor or major release works unchanged | Dependency-only upgrade or refresh | Compare exact advisories and the frozen behavior suite |
+| A parent change can cover several children | Parent upgrade | Inspect the full recommendation and all controlling manifests, then verify every grouped finding |
+| A caller or runtime must change | Migration | Design, API coverage, tests for gaps and migration approval |
+| No suitable maintained component remains | [Replacement](dependency-replacement.md) | Compare a substitute and owned code, then verify removal and behavior |
+
+If migration effort is comparable, trial the lowest clearing and newest supported
+stable releases on the same base. Retain both results and explain the choice.
+A [verification partition](how-it-works.md#how-grouping-works) only divides the
+evidence request. It neither chooses a route nor creates a delivery batch.
+
+## Default planning tiers
+
 The plan assigns a provisional tier using the version change, the application’s actual use and
 published release evidence. Each affected library and workspace member remains visible. Where compatibility evidence is
 incomplete, the plan assigns the higher tier and records the gap.

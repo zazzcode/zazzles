@@ -1,6 +1,11 @@
 # Preview operation
 
-Provision the matching `native-candidate` executable and a trusted Audit binary. Keep the run
+Use the preview installer’s `.zazzles/bin/native-candidate` from the target root.
+Check its SHA-256 against the receipt kept outside the target by the installer operator.
+All examples below abbreviate that verified path as `native-candidate`. Use the full
+path in jobs. Do not execute a launcher from an unreviewed checkout. The launcher
+validates both tools and runs private copies outside the application. Set TMPDIR
+to a private absolute directory outside the target if necessary. Keep the run
 directory private. Store actor seed files away from the target and current run. Provision
 distinct actor keys for the Lead, operator, executor, verifier and independent reviewers.
 The journal uses those public keys to verify role and evidence assignments.
@@ -60,8 +65,9 @@ against the declared finding ledger before that project can advance.
 The command reports the current head. Keep that head in trusted operator state
 before a consequential handoff so a valid older journal prefix can be detected.
 
-Set `ZAZZLES_AUDIT_BIN` and `ZAZZLES_AUDIT_SHA256` from operator-controlled
-configuration. The comparison and intake JSON describe evidence. They supply
+The installed launcher supplies `ZAZZLES_AUDIT_BIN` and `ZAZZLES_AUDIT_SHA256`.
+An operator-supplied Audit digest must agree. A separately provisioned helper
+requires both settings from trusted configuration. The comparison and intake JSON describe evidence. They supply
 no executable configuration. `native-candidate workflow audit-intake --input
 INTAKE_EVIDENCE.json` validates and replays the saved bundles through public Audit
 commands. It reports expected scope coverage from pinned manifests, revisions,

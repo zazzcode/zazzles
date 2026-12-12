@@ -23,8 +23,6 @@ const (
 	guidesDir         = ".zazzles/docs/remediation"
 	setupPath         = ".zazzles/SETUP.md"
 	separateSetupPath = ".zazzles/REMEDIATION.md"
-	ignore            = ".zazzles/.gitignore"
-	ignores           = "/bin/\n/install-state/\n/runs/\n"
 )
 
 const setupGuide = `# Remediation setup

@@ -134,7 +134,7 @@ func pinnedObjective(raw []byte, r CompareRequest) (boundedObjective, error) {
 	return o, nil
 }
 
-func compareObjective(r CompareRequest, compare func(string, string) ([]byte, error)) (ComparisonReceipt, error) {
+func compareObjective(r CompareRequest, compare func(string, string, string) ([]byte, error)) (ComparisonReceipt, error) {
 	// The overflow diagnostic carries no objective ID. Give Audit the same
 	// immutable input we will use to reconstruct the parent pin on overflow.
 	raw, err := objectiveBytes(r.Objective)
@@ -151,16 +151,30 @@ func compareObjective(r CompareRequest, compare func(string, string) ([]byte, er
 	if err := os.WriteFile(parent, raw, 0600); err != nil {
 		return ComparisonReceipt{}, err
 	}
-	// Use one private baseline for both graph extraction and the comparisons
-	// that authorize a receipt. Legacy small requests avoid the copy.
-	snapshot := filepath.Join(dir, "before")
-	if r.Manifest != "" {
-		if err := nativecandidate.SnapshotBundle(r.Before, snapshot); err != nil {
+	// Legacy small requests avoid copying the bundles. An overflow here
+	// is only a signal to retry on a stable pair, never permission to split.
+	if r.Manifest == "" {
+		data, err := compare(r.Before, r.After, parent)
+		if err == nil {
+			return qualifyComparison(r, data)
+		}
+		if !errors.Is(err, nativecandidate.ErrSummaryOverflow) {
 			return ComparisonReceipt{}, err
 		}
-		r.Before = snapshot
 	}
-	data, err := compare(r.Before, parent)
+	o, err := pinnedObjective(raw, r)
+	if err != nil {
+		return ComparisonReceipt{}, err
+	}
+	before, after := filepath.Join(dir, "before"), filepath.Join(dir, "after")
+	if err := nativecandidate.SnapshotBundle(r.Before, before); err != nil {
+		return ComparisonReceipt{}, err
+	}
+	if err := nativecandidate.SnapshotBundle(r.After, after); err != nil {
+		return ComparisonReceipt{}, err
+	}
+	r.Before, r.After = before, after
+	data, err := compare(before, after, parent)
 	splitNeeded := errors.Is(err, nativecandidate.ErrSummaryOverflow)
 	var result ComparisonReceipt
 	if !splitNeeded {
@@ -172,21 +186,12 @@ func compareObjective(r CompareRequest, compare func(string, string) ([]byte, er
 			return result, err
 		}
 	}
-	o, err := pinnedObjective(raw, r)
-	if err != nil {
+	graph, digest, err := savedRelationships(r, o)
+	if err != nil && r.Manifest != "" {
 		return ComparisonReceipt{}, err
 	}
-	var graph relationshipIndex
-	if r.Manifest != "" || nativecandidate.SnapshotBundle(r.Before, snapshot) == nil {
-		r.Before = snapshot
-		var digest string
-		graph, digest, err = savedRelationships(r, o)
-		if err != nil && r.Manifest != "" {
-			return ComparisonReceipt{}, err
-		}
-		if err == nil {
-			result.Relationships = graph.describe(r, o, digest)
-		}
+	if err == nil {
+		result.Relationships = graph.describe(r, o, digest)
 	}
 	if !splitNeeded {
 		result.Relationships.evaluate(o, result.Targets)
@@ -206,7 +211,7 @@ func compareObjective(r CompareRequest, compare func(string, string) ([]byte, er
 			if err := os.WriteFile(path, raw, 0600); err != nil {
 				return err
 			}
-			stream, err := compare(r.Before, path)
+			stream, err := compare(r.Before, r.After, path)
 			if errors.Is(err, nativecandidate.ErrSummaryOverflow) {
 				if err := split(group); err != nil {
 					return err

@@ -39,7 +39,11 @@ func TestLosslessTargetDetails(t *testing.T) {
 			case "duplicate":
 				p.Targets[0] = p.Targets[1]
 			}
-			if change == "" {
+			{
+				p.After = t.TempDir()
+				if err := os.WriteFile(filepath.Join(p.After, "findings.json"), []byte("{}"), 0600); err != nil {
+					t.Fatal(err)
+				}
 				p.Before = t.TempDir()
 				if err := os.Mkdir(filepath.Join(p.Before, "raw"), 0700); err != nil {
 					t.Fatal(err)
@@ -54,13 +58,22 @@ func TestLosslessTargetDetails(t *testing.T) {
 				}
 			}
 			calls := 0
-			compare := func(before string, path string) ([]byte, error) {
+			compare := func(before, after, path string) ([]byte, error) {
 				calls++
 				if change == "" {
+					if after == p.After {
+						t.Fatal("comparison reopened mutable candidate")
+					}
+					if data, err := os.ReadFile(filepath.Join(after, "findings.json")); err != nil || string(data) != "{}" {
+						t.Fatal("candidate snapshot changed")
+					}
 					if before == p.Before {
 						t.Fatal("comparison reopened mutable baseline")
 					}
 					if calls == 1 {
+						if err := os.WriteFile(filepath.Join(p.After, "findings.json"), []byte("changed"), 0600); err != nil {
+							t.Fatal(err)
+						}
 						if err := os.WriteFile(filepath.Join(p.Before, "raw/run.json"), []byte("{}"), 0600); err != nil {
 							t.Fatal(err)
 						}
@@ -130,6 +143,9 @@ func TestLosslessTargetDetails(t *testing.T) {
 				t.Fatal("failed to verify the same graph-free manifest after source replacement")
 			}
 			if err := os.WriteFile(filepath.Join(p.Before, "raw/run.json"), []byte(`{"schema":"zazzles.audit.run/v1"}`), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(p.After, "findings.json"), []byte("{}"), 0600); err != nil {
 				t.Fatal(err)
 			}
 			again, err := compareObjective(p, compare)
@@ -211,7 +227,7 @@ func TestOverflowUsesComparedSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls := 0
-	_, err := compareObjective(r, func(_ string, path string) ([]byte, error) {
+	_, err := compareObjective(r, func(_, _ string, path string) ([]byte, error) {
 		calls++
 		if calls > 1 {
 			t.Fatal("partitioned a replacement objective")

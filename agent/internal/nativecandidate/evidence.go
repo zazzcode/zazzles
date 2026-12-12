@@ -21,7 +21,35 @@ func SnapshotBundle(src, dest string) error {
 	if err := os.Mkdir(dest, 0700); err != nil {
 		return err
 	}
-	return copyBundle(src, dest)
+	root, err := os.OpenRoot(src)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	if _, err := root.Lstat("raw/run.json"); !errors.Is(err, os.ErrNotExist) {
+		return copyBundle(src, dest)
+	}
+	// Audit also reads legacy findings-only bundles. Preserve exactly the
+	// evidence names the public reader consumes, without inventing a manifest.
+	data, err := readAt(root, "findings.json", 64<<20)
+	if err != nil {
+		return err
+	}
+	if err := writePrivate(dest, "findings.json", data); err != nil {
+		return err
+	}
+	var findings struct{ Remediation struct{ Path string } }
+	if json.Unmarshal(data, &findings) != nil {
+		return errors.New("invalid legacy Audit findings")
+	}
+	if findings.Remediation.Path == "remediation.json" {
+		data, err := readAt(root, "remediation.json", 64<<20)
+		if err != nil {
+			return err
+		}
+		return writePrivate(dest, "remediation.json", data)
+	}
+	return nil
 }
 
 // copyBundle retains only published artifacts and raw files named by the

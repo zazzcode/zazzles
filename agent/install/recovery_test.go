@@ -27,7 +27,7 @@ func TestRecoverPartialUpdateAndRefuseConcurrentEdit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := capture(source, dir, fakeBuild)
+	b, err := capture(source, dir, fakeBuild, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestRecoverAfterNewManagedFilePublication(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer target.root.Close()
-	bundle, err := capture(source, dir, fakeBuild)
+	bundle, err := capture(source, dir, fakeBuild, false)
 	if err != nil {
 		t.Fatal(err)
 	}

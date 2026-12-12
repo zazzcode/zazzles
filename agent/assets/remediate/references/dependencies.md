@@ -15,7 +15,11 @@
 4. Obtain independent review of the exact group, changes and assertions. Request human
    approval when required. Dispatch only through the controller. Have the verifier
    observe the result and run fresh checks. Recheck every affected copy and advisory.
-5. Repeat on the exact integrated commit. Report the original total, verified IDs,
+5. Run `outcome REPO BEFORE.json AFTER.json` on both inventory requests. Check
+   changed lock versions, distinct affected instances, all original associations,
+   new findings and source holds. A control or a missing advisory cannot prove
+   replacement. A zero registry result remains an observation.
+6. Repeat on the exact integrated commit. Report the original total, verified IDs,
    regressions, residuals, unknowns and pending decisions. A partial result cannot
    establish closure. Follow [recovery](recovery.md) for interrupted or blocked work.
 

@@ -227,14 +227,19 @@ func confirmContext(s snapshot, expected Context) error {
 	var capture struct {
 		Declared struct {
 			Origin struct {
-				Class   string `json:"class"`
-				Fixture string `json:"feed_fixture"`
-				SHA256  string `json:"feed_fixture_sha256"`
+				Class    string          `json:"class"`
+				Fixture  string          `json:"feed_fixture"`
+				SHA256   string          `json:"feed_fixture_sha256"`
+				Receipts []sourceReceipt `json:"receipts"`
 			} `json:"evidence_origin"`
 		} `json:"declared"`
 		Observed struct {
-			SHA256 string `json:"feed_fixture_sha256"`
+			SHA256   string            `json:"feed_fixture_sha256"`
+			Projects []observedProject `json:"projects"`
 		} `json:"observed"`
+	}
+	if err := uniqueJSON(json.NewDecoder(bytes.NewReader(body)), 0); err != nil {
+		return err
 	}
 	if err := json.Unmarshal(body, &capture); err != nil {
 		return err
@@ -244,7 +249,7 @@ func confirmContext(s snapshot, expected Context) error {
 		origin.SHA256 != expected.FeedFixtureSHA256 || capture.Observed.SHA256 != expected.FeedFixtureSHA256 {
 		return errors.New("frozen comparison context differs from the operator pin")
 	}
-	return nil
+	return s.confirmFrozenReceipts(capture.Observed.Projects, origin.Receipts, origin.SHA256)
 }
 
 // ValidateBaselineContext verifies the frozen source declared and observed in the

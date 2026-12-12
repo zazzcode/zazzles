@@ -241,3 +241,25 @@ func assertContents(t *testing.T, root, name, want string) {
 		t.Fatalf("%s = %q, want %q", name, got, want)
 	}
 }
+
+func TestSeparateSetupPreservesTargetGuide(t *testing.T) {
+	target, source := t.TempDir(), fixtureSource(t)
+	const existing = ".zazzles/SETUP.md"
+	const setup = ".zazzles/REMEDIATION.md"
+	writeFixture(t, target, existing, "legacy guide", 0600)
+	invokeFailure(t, source, target, "SETUP.md", "install", "--detected")
+	invoke(t, source, target, "install", "--detected", "--separate-setup", "--dry-run")
+	assertAbsent(t, target, setup)
+	invoke(t, source, target, "install", "--detected", "--separate-setup")
+	invoke(t, source, target, "verify", "--detected")
+	if !strings.Contains(readFixture(t, target, setup), "--separate-setup") {
+		t.Fatal("missing repeatable install instructions")
+	}
+	invoke(t, source, target, "install", "--detected", "--separate-setup")
+	invoke(t, source, target, "remove", "--detected")
+	assertContents(t, target, existing, "legacy guide")
+	assertAbsent(t, target, setup)
+	writeFixture(t, target, setup, "user notes", 0644)
+	invokeFailure(t, source, target, "REMEDIATION.md", "install", "--detected", "--separate-setup")
+	assertContents(t, target, setup, "user notes")
+}

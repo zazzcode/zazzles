@@ -18,12 +18,13 @@ import (
 )
 
 const (
-	binDir    = ".zazzles/bin"
-	skillDir  = ".agents/skills/remediate"
-	guidesDir = ".zazzles/docs/remediation"
-	setupPath = ".zazzles/SETUP.md"
-	ignore    = ".zazzles/.gitignore"
-	ignores   = "/bin/\n/install-state/\n/runs/\n"
+	binDir            = ".zazzles/bin"
+	skillDir          = ".agents/skills/remediate"
+	guidesDir         = ".zazzles/docs/remediation"
+	setupPath         = ".zazzles/SETUP.md"
+	separateSetupPath = ".zazzles/REMEDIATION.md"
+	ignore            = ".zazzles/.gitignore"
+	ignores           = "/bin/\n/install-state/\n/runs/\n"
 )
 
 const setupGuide = `# Remediation setup
@@ -85,7 +86,7 @@ func build(source, tool string) ([]byte, error) {
 	return os.ReadFile(output)
 }
 
-func capture(source, targetDir string, compile buildFunc) (bundle, error) {
+func capture(source, targetDir string, compile buildFunc, separate bool) (bundle, error) {
 	var b bundle
 	abs, err := filepath.Abs(source)
 	if err != nil {
@@ -98,8 +99,13 @@ func capture(source, targetDir string, compile buildFunc) (bundle, error) {
 	if err := b.addGuides(filepath.Join(abs, "agent", "assets", "remediate")); err != nil {
 		return bundle{}, err
 	}
-	setup := fmt.Sprintf(setupGuide, "```", shellQuote(filepath.Join(abs, "agent", "install", "install.sh")), shellQuote(targetDir))
-	b.add(setupPath, []byte(setup), 0o644)
+	guide, name := setupGuide, setupPath
+	if separate {
+		name = separateSetupPath
+		guide = strings.Replace(guide, " install --target", " install --separate-setup --target", 1)
+	}
+	setup := fmt.Sprintf(guide, "```", shellQuote(filepath.Join(abs, "agent", "install", "install.sh")), shellQuote(targetDir))
+	b.add(name, []byte(setup), 0o644)
 	for _, tool := range tools {
 		payload, err := compile(abs, tool)
 		if err != nil {
@@ -196,7 +202,12 @@ func (r *release) validate() error {
 	if r.ID != r.fileID() || !slices.Equal(r.Executables, executables()) {
 		return fmt.Errorf("invalid bundle ID or executable allowlist")
 	}
-	for _, name := range append(executables(), setupPath, skillDir+"/SKILL.md", guidesDir+"/SKILL.md") {
+	_, normal := r.Files[setupPath]
+	_, separate := r.Files[separateSetupPath]
+	if normal == separate {
+		return fmt.Errorf("expected exactly one managed setup guide")
+	}
+	for _, name := range append(executables(), skillDir+"/SKILL.md", guidesDir+"/SKILL.md") {
 		if _, ok := r.Files[name]; !ok {
 			return fmt.Errorf("missing managed file %s", name)
 		}
@@ -224,7 +235,7 @@ func managedFile(name string) (fs.FileMode, string, error) {
 	switch {
 	case slices.Contains(executables(), name):
 		return 0o700, "", nil
-	case name == setupPath:
+	case name == setupPath || name == separateSetupPath:
 		return 0o644, "", nil
 	}
 	for _, dirs := range [][2]string{{skillDir, guidesDir}, {guidesDir, skillDir}} {

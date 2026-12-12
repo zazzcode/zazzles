@@ -23,6 +23,8 @@ const usage = `remediate commands
   retain DIR FILE
   inventory REPOSITORY REVISION BUNDLE
   inspect REQUEST.json
+  stack REPOSITORY PLAN.json
+  outcome REPOSITORY BEFORE.json AFTER.json
   discover BEFORE_BUNDLE AFTER_BUNDLE
   objective REQUEST.json BEFORE_ID
   pin OBJECTIVE.json
@@ -92,6 +94,8 @@ func execute(args []string, in io.Reader) (any, error) {
 			return initialize(f, args[2])
 		case "status":
 			return control.Read(f, args[2])
+		case "stack":
+			return request(args[2], func(p intake.StackPlan) (intake.StackReport, error) { return intake.CheckStack(f, p) })
 		case "discover":
 			before, after, err := comparison.Discover(f, args[2])
 			return map[string]string{"before_id": before, "after_id": after}, err
@@ -110,6 +114,9 @@ func execute(args []string, in io.Reader) (any, error) {
 			return comparison.Bounded(req.Projects, args[2], r.Keys)
 		}
 	case 4:
+		if cmd == "outcome" {
+			return outcome(f, args[2], args[3])
+		}
 		if cmd == "inventory" {
 			return inventory(f, args[2], args[3])
 		}

@@ -84,32 +84,91 @@ func TestValidateBaselineContext(t *testing.T) {
 	if err := ValidateBaselineContext(req.AfterBundle, digest, *req.Context); err == nil {
 		t.Fatal("accepted a substituted manifest with the same fixture")
 	}
+}
 
-	name := filepath.Join(req.BeforeBundle, "raw", "comparison-context.json")
-	var captured struct {
-		Schema   string         `json:"schema"`
-		Kind     string         `json:"kind"`
-		Declared map[string]any `json:"declared"`
-		Observed map[string]any `json:"observed"`
+func TestFrozenPassReceiptCoverage(t *testing.T) {
+	req, _ := frozenAuditPair(t)
+	manifest := filepath.Join(req.AfterBundle, "raw", "run.json")
+	name := filepath.Join(req.AfterBundle, "raw", "comparison-context.json")
+	manifestBytes, contextBytes := mustRead(t, manifest), mustRead(t, name)
+	for _, tc := range []struct {
+		name  string
+		edit  func(origin, project map[string]any, receipts []any)
+		valid bool
+	}{
+		{"reordered distinct receipts", func(_, _ map[string]any, receipts []any) {
+			receipts[0], receipts[1] = receipts[1], receipts[0]
+		}, true},
+		{"missing receipt", func(origin, _ map[string]any, receipts []any) {
+			origin["receipts"] = receipts[:1]
+		}, false},
+		{"duplicate request", func(_, _ map[string]any, receipts []any) {
+			receipts[1] = receipts[0]
+		}, false},
+		{"excess receipt with matching response", func(origin, _ map[string]any, receipts []any) {
+			origin["receipts"] = append(receipts, map[string]any{
+				"request_sha256":  strings.Repeat("1", 64),
+				"response_sha256": receipts[0].(map[string]any)["response_sha256"],
+				"fixture_sha256":  origin["feed_fixture_sha256"],
+			})
+		}, false},
+		{"unrelated receipt response", func(_, _ map[string]any, receipts []any) {
+			receipts[1].(map[string]any)["response_sha256"] = strings.Repeat("1", 64)
+		}, false},
+		{"wrong receipt fixture", func(_, _ map[string]any, receipts []any) {
+			receipts[1].(map[string]any)["fixture_sha256"] = strings.Repeat("1", 64)
+		}, false},
+		{"substituted observed scope", func(_, project map[string]any, _ []any) {
+			passes := project["passes"].([]any)
+			passes[1].(map[string]any)["scope"] = passes[0].(map[string]any)["scope"]
+		}, false},
+		{"substituted observed project", func(_, project map[string]any, _ []any) {
+			project["dir"] = "unrelated"
+		}, false},
+		{"substituted observed response", func(_, project map[string]any, _ []any) {
+			project["passes"].([]any)[1].(map[string]any)["response_sha256"] = strings.Repeat("1", 64)
+		}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var captured, record map[string]any
+			if err := json.Unmarshal(contextBytes, &captured); err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal(manifestBytes, &record); err != nil {
+				t.Fatal(err)
+			}
+			origin := captured["declared"].(map[string]any)["evidence_origin"].(map[string]any)
+			receipts := origin["receipts"].([]any)
+			if len(receipts) != 2 || receipts[0].(map[string]any)["response_sha256"] != receipts[1].(map[string]any)["response_sha256"] {
+				t.Fatal("the fixture must contain identical all and production responses")
+			}
+			project := captured["observed"].(map[string]any)["projects"].([]any)[0].(map[string]any)
+			tc.edit(origin, project, receipts)
+			writeJSON(t, name, captured)
+			record["comparison_context"].(map[string]any)["sha256"] = sum(mustRead(t, name))
+			writeJSON(t, manifest, record)
+			if err := ValidateBaselineContext(req.AfterBundle, sum(mustRead(t, manifest)), *req.Context); (err == nil) != tc.valid {
+				t.Errorf("baseline validation valid=%v, error=%v", tc.valid, err)
+			}
+			changed := req
+			var err error
+			_, changed.AfterID, err = Discover(req.BeforeBundle, req.AfterBundle)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out, err := Compare(changed)
+			if tc.valid && (err != nil || !out.Qualified) || !tc.valid && (err == nil || len(out.Parts) != 0 || out.Qualified) {
+				t.Errorf("comparison valid=%v, error=%v, parts=%d, qualified=%v", tc.valid, err, len(out.Parts), out.Qualified)
+			}
+		})
 	}
-	if err := json.Unmarshal(mustRead(t, name), &captured); err != nil {
-		t.Fatal(err)
-	}
-	// Keep the declared and independently observed fixture digests pinned.
-	// A receipt for unrelated detector output cannot qualify the source.
-	origin := captured.Declared["evidence_origin"].(map[string]any)
-	receipts := origin["receipts"].([]any)
-	for _, receipt := range receipts {
-		receipt.(map[string]any)["response_sha256"] = strings.Repeat("1", 64)
-	}
-	writeJSON(t, name, captured)
-	var record map[string]any
-	if err := json.Unmarshal(mustRead(t, manifest), &record); err != nil {
-		t.Fatal(err)
-	}
-	record["comparison_context"].(map[string]any)["sha256"] = sum(mustRead(t, name))
-	writeJSON(t, manifest, record)
-	if err := ValidateBaselineContext(req.BeforeBundle, sum(mustRead(t, manifest)), *req.Context); err == nil {
-		t.Fatal("accepted a declared and observed fixture without matching detector receipts")
+}
+
+func TestUnpinnedFrozenComparisonIsDescriptive(t *testing.T) {
+	req, _ := frozenAuditPair(t)
+	req.Context = nil
+	out, err := Compare(req)
+	if err != nil || out.Qualified || len(out.Cleared) != 1 {
+		t.Fatalf("unpinned comparison: error=%v, qualified=%v, clears=%v", err, out.Qualified, out.Cleared)
 	}
 }

@@ -20,9 +20,16 @@ Keep non-installer writers away from managed paths during update and removal.
 The installer serializes cooperating processes and rechecks bytes before changes.
 It cannot exclude an unrelated editor racing the final rename or unlink.
 
+If the target already owns `.zazzles/SETUP.md`, keep that file. Use
+`install --separate-setup --target /path/to/application` to write the guide
+to `.zazzles/REMEDIATION.md` instead. Repeat that option on refresh.
+All other collision checks remain in force. Verify and remove use the saved
+manifest. When multiple skill generations coexist, explicitly select
+`remediate` for this workflow.
+
 ## Use the installed tools
 
-From the target root, open `.zazzles/SETUP.md`. Agent hosts discover
+From the target root, open the installed setup guide. Agent hosts discover
 `.agents/skills/remediate/SKILL.md`. The same skill and reference cards are available at
 `.zazzles/docs/remediation/`.
 

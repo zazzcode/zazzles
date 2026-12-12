@@ -12,5 +12,10 @@ executed counts and original logs. A green empty suite, skipped case or control
 that still passes is insufficient. Document the reason for every changed
 expectation and obtain approval for the exact migration specification.
 
+Run suites with mutable fixtures separately from a fresh state. Keep initial
+failures and investigate any difference from CI. After the last manifest edit,
+regenerate only justified snapshots and check the diff against a fresh baseline.
+Record expected behavior changes and preserve positive and rejection coverage.
+
 Rehearse the reviewed design in an authorized isolated environment. Qualify source,
 runtime and behavior independently. Keep every finding open until verification.

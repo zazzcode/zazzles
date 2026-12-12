@@ -1,11 +1,18 @@
 # Choose a trial
 
-Start with patch, minor and major versions that need no caller edits. Consider a
+[Measure a native fix](#measure-a-native-fix-first) when supported. Try patch,
+minor and major versions that need no caller edits. Consider a
 lock refresh within declared ranges. Use `relations` to identify the controlling
 manifest, parent, shared children and full recommended action set. Prefer a parent
 that clears several children when the paths and trial support it. Reachable copies
 may exceed the recommendation's projected coverage. Never add parent totals or
 infer clearance from projection. Let `compare` partition and reconcile.
+
+Prefer the first independently testable layer of compatible updates. Check
+parent ranges, peers and the actual installed tree. An override can conceal
+an incompatible parent pin. Rebuild native dependencies and exercise their
+callers before accepting a change across a supported version boundary.
+Use [branch management](stack.md) to separate migrations from compatible work.
 
 Next consider a bounded [caller or runtime migration](migration.md). Check the actual
 runtime and platform. Changing an engines declaration cannot establish compatibility.
@@ -20,3 +27,26 @@ When migration effort and risk are comparable, preserve trials for the minimum
 clearing and latest supported stable releases on the same base. Compare caller
 edits, runtime, tests, risk and release policy. Offer both choices to the owner.
 Approve one exact choice. Separate alternative drafts require separate authority.
+
+## Measure a native fix first
+
+In a disposable checkout of the same pinned base, use the project's trusted
+manager and inspect its installed help. Isolate credentials, configuration,
+hooks and caches. Require permission for network access and dependency changes.
+Preserve the unchanged baseline. Keep the native trial separate from the
+targeted trial so both comparisons start from the same versions.
+
+- For npm, preview `npm audit fix --dry-run --package-lock-only --ignore-scripts --json`.
+  The preview can report the original count. In the isolated trial repeat
+  without `--dry-run` to materialize the proposed lock. Check each independent root.
+- For pnpm versions supporting update mode, try `pnpm audit --fix=update`
+  only in the isolated trial with scripts and workspace hooks disabled. Inspect
+  manifests too. The default fix may add overrides. Hold unsupported commands.
+- Avoid force and automatic overrides. Preserve exit status, output, changed
+  paths and a reviewed diff. Distinguish residual advisories from a failed run.
+  Native totals use different units from Audit. Never treat them as clearance.
+
+Record the trial commit. Re-audit both scopes and run `outcome` on each pair
+of inventory requests against the same baseline. Compare remaining production
+and development exposure, introduced findings, caller changes and test results.
+Combine compatible improvements in a fresh trial and verify the combined result.

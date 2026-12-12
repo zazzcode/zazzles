@@ -12,15 +12,16 @@ import (
 	"strings"
 )
 
-const usage = `Usage: agent/install/install.sh [install|verify|rollback|remove] (--target DIR|--detected) [--dry-run]
+const usage = `Usage: agent/install/install.sh [install|verify|rollback|remove] (--target DIR|--detected) [--dry-run] [--separate-setup]
 
+Use --separate-setup on install to write .zazzles/REMEDIATION.md instead of .zazzles/SETUP.md.
 The default action is install. Repeat it to refresh the same bundle.
 --detected uses the closest Git worktree root or the caller's current directory.
 `
 
 type options struct {
-	action, dir string
-	dryRun      bool
+	action, dir           string
+	dryRun, separateSetup bool
 }
 
 func main() {
@@ -48,10 +49,11 @@ func arguments(args []string, caller string, out io.Writer) (options, error) {
 	flags.StringVar(&opt.dir, "target", "", "target directory")
 	detected := flags.Bool("detected", false, "detect target from the current directory")
 	flags.BoolVar(&opt.dryRun, "dry-run", false, "show the plan without writing files")
+	flags.BoolVar(&opt.separateSetup, "separate-setup", false, "write the remediation guide alongside an existing setup guide")
 	if err := flags.Parse(args); err != nil {
 		return opt, err
 	}
-	if flags.NArg() != 0 || (opt.dir != "") == *detected || opt.action == "verify" && opt.dryRun {
+	if opt.separateSetup && opt.action != "install" || flags.NArg() != 0 || (opt.dir != "") == *detected || opt.action == "verify" && opt.dryRun {
 		return opt, fmt.Errorf("invalid arguments\n%s", usage)
 	}
 	if caller == "" {
@@ -134,7 +136,7 @@ func (t target) execute(opt options, source string, compile buildFunc, out io.Wr
 		if source == "" {
 			return fmt.Errorf("use agent/install/install.sh from the trusted Zazzles checkout")
 		}
-		b, err = capture(source, opt.dir, compile)
+		b, err = capture(source, opt.dir, compile, opt.separateSetup)
 		if err != nil {
 			return err
 		}

@@ -92,9 +92,9 @@ func compare(req Request, run auditRunner) (Result, error) {
 		return Result{}, err
 	}
 	if req.Context != nil {
-		for _, side := range pair {
-			if err := confirmContext(side, *req.Context); err != nil {
-				return Result{}, err
+		for i, label := range []string{"before", "after"} {
+			if err := confirmContext(pair[i], *req.Context); err != nil {
+				return Result{}, fmt.Errorf("%s bundle: %w", label, err)
 			}
 		}
 	}
@@ -260,6 +260,11 @@ func (c *comparator) receipt(o objective, pin ObjectivePin, context *Context) (R
 	}
 	slices.Sort(r.CollateralClearedRows)
 	holds = append(holds, qualificationHolds(s)...)
+	if context == nil && slices.ContainsFunc(s.Coverage, func(dim Coverage) bool {
+		return dim.Dimension == "source" && dim.Status == "complete"
+	}) {
+		holds = append(holds, "frozen_source_pin_required")
+	}
 	holds = append(holds, c.pair[0].scopeHolds("before", o.Projects)...)
 	holds = append(holds, c.pair[1].scopeHolds("after", o.Projects)...)
 	slices.Sort(holds)

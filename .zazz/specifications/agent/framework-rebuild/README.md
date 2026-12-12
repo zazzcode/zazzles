@@ -2,6 +2,8 @@
 
 See the [local implementation contract](implementation.md) for the selected design and tests.
 
+See [application verification](application-verification.md) for field acceptance.
+
 The [local preview](../../../../docs/agent/README.md) implements the signed
 dependency workflow. The contracts also cover release qualifications beyond the
 preview. Use the [capability inventory](implementation.md) to distinguish the two.

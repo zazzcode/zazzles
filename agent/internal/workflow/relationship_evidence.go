@@ -1,12 +1,10 @@
 package workflow
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"os"
 	"path/filepath"
-	"slices"
 
 	"github.com/zazzcode/zazzles/agent/internal/nativecandidate"
 )
@@ -22,6 +20,16 @@ type RelationshipReport struct {
 }
 
 type graphFile struct {
+	Candidates []struct {
+		Dir, Ecosystem  string
+		Recommendations []struct {
+			ID, Status, Eligibility string
+			Controller              struct{ Manifest, Name string }
+			Actions                 []struct{ Action, Package, Target string }
+			Covered                 []struct{ Copy, Location string }
+		}
+	}
+
 	Schema   string
 	Projects []struct {
 		Dir, Ecosystem, Status string
@@ -47,11 +55,17 @@ func savedRelationships(r CompareRequest, o boundedObjective) (relationshipIndex
 	}
 	digest := hash(raw)
 	var manifest struct {
-		Schema                    string
-		Remediation, Dependencies auditFile
+		Schema      string
+		Remediation auditFile
 	}
-	if r.Manifest != "" && r.Manifest != digest || parseExternal(raw, &manifest) != nil || manifest.Schema != "zazzles.audit.run/v1" || manifest.Remediation.Path != "remediation.json" {
+	if r.Manifest != "" && r.Manifest != digest || parseExternal(raw, &manifest) != nil || manifest.Schema != "zazzles.audit.run/v1" {
 		return nil, "", errors.New("missing or mismatched Audit relationship manifest")
+	}
+	if manifest.Remediation.Path == "" && manifest.Remediation.Digest == "" {
+		return relationshipIndex{}, digest, nil
+	}
+	if manifest.Remediation.Path != "remediation.json" {
+		return nil, "", errors.New("unexpected graph path")
 	}
 	var file graphFile
 	if parseExternal(auditBytes(root, manifest.Remediation), &file) != nil || file.Schema != "zazzles.audit.remediation/v1" {
@@ -62,6 +76,7 @@ func savedRelationships(r CompareRequest, o boundedObjective) (relationshipIndex
 		selected[t.unitID()] = true
 	}
 	seen := map[unitID]bool{}
+	locations := map[unitID]string{}
 	g := relationshipIndex{}
 	for _, p := range file.Projects {
 		if p.Status != "computed" {
@@ -79,6 +94,7 @@ func savedRelationships(r CompareRequest, o boundedObjective) (relationshipIndex
 			if c.Status != "affected" || c.Location == "" {
 				continue
 			}
+			locations[u] = c.Location
 			for _, path := range c.Paths {
 				if len(path.Locations) > 0 && path.Locations[len(path.Locations)-1] == c.Location && safePath(path.Manifest) && label(path.Name) {
 					g.link(u, declaration{p.Ecosystem, p.Dir, path.Manifest, path.Name})
@@ -86,46 +102,45 @@ func savedRelationships(r CompareRequest, o boundedObjective) (relationshipIndex
 			}
 		}
 	}
-	if manifest.Dependencies.Path != "" {
-		if manifest.Dependencies.Path != "dependencies.jsonl" {
-			return nil, "", errors.New("unexpected Audit projections path")
-		}
-		if err := g.projections(auditBytes(root, manifest.Dependencies)); err != nil {
-			return nil, "", err
+	// Digest rows assign credit in plan order and may truncate references.
+	// Only full individual recommendations describe a single controller trial.
+	for _, project := range file.Candidates {
+		for _, rec := range project.Recommendations {
+			d := declaration{project.Ecosystem, project.Dir, rec.Controller.Manifest, rec.Controller.Name}
+			p := g[d]
+			if p == nil || rec.Status != "candidate-found" || rec.Eligibility != "eligible" || !isDigest(rec.ID) {
+				continue
+			}
+			var release string
+			for _, action := range rec.Actions {
+				if action.Action != "parent-upgrade" && action.Action != "direct-upgrade" {
+					continue
+				}
+				if release != "" || action.Package != d.Name || !label(action.Target) {
+					release = ""
+					break
+				}
+				release = action.Target
+			}
+			if release == "" {
+				continue
+			}
+			if p.Recommendation != "" {
+				return nil, "", errors.New("ambiguous Audit recommendation")
+			}
+			var refs []string
+			for _, c := range rec.Covered {
+				if c.Location != "" && locations[unitID{d.Ecosystem, d.Dir, "copy", c.Copy}] == c.Location {
+					refs = append(refs, c.Copy)
+				}
+			}
+			g.project(d, release, refs)
+			if len(p.Projected) > 0 {
+				p.Recommendation = rec.ID
+			}
 		}
 	}
 	return g, digest, nil
-}
-
-func (g relationshipIndex) projections(data []byte) error {
-	if data == nil {
-		return errors.New("invalid Audit projections digest")
-	}
-	seen := map[declaration]bool{}
-	for line := range bytes.Lines(data) {
-		var row struct {
-			Schema, Kind, Name string
-			Project            struct{ Dir, Ecosystem, Manifest string }
-			Action             struct{ Class, Target string }
-			Clears             struct{ Refs []string }
-		}
-		if parseExternal(line, &row) != nil || row.Schema != "zazzles.audit.dependency/v1" {
-			return errors.New("invalid Audit projection")
-		}
-		if row.Kind != "dependency" || !slices.Contains([]string{"bump", "major"}, row.Action.Class) || !label(row.Action.Target) {
-			continue
-		}
-		d := declaration{row.Project.Ecosystem, row.Project.Dir, row.Project.Manifest, row.Name}
-		if g[d] == nil {
-			continue
-		}
-		if seen[d] {
-			return errors.New("ambiguous Audit declaration recommendation")
-		}
-		seen[d] = true
-		g.project(d, row.Action.Target, row.Clears.Refs)
-	}
-	return nil
 }
 
 func (g relationshipIndex) describe(r CompareRequest, o boundedObjective, digest string) *RelationshipReport {
@@ -160,7 +175,16 @@ func discoverRelationships(ctx context.Context, tool AuditTool, r CompareRequest
 	if err != nil {
 		return nil, err
 	}
-	data, err := client.BaselineSummary(ctx, r.Before)
+	dir, err := os.MkdirTemp("", "audit-relationships-")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(dir)
+	snapshot := filepath.Join(dir, "before")
+	if err := nativecandidate.SnapshotBundle(r.Before, snapshot); err != nil {
+		return nil, err
+	}
+	data, err := client.BaselineSummary(ctx, snapshot)
 	if err != nil {
 		return nil, err
 	}
@@ -171,6 +195,7 @@ func discoverRelationships(ctx context.Context, tool AuditTool, r CompareRequest
 	if _, err := client.VerifyBinary(tool.Digest, r.Before); err != nil {
 		return nil, err
 	}
+	r.Before = snapshot
 	graph, digest, err := savedRelationships(r, o)
 	if err != nil {
 		return nil, err

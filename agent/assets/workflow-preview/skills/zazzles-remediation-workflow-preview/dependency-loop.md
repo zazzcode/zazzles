@@ -21,7 +21,10 @@ stdout only on exit zero. A rejected command supplies no replacement evidence.
 
 Read each declaration by ecosystem, project, manifest and package. Compare
 `projected_copies` with `reachable_copies`. A path shows that a parent reaches a
-copy. A projected copy is an Audit prediction. Neither answers whether the
+copy. A projected copy is an Audit prediction. Read the complete
+`recommendation_id` entry in the baseline remediation companion and trial all
+its actions, including required resolution and refresh steps. Never substitute
+the ordered plan summary. Without a recommendation keep the effect unknown. Neither answers whether the
 candidate worked. A shared child may appear under two declarations. Count that
 child once in the objective and inspect every controlling path.
 

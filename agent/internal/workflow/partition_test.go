@@ -39,9 +39,33 @@ func TestLosslessTargetDetails(t *testing.T) {
 			case "duplicate":
 				p.Targets[0] = p.Targets[1]
 			}
+			if change == "" {
+				p.Before = t.TempDir()
+				if err := os.Mkdir(filepath.Join(p.Before, "raw"), 0700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(p.Before, "findings.json"), []byte("{}"), 0600); err != nil {
+					t.Fatal(err)
+				}
+				manifest := []byte(`{"schema":"zazzles.audit.run/v1"}`)
+				p.Manifest = hash(manifest)
+				if err := os.WriteFile(filepath.Join(p.Before, "raw/run.json"), manifest, 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
 			calls := 0
-			compare := func(path string) ([]byte, error) {
+			compare := func(before string, path string) ([]byte, error) {
 				calls++
+				if change == "" {
+					if before == p.Before {
+						t.Fatal("comparison reopened mutable baseline")
+					}
+					if calls == 1 {
+						if err := os.WriteFile(filepath.Join(p.Before, "raw/run.json"), []byte("{}"), 0600); err != nil {
+							t.Fatal(err)
+						}
+					}
+				}
 				child, err := readFile[boundedObjective](path)
 				if err != nil {
 					t.Fatal(err)
@@ -101,6 +125,12 @@ func TestLosslessTargetDetails(t *testing.T) {
 			}
 			if err != nil || len(got.Parts) != 4 || !slices.Equal(got.Targets, p.Targets) || got.Objective != p.ObjectiveID || calls != 7 {
 				t.Fatalf("invalid receipt %v calls=%d parts=%d", err, calls, len(got.Parts))
+			}
+			if got.Relationships == nil || got.Relationships.Unmapped != 109 {
+				t.Fatal("failed to verify the same graph-free manifest after source replacement")
+			}
+			if err := os.WriteFile(filepath.Join(p.Before, "raw/run.json"), []byte(`{"schema":"zazzles.audit.run/v1"}`), 0600); err != nil {
+				t.Fatal(err)
 			}
 			again, err := compareObjective(p, compare)
 			if err != nil || again.Evidence != got.Evidence {
@@ -181,7 +211,7 @@ func TestOverflowUsesComparedSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls := 0
-	_, err := compareObjective(r, func(path string) ([]byte, error) {
+	_, err := compareObjective(r, func(_ string, path string) ([]byte, error) {
 		calls++
 		if calls > 1 {
 			t.Fatal("partitioned a replacement objective")

@@ -1,6 +1,6 @@
 ---
 name: zazzles-remediation-workflow-preview
-description: "Use for operator-authorized unattended dependency remediation in the workflow preview or coordinating its handoff to a separate Code Scan remediation workflow."
+description: "Use for operator-authorized interactive or unattended dependency remediation in the workflow preview or coordinating its handoff to a separate Code Scan remediation workflow."
 ---
 
 # Remediation workflow preview

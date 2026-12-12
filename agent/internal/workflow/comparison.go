@@ -84,12 +84,12 @@ func VerifyComparison(ctx context.Context, tool AuditTool, request CompareReques
 		return ComparisonReceipt{}, errors.New("comparison requires trusted Audit and distinct absolute evidence paths")
 	}
 	source := nativecandidate.AuditClient{Binary: tool.Path}
-	receipt, err := compareObjective(request, func(path string) ([]byte, error) {
+	receipt, err := compareObjective(request, func(before, path string) ([]byte, error) {
 		client, err := source.VerifyBinary(tool.Digest, request.Before, request.After)
 		if err != nil {
 			return nil, err
 		}
-		return client.CompareDetails(ctx, nativecandidate.AuditPair{Before: request.Before, After: request.After, Objective: path})
+		return client.CompareDetails(ctx, nativecandidate.AuditPair{Before: before, After: request.After, Objective: path})
 	})
 	if err != nil {
 		return ComparisonReceipt{}, err

@@ -59,15 +59,20 @@ projected to address only two. Inspect `parents[].reachable_copies` and
 copy in scope. Compare the candidate's `verified_targets` with the reviewed keys.
 Each reported declaration counts `verified_target_count` on that candidate.
 `verified_outside_projection` counts verified targets on copies outside the predicted
-set, including when no prediction exists. Zero counts are omitted.
+set only when an eligible upgrade projection exists. Without a recommendation,
+coverage by that upgrade is unknown. Zero counts are omitted.
 A verified combined change establishes the outcome for that tree. It cannot prove
 which single edit caused the improvement.
 
 ## How grouping works
 
 1. The [evidence reader](../../agent/internal/workflow/relationship_evidence.go)
-   checks the run manifest and referenced file digests. It reads installed paths
-   from `remediation.json` and optional upgrade projections from `dependencies.jsonl`.
+   uses a private snapshot of the baseline for both Audit and graph reads.
+   It checks the run manifest and referenced file digests. It reads installed
+   paths and full single-controller recommendations from `remediation.json`.
+   Look up `recommendation_id` and include all supporting resolution or refresh
+   steps in the trial. Ordered summary credits can include joint changes or
+   omit copies and are unsuitable for predicting one recommendation.
    Project, ecosystem, declaring manifest and package identify a parent. A shared
    child may occur under multiple parents. Never sum those lists to count findings.
 2. The [relationship index](../../agent/internal/workflow/relationships.go) joins
@@ -85,7 +90,9 @@ which single edit caused the improvement.
    requires an exact union of the parent targets. If one child fails, the command
    emits no partial receipt. Retain the entire `parts` array for replay.
 
-An explicit manifest pin makes missing or inconsistent graph evidence an error.
+An explicit manifest pin rejects missing or altered referenced files. A valid
+manifest without a graph falls back to project and unit grouping. The private
+reader currently accepts up to 64 MiB per artifact and 256 MiB in total.
 For older comparison requests without this pin, a successful single comparison
 keeps its original output. An overflow uses available graph hints or falls back
 to grouping by project and unit. Missing hints never waive verification.

@@ -134,7 +134,7 @@ func pinnedObjective(raw []byte, r CompareRequest) (boundedObjective, error) {
 	return o, nil
 }
 
-func compareObjective(r CompareRequest, compare func(string) ([]byte, error)) (ComparisonReceipt, error) {
+func compareObjective(r CompareRequest, compare func(string, string) ([]byte, error)) (ComparisonReceipt, error) {
 	// The overflow diagnostic carries no objective ID. Give Audit the same
 	// immutable input we will use to reconstruct the parent pin on overflow.
 	raw, err := objectiveBytes(r.Objective)
@@ -151,7 +151,16 @@ func compareObjective(r CompareRequest, compare func(string) ([]byte, error)) (C
 	if err := os.WriteFile(parent, raw, 0600); err != nil {
 		return ComparisonReceipt{}, err
 	}
-	data, err := compare(parent)
+	// Use one private baseline for both graph extraction and the comparisons
+	// that authorize a receipt. Legacy small requests avoid the copy.
+	snapshot := filepath.Join(dir, "before")
+	if r.Manifest != "" {
+		if err := nativecandidate.SnapshotBundle(r.Before, snapshot); err != nil {
+			return ComparisonReceipt{}, err
+		}
+		r.Before = snapshot
+	}
+	data, err := compare(r.Before, parent)
 	splitNeeded := errors.Is(err, nativecandidate.ErrSummaryOverflow)
 	var result ComparisonReceipt
 	if !splitNeeded {
@@ -167,15 +176,20 @@ func compareObjective(r CompareRequest, compare func(string) ([]byte, error)) (C
 	if err != nil {
 		return ComparisonReceipt{}, err
 	}
-	graph, digest, err := savedRelationships(r, o)
-	if err != nil && r.Manifest != "" {
-		return ComparisonReceipt{}, err
-	}
-	if err == nil {
-		result.Relationships = graph.describe(r, o, digest)
+	var graph relationshipIndex
+	if r.Manifest != "" || nativecandidate.SnapshotBundle(r.Before, snapshot) == nil {
+		r.Before = snapshot
+		var digest string
+		graph, digest, err = savedRelationships(r, o)
+		if err != nil && r.Manifest != "" {
+			return ComparisonReceipt{}, err
+		}
+		if err == nil {
+			result.Relationships = graph.describe(r, o, digest)
+		}
 	}
 	if !splitNeeded {
- result.Relationships.evaluate(o,result.Targets)
+		result.Relationships.evaluate(o, result.Targets)
 		return result, nil
 	}
 	result.Before, result.After, result.Objective = r.BeforeID, r.AfterID, r.ObjectiveID
@@ -192,7 +206,7 @@ func compareObjective(r CompareRequest, compare func(string) ([]byte, error)) (C
 			if err := os.WriteFile(path, raw, 0600); err != nil {
 				return err
 			}
-			stream, err := compare(path)
+			stream, err := compare(r.Before, path)
 			if errors.Is(err, nativecandidate.ErrSummaryOverflow) {
 				if err := split(group); err != nil {
 					return err
@@ -226,8 +240,8 @@ func compareObjective(r CompareRequest, compare func(string) ([]byte, error)) (C
 	if !slices.Equal(result.Targets, expected) {
 		return ComparisonReceipt{}, errors.New("incomplete objective partition")
 	}
-	result.Relationships.evaluate(o,result.Targets)
- manifest, _ := json.Marshal(result)
+	result.Relationships.evaluate(o, result.Targets)
+	manifest, _ := json.Marshal(result)
 	result.Evidence = hash(manifest)
 	result.Comparison = "agent-partition-v1-" + result.Evidence
 	return result, nil

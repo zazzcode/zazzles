@@ -19,8 +19,9 @@ type declaration struct {
 
 // ParentOpportunity separates candidate-wide results from the predicted copy set.
 type ParentOpportunity struct {
-	Verified int `json:"verified_target_count,omitempty"`
-	Outside  int `json:"verified_outside_projection,omitempty"`
+	Recommendation string `json:"recommendation_id,omitempty"`
+	Verified       int    `json:"verified_target_count,omitempty"`
+	Outside        int    `json:"verified_outside_projection,omitempty"`
 	declaration
 	Reachable []string `json:"reachable_copies"`
 	Release   string   `json:"suggested_release,omitempty"`
@@ -201,7 +202,7 @@ func (r *RelationshipReport) evaluate(o boundedObjective, verified []string) {
 		for _, id := range p.Reachable {
 			n := counts[unitID{p.Ecosystem, p.Dir, "copy", id}]
 			p.Verified += n
-			if _, ok := slices.BinarySearch(p.Projected, id); !ok {
+			if _, ok := slices.BinarySearch(p.Projected, id); !ok && p.Release != "" {
 				p.Outside += n
 			}
 		}

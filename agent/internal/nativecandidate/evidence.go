@@ -15,6 +15,15 @@ import (
 	"time"
 )
 
+// SnapshotBundle captures the published inputs for a private, disposable
+// comparison. Callers must use a fresh directory and remove it after replay.
+func SnapshotBundle(src, dest string) error {
+	if err := os.Mkdir(dest, 0700); err != nil {
+		return err
+	}
+	return copyBundle(src, dest)
+}
+
 // copyBundle retains only published artifacts and raw files named by the
 // digest-checked run manifest. Do not copy unrelated files from the directory.
 func copyBundle(src, dest string) error {

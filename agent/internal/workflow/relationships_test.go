@@ -89,8 +89,8 @@ func TestSavedRelationships(t *testing.T) {
 		}
 		return hash([]byte(data))
 	}
-	copies := write("remediation.json", `{"schema":"zazzles.audit.remediation/v1","projects":[{"ecosystem":"npm","dir":".","status":"computed","copies":[{"id":"a","status":"affected","location":"a","paths":[{"manifest":"package.json","name":"parent","locations":["parent","a"]},{"manifest":"package.json","name":"wrong","locations":["b"]}]}]}]}`)
-	deps := write("dependencies.jsonl", `{"schema":"zazzles.audit.dependency/v1","kind":"dependency","project":{"dir":".","ecosystem":"npm","manifest":"package.json"},"name":"parent","action":{"class":"bump","target":"2"},"clears":{"refs":["a","b"]}}`)
+	copies := write("remediation.json", `{"schema":"zazzles.audit.remediation/v1","projects":[{"ecosystem":"npm","dir":".","status":"computed","copies":[{"id":"a","status":"affected","location":"a","paths":[{"manifest":"package.json","name":"parent","locations":["parent","a"]},{"manifest":"package.json","name":"wrong","locations":["b"]}]}]}],"candidates":[{"dir":".","ecosystem":"npm","recommendations":[{"id":"`+testDigest("rec")+`","status":"candidate-found","eligibility":"eligible","controller":{"manifest":"package.json","name":"parent"},"actions":[{"action":"parent-upgrade","package":"parent","target":"2"}],"covered":[{"copy":"a","location":"a"}]}]}]}`)
+	deps := write("dependencies.jsonl", `{"schema":"zazzles.audit.dependency/v1","kind":"dependency","project":{"dir":".","ecosystem":"npm","manifest":"package.json"},"name":"parent","action":{"class":"bump","target":"3","with":["joint"]},"clears":{"refs":["b"],"more":1}}`)
 	manifest := write("raw/run.json", `{"schema":"zazzles.audit.run/v1","remediation":{"path":"remediation.json","sha256":"`+copies+`"},"dependencies":{"path":"dependencies.jsonl","sha256":"`+deps+`"}}`)
 	r := CompareRequest{Before: dir, Manifest: manifest}
 	o := boundedObjective{Targets: []auditTarget{{".", "npm", "copy", "a", "1"}}}
@@ -102,11 +102,12 @@ func TestSavedRelationships(t *testing.T) {
 	if _, _, err := savedRelationships(r, o); err == nil {
 		t.Fatal("accepted foreign run")
 	}
-	r.Manifest = manifest
-	write("dependencies.jsonl", "{}")
-	if _, _, err := savedRelationships(r, o); err == nil {
-		t.Fatal("accepted altered projection")
+	r.Manifest = write("raw/run.json", `{"schema":"zazzles.audit.run/v1"}`)
+	if g, _, err := savedRelationships(r, o); err != nil || len(g) != 0 {
+		t.Fatal("valid absent graph rejected")
 	}
+	r.Manifest = write("raw/run.json", `{"schema":"zazzles.audit.run/v1","remediation":{"path":"remediation.json","sha256":"`+copies+`"}}`)
+
 	write("remediation.json", "{}")
 	if _, _, err := savedRelationships(r, o); err == nil {
 		t.Fatal("accepted altered graph")
@@ -121,6 +122,8 @@ func TestRelationshipCandidateCoverage(t *testing.T) {
 	c := auditTarget{".", "npm", "record", "lib@1", "C"}
 	graph.link(a.unitID(), d)
 	graph.link(b.unitID(), d)
+	unpredicted := declaration{"npm", ".", "package.json", "unpredicted"}
+	graph.link(b.unitID(), unpredicted)
 	graph.project(d, "2", []string{"a"})
 	obj := boundedObjective{Targets: []auditTarget{a, b, c}}
 	report := graph.describe(CompareRequest{}, obj, "")
@@ -128,7 +131,7 @@ func TestRelationshipCandidateCoverage(t *testing.T) {
 		t.Fatal("predicted a verified result")
 	}
 	report.evaluate(obj, []string{a.key(), b.key(), c.key()})
-	if report.Parents[0].Verified != 2 || report.Parents[0].Outside != 1 {
+	if report.Parents[0].Verified != 2 || report.Parents[0].Outside != 1 || report.Parents[1].Outside != 0 {
 		t.Fatalf("candidate coverage %+v", report)
 	}
 }

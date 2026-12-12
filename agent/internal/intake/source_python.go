@@ -152,6 +152,7 @@ func pythonPassDiagnostics(snapshot *committedSnapshot, inputs map[string]*diagn
 		if report.Tool.Name == "osv-scanner" {
 			kind = "lock"
 			if entry.Snapshot != nil {
+				// Audit captures the exact lock bytes as the OSV-Scanner snapshot.
 				raw = append(slices.Clone(raw), pythonSource{Source: entry.Source, Raw: *entry.Snapshot})
 			}
 		}
@@ -166,11 +167,11 @@ func pythonPassDiagnostics(snapshot *committedSnapshot, inputs map[string]*diagn
 		if entry.Pass != nil {
 			pass.Exit, pass.ResponseSHA256 = entry.Pass.Exit, entry.Pass.Input.SHA256
 		}
-		rawPaths, bound, err := bindPythonPassSources(snapshot, inputs, report, source, raw)
+		rawSources, bound, err := bindPythonPassSources(snapshot, inputs, report, source, raw)
 		if err != nil {
 			return nil, err
 		}
-		pass.SourcesBound = bound
+		pass.RawSources, pass.SourcesBound = rawSources, bound
 		switch {
 		case info.Status != "audited":
 			holdDiagnosticInput(inputs[source], info.Reason)
@@ -179,8 +180,8 @@ func pythonPassDiagnostics(snapshot *committedSnapshot, inputs map[string]*diagn
 		case !bound:
 			holdDiagnosticInput(inputs[source], "detector input lacks matching raw sources from the committed revision")
 		default:
-			for _, name := range rawPaths {
-				input := inputs[name]
+			for _, observed := range rawSources {
+				input := inputs[observed.Path]
 				if (input.ProjectID == "" || input.ProjectID == report.id()) && len(input.Reasons) == 0 {
 					input.ProjectID = report.id()
 					input.Status = "bound"
@@ -192,9 +193,10 @@ func pythonPassDiagnostics(snapshot *committedSnapshot, inputs map[string]*diagn
 	return passes, nil
 }
 
-func bindPythonPassSources(snapshot *committedSnapshot, inputs map[string]*diagnosticInput, report *projectReport, root string, sources []pythonSource) ([]string, bool, error) {
-	names := make([]string, 0, len(sources))
-	matched, hasRoot := true, false
+func bindPythonPassSources(snapshot *committedSnapshot, inputs map[string]*diagnosticInput, report *projectReport, root string, sources []pythonSource) ([]diagnosticRawSource, bool, error) {
+	observed := make([]diagnosticRawSource, 0, len(sources))
+	config := path.Join(report.Dir, "osv-scanner.toml")
+	matched, hasRoot, hasConfig := true, false, false
 	for _, source := range sources {
 		name := path.Join(report.Dir, source.Source)
 		_, kind := pythonInput(name)
@@ -211,18 +213,18 @@ func bindPythonPassSources(snapshot *committedSnapshot, inputs map[string]*diagn
 			}
 			matched = false
 		}
-		names = append(names, name)
+		observed = append(observed, diagnosticRawSource{Path: name, SHA256: source.Raw.SHA256})
 		hasRoot = hasRoot || name == root
+		hasConfig = hasConfig || name == config
 	}
-	config := path.Join(report.Dir, "osv-scanner.toml")
-	if report.Tool.Name == "osv-scanner" && snapshot.objects[config].id != "" && !slices.Contains(names, config) {
+	if report.Tool.Name == "osv-scanner" && snapshot.objects[config].id != "" && !hasConfig {
 		if err := addDiagnosticInput(snapshot, inputs, report.id(), config, "scanner_config"); err != nil {
 			return nil, false, err
 		}
 		holdDiagnosticInput(inputs[config], "committed OSV-Scanner configuration was omitted from the raw Audit pass")
 		matched = false
 	}
-	return names, matched && hasRoot, nil
+	return observed, matched && hasRoot, nil
 }
 
 // Check the committed inventory independently of the passes that survived

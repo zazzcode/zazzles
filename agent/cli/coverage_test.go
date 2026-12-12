@@ -2,10 +2,13 @@ package cli
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -36,12 +39,13 @@ func TestReadOnlyPythonCoverage(t *testing.T) {
 	git(t, "config", "user.name", "Coverage Fixture")
 	git(t, "config", "user.email", "coverage@example.invalid")
 	pinned := put(t, filepath.Join(repo, "requirements.txt"), []byte("# Keep raw bytes distinct from the detector input.\n-r requirements/common.in\n-c pins/constraints.txt\n-r independent/requirements.txt\n"))
-	constraint := put(t, filepath.Join(repo, "pins", "constraints.txt"), []byte("sample==1.0\n"))
+	secondRoot := put(t, filepath.Join(repo, "requirements-prod.txt"), []byte("-r requirements/common.in\n-c pins/constraints.txt\n"))
+	constraint := put(t, filepath.Join(repo, "pins", "constraints.txt"), []byte("# Shared constraint\nsample==1.0\n"))
 	put(t, filepath.Join(repo, "pins", ".python-version"), []byte("3.12\n"))
-	put(t, filepath.Join(repo, "independent", "requirements.txt"), []byte("sample==1.0\n"))
+	independent := put(t, filepath.Join(repo, "independent", "requirements.txt"), []byte("# Independent root also included by the parent\nsample==1.0\n"))
 	sibling := put(t, filepath.Join(repo, "independent", "requirements-prod.txt"), []byte("sample==1.0\n"))
 	put(t, filepath.Join(repo, "independent", "requirements-dev.txt"), []byte("sample==1.0\n"))
-	put(t, filepath.Join(repo, "requirements", "common.in"), []byte("sample==1.0\n"))
+	common := put(t, filepath.Join(repo, "requirements", "common.in"), []byte("# Shared requirement\nsample==1.0\n"))
 	put(t, filepath.Join(repo, "requirements", "dev.in"), []byte("dev-package>=2\n"))
 	put(t, filepath.Join(repo, "requirements-test.txt"), []byte("test-package==2\n"))
 	put(t, filepath.Join(repo, "pyproject.toml"), []byte("[tool.ruff]\nline-length = 100\n"))
@@ -113,6 +117,16 @@ esac
 		VCSRevision  string `json:"vcs_revision,omitempty"`
 		VCSModified  *bool  `json:"vcs_modified,omitempty"`
 	}
+	type rawSource struct {
+		Path   string `json:"path"`
+		SHA256 string `json:"sha256"`
+	}
+	type pass struct {
+		Source         string          `json:"source"`
+		SnapshotSHA256 string          `json:"snapshot_sha256"`
+		SourcesBound   bool            `json:"sources_bound"`
+		RawSources     json.RawMessage `json:"raw_sources"`
+	}
 	type diagnostic struct {
 		AuditBuild *build  `json:"audit_build"`
 		Revision   string  `json:"revision"`
@@ -123,6 +137,39 @@ esac
 		Qualified  *bool   `json:"qualified"`
 		Complete   *bool   `json:"complete"`
 		Inputs     []input `json:"inputs"`
+		Projects   []struct {
+			Passes []pass `json:"passes"`
+		} `json:"projects"`
+	}
+	passFor := func(t *testing.T, doc diagnostic, source string) pass {
+		t.Helper()
+		for _, project := range doc.Projects {
+			for _, p := range project.Passes {
+				if p.Source == source {
+					return p
+				}
+			}
+		}
+		t.Fatalf("coverage is missing the pass for %s", source)
+		return pass{}
+	}
+	checkSources := func(t *testing.T, p pass, want ...rawSource) {
+		t.Helper()
+		if len(want) == 0 {
+			if p.RawSources != nil {
+				t.Errorf("%s: raw_sources must be omitted, got %s", p.Source, p.RawSources)
+			}
+			return
+		}
+		var got []rawSource
+		if p.RawSources != nil {
+			if err := json.Unmarshal(p.RawSources, &got); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%s: raw_sources = %v, want %v", p.Source, got, want)
+		}
 	}
 	check := func(t *testing.T, rev, bundle string, expectedCode int) (diagnostic, string) {
 		t.Helper()
@@ -135,8 +182,17 @@ esac
 			if err := json.Unmarshal(out.Bytes(), &doc); err != nil {
 				t.Fatal(err)
 			}
+		} else if out.Len() != 0 {
+			t.Fatalf("rejected coverage emitted JSON: %s", out.String())
 		}
 		return doc, out.String() + diag.String()
+	}
+	checkStrict := func(t *testing.T, rev, bundle, expectedJSON string) {
+		t.Helper()
+		var strict, log bytes.Buffer
+		if code := journeyCommand([]string{"coverage", "--require-recommendations", repo, rev, bundle}, "", &strict, &log); code != 2 || strict.String() != expectedJSON {
+			t.Fatalf("expected held evidence with unchanged JSON, got exit %d: %s", code, log.String())
+		}
 	}
 	all, prod := capture(t, "all", 3), capture(t, "prod", 0)
 	for _, tc := range []struct{ scope, bundle, argument string }{
@@ -145,9 +201,18 @@ esac
 	} {
 		t.Run(tc.scope, func(t *testing.T) {
 			doc, output := check(t, revision, tc.argument, 0)
-			var strict, log bytes.Buffer
-			if code := journeyCommand([]string{"coverage", "--require-recommendations", repo, revision, tc.argument}, "", &strict, &log); code != 2 || strict.String() != output {
-				t.Fatalf("expected held evidence with unchanged JSON, got exit %d: %s", code, log.String())
+			checkStrict(t, revision, tc.argument, output)
+			included := rawSource{"requirements/common.in", pin(t, common)}
+			constrained := rawSource{"pins/constraints.txt", pin(t, constraint)}
+			shared := rawSource{"independent/requirements.txt", pin(t, independent)}
+			checkSources(t, passFor(t, doc, "requirements.txt"), rawSource{"requirements.txt", pinSHA256}, included, constrained, shared)
+			checkSources(t, passFor(t, doc, "requirements-prod.txt"), rawSource{"requirements-prod.txt", pin(t, secondRoot)}, included, constrained)
+			checkSources(t, passFor(t, doc, shared.Path), shared)
+			lockPass := passFor(t, doc, "locked/uv.lock")
+			lockSHA256 := pin(t, lock)
+			checkSources(t, lockPass, rawSource{"locked/osv-scanner.toml", pin(t, scannerConfig)}, rawSource{lockPass.Source, lockSHA256})
+			if lockPass.SnapshotSHA256 != lockSHA256 || !lockPass.SourcesBound {
+				t.Errorf("OSV lock snapshot was not bound to the raw lock bytes: %+v", lockPass)
 			}
 			if !strings.Contains(output, `"recommendation_evidence":{"status":"missing"`) || !strings.Contains(output, `"recommendations_available":false`) {
 				t.Fatal("recommendation gap absent from installed coverage")
@@ -183,8 +248,13 @@ esac
 			if got := byPath["locked/requirements.txt"]; got.Status != "held" || !strings.Contains(output, "without identifying the deployed groups") {
 				t.Fatalf("lock precedence or deployed group hold disappeared: %s", output)
 			}
-			if tc.scope == "all" && (!strings.Contains(output, "requirements not pinned") || !strings.Contains(output, "code 42")) {
-				t.Fatalf("detector and unpinned-input failures disappeared: %s", output)
+			if tc.scope == "all" {
+				checkSources(t, passFor(t, doc, "requirements/dev.in"))
+				failed := passFor(t, doc, "requirements-test.txt")
+				checkSources(t, failed, rawSource{failed.Source, pin(t, filepath.Join(repo, failed.Source))})
+				if !strings.Contains(output, "requirements not pinned") || !strings.Contains(output, "code 42") {
+					t.Fatalf("detector and unpinned-input failures disappeared: %s", output)
+				}
 			}
 		})
 	}
@@ -298,19 +368,48 @@ esac
 		}
 	})
 	t.Run("untracked observed pin stays held", func(t *testing.T) {
-		generated := put(t, filepath.Join(repo, "requirements", "generated.txt"), []byte("generated==9.0\n"))
+		const source = "requirements/generated.txt"
+		generated := put(t, filepath.Join(repo, source), []byte("# Generated requirements\ngenerated==9.0\n"))
 		t.Cleanup(func() {
 			if err := os.Remove(generated); err != nil {
 				t.Error(err)
 			}
 		})
-		doc, output := check(t, revision, capture(t, "all", 3), 0)
+		bundle := capture(t, "all", 3)
+		originalSHA256 := pin(t, generated)
+		doc, output := check(t, revision, bundle, 0)
+		observed := passFor(t, doc, source)
+		checkSources(t, observed, rawSource{source, originalSHA256})
+		normalizedSHA256 := fmt.Sprintf("%x", sha256.Sum256([]byte("generated==9.0\n")))
+		if observed.SourcesBound || observed.SnapshotSHA256 != normalizedSHA256 || observed.SnapshotSHA256 == originalSHA256 {
+			t.Fatalf("expected a distinct normalized input and an unbound raw source: %+v", observed)
+		}
+		put(t, generated, []byte("generated==10.0\n"))
+		if _, replayed := check(t, revision, bundle, 0); replayed != output {
+			t.Fatal("changing the working file changed the saved coverage report")
+		}
+		checkStrict(t, revision, bundle, output)
+		rawFile := coverageRawSourceFile(t, bundle, source)
+		t.Run("altered raw source", func(t *testing.T) {
+			put(t, rawFile, []byte("generated==8.0\n"))
+			if _, rejected := check(t, revision, bundle, 1); !strings.Contains(rejected, "SHA-256 pin mismatch") {
+				t.Fatalf("expected a raw evidence digest error, got %s", rejected)
+			}
+		})
+		t.Run("missing raw source", func(t *testing.T) {
+			if err := os.Remove(rawFile); err != nil {
+				t.Fatal(err)
+			}
+			if _, rejected := check(t, revision, bundle, 1); !strings.Contains(rejected, "evidence file cannot be opened") {
+				t.Fatalf("expected a missing raw evidence error, got %s", rejected)
+			}
+		})
 		if doc.Revision != revision || doc.Qualified == nil || *doc.Qualified || doc.Complete == nil || *doc.Complete ||
 			!strings.Contains(output, "PYSEC-2000-2") {
 			t.Fatalf("untracked input lost the positive observation or qualification hold: %s", output)
 		}
 		for _, entry := range doc.Inputs {
-			if entry.Path == "requirements/generated.txt" && entry.Status == "held" && entry.SHA256 == "" &&
+			if entry.Path == source && entry.Status == "held" && entry.SHA256 == "" &&
 				strings.Contains(strings.Join(entry.Reasons, " "), "matching revision labels cannot bind any observed bytes") {
 				return
 			}
@@ -341,9 +440,15 @@ esac
 		}
 	})
 	t.Run("tracked source differs", func(t *testing.T) {
-		put(t, pinned, []byte("sample==1.0\n"))
+		put(t, pinned, []byte("# Changed tracked file\nsample==1.0\n"))
+		changedSHA256 := pin(t, pinned)
 		bundle := capture(t, "prod", 0)
 		doc, output := check(t, git(t, "rev-parse", "HEAD"), bundle, 0)
+		observed := passFor(t, doc, "requirements.txt")
+		checkSources(t, observed, rawSource{observed.Source, changedSHA256})
+		if observed.SourcesBound || changedSHA256 == pinSHA256 || observed.SnapshotSHA256 == "" || observed.SnapshotSHA256 == changedSHA256 {
+			t.Fatalf("expected the observed SHA-256 to differ from both the Git and normalized SHA-256: %+v", observed)
+		}
 		if !strings.Contains(output, "SHA-256 differs") || !strings.Contains(output, "PYSEC-2000-1") {
 			t.Fatalf("must retain mismatched source hold and report positive observations: %s", output)
 		}
@@ -360,6 +465,11 @@ esac
 		}
 		rev := git(t, "rev-parse", "HEAD")
 		doc, output := check(t, rev, capture(t, "prod", 0), 0)
+		observed := passFor(t, doc, "locked/uv.lock")
+		checkSources(t, observed, rawSource{observed.Source, pin(t, lock)})
+		if observed.SourcesBound {
+			t.Fatal("omitted OSV-Scanner configuration was treated as bound")
+		}
 		for _, entry := range doc.Inputs {
 			if entry.Path == "locked/uv.lock" && entry.Status == "held" {
 				return

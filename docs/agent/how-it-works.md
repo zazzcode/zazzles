@@ -34,6 +34,13 @@ runtime and source evidence through Audit, and requires the pinned frozen feed
 on both sides. A capture from a dirty project can have the same Git revision
 label as a clean one, so the observed file bytes matter.
 
+For a frozen source, each recorded detector invocation needs a distinct
+request digest and a receipt for the pinned fixture. Response digests must
+match the observed passes including multiplicity. Identical responses still
+need separate receipts. Audit v1 supplies request digests in the declaration.
+This check cannot authenticate the provider or prove the mapping between
+individual requests and passes with identical responses.
+
 An original ID tracks one advisory on one installed copy in one project. Scope
 membership at package level can leave the production advisory count unknown
 even when the production detector pass is qualified. An absent report, missing

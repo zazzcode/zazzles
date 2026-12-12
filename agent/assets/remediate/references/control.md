@@ -10,6 +10,8 @@ describe incomplete evidence.
 | `retain DIR FILE` | Store a sanitized artifact by digest in an existing private directory. |
 | `inventory REPO SHA BUNDLE` | Generate the combined capture request from the committed Git inventory. |
 | `inspect REQUEST` | Validate both scopes and report keys, coverage, strategy and associations. |
+| `outcome REPO BEFORE AFTER` | Compare both inventory requests, including locked versions, affected copies and holds. |
+| `stack REPO PLAN` | Check [branch relationships](stack.md) and optional saved draft observations. |
 | `discover BEFORE AFTER` | Obtain Audit side IDs from two saved bundles. |
 | `objective REQUEST BEFORE_ID` then `pin OBJECTIVE` | Generate and identify the full bounded objective. |
 | `relations REQUEST` | Use the pin fields plus before_bundle and objective_file for the parent index. |

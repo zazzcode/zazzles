@@ -60,6 +60,9 @@ func inventory(repo, revision, bundle string) (intake.Request, error) {
 }
 
 func qualify(repo string, req intake.Request, baseline string) (intake.Result, error) {
+	return inspectBound(repo, req, baseline, nil)
+}
+func inspectBound(repo string, req intake.Request, baseline string, versions *intake.Versions) (intake.Result, error) {
 	var r intake.Result
 	if len(req.Bundles) != 2 || req.Bundles[0].Scope != "all" || req.Bundles[1].Scope != "production" || !filepath.IsAbs(req.Bundles[0].Directory) {
 		return r, errors.New("expected inventory with both passes")
@@ -69,7 +72,13 @@ func qualify(repo string, req intake.Request, baseline string) (intake.Result, e
 	if first != req.Bundles[1] {
 		return r, errors.New("this workflow requires one combined capture with both passes")
 	}
-	if err := intake.Bind(repo, req, baseline); err != nil {
+	var bindErr error
+	if versions != nil {
+		*versions, bindErr = intake.BoundVersions(repo, req, baseline)
+	} else {
+		bindErr = intake.Bind(repo, req, baseline)
+	}
+	if err := bindErr; err != nil {
 		return r, err
 	}
 	r, err := intake.Inspect(req)
@@ -141,7 +150,7 @@ func verification(g control.Genesis, file string) (control.Action, error) {
 	if err := json.Unmarshal(g.Feed, &feed); err != nil {
 		return a, err
 	}
-	r, err := compareEvidence(base, input, feed)
+	r, err := compareEvidence(base, input, &feed)
 	if err != nil {
 		return a, err
 	}
@@ -162,7 +171,7 @@ func verification(g control.Genesis, file string) (control.Action, error) {
 	return a, nil
 }
 
-func compareEvidence(base intake.Request, input evidence, feed comparison.Context) (comparison.Result, error) {
+func compareEvidence(base intake.Request, input evidence, feed *comparison.Context) (comparison.Result, error) {
 	var empty comparison.Result
 	o, err := comparison.Bounded(base.Projects, input.BeforeID, input.IDs)
 	if err != nil {
@@ -185,5 +194,5 @@ func compareEvidence(base intake.Request, input evidence, feed comparison.Contex
 	if err != nil {
 		return empty, err
 	}
-	return comparison.Compare(comparison.Request{Context: &feed, BeforeBundle: base.Bundles[0].Directory, AfterBundle: input.Candidate.Bundles[0].Directory, BeforeID: input.BeforeID, AfterID: input.AfterID, ExpectedTargets: input.IDs, ObjectiveFile: file, ObjectiveID: pin.ObjectiveID})
+	return comparison.Compare(comparison.Request{Context: feed, BeforeBundle: base.Bundles[0].Directory, AfterBundle: input.Candidate.Bundles[0].Directory, BeforeID: input.BeforeID, AfterID: input.AfterID, ExpectedTargets: input.IDs, ObjectiveFile: file, ObjectiveID: pin.ObjectiveID})
 }

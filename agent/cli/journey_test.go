@@ -79,6 +79,7 @@ func TestSignedAuditJourney(t *testing.T) {
 		t.Fatal(err)
 	}
 	capture := frozenFixture(t, dir, repo)
+	incompleteBefore := capture("1.0.0", true, "all")
 	before := capture("1.0.0", true)
 	after := capture("1.1.0", false)
 	findings, err := qualify(repo, before, before.Revision)
@@ -130,6 +131,21 @@ func TestSignedAuditJourney(t *testing.T) {
 		}
 		if _, err := os.Stat(badRun); !os.IsNotExist(err) {
 			t.Fatal("journal created on feed mismatch")
+		}
+	})
+	t.Run("reject one receipt for two scopes before journal creation", func(t *testing.T) {
+		invalid := c
+		invalid.Baseline = incompleteBefore
+		var out, diag bytes.Buffer
+		badRun := run + "-missing-receipt"
+		if journeyCommand([]string{"init", badRun, put(t, file, invalid)}, "", &out, &diag) == 0 || out.Len() != 0 {
+			t.Fatal("created run with one receipt for two detector passes")
+		}
+		if !strings.Contains(diag.String(), "frozen source receipts are missing") {
+			t.Fatalf("unexpected incomplete receipt diagnostic: %s", diag.String())
+		}
+		if _, err := os.Stat(badRun); !os.IsNotExist(err) {
+			t.Fatal("journal created with incomplete receipt coverage")
 		}
 	})
 	var initial, diagnostic bytes.Buffer
@@ -258,7 +274,7 @@ func TestSignedAuditJourney(t *testing.T) {
 
 // The fixture uses real public Audit capture and comparison, with an offline
 // detector and synthetic frozen source. Nothing from a target runs in a test.
-func frozenFixture(t *testing.T, dir, repo string) func(string, bool) intake.Request {
+func frozenFixture(t *testing.T, dir, repo string) func(string, bool, ...string) intake.Request {
 	git := func(args ...string) string {
 		t.Helper()
 		cmd := exec.Command("/usr/bin/git", args...)
@@ -289,7 +305,7 @@ func frozenFixture(t *testing.T, dir, repo string) func(string, bool) intake.Req
 	git("config", "user.email", "fixture@example.invalid")
 	feed := pin(t, put(t, filepath.Join(dir, "feed"), []byte("frozen advisory source")))
 	var base string
-	return func(version string, affected bool) intake.Request {
+	return func(version string, affected bool, receiptScopes ...string) intake.Request {
 		manifest := fmt.Sprintf(`{"name":"app","dependencies":{"leaf":%q}}`, version)
 		lock := fmt.Sprintf(`{"name":"app","lockfileVersion":3,"packages":{"":%s,"node_modules/leaf":{"version":%q}}}`, manifest, version)
 		put(t, filepath.Join(repo, "package.json"), []byte(manifest))
@@ -308,6 +324,9 @@ func frozenFixture(t *testing.T, dir, repo string) func(string, bool) intake.Req
 		var receipts []map[string]string
 		for _, scope := range []string{"all", "prod"} {
 			response := pin(t, put(t, filepath.Join(dir, scope+".json"), []byte(report)))
+			if len(receiptScopes) != 0 && !slices.Contains(receiptScopes, scope) {
+				continue
+			}
 			request := pin(t, put(t, filepath.Join(dir, scope+".request"), []byte(scope+" "+version)))
 			receipts = append(receipts, map[string]string{"request_sha256": request, "response_sha256": response, "fixture_sha256": feed})
 		}

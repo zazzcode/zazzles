@@ -220,6 +220,14 @@ func confirmContext(s snapshot, expected Context) error {
 	if expected.FeedFixture == "" || !validDigest(expected.FeedFixtureSHA256) {
 		return errors.New("context must pin a frozen feed fixture and SHA-256")
 	}
+	return checkFrozenEvidence(s, &expected)
+}
+
+// With no external pin, diagnose a malformed declaration without granting trust.
+func checkFrozenEvidence(s snapshot, expected *Context) error {
+	if expected == nil && s.manifest.Context == nil {
+		return nil
+	}
 	body, err := s.reference(s.manifest.Context, 4<<20)
 	if err != nil {
 		return fmt.Errorf("frozen comparison context: %w", err)
@@ -227,24 +235,32 @@ func confirmContext(s snapshot, expected Context) error {
 	var capture struct {
 		Declared struct {
 			Origin struct {
-				Class   string `json:"class"`
-				Fixture string `json:"feed_fixture"`
-				SHA256  string `json:"feed_fixture_sha256"`
+				Class    string          `json:"class"`
+				Fixture  string          `json:"feed_fixture"`
+				SHA256   string          `json:"feed_fixture_sha256"`
+				Receipts []sourceReceipt `json:"receipts"`
 			} `json:"evidence_origin"`
 		} `json:"declared"`
 		Observed struct {
-			SHA256 string `json:"feed_fixture_sha256"`
+			SHA256   string            `json:"feed_fixture_sha256"`
+			Projects []observedProject `json:"projects"`
 		} `json:"observed"`
+	}
+	if err := uniqueJSON(json.NewDecoder(bytes.NewReader(body)), 0); err != nil {
+		return err
 	}
 	if err := json.Unmarshal(body, &capture); err != nil {
 		return err
 	}
 	origin := capture.Declared.Origin
-	if origin.Class != "frozen_fixture" || origin.Fixture != expected.FeedFixture ||
-		origin.SHA256 != expected.FeedFixtureSHA256 || capture.Observed.SHA256 != expected.FeedFixtureSHA256 {
+	if expected == nil && origin.Class != "frozen_fixture" {
+		return nil
+	}
+	if origin.Class != "frozen_fixture" || origin.Fixture == "" || !validDigest(origin.SHA256) || capture.Observed.SHA256 != origin.SHA256 ||
+		expected != nil && (origin.Fixture != expected.FeedFixture || origin.SHA256 != expected.FeedFixtureSHA256) {
 		return errors.New("frozen comparison context differs from the operator pin")
 	}
-	return nil
+	return s.confirmFrozenReceipts(capture.Observed.Projects, origin.Receipts, origin.SHA256)
 }
 
 // ValidateBaselineContext verifies the frozen source declared and observed in the

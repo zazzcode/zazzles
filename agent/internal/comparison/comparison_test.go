@@ -8,7 +8,66 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/agent/internal/intake"
 )
+
+func TestCurrentTransitionRequiresAfterEvidence(t *testing.T) {
+	const rowJSON = `{"kind":"advisory","id":"first","project":{"dir":".","ecosystem":"npm"},"outcome":"inconclusive",
+		"advisory":{"key":"old@npm/leaf","before":{"ids":["old"]},"after":{"ids":["current"]}},
+		"after":{"present":true,"affected":["old@npm/leaf"],"units":[{"id":"c-leaf","name":"leaf","version":"1","location":"node_modules/leaf","scope":"prod"}]},
+		"refs":[{"side":"after","file":"findings.json","key":"projects/npm:./libraries/leaf@1"}]}`
+	item := intake.Association{ProjectID: "npm:.", CopyID: "c-leaf", AdvisoryID: "current", Name: "leaf", Version: "1", Location: "node_modules/leaf", PackageScope: "prod"}
+	tests := []struct {
+		name, input, advisory, outcome string
+		candidates                     []string
+	}{
+		{name: "qualified alias on the current side", input: rowJSON, advisory: "current@npm/leaf", outcome: "inconclusive"},
+		{name: "baseline-only alias", input: rowJSON, advisory: "old", outcome: "unmapped"},
+		{name: "canonical advisory absent on current side", input: strings.Replace(rowJSON, `"affected":["old@npm/leaf"]`, `"affected":[]`, 1), outcome: "unmapped"},
+		{name: "current finding reference absent", input: strings.Replace(rowJSON, `"side":"after"`, `"side":"before"`, 1), outcome: "unmapped"},
+		{name: "current copy location differs", input: strings.Replace(rowJSON, "node_modules/leaf", "node_modules/other/leaf", 1), outcome: "unmapped"},
+		{name: "cleared advisory row", input: strings.Replace(rowJSON, `"outcome":"inconclusive"`, `"outcome":"cleared"`, 1), outcome: "unmapped"},
+		{name: "competing rows", input: rowJSON, outcome: "ambiguous", candidates: []string{"first", "second"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var row detailRow
+			if err := json.Unmarshal([]byte(tt.input), &row); err != nil {
+				t.Fatal(err)
+			}
+			check := rowCheck{rows: map[string]detailRow{row.ID: row}, snapshots: [2]snapshot{{}, {findings: "findings.json"}}}
+			if len(tt.candidates) != 0 {
+				row.ID = "second"
+				row.Outcome = "remaining"
+				check.rows[row.ID] = row
+			}
+			a := item
+			if tt.advisory != "" {
+				a.AdvisoryID = tt.advisory
+			}
+			r := Result{afterTransitions: check.currentTransitions()}
+			got := r.CurrentTransition(a)
+			if got.Outcome != tt.outcome || !slices.Equal(got.CandidateRowIDs, tt.candidates) {
+				t.Fatalf("transition = %+v", got)
+			}
+			if got.Outcome == "inconclusive" && (got.RowID != "first" || got.AdvisoryKey != "old@npm/leaf") {
+				t.Fatalf("missing canonical row identity = %+v", got)
+			}
+			if (got.Outcome == "unmapped" || got.Outcome == "ambiguous") && (got.RowID != "" || len(got.Reasons) == 0) {
+				t.Fatalf("unresolved mapping = %+v", got)
+			}
+			body, err := canonicalJSON(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			receipt, err := canonicalJSON(Result{})
+			if err != nil || string(body) != string(receipt) {
+				t.Fatalf("observation changes receipt JSON: %s", body)
+			}
+		})
+	}
+}
 
 func TestObjectivePin(t *testing.T) {
 	before := "s-" + strings.Repeat("a", 64)

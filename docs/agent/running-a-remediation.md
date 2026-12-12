@@ -345,3 +345,51 @@ The result is `hold`, `create-branch`, `create-draft`, or
 `verified-readback`. Present resources must include their observed value.
 Preflight reads the saved lookup. Authenticated host reads and any publication
 remain external under separate authority.
+
+## Report observed dependency changes
+
+Use two inventory requests bound to the same original baseline. For a
+descriptive comparison you can also use saved registry observations.
+Preserve their actual source declarations.
+
+```sh
+"$tool" inventory "$repo" "$trial" "$work/after" > "$work/candidate.json"
+"$tool" outcome "$repo" "$work/baseline.json" "$work/candidate.json" > "$work/result.json"
+jq '{state, before_copies, after_copies, original, cleared, current, packages,
+     holds: .comparison.holds}' "$work/result.json"
+```
+
+A copy is one resolved package instance identified by Audit in one project.
+For example, two instances with three advisories each count as two copies
+and six associations. Production is a subset of all copies. The `unknown_scope` count identifies
+copies without a reliable classification. Do not assume they are development
+dependencies. The package rows
+show distinct locked versions, including unaffected versions of the same
+package. Inspect the installed tree and exercise the affected callers too.
+
+| State | Interpretation |
+|---|---|
+| `unchanged_control` | The tree or lock inventory stayed the same. It demonstrates no upgrade. |
+| `findings_present` | Current associations remain. Review new, remaining and inconclusive transitions. |
+| `inconclusive` | The evidence cannot explain every original association or affected version. |
+| `observed_zero` | No current findings were observed and the original affected versions left the checked locks. |
+
+Inspect `current_associations` for the exact project, copy, advisory, scope
+and location of each current entry. Its transition links to a validated Audit
+detail row. A renamed copy can still be affected. Treat `ambiguous`,
+`unmapped` or `inconclusive` entries as open and investigate the row IDs
+and reasons. The original target decisions are in `comparison.parts`.
+Incomplete frozen receipts produce an `invalid_frozen_evidence` hold even
+when the report has no external fixture pin.
+
+The report always returns `complete: false`. Keep source holds visible.
+Only the signed final check can complete a run. An empty lock entry alone
+cannot establish runtime removal.
+
+## Review a stack
+
+Follow the installed [branch management guide](../../agent/assets/remediate/references/stack.md)
+for the plan format, compatible first layer and draft readback. Check each
+parent before changing its children. Use the target's branch conventions and
+record any necessary security exception. Review both the per-layer result
+and a fresh comparison of the integrated tip to the original baseline.

@@ -38,6 +38,8 @@ type runManifest struct {
 		Usage              *fileRef       `json:"usage_evidence"`
 		Passes             []manifestPass `json:"passes"`
 		Python             []struct {
+			Scope       string        `json:"scope"`
+			Source      string        `json:"source"`
 			Snapshot    *fileRef      `json:"snapshot"`
 			Diagnostics *fileRef      `json:"diagnostics"`
 			Pass        *manifestPass `json:"pass"`

@@ -96,6 +96,7 @@ type detailRow struct {
 	Association string   `json:"association"`
 	Keys        []string `json:"objective_keys"`
 	Outcome     string   `json:"outcome"`
+	MatchBasis  string   `json:"match_basis"`
 	Subject     string   `json:"subject"`
 	Reasons     []string `json:"reasons"`
 	Before      struct {
@@ -106,14 +107,15 @@ type detailRow struct {
 		} `json:"units"`
 	} `json:"before"`
 	After struct {
-		Present bool   `json:"present"`
-		Value   string `json:"value"`
+		Present  bool        `json:"present"`
+		Value    string      `json:"value"`
+		Units    []afterUnit `json:"units"`
+		Affected []string    `json:"affected"`
 	} `json:"after"`
 	Advisory *struct {
-		Key    string `json:"key"`
-		Before *struct {
-			IDs []string `json:"ids"`
-		} `json:"before"`
+		Key    string       `json:"key"`
+		Before *advisoryIDs `json:"before"`
+		After  *advisoryIDs `json:"after"`
 	} `json:"advisory"`
 	Refs []struct {
 		Side   string `json:"side"`
@@ -123,11 +125,24 @@ type detailRow struct {
 	} `json:"refs"`
 }
 
+type advisoryIDs struct {
+	IDs []string `json:"ids"`
+}
+
+type afterUnit struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Version  string `json:"version"`
+	Location string `json:"location"`
+	Scope    string `json:"scope"`
+}
+
 type parsedStream struct {
-	summary     summary
-	wholeDigest string
-	holds       []string
-	clearRows   []string
+	summary          summary
+	wholeDigest      string
+	holds            []string
+	clearRows        []string
+	afterTransitions map[afterCopy][]afterTransition
 }
 
 func runPublic(before, after, objective string) ([]byte, error) {
@@ -214,6 +229,9 @@ func parseStream(data, canonical []byte, o *objective, beforeID, afterID string,
 	}
 	p.holds = check.holds
 	p.clearRows = check.clearRows
+	if o != nil {
+		p.afterTransitions = check.currentTransitions()
+	}
 	// Each child projects different keys. Every other detail field remains comparable.
 	whole, err := canonicalJSON(struct {
 		Status   string
@@ -394,13 +412,51 @@ func (r detailRow) namesTarget(t target) bool {
 	if r.Outcome == "cleared" && (r.Precision != t.Unit || len(r.Refs) == 0) {
 		return false
 	}
-	if !slices.ContainsFunc(r.Advisory.Before.IDs, func(id string) bool {
-		return t.Advisory == id || t.Advisory == id+"@"+t.Ecosystem+"/"+r.Subject
-	}) {
+	if !namesAdvisory(r.Advisory.Before.IDs, t.Ecosystem, r.Subject, t.Advisory) {
 		return false
 	}
 	for _, unit := range r.Before.Units {
 		if unit.ID == t.ID {
+			return true
+		}
+	}
+	return false
+}
+
+func namesAdvisory(ids []string, ecosystem, name, advisory string) bool {
+	return slices.ContainsFunc(ids, func(id string) bool {
+		return advisory == id || advisory == id+"@"+ecosystem+"/"+name
+	})
+}
+
+// currentTransitions uses the after side's facts and canonical affected set: a copy
+// can appear in a cleared row, and advisory aliases can span both sides of a pair.
+func (c *rowCheck) currentTransitions() map[afterCopy][]afterTransition {
+	indexed := map[afterCopy][]afterTransition{}
+	for _, row := range c.rows {
+		if row.Kind != "advisory" || row.Outcome == "cleared" || !row.After.Present || row.Advisory.After == nil ||
+			row.Advisory.Key == "" || !slices.Contains(row.After.Affected, row.Advisory.Key) {
+			continue
+		}
+		project := projectKey(row.Project.Dir, row.Project.Ecosystem)
+		transition := afterTransition{CurrentTransition: CurrentTransition{
+			Outcome: row.Outcome, RowID: row.ID, AdvisoryKey: row.Advisory.Key, MatchBasis: row.MatchBasis, Reasons: row.Reasons,
+		}, advisoryIDs: row.Advisory.After.IDs}
+		for _, unit := range row.After.Units {
+			if !strings.HasPrefix(unit.ID, "c-") || !row.referencesAfterCopy(project, c.snapshots[1].findings, unit) {
+				continue
+			}
+			copyIdentity := afterCopy{project, unit.ID, unit.Name, unit.Version, unit.Location, unit.Scope}
+			indexed[copyIdentity] = append(indexed[copyIdentity], transition)
+		}
+	}
+	return indexed
+}
+
+func (r detailRow) referencesAfterCopy(project, findings string, unit afterUnit) bool {
+	recordKey := "projects/" + project + "/libraries/" + unit.Name + "@" + unit.Version
+	for _, ref := range r.Refs {
+		if ref.Side == "after" && ref.File == findings && ref.Key == recordKey {
 			return true
 		}
 	}

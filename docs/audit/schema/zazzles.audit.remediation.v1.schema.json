@@ -2166,14 +2166,14 @@
           "type": "string"
         },
         "impact": {
-          "description": "The impact of this runtime baseline.",
+          "description": "Locked packages, the manifest and the platform pin whose runtime range excludes the move target or the current bound value, for Node.js and PHP. Python baselines and a platform-disabled PHP baseline compute no impact, so there an absent impact means not checked.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/RuntimeImpact"
           }
         },
         "impact_unavailable": {
-          "description": "`impact_unavailable` marks a move whose lockfile could not be read, so an empty Impact is unknown.",
+          "description": "`impact_unavailable` marks a lockfile that could not be read for a listed line, the move target or the current one, so an empty Impact is unknown.",
           "type": "boolean"
         },
         "conflicts": {

@@ -139,7 +139,8 @@ type RuntimeBaseline struct {
 	ScheduleSHA256          string          `json:"schedule_sha256,omitempty"`
 	ScheduleRetrieved       string          `json:"schedule_retrieved,omitempty"`
 	Impact                  []RuntimeImpact `json:"impact,omitempty"`
-	// ImpactUnavailable marks a move whose lockfile could not be read, so an empty Impact is unknown.
+	// ImpactUnavailable marks a lockfile that could not be read for a listed line, the move
+	// target or the current one, so an empty Impact is unknown.
 	ImpactUnavailable bool              `json:"impact_unavailable,omitempty"`
 	Conflicts         []RuntimeConflict `json:"conflicts"`
 	Observed          []RuntimeObserved `json:"observed"`

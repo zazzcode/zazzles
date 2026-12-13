@@ -346,6 +346,13 @@ merge.
   the first-screen runtime timestamps, schedule identity and byte budget for facts and hostile
   captures. Test: `TestRuntimeFirstScreenWithoutActionsFitsBudget`.
 
+- SF-9. The copier documentation limits the lifecycle guarantee to inline fields and
+  describes both target-relative lockfile exceptions defined in 19G §4.5.
+- SF-10 and SF-11. Digest parity selects the project's directory and ecosystem and checks
+  its own condition, including disabled platforms and mixed bundles. Query and migration
+  controls live in `runtime_query_test.go`. Tests: `TestRuntimeLifecycleParity`,
+  `TestQueryRuntime`, `TestReevaluateMigrationIntoNewFolder`.
+
 ## Shared agent rules
 
 Shared agent rules for every slice:

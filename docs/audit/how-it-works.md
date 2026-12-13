@@ -324,9 +324,9 @@ folder is not changed. Reevaluation reads only the saved inputs and needs no net
 
 The remediation Agent reads `findings.runtimes` and the companion's runtime baseline and plan
 (`basis`, `prerequisite`, `observed[]` and `current_basis`), and copies only the bound files it
-recognizes. Audit never writes a `{path, sha256}` pair whose `path` starts with `raw/` outside
-bound file references, so the Agent's copier never mistakes a lifecycle field for a bundle
-file. [How the Agent works](../agent/how-it-works.md)
+recognizes. The inline lifecycle and schedule fields contain no `{path, sha256}` pairs.
+A project's `lockfile` and the manifest's `excluded_locks` carry target-relative paths, even
+when those paths start with `raw/`. [How the Agent works](../agent/how-it-works.md)
 
 ## Container OS packages
 

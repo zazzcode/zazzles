@@ -386,3 +386,31 @@ func TestValidateRefsRederivesContainers(t *testing.T) {
 		t.Error("accepted a setup-node literal whose line was changed")
 	}
 }
+
+// TestMatrixIncludeExtendsList: a matrix list that matrix.include entries extend keeps the
+// listed lines and says the included values were not read.
+func TestMatrixIncludeExtendsList(t *testing.T) {
+	s := harness(t)
+	dir := t.TempDir()
+	workflow := "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    strategy:\n      matrix:\n        node: [18, 20]\n" +
+		"        include:\n          - node: 22\n    steps:\n      - uses: actions/setup-node@v4\n        with:\n          node-version: ${{ matrix.node }}\n"
+	if err := os.MkdirAll(path.Join(dir, ".github/workflows"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path.Join(dir, ".github/workflows/ci.yml"), []byte(workflow), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, _, _, sites := platform.DiscoverRuntimes(dir)
+	raw, err := Discover(Input{Projects: []model.Project{{Dir: ".", Ecosystem: "npm"}}, Steps: sites.Steps,
+		Files: files(map[string]string{"package.json": `{}`}), Schedule: s, AssessedAt: assessed, CapturedBy: "run"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(raw.Declarations) != 1 {
+		t.Fatalf("declarations %+v", raw.Declarations)
+	}
+	if d := raw.Declarations[0]; d.Kind != "line" || !slices.Equal(d.Normalized, []string{"18", "20"}) ||
+		!slices.Equal(d.Limits, []string{"matrix_include_unsupported"}) {
+		t.Errorf("declaration %+v", d)
+	}
+}

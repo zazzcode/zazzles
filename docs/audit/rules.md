@@ -650,7 +650,9 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
   governs a row.
 - **No guessed line.** A floating alias (`lts/*`, `python:3`, `php:8`, `latest`), a disabled
   platform (`config.platform.php: false`), a file reference, an unresolved variable or a
-  `matrix.include`-only key states no line, so its row is `unknown`. `pypy3.10` is
+  `matrix.include`-only key states no line, so its row is `unknown`. A matrix list that
+  `matrix.include` entries extend keeps its listed lines with `matrix_include_unsupported`,
+  because the included values are not read. `pypy3.10` is
   `unsupported_implementation`. A distribution image such as `ubuntu:24.04` yields no line, and a
   distribution suffix such as `-slim-bookworm` never changes the upstream line's status.
 - **Upstream schedules only.** The status is the upstream project's schedule. A distribution or

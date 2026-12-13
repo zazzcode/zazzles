@@ -238,7 +238,7 @@ func (d *discovery) readSetupSteps(file, job string, node *yaml.Node) {
 			}
 			site := RuntimeStep{File: file, Job: job, Runtime: runtime, Input: input, Value: value.Value, Line: value.Line}
 			if key := matrixExpression.FindStringSubmatch(strings.TrimSpace(value.Value)); key != nil {
-				site.Matrix, site.IncludeOnly = matrixValues(matrix, key[1])
+				site.Matrix, site.Include = matrixValues(matrix, key[1])
 			}
 			d.sites.Steps = append(d.sites.Steps, site)
 			break
@@ -246,14 +246,15 @@ func (d *discovery) readSetupSteps(file, job string, node *yaml.Node) {
 	}
 }
 
-// matrixValues returns the scalar items of a finite matrix list, or reports a key only
-// matrix.include entries define.
+// matrixValues returns the scalar items of a finite matrix list, and reports whether
+// matrix.include entries also set the key, alone or beside the list.
 func matrixValues(matrix *yaml.Node, key string) ([]string, bool) {
+	include := yamlValue(matrix, "include")
+	included := include != nil && include.Kind == yaml.SequenceNode &&
+		slices.ContainsFunc(include.Content, func(entry *yaml.Node) bool { return yamlValue(entry, key) != nil })
 	list := yamlValue(matrix, key)
 	if list == nil {
-		include := yamlValue(matrix, "include")
-		return nil, include != nil && include.Kind == yaml.SequenceNode &&
-			slices.ContainsFunc(include.Content, func(entry *yaml.Node) bool { return yamlValue(entry, key) != nil })
+		return nil, included
 	}
 	if list.Kind != yaml.SequenceNode {
 		return nil, false
@@ -265,7 +266,7 @@ func matrixValues(matrix *yaml.Node, key string) ([]string, bool) {
 		}
 		values = append(values, item.Value)
 	}
-	return values, false
+	return values, included
 }
 
 var travisCommands = []string{"before_install", "install", "before_script", "script", "after_success", "after_failure", "after_script", "before_deploy", "after_deploy"}

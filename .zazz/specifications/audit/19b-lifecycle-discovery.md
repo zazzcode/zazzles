@@ -86,7 +86,7 @@ vendor backport tables, binding-policy changes, rendering (19F).
 | PHP | `lock_platform_override` | `composer.lock` `platform-overrides.php` | `platform` | `exact` |
 | PHP | `php_version_file` | `.php-version` | `local` | `exact`, `line` |
 | All | `runtime_evidence` | `--runtime-evidence` record (§4.6); `--php-runtime-evidence` record with `php` | `observed:<environment>` | `exact`, binding `observed` |
-| All | `setup_node`, `setup_python`, `setup_php` | workflow `with.*-version` literal, finite `matrix.<key>` list, or `*-version-file` | `ci` | as for version files; other `${{ }}` → `unresolved`; include-only matrix → `unresolved` with `matrix_include_unsupported`; a file input → `file_reference` |
+| All | `setup_node`, `setup_python`, `setup_php` | workflow `with.*-version` literal, finite `matrix.<key>` list, or `*-version-file` | `ci` | as for version files; other `${{ }}` → `unresolved`; include-only matrix → `unresolved` with `matrix_include_unsupported`; a list that `include` entries extend keeps the list and adds `matrix_include_unsupported`; a file input → `file_reference` |
 | All | `container_stage` | `platform.images[]` whose repository's last element is `node`, `python` or `php` | `build` (non-final stage, or any stage of an incomplete Dockerfile), `runtime` (final stage, Compose service), `ci` (workflow container) | tag rules below |
 
 Container tags: a Node major (`node:24`, `24-slim`, `24-alpine`), `3.11-slim` or `8.3-fpm` →
@@ -386,6 +386,9 @@ fails, or the change would need a new comparison-context role or bound file.
     version is re-normalized from its text like a version file. This replaces the earlier
     deviation that checked container and CI declarations only by their image `ref`; a matrix or
     other `${{ }}` value is still checked by closed codes only (AC 5).
+  - A matrix list that `matrix.include` entries extend for the same key keeps the listed lines
+    and adds `matrix_include_unsupported`, so an included CI line no longer disappears without a
+    trace (§4.1).
 
 ## Shared agent rules
 

@@ -47,13 +47,13 @@ type RuntimeSites struct {
 
 // RuntimeStep is a GitHub Actions setup-node, setup-python or setup-php step. Input names the
 // `with` key read (node-version or node-version-file, for example) and Value its scalar text.
-// Matrix holds the finite list of the matrix key Value names; IncludeOnly marks a key that
-// only matrix.include defines.
+// Matrix holds the finite list of the matrix key Value names; Include marks a key that
+// matrix.include entries also set, so the list alone, or no list, does not hold every value.
 type RuntimeStep struct {
 	File, Job, Runtime, Input, Value string
 	Line                             int
 	Matrix                           []string
-	IncludeOnly                      bool
+	Include                          bool
 }
 
 // StageAlias names the image of the stage a Dockerfile stage_alias stage builds from, and the

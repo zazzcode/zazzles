@@ -247,8 +247,12 @@ func (c *collector) setupSteps(p model.Project, runtime string) {
 			case strings.HasSuffix(step.Input, "-file"):
 				return norm{kind: "file_reference", limits: []string{"file_reference:" + text}}
 			case step.Matrix != nil:
-				return matrixNorm(runtime, step.Matrix)
-			case step.IncludeOnly:
+				n := matrixNorm(runtime, step.Matrix)
+				if step.Include {
+					n.limits = append(n.limits, "matrix_include_unsupported")
+				}
+				return n
+			case step.Include:
 				return norm{kind: "unresolved", limits: []string{"matrix_include_unsupported"}}
 			case expression.MatchString(text):
 				return norm{kind: "unresolved", limits: []string{"variable_unresolved"}}

@@ -140,6 +140,11 @@
           ],
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
         },
+        "lts_start": {
+          "description": "Node.js only: the day the line enters long-term support (schedule.json lts). Absent for a line that never does and in snapshots saved before it was recorded.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
         "active_end": {
           "description": "End of active (bugfix) support as a day or a month; null when the source publishes none.",
           "type": [

@@ -7,7 +7,7 @@
   "advisory_details": "enabled",
   "advisory_evidence": {
     "path": "findings.json",
-    "sha256": "60406ef50e588e446ffbe7bcace5e4c3ce2dbb619df47c4639f7bec4563f6090"
+    "sha256": "fd422a910df0df9731ce6cdbb2512a36d853485da203b06eea749f6510c8d5fc"
   },
   "scope": "all",
   "layout": "single",
@@ -54,7 +54,7 @@
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "1bc697a5695c8a0722e676ebf63b00c243af2ade78566880bb7b872b14299d2e",
+    "sha256": "c2e125468a51e38a9753d8f1ebe1f35be804befa61236129ffbe9ef8ba57ac89",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {
@@ -75,7 +75,7 @@
     "sha256": "48d6d25e3195a70471412e0fac0e6b70e3cef5561cf29dcb3f8b5c2436a36ef4"
   },
   "runtime_schedules": {
-    "sha256": "c63ea0adf3e95df40f85ce1bafe077305c339b0c5dc9a0c5c0e2d669d445a2da",
+    "sha256": "37d8fbb8279ae90cc7b7c10bee947e5f2fc82bb160b08424539dbb45d68aa385",
     "snapshot": {
       "schema": "zazzles.audit.runtime-schedules/v1",
       "id": "runtime-schedules-harness",
@@ -122,6 +122,7 @@
               "line": "4",
               "release": "2015-09-08",
               "prerelease_start": null,
+              "lts_start": "2015-10-12",
               "active_end": "2017-04-01",
               "security_end": "2018-04-30",
               "provisional": false
@@ -138,6 +139,7 @@
               "line": "6",
               "release": "2016-04-26",
               "prerelease_start": null,
+              "lts_start": "2016-10-18",
               "active_end": "2018-04-30",
               "security_end": "2019-04-30",
               "provisional": false
@@ -154,6 +156,7 @@
               "line": "8",
               "release": "2017-05-30",
               "prerelease_start": null,
+              "lts_start": "2017-10-31",
               "active_end": "2019-01-01",
               "security_end": "2019-12-31",
               "provisional": false
@@ -170,6 +173,7 @@
               "line": "10",
               "release": "2018-04-24",
               "prerelease_start": null,
+              "lts_start": "2018-10-30",
               "active_end": "2020-05-19",
               "security_end": "2021-04-30",
               "provisional": false
@@ -186,6 +190,7 @@
               "line": "12",
               "release": "2019-04-23",
               "prerelease_start": null,
+              "lts_start": "2019-10-21",
               "active_end": "2020-11-30",
               "security_end": "2022-04-30",
               "provisional": false
@@ -202,6 +207,7 @@
               "line": "14",
               "release": "2020-04-21",
               "prerelease_start": null,
+              "lts_start": "2020-10-27",
               "active_end": "2021-10-19",
               "security_end": "2023-04-30",
               "provisional": false
@@ -218,6 +224,7 @@
               "line": "16",
               "release": "2021-04-20",
               "prerelease_start": null,
+              "lts_start": "2021-10-26",
               "active_end": "2022-10-18",
               "security_end": "2023-09-11",
               "provisional": false
@@ -234,6 +241,7 @@
               "line": "18",
               "release": "2022-04-19",
               "prerelease_start": null,
+              "lts_start": "2022-10-25",
               "active_end": "2023-10-18",
               "security_end": "2025-04-30",
               "provisional": false
@@ -250,6 +258,7 @@
               "line": "20",
               "release": "2023-04-18",
               "prerelease_start": null,
+              "lts_start": "2023-10-24",
               "active_end": "2024-10-22",
               "security_end": "2026-04-30",
               "provisional": false
@@ -266,6 +275,7 @@
               "line": "22",
               "release": "2024-04-24",
               "prerelease_start": null,
+              "lts_start": "2024-10-29",
               "active_end": "2025-10-21",
               "security_end": "2027-04-30",
               "provisional": false
@@ -282,6 +292,7 @@
               "line": "24",
               "release": "2025-05-06",
               "prerelease_start": null,
+              "lts_start": "2025-10-28",
               "active_end": "2026-10-20",
               "security_end": "2028-04-30",
               "provisional": false
@@ -298,6 +309,7 @@
               "line": "26",
               "release": "2026-05-05",
               "prerelease_start": null,
+              "lts_start": "2026-10-28",
               "active_end": "2027-10-20",
               "security_end": "2029-04-30",
               "provisional": false
@@ -306,6 +318,7 @@
               "line": "27",
               "release": "2027-04-22",
               "prerelease_start": "2026-10-28",
+              "lts_start": "2027-10-20",
               "active_end": null,
               "security_end": "2030-04-30",
               "provisional": true
@@ -642,7 +655,7 @@
     "captured_by": "external",
     "schedule": {
       "id": "runtime-schedules-harness",
-      "sha256": "c63ea0adf3e95df40f85ce1bafe077305c339b0c5dc9a0c5c0e2d669d445a2da"
+      "sha256": "37d8fbb8279ae90cc7b7c10bee947e5f2fc82bb160b08424539dbb45d68aa385"
     },
     "projects": [
       {
@@ -711,7 +724,7 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "5f997787d7442f1e1d164d210f8606a6797eafd968cea5181b0613cf84d6bfdf"
+    "sha256": "847b24170efd95eb150730ae75ab0cf536075e39dcb396bf6d203a339948f7cc"
   },
   "dependencies": {
     "path": "dependencies.jsonl",

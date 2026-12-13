@@ -2129,7 +2129,7 @@
           ]
         },
         "recommended": {
-          "description": "The recommended of this runtime baseline.",
+          "description": "The target line, such as 26.x: the newest maintained line at or above the current one that every locked package admits. Maintained means released, not end-of-life and, for Node.js, in long-term support at the assessment time; never a prerelease or a Current-only line.",
           "type": "string"
         },
         "recommended_eol": {
@@ -2143,6 +2143,20 @@
             "day",
             "month"
           ]
+        },
+        "recommended_reason": {
+          "description": "Why the target is that line: newest_maintained, or stepped_down:excludes_line (a locked package's upper bound or exclusion removes each newer maintained line; its rows are listed in impact), stepped_down:projection_blockers (the Python projection on each newer projected line has blockers) or stepped_down:lts_unrecorded (the snapshot records no Node.js LTS start, so the target is the fallback).",
+          "type": "string",
+          "enum": [
+            "newest_maintained",
+            "stepped_down:excludes_line",
+            "stepped_down:projection_blockers",
+            "stepped_down:lts_unrecorded"
+          ]
+        },
+        "fallback": {
+          "description": "The smallest compatible maintained line at or above the current one with at least twelve months of security support and its own impact. A Python fallback projection may report blockers. Only the target supplies prerequisite links and plan actions. Absent when no line qualifies.",
+          "$ref": "#/$defs/RuntimeFallback"
         },
         "evaluated": {
           "description": "The evaluated of this runtime baseline.",
@@ -2166,7 +2180,7 @@
           "type": "string"
         },
         "impact": {
-          "description": "Locked packages, the manifest and the platform pin whose runtime range excludes the move target or the current bound value, for Node.js and PHP. Python baselines and a platform-disabled PHP baseline compute no impact, so there an absent impact means not checked.",
+          "description": "Locked packages, the manifest and the platform pin whose runtime range excludes the target line, a newer maintained line the target stepped over, or the current bound value, for Node.js and PHP. Python records its impact as projections.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/RuntimeImpact"
@@ -2191,7 +2205,7 @@
           }
         },
         "limits": {
-          "description": "What limits the baseline's conclusions: schedule_assumed:<id> (legacy snapshot), schedule_future (assessed before the retrieval date), schedule_stale:<runtime> (more than 90 days after it), recommended_below_locked_minimum (a row on the recommended line has requires_newer: the smallest compatible forward move is above the recommended line), no_line_with_twelve_months (no line, at or above an end-of-life or ending current one when the runtime may move, has twelve months of security support left at the assessment time), runtime_lifecycle_unavailable (the runtime lifecycle object could not be derived on the bundle's schedule, so conflicts and observed are empty and not evaluated), python_current_conflict:<local>|<lock> (a .python-version and a lock record on different lines leave Python unbound).",
+          "description": "What limits the baseline's conclusions: schedule_assumed:<id> (legacy snapshot), schedule_future (assessed before the retrieval date), schedule_stale:<runtime> (more than 90 days after it), recommended_below_locked_minimum (a locked requirement on the target line has requires_newer), no_line_with_twelve_months (no maintained line at or above the current one has twelve months of security support left at the assessment time, so there is no fallback), no_maintained_line (no maintained line is at or above the current one, so there is no target), every_maintained_line_excluded (every maintained line has a locked exclusion), no_compatible_maintained_line (a mixture of exclusions and minima leaves no compatible target), no_compatible_fallback (locked ranges rule out the fallback), projection_blocked:<line> (a Python line projected besides the target had blockers), projection_lines_bounded (the three-line projection bound skipped maintained Python lines between the second projected line and the fallback), runtime_lifecycle_unavailable (the runtime lifecycle object could not be derived on the bundle's schedule, so conflicts and observed are empty and not evaluated), python_current_conflict:<local>|<lock> (a .python-version and a lock record on different lines leave Python unbound).",
           "type": "array",
           "items": {
             "type": "string"
@@ -2290,8 +2304,46 @@
       ],
       "additionalProperties": false
     },
+    "RuntimeFallback": {
+      "description": "The fallback line with its security end and the impact computed on it.",
+      "type": "object",
+      "properties": {
+        "line": {
+          "description": "The fallback line, such as 24.x.",
+          "type": "string"
+        },
+        "end": {
+          "description": "The first unsupported day (YYYY-MM-DD) or month (YYYY-MM) of the fallback line.",
+          "type": "string"
+        },
+        "end_precision": {
+          "description": "Precision of end: day or month.",
+          "type": "string",
+          "enum": [
+            "day",
+            "month"
+          ]
+        },
+        "impact": {
+          "description": "Locked packages, the manifest and the platform pin whose runtime range excludes the fallback line, for Node.js and PHP; empty for Python.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeImpact"
+          }
+        },
+        "projection": {
+          "description": "For Python, the projected assessment of the fallback line when it was projected within the bound, including when it is also the target.",
+          "$ref": "#/$defs/RuntimeProjection"
+        }
+      },
+      "required": [
+        "line",
+        "impact"
+      ],
+      "additionalProperties": false
+    },
     "RuntimeImpact": {
-      "description": "RuntimeImpact is a locked package, the project manifest or its platform pin whose declared runtime range excludes a line: the recommended line or the current one.",
+      "description": "RuntimeImpact is a locked package, the project manifest or its platform pin whose declared runtime range excludes a line: the target line, a line the target stepped over, the fallback line or the current one.",
       "type": "object",
       "properties": {
         "package": {
@@ -2311,7 +2363,7 @@
           "type": "string"
         },
         "line": {
-          "description": "The line key the row was evaluated on: the recommended line or the current one.",
+          "description": "The line key the row was evaluated on: the target line, a newer line the target stepped over, the fallback line or the current one.",
           "type": "string"
         },
         "reason": {

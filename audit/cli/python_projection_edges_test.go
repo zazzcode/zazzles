@@ -96,8 +96,8 @@ func TestPythonProjectionEffectiveMarkerEdges(t *testing.T) {
 					fmt.Sprintf(`"default":{"zz-web":{"version":"==1.0.0","markers":%q}}`, tc.flat), 1)
 			}
 			out := pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", nil), withPythonFiles(t, files))
-			_, p := projectionOf(t, out)
-			tc.check(t, p)
+			entry, _ := projectionOf(t, out)
+			tc.check(t, fallbackProjection(t, entry))
 		})
 	}
 }

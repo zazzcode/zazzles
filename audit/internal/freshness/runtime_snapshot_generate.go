@@ -140,8 +140,8 @@ func sortLines(lines []ScheduleLine) []ScheduleLine {
 }
 
 // nodeLines maps each schedule.json key vN to line N: release = start, prerelease_start =
-// alpha, active_end = maintenance, security_end = end. A line whose start is after the
-// pinned commit's date is provisional.
+// alpha, lts_start = lts, active_end = maintenance, security_end = end. A line whose start is
+// after the pinned commit's date is provisional.
 func nodeLines(data []byte, upstream []upstreamSource) ([]ScheduleLine, error) {
 	var facts struct {
 		Transcription string          `json:"transcription"`
@@ -178,13 +178,17 @@ func nodeLines(data []byte, upstream []upstreamSource) ([]ScheduleLine, error) {
 		var row struct {
 			Alpha       *string `json:"alpha"`
 			Start       string  `json:"start"`
+			LTS         *string `json:"lts"`
 			Maintenance *string `json:"maintenance"`
 			End         string  `json:"end"`
 		}
 		if err := decoder.Decode(&row); err != nil {
 			return nil, fmt.Errorf("node-schedule-facts.json: %s: %w", key, err)
 		}
-		lines = append(lines, ScheduleLine{Line: line, Release: row.Start, PrereleaseStart: row.Alpha,
+		if row.LTS != nil && !dayShape.MatchString(*row.LTS) {
+			return nil, fmt.Errorf("node %s lts %q is not a day", line, *row.LTS)
+		}
+		lines = append(lines, ScheduleLine{Line: line, Release: row.Start, PrereleaseStart: row.Alpha, LTSStart: row.LTS,
 			ActiveEnd: row.Maintenance, SecurityEnd: row.End, Provisional: row.Start > committed})
 	}
 	return sortLines(lines), nil

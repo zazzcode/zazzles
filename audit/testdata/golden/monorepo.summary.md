@@ -69,7 +69,7 @@ Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, m
 ## Runtime lifecycle
 
 - Runtime status: `node` `unknown` (2 `unknown` of 2 rows); `python` `unknown` (1 `unknown` of 1 row).
-- Lifecycle assessed `2026-11-29T12:00:00Z`, `fresh`, on schedule `runtime-schedules-harness` `sha256:c63ea0ad`, 0 days old.
+- Lifecycle assessed `2026-11-29T12:00:00Z`, `fresh`, on schedule `runtime-schedules-harness` `sha256:37d8fbb8`, 0 days old.
 - Not available: recommendations not requested; package freshness not requested.
 - Full lifecycle: `report.html` (Runtime lifecycle) and `audit query runtime --bundle <this folder>`.
 

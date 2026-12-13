@@ -281,6 +281,15 @@ func attentionRow(row model.RuntimeRow, declarations map[string]model.RuntimeDec
 		if row.SuggestedEnd != "" {
 			line = append(line, words(" until "), code(row.SuggestedEnd))
 		}
+		if row.SuggestedReason != "" {
+			line = append(line, words(" ("), code(row.SuggestedReason), words(")"))
+		}
+	}
+	if row.Fallback != "" {
+		line = append(line, words("; fallback "), code(row.Fallback))
+		if row.FallbackEnd != "" {
+			line = append(line, words(" until "), code(row.FallbackEnd))
+		}
 	}
 	var sources []string
 	for _, id := range row.Declarations {
@@ -293,6 +302,18 @@ func attentionRow(row model.RuntimeRow, declarations map[string]model.RuntimeDec
 		line = append(line, words("; not evaluated"))
 	} else {
 		line = append(line, words("; evaluated "), code(evaluationRuntime(baseline)))
+		line = append(line, words("; target "))
+		if baseline.Recommended == "" {
+			line = append(line, words("none"))
+		} else {
+			line = append(line, code(baseline.Recommended))
+			if baseline.RecommendedReason != "" {
+				line = append(line, words(" ("), code(baseline.RecommendedReason), words(")"))
+			}
+		}
+		if baseline.Fallback != "" {
+			line = append(line, words(", fallback "), code(baseline.Fallback))
+		}
 		var blockers []string
 		for _, b := range baseline.Blockers {
 			blockers = append(blockers, blockerText(b))
@@ -330,13 +351,14 @@ type runtimeSection struct {
 }
 
 // runtimeRowView is one summary row as the section shows it: the key, the status with its
-// reasons, the governing lines' ends, the suggested line, the declarations collapsed to the
-// first, the project's evaluation runtime and blockers, and the row's limits.
+// reasons, the governing lines' ends, the suggested line with its reason and the fallback, the
+// declarations collapsed to the first, the project's evaluation runtime with the baseline's
+// target and fallback, its blockers, and the row's limits.
 type runtimeRowView struct {
 	Project, Runtime, Environment, Context, Status string
 	Conflict                                       bool
 	Reasons, Ends, Limits                          []string
-	Suggested                                      string
+	Suggested, SuggestedReason, Fallback           string
 	Sources                                        capped[string]
 	Evaluation                                     string
 	Blockers                                       capped[string]
@@ -360,12 +382,8 @@ func newRuntimeSection(f model.Findings) runtimeSection {
 		for _, line := range row.Lines {
 			view.Ends = append(view.Ends, lineEnd(line.Line, line.End, line.Precision, line.Provisional))
 		}
-		if row.Suggested != "" {
-			view.Suggested = row.Suggested
-			if row.SuggestedEnd != "" {
-				view.Suggested += " until " + row.SuggestedEnd
-			}
-		}
+		view.Suggested, view.SuggestedReason = lineUntil(row.Suggested, row.SuggestedEnd), row.SuggestedReason
+		view.Fallback = lineUntil(row.Fallback, row.FallbackEnd)
 		var sources []string
 		for _, id := range row.Declarations {
 			if d, ok := declarations[id]; ok {
@@ -375,7 +393,7 @@ func newRuntimeSection(f model.Findings) runtimeSection {
 		view.Sources = capFirst(sources)
 		view.Evaluation = "not evaluated"
 		if baseline := f.CandidateReport.RuntimeBaseline(row.Project, row.Runtime); baseline != nil {
-			view.Evaluation = evaluationRuntime(baseline)
+			view.Evaluation = evaluationRuntime(baseline) + "; " + targetText(baseline)
 			var blockers []string
 			for _, b := range baseline.Blockers {
 				blockers = append(blockers, blockerText(b))
@@ -452,6 +470,30 @@ func evaluationRuntime(b *model.CandidateRuntimeSummary) string {
 		out += ", " + b.CurrentBasis
 	}
 	return out + ")"
+}
+
+// lineUntil is a line and its end, "" for no line.
+func lineUntil(line, end string) string {
+	if line == "" || end == "" {
+		return line
+	}
+	return line + " until " + end
+}
+
+// targetText is a baseline's target line with its reason and its fallback line, in the
+// companion's terms.
+func targetText(b *model.CandidateRuntimeSummary) string {
+	out := "no target"
+	if b.Recommended != "" {
+		out = "target " + b.Recommended
+		if b.RecommendedReason != "" {
+			out += " (" + b.RecommendedReason + ")"
+		}
+	}
+	if b.Fallback != "" {
+		out += ", fallback " + b.Fallback
+	}
+	return out
 }
 
 func blockerText(b model.CandidateRuntimeImpact) string {

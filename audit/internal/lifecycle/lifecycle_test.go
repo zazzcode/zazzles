@@ -136,7 +136,8 @@ func TestDeriveRules(t *testing.T) {
 		t.Fatal(err)
 	}
 	local := row(t, derived, ".", "local")
-	if local.Governing != "exact" || local.Status != "eol" || local.Suggested != "24" {
+	if local.Governing != "exact" || local.Status != "eol" || local.Suggested != "26" ||
+		local.SuggestedReason != freshness.ReasonNewestMaintained || local.Fallback != "24" {
 		t.Errorf("root local: %+v", local)
 	}
 	// The local pins conflict; their suggestion is never below the project's engines floor.

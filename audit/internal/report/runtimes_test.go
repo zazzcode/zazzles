@@ -87,7 +87,7 @@ func TestSummaryRuntimeAttentionRows(t *testing.T) {
 	full := summaryRuntime(f, false)
 	want := "Rows needing attention (`eol`, `ending` or `unknown`): 2 of 3 rows.\n\n" +
 		"- `client` `node` `ci` `ci.yml#eol`: `eol`, conflict; end `16: 2023-09-11`; suggested `24` until `2028-04-30`; " +
-		"source `ci.yml:3 node-version (workflow, direct)` and 1 more; evaluated `node 24.x (current 16.20.2, exact)`; " +
+		"source `ci.yml:3 node-version (workflow, direct)` and 1 more; evaluated `node 24.x (current 16.20.2, exact)`; target none; " +
 		"blockers `zz-a 1.0.0 requires <20 (excludes_line)` and 1 more; missing `deployment_unobserved`.\n" +
 		"- `server` `node` `ci` `ci.yml#unknown`: `unknown` (`floating_alias`); end not listed; no suggested line; not evaluated.\n\n"
 	if !strings.HasSuffix(full, want) {

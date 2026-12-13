@@ -8,12 +8,6 @@
         "package": "zz-legacy",
         "requires": "\u003e=14 \u003c20",
         "version": "1.0.0"
-      },
-      {
-        "location": "node_modules/zz-modern",
-        "package": "zz-modern",
-        "requires": "\u003e=26",
-        "version": "1.0.0"
       }
     ],
     "plan": {
@@ -25,7 +19,7 @@
           "manifest_edit": false,
           "package": "node",
           "recommendations": [],
-          "target": "24.x"
+          "target": "26.x"
         },
         {
           "action": "direct-upgrade",

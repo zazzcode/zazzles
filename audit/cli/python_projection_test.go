@@ -125,23 +125,15 @@ func TestPythonCurrentBinding(t *testing.T) {
 	}
 }
 
-// pythonCurrentView is the companion without its schema identifier and the fields the Python
-// projection names: the plan and, on each runtime baseline, the bound current value, its basis, source, status and end,
-// the evaluated value (always the current one) and the projections.
-func pythonCurrentView(t *testing.T, out string) []byte {
+// pythonCurrentView compares the current package assessment independently of runtime policy.
+func pythonCurrentView(t *testing.T, doc map[string]any) []byte {
 	t.Helper()
-	doc := companionDocument(t, out)
 	delete(doc, "schema")
 	candidates, _ := doc["candidates"].([]any)
 	for _, c := range candidates {
 		entry := c.(map[string]any)
 		delete(entry, "plan")
-		if rt, ok := entry["runtime"].(map[string]any); ok {
-			for _, key := range []string{"current", "current_basis", "current_source", "current_status", "current_eol",
-				"current_end_precision", "evaluated", "projections"} {
-				delete(rt, key)
-			}
-		}
+		delete(entry, "runtime")
 	}
 	data, err := json.MarshalIndent(doc, "", " ")
 	if err != nil {
@@ -154,7 +146,11 @@ func pythonCurrentView(t *testing.T, out string) []byte {
 func checkPythonBase(t *testing.T, name, out string) {
 	t.Helper()
 	golden := filepath.Join("..", "testdata", "runtime", "ordering", name+".base.json")
-	if got := pythonCurrentView(t, out); !bytes.Equal(got, get(t, golden)) {
+	var base map[string]any
+	if err := json.Unmarshal(get(t, golden), &base); err != nil {
+		t.Fatal(err)
+	}
+	if got := pythonCurrentView(t, companionDocument(t, out)); !bytes.Equal(got, pythonCurrentView(t, base)) {
 		t.Errorf("%s current assessment differs from the slice base:\n%s", name, got)
 	}
 }
@@ -188,8 +184,8 @@ func changeFor(t *testing.T, entry facts.ProjectCandidates, p facts.RuntimeProje
 }
 
 // TestPythonProjectionPlan: an end-of-life Python line puts the runtime move first; a fix that
-// needs the newer line is appended as a projected action behind it, and a fix that needs a line
-// newer than the recommended one stays blocked. The current assessment is unchanged, and raw
+// needs the newer line is appended as a projected action behind it. The fallback records a
+// blocker for the fix needing a newer line. The current assessment is unchanged, and raw
 // replay reproduces the projection with no request.
 func TestPythonProjectionPlan(t *testing.T) {
 	out := pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", nil), nil)
@@ -197,29 +193,34 @@ func TestPythonProjectionPlan(t *testing.T) {
 	entry, p := projectionOf(t, out)
 	base := entry.Runtime
 	if base.Current != "3.9.18" || base.CurrentBasis != "exact" || base.CurrentStatus != "eol" || base.Evaluated != "3.9.18" ||
-		base.Recommended != "3.12.x" {
+		base.Recommended != "3.15.x" {
 		t.Errorf("baseline %+v", base)
 	}
-	if p.Line != "3.12" || p.Tested != (facts.ProjectionTested{Kind: "range", Admitted: ">=3.12,<3.13"}) || p.Status != "conditional" {
+	if p.Line != "3.15" || p.Tested != (facts.ProjectionTested{Kind: "range", Admitted: ">=3.15,<3.16"}) || p.Status != "conditional" {
 		t.Errorf("projection %+v", p)
 	}
 	web, webChange := changeFor(t, entry, p, "zz-web")
 	if webChange.Projected != (facts.ProjectionOutcome{Status: "conditional", Target: "2.0.0"}) || webChange.Current.Status == "candidate-found" {
 		t.Errorf("zz-web change %+v", webChange)
 	}
-	_, toolChange := changeFor(t, entry, p, "zz-tool")
+	tool, targetChange := changeFor(t, entry, p, "zz-tool")
+	if targetChange.Projected != (facts.ProjectionOutcome{Status: "conditional", Target: "3.0.0"}) {
+		t.Errorf("zz-tool target change %+v", targetChange)
+	}
+	fallback := fallbackProjection(t, entry)
+	_, toolChange := changeFor(t, entry, fallback, "zz-tool")
 	if toolChange.Projected != (facts.ProjectionOutcome{Status: "blocked", Target: "3.0.0", Reason: "requires_newer_than_recommended:3.13"}) {
 		t.Errorf("zz-tool change %+v", toolChange)
 	}
 	wantBlocker := facts.ProjectionBlocker{Kind: "candidate_requires_python", Package: "zz-tool", Version: "3.0.0", File: "pyproject.toml", Requires: ">=3.13"}
-	if !slices.Equal(p.Blockers, []facts.ProjectionBlocker{wantBlocker}) {
-		t.Errorf("blockers %+v", p.Blockers)
+	if len(p.Blockers) != 0 || !slices.Equal(fallback.Blockers, []facts.ProjectionBlocker{wantBlocker}) {
+		t.Errorf("target blockers %+v, fallback blockers %+v", p.Blockers, fallback.Blockers)
 	}
 	actions := entry.Plan.Actions
-	if len(actions) != 3 {
+	if len(actions) != 4 {
 		t.Fatalf("plan actions %+v", actions)
 	}
-	if first := actions[0]; first.Action != "runtime-upgrade" || first.Package != "python" || first.Target != "3.12.x" ||
+	if first := actions[0]; first.Action != "runtime-upgrade" || first.Package != "python" || first.Target != "3.15.x" ||
 		first.Current != "3.9.18" || first.Basis != "" || first.Prerequisite != "" {
 		t.Errorf("runtime action %+v", first)
 	}
@@ -234,7 +235,12 @@ func TestPythonProjectionPlan(t *testing.T) {
 	if slices.ContainsFunc(p.Changes, func(c facts.ProjectionChange) bool { return c.Recommendation == easyRec.ID }) {
 		t.Errorf("an unchanged current recommendation is listed: %+v", p.Changes)
 	}
-	last := actions[2]
+	if projected := actions[2]; projected.Package != "zz-tool" || projected.Target != "3.0.0" ||
+		projected.Basis != "projected" || projected.Prerequisite != "runtime-upgrade" ||
+		!slices.Equal(projected.Recommendations, []string{tool.ID}) {
+		t.Errorf("zz-tool projected action %+v", projected)
+	}
+	last := actions[3]
 	if last.Package != "zz-web" || last.Target != "2.0.0" || last.Basis != "projected" || last.Prerequisite != "runtime-upgrade" ||
 		!slices.Equal(last.Recommendations, []string{web.ID}) {
 		t.Errorf("projected action %+v", last)
@@ -247,6 +253,15 @@ func TestPythonProjectionPlan(t *testing.T) {
 	if !bytes.Equal(get(t, filepath.Join(out, companionName)), get(t, filepath.Join(replay, companionName))) {
 		t.Error("raw replay changed the companion")
 	}
+}
+
+func fallbackProjection(t *testing.T, entry facts.ProjectCandidates) facts.RuntimeProjection {
+	t.Helper()
+	fallback := entry.Runtime.Fallback
+	if fallback == nil || fallback.Projection == nil || fallback.Projection.Line != "3.12" {
+		t.Fatalf("want Python 3.12 fallback projection, got %+v", fallback)
+	}
+	return *fallback.Projection
 }
 
 // pythonVersionFields lists the Python version values a baseline, its projection and the
@@ -321,11 +336,12 @@ func TestPythonProjectionPartialProvider(t *testing.T) {
 	if !slices.Equal(p.Limits, []string{"child_routes_unverified", "metadata_unavailable:zz-web"}) {
 		t.Errorf("limits %+v", p.Limits)
 	}
-	_, toolChange := changeFor(t, entry, p, "zz-tool")
+	_, toolChange := changeFor(t, entry, fallbackProjection(t, entry), "zz-tool")
 	if toolChange.Projected != (facts.ProjectionOutcome{Status: "blocked", Target: "3.0.0", Reason: "requires_newer_than_recommended:3.13"}) {
-		t.Errorf("zz-tool change %+v", toolChange)
+		t.Errorf("zz-tool fallback change %+v", toolChange)
 	}
-	if len(entry.Plan.Actions) != 2 || entry.Plan.Actions[0].Action != "runtime-upgrade" || entry.Plan.Actions[1].Package != "zz-easy" {
+	if len(entry.Plan.Actions) != 3 || entry.Plan.Actions[0].Action != "runtime-upgrade" ||
+		entry.Plan.Actions[1].Package != "zz-easy" || entry.Plan.Actions[2].Package != "zz-tool" {
 		t.Errorf("plan actions %+v", entry.Plan.Actions)
 	}
 	if !slices.ContainsFunc(web.Remaining, func(c facts.RecommendationCopy) bool { return c.Name == "zz-web" }) {
@@ -344,7 +360,11 @@ func TestPythonProjectionPartialProvider(t *testing.T) {
 // Pipfile.lock bound to 3.9.18 is still evaluated on 3.12. Raw replay reproduces it.
 func TestPythonProjectionMarkers(t *testing.T) {
 	out := pythonFixtureRun(t, "python-markers", pythonFixtureRegistry(t, "python-markers", nil), nil)
-	entry, p := projectionOf(t, out)
+	entry, target := projectionOf(t, out)
+	if target.Line != "3.15" || !slices.Contains(entry.Runtime.Limits, "projection_blocked:3.14") {
+		t.Errorf("target %s, limits %v", target.Line, entry.Runtime.Limits)
+	}
+	p := fallbackProjection(t, entry)
 	outcomes := map[string]facts.ProjectionOutcome{}
 	for _, name := range []string{"zz-patch", "zz-minor", "zz-gone"} {
 		_, change := changeFor(t, entry, p, name)

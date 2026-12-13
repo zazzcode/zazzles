@@ -177,7 +177,7 @@ func TestRuntimeScheduleUpstreamSources(t *testing.T) {
 		t.Fatalf("schedule.json has %d lines, the transcription %d", len(upstream), len(facts.Lines))
 	}
 	for key, row := range upstream {
-		for _, field := range []string{"alpha", "start", "maintenance", "end"} {
+		for _, field := range []string{"alpha", "start", "lts", "maintenance", "end"} {
 			value, _ := row[field].(string)
 			if facts.Lines[key][field] != value {
 				t.Errorf("node %s %s: upstream %q, transcribed %q", key, field, value, facts.Lines[key][field])

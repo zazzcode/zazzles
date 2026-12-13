@@ -9,12 +9,13 @@ import (
 // RecommendationEvidence describes planning inputs only. It never authorizes an
 // action or changes which detector observations qualify for signed verification.
 type RecommendationEvidence struct {
-	Status          string           `json:"status"`
-	Reasons         []string         `json:"reasons"`
-	Recovery        string           `json:"recovery"`
-	CaptureScope    string           `json:"capture_scope,omitempty"`
-	CompanionSHA256 string           `json:"companion_sha256,omitempty"`
-	Evaluator       int              `json:"candidate_evaluation_version,omitempty"`
+	Status          string   `json:"status"`
+	Reasons         []string `json:"reasons"`
+	Recovery        string   `json:"recovery"`
+	CaptureScope    string   `json:"capture_scope,omitempty"`
+	CompanionSHA256 string   `json:"companion_sha256,omitempty"`
+	Evaluator       int      `json:"candidate_evaluation_version,omitempty"`
+	// Runtime preserves the companion baseline, including the target reason and nested fallback evidence.
 	Runtime         json.RawMessage  `json:"runtime,omitempty"`
 	Recommendations []recommendation `json:"recommendations"`
 	Plan            *recommendedPlan `json:"plan,omitempty"`
@@ -160,13 +161,18 @@ func (s *capture) recommendations(id string, bound bool) RecommendationEvidence 
 			r.Reasons = append(r.Reasons, "plan_prerequisite_invalid")
 		}
 		base = readBaseline(c.Runtime)
-		switch {
-		case base == nil && len(rows) == 0:
+		if base == nil && len(rows) == 0 {
 			r.Reasons = append(r.Reasons, "runtime_evidence_missing")
-		case base != nil && slices.Contains(base.Limits, limitBelowLockedMinimum) && !slices.Contains(r.Reasons, limitBelowLockedMinimum):
-			// The recommended line is below a locked package's minimum: plan the smallest
-			// maintained line that meets it.
-			r.Reasons = append(r.Reasons, limitBelowLockedMinimum)
+		}
+		if base != nil {
+			for _, limit := range base.Limits {
+				switch limit {
+				case limitBelowLockedMinimum, "every_maintained_line_excluded", "no_compatible_maintained_line":
+					if !slices.Contains(r.Reasons, limit) {
+						r.Reasons = append(r.Reasons, limit)
+					}
+				}
+			}
 		}
 		r.Status, r.Recovery = "available", "none"
 		if c.Status != "computed" || len(r.Reasons) > 0 {

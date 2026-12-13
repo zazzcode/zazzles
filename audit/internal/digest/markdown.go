@@ -616,7 +616,17 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 		if rt.RecommendedEOL != "" {
 			line += " (supported until " + span(rt.RecommendedEOL) + ")"
 		}
+		if rt.RecommendedReason != "" {
+			line += ", the target: " + span(rt.RecommendedReason)
+		}
 		parts = append(parts, line+".")
+		if rt.Fallback != "" {
+			fallback := "Fallback " + span(rt.Fallback)
+			if rt.FallbackEOL != "" {
+				fallback += " (supported until " + span(rt.FallbackEOL) + ")"
+			}
+			parts = append(parts, fallback+", only for a recorded reason.")
+		}
 		if len(rt.Impact) == 0 {
 			parts = append(parts, "No installed package's declared runtime range excludes it.")
 		} else {

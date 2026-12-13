@@ -104,10 +104,14 @@ type ReleaseAgeRecord struct {
 	Source  string `json:"source"`
 }
 
-// RuntimeBaseline is the language runtime a project's recommendations are evaluated on. When
-// the bound runtime is past or near the end of upstream support, or is unbound, Audit
-// recommends a supported release line, evaluates candidates on it, and lists the locked
-// packages whose declared runtime range excludes it.
+// RuntimeBaseline is the language runtime a project's recommendations are evaluated on. Audit
+// recommends a target line: the newest maintained line every locked package admits.
+// When the bound runtime is past or near the end of upstream support, or is unbound, Audit
+// evaluates candidates on the target and lists the locked packages whose declared runtime range
+// excludes it. RecommendedReason says why the target is that line: newest_maintained, or
+// stepped_down:<reason> (excludes_line, projection_blockers, lts_unrecorded). Fallback is the
+// smallest compatible maintained line with twelve months of support and its own impact.
+// Python fallback projection evidence can show blockers. Only the target determines links and actions.
 //
 // CurrentEOL and RecommendedEOL are the first unsupported day (YYYY-MM-DD) or month (YYYY-MM)
 // as the schedule states it; the precision fields name which. ScheduleID, ScheduleSHA256 and
@@ -123,22 +127,24 @@ type ReleaseAgeRecord struct {
 // whose single-valued declarations disagree, and Observed the measured releases; neither changes
 // Current, CurrentBasis or Evaluated.
 type RuntimeBaseline struct {
-	Runtime                 string          `json:"runtime"`
-	Current                 string          `json:"current,omitempty"`
-	CurrentSource           string          `json:"current_source"`
-	CurrentBasis            string          `json:"current_basis,omitempty"`
-	CurrentStatus           string          `json:"current_status"`
-	CurrentEOL              string          `json:"current_eol,omitempty"`
-	CurrentEndPrecision     string          `json:"current_end_precision,omitempty"`
-	Recommended             string          `json:"recommended,omitempty"`
-	RecommendedEOL          string          `json:"recommended_eol,omitempty"`
-	RecommendedEndPrecision string          `json:"recommended_end_precision,omitempty"`
-	Evaluated               string          `json:"evaluated,omitempty"`
-	Schedule                string          `json:"schedule"`
-	ScheduleID              string          `json:"schedule_id,omitempty"`
-	ScheduleSHA256          string          `json:"schedule_sha256,omitempty"`
-	ScheduleRetrieved       string          `json:"schedule_retrieved,omitempty"`
-	Impact                  []RuntimeImpact `json:"impact,omitempty"`
+	Runtime                 string           `json:"runtime"`
+	Current                 string           `json:"current,omitempty"`
+	CurrentSource           string           `json:"current_source"`
+	CurrentBasis            string           `json:"current_basis,omitempty"`
+	CurrentStatus           string           `json:"current_status"`
+	CurrentEOL              string           `json:"current_eol,omitempty"`
+	CurrentEndPrecision     string           `json:"current_end_precision,omitempty"`
+	Recommended             string           `json:"recommended,omitempty"`
+	RecommendedEOL          string           `json:"recommended_eol,omitempty"`
+	RecommendedEndPrecision string           `json:"recommended_end_precision,omitempty"`
+	RecommendedReason       string           `json:"recommended_reason,omitempty"`
+	Fallback                *RuntimeFallback `json:"fallback,omitempty"`
+	Evaluated               string           `json:"evaluated,omitempty"`
+	Schedule                string           `json:"schedule"`
+	ScheduleID              string           `json:"schedule_id,omitempty"`
+	ScheduleSHA256          string           `json:"schedule_sha256,omitempty"`
+	ScheduleRetrieved       string           `json:"schedule_retrieved,omitempty"`
+	Impact                  []RuntimeImpact  `json:"impact,omitempty"`
 	// ImpactUnavailable marks a lockfile that could not be read for a listed line, the move
 	// target or the current one, so an empty Impact is unknown.
 	ImpactUnavailable bool              `json:"impact_unavailable,omitempty"`
@@ -149,6 +155,17 @@ type RuntimeBaseline struct {
 	// second assessment on a proposed environment for the recommended line. It never changes
 	// the current assessment.
 	Projections []RuntimeProjection `json:"projections,omitempty"`
+}
+
+// RuntimeFallback is the fallback line ("24.x") with its security end and precision, and the
+// impact rows computed on it as on the target. A Python fallback projected within the bound
+// carries its Projection.
+type RuntimeFallback struct {
+	Line         string             `json:"line"`
+	End          string             `json:"end,omitempty"`
+	EndPrecision string             `json:"end_precision,omitempty"`
+	Impact       []RuntimeImpact    `json:"impact"`
+	Projection   *RuntimeProjection `json:"projection,omitempty"`
 }
 
 // RuntimeProjection is the projected assessment of one line. Status is compatible (nothing

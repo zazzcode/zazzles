@@ -152,14 +152,16 @@ type CandidatePlanConflict struct {
 
 // CandidateRuntimeSummary is the runtime baseline a project's recommendations were evaluated on.
 // The end values carry their precision; ScheduleID and ScheduleSHA256 name the snapshot and Limits
-// its limits. Blockers are the locked packages that keep the evaluated line out of reach: the
+// its limits. Recommended is the target line and RecommendedReason why; Fallback and FallbackEOL
+// name the fallback line and FallbackImpact its impact rows. Blockers are the locked packages that keep the evaluated line out of reach: the
 // move line's impact rows and a Python projection's blockers, with their reason or kind.
 type CandidateRuntimeSummary struct {
 	Project, Ecosystem, Runtime, Current, CurrentSource, CurrentStatus, CurrentEOL string
 	Recommended, RecommendedEOL, Evaluated, Schedule                               string
 	CurrentEndPrecision, RecommendedEndPrecision, ScheduleID, ScheduleSHA256       string
-	CurrentBasis                                                                   string
+	CurrentBasis, RecommendedReason, Fallback, FallbackEOL                         string
 	Impact                                                                         []CandidateRuntimeImpact
+	FallbackImpact                                                                 []CandidateRuntimeImpact
 	ImpactUnavailable                                                              bool
 	Blockers                                                                       []CandidateRuntimeImpact
 	Limits                                                                         []string

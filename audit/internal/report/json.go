@@ -160,7 +160,8 @@ func validRuntimeRow(row model.RuntimeRow, declarations map[string]model.Runtime
 	if !slices.Contains(model.RuntimeStatuses, row.Status) ||
 		!slices.Contains([]string{"exact", "floor", "none"}, row.Governing) || row.Reasons == nil || row.Lines == nil ||
 		row.Listed == nil || row.Declarations == nil || row.Limits == nil ||
-		slices.ContainsFunc([]string{row.Environment, row.Context, row.Suggested, row.SuggestedEnd}, unsafeRuntimeText) ||
+		slices.ContainsFunc([]string{row.Environment, row.Context, row.Suggested, row.SuggestedEnd, row.SuggestedReason,
+			row.Fallback, row.FallbackEnd}, unsafeRuntimeText) ||
 		slices.ContainsFunc(row.Limits, unsafeRuntimeText) || slices.ContainsFunc(row.Reasons, unsafeRuntimeText) {
 		return false
 	}

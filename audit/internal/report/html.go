@@ -324,6 +324,9 @@ func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Diges
 		SelectedProjects  map[int]bool
 		Evidence          *evidence.Evidence
 		EvidenceUnwritten string
+		RuntimeBlock      [][]segment
+		Runtime           runtimeSection
 	}{summarize(f), unfixedGroups(f, scope), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), sourceURL, template.JS(script),
-		s, releaseAgeLines(f.Projects, f.CandidateReport), details, others, advisoryBlocks(f, d), selectedProjects, e, unwritten})
+		s, releaseAgeLines(f.Projects, f.CandidateReport), details, others, advisoryBlocks(f, d), selectedProjects, e, unwritten,
+		runtimeBlock(f), newRuntimeSection(f)})
 }

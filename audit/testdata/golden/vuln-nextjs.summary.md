@@ -16,7 +16,7 @@ Decision set: rows 1, 2, 3. Open their records; every other row is complete here
 ## Run conditions
 
 - Scope `all`.
-- Project `.` (pnpm): tool `pnpm 11.25.0`, lockfile `pnpm-lock.yaml` `sha256:bbff30fb`. Candidate evaluation: off. Release age: declared 1440 minutes (`pnpm-11-default`); effective: not applied (candidate evaluation off).
+- Project `.` (pnpm): tool `pnpm 11.25.0`, lockfile `pnpm-lock.yaml` `sha256:bbff30fb`. Candidate evaluation: off. Release age: declared 1440 minutes (`pnpm-11-default`); effective: not applied (candidate evaluation off). Runtime: `node` lifecycle `supported` (worst of 1 row), suggested `24`; no runtime baseline.
 - Advisory sources: `osv` not fetched, `nvd` not fetched, `kev` not fetched, `epss` not fetched.
 - Usage scan: complete, 5 files, 7 categories.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
@@ -57,5 +57,12 @@ Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, m
 - Inconsistent lock edges: 0.
 - Evidence complete: no, 6 limits.
 - Full evidence: `report.html` (Run evidence) and `audit query evidence --bundle <this folder>`.
+
+## Runtime lifecycle
+
+- Runtime status: `node` `supported` (1 `supported` of 1 row).
+- Lifecycle assessed `2026-11-29T12:00:00Z`, `fresh`, on schedule `runtime-schedules-harness` `sha256:c63ea0ad`, 0 days old.
+- Not available: recommendations not requested; package freshness not requested.
+- Full lifecycle: `report.html` (Runtime lifecycle) and `audit query runtime --bundle <this folder>`.
 
 Detail: `digest.md` (commands and notes), `report.html` (evidence) and `audit query <subcommand> --bundle <this folder>`. Omitted to fit 60,000 bytes: none.

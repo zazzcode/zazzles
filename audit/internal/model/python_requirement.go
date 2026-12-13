@@ -161,6 +161,9 @@ func (p *markerParser) atom() int {
 	if !okA || !okB {
 		return markerUnknown
 	}
+	if lineA, lineB := strings.HasPrefix(a, LinePrefix), strings.HasPrefix(b, LinePrefix); lineA || lineB {
+		return markerOnLine(a, op.value, b, lineA)
+	}
 	version := left.value == "python_version" || left.value == "python_full_version" || left.value == "implementation_version" ||
 		right.value == "python_version" || right.value == "python_full_version" || right.value == "implementation_version"
 	var active bool
@@ -195,6 +198,56 @@ func (p *markerParser) atom() int {
 		return markerTrue
 	}
 	return markerFalse
+}
+
+// LinePrefix marks a python_full_version value that stands for a whole release line
+// ("line:3.12") rather than one release, as in a projected environment.
+const LinePrefix = "line:"
+
+// markerOnLine decides a comparison with a line token by how much of the line it admits:
+// every release is true, none is false, and part of the line or any other operator is unknown.
+func markerOnLine(a, op, b string, lineLeft bool) int {
+	flipped := map[string]string{"<": ">", "<=": ">=", ">": "<", ">=": "<=", "==": "==", "!=": "!="}
+	line, value := a, b
+	if !lineLeft {
+		line, value = b, a
+		var ok bool
+		if op, ok = flipped[op]; !ok {
+			return markerUnknown
+		}
+	}
+	if strings.HasPrefix(value, LinePrefix) || op == "in" || op == "not in" {
+		return markerUnknown
+	}
+	switch on, _ := PythonSpecifierOnLine(op+value, strings.TrimPrefix(line, LinePrefix)); on {
+	case LineAll:
+		return markerTrue
+	case LineNone:
+		return markerFalse
+	}
+	return markerUnknown
+}
+
+// PythonMarkerPatchOpen reports whether a python_full_version comparison in a marker is left
+// open by the environment's line token, because the line admits only part of the compared range.
+// A comparison the line decides, or a marker with no line token, is not open.
+func PythonMarkerPatchOpen(marker string, environment map[string]string) bool {
+	line := environment["python_full_version"]
+	tokens, ok := pythonMarkerTokens(marker)
+	if !strings.HasPrefix(line, LinePrefix) || !ok {
+		return false
+	}
+	variable := func(t markerToken) bool { return !t.literal && t.value == "python_full_version" }
+	for i := 0; i+2 < len(tokens); i++ {
+		left, op, right := tokens[i], tokens[i+1], tokens[i+2]
+		switch {
+		case op.literal:
+		case variable(left) && right.literal && markerOnLine(line, op.value, right.value, true) == markerUnknown,
+			left.literal && variable(right) && markerOnLine(left.value, op.value, line, false) == markerUnknown:
+			return true
+		}
+	}
+	return false
 }
 
 // BindPythonVersion records runtime marker values from an exact captured pin.

@@ -11,7 +11,7 @@ import (
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/report"
-	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
 func reportCommand(args []string, stdout, stderr io.Writer) int {
@@ -41,6 +41,7 @@ func reportCommand(args []string, stdout, stderr io.Writer) int {
 	}
 	checkCompanionForReport(out, &f)
 	plan := planReportDigest(out, f)
+	f.RuntimeContext = plan.context
 	names := []string{evidenceName, "report.html", "summary.md"}
 	names = append(names, plan.names...)
 	if err := publish(out, names, true, func(stage string) error {
@@ -73,6 +74,9 @@ type reportDigest struct {
 	summary  digestSummary
 	// view is what the report renders: the records and the in-memory placement's copy states.
 	view *report.Digest
+	// context is the lifecycle replay marker and candidate time run.json records; nil without a
+	// readable run.json.
+	context *model.RuntimeContext
 }
 
 func (d reportDigest) write(stage string) error {
@@ -90,7 +94,7 @@ func (d reportDigest) write(stage string) error {
 // present and passes its digests; otherwise it writes neither and leaves one notice.
 func planReportDigest(out string, f model.Findings) reportDigest {
 	notice := reportDigest{summary: digestSummary{notice: "digest: not written (raw/ evidence is missing or fails its digests)"}}
-	data, err := run.ReadRegular(filepath.Join(out, "raw", "run.json"))
+	data, err := boundedRawFile(filepath.Join(out, "raw"), "run.json", schema.RunLimit)
 	if err != nil {
 		return notice
 	}
@@ -98,12 +102,15 @@ func planReportDigest(out string, f model.Findings) reportDigest {
 	if err != nil {
 		return notice
 	}
+	notice.context = runtimeContext(m)
 	companion := reportCompanion(out, f)
 	b, rawErr := readBundle(filepath.Join(out, "raw"))
 	if records, _, err := storedRecords(out, m); err == nil {
-		source := bundle{Manifest: m, Raw: map[string][]byte{}}
-		if rawErr == nil {
-			source = b
+		source := b
+		if rawErr != nil {
+			if source, err = recordsSource(m, companion); err != nil {
+				return notice
+			}
 		}
 		// The header needs no trial replay: alternatives are already in the stored records.
 		in := source.digestInputWithoutTrials(f, companion)
@@ -114,7 +121,7 @@ func planReportDigest(out string, f model.Findings) reportDigest {
 		// differ from the stored records, the report falls back to the records' capped lists.
 		view := &report.Digest{Header: result.Header, Records: records, Copies: result.Copies,
 			Mismatch: result.Unbalanced != "" || report.Mismatched(records, result.Records)}
-		return reportDigest{names: []string{digestName}, markdown: markdown, manifest: &m, view: view,
+		return reportDigest{names: []string{digestName}, markdown: markdown, manifest: &m, view: view, context: notice.context,
 			summary: digestSummary{verdict: result.Header.ConsoleLine(records, filepath.Join(out, digestName))}}
 	}
 	if rawErr != nil {
@@ -122,13 +129,22 @@ func planReportDigest(out string, f model.Findings) reportDigest {
 	}
 	built := b.buildDigest(f, companion, out)
 	if built.unbalanced {
-		return reportDigest{summary: built.summary}
+		return reportDigest{summary: built.summary, context: notice.context}
 	}
 	built.record(&b.Manifest)
-	return reportDigest{names: []string{digestName, dependenciesName}, built: &built, manifest: &b.Manifest, summary: built.summary, view: built.view()}
+	return reportDigest{names: []string{digestName, dependenciesName}, built: &built, manifest: &b.Manifest, summary: built.summary,
+		view: built.view(), context: notice.context}
 }
 
 // reportCompanion reads remediation.json when findings.json records it and its digest matches.
+// recordsSource is the bundle the stored records are rendered with when raw/ fails its checks:
+// the manifest alone, with its saved runtime schedule snapshot restored and verified.
+func recordsSource(m manifest, companion []byte) (bundle, error) {
+	b := bundle{Manifest: m, Raw: map[string][]byte{}}
+	err := b.loadRuntimeSchedules(companion)
+	return b, err
+}
+
 func reportCompanion(out string, f model.Findings) []byte {
 	if f.Remediation == nil || f.Remediation.Path != companionName {
 		return nil

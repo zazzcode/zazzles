@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -19,7 +20,7 @@ func TestInstallRecommendationEvidenceGuidance(t *testing.T) {
 		}},
 		{"references/dependencies.md", []string{
 			"recommendations.md", "at baseline intake", "even with zero package findings", "after a runtime change",
-			"before package selection", "final candidate revision", "exact published head", "exact integrated commit",
+			"before selecting the `dependent` actions", "final candidate revision", "exact published head", "exact integrated commit",
 		}},
 		{"references/strategy.md", []string{
 			"recommendations.md", "compare audit recommendations with native and targeted trials", "explain divergence",
@@ -50,6 +51,11 @@ func TestInstallRecommendationEvidenceGuidance(t *testing.T) {
 			"run the native resolver on that line", "record the conflict, why the plan diverged and the resolver outcome",
 			"audit enrich --out disposable-copy --remediation-facts", "private disposable copy", "re-pin and replay", "fresh pinned capture",
 			"never replace the signed baseline", "continue independent work", "hold closure for affected work",
+			"`basis`", "`prerequisite`", "`layer`", "`eligibility`", "`runtime_option`", "`conflicts`", "`excluded`",
+			"`current_basis`", "`observed[]`", "recommended_below_locked_minimum", "`dependent`", "`independent`",
+			"reevaluate_copy", "candidate_evaluator_outdated", "audit ingest --raw", "--reevaluate", "lifecycle_replay_mismatch",
+			"other than `recommended_below_locked_minimum`, which is a planning decision", "the strict check does not hold on it",
+			"not by retrying the capture", "candidate_evaluator_newer", "never reevaluate it",
 		}},
 	}
 	for _, dir := range []string{skillDir, guidesDir} {
@@ -63,6 +69,21 @@ func TestInstallRecommendationEvidenceGuidance(t *testing.T) {
 					}
 				}
 			})
+		}
+		// An older evaluator is migrated offline with reevaluate_copy; no reference advises
+		// Audit enrichment for it.
+		entries, err := os.ReadDir(filepath.Join(target, filepath.FromSlash(dir), "references"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, entry := range entries {
+			path := dir + "/references/" + entry.Name()
+			body := strings.Join(strings.Fields(strings.ToLower(readFixture(t, target, path))), " ")
+			for sentence := range strings.SplitSeq(body, ". ") {
+				if strings.Contains(sentence, "evaluator") && strings.Contains(sentence, "enrich") {
+					t.Errorf("%s advises enrichment for an older evaluator: %q", path, sentence)
+				}
+			}
 		}
 	}
 }

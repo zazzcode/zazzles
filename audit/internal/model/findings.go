@@ -32,9 +32,15 @@ type Findings struct {
 	Totals              *Totals      `json:"totals,omitempty"`
 	Remediation         *Remediation `json:"remediation,omitempty"`
 	Platform            *Platform    `json:"platform,omitempty"`
+	// Runtimes is the runtime lifecycle view of every recognized project; absent from bundles
+	// written before lifecycle capture.
+	Runtimes *Runtimes `json:"runtimes,omitempty"`
 
 	CopyDetailsUnavailable bool               `json:"-"`
 	CandidateReport        *CandidateOverview `json:"-"`
+	// RuntimeContext is the lifecycle assessment's replay marker and candidate time from run.json,
+	// for the report; nil without run.json.
+	RuntimeContext *RuntimeContext `json:"-"`
 }
 
 // Project describes coverage and findings for one ecosystem at a directory.

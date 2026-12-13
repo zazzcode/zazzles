@@ -34,8 +34,9 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	timeout := fs.Duration("timeout", defaultTimeout, "timeout per package-manager command")
 	usageScan := fs.String("usage-scan", "auto", "auto scans npm and pnpm project files for references to declared dependencies; off skips it")
 	contextFile := fs.String("comparison-context", "", "opt-in comparison context declaration to capture with the bundle")
-	var phpSources, imageReports []string
+	var phpSources, runtimeSources, imageReports []string
 	bindPHPRuntimes(fs, &phpSources)
+	bindRuntimeObservations(fs, &runtimeSources)
 	bindImageReports(fs, &imageReports)
 	if fs.Parse(args) != nil {
 		return exitUsage
@@ -85,7 +86,16 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if err != nil {
 		return usage(stderr, err.Error())
 	}
-	b := newBundle(target, options, d, env.Now(), "run")
+	// The single clock read of this assessment: generated_at, the candidate fetch time and the
+	// runtime lifecycle's assessed_at.
+	now := rc.assessmentTime(env)
+	b := newBundle(target, options, d, now, "run")
+	// Measured releases are checked against the bundle's projects, after --ecosystems marked
+	// the projects it excludes.
+	observed, err := readRuntimeObservations(runtimeSources, b.Manifest.projects(), phpRuntimes)
+	if err != nil {
+		return usage(stderr, err.Error())
+	}
 	if err := b.selectWorkspaceMembers(target, members); err != nil {
 		return usage(stderr, err.Error())
 	}
@@ -121,12 +131,14 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	f.Remediation = &model.Remediation{}
 	b.candidates = newCandidateEvidence(detail, env, rc)
 	enrichFindings(&f, detail, env, rc, stderr)
-	if packageFreshness.enabled {
-		b.checkMaintenance(&f, target, detail, packageFreshness, env, rc)
-	}
-	now := env.Now()
-	assessPlatform(&f, target, phpRuntimes, now)
+	walk := assessPlatform(&f, target, phpRuntimes, now)
 	collectImageReports(&f, imageReports, now)
+	if err := b.captureRuntimes(f, target, walk, observed, now, "run"); err != nil {
+		return operational(stderr, err)
+	}
+	if packageFreshness.enabled {
+		b.checkMaintenance(&f, target, detail, packageFreshness, env, rc, now)
+	}
 	if declared != nil {
 		postInputs, err := hashInputs(target, b.Manifest.Projects)
 		if err != nil {

@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	audit "github.com/zazzcode/zazzles/audit/cli"
 )
@@ -167,14 +168,6 @@ func fixtureRequest(t *testing.T, base, repo, version string, affected, failPeer
 	if affected {
 		report = `{"auditReportVersion":2,"vulnerabilities":{"fixture-leaf":{"name":"fixture-leaf","isDirect":true,"severity":"high","range":"<1.1.0","nodes":["node_modules/fixture-leaf"],"fixAvailable":true,"via":[{"source":101,"name":"fixture-leaf","title":"Synthetic test advisory","url":"https://github.com/advisories/GHSA-2345-2345-2345","severity":"high","range":"<1.1.0"}]}},"metadata":{"vulnerabilities":{"high":1,"total":1}}}`
 	}
-	bin := filepath.Join(t.TempDir(), "bin")
-	if err := os.Mkdir(bin, 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(bin, "npm-cli.js"), nil, 0600); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("HOME", t.TempDir())
 	exit := 0
 	if affected {
 		exit = 1
@@ -183,6 +176,29 @@ func fixtureRequest(t *testing.T, base, repo, version string, affected, failPeer
 	if failPeer {
 		failure = `case "$PWD:$*" in */apps/peer:audit\ --json*) printf '{}\n'; exit 12 ;; esac`
 	}
+	fakeNPM(t, report, exit, failure)
+	wantExit := 0
+	if failPeer {
+		wantExit = 3
+	}
+	all := auditCapture(t, repo, out, wantExit)
+	prod := all
+	prod.Scope = "production"
+	return Request{Revision: revision, Tree: tree, Projects: projects, Bundles: []Bundle{all, prod}}
+}
+
+// fakeNPM puts on PATH an npm that answers both audit passes with report and exit, after the
+// shell case failure.
+func fakeNPM(t *testing.T, report string, exit int, failure string) {
+	t.Helper()
+	bin := filepath.Join(t.TempDir(), "bin")
+	if err := os.Mkdir(bin, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(bin, "npm-cli.js"), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", t.TempDir())
 	script := fmt.Sprintf(`#!/bin/sh
 %s
 case "$*" in
@@ -198,21 +214,33 @@ esac
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin)
+}
+
+// auditCapture runs Audit offline on repo into out and returns the all-scope bundle pins.
+func auditCapture(t *testing.T, repo, out string, wantExit int, extra ...string) Bundle {
+	t.Helper()
 	var stdout, stderr bytes.Buffer
-	args := []string{"run", "--target", repo, "--out", out, "--no-cache", "--offline", "--usage-scan=off"}
-	wantExit := 0
-	if failPeer {
-		wantExit = 3
-	}
-	if code := audit.Run(args, audit.Env{}, &stdout, &stderr); code != wantExit {
+	args := append([]string{"run", "--target", repo, "--out", out, "--no-cache", "--offline", "--usage-scan=off"}, extra...)
+	env := audit.Env{Now: func() time.Time { return time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC) }}
+	if code := audit.Run(args, env, &stdout, &stderr); code != wantExit {
 		t.Fatalf("Audit run exited %d: %s\n%s", code, stdout.String(), stderr.String())
 	}
 	manifest := fixtureFile(t, filepath.Join(out, "raw", "run.json"))
 	findings := fixtureFile(t, filepath.Join(out, "findings.json"))
-	all := Bundle{Scope: "all", Directory: out, ManifestSHA256: digest(manifest), FindingsSHA256: digest(findings)}
-	prod := all
-	prod.Scope = "production"
-	return Request{Revision: revision, Tree: tree, Projects: projects, Bundles: []Bundle{all, prod}}
+	return Bundle{Scope: "all", Directory: out, ManifestSHA256: digest(manifest), FindingsSHA256: digest(findings)}
+}
+
+func TestAuditCaptureUsesFixedClock(t *testing.T) {
+	request := eolNodeRequest(t, "")
+	var saved findings
+	file := filepath.Join(request.Bundles[0].Directory, findingsPath)
+	if err := json.Unmarshal(fixtureFile(t, file), &saved); err != nil {
+		t.Fatal(err)
+	}
+	want := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
+	if !saved.GeneratedAt.Equal(want) {
+		t.Fatalf("findings.generated_at = %s, want fixture time %s", saved.GeneratedAt, want)
+	}
 }
 
 func fixtureGit(t *testing.T, repo string, args ...string) string {

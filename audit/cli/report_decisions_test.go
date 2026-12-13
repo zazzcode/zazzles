@@ -19,7 +19,7 @@ import (
 // firstScreen holds the byte offsets of the first screen's sections in report.html.
 type firstScreen struct {
 	verdict, conditions, actions, left, leftEnd, detail int
-	rows, lines                                         int
+	rows, lines, projects                               int
 }
 
 var (
@@ -58,13 +58,16 @@ func screenOffsets(t *testing.T, doc string) firstScreen {
 		t.Fatalf("report has no Left open section")
 	}
 	s.leftEnd = s.left + strings.Index(doc[s.left:], "</section>") + len("</section>")
+	if s.conditions >= 0 && s.actions > s.conditions {
+		s.projects = strings.Count(doc[s.conditions:s.actions], `<dt>Project `)
+	}
 	s.rows = strings.Count(doc[s.actions:s.left], `<tr class="action-row">`)
 	s.lines = strings.Count(doc[s.left:s.leftEnd], `<tr class="left-row">`)
 	return s
 }
 
 // budgetFor is the first-screen budget for the rows and lines the report shows.
-func (s firstScreen) budgetFor() int { return report.FirstScreenBudget(s.rows, s.lines) }
+func (s firstScreen) budgetFor() int { return report.FirstScreenBudget(s.rows, s.lines, s.projects) }
 
 var inlineTag = regexp.MustCompile(`</?(?:code|strong|a|span|small)\b[^>]*>`)
 
@@ -132,10 +135,10 @@ func TestFirstScreenBudgetRejectsRowDetail(t *testing.T) {
 	if s.rows < 10 {
 		t.Fatalf("the large graph shows %d action rows; the check needs a populated first screen", s.rows)
 	}
-	if got, want := report.FirstScreenBudget(s.rows+1, s.lines)-report.FirstScreenBudget(s.rows, s.lines), report.FirstScreenPerRow; got != want {
+	if got, want := report.FirstScreenBudget(s.rows+1, s.lines, s.projects)-report.FirstScreenBudget(s.rows, s.lines, s.projects), report.FirstScreenPerRow; got != want {
 		t.Fatalf("one more row adds %d to the budget, want %d", got, want)
 	}
-	if got, want := report.FirstScreenBudget(s.rows, s.lines+1)-report.FirstScreenBudget(s.rows, s.lines), report.FirstScreenPerLine; got != want {
+	if got, want := report.FirstScreenBudget(s.rows, s.lines+1, s.projects)-report.FirstScreenBudget(s.rows, s.lines, s.projects), report.FirstScreenPerLine; got != want {
 		t.Fatalf("one more line adds %d to the budget, want %d", got, want)
 	}
 	if grown := growFirstScreen(doc, `<tr class="action-row">`, 2*report.FirstScreenPerRow); !overBudget(t, grown, s) {

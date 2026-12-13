@@ -306,7 +306,7 @@ sections, so the two files cannot drift. `markdown()` and its entity escaping ar
 
 | ID | Criterion | Verification |
 | --- | --- | --- |
-| AC1 | In the HTML for the two-controller query fixture (`queryTwoControllers` in `audit/cli/query_fixture_test.go`) and the synthetic large graph (`largeGraphBundle`, `testgraph.Build(30, 190, 700)`), the verdict, run conditions, action table and `Left open` table appear in that order and before the first advisory or library section; the byte offset of the end of the `Left open` section is at most `report.FirstScreenBudget(rows, lines)` (11,000 bytes plus 1,400 for each action row and 1,400 for each `Left open` line, collapsed rows included, in `audit/internal/report/budget.go`), and a first screen whose rows carry twice the per-row allowance in added detail (an advisory list, every location) is over that budget. | `TestReportFirstScreenOrderAndBudget` and `TestFirstScreenBudgetRejectsRowDetail` in `audit/cli/report_decisions_test.go`; CI |
+| AC1 | In the HTML for the two-controller query fixture (`queryTwoControllers` in `audit/cli/query_fixture_test.go`) and the synthetic large graph (`largeGraphBundle`, `testgraph.Build(30, 190, 700)`), the verdict, run conditions, action table and `Left open` table appear in that order and before the first advisory or library section; the byte offset of the end of the `Left open` section is at most `report.FirstScreenBudget(rows, lines, projects)` (11,000 bytes plus 1,400 for each action row, 1,400 for each `Left open` line, collapsed rows included, and 1,400 for each project beyond the first, in `audit/internal/report/budget.go`), and a first screen whose rows carry twice the per-row allowance in added detail (an advisory list, every location) is over that budget. | `TestReportFirstScreenOrderAndBudget` and `TestFirstScreenBudgetRejectsRowDetail` in `audit/cli/report_decisions_test.go`; CI |
 | AC2 | On the two-controller query fixture (`queryTwoControllers` in `audit/cli/query_fixture_test.go`), the action table's rows, order, classes, targets, `Clears`, `Leaves` and `Open` equal the stored records' values for the same bundle; the verdict shows only the affected-copy unit and the digest's decision-set line. | `TestReportTableMatchesRecords` in `audit/cli/report_decisions_test.go`; CI |
 | AC3 | On the two-controller query fixture (`queryTwoControllers` in `audit/cli/query_fixture_test.go`), a `noscript` style rule hides the filter controls, and no first-screen text is inside the script element: the first screen's text content is unchanged when the script element is removed from the output. | `TestReportFirstScreenWithoutScript` in `audit/cli/report_decisions_test.go`; CI |
 | AC4 | On the two-controller query fixture (`queryTwoControllers` in `audit/cli/query_fixture_test.go`): each advisory's detail block appears exactly once in the document regardless of how many libraries it affects; each library row links to an existing anchor; the `Left open` table is one table with one row per digest `Left open` line, in the digest's order, each with its kind; each left copy of the in-memory placement appears in exactly one line's detail. With the stored records altered so that one row's `clears` differs from the in-memory build, the per-copy lines of that bundle are replaced by the record's capped list and `audit query dep <id>`. | `TestReportRendersOnce` in `audit/cli/report_decisions_test.go`; CI |
@@ -559,3 +559,24 @@ and delete the entity escaper. Do not change any JSON output.
   closing line. The cut order gains one step: after development rows collapse and before any row
   is cut, the block collapses to one line. The first-screen budget is unchanged; the vuln-nextjs
   golden ends `Left open` at 15,577 bytes against 19,400.
+- 2026-12-12, amendment by [Audit 19F](../19f-lifecycle-reporting.md#4-contract). Item 3 of the
+  document order: after the run evidence block, the run conditions end with a runtime lifecycle
+  block of at most 4 lines (worst status per runtime with counts, the assessment marker with its
+  schedule and age, the evidence not available, a link to the new `data-section="runtime"`
+  section, which the section index lists before "Package and runtime maintenance"). A project
+  with computed copies, runtime declarations and no runtime baseline gains a lifecycle run
+  condition. `summary.md`
+  gains the same block after the run evidence block, and the cut order collapses it to one line
+  together with the run evidence block. The first-screen budget is unchanged; the vuln-nextjs
+  golden ends `Left open` at 16,291 bytes against 19,400. A multi-project report with no action
+  row was already over the fixed allowance before 19F (see 19F's change log).
+- 2026-12-12, lead decision on the 19F first-screen halt (Audit 19 review of PR #148). The
+  budget gains a per-project allowance: `FirstScreenBudget(rows, lines, projects)` adds
+  `FirstScreenPerProject` for each project beyond the first, counted from the run conditions'
+  project entries. The allowance is the existing per-line allowance (1,400 bytes), so a further
+  project is held to the size of one `Left open` line; it covers the project's run conditions
+  entry, release age line, workspace member rows and lifecycle condition, measured at 1,079
+  bytes per project on the three-project `runtime/multi` fixture (no action row), which ends
+  `Left open` at 13,086 bytes against 13,800. Single-project budgets are unchanged (the
+  two-controller fixture stays at 20,800 for 5 rows and 2 lines, ending at 15,578).
+  `TestRuntimeReportDisclosureAndCaps` checks `runtime/multi`.

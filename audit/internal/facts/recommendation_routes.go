@@ -318,6 +318,26 @@ func (s *coordinatedSearch) admitted(node Node, version string, edges []Edge) st
 	return ""
 }
 
+// RuntimeEligibility checks all release runtime or Composer platform selectors against their
+// bound values. Candidate selection and runtime prerequisite linking use the same matcher.
+func RuntimeEligibility(environment, requires map[string]string, match func(string, string) (bool, bool)) (string, string) {
+	for _, runtime := range slices.Sorted(maps.Keys(requires)) {
+		version := environment[runtime]
+		switch version {
+		case "":
+			return unknown, "runtime_unbound"
+		case "disabled":
+			return "ineligible", "runtime_incompatible"
+		}
+		if matches, known := match(version, requires[runtime]); !known {
+			return unknown, "runtime_selector_unknown"
+		} else if !matches {
+			return "ineligible", "runtime_incompatible"
+		}
+	}
+	return "eligible", ""
+}
+
 // eligibility assesses a release without knowing its version, so it cannot apply the conflicts
 // that locked Composer packages declare against the candidate version. Callers that know the
 // version use eligibilityAt.
@@ -354,21 +374,8 @@ func (s *candidateSearch) eligibilityAt(node Node, version string, release Relea
 			}
 		}
 	}
-	for _, runtime := range slices.Sorted(maps.Keys(release.Engines)) {
-		version := node.Environment[runtime]
-		if version == "" {
-			return unknown, "runtime_unbound"
-		}
-		if version == "disabled" {
-			return "ineligible", "runtime_incompatible"
-		}
-		matches, known := s.match(version, release.Engines[runtime])
-		if !known {
-			return unknown, "runtime_selector_unknown"
-		}
-		if !matches {
-			return "ineligible", "runtime_incompatible"
-		}
+	if eligibility, reason := RuntimeEligibility(node.Environment, release.Engines, s.match); eligibility != "eligible" {
+		return eligibility, reason
 	}
 	for _, peer := range slices.Sorted(maps.Keys(release.PeerDependencies)) {
 		var peerVersion string

@@ -1,0 +1,10 @@
+{
+  "name": "zz-node-ordering",
+  "version": "1.0.0",
+  "dependencies": {
+    "zz-server": "1.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -8,6 +8,7 @@ import (
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
@@ -36,10 +37,15 @@ type queryBundle struct {
 	records []depdigest.Record
 	lines   [][]byte
 
-	findings  *model.Findings
-	companion *copyCompanion
-	result    *depdigest.Result
-	raw       map[string][]byte
+	findings      *model.Findings
+	companion     *copyCompanion
+	companionData []byte
+	result        *depdigest.Result
+	raw           map[string][]byte
+	// schedule is the saved runtime schedule snapshot, or the legacy one, once scheduleRead.
+	schedule          *freshness.Snapshot
+	lifecycleSchedule *freshness.Snapshot
+	scheduleRead      bool
 }
 
 func openQuery(dir string) (*queryBundle, error) {
@@ -109,6 +115,12 @@ func (q *queryBundle) loadRecords() error {
 		return nil
 	}
 	if q.hasRun && q.m.Dependencies != nil {
+		if q.m.RuntimeSchedules != nil || q.m.RuntimeLifecycle != nil || q.m.CandidateEvaluationVersion != nil {
+			b := bundle{Manifest: q.m}
+			if err := q.restoreSchedule(&b); err != nil {
+				return runtimeScheduleFailure(err)
+			}
+		}
 		data, err := q.load(q.m.Dependencies.Path, q.m.Dependencies.SHA256, depdigest.FileLimit)
 		if err != nil {
 			return err
@@ -154,10 +166,7 @@ func (q *queryBundle) loadFindings() (model.Findings, error) {
 	if q.findings != nil {
 		return *q.findings, nil
 	}
-	name, sum := advisoryEvidencePath, ""
-	if q.hasRun && q.m.AdvisoryEvidence != nil {
-		name, sum = q.m.AdvisoryEvidence.Path, q.m.AdvisoryEvidence.SHA256
-	}
+	name, sum := q.findingsReference()
 	data, err := q.load(name, sum, schema.FindingsLimit)
 	if err != nil {
 		return model.Findings{}, err
@@ -173,6 +182,13 @@ func (q *queryBundle) loadFindings() (model.Findings, error) {
 	return f, nil
 }
 
+func (q *queryBundle) findingsReference() (path, sha256 string) {
+	if q.hasRun && q.m.AdvisoryEvidence != nil {
+		return q.m.AdvisoryEvidence.Path, q.m.AdvisoryEvidence.SHA256
+	}
+	return advisoryEvidencePath, ""
+}
+
 // loadCompanion reads remediation.json (raw/remediation.json before Audit 13.02), checked
 // against run.json, or against findings.json when the bundle has no raw/. It returns nil
 // without a companion.
@@ -180,36 +196,9 @@ func (q *queryBundle) loadCompanion() (*copyCompanion, error) {
 	if q.companion != nil {
 		return q.companion, nil
 	}
-	name, sum, limit := companionName, "", int64(copyByteLimit)
-	switch {
-	case q.hasRun && (q.m.Remediation == nil || q.m.Remediation.Path == ""):
-		return nil, nil
-	case q.hasRun:
-		sum = q.m.Remediation.SHA256
-		if q.old {
-			name = rawCompanion
-		} else if q.m.Run.PrettyOutput() {
-			limit = prettyCompanionLimit
-		}
-	default:
-		f, err := q.loadFindings()
-		if err != nil {
-			return nil, err
-		}
-		if f.Remediation == nil || f.Remediation.Path != companionName {
-			return nil, nil
-		}
-		sum = f.Remediation.SHA256
-		if f.Run.PrettyOutput() {
-			limit = prettyCompanionLimit
-		}
-	}
-	data, err := q.load(name, sum, limit)
-	if err != nil {
+	data, name, err := q.readCompanion()
+	if data == nil || err != nil {
 		return nil, err
-	}
-	if err := schema.Validate(schema.Remediation, data, q.mode); err != nil {
-		return nil, invalidFile(name, 0, err)
 	}
 	var c copyCompanion
 	if err := json.Unmarshal(data, &c); err != nil {
@@ -220,6 +209,47 @@ func (q *queryBundle) loadCompanion() (*copyCompanion, error) {
 	}
 	q.companion = &c
 	return q.companion, nil
+}
+
+// readCompanion reads the companion's bytes and checks them against their digest and schema;
+// nil without a companion.
+func (q *queryBundle) readCompanion() ([]byte, string, error) {
+	name, sum, limit := companionName, "", int64(copyByteLimit)
+	switch {
+	case q.hasRun && (q.m.Remediation == nil || q.m.Remediation.Path == ""):
+		return nil, name, nil
+	case q.hasRun:
+		sum = q.m.Remediation.SHA256
+		if q.old {
+			name = rawCompanion
+		} else if q.m.Run.PrettyOutput() {
+			limit = prettyCompanionLimit
+		}
+	default:
+		f, err := q.loadFindings()
+		if err != nil {
+			return nil, name, err
+		}
+		if f.Remediation == nil || f.Remediation.Path != companionName {
+			return nil, name, nil
+		}
+		sum = f.Remediation.SHA256
+		if f.Run.PrettyOutput() {
+			limit = prettyCompanionLimit
+		}
+	}
+	if q.companionData != nil {
+		return q.companionData, name, nil
+	}
+	data, err := q.load(name, sum, limit)
+	if err != nil {
+		return nil, name, err
+	}
+	if err := schema.Validate(schema.Remediation, data, q.mode); err != nil {
+		return nil, name, invalidFile(name, 0, err)
+	}
+	q.companionData = data
+	return data, name, nil
 }
 
 // assignMissingIDs gives the copies of a companion written before Audit 13.02 their IDs: from
@@ -278,6 +308,9 @@ func (q *queryBundle) rawBundle(inputs bool) (bundle, error) {
 	if !q.hasRun {
 		b.Manifest = manifest{}
 		return b, nil
+	}
+	if err := q.restoreSchedule(&b); err != nil {
+		return b, runtimeScheduleFailure(err)
 	}
 	read := func(input *model.Input, limit int64) error {
 		if input == nil || q.raw[input.Path] != nil {
@@ -341,6 +374,34 @@ func (q *queryBundle) rawBundle(inputs bool) (bundle, error) {
 		}
 	}
 	return b, nil
+}
+
+// restoreSchedule gives the bundle its saved runtime schedule snapshot, read and verified once
+// as replay reads and verifies it.
+func (q *queryBundle) restoreSchedule(b *bundle) error {
+	if !q.scheduleRead {
+		companion, _, err := q.readCompanion()
+		if err != nil {
+			return err
+		}
+		if err := b.loadRuntimeSchedules(companion); err != nil {
+			return err
+		}
+		q.schedule, q.lifecycleSchedule = b.schedule, b.lifecycleSchedule
+		q.scheduleRead = true
+	}
+	b.schedule, b.lifecycleSchedule = q.schedule, q.lifecycleSchedule
+	return nil
+}
+
+// runtimeScheduleFailure preserves file errors, including a companion digest mismatch, and
+// attributes invalid inline evidence to the manifest.
+func runtimeScheduleFailure(err error) *queryError {
+	var failure *queryError
+	if errors.As(err, &failure) {
+		return failure
+	}
+	return invalidFile("raw/run.json", 0, err)
 }
 
 // build computes the records and every copy's disposition in memory: from the findings, the

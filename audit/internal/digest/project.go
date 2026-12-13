@@ -95,6 +95,7 @@ type projectBuilder struct {
 }
 
 func newProjectBuilder(in Input, index int, p model.Project, copies *facts.ProjectCopies, cand *facts.ProjectCandidates, evaluated bool) *projectBuilder {
+	cand = digestCandidates(cand)
 	b := &projectBuilder{
 		in: in, index: index, project: p, copies: copies, cand: cand, evaluated: evaluated,
 		affected: map[string]*copyInfo{}, roots: map[string][]rootEdge{}, subjects: map[string]*subject{},
@@ -479,4 +480,22 @@ func (b *projectBuilder) reachable(id string) []*copyInfo {
 		}
 	}
 	return out
+}
+
+// digestCandidates gives the digest the runtime baseline it describes: the move and its impact on
+// the move target. Impact rows on the current line are left out, and a baseline with a disabled
+// PHP platform, which never moves, is left out as before it was recorded.
+func digestCandidates(cand *facts.ProjectCandidates) *facts.ProjectCandidates {
+	if cand == nil || cand.Runtime == nil {
+		return cand
+	}
+	out := *cand
+	if cand.Runtime.CurrentSource == "platform-disabled" {
+		out.Runtime = nil
+		return &out
+	}
+	rt := *cand.Runtime
+	rt.Impact = rt.MoveImpact()
+	out.Runtime = &rt
+	return &out
 }

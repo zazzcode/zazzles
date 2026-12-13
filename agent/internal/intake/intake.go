@@ -167,7 +167,7 @@ func Inspect(request Request) (Result, error) {
 	}
 	result.Qualified = len(result.Reasons) == 0
 	result.RecommendationsAvailable = result.Qualified && !slices.ContainsFunc(result.Coverage, func(c Coverage) bool {
-		return c.RecommendationEvidence.Status != "available"
+		return !c.RecommendationEvidence.planningReady()
 	})
 	return result, nil
 }

@@ -1,0 +1,27 @@
+{
+ "info": {
+  "name": "zz-gone"
+ },
+ "releases": {
+  "1.0.0": [
+   {
+    "digests": {
+     "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "filename": "zz_gone-1.0.0-py3-none-any.whl",
+    "requires_python": "",
+    "yanked": false
+   }
+  ],
+  "2.0.0": [
+   {
+    "digests": {
+     "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "filename": "zz_gone-2.0.0-py3-none-any.whl",
+    "requires_python": "",
+    "yanked": false
+   }
+  ]
+ }
+}

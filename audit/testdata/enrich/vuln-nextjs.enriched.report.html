@@ -90,9 +90,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <div class="scroll"><table><thead><tr><th>Scope</th><th>Critical</th><th>High</th><th>Moderate</th><th>Low</th><th>Total</th></tr></thead><tbody><tr><td>prod</td><td>4</td><td>2</td><td>0</td><td>0</td><td>6</td></tr><tr><td>dev</td><td>0</td><td>1</td><td>0</td><td>0</td><td>1</td></tr></tbody></table></div>
 </section>
 <section class="scope" id="run-conditions" data-section="run-conditions"><h2>Run conditions</h2>
-<dl class="conditions"><dt>Scope</dt><dd><code>all</code>.</dd><dt>Project <code>.</code> (pnpm)</dt><dd><span class="flag">limits trust</span> tool <code>pnpm 11.25.0</code>, lockfile <code>pnpm-lock.yaml</code> <code>sha256:bbff30fb</code>. Candidate evaluation: off.</dd><dt>Advisory sources</dt><dd><code>osv</code> fetched, <code>nvd</code> fetched, <code>kev</code> fetched, <code>epss</code> fetched.</dd><dt>Usage scan</dt><dd>complete, 5 files, 7 categories.</dd><dt>Vendored contents</dt><dd><span class="flag">limits trust</span> not inspected (<code>--inspect-artifacts</code> off).</dd><dt>Limits</dt><dd>none.</dd><dt>Other units, not used below</dt><dd>7 affected package versions; 63 advisories; 71 advisory ID sets; 99 occurrences.</dd></dl>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>.</dd><dt>Project <code>.</code> (pnpm)</dt><dd><span class="flag">limits trust</span> tool <code>pnpm 11.25.0</code>, lockfile <code>pnpm-lock.yaml</code> <code>sha256:bbff30fb</code>. Candidate evaluation: off. Runtime: <code>node</code> lifecycle <code>supported</code> (worst of 1 row), suggested <code>24</code>; no runtime baseline.</dd><dt>Advisory sources</dt><dd><code>osv</code> fetched, <code>nvd</code> fetched, <code>kev</code> fetched, <code>epss</code> fetched.</dd><dt>Usage scan</dt><dd>complete, 5 files, 7 categories.</dd><dt>Vendored contents</dt><dd><span class="flag">limits trust</span> not inspected (<code>--inspect-artifacts</code> off).</dd><dt>Limits</dt><dd>none.</dd><dt>Other units, not used below</dt><dd>7 affected package versions; 63 advisories; 71 advisory ID sets; 99 occurrences.</dd></dl>
 <ul class="release-age"><li><code>.</code> (pnpm): Release age: declared 1440 minutes (<code>pnpm-11-default</code>); effective: not applied (candidate evaluation off).</li></ul>
-<div class="evidence-block" data-block="evidence"><h3>Run evidence</h3><ul><li>Affected copies by scope: all 7 (1/1 projects) · prod 6 (1/1 projects) · dev 1 (1/1 projects) · unknown 0 (1/1 projects).</li><li>Excluded member locks: none.</li><li>Sources not final: none.</li><li>Open disagreements: 2.</li><li>Inconsistent lock edges: 0.</li><li>Evidence complete: no, 5 limits.</li><li>Full evidence: <a href="#evidence">Run evidence</a>, <code>evidence.json</code> and <code>audit query evidence</code>.</li></ul></div></section>
+<div class="evidence-block" data-block="evidence"><h3>Run evidence</h3><ul><li>Affected copies by scope: all 7 (1/1 projects) · prod 6 (1/1 projects) · dev 1 (1/1 projects) · unknown 0 (1/1 projects).</li><li>Excluded member locks: none.</li><li>Sources not final: none.</li><li>Open disagreements: 2.</li><li>Inconsistent lock edges: 0.</li><li>Evidence complete: no, 5 limits.</li><li>Full evidence: <a href="#evidence">Run evidence</a>, <code>evidence.json</code> and <code>audit query evidence</code>.</li></ul></div><div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>node</code> <code>supported</code> (1 <code>supported</code> of 1 row).</li><li>Lifecycle assessed <code>2026-11-29T12:00:00Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-harness</code> <code>sha256:c63ea0ad</code>, 0 days old.</li><li>Not available: recommendations not requested; package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></section>
 <section class="scope"><h2>Workspace members of <code>.</code> (pnpm)</h2>
 <div class="scroll"><table><thead><tr><th>Member</th><th>Prod C/H/M/L/U</th><th>Dev C/H/M/L/U</th><th>Exclusive</th></tr></thead><tbody>
 <tr><td><code>.</code></td><td>2/1/0/0/0</td><td>0/1/0/0/0</td><td>4</td></tr><tr><td><code>targets/react2shell</code></td><td>2/1/0/0/0</td><td>0/0/0/0/0</td><td>3</td></tr></tbody></table></div></section>
@@ -149,7 +149,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 
 </section>
 <nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
-<li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#maintenance">Maintenance and runtime lifecycle</a></li>
+<li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
 <section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
 
@@ -163,7 +163,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 
 
 </section>
-<section class="scope" id="advisories" data-section="advisories"><h2>Advisories</h2>
+<section class="scope" id="advisories" data-section="advisories" data-category="advisory"><h2>Advisories</h2>
 <p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>
 <h3>Repository overview</h3><p>Layout: workspace · Ecosystems: pnpm · Scope: all</p>
 <div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
@@ -1201,10 +1201,22 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-query"><code>audit query advisories --id GHSA-g3hv-75wg-m249</code></p></article>
 
 </section>
-<section class="scope" id="maintenance" data-section="maintenance"><h2>Maintenance and runtime lifecycle</h2>
+<section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>
+<p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
+<p>Lifecycle assessed <code>2026-11-29T12:00:00Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-harness</code> <code>sha256:c63ea0adf3e95df40f85ce1bafe077305c339b0c5dc9a0c5c0e2d669d445a2da</code>, 0 days old.</p><p>Not available: recommendations not requested; package freshness not requested.</p>
+<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Suggested line</th><th>Evaluation runtime</th><th>Blockers</th><th>Missing evidence</th></tr></thead><tbody>
+<tr data-runtime-row data-project="." data-runtime="node" data-environment="project" data-context="" data-status="supported"><td><code>.</code></td><td>node</td><td>project</td>
+<td><code>package.json:43 engines.node &gt;=24.0.0 (engines, direct)</code></td>
+<td><code>supported</code></td><td>24: 2028-04-30</td><td><code>24 until 2028-04-30</code></td><td>not evaluated</td>
+<td>none</td>
+<td><code>deployment_unobserved</code></td></tr>
+</tbody></table></div>
+
+</section>
+<section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
 
 
-<p class="sub">No maintenance or runtime evidence was collected.</p>
+<p class="sub">No optional package maintenance or runtime baseline was collected. See <a href="#runtime">Runtime lifecycle</a> for recorded declarations.</p>
 </section>
 <section class="scope" id="services" data-section="services"><h2>Services and images</h2>
 

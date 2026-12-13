@@ -1,0 +1,469 @@
+{
+ "candidate_evaluation_version": 11,
+ "candidates": [
+  {
+   "advisory_sources": [
+    {
+     "name": "OSV",
+     "status": "not_applicable"
+    }
+   ],
+   "assessments": [
+    {
+     "location": "uv.lock#zz-easy@1.0.0:2",
+     "record": {
+      "name": "zz-easy",
+      "version": "1.0.0"
+     },
+     "results": [
+      {
+       "action": "range-refresh",
+       "application_declared": true,
+       "basis": "declared_ranges_and_locked_routes",
+       "change_size": "patch",
+       "current": "1.0.0",
+       "location": "uv.lock#zz-easy@1.0.0:2",
+       "manifest_edit": false,
+       "minimum_known": true,
+       "package": "zz-easy",
+       "status": "candidate-found",
+       "target": "1.0.1"
+      },
+      {
+       "action": "direct-upgrade",
+       "application_declared": true,
+       "current": "1.0.0",
+       "location": "uv.lock#zz-easy@1.0.0:2",
+       "minimum_known": false,
+       "package": "zz-easy",
+       "reason": "releases_exhausted",
+       "status": "none-available"
+      }
+     ],
+     "status": "candidate-found"
+    },
+    {
+     "location": "uv.lock#zz-tool@1.0.0:3",
+     "reason": "action_evidence_incomplete",
+     "record": {
+      "name": "zz-tool",
+      "version": "1.0.0"
+     },
+     "results": [
+      {
+       "action": "range-refresh",
+       "application_declared": true,
+       "current": "1.0.0",
+       "location": "uv.lock#zz-tool@1.0.0:3",
+       "minimum_known": false,
+       "package": "zz-tool",
+       "reason": "inconclusive_search",
+       "status": "unknown"
+      },
+      {
+       "action": "direct-upgrade",
+       "application_declared": true,
+       "current": "1.0.0",
+       "location": "uv.lock#zz-tool@1.0.0:3",
+       "minimum_known": false,
+       "package": "zz-tool",
+       "reason": "inconclusive_search",
+       "status": "unknown"
+      }
+     ],
+     "status": "unknown"
+    },
+    {
+     "location": "uv.lock#zz-web@1.0.0:4",
+     "reason": "action_evidence_incomplete",
+     "record": {
+      "name": "zz-web",
+      "version": "1.0.0"
+     },
+     "results": [
+      {
+       "action": "range-refresh",
+       "application_declared": true,
+       "current": "1.0.0",
+       "location": "uv.lock#zz-web@1.0.0:4",
+       "minimum_known": false,
+       "package": "zz-web",
+       "reason": "inconclusive_search",
+       "status": "unknown"
+      },
+      {
+       "action": "direct-upgrade",
+       "application_declared": true,
+       "current": "1.0.0",
+       "location": "uv.lock#zz-web@1.0.0:4",
+       "minimum_known": false,
+       "package": "zz-web",
+       "reason": "inconclusive_search",
+       "status": "unknown"
+      }
+     ],
+     "status": "unknown"
+    }
+   ],
+   "dir": ".",
+   "ecosystem": "python",
+   "edge_gaps": [],
+   "groups": [
+    {
+     "action": "range-refresh",
+     "application_declared": true,
+     "basis": "declared_ranges_and_locked_routes",
+     "change_size": "patch",
+     "covered": [
+      {
+       "location": "uv.lock#zz-easy@1.0.0:2",
+       "record": {
+        "name": "zz-easy",
+        "version": "1.0.0"
+       }
+      }
+     ],
+     "current": "1.0.0",
+     "id": "bc749beaaa3f0c20cd23d7524f72d9d2d0676b9390ab6ce04d429cda72ce8dd3",
+     "location": "uv.lock#zz-easy@1.0.0:2",
+     "manifest_edit": false,
+     "package": "zz-easy",
+     "scope": "prod",
+     "target": "1.0.1",
+     "uncovered": []
+    }
+   ],
+   "reasons": [
+    "action_evidence_incomplete",
+    "inconclusive_search",
+    "runtime_unbound"
+   ],
+   "recommendations": [
+    {
+     "actions": [
+      {
+       "action": "range-refresh",
+       "change_size": "patch",
+       "current": "1.0.0",
+       "declaration": "\u003e=1.0.0",
+       "location": "uv.lock#zz-easy@1.0.0:2",
+       "manifest_edit": false,
+       "package": "zz-easy",
+       "resolves_status": "clears",
+       "resolves_to": "1.0.1",
+       "selectors": [
+        {
+         "group": "default",
+         "kind": "prod",
+         "manifest": "pyproject.toml",
+         "name": "zz-easy",
+         "range": "\u003e=1.0.0",
+         "to": "uv.lock#zz-easy@1.0.0:2",
+         "workspace": "."
+        }
+       ],
+       "target": "1.0.1"
+      }
+     ],
+     "advisory_scope": "partial",
+     "conditional_copies": 0,
+     "controller": {
+      "group": "default",
+      "kind": "prod",
+      "manifest": "pyproject.toml",
+      "name": "zz-easy",
+      "range": "\u003e=1.0.0",
+      "to": "uv.lock#zz-easy@1.0.0:2",
+      "workspace": "."
+     },
+     "coverage": "complete",
+     "covered": [
+      {
+       "advisory_ids": [
+        "ZZ-2026-EASY"
+       ],
+       "location": "uv.lock#zz-easy@1.0.0:2",
+       "name": "zz-easy",
+       "reason": "requires_child_resolution",
+       "record": {
+        "name": "zz-easy",
+        "version": "1.0.0"
+       },
+       "selectors": [
+        {
+         "group": "default",
+         "kind": "prod",
+         "manifest": "pyproject.toml",
+         "name": "zz-easy",
+         "range": "\u003e=1.0.0",
+         "to": "uv.lock#zz-easy@1.0.0:2",
+         "workspace": "."
+        }
+       ],
+       "target": "1.0.1",
+       "version": "1.0.0"
+      }
+     ],
+     "eligibility": "eligible",
+     "evaluated": [
+      {
+       "coverage": "complete",
+       "covered": 1,
+       "eligibility": "eligible",
+       "status": "candidate-found"
+      }
+     ],
+     "id": "67c2303037e6169e32ae2cd7a9e68633c82efb535869fd6d1f3328cf8bfc1c99",
+     "minimum_known": true,
+     "release_evidence": [
+      {
+       "artifact": "zz_easy-1.0.1-py3-none-any.whl:sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+       "package": "zz-easy",
+       "source": "pypi.org",
+       "support": "unknown",
+       "version": "1.0.1"
+      }
+     ],
+     "remaining": [],
+     "requires_resolution": true,
+     "scope": "prod",
+     "status": "candidate-found"
+    },
+    {
+     "actions": [
+      {
+       "action": "range-refresh",
+       "current": "1.0.0",
+       "declaration": "\u003e=1.0.0",
+       "location": "uv.lock#zz-tool@1.0.0:3",
+       "manifest_edit": false,
+       "package": "zz-tool",
+       "selectors": [
+        {
+         "group": "default",
+         "kind": "prod",
+         "manifest": "pyproject.toml",
+         "name": "zz-tool",
+         "range": "\u003e=1.0.0",
+         "to": "uv.lock#zz-tool@1.0.0:3",
+         "workspace": "."
+        }
+       ]
+      }
+     ],
+     "advisory_scope": "partial",
+     "conditional_copies": 0,
+     "controller": {
+      "group": "default",
+      "kind": "prod",
+      "manifest": "pyproject.toml",
+      "name": "zz-tool",
+      "range": "\u003e=1.0.0",
+      "to": "uv.lock#zz-tool@1.0.0:3",
+      "workspace": "."
+     },
+     "coverage": "unknown",
+     "covered": [],
+     "eligibility": "eligible",
+     "evaluated": [
+      {
+       "coverage": "unknown",
+       "covered": 0,
+       "eligibility": "eligible",
+       "held": [
+        "runtime_unbound"
+       ],
+       "status": "unknown"
+      },
+      {
+       "coverage": "unknown",
+       "covered": 0,
+       "eligibility": "unknown",
+       "held": [
+        "runtime_unbound"
+       ],
+       "status": "unknown",
+       "target": "3.0.0"
+      }
+     ],
+     "id": "f1e9724a71656f4f90c991af5deaeb0fb97be82cb39593ed0c8410837f172fb0",
+     "minimum_known": false,
+     "reason": "runtime_unbound",
+     "release_evidence": [],
+     "remaining": [
+      {
+       "advisory_ids": [
+        "ZZ-2026-TOOL"
+       ],
+       "location": "uv.lock#zz-tool@1.0.0:3",
+       "name": "zz-tool",
+       "next_steps": [
+        {
+         "action": "upgrade-blocked",
+         "change_size": "major",
+         "current": "1.0.0",
+         "location": "uv.lock#zz-tool@1.0.0:3",
+         "package": "zz-tool",
+         "reason": "runtime_unbound:python_full_version",
+         "refactor_required": true,
+         "target": "3.0.0"
+        }
+       ],
+       "reason": "runtime_unbound",
+       "record": {
+        "name": "zz-tool",
+        "version": "1.0.0"
+       },
+       "selectors": [
+        {
+         "group": "default",
+         "kind": "prod",
+         "manifest": "pyproject.toml",
+         "name": "zz-tool",
+         "range": "\u003e=1.0.0",
+         "to": "uv.lock#zz-tool@1.0.0:3",
+         "workspace": "."
+        }
+       ],
+       "version": "1.0.0"
+      }
+     ],
+     "requires_resolution": false,
+     "scope": "prod",
+     "status": "unknown"
+    },
+    {
+     "actions": [
+      {
+       "action": "range-refresh",
+       "current": "1.0.0",
+       "declaration": "\u003e=1.0.0",
+       "location": "uv.lock#zz-web@1.0.0:4",
+       "manifest_edit": false,
+       "package": "zz-web",
+       "selectors": [
+        {
+         "group": "default",
+         "kind": "prod",
+         "manifest": "pyproject.toml",
+         "name": "zz-web",
+         "range": "\u003e=1.0.0",
+         "to": "uv.lock#zz-web@1.0.0:4",
+         "workspace": "."
+        }
+       ]
+      }
+     ],
+     "advisory_scope": "partial",
+     "conditional_copies": 0,
+     "controller": {
+      "group": "default",
+      "kind": "prod",
+      "manifest": "pyproject.toml",
+      "name": "zz-web",
+      "range": "\u003e=1.0.0",
+      "to": "uv.lock#zz-web@1.0.0:4",
+      "workspace": "."
+     },
+     "coverage": "unknown",
+     "covered": [],
+     "eligibility": "eligible",
+     "evaluated": [
+      {
+       "coverage": "unknown",
+       "covered": 0,
+       "eligibility": "eligible",
+       "held": [
+        "runtime_unbound"
+       ],
+       "status": "unknown"
+      },
+      {
+       "coverage": "unknown",
+       "covered": 0,
+       "eligibility": "unknown",
+       "held": [
+        "runtime_unbound"
+       ],
+       "status": "unknown",
+       "target": "2.0.0"
+      }
+     ],
+     "id": "796e98774627fc604108d348a6580d5aee6321afbc9aeab7afccec1e84dbd530",
+     "minimum_known": false,
+     "reason": "runtime_unbound",
+     "release_evidence": [],
+     "remaining": [
+      {
+       "advisory_ids": [
+        "ZZ-2026-WEB"
+       ],
+       "location": "uv.lock#zz-web@1.0.0:4",
+       "name": "zz-web",
+       "next_steps": [
+        {
+         "action": "upgrade-blocked",
+         "change_size": "major",
+         "current": "1.0.0",
+         "location": "uv.lock#zz-web@1.0.0:4",
+         "package": "zz-web",
+         "reason": "runtime_unbound:python_full_version",
+         "refactor_required": true,
+         "target": "2.0.0"
+        }
+       ],
+       "reason": "runtime_unbound",
+       "record": {
+        "name": "zz-web",
+        "version": "1.0.0"
+       },
+       "selectors": [
+        {
+         "group": "default",
+         "kind": "prod",
+         "manifest": "pyproject.toml",
+         "name": "zz-web",
+         "range": "\u003e=1.0.0",
+         "to": "uv.lock#zz-web@1.0.0:4",
+         "workspace": "."
+        }
+       ],
+       "version": "1.0.0"
+      }
+     ],
+     "requires_resolution": false,
+     "scope": "prod",
+     "status": "unknown"
+    }
+   ],
+   "registry": "PyPI",
+   "runtime": {
+    "conflicts": [],
+    "observed": [],
+    "recommended": "3.12.x",
+    "recommended_end_precision": "month",
+    "recommended_eol": "2028-10",
+    "runtime": "python",
+    "schedule": "https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml",
+    "schedule_id": "runtime-schedules-harness",
+    "schedule_retrieved": "2026-11-29",
+    "schedule_sha256": "c63ea0adf3e95df40f85ce1bafe077305c339b0c5dc9a0c5c0e2d669d445a2da"
+   },
+   "status": "partial",
+   "tool": "osv-scanner"
+  }
+ ],
+ "projects": [
+  {
+   "complete": false,
+   "copies": [],
+   "dir": ".",
+   "ecosystem": "python",
+   "reasons": [
+    "ecosystem"
+   ],
+   "records": [],
+   "status": "unsupported"
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "zz-node-floor",
+  "version": "1.0.0",
+  "dependencies": {
+    "zz-easy": "1.0.0",
+    "zz-hard": "1.0.0",
+    "zz-legacy": "1.0.0",
+    "zz-modern": "1.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

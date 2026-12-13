@@ -198,26 +198,69 @@ func (b *projectBuilder) fillHeader(ph *ProjectHeader) {
 	default:
 		ph.Candidates = "off"
 	}
-	if b.cand != nil && b.cand.Runtime != nil {
-		rt := b.cand.Runtime
-		line := "`" + codeText(rt.Runtime) + "` "
-		if rt.Current != "" {
-			line += "`" + codeText(rt.Current) + "` (" + codeWord(rt.CurrentStatus) + ")"
-		} else {
-			line += "not bound by the project"
-		}
-		// Rule: the declared floor binds the runtime; the images the project builds and runs on, already
-		// recorded by the platform inventory, are named beside it so a planner sees the difference.
-		if b.in.Findings.Platform != nil {
-			if images := runtimeImages(rt.Runtime, b.project.Dir, b.in.Findings.Platform.Images); images != "" {
-				line += "; images declare " + images
-			}
-		}
-		if rt.Recommended != "" {
-			line += "; targets assume `" + codeText(rt.Recommended) + "`"
-		}
-		ph.Runtime = line + "."
+	ph.Runtime = runtimeCondition(b.in, b.project, b.cand)
+}
+
+// runtimeCondition is a project's runtime clause in its run conditions: the runtime baseline the
+// digest describes (digestCandidates) when there is one, in the companion's terms, else the
+// lifecycle condition. Every project gets it, whether or not its copies were computed.
+func runtimeCondition(in Input, p model.Project, cand *facts.ProjectCandidates) string {
+	if cand == nil || cand.Runtime == nil {
+		return lifecycleCondition(in.Findings.Runtimes, p)
 	}
+	rt := cand.Runtime
+	line := "`" + codeText(rt.Runtime) + "` "
+	if rt.Current != "" {
+		line += "`" + codeText(rt.Current) + "` (" + codeWord(rt.CurrentStatus) + ")"
+	} else {
+		line += "not bound by the project"
+	}
+	// Rule: the declared floor binds the runtime; the images the project builds and runs on, already
+	// recorded by the platform inventory, are named beside it so a planner sees the difference.
+	if in.Findings.Platform != nil {
+		if images := runtimeImages(rt.Runtime, p.Dir, in.Findings.Platform.Images); images != "" {
+			line += "; images declare " + images
+		}
+	}
+	if rt.Recommended != "" {
+		line += "; targets assume `" + codeText(rt.Recommended) + "`"
+	}
+	return line + "."
+}
+
+// lifecycleCondition states, for a project without a runtime baseline, the worst status of its
+// findings.runtimes rows and the project row's suggested line, in the terms findings.runtimes
+// uses. A project whose rows hold no declaration gets no condition: the report's runtime
+// section and summary.md state its unknown runtime.
+func lifecycleCondition(r *model.Runtimes, p model.Project) string {
+	if r == nil {
+		return ""
+	}
+	var rows []model.RuntimeRow
+	declared := false
+	for _, row := range r.Summary {
+		if row.Project == p.Dir && row.Ecosystem == p.Ecosystem {
+			rows = append(rows, row)
+			declared = declared || len(row.Declarations) > 0
+		}
+	}
+	if !declared {
+		return ""
+	}
+	worst, suggested := rows[0].Status, ""
+	for _, row := range rows {
+		if model.RuntimeStatusRank(row.Status) > model.RuntimeStatusRank(worst) {
+			worst = row.Status
+		}
+		if row.Environment == "project" {
+			suggested = row.Suggested
+		}
+	}
+	line := span(rows[0].Runtime) + " lifecycle " + span(worst) + " (worst of " + quantity(len(rows), "row") + ")"
+	if suggested != "" {
+		line += ", suggested " + span(suggested)
+	}
+	return line + "; no runtime baseline."
 }
 
 // maxRuntimeImages bounds the image references named in the runtime condition.

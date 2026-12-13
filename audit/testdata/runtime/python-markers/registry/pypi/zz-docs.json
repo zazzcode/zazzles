@@ -1,0 +1,17 @@
+{
+ "info": {
+  "name": "zz-docs"
+ },
+ "releases": {
+  "1.0.0": [
+   {
+    "digests": {
+     "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "filename": "zz_docs-1.0.0-py3-none-any.whl",
+    "requires_python": "",
+    "yanked": false
+   }
+  ]
+ }
+}

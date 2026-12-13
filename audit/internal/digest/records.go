@@ -158,6 +158,9 @@ func (b *projectBuilder) dependencyRecord(r *row) Record {
 			action.Recommendation = r.own.recommendations[0]
 		}
 		rec.Target = b.targetFacts(r)
+		if r.own.projected {
+			rec.Target.RuntimeStatus = runtimeNeeds
+		}
 		if rec.Target.RuntimeStatus == runtimeNeeds && b.runtime != nil {
 			action.Requires = append(action.Requires, b.runtime.id)
 		}

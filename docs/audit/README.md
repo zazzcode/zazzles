@@ -70,7 +70,8 @@ alone lacks `findings.json` and `remediation.json` and replays only when the run
 `enrich` to indent them, and a replay keeps the recorded choice. Every JSON file in a run folder
 has a published [JSON Schema](findings-schema.md#schemas-and-encoding). A run folder written by
 another candidate evaluator replays only with `ingest --raw <folder> --reevaluate --out <new>`,
-which evaluates its saved inputs again without the network.
+which evaluates its saved inputs again without the network into the new folder and leaves the
+original unchanged. [Evaluator migration](how-it-works.md#evaluator-migration)
 
 To credit an upstream project in exported HTML, add
 `--source-url https://github.com/OWNER/REPO` to `audit report`.
@@ -240,7 +241,7 @@ reads only that folder and never the network:
 ```
 
 [Query a saved audit](query.md) lists every subcommand. `audit query evidence` prints the run
-evidence that `evidence.json` holds.
+evidence that `evidence.json` holds, and `audit query runtime` the runtime lifecycle rows.
 
 To check what a dependency change actually fixed, audit the baseline and the changed state with
 the same `--comparison-context <file>` declaration and compare the two run folders. The
@@ -251,6 +252,12 @@ feed as fixed, and reports each clear with its precision and evidence:
 ./bin/audit compare --before ./audit-before --after ./audit-after
 ```
 
+`--format evidence` prints the comparison evidence as one JSON object and `--format html`
+renders it as a page. With `--format evidence` or `html`, `--parent <dir>` adds the
+intermediate run folder of a chain, and `--advisory ID` or `--library NAME[@ECOSYSTEM]` prints
+how one advisory or library was tracked; without one of those formats these flags are a usage
+error. Runtime lifecycle is not a finding: two run folders of one lockfile whose lifecycle was
+assessed on different schedules compare with nothing cleared and no transition.
 [Compare two saved audits](query.md#compare-two-saved-audits) explains binding, objectives,
 output fields and exit codes.
 
@@ -350,6 +357,29 @@ private-registry names or credentials. `--offline` keeps the local lifecycle and
 checks and skips the registry requests. Use a saved run with `ingest --raw` to replay the
 result, including package freshness, with no network access.
 
+Every run also states the runtime lifecycle of each recognized Node.js, Python and PHP project,
+from the declarations in the repository and with no flag: `engines.node`, `requires-python`,
+`require.php`, version files, CI setup steps and container images. The report's run conditions
+and `summary.md` end with a block of at most four lines: the most severe status of each runtime
+with its row counts, whether the assessment is `fresh` or `replayed`, its schedule and that
+schedule's age, and the evidence not available (recommendations or package freshness not
+requested, a failed or skipped recommendation provider, or an older run folder without
+lifecycle). Below
+it, `summary.md` lists up to 10 rows needing attention (`eol`, `ending` or `unknown`) with their
+root, environment, status, conflict mark, end date, suggested line, first declaration source,
+evaluation runtime with the first blocker (or "not evaluated" without `--remediation-facts`) and
+missing evidence, and points to `audit query runtime` for the rest. The `Runtime lifecycle` section lists every row with its declaration source, end date, suggested
+line and, with `--remediation-facts`, the evaluation runtime and blockers. Lifecycle never
+changes a count, an exit code or `--fail-on`. Add a release measured in a deployment with
+`--runtime-evidence FILE`.
+
+```bash
+./bin/audit query runtime --bundle ./audit-results --runtime node --declarations
+```
+
+[Runtime lifecycle](how-it-works.md#runtime-lifecycle) explains the sources, statuses, saved
+capture and what the remediation Agent reads.
+
 ## CI and exit codes
 
 Run with `--no-input` and a threshold such as `--fail-on high` if a job should fail on high or
@@ -360,11 +390,12 @@ output directory.
 
 `summary.md` is the report's first screen in Markdown: the digest's verdict, run conditions,
 action tables and Left open table, the `--fail-on` result with the affected copies at or above
-the threshold by scope, the projects that were not audited or are incomplete, and the run
-evidence block. Every name,
+the threshold by scope, the projects that were not audited or are incomplete, the run
+evidence block and the runtime lifecycle block with its rows needing attention. Every name,
 version, path and command is in a code span, so it can be copied into a shell unchanged. It
 never exceeds 60,000 bytes, below the 65,536-character limit of a pull-request comment: when it
-would, development rows collapse first, then the run evidence block collapses to one line, then
+would, development rows collapse first, then the run evidence and runtime lifecycle blocks
+collapse to one line each, then
 rows are cut from the end of the action order,
 production rows last, and the closing line states how many rows of which kind were omitted;
 every omitted row is in `digest.md`. It no longer lists advisories, EPSS or known-exploited entries, or per-controller

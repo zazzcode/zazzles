@@ -231,7 +231,7 @@ func TestImageFindingsReplay(t *testing.T) {
 		t.Fatal("offline replay changed captured evidence or totals")
 	}
 	for _, artifact := range []string{"raw/platform.json", "report.html", "summary.md"} {
-		if string(get(t, filepath.Join(capture, artifact))) != string(get(t, filepath.Join(replay, artifact))) {
+		if string(withoutReplayMarker(get(t, filepath.Join(capture, artifact)))) != string(withoutReplayMarker(get(t, filepath.Join(replay, artifact)))) {
 			t.Fatalf("offline replay changed %s", artifact)
 		}
 	}

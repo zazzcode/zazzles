@@ -9,8 +9,10 @@ branch ownership. Preserve local changes and other contributors' work.
 
 - For an [end-of-life release](runtimes.md), upgrade the runtime first.
   Include only the dependency and caller changes required to make that
-  layer testable. If the target requires an atomic change, test the runtime
-  transition inside that proposal. Preserve existing published history.
+  layer testable. Stack only Audit's `dependent` actions on it and branch
+  `independent` actions from the base. If the target requires an atomic
+  change, test the runtime transition inside that proposal. Preserve
+  existing published history.
 - On a maintained runtime, start with independently passing compatible
   bumps and in-range lock refreshes.
   Include any required evidence snapshot in the same commit. Explain drift
@@ -26,8 +28,10 @@ branch ownership. Preserve local changes and other contributors' work.
   Audit scopes for each head. Compare to its parent and the original base.
   For layers A → B → C use an A-pinned capture pair for A and C and
   a B-pinned pair for B and C. Reusing the A-pinned candidate for B
-  will fail baseline binding. Recheck the integrated result. Never add
-  sibling clearance counts.
+  will fail baseline binding. Reconcile a child with its parent and the
+  base using
+  `audit compare --before BASE --after HEAD --parent PARENT --format evidence`.
+  Recheck the integrated result. Never add sibling clearance counts.
 
 ## Compare mutually exclusive options
 

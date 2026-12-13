@@ -110,7 +110,82 @@ func validFindings(f model.Findings) bool {
 		}
 	}
 	return f.Run.MatchesProjectTools(f.Projects) && validRemediation(f) && validPlatform(f.Platform) &&
-		(f.Totals == nil || reflect.DeepEqual(*f.Totals, model.ComputeTotals(f)))
+		validRuntimes(f) && (f.Totals == nil || reflect.DeepEqual(*f.Totals, model.ComputeTotals(f)))
+}
+
+// validRuntimes checks the runtime lifecycle view: closed statuses, rows of the bundle's
+// projects that name its declarations, and no local path or control character in its text.
+func validRuntimes(f model.Findings) bool {
+	r := f.Runtimes
+	if r == nil {
+		return true
+	}
+	if r.Summary == nil || r.Declarations == nil || r.Limits == nil || !digestPattern.MatchString(r.Schedule.SHA256) ||
+		slices.ContainsFunc([]string{r.Algorithm, r.Schedule.ID, r.Schedule.Retrieved}, unsafeRuntimeText) ||
+		slices.ContainsFunc(r.Limits, unsafeRuntimeText) {
+		return false
+	}
+	if _, err := time.Parse(time.RFC3339Nano, r.AssessedAt); err != nil {
+		return false
+	}
+	ecosystems := map[[2]string]bool{}
+	projectRuntimes := map[[2]string]bool{}
+	for _, p := range f.Projects {
+		if runtime := model.RuntimeOfEcosystem(p.Ecosystem); runtime != "" && p.Status != "excluded" {
+			ecosystems[[2]string{p.Dir, p.Ecosystem}] = true
+			projectRuntimes[[2]string{p.Dir, runtime}] = true
+		}
+	}
+	declarations := map[string]model.RuntimeDeclaration{}
+	for _, d := range r.Declarations {
+		if _, seen := declarations[d.ID]; seen || !projectRuntimes[[2]string{d.Project, d.Runtime}] ||
+			d.Normalized == nil || d.Limits == nil || d.File != "" && (d.File == "." || !relative(d.File)) ||
+			slices.ContainsFunc([]string{d.ID, d.File, d.Source, d.Declaration, d.Field, d.Context, d.Marker, d.Environment,
+				d.Kind, d.Binding, d.StageRole, d.ServerRole, d.Ref, d.RecordSHA256}, unsafeRuntimeText) ||
+			slices.ContainsFunc(d.Limits, unsafeRuntimeText) || slices.ContainsFunc(d.Normalized, unsafeRuntimeText) {
+			return false
+		}
+		declarations[d.ID] = d
+	}
+	for _, row := range r.Summary {
+		if !ecosystems[[2]string{row.Project, row.Ecosystem}] || row.Runtime != model.RuntimeOfEcosystem(row.Ecosystem) ||
+			!validRuntimeRow(row, declarations) {
+			return false
+		}
+	}
+	return true
+}
+
+func validRuntimeRow(row model.RuntimeRow, declarations map[string]model.RuntimeDeclaration) bool {
+	if !slices.Contains(model.RuntimeStatuses, row.Status) ||
+		!slices.Contains([]string{"exact", "floor", "none"}, row.Governing) || row.Reasons == nil || row.Lines == nil ||
+		row.Listed == nil || row.Declarations == nil || row.Limits == nil ||
+		slices.ContainsFunc([]string{row.Environment, row.Context, row.Suggested, row.SuggestedEnd}, unsafeRuntimeText) ||
+		slices.ContainsFunc(row.Limits, unsafeRuntimeText) || slices.ContainsFunc(row.Reasons, unsafeRuntimeText) {
+		return false
+	}
+	for _, line := range row.Lines {
+		if !slices.Contains(model.RuntimeStatuses, line.Status) ||
+			slices.ContainsFunc([]string{line.Line, line.End, line.Precision}, unsafeRuntimeText) {
+			return false
+		}
+	}
+	for _, listed := range row.Listed {
+		if unsafeRuntimeText(listed.Line) || unsafeRuntimeText(listed.Kind) {
+			return false
+		}
+	}
+	for _, id := range row.Declarations {
+		d, found := declarations[id]
+		if !found || d.Project != row.Project || d.Runtime != row.Runtime || d.Environment != row.Environment || d.Context != row.Context {
+			return false
+		}
+	}
+	return true
+}
+
+func unsafeRuntimeText(s string) bool {
+	return model.HasFilePath(s) || strings.ContainsFunc(s, func(r rune) bool { return r < 0x20 || r == 0x7f })
 }
 
 func validRemediation(f model.Findings) bool {

@@ -25,6 +25,7 @@ type Digest struct {
 // and Left open, rendered from the digest's own sections.
 type screen struct {
 	Present    bool
+	HasActions bool
 	Verdict    []template.HTML
 	Table      [][]template.HTML
 	TableHead  []string
@@ -166,6 +167,7 @@ func newScreen(f model.Findings, d *Digest) screen {
 			rows = append(rows, row)
 		}
 		project.Rows = capList(rows)
+		s.HasActions = s.HasActions || len(rows) > 0
 		for i := range project.Rows.Rest {
 			project.Rows.Rest[i].More = true
 		}

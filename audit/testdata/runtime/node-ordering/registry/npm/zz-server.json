@@ -1,0 +1,24 @@
+{
+  "name": "zz-server",
+  "versions": {
+    "1.0.0": {
+      "name": "zz-server",
+      "version": "1.0.0",
+      "dependencies": {},
+      "dist": {
+        "tarball": "https://registry.npmjs.org/zz-server/-/zz-server-1.0.0.tgz"
+      }
+    },
+    "2.0.0": {
+      "name": "zz-server",
+      "version": "2.0.0",
+      "dependencies": {},
+      "dist": {
+        "tarball": "https://registry.npmjs.org/zz-server/-/zz-server-2.0.0.tgz"
+      },
+      "engines": {
+        "node": ">=20"
+      }
+    }
+  }
+}

@@ -216,6 +216,118 @@ environment. A Composer platform override is a declared input to dependency reso
 The audit retains that declaration separately from native extension evidence.
 [Database and image declaration fields](findings-schema.md#database-and-image-declarations)
 
+## Runtime lifecycle
+
+Every run also reads each recognized project's Node, Python and PHP declarations, without
+executing anything: `engines.node`, `.nvmrc`, `.node-version`, `requires-python`, Python
+lockfile metadata, `.python-version`, `require.php`, `config.platform.php`, `.php-version`,
+GitHub Actions setup steps and the `node`, `python` and `php` images the platform inventory
+finds. `findings.runtimes` states the support status of every line in use, one row per
+project, environment and deployable, on the schedule snapshot saved in the bundle. A floating
+alias or an unresolved variable stays `unknown`. Lifecycle evidence changes no count, exit code
+or `--fail-on`.
+
+Use `--runtime-evidence` with a `zazzles.audit.runtime-observation/v1` record to add a release
+measured in an environment, such as `{"schema": "zazzles.audit.runtime-observation/v1",
+"project": "services/api", "environment": "production", "runtime": "python", "version":
+"3.11.9"}`. It gets an `observed:production` row of its own and never governs a declared row.
+A `--php-runtime-evidence` record's `php` version yields the same row; the flag is an alias that
+also accepts the `ext_mongodb` fields above. A measured-release record is bound to the run by
+its `record_sha256`. The flag accepts release lines with up to four digits per component.
+[Runtime lifecycle rules](rules.md#runtime-lifecycle) and
+[fields](findings-schema.md#runtime-lifecycle)
+
+### Sources, environments and statuses
+
+A declaration's `source` names where it was read, for example `engines`, `nvmrc`,
+`requires_python`, `python_version_file`, `composer_require`, `composer_platform`,
+`lock_platform_override`, `setup_node`, `container_stage` or `runtime_evidence`. Its
+`environment` is `project`, `lock`, `platform`, `local`, `ci`, `build`, `runtime`,
+`audit_tool` or `observed:<name>`, and the `context` separates deployables: `<workflow>#<job>` in CI, the
+Dockerfile or `<compose file>#<service>` for images. A summary row
+holds the most severe status of the lines it admits: `eol`, then `ending` (support ends within a
+year of the assessment), `unknown`, `supported`. A row whose pins disagree is marked `conflict`;
+every declaration stays listed. The companion's runtime baseline of every runtime names the
+kind of its bound value in `current_basis`: an exact pin or release is `exact`, a bound major or
+minor line is `line`, a declared lower bound is a `floor` (never the running release), and
+nothing bound is `unbound`. Node.js binds an `.nvmrc` or `.node-version` pin, then an
+`engines.node` floor; PHP a `config.platform.php` or lock `platform-overrides.php` pin, then a
+`require.php` floor. A disabled Composer platform check remains visible without a PHP manifest
+requirement or pin. Python binds an exact or line `.python-version`, then an exact or line lock record,
+then its `Requires-Python` floor as written, so only Python yields `line`.
+[Statuses and sources](rules.md#runtime-lifecycle) and
+[baseline fields](findings-schema.md#candidate-evidence)
+
+### Where it is shown
+
+The report's run conditions end with a runtime lifecycle block of at most four lines after the
+run evidence block, and `summary.md` holds the same block after its evidence block:
+
+- the worst status of each runtime, with the count of rows in each status;
+- the assessment: `fresh`, or `replayed` by `ingest_raw` or `enrich` when `raw/run.json`
+  records `lifecycle_replayed_by`, with `assessed_at`, the schedule identity and its age; when a
+  companion exists, its `candidate_assessed_at` and schedule are shown beside them;
+- the evidence not available, from five statements: "recommendations not requested",
+  "recommendation provider failed", "recommendation provider skipped", "package freshness not
+  requested" and "lifecycle not recorded (older bundle)";
+- a pointer to the `Runtime lifecycle` section and `audit query runtime`.
+
+Below the block, `summary.md` lists the rows needing attention (`eol`, `ending` or `unknown`) in
+summary order, at most 10: affected root, runtime, environment and context, status with its
+reasons and `conflict` when the row's declarations disagree, end dates with their precision, the
+suggested line, the first declaration source by file, line and field (its text stays in the
+report section and the query), the evaluation runtime with the first blocker or "no blockers"
+when a runtime baseline exists, else "not evaluated", and the missing evidence (the row's
+limits); a last line counts the rest and points to `audit query runtime`. When `summary.md` would exceed 60,000 bytes, the block and the
+rows collapse to one line after the run evidence block does. The `Runtime lifecycle` section of the report lists one row per project,
+runtime, environment and context: affected root, environment, declaration source, status, end
+date with its precision, suggested line, evaluation runtime, blockers and missing evidence. A row
+lists its first declaration and folds the rest; 30 rows are shown and the rest fold below them.
+Runtime maintenance, package deprecation, abandoned packages and advisories keep separate
+labels. The digest's run conditions state every project's runtime baseline, in the companion's
+terms (runtime, current release and status, and the line the targets assume), and a project's
+worst lifecycle status when it has runtime declarations and no runtime baseline, whether or not
+its copies were computed.
+
+The schedule identity is the snapshot `id` and the SHA-256 of its canonical bytes; its age is
+counted from the snapshot's retrieval date. An assessment more than 90 days after it has the
+limit `schedule_stale:<runtime>`, and the block says the schedule is stale.
+
+`audit query runtime` prints the same rows as JSON lines in summary order. Filter with
+`--project`, `--runtime node|python|php` and `--environment`; add `--declarations` to expand
+each row's declarations. [Query a saved audit](query.md#runtime)
+
+### Saved capture
+
+`raw/run.json` holds the lifecycle capture inline: `runtime_schedules` with the schedule snapshot
+and the SHA-256 of its canonical bytes, and `runtime_lifecycle` with the declarations read.
+`ingest --raw`, `enrich`, `audit query validate` and `audit query runtime` derive
+`findings.runtimes` again from these two objects alone; the replay commands refuse, and the two
+queries exit 3, when they do not reproduce it. `audit report` checks the two objects against the
+bundle's projects and schedule and renders `findings.runtimes` as saved. No raw file
+is added for lifecycle, because the Agent copies only the bundle files it recognizes, and a new
+bound file would be dropped from a copied bundle.
+
+### Evaluator migration
+
+After an evaluator change, a saved bundle from the older evaluator is refused until it is
+migrated offline into a new folder:
+
+```bash
+./bin/audit ingest --raw ./audit-results/raw --reevaluate --out ./audit-results-migrated
+```
+
+The new folder holds the reevaluated companion and records `reevaluated_from`; the original
+folder is not changed. Reevaluation reads only the saved inputs and needs no network.
+
+### What the Agent consumes
+
+The remediation Agent reads `findings.runtimes` and the companion's runtime baseline and plan
+(`basis`, `prerequisite`, `observed[]` and `current_basis`), and copies only the bound files it
+recognizes. The inline lifecycle and schedule fields contain no `{path, sha256}` pairs.
+A project's `lockfile` and the manifest's `excluded_locks` carry target-relative paths, even
+when those paths start with `raw/`. [How the Agent works](../agent/how-it-works.md)
+
 ## Container OS packages
 
 Supply a Trivy v2 image report for a discovered image with `audit run --image-report`. Audit
@@ -234,6 +346,13 @@ from an incomplete scan. The saved run contains normalized image evidence for of
 - `audit ingest` uses a saved run or supplied audit JSON and lockfiles.
 - `audit enrich` refreshes advisory evidence for a saved run.
 - `audit report` regenerates HTML and Markdown from saved findings.
+- `audit query` reads a saved run folder, and `audit query runtime` its runtime lifecycle.
+- `audit compare` compares two saved run folders. `--format evidence|html` prints the
+  comparison evidence. With `--format evidence` or `html`, `--parent DIR` adds the
+  intermediate folder of a chain, and `--advisory ID` or `--library NAME[@ECOSYSTEM]` prints
+  one advisory's or library's tracking.
+  Runtime lifecycle is not a finding, so a change in it alone clears and transitions nothing.
+  [Compare two saved audits](query.md#compare-two-saved-audits)
 
 [Usage and flags](README.md#first-steps)
 

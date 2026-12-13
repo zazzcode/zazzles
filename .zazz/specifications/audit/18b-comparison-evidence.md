@@ -578,7 +578,17 @@ purpose.
   in-memory identity case. AC 11 adds one small fixture, `npm/evidence-aliases`: saved enrichment where one CVE is an
   alias on two packages' advisories, plus an unenriched variant. The chain is one integrated test,
   because independence across three runs is the property under test. Parity replaces per-format snapshots.
-- **Golden lock.** The existing compare goldens are the byte lock. Never regenerate them.
+- **Golden lock.** The existing compare goldens are the byte lock. Never regenerate them, except
+  in the one regeneration Audit 19 names (amendment below).
+- **Audit 19 amendment.** Audit 19 records its runtime captures inline in `raw/run.json`
+  (`runtime_schedules`, `runtime_lifecycle`), so new bundles with a recognized project get new
+  side IDs. 19B regenerates the compare goldens once. Comparison results are unchanged apart
+  from side and comparison IDs and digests of `findings.json`, which gains `runtimes`.
+  `TestCompareGoldensModuloSideIDs` holds them equal to the committed normalized pre-19 copies in
+  `audit/testdata/compare/golden/pre19/` and proves each side's `findings.json` differs only by
+  `runtimes`.
+  The side IDs of saved and pre-19 bundles keep their bytes, and `evidence.json` stays unbound.
+  This reverses 18A §5 for runtime captures only.
 
 ## 8. TDD entry and sequence
 
@@ -753,3 +763,9 @@ remediated. Added §4.10 (per-advisory and per-library status with strength, and
 | 9 Partial repair | `TestComparisonEvidencePartialRepair` (`audit/cli`), `TestComparisonEvidencePartialRepairRuntimeFloor`, `TestComparisonEvidenceUnitResults` (`audit/internal/evidence`) | Pass |
 | 10 Tracking | `TestComparisonEvidenceTracking` (`audit/cli`), `TestComparisonEvidenceTrackingIdentity`, `TestComparisonEvidenceTrackingRules` (`audit/internal/evidence`) | Pass |
 | 11 Lookup | `TestComparisonEvidenceLookup` (with the HTML lookup and `--parent`), `TestComparisonEvidenceLibraryQuery`, `TestComparisonEvidenceLookupErrors`; chain lookup in `TestComparisonEvidenceChain` | Pass |
+
+2026-12-12 — Audit 19 amendment (19B, plan decision 9). §7 relaxes the golden lock for one
+regeneration of the compare goldens in 19B, proved by `TestCompareGoldensModuloSideIDs` against
+the normalized pre-19 copies. Runtime captures are inline in `raw/run.json`, so side IDs of new
+bundles move; saved bundles keep theirs. Results are unchanged apart from side and comparison
+IDs and digests of `findings.json`, which gains `runtimes`.

@@ -1,7 +1,10 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -21,9 +24,11 @@ func TestInstallRuntimeLifecycleGuidance(t *testing.T) {
 		}, nil},
 		{"references/dependencies.md", []string{
 			"runtimes.md", "zero package findings", "exact integrated commit", "unresolved runtime",
+			"`runtime` layer first", "only `dependent` actions", "`independent` actions on the base",
+			"audit compare --before", "--parent", "--format evidence", "--advisory", "--library",
 		}, []string{
 			"check [runtime lifecycle](runtimes.md)", "capture audit at that clean revision",
-			"make the runtime upgrade the first implementation layer", "select and resolve package changes on the new runtime",
+			"make the runtime upgrade the first implementation layer", "select and resolve the dependent package changes on the new runtime",
 			"compare both scopes to the original baseline",
 		}},
 		{"references/runtimes.md", []string{
@@ -35,9 +40,14 @@ func TestInstallRuntimeLifecycleGuidance(t *testing.T) {
 			"upgrade to the current maintained stable", "node.js lts", "without waiting for owner approval",
 			"independently reviewed design", "authorized draft", "signed gates", "original advisory ids",
 			"actual runtime", "lockfiles", "all and production scopes", "final head", "report unresolved",
+			"audit query runtime --bundle", "recommendation_evidence.lifecycle", "runtime_layer", "schedule_stale:<runtime>",
+			"90 days", "`unknown`", "newer line", "`required`", "`floor_only`", "`unverified`", "`none`",
+			"recommended_below_locked_minimum", "--runtime-evidence",
+			"always makes the state `required`", "still act on any `eol` or `ending` lifecycle row for another environment",
+			"at least 12 months of security support", "planning decision, not missing evidence", "do not recapture for it",
 		}, []string{
 			"before package selection or resolution", "retain the original runtime and dependency baselines",
-			"first implementation layer", "select package changes and regenerate lockfiles on the new runtime",
+			"audit query runtime", "reread the live upstream sources only", "first implementation layer", "select the dependent package changes and regenerate their lockfiles on the new runtime",
 			"compare both scopes against the original baselines",
 		}},
 	}
@@ -60,6 +70,48 @@ func TestInstallRuntimeLifecycleGuidance(t *testing.T) {
 					}
 				}
 			})
+		}
+		// Package selection on the moved runtime applies to dependent actions only; independent
+		// actions are planned on the base. No sentence selects or trials packages there unqualified.
+		entries, err := os.ReadDir(filepath.Join(target, filepath.FromSlash(dir), "references"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		paths := []string{dir + "/SKILL.md"}
+		for _, entry := range entries {
+			paths = append(paths, dir+"/references/"+entry.Name())
+		}
+		for _, path := range paths {
+			body := strings.Join(strings.Fields(strings.ToLower(readFixture(t, target, path))), " ")
+			for sentence := range strings.SplitSeq(body, ". ") {
+				if unqualifiedMovedRuntimeSelection(sentence) {
+					t.Errorf("%s selects packages on the moved runtime without limiting it to dependent actions: %q", path, sentence)
+				}
+			}
+		}
+	}
+}
+
+var dependentAction = regexp.MustCompile(`\bdependent\b`)
+
+func unqualifiedMovedRuntimeSelection(sentence string) bool {
+	selects := strings.Contains(sentence, "select") || strings.Contains(sentence, "trials")
+	moved := slices.ContainsFunc([]string{"new runtime", "verified runtime", "verified line", "upgraded runtime", "new base"},
+		func(s string) bool { return strings.Contains(sentence, s) })
+	return selects && moved && !dependentAction.MatchString(sentence)
+}
+
+func TestMovedRuntimeSelectionScope(t *testing.T) {
+	for _, tc := range []struct {
+		sentence string
+		rejected bool
+	}{
+		{"use the same new base for both trials of independent strategies", true},
+		{"use the same new base for both trials of dependent strategies", false},
+		{"select independent actions on the original base", false},
+	} {
+		if got := unqualifiedMovedRuntimeSelection(tc.sentence); got != tc.rejected {
+			t.Errorf("%q: rejected = %t, want %t", tc.sentence, got, tc.rejected)
 		}
 	}
 }

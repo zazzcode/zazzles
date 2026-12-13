@@ -103,7 +103,7 @@
       "type": "integer"
     },
     "reevaluated_from": {
-      "description": "Evaluator version and run.json digest of the saved bundle that ingest --raw --reevaluate evaluated again.",
+      "description": "Evaluator version, lifecycle algorithm and run.json digest of the saved bundle that ingest --raw --reevaluate evaluated again.",
       "$ref": "#/$defs/reevaluation"
     },
     "candidate_inputs": {
@@ -113,6 +113,22 @@
     "evaluation_trace": {
       "description": "Path and digest of raw/evaluation-trace.jsonl.gz, written with --evaluation-trace; replay neither reads nor reproduces it.",
       "$ref": "#/$defs/File"
+    },
+    "runtime_schedules": {
+      "description": "The runtime schedule snapshot the runtime baselines and the runtime lifecycle were evaluated on, held inline; written when a baseline was evaluated or a project was recognized. Replay reads it, never the schedule built into the binary.",
+      "$ref": "#/$defs/RuntimeSchedules"
+    },
+    "runtime_lifecycle": {
+      "description": "The runtime declarations of every recognized project, held inline, as zazzles.audit.runtime-lifecycle.v1.schema.json describes them; absent without a recognized project.",
+      "type": "object"
+    },
+    "lifecycle_replayed_by": {
+      "description": "The command that re-derived the saved runtime lifecycle object: ingest_raw or enrich. Fresh runs and external ingests omit it.",
+      "type": "string",
+      "enum": [
+        "ingest_raw",
+        "enrich"
+      ]
     },
     "platform_evidence": {
       "description": "Path and digest of the saved platform evidence.",
@@ -179,6 +195,26 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "RuntimeSchedules": {
+      "description": "An inline runtime schedule snapshot and its identity.",
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "description": "SHA-256 of the snapshot's canonical bytes: compact JSON in the documented key order, without HTML escaping, with one trailing newline. Each runtime baseline's schedule_sha256 names it.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "snapshot": {
+          "description": "The snapshot object, as zazzles.audit.runtime-schedules.v1.schema.json describes it.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "sha256",
+        "snapshot"
+      ],
+      "additionalProperties": false
+    },
     "Abandoned": {
       "description": "Abandoned is publisher status reported by the audit tool.",
       "type": "object",
@@ -2068,9 +2104,13 @@
       "type": "object",
       "properties": {
         "candidate_evaluation_version": {
-          "description": "Candidate evaluator version of the saved bundle.",
+          "description": "Candidate evaluator version of the saved bundle; absent when only the lifecycle algorithm was evaluated again.",
           "type": "integer",
           "minimum": 1
+        },
+        "lifecycle_algorithm": {
+          "description": "The saved lifecycle algorithm derived again, when it differed from the build's.",
+          "type": "string"
         },
         "run_sha256": {
           "description": "SHA-256 of the saved bundle's run.json.",
@@ -2079,7 +2119,6 @@
         }
       },
       "required": [
-        "candidate_evaluation_version",
         "run_sha256"
       ],
       "additionalProperties": false

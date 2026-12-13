@@ -26,6 +26,7 @@ project status and discovery coverage before interpreting counts.
 | `totals` | Repository counts with each unit identified |
 | `remediation` | Installed copy assessment states and the optional companion reference |
 | `platform` | Database driver, server, container declarations and bound image OS evidence when present |
+| `runtimes` | The runtime lifecycle of every recognized project, derived from the saved declarations; absent from bundles written before lifecycle capture |
 
 The `run` and `totals` fields are optional for older bundles. Older audit binaries that
 strictly validate fields may reject newer bundles.
@@ -41,6 +42,7 @@ Each JSON file of a bundle has a JSON Schema (draft 2020-12), published under
 | `remediation.json` | [`zazzles.audit.remediation.v1.schema.json`](schema/zazzles.audit.remediation.v1.schema.json) |
 | `raw/run.json` | [`zazzles.audit.run.v1.schema.json`](schema/zazzles.audit.run.v1.schema.json) |
 | `raw/remediation-inputs.json.gz`, decompressed | [`zazzles.audit.candidate-inputs.v1.schema.json`](schema/zazzles.audit.candidate-inputs.v1.schema.json) |
+| `runtime_schedules.snapshot` in `raw/run.json` | [`zazzles.audit.runtime-schedules.v1.schema.json`](schema/zazzles.audit.runtime-schedules.v1.schema.json) |
 | Each line of `dependencies.jsonl` | [`zazzles.audit.dependency.v1.schema.json`](schema/zazzles.audit.dependency.v1.schema.json) |
 | `raw/comparison-context.json`, and the `--comparison-context` declaration | [`zazzles.audit.comparison-context.v1.schema.json`](schema/zazzles.audit.comparison-context.v1.schema.json) |
 | Each line `audit compare` prints | [`zazzles.audit.comparison.v1.schema.json`](schema/zazzles.audit.comparison.v1.schema.json) |
@@ -212,7 +214,7 @@ onward and checks every target against every published advisory:
 | `evaluated[].blockers` | For a controller release held by `range_excludes`, the excluding selectors as `<declaring package> → <package> <range>`, at most five and a `+N more` entry |
 | `installed_deprecated` | The registry's deprecation flag for the controller's installed release, when known |
 | `covered[].reason: removed_by_target` | The copy leaves the install because no changed release declares its package |
-| `runtime` | The project's runtime baseline: the bound version and its source, support status and end date, the recommended supported line, the version the recommendations were evaluated on, the schedule source, and `impact`, the locked packages, manifest and platform pin whose runtime range excludes the recommended line; `impact_unavailable` marks a lockfile Audit could not read for it. `impact` is absent when the bound runtime is kept, and an absent or empty `impact` on a moved runtime means nothing excludes the recommended line |
+| `runtime` | The project's runtime baseline: the bound version and its source, support status and end date, the recommended supported line, the version the recommendations were evaluated on, the schedule source, and `impact`, the locked packages, manifest and platform pin whose runtime range excludes the recommended line; `impact_unavailable` marks a lockfile Audit could not read for a listed line, the recommended one or the current one. For a Node.js or PHP baseline with a bound or moved runtime, an absent or empty `impact` means nothing excludes the recommended line or the current one. Python baselines and a `platform-disabled` PHP baseline compute no impact, so there an absent `impact` means not checked. `current_eol` and `recommended_eol` are the first unsupported day (`YYYY-MM-DD`) or month (`YYYY-MM`), with `current_end_precision` and `recommended_end_precision` `day` or `month`. `schedule_id`, `schedule_sha256` and `schedule_retrieved` identify the schedule snapshot saved inline in `raw/run.json` as `runtime_schedules`; the legacy snapshot has no retrieval date. `limits` lists `schedule_assumed:<id>`, `schedule_stale:<runtime>`, `schedule_future`, `recommended_below_locked_minimum` (a recommended-line impact row has `requires_newer`), `no_line_with_twelve_months` (no line, at or above an end-of-life or ending current one when the runtime may move, has twelve months of security support left, so the recommended line is empty or not a forward move) or `runtime_lifecycle_unavailable` (the runtime lifecycle object could not be derived on the bundle's schedule, so `conflicts` and `observed` are empty and not evaluated). `current_basis` is `exact`, `line`, `floor` or `unbound` for Node.js, PHP and Python; a Python `.python-version` or lock record and a floor as written (`>=3.9` gives the line `3.9`) are never padded, and `python_current_conflict:<local>\|<lock>` in `limits` marks a local and a lock value on different lines; `current_source: platform-disabled` marks `config.platform.php: false`. `projections` holds, for a Python baseline on an end-of-life, ending or unbound line with a recommendation, the [projected assessment](rules.md#how-targets-are-chosen-on-real-graphs) of the recommended line: `line`, `tested` (`{kind: range, admitted}`), `status` (`compatible`, `conditional`, `blocked`, `unknown`), `changes` (`{recommendation, current: {status, reason}, projected: {status, target, reason}}`), `blockers` (`{kind, package, version, file, requires}`), `edges` (`{from, to, marker, change, locked, affected, group}`), `regeneration` (`{file, reason}`) and `limits`; it never changes the current assessment. Impact is also listed for the current bound value, even with no move; each row has `line`, the line key it was evaluated on, and `reason`: `requires_newer` (every admitted release is on a newer line), `requires_newer_patch` (the current line is admitted only from a later patch than the bound value; never sets the limit) or `excludes_line` (an upper bound or exclusion removes the line). `conflicts` holds `{environment, declarations, lines}` for each lifecycle row whose declarations disagree, and `observed` holds `{environment, version, line, status, end, end_precision}` for each measured release; both are always present and never change the binding |
 
 A step names the highest compatible clearing release. A `refresh` keeps its target within what
 the current selectors admit. An `upgrade-blocked` step names the lowest clearing release that cannot be installed as the
@@ -224,7 +226,14 @@ runtime is end-of-life, ends within a year or is unbound, the recommendations ar
 the recommended runtime line, such as `24.x`, taken as its newest release, and the plan starts
 with a `runtime-upgrade` action. The recommended line is the oldest one with at least a year of support left at the assessment time, so the
 move is as small as possible. Schedules are pinned in the audit binary for Node.js, PHP and
-Python; Python reports status and a recommendation without rebinding.
+Python; Python reports status and a recommendation without rebinding. Evaluator version 11
+saves the schedule snapshot in the bundle and replays on it. Evaluator 11 also adds the baseline
+fields `current_basis`, `conflicts` and `observed`, `line` and `reason` on `impact` rows with
+rows for the current line, the limits `recommended_below_locked_minimum` and
+`runtime_lifecycle_unavailable`, a visible baseline for a disabled PHP platform, the plan
+action fields `basis`, `prerequisite` and `prerequisite_reason`, the Python current binding and
+the Python `projections`.
+[Schedule rules](rules.md#how-targets-are-chosen-on-real-graphs)
 
 Evaluator version 5 judges next steps on the graph each recommendation's plan produces and
 adds these fields. [Real-target rules](rules.md#how-targets-are-chosen-on-real-graphs)
@@ -280,6 +289,7 @@ replaces a member's action. [Joint rule](rules.md#how-targets-are-chosen-on-real
 | `candidates[].joint` | Every tried set: `id` (`j-` and 12 hex digits of the SHA-256 of the sorted controller identities and targets), `controllers` (`manifest`, `name`, `location`, `current`, and on a successful entry the `target` it moves to), `origin` (`shared_residual`, `peer_link` or `sibling_target`), `status` (`candidate-found`, `none-available` or `unknown`), `reason` on a failed set (the furthest combination's, such as `no_added_coverage`, `introduces_affected`, `uncovers_planned`, `peer_incompatible`, `range_excludes` or `no_trial_release`), `covered` (the copies the combination clears that the plan's single recommendations do not), `added` (their number), `remaining` (copies in the controllers' subtrees it leaves), `actions`, `unmet_peers` (judged with every controller moved), `trials` (combinations tried), `requires_resolution` and `release_evidence` (each target release). Omitted when no set was tried |
 | `plan.joint` | The IDs of the joint recommendations the plan picked, in set order |
 | `plan.actions[].joint` | The picked joint recommendation the action belongs to; its actions must be applied together |
+| `plan.actions[].basis`, `prerequisite`, `prerequisite_reason` | Set on a package action of a plan that moves Node.js or PHP when the action's target release is not shown to work on the current runtime: `basis: runtime` and `prerequisite: runtime-upgrade`, with `prerequisite_reason: current_runtime_unknown` when the current runtime is unbound and `release_requirement_unknown` when the target release has no release evidence or its requirement cannot be matched; no reason when the release is admitted only on the moved line. On a Python plan with a projection, an action only the projection finds is appended with `basis: projected` and `prerequisite: runtime-upgrade`. Absent on an action admitted on the current line, on one whose target release declares no runtime requirement (under any current runtime) and on the runtime action |
 | `plan.excluded[].reason: superseded_by_joint` | A picked single recommendation whose lower target a joint pick replaced |
 | `candidates[].reasons: joint_limit` | More than 32 sets existed; the first 32 in set order were tried |
 
@@ -341,7 +351,7 @@ record `uncaptured_overrides`, the packages a scoped or nested root override can
 copies are held as unverified overrides. `environment_sources` records where each runtime
 binding came from: `pin`, `engines`, `ancestor-pin:<dir>` or `ancestor-engines:<dir>` for
 Node.js; a nested project inherits the nearest version file or `engines.node` up to the
-target root. For PHP, `runtime.current_source` reports `platform` or `require`.
+target root. For PHP, `runtime.current_source` reports `platform`, `require` or `platform-disabled`.
 
 ### Digest and dependency records
 
@@ -613,6 +623,61 @@ The image assessment is part of the digest-bound `platform_evidence` replay snap
 Trivy inputs and their image configuration are excluded from the run bundle. The repository
 `totals` and CI gate still measure application dependencies. [Image report binding](image-os-evidence.md)
 
+### Runtime lifecycle
+
+`runtimes` is derived only from the `runtime_lifecycle` object in `raw/run.json`, the schedule
+snapshot saved beside it and its `assessed_at`, so replay with a later clock or binary
+reproduces it. It is never a finding. [Rules](rules.md#runtime-lifecycle)
+
+| Key | Meaning |
+|---|---|
+| `algorithm` | Derivation rules, `audit-lifecycle-1` |
+| `assessed_at` | The assessment's single clock read, RFC 3339 UTC; equal to `generated_at` of the run that captured it |
+| `schedule` | The snapshot's `id`, `sha256`, `retrieved` date and `age_days` at `assessed_at` |
+| `summary` | One row per project, runtime, environment and context, plus a `project` row for every recognized project |
+| `declarations` | The saved declarations the rows are derived from |
+| `limits` | Discovery limits and the snapshot's runtime limits |
+
+A `summary` row records `project`, `ecosystem`, `runtime`, `environment` (`project`,
+`platform`, `local`, `lock`, `ci`, `build`, `runtime`, `audit_tool` or
+`observed:<environment>`) and `context` (`<workflow>#<job>`, a Dockerfile, or
+`<compose file>#<service>`; empty otherwise). `governing` is `exact` when exact releases or
+lines govern, `floor` when floors or ranges govern and `none` without a governing line. `lines`
+lists every governing line with its `status` (`supported`, `ending`, `eol` or `unknown`),
+`end`, `precision` (`day` or `month`) and `provisional`; the row's `status` is the most severe.
+`listed` holds declared lines that do not govern, each with its `kind`. `conflict` is true when
+two single-valued governing pins name different lines. Setup matrices retain all known lines
+as a set and expose floating alternatives with `floating_tag`. A floating alternative makes
+an otherwise supported row unknown. `suggested` and
+`suggested_end` name the supported line suggested. `reasons` explains the status, such as
+`no_declaration`, `detector_interpreter` or `older_than_oldest_listed_eol`, and `limits` adds
+`deployment_unobserved` to a project without a `runtime` or `observed:*` row.
+
+The report's `Runtime lifecycle` section, the lifecycle block of the report and `summary.md`, the
+digest's run condition and `audit query runtime` render these rows, the companion's runtime
+baseline and the `lifecycle_replayed_by` and `candidate_assessed_at` fields of `raw/run.json`;
+they add no field to `findings.json`, `evidence.json` or a comparison.
+[Query lines](query.md#runtime)
+
+Each declaration has an `id` (`rd:` and a SHA-256), `project`, `runtime`, `source`, `file`,
+`line`, `field`, `environment`, `context` and `binding` (`direct`, `inherited`, `indirect`,
+`observed` or `detector`). `declaration` is the cleaned text, with nonprinting runes such as a
+byte order mark or a zero-width space and local paths removed; `kind` and `normalized` are read
+from that text. Text longer than 256 bytes after cleaning is cut to 256 bytes, with `kind`
+`unresolved` and the limit `declaration_oversized`. `kind` is
+`floor`, `range`, `missing_minimum`, `exact`, `line`, `floating`, `unsupported_syntax`,
+`unsupported_implementation`, `disabled`, `unresolved` or `file_reference`, and `normalized`
+lists the line keys it names, with up to four digits per component. A declaration outside that
+bound keeps its text with `unsupported_syntax` and no line. A container stage adds `stage_role` (`final`, `build` or
+`undetermined`), `server_role` (`server`, `cli` or `none`) and `ref`, `img:` and the
+`platform.images[].id` it was read from. A lock target adds its environment `marker`, and a
+measured release its `record_sha256`, the SHA-256 of the record file. No declaration holds both
+a `path` and a `sha256`, so tools that copy a bundle's bound files find no new reference.
+Saved findings must use target-relative declaration files and safe display text. A row's
+declaration IDs must match its project, runtime, environment and context. Inherited
+declarations are attributed to their owning project even when the source file is elsewhere
+in the target.
+
 ### Projects
 
 - `dir` is target-relative. The root is `.`. `name` is the package name or directory, and
@@ -742,7 +807,9 @@ ordering bands and `--fail-on` uses the CVSS band when a score exists. See
 ### Runtime and package maintenance
 
 With `--package-freshness`, the project's optional `maintenance` records the reference date
-(`as_of`), `packages`, `runtime` and any inventory `notice`.
+(`as_of`), `packages`, `runtime` and any inventory `notice`. npm and pnpm projects get package
+and runtime rows. Python and PHP projects get runtime rows only, with `packages: []` and the
+notice `Package freshness covers npm and pnpm.`; they send no registry request.
 
 Package rows include direct dependencies and any explicitly selected transitive dependencies.
 Each row records `name`, `version`,
@@ -753,8 +820,16 @@ Optional `published` and `release_age_days` use `publication_source` (`npm_regis
 public registry response, including prereleases. `no_recent_release` flags a last known release
 at least 365 days old. Stable updates record `latest`, `update_since`, `within_range`, `update_status`
 and `overdue` when applicable. Publisher-provided `deprecated` is attached to the exact
-installed version. Runtime rows cite `file`, `declaration`, and `source`, with the `version`,
-`status` and `eol` date when known. Absence of a date or age represents unknown evidence.
+installed version. Runtime rows cite `file` (relative to the project), `declaration`, and
+`source` (the runtime's schedule source in the bundle's saved snapshot), with the `version`,
+`status` and `eol` date when known. `eol` is the first unsupported day (`YYYY-MM-DD`) or, when
+the schedule states only the month, the month (`YYYY-MM`), as for Python lines. `status` is `supported`, `ending` (support ends within
+twelve months), `eol`, `missing_minimum` or `unknown`. Rows list the project's own manifest
+declaration, version files, `Dockerfile` stages and `.github/workflows` setup steps, in that
+order. Python and PHP rows come from the project's [runtime lifecycle](#runtime-lifecycle)
+declarations in those files; a floor's `version` is its lowest admitted line. Inherited, lock,
+measured (`observed:*`) and detector declarations stay in `findings.runtimes` only. Absence of a
+date or age represents unknown evidence.
 
 The manifest's optional `package_freshness` flag indicates that the digested enrichment snapshot
 contains maintenance results. The replay snapshot supplies the evaluated findings. Older bundles
@@ -780,7 +855,14 @@ from evidence during replay.
 
 A bundle holds each file once: `findings.json` and `remediation.json` at the top level, and
 under `raw/` the manifest, tool evidence, `remediation-inputs.json.gz` and, with
-`--evaluation-trace`, `evaluation-trace.jsonl.gz`. Bundles written before this layout also kept
+`--evaluation-trace`, `evaluation-trace.jsonl.gz`. When a runtime baseline was evaluated or a
+project was recognized, the manifest holds the schedule snapshot inline as `runtime_schedules`:
+the `snapshot` object and the `sha256` of its canonical bytes. The snapshot
+([`zazzles.audit.runtime-schedules.v1.schema.json`](schema/zazzles.audit.runtime-schedules.v1.schema.json))
+lists each runtime's `boundary` rule, the `interpretation` of its source's end dates, its
+`sources` (`url`, `revision`, `sha256`, `retrieved`) and its `lines`: each `line` with its
+`release`, `prerelease_start`, `active_end`, `security_end` (the first unsupported day or
+month) and `provisional`. Bundles written before this layout also kept
 `raw/enrichment.json`, `raw/remediation.json` and an uncompressed `raw/remediation-inputs.json`;
 they are still read, and a bundle that shows both layouts is rejected. For such a bundle,
 replay verifies the saved companion against its digest and compares it with the re-derived one
@@ -792,6 +874,19 @@ fields the newer build adds and the `ledger` it no longer writes.
 copied alone replays only when its manifest names neither file; otherwise ingest fails naming
 the missing file. `reevaluated_from` and `evaluation_trace` appear only on bundles that
 `--reevaluate` and `--evaluation-trace` wrote.
+
+For every recognized project the manifest holds `runtime_lifecycle` inline
+([`zazzles.audit.runtime-lifecycle.v1.schema.json`](schema/zazzles.audit.runtime-lifecycle.v1.schema.json)):
+its `schema`, `algorithm`, `assessed_at`, `captured_by` (`run` or `external`), the `schedule`
+`id` and `sha256` it is read against, the recognized `projects`, the `declarations` and the
+discovery `limits` (`runtime_declaration_cap`, `runtime_declaration_unreadable:<file>`,
+`runtime_discovery_limit`, `runtime_project_excluded:<dir>`). `lifecycle_replayed_by` is
+`ingest_raw` or `enrich` when that command derived the rows again from a saved object; fresh
+runs and external ingests omit it. A `reevaluated_from` written for an older lifecycle algorithm
+records it as `lifecycle_algorithm`, and omits `candidate_evaluation_version` when the bundle
+has no saved candidate assessment. A `--runtime-evidence` record follows
+[`zazzles.audit.runtime-observation.v1.schema.json`](schema/zazzles.audit.runtime-observation.v1.schema.json);
+the bundle keeps its digest, not the file.
 
 `digest` records `digest.md` as `path` and `sha256`, with `over_cap` when the file still
 exceeds 32 KB after the overflow rules and was written whole, and `dependencies` records

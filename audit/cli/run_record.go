@@ -272,6 +272,13 @@ func (rc *runContext) packageRegistry(env Env, offline bool) *freshness.Registry
 	return rc.registry
 }
 
+// assessmentTime reads the clock once for a fresh assessment and makes that instant the run's
+// fetch time, so generated_at, the candidate assessment and the runtime lifecycle agree.
+func (rc *runContext) assessmentTime(env Env) time.Time {
+	rc.fetchedAt = env.Now().UTC()
+	return rc.fetchedAt
+}
+
 // fetchTime is the instant that stamps the run's registry responses and candidate assessment.
 func (rc *runContext) fetchTime(env Env) time.Time {
 	if rc.fetchedAt.IsZero() {

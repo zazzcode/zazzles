@@ -37,17 +37,9 @@ func readPHPRuntimes(paths []string, projects []model.Project) ([]model.PHPRunti
 	var evidence []model.PHPRuntimeEvidence
 	seen := make(map[[2]string]bool)
 	for _, source := range paths {
-		abs, err := filepath.Abs(source)
+		data, err := readEvidenceRecord(source, "PHP runtime evidence")
 		if err != nil {
-			return nil, errors.New("invalid PHP runtime evidence file")
-		}
-		parent, err := canonicalOutput(filepath.Dir(abs))
-		if err != nil {
-			return nil, errors.New("could not validate PHP runtime evidence path")
-		}
-		data, err := boundedRawFile(parent, filepath.Base(abs), phpEvidenceLimit)
-		if err != nil {
-			return nil, errors.New("could not read PHP runtime evidence")
+			return nil, err
 		}
 		var input model.PHPRuntimeEvidence
 		if decodePlatform(data, &input) != nil || input.SHA256 != "" ||
@@ -72,12 +64,39 @@ func readPHPRuntimes(paths []string, projects []model.Project) ([]model.PHPRunti
 	return evidence, nil
 }
 
-func assessPlatform(f *model.Findings, target string, runtimes []model.PHPRuntimeEvidence, now time.Time) {
-	images, connections, evidenceLimits := platform.Discover(target)
+// readEvidenceRecord reads one runtime evidence record: a regular file of at most 32 KiB in a
+// canonical directory. Errors name the record kind.
+func readEvidenceRecord(source, kind string) ([]byte, error) {
+	abs, err := filepath.Abs(source)
+	if err != nil {
+		return nil, errors.New("invalid " + kind + " file")
+	}
+	parent, err := canonicalOutput(filepath.Dir(abs))
+	if err != nil {
+		return nil, errors.New("could not validate " + kind + " path")
+	}
+	data, err := boundedRawFile(parent, filepath.Base(abs), phpEvidenceLimit)
+	if err != nil {
+		return nil, errors.New("could not read " + kind)
+	}
+	return data, nil
+}
+
+// platformWalk is what the platform walk found: the images, its limits and the runtime sites
+// lifecycle discovery reads, outside model.Platform.
+type platformWalk struct {
+	images []model.PlatformImage
+	limits []string
+	sites  platform.RuntimeSites
+}
+
+func assessPlatform(f *model.Findings, target string, runtimes []model.PHPRuntimeEvidence, now time.Time) platformWalk {
+	images, connections, evidenceLimits, sites := platform.DiscoverRuntimes(target)
+	walk := platformWalk{images: images, limits: slices.Clone(evidenceLimits), sites: sites}
 	drivers, driverLimits := platform.Inventory(target, f.Projects)
 	limits := append(evidenceLimits, driverLimits...)
 	if len(images)+len(connections)+len(drivers)+len(runtimes)+len(limits) == 0 {
-		return
+		return walk
 	}
 	slices.Sort(limits)
 	f.Platform = &model.Platform{
@@ -85,6 +104,7 @@ func assessPlatform(f *model.Findings, target string, runtimes []model.PHPRuntim
 		Connections: connections, PHPRuntimes: runtimes, Limits: slices.Compact(limits),
 	}
 	refreshPlatform(f, now)
+	return walk
 }
 
 func refreshPlatform(f *model.Findings, now time.Time) {

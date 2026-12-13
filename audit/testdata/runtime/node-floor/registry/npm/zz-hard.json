@@ -1,0 +1,24 @@
+{
+  "name": "zz-hard",
+  "versions": {
+    "1.0.0": {
+      "name": "zz-hard",
+      "version": "1.0.0",
+      "dependencies": {},
+      "dist": {
+        "tarball": "https://registry.npmjs.org/zz-hard/-/zz-hard-1.0.0.tgz"
+      }
+    },
+    "2.0.0": {
+      "name": "zz-hard",
+      "version": "2.0.0",
+      "dependencies": {},
+      "dist": {
+        "tarball": "https://registry.npmjs.org/zz-hard/-/zz-hard-2.0.0.tgz"
+      },
+      "engines": {
+        "node": ">=20"
+      }
+    }
+  }
+}

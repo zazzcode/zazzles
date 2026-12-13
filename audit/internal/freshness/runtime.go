@@ -1,7 +1,6 @@
 package freshness
 
 import (
-	_ "embed"
 	"encoding/json"
 	"io"
 	"io/fs"
@@ -17,24 +16,14 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-//go:embed node-schedule.json
-var nodeScheduleJSON []byte
-
-type nodeSchedule struct {
-	Source string `json:"source"`
-	Lines  map[string]struct {
-		Start string `json:"start"`
-		End   string `json:"end"`
-	} `json:"lines"`
-}
-
 var literalNode = regexp.MustCompile(`^v?([0-9]+)(?:\.([0-9]+|[xX*]))?(?:\.([0-9]+|[xX*]))?$`)
 var dockerNode = regexp.MustCompile(`(?im)^\s*FROM\s+(?:--platform=\S+\s+)?(?:docker\.io/library/)?node:([0-9][0-9.xX*]*)(?:[-@\s]|$)`)
 
-// NodeEvidence checks local declarations without executing project code or tool commands.
-func NodeEvidence(project string, now time.Time) []model.RuntimeHealth {
-	var schedule nodeSchedule
-	_ = json.Unmarshal(nodeScheduleJSON, &schedule)
+// NodeEvidence checks local declarations without executing project code or tool commands,
+// against the Node lines of a schedule snapshot. A row is supported, ending (support ends
+// within twelve months), eol, or unknown for a line the snapshot does not list or that has not
+// started.
+func NodeEvidence(project string, now time.Time, schedule *Snapshot) []model.RuntimeHealth {
 	result := []model.RuntimeHealth{}
 	root, err := os.OpenRoot(project)
 	if err != nil {
@@ -77,29 +66,31 @@ func NodeEvidence(project string, now time.Time) []model.RuntimeHealth {
 	return slices.Compact(result)
 }
 
-func nodeCheck(schedule nodeSchedule, now time.Time, file, declaration, version string) model.RuntimeHealth {
+func nodeCheck(schedule *Snapshot, now time.Time, file, declaration, version string) model.RuntimeHealth {
 	result := model.RuntimeHealth{File: model.CleanText(file), Declaration: model.CleanText(declaration),
-		Status: "unknown", Source: schedule.Source}
+		Status: "unknown", Source: schedule.SourceURL("node")}
 	parts := literalNode.FindStringSubmatch(version)
 	if parts == nil {
 		return result
 	}
 	result.Version = strings.TrimPrefix(version, "v")
-	line := "v" + parts[1]
+	line := parts[1]
 	if parts[1] == "0" && parts[2] != "" {
 		line += "." + parts[2]
 	}
-	window := schedule.Lines[line]
-	start, startErr := time.Parse(time.DateOnly, window.Start)
+	var window ScheduleLine
+	if rt := schedule.Runtime("node"); rt != nil {
+		if i := slices.IndexFunc(rt.Lines, func(l ScheduleLine) bool { return l.Line == line }); i >= 0 {
+			window = rt.Lines[i]
+		}
+	}
+	start, startErr := time.Parse(time.DateOnly, window.Release)
 	if startErr != nil || now.Before(start) {
 		return result
 	}
-	result.EOL = window.End
-	if end, err := time.Parse(time.DateOnly, result.EOL); err == nil {
-		result.Status = "supported"
-		if !now.Before(end) {
-			result.Status = "eol"
-		}
+	result.EOL = window.SecurityEnd
+	if _, ok := parseEnd(result.EOL); ok {
+		result.Status = lineStatus(window, now).Status
 	}
 	return result
 }

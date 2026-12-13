@@ -144,6 +144,31 @@ func TestUnboundRuntimeRequirement(t *testing.T) {
 	}
 }
 
+// An unbound Python requirement is met only when it admits every release of every released
+// line; on the recommended line, a requirement admitting all or some of it needs the move.
+func TestUnboundPythonRuntimeLines(t *testing.T) {
+	lines := []string{"2.7", "3.6", "3.7", "3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14"}
+	for _, tc := range []struct{ requires, want string }{
+		{">=2.0", runtimeMet}, {">=3.8", runtimeNeeds}, {">=3.12.4", runtimeNeeds}, {">=3.13", runtimeExceeds}, {"~=nonsense", runtimeUnknown},
+	} {
+		f := newFixture(t)
+		f.declare("zz-d", "^1.0.0", "prod", "1.0.0")
+		f.affected(loc("zz-d"), "zz-d", "1.0.0", "prod", "high", "zz-d")
+		f.runtime("", "3.12.x")
+		f.cand.Runtime.Runtime = "python"
+		r := f.rec("rec-d", "zz-d", "candidate-found", loc("zz-d"))
+		r.ReleaseEvidence = []facts.RecommendationRelease{{Package: "zz-d", Version: "1.3.0", Engines: map[string]string{"python": tc.requires}}}
+		f.action("direct-upgrade", "zz-d", loc("zz-d"), "1.0.0", "1.3.0", "minor", "rec-d")
+		f.cover(loc("zz-d"))
+		in := f.input()
+		in.RuntimeLines = map[string][]string{"python": lines}
+		d := byID(built(t, in).Records)["dep:package.json:zz-d"]
+		if d.Target.RuntimeStatus != tc.want {
+			t.Errorf("%s: %s, want %s", tc.requires, d.Target.RuntimeStatus, tc.want)
+		}
+	}
+}
+
 // R6: each residual entry carries the scope of its own left copies, and Left open prints it.
 func TestResidualEntryScope(t *testing.T) {
 	f := newFixture(t)

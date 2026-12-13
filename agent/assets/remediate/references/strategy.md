@@ -2,8 +2,10 @@
 
 [Check the runtime first](runtimes.md). Preserve the original baseline.
 If the runtime is end of life, establish a maintained runtime before
-comparing package strategies. Capture any required compatibility changes
-with that transition and use the same new base for both trials.
+comparing package strategies that depend on it. Trial `independent`
+actions on the original base. Capture any required compatibility changes
+with that transition and use the same new base for both trials of
+dependent strategies.
 
 Read the [recommendation evidence](recommendations.md) for the pinned planning
 base. Compare Audit recommendations with native and targeted trials. Trace

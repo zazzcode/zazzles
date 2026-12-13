@@ -178,7 +178,7 @@ func TestEnrichCache(t *testing.T) {
 		if name == "findings.json" {
 			continue
 		}
-		if !bytes.Equal(get(t, filepath.Join(out, name)), want[i]) {
+		if !bytes.Equal(withoutReplayMarker(get(t, filepath.Join(out, name))), withoutReplayMarker(want[i])) {
 			t.Fatalf("refresh changed %s", name)
 		}
 	}

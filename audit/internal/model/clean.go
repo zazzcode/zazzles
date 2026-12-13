@@ -1,6 +1,7 @@
 package model
 
 import (
+	"math"
 	"net/url"
 	"regexp"
 	"strings"
@@ -19,6 +20,12 @@ func HasFilePath(text string) bool {
 // CleanText strips nonprinting runes and bounds the length of a display label.
 func CleanText(s string) string {
 	return cleanText(s, 200)
+}
+
+// CleanTextUnbounded strips nonprinting runes and local paths like CleanText without bounding
+// the length; the caller applies its own bound.
+func CleanTextUnbounded(s string) string {
+	return cleanText(s, math.MaxInt)
 }
 
 // CleanDescription normalizes public advisory text and bounds it to 1,000 characters.

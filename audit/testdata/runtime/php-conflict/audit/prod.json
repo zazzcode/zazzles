@@ -1,0 +1,23 @@
+{
+  "advisories": {
+    "zz/easy": [
+      {
+        "advisoryId": "PKSA-zzzz-0001-0000",
+        "packageName": "zz/easy",
+        "affectedVersions": "<1.0.1",
+        "severity": "high"
+      }
+    ],
+    "zz/fixable": [
+      {
+        "advisoryId": "PKSA-zzzz-0002-0000",
+        "packageName": "zz/fixable",
+        "affectedVersions": "<1.1.0",
+        "severity": "high"
+      }
+    ]
+  },
+  "abandoned": [],
+  "filter": [],
+  "cooldown": []
+}

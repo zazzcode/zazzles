@@ -44,6 +44,9 @@ func (b *bundle) replay() (model.Findings, error) {
 		if err != nil {
 			return model.Findings{}, err
 		}
+		if f, err = b.replayRuntimes(f, nil, false); err != nil {
+			return model.Findings{}, err
+		}
 		return b.restoreCopies(f)
 	}
 	data := b.findingsEvidence
@@ -55,6 +58,7 @@ func (b *bundle) replay() (model.Findings, error) {
 	base.Totals = nil
 	base.Remediation = nil
 	base.Platform = nil
+	base.Runtimes = nil
 	stripCopyCounts(&base)
 	enrich.Clear(&base)
 	for i := range base.Projects {
@@ -88,6 +92,9 @@ func (b *bundle) replay() (model.Findings, error) {
 	}
 	final, err = b.restorePlatform(final)
 	if err != nil {
+		return model.Findings{}, err
+	}
+	if final, err = b.replayRuntimes(final, final.Runtimes, true); err != nil {
 		return model.Findings{}, err
 	}
 	return b.restoreCopies(final)

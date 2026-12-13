@@ -25,6 +25,7 @@
 | [Limits](#limits) | The report lists run limits; the dependency audit does not assess source-code reachability. |
 | [Run evidence](#run-evidence) | Every count names its unit, scope and covered projects; a source that did not complete never yields a zero, and sources' disagreements and unaudited member locks stay visible. |
 | [Comparison evidence](#comparison-evidence) | A comparison groups the comparator's own rows; an advisory reads remediated only when every row cleared, with the weakest clear as its strength, and no count is added across comparisons. |
+| [Runtime lifecycle](#runtime-lifecycle) | Each recognized project's Node, Python or PHP declarations, read without execution, show the support status of every line in use, by environment; lifecycle is never a finding. |
 | [Usage evidence](#usage-evidence) | A lexical scan reports each declared dependency as referenced, not-found or inconclusive; only not-found becomes `remove-unused`. |
 | [Dependency maintenance](#dependency-maintenance) | Vulnerability auditing checks resolved direct and transitive versions; `--package-freshness` adds maintenance rows. |
 | [Advisory enrichment](#advisory-enrichment) | How audit adds public advisory sources to findings; topics below. |
@@ -602,6 +603,118 @@ Grouping rows the comparator already decided keeps one source of truth for each 
 weakest-clear strength shows how far each result can be trusted. A step-by-step sum would credit
 a fix that a later step undid.
 
+## Runtime lifecycle
+
+### What audit does
+
+For every recognized npm, pnpm, Python and PHP project, Audit reads the runtime declarations
+below and states the support status of each line they name, at the assessment instant and on the
+schedule snapshot saved in `raw/run.json`. It runs nothing to read them: no package manager,
+interpreter, build hook or plugin, and no network request. Each file is a regular file inside
+the target, at most 1 MiB, read without following a symlink. A file that fails those checks is
+the limit `runtime_declaration_unreadable:<file>`, never a guessed line. Declared text is
+cleaned before it is read: nonprinting runes, such as a byte order mark or a zero-width space,
+and local paths are removed. Text still longer than 256 bytes is cut, states no line and carries
+`declaration_oversized`.
+
+| Runtime | Source | Declaration | Environment |
+|---|---|---|---|
+| Node | `engines` | `package.json` `engines.node` | `project` |
+| Node | `nvmrc`, `node_version_file` | `.nvmrc`, `.node-version` | `local` |
+| Python | `requires_python`, `poetry_python` | `pyproject.toml` `project.requires-python`, `tool.poetry.dependencies.python` | `project` |
+| Python | `python_version_file` | `.python-version`, each line | `local` |
+| Python | `lock_requires_python`, `environment_marker` | `uv.lock`, `poetry.lock`, `pdm.lock`, `pylock.toml`, `Pipfile.lock`; `tool.uv.environments` | `lock` |
+| Python | `detector_interpreter` | The interpreter pip-audit ran under | `audit_tool` |
+| PHP | `composer_require` | `composer.json` `require.php` | `project` |
+| PHP | `composer_platform`, `lock_platform_override` | `config.platform.php`, `composer.lock` `platform-overrides.php` | `platform` |
+| PHP | `php_version_file` | `.php-version` | `local` |
+| All | `setup_node`, `setup_python`, `setup_php` | GitHub Actions setup step: a literal, a finite `matrix` list or a `*-version-file` input | `ci` |
+| All | `container_stage` | A `node`, `python` or `php` image in a Dockerfile stage, Compose service or workflow container | `build`, `runtime`, `ci` |
+| All | `runtime_evidence` | A `--runtime-evidence` or `--php-runtime-evidence` record | `observed:<environment>` |
+
+- **Rows.** `findings.runtimes.summary` has one row per project, runtime, environment and
+  context, and a `project` row for every recognized project. A context separates deployables:
+  `<workflow>#<job>` in CI, the Dockerfile or `<compose file>#<service>` for images. Separate jobs
+  or Dockerfiles are separate rows, never a conflict.
+- **Status.** Within a row an exact release or line governs, and floors and ranges are listed
+  only. Without one, the lowest line each floor or range admits governs. The row shows every
+  governing line and the most severe status: `eol`, then `ending`, `unknown`, `supported`.
+  `conflict` marks two single-valued declarations that name different lines in one row, such as
+  `.nvmrc` 18 and `.node-version` 20, or a `config.platform.php` 8.1.27 and a lock override
+  8.2.0. Only exact releases and lines are single-valued: floors, ranges, a CI matrix and several
+  lock targets are never a conflict, and no row picks the newest declaration.
+- **Bindings.** A file in the project directory binds `direct`; an ancestor's `.nvmrc`,
+  `.node-version`, `engines.node`, `.python-version` or `.php-version` binds `inherited`. The
+  Node pin walk matches Node binding: a directory whose pins name no exact release, such as
+  `lts/*`, `20` or two pins that disagree, is kept and passed, and the nearest exact pin above
+  it is read too. A
+  repository workflow, an image file above the project or a file reference binds `indirect`. A
+  measured release binds `observed`, and the auditor's own interpreter `detector`, which never
+  governs a row.
+- **No guessed line.** A floating alias (`lts/*`, `python:3`, `php:8`, `latest`), a disabled
+  platform (`config.platform.php: false`), a file reference, an unresolved variable or a
+  `matrix.include`-only key states no line, so its row is `unknown`. A matrix list that
+  `matrix.include` entries extend keeps its listed lines with `matrix_include_unsupported`,
+  because the included values are not read. `pypy3.10` is
+  `unsupported_implementation`. A distribution image such as `ubuntu:24.04` yields no line, and a
+  distribution suffix such as `-slim-bookworm` never changes the upstream line's status.
+- **Upstream schedules only.** The status is the upstream project's schedule. A distribution or
+  vendor that backports fixes to an end-of-life line is not modeled.
+- **Suggestion.** `suggested` is the runtime baseline's recommendation from the row's highest
+  governing line, never below the project row's lowest line.
+- **Coverage limits.** `deployment_unobserved` marks a project without a `runtime` or
+  `observed:*` row. `runtime_declaration_cap` stops at 2,000 declarations, and
+  `runtime_project_excluded:<dir>` names a project `--ecosystems` excluded.
+- **Measured releases.** `--runtime-evidence FILE` (repeatable, at most 100 files of 32 KiB)
+  records one measured release:
+  ``{"schema": "zazzles.audit.runtime-observation/v1", "project": "services/api", "environment": "production", "runtime": "python", "version": "3.11.9"}``.
+  The project must be recognized, of the runtime's ecosystem and not excluded by `--ecosystems`,
+  and `version` an exact release.
+  A project, runtime and environment may be measured once across `--runtime-evidence` and
+  `--php-runtime-evidence`, whose `php` value also yields this row.
+- **Replay.** Replay derives the rows again from the saved declarations, snapshot and
+  `assessed_at`; a later clock or binary changes nothing. A tampered or swapped object, or an
+  image reference the bundle does not hold, is refused. Each container declaration is derived
+  again from the saved platform images, and a literal setup step from its text, so a changed
+  line, role or binding is refused too. A saved algorithm other than the build's
+  is derived again only with `ingest --raw --reevaluate`. `lifecycle_replayed_by` records
+  `ingest_raw` or `enrich`.
+- **Reporting.** The report's run conditions and `summary.md` end with a lifecycle block of at
+  most four lines: the most severe status of each runtime with its row counts; the assessment,
+  `fresh` or `replayed` by `ingest_raw` or `enrich` as `lifecycle_replayed_by` records it, never
+  inferred from timestamps, with `assessed_at`, the schedule `id`, the SHA-256 of its canonical
+  bytes and its age, and beside them the companion's `candidate_assessed_at` and schedule; the
+  evidence not available; and a pointer to the full rows. The five availability statements are
+  "recommendations not requested" (no `--remediation-facts`), "recommendation provider failed"
+  (a registry lookup the recommendations needed failed or timed out: `metadata_unavailable` or
+  `metadata_timeout`), "recommendation provider skipped" (a lookup the recommendations needed
+  was never made: `metadata_missing` for an offline run or a replay whose saved inputs hold no
+  answer, `metadata_limit` for a lookup the run's limits stopped or a re-evaluation answered from
+  inputs that lack the package; both statements appear when both apply, and an incomplete
+  answer, `metadata_incomplete`, is neither), "package freshness not requested" (no
+  `--package-freshness`) and "lifecycle not recorded (older bundle)". Below the block,
+  `summary.md` lists up to 10 rows needing attention (`eol`, `ending` or `unknown`) in summary
+  order, each with the section's fields in short form (the first declaration source by location,
+  the evaluation runtime and first blocker, the missing evidence and the conflict mark), and
+  counts the rest; they collapse with the block. The `Runtime lifecycle`
+  section shows 30 rows and folds the rest. A view only renders `findings.runtimes`, the
+  companion and `raw/run.json`; it computes no status of its own, and `evidence.json` and
+  `audit compare` hold no lifecycle field. Runtime maintenance, package deprecation, abandoned
+  packages and advisories keep separate labels and `data-category` values in the report.
+
+### What we recommend
+
+Upgrade `eol` and `ending` lines first where they run: the `runtime` and `observed` rows. Read a
+floor row as the oldest line the project still admits, not the line it runs. Supply a measured
+release with `--runtime-evidence` when deployments are not declared in the repository.
+
+### Why
+
+A dependency audit can be clean on an end-of-life runtime. Keeping each declaration with its
+source, environment and binding shows which line a deployment actually uses, instead of one
+inferred version. Lifecycle is evidence, not a finding: it changes no count, total, exit code
+or `--fail-on`.
+
 ## Candidate recommendations
 
 Enable `--remediation-facts` to compare published releases with the selectors and
@@ -653,16 +766,132 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   binding. The run conditions of the digest name the runtime's images beside the floor, such as
   ``Runtime: `node` `20.0.0` (eol); images declare `node:22-slim`; targets assume `24.x`.``, from
   the image declarations the platform inventory records (a Dockerfile, a Compose file or a
-  workflow container, at or under the project's directory). Audit does not read the Node version
-  a CI step sets (`actions/setup-node`), so the line names no CI version.
+  workflow container, at or under the project's directory). A Composer or pinned Python project
+  whose copies were not computed gets the same runtime clause after its "copies not computed"
+  clause. The binding never uses the Node
+  version a CI step sets (`actions/setup-node`), so the line names no CI version. Maintenance
+  rows and the [runtime lifecycle](#runtime-lifecycle) do read that step.
 - **Runtime baseline.** Audit compares the bound Node.js, PHP or Python version with a pinned
   support schedule. When it is end-of-life, ends within a year or is unbound, Audit recommends
   the oldest line with at least a year of support left that is not older than the current
   one, such as Node `24.x` or PHP `8.3.x`. It evaluates the package recommendations on that
   line's newest release and puts the runtime upgrade first in the plan. It lists the locked
   packages, the project manifest and any `config.platform.php` pin whose runtime range excludes
-  the new line, or says the lockfile could not be read. Python gets a status and a
-  recommendation only.
+  the new line, or says the lockfile could not be read. When no such line exists at the
+  assessment time, the baseline keeps the limit `no_line_with_twelve_months`, as the lifecycle
+  row's reasons do, and no move is made. Python is never rebound: its current
+  assessment stays on the current value, and a projection (below) judges the
+  recommended line separately.
+- **Baseline evidence.** `current_basis` names the kind of the bound Node.js or PHP value: an
+  `.nvmrc`, `.node-version`, `config.platform.php` or lock `platform-overrides.php` pin is
+  `exact`; an `engines.node` or `require.php` lower bound is a `floor`, never the running
+  release; nothing bound is `unbound`. A `config.platform.php: false` keeps a visible PHP
+  baseline with `current_source: platform-disabled`, unknown status, `unbound` and no move;
+  Composer still holds its paths as `runtime_incompatible`. `conflicts` lists the project's
+  [runtime lifecycle](#runtime-lifecycle) rows whose pins disagree, and `observed` the releases
+  measured with `--runtime-evidence` or `--php-runtime-evidence`, each with its line's status.
+  Neither changes the binding, so a server and a CLI release are both listed and never
+  conflict. Python binds an exact or line `.python-version` first, then an exact or line lock
+  record (`Pipfile.lock` `python_full_version` or `python_version`), then the project's
+  `requires-python` floor as written: `>=3.9.2` is `3.9.2`, `>=3.9` is the line `3.9`, never a
+  padded patch; its `current_basis` is `exact` for a release, `line` for a major or minor
+  line and `floor` for the floor. A `.python-version` and a lock record on different lines leave Python
+  `unbound` with the limit `python_current_conflict:<local>|<lock>`. A Python current that is a
+  line is met by a target's `Requires-Python` only when it admits the whole line.
+- **Python projection.** When the bound Python line is end-of-life, ending or unbound and a
+  recommended line exists, and the project has a recommendation, Audit assesses each Python
+  input a second time on a proposed environment for that line. The current assessment, its
+  copies, counts and coverage do not change. The projection evaluates `Requires-Python` and
+  `python_version` or `python_full_version` markers over every final release of the line
+  (`3.12.0` up to `3.13`), never one invented patch: admitted on the whole line is
+  `conditional`, on part of it `conditional` with `patch_dependent`, on none `blocked` (with
+  `requires_newer_than_recommended:<line>` when only newer lines are admitted,
+  `requires_unscheduled_line:<specifier>` when no line the schedule lists is admitted, else
+  `excludes_recommended:<specifier>`), and an unreadable specifier `unknown`. A release the
+  line admits that something other than the line holds, such as release age or a peer, is
+  `unknown` with that reason. It records in
+  `runtime.projections` the recommendations whose outcome differs, the project, lock, locked
+  release and candidate `Requires-Python` that exclude the line, the marker edges the line
+  activates or removes (an affected copy behind a removed edge keeps its finding; a
+  `requirements` or `Pipfile.lock` entry compares its marker using the input's bound environment,
+  even if that environment selects no packages. Package variant markers participate in the
+  same comparison. A matching lock copy of a root declaration is folded into its manifest row,
+  and independent transitive edges keep their own source and predicate. An activated edge has
+  a locked location only when its selector resolves in the projected graph), the input files
+  to regenerate, and its limits: `metadata_unavailable:<package>` when registry
+  metadata could not be read (that change is `unknown`; the finding stays),
+  `marker_unbound:<variable>`, `implementation_unknown`, `patch_dependent` and
+  `group_not_evaluated:<group>` for an optional-dependency group, `marker_change_unverified`
+  for an edge whose marker the line leaves open (`unknown`), and `extras_unbound:<package>` for
+  a dependency requested with extras: extras are not bound, so that edge is `unknown` and the
+  projection is never `compatible` behind it. The project's and the
+  locks' `Requires-Python` come from the [runtime lifecycle](#runtime-lifecycle) capture:
+  `requires-python` and Poetry `python` for the project; `uv.lock` and `pylock.toml`
+  `requires-python`, `poetry.lock` `python-versions`, `pdm.lock` target `requires_python` and
+  the `Pipfile.lock` interpreter for the locks. Intersect the project constraints to derive both
+  its tested range and any project blocker. A lock admits the union of its recorded alternatives.
+  Partial admission by a lock or locked release adds `patch_dependent`. Unreadable or truncated
+  declarations add `project_requires_python_unknown` or `lock_requires_python_unknown:<file>`.
+  Missing locked artifacts and unreadable locked-release constraints add package-specific
+  limits. The plan then
+  starts with `runtime-upgrade`, keeps the current actions in order and appends each action only the
+  projection finds with `basis: projected` and `prerequisite: runtime-upgrade`, keeping its
+  recommendation's original advisories. A current recommendation is matched by its
+  controller, or by an affected copy when the line links a controller the current graph left
+  open. A copy only the line reaches gets a separate `changes` entry with current status
+  `absent` and its original `advisory_ids`, including when the controller already appears in
+  the current evidence. Blocked and unknown projected outcomes are recorded even without an
+  action. Projected actions link to the evidence for newly reached copies. An action that names no advisory is not appended, with the
+  limit `projected_action_unlinked:<package>`. An input whose graph cannot be built adds
+  `projected_graph_unavailable:<file>`, and a reason or run-wide limit the projected assessment
+  reaches that the current one does not, such as an evidence budget stop or an edge gap, is kept
+  among the limits. The projection is `blocked` when the project's own `Requires-Python`
+  excludes the line, `unknown` when no recommendation could be judged on it, `compatible` when
+  nothing changes or limits it, else `conditional`. An appended action's target needs the
+  recommended runtime in the digest (`needs_recommended`). Nothing is resolved: a case that needs a fresh resolution is
+  `unknown`.
+- **Impact on both lines.** Impact is also computed on the current bound value, so a row for
+  the current line appears even when nothing moves. Each row names its `line` and `reason`:
+  `requires_newer` when every release the range admits is newer than that line;
+  `requires_newer_patch` when the range admits the current line, but only from a later patch
+  than the bound value (`^24.15.0` against an `engines` floor of 24.0.0); else `excludes_line`,
+  when an upper bound or exclusion removes the line. On a floor, a `requires_newer_patch` row on
+  the current line shows the floor is stale within its line, and a `requires_newer` row that the
+  floor's whole line is too old for a locked package. Only a `requires_newer` row on the
+  recommended line adds the limit `recommended_below_locked_minimum`: the recommended line is
+  kept, and the smallest compatible forward move is above it.
+  Composer uses the numeric constraint boundaries to distinguish a later patch from a newer
+  line, including a minimum beyond the saved schedule.
+- **Prerequisite links.** When the plan moves Node.js or PHP, each package action's target
+  release is matched against the current value with the eligibility matching
+  (`engines.node` or the Packagist release's PHP and extension requirements against the
+  pre-move Composer platform). An action whose target release declares no
+  runtime requirement works on any runtime and stays independent, even when the current
+  runtime is unbound. An action admitted on the current bound value stays independent; a
+  floor is matched as its own release (18.0.0 for `>=18`), so a release that needs a later
+  patch of the floor's line links. One admitted only on the moved line gets `basis: runtime`
+  and `prerequisite: runtime-upgrade`; one whose release evidence is missing or whose
+  requirement cannot be matched gets the same link with
+  `prerequisite_reason: release_requirement_unknown`. An unbound current runtime links every
+  other package action, with `prerequisite_reason: current_runtime_unknown`. Actions, their
+  order and eligibility do not change.
+- **Runtime schedule boundary.** Every schedule end date is the first unsupported day, at
+  00:00 UTC. A line is end-of-life from that instant and ending when it falls within a year of
+  the assessment. When a source states only the month, the line is ending from the month's
+  first day and end-of-life from the next month's first day, and the status says
+  `end_month_precision`. A line not yet released, still in prerelease, or missing from the
+  schedule has unknown status. Prerelease and unreleased lines are never recommended; when no
+  released line has a year of support left, there is no recommendation.
+- **Schedule provenance.** A bundle whose runtime baseline was evaluated saves the schedule
+  snapshot inline in `raw/run.json`, and each baseline names its identity.
+  Replay, `audit query` and `audit report` read the saved snapshot, never the one built into
+  Audit. The snapshot must satisfy its schema, match its recorded digest and stay within 1 MiB
+  of canonical bytes in a manifest of at most 16 MiB. Each baseline's ID, digest and any
+  recorded retrieval date must match. A
+  bundle saved before schedules were saved is read and re-evaluated on `legacy-2026-12-07`, the
+  conversion of the earlier built-in tables, with the limit
+  `schedule_assumed:legacy-2026-12-07`. An assessment more than 90 days after the snapshot's
+  retrieval date has the limit `schedule_stale:<runtime>`; one before it, `schedule_future`.
 - **Evidenced routes first.** Audit first looks for a plan whose every dependency route is in
   the lockfile. When none exists because a changed release declares dependencies the lockfile
   cannot route, or a refreshed child has dependencies of its own, Audit searches again and lets
@@ -1021,7 +1250,8 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   `refresh-in-range` when a set clears its
   copies, else `none`. Rows sort by class, then the copies each row clears alone, worst band,
   production first, name and ID. With an unbound runtime, a target whose runtime requirement
-  every line of the runtime schedule satisfies needs no runtime move.
+  every line of the runtime schedule released at the assessment time satisfies needs no runtime
+  move. A Python line counts only when the requirement admits all its releases.
   [Record fields](findings-schema.md#digest-and-dependency-records)
 
 Public registry requests require evidence of the locked dependency's origin. Private,
@@ -1131,8 +1361,13 @@ cadence. Maintainers may still support a package between releases. An update is 
 non-deprecated release has been available for at least 365 days. Audit evaluates declared
 ranges for direct dependencies. The table shows the locked publication date and lists the
 latest package publication under maintenance evidence.
-It checks Node.js minima and local runtime declarations against a pinned official release
-schedule. It records missing minima, unknown evidence and EOL release lines.
+It checks runtime declarations against the pinned release schedule saved with the bundle:
+Node.js minima, version files, `Dockerfile` stages and workflow setup steps of npm and pnpm
+projects, and the same files of Python and PHP projects (`requires-python`, `require.php`,
+`config.platform.php`, `.python-version`, `.php-version`, `setup-python`, `setup-php`). It
+records missing minima, unknown evidence, lines whose support ends within twelve months
+(`ending`) and EOL release lines. Python and PHP projects get runtime rows only; package rows
+stay npm and pnpm, so they send no request.
 
 ### What we recommend
 

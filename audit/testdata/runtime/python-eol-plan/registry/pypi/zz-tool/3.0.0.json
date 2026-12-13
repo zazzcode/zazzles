@@ -1,0 +1,18 @@
+{
+ "info": {
+  "name": "zz-tool",
+  "requires_dist": [],
+  "requires_python": ">=3.13",
+  "version": "3.0.0"
+ },
+ "urls": [
+  {
+   "digests": {
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "filename": "zz_tool-3.0.0-py3-none-any.whl",
+   "requires_python": ">=3.13",
+   "yanked": false
+  }
+ ]
+}

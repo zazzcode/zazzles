@@ -1,0 +1,28 @@
+{
+  "transcription": "PHP branch dates transcribed as facts from the php.net supported and historical branch pages, retrieved 2026-12-12, and the $BRANCHES overrides of php/web-php include/branches.inc at commit 44c91c2ef04f9767d13e56531ec05448c7754b6d. A null value is not on the pages; the generator computes it from the branches.inc rules. The file identities are in sources.json.",
+  "retrieved": "2026-12-12",
+  "pages": {
+    "supported": "https://www.php.net/supported-versions.php",
+    "eol": "https://www.php.net/eol.php",
+    "shipped": "audit/internal/freshness/php-schedule.json before Audit 19, whose start dates the eol page does not show"
+  },
+  "branches": [
+    {"branch": "7.4", "release": "2019-11-28", "release_page": "shipped", "active_end": null, "active_end_page": null, "security_end": "2022-11-28", "security_end_page": "eol"},
+    {"branch": "8.0", "release": "2020-11-26", "release_page": "shipped", "active_end": null, "active_end_page": null, "security_end": "2023-11-26", "security_end_page": "eol"},
+    {"branch": "8.1", "release": "2021-11-25", "release_page": "shipped", "active_end": null, "active_end_page": null, "security_end": "2025-12-31", "security_end_page": "eol"},
+    {"branch": "8.2", "release": "2022-12-08", "release_page": "supported", "active_end": "2024-12-31", "active_end_page": "supported", "security_end": "2026-12-31", "security_end_page": "supported"},
+    {"branch": "8.3", "release": "2023-11-23", "release_page": "supported", "active_end": "2025-12-31", "active_end_page": "supported", "security_end": "2027-12-31", "security_end_page": "supported"},
+    {"branch": "8.4", "release": "2024-11-21", "release_page": "supported", "active_end": "2026-12-31", "active_end_page": "supported", "security_end": "2028-12-31", "security_end_page": "supported"},
+    {"branch": "8.5", "release": "2025-11-20", "release_page": "supported", "active_end": "2027-12-31", "active_end_page": "supported", "security_end": "2029-12-31", "security_end_page": "supported"},
+    {"branch": "8.6", "release": "2026-11-19", "release_page": "supported", "active_end": "2028-12-31", "active_end_page": "supported", "security_end": "2030-12-31", "security_end_page": "supported"}
+  ],
+  "overrides": [
+    {"branch": "3.0", "stable": null, "security": "2000-10-20", "date": null},
+    {"branch": "5.3", "stable": "2013-07-11", "security": "2014-08-14", "date": null},
+    {"branch": "5.4", "stable": "2014-09-14", "security": "2015-09-03", "date": null},
+    {"branch": "5.5", "stable": "2015-07-10", "security": "2016-07-21", "date": null},
+    {"branch": "5.6", "stable": "2017-01-19", "security": "2018-12-31", "date": null},
+    {"branch": "7.0", "stable": "2018-01-04", "security": "2019-01-10", "date": null},
+    {"branch": "8.4", "stable": null, "security": null, "date": "2024-11-21"}
+  ]
+}

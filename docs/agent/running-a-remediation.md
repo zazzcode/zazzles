@@ -16,12 +16,27 @@ and `jq` to pass JSON between commands.
 Start every dependency run with the [runtime lifecycle check](../../agent/assets/remediate/references/runtimes.md).
 Check Node.js, Python and PHP even with zero package findings.
 Record the original runtime, lock, audit and behavior before changing them.
+Begin from `audit query runtime --bundle DIR` and the `lifecycle` and
+`runtime_layer` fields of `inspect` or `coverage`. Reread the upstream
+schedules only when Audit's schedule is stale, a row is `unknown` or a newer
+line exists.
 
-| Evidence at intake | Next step |
+| `runtime_layer.state` | Next step |
 |---|---|
-| End-of-life runtime or support promise | Upgrade first. Include changes required to run the application on a maintained release. |
-| Compatible release receiving active or security fixes | Keep it and proceed with package trials. |
-| Only a range, a floating image or an unrelated local tool is known | Resolve the actual target. Report remaining uncertainty for that environment. |
+| `required` | Upgrade to a maintained line first and include changes required to run the application on it. |
+| `floor_only` | Raise the stale declared floor only. A measured supported release verifies it. |
+| `unverified` | Only a floor, a range, a floating image or an unrelated local tool is known. Measure the actual release, record it with `--runtime-evidence` and recapture before choosing. |
+| `none` | Audit planned no runtime move and no exact or line pin is `eol`. Still act on any `eol` or `ending` row for another environment, then keep the compatible maintained release and proceed with package trials. |
+
+With `recommended_below_locked_minimum` in the reasons, the recommended line
+is below a locked package's minimum runtime. Choose the smallest maintained
+line that meets that minimum and has at least 12 months of security support
+left, test it and record the choice. The row stays `partial` with
+`review_gaps`, but the strict check does not hold on this limit alone, and
+recapturing cannot clear it.
+
+Stack only `dependent` actions on the runtime layer. Plan `independent`
+actions on the original base.
 
 For example, a current local interpreter cannot establish which runtime
 a container uses. Inspect the image and run the checks under the selected
@@ -48,14 +63,19 @@ Exit 2 returns diagnostic JSON with a planning hold. Preserve this evidence
 and follow each project's recovery step within the grant. An offline hold can
 leave affected work unresolved while independent supervised work continues.
 Exit 1 reports a command error. Correct it and rerun before using the output.
-Exit 0 means the assessment is available. Read its plan and verify runtime
-support, installed clearance and signed eligibility separately.
+Exit 0 means the assessment is available, or partial only because the
+recommended runtime line is below a locked minimum. Read its plan and verify
+runtime support, installed clearance and signed eligibility separately.
 
 Compare the recorded actions with the native preview and targeted trial.
 Record decisions and unresolved work in the draft. Preserve signed inputs.
 If an authorized enrichment can fill a gap, use a private copy, re-pin
-the new evidence and repeat validation. Recapture on the pinned revision
-when inputs are absent. Never infer clearance from missing recommendations.
+the new evidence and repeat validation. For `reevaluate_copy` (a bundle from
+an older candidate evaluator), run
+`audit ingest --raw COPY/raw --reevaluate --out NEW` on a private copy. It
+works offline, leaves the original unchanged and needs a re-pin of `NEW`.
+Recapture on the pinned revision when inputs are absent. Never infer
+clearance from missing recommendations.
 
 ## Capture and inspect the baseline
 

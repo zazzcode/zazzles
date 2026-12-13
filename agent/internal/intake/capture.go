@@ -49,6 +49,10 @@ type manifest struct {
 	Run         struct {
 		Build *recordedAuditBuild `json:"build"`
 	} `json:"run"`
+	Evaluator   *int `json:"candidate_evaluation_version"`
+	Reevaluated *struct {
+		Evaluator int `json:"candidate_evaluation_version"`
+	} `json:"reevaluated_from"`
 }
 
 type findings struct {
@@ -60,6 +64,7 @@ type findings struct {
 	Remediation *evidence         `json:"remediation"`
 	Projects    []json.RawMessage `json:"projects"`
 	Limits      []string          `json:"limits"`
+	Runtimes    json.RawMessage   `json:"runtimes"`
 }
 
 type projectRun struct {
@@ -114,6 +119,12 @@ type capture struct {
 
 	assessments map[string]candidateAssessment
 	evaluator   int
+	// lifecycle holds the findings.runtimes summary rows by project ID.
+	lifecycle map[string][]json.RawMessage
+	// outdated and newer hold the saved candidate evaluator when only a reevaluated replay
+	// verified the detector evidence, older or newer than this build's; the saved companion is
+	// then not recommendation evidence.
+	outdated, newer int
 }
 
 func bundleBase(directory string) string {
@@ -168,19 +179,18 @@ func loadCapture(b Bundle) (*capture, error) {
 		}
 		s.assessedAt = c.Observed.AssessedAt
 	}
-	if err := s.replay(snapshot, filepath.Join(private, "replayed")); err != nil {
-		return nil, err
-	}
+	var companion []byte
 	if ref := s.manifest.Remediation; ref != nil && ref.Path != "" {
-		name := companionPath
-		if _, err := os.Stat(filepath.Join(snapshot, "raw", companionPath)); err == nil {
-			name = path.Join("raw", companionPath)
-		}
-		data, err := os.ReadFile(filepath.Join(snapshot, filepath.FromSlash(name)))
+		companion, err = readRemediation(snapshot)
 		if err != nil {
 			return nil, fmt.Errorf("read validated remediation companion: %w", err)
 		}
-		if err := s.decodeCompanion(data); err != nil {
+	}
+	if err := s.replay(snapshot, filepath.Join(private, "replayed"), companion); err != nil {
+		return nil, err
+	}
+	if companion != nil {
+		if err := s.decodeCompanion(companion); err != nil {
 			return nil, err
 		}
 	}
@@ -212,24 +222,41 @@ func (s *capture) decode(run, report []byte) error {
 		}
 		s.reports[p.id()] = &p
 	}
+	rows, err := lifecycleRows(s.findings.Runtimes)
+	if err != nil {
+		return err
+	}
+	s.lifecycle = rows
 	return nil
 }
 
-func (s *capture) replay(snapshot, output string) error {
+func (s *capture) replay(snapshot, output string, companion []byte) error {
 	var stderr bytes.Buffer
 	if code := audit.Run([]string{"query", "validate", "--bundle", snapshot}, audit.Env{}, io.Discard, &stderr); code != 0 {
-		return fmt.Errorf("Audit query validate exited %d: %s", code, diagnostic(stderr.String()))
+		// Validation derives findings.runtimes again; name a difference as the replay check does.
+		prefix := ""
+		if strings.Contains(stderr.String(), `"reason":"runtime_lifecycle_mismatch"`) {
+			prefix = "lifecycle_replay_mismatch: "
+		}
+		return fmt.Errorf("%sAudit query validate exited %d: %s", prefix, code, diagnostic(stderr.String()))
 	}
 	stderr.Reset()
 	env := audit.Env{Now: func() time.Time { return s.findings.GeneratedAt }}
 	args := []string{"ingest", "--raw", snapshot, "--out", output}
 	code := audit.Run(args, env, io.Discard, &stderr)
-	if code != 0 && code != 1 && code != 3 {
-		return fmt.Errorf("Audit offline replay exited %d: %s", code, diagnostic(stderr.String()))
-	}
 	data, err := os.ReadFile(filepath.Join(output, findingsPath))
-	if err != nil {
-		return fmt.Errorf("Audit offline replay exited %d without findings: %s", code, diagnostic(stderr.String()))
+	if code != 0 && code != 1 && code != 3 || err != nil {
+		failure := fmt.Errorf("Audit offline replay exited %d: %s", code, diagnostic(stderr.String()))
+		if err != nil && (code == 0 || code == 1 || code == 3) {
+			failure = fmt.Errorf("Audit offline replay exited %d without findings: %s", code, diagnostic(stderr.String()))
+		}
+		var ok bool
+		if output, ok = s.reevaluated(snapshot, output+"-reevaluated", env); !ok {
+			return failure
+		}
+		if data, err = os.ReadFile(filepath.Join(output, findingsPath)); err != nil {
+			return failure
+		}
 	}
 	var replayed findings
 	if err := json.Unmarshal(data, &replayed); err != nil {
@@ -239,7 +266,90 @@ func (s *capture) replay(snapshot, output string) error {
 		!sameProjects(s.findings.Projects, replayed.Projects) {
 		return fmt.Errorf("findings projects, revision or scope differ from the independently replayed Audit evidence")
 	}
+	if !sameJSON(s.findings.Runtimes, replayed.Runtimes) {
+		return fmt.Errorf("lifecycle_replay_mismatch: findings runtimes differ from the independently replayed Audit evidence")
+	}
+	if s.outdated != 0 || s.newer != 0 {
+		savedProjects, err := detectorProjects(companion)
+		if err != nil {
+			return fmt.Errorf("saved remediation detector evidence: %w", err)
+		}
+		data, err := readRemediation(output)
+		if err != nil {
+			return fmt.Errorf("read replayed remediation companion: %w", err)
+		}
+		replayedProjects, err := detectorProjects(data)
+		if err != nil {
+			return fmt.Errorf("replayed remediation detector evidence: %w", err)
+		}
+		if !sameProjects(savedProjects, replayedProjects) {
+			return fmt.Errorf("remediation projects differ from the independently replayed Audit evidence")
+		}
+	}
 	return nil
+}
+
+func readRemediation(dir string) ([]byte, error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	name := companionPath
+	legacy := path.Join("raw", name)
+	if _, err := root.Lstat(filepath.FromSlash(legacy)); err == nil {
+		name = legacy
+	}
+	return readEvidence(root, name, largeLimit)
+}
+
+func detectorProjects(data []byte) ([]json.RawMessage, error) {
+	var doc struct {
+		Schema   string            `json:"schema"`
+		Projects []json.RawMessage `json:"projects"`
+	}
+	if err := json.Unmarshal(data, &doc); err != nil || doc.Schema != "zazzles.audit.remediation/v1" || doc.Projects == nil {
+		return nil, fmt.Errorf("missing or invalid remediation projects")
+	}
+	return doc.Projects, nil
+}
+
+// reevaluated replays a bundle from another candidate evaluator once more with --reevaluate into
+// intake's private folder. It succeeds only when the replay names the saved evaluator as its
+// origin and a different current one. It records whether the saved evaluator is older or newer
+// than this build's. The caller verifies the findings and detector-derived companion projects.
+func (s *capture) reevaluated(snapshot, output string, env audit.Env) (string, bool) {
+	saved := s.manifest.Evaluator
+	if saved == nil {
+		return "", false
+	}
+	args := []string{"ingest", "--raw", snapshot, "--reevaluate", "--out", output}
+	if code := audit.Run(args, env, io.Discard, io.Discard); code != 0 && code != 1 && code != 3 {
+		return "", false
+	}
+	data, err := os.ReadFile(filepath.Join(output, manifestPath))
+	if err != nil || len(data) > manifestLimit {
+		return "", false
+	}
+	var m manifest
+	if json.Unmarshal(data, &m) != nil || m.Reevaluated == nil || m.Reevaluated.Evaluator != *saved || m.Evaluator == nil || *m.Evaluator == *saved {
+		return "", false
+	}
+	if *saved < *m.Evaluator {
+		s.outdated = *saved
+	} else {
+		s.newer = *saved
+	}
+	return output, true
+}
+
+// sameJSON compares two JSON values in compact form; an absent value equals only another.
+func sameJSON(saved, replayed json.RawMessage) bool {
+	if len(saved) == 0 || len(replayed) == 0 {
+		return len(saved) == len(replayed)
+	}
+	var a, b bytes.Buffer
+	return json.Compact(&a, saved) == nil && json.Compact(&b, replayed) == nil && bytes.Equal(a.Bytes(), b.Bytes())
 }
 
 func sameProjects(saved, replayed []json.RawMessage) bool {
@@ -247,8 +357,7 @@ func sameProjects(saved, replayed []json.RawMessage) bool {
 		return false
 	}
 	for i, left := range saved {
-		var a, b bytes.Buffer
-		if json.Compact(&a, left) != nil || json.Compact(&b, replayed[i]) != nil || !bytes.Equal(a.Bytes(), b.Bytes()) {
+		if !sameJSON(left, replayed[i]) {
 			return false
 		}
 	}
@@ -330,7 +439,23 @@ func copyEvidence(root *os.Root, destination string, run, report []byte) error {
 	return nil
 }
 
+// gatherRefs collects every bundle file reference: a {path, sha256} pair whose path names a
+// bundle file. A project's lockfile and the top-level excluded_locks carry target-relative pairs
+// that are not bundle files, even when the target has its own raw/ directory, so they are skipped.
 func gatherRefs(value any, refs map[string]string) error {
+	if top, ok := value.(map[string]any); ok {
+		trimmed := make(map[string]any, len(top))
+		for key, child := range top {
+			if key != "excluded_locks" {
+				trimmed[key] = child
+			}
+		}
+		value = trimmed
+	}
+	return gatherRefsIn(value, "", refs)
+}
+
+func gatherRefsIn(value any, member string, refs map[string]string) error {
 	switch v := value.(type) {
 	case map[string]any:
 		name, hasPath := v["path"].(string)
@@ -344,14 +469,17 @@ func gatherRefs(value any, refs map[string]string) error {
 			}
 			refs[name] = sum
 		}
-		for _, child := range v {
-			if err := gatherRefs(child, refs); err != nil {
+		for key, child := range v {
+			if member == "project" && key == "lockfile" {
+				continue
+			}
+			if err := gatherRefsIn(child, key, refs); err != nil {
 				return err
 			}
 		}
 	case []any:
 		for _, child := range v {
-			if err := gatherRefs(child, refs); err != nil {
+			if err := gatherRefsIn(child, member, refs); err != nil {
 				return err
 			}
 		}

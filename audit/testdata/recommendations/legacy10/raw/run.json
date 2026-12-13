@@ -1,0 +1,167 @@
+{
+  "schema": "zazzles.audit.run/v1",
+  "audit_version": "dev",
+  "generated_at": "2026-11-29T12:00:00Z",
+  "target": "target",
+  "mode": "run",
+  "advisory_details": "enabled",
+  "advisory_evidence": {
+    "path": "findings.json",
+    "sha256": "cb61c4ebeac73b0b293bf033fdaab84b9a7cb481fdfd88dc2e77ab81bbfb22f1"
+  },
+  "scope": "all",
+  "layout": "single",
+  "ecosystems": [
+    "npm"
+  ],
+  "ecosystem_filter": [],
+  "run": {
+    "command": "run",
+    "options": {
+      "scope": "all",
+      "ecosystems": [],
+      "fail_on": "",
+      "sources": [
+        "osv"
+      ],
+      "offline": false,
+      "max_age": "24h0m0s",
+      "remediation_facts": true,
+      "inspect_artifacts": false,
+      "min_release_age": "0s",
+      "package_freshness": false,
+      "package_freshness_include": [],
+      "timeout": "5m0s",
+      "no_input": false
+    },
+    "args": [
+      "--scope=all",
+      "--sources=osv",
+      "--offline=false",
+      "--max-age=24h0m0s",
+      "--remediation-facts=true",
+      "--inspect-artifacts=false",
+      "--min-release-age=0s",
+      "--package-freshness=false",
+      "--timeout=5m0s",
+      "--no-input=false"
+    ],
+    "build": {
+      "audit_version": "dev"
+    },
+    "tools": [
+      {
+        "name": "npm",
+        "version": "12.2.0",
+        "origin": "observed"
+      }
+    ],
+    "prompt_allowed": false
+  },
+  "remediation": {
+    "path": "remediation.json",
+    "sha256": "2796b576a33309e3ee86576def176be65720adaff358d0c6617e3e9c64ed861b",
+    "schema": "zazzles.audit.remediation/v1",
+    "projects": [
+      {
+        "dir": ".",
+        "ecosystem": "npm",
+        "copies": "partial",
+        "reasons": [
+          "unresolved_dependency"
+        ],
+        "candidates": "partial"
+      }
+    ]
+  },
+  "candidate_assessed_at": "2026-11-29T12:00:00Z",
+  "candidate_evaluation_version": 10,
+  "candidate_inputs": {
+    "path": "raw/remediation-inputs.json.gz",
+    "sha256": "12882ea77b4fade12263e57e5fd2e3df6bf0a189ace75b4c00ffadfa4417cded"
+  },
+  "digest": {
+    "path": "digest.md",
+    "sha256": "acb7e2b68b2163e89cf24dc3e550eeafe756d6ab2cb53d298d65d518e9c74c52"
+  },
+  "dependencies": {
+    "path": "dependencies.jsonl",
+    "sha256": "80c7361d20b1e457a9675db15a29d4db67ee88a6c5137f2a2838c60fb0d9b291"
+  },
+  "limits": [],
+  "projects": [
+    {
+      "project": {
+        "dir": ".",
+        "name": "fixture-node",
+        "language": "JavaScript",
+        "ecosystem": "npm",
+        "workspaces": [
+          "."
+        ],
+        "tool": {
+          "name": "npm",
+          "version": "12.2.0"
+        },
+        "status": "",
+        "lockfile": {
+          "path": "package-lock.json",
+          "sha256": "6dc58e8ead34f112e81121818cf819a1d9e5647d68a8014d6addb4088b26319c"
+        },
+        "inputs": [
+          {
+            "path": "raw/projects/1/npm-all.json",
+            "sha256": "bbee8f15b40c0105d8a49354f5a9d62cafa4e76aa1fe25989e9550845cf7ed20",
+            "scope": "all"
+          },
+          {
+            "path": "raw/projects/1/npm-prod.json",
+            "sha256": "bbee8f15b40c0105d8a49354f5a9d62cafa4e76aa1fe25989e9550845cf7ed20",
+            "scope": "prod"
+          }
+        ],
+        "counts": {
+          "critical": 0,
+          "high": 0,
+          "moderate": 0,
+          "low": 0,
+          "info": 0,
+          "unknown": 0,
+          "libraries": 0
+        },
+        "libraries": []
+      },
+      "outcome": "audited",
+      "lock_evidence": {
+        "path": "raw/projects/1/package-lock.json",
+        "sha256": "6dc58e8ead34f112e81121818cf819a1d9e5647d68a8014d6addb4088b26319c",
+        "scope": "lockfile"
+      },
+      "copy_declarations": {
+        "path": "raw/projects/1/declarations.json",
+        "sha256": "a75ab5f6a07f4be6cf082d92db870b13663434366b6c009edb0fa7c0519ca0ac",
+        "scope": "declarations"
+      },
+      "passes": [
+        {
+          "scope": "all",
+          "exit": 1,
+          "input": {
+            "path": "raw/projects/1/npm-all.json",
+            "sha256": "bbee8f15b40c0105d8a49354f5a9d62cafa4e76aa1fe25989e9550845cf7ed20",
+            "scope": "all"
+          }
+        },
+        {
+          "scope": "prod",
+          "exit": 1,
+          "input": {
+            "path": "raw/projects/1/npm-prod.json",
+            "sha256": "bbee8f15b40c0105d8a49354f5a9d62cafa4e76aa1fe25989e9550845cf7ed20",
+            "scope": "prod"
+          }
+        }
+      ]
+    }
+  ]
+}

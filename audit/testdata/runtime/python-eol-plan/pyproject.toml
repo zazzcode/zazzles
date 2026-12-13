@@ -1,0 +1,5 @@
+[project]
+name = "zz-app"
+version = "0.1.0"
+requires-python = ">=3.9"
+dependencies = ["zz-easy>=1.0.0", "zz-tool>=1.0.0", "zz-web>=1.0.0"]

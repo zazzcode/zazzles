@@ -17,7 +17,7 @@ import (
 const testdata = "../../testdata"
 
 // currentEvaluator mirrors the audit's candidate evaluator version for mode selection.
-const currentEvaluator = 10
+const currentEvaluator = 11
 
 // TestGoldensValidate checks every golden and sample JSON under audit/testdata that carries one
 // of the four schema identifiers, and the legacy and evaluator-4 bundles in legacy mode.
@@ -39,6 +39,10 @@ func TestGoldensValidate(t *testing.T) {
 		}
 		file, ok := ForIdentifier(head.Schema)
 		if !ok {
+			return nil
+		}
+		// Invalid runtime schedule snapshots are rejection fixtures of the snapshot validator.
+		if strings.Contains(filepath.ToSlash(name), "/runtime/schedules/invalid-") {
 			return nil
 		}
 		mode := Current
@@ -67,6 +71,20 @@ func TestGoldensValidate(t *testing.T) {
 	}
 	if !bytes.Contains(inputs, []byte(`"omitted_fields"`)) || !bytes.Contains(inputs, []byte(`:null`)) {
 		t.Fatal("legacy08 inputs lost their explicit null and omitted_fields")
+	}
+	// The embedded runtime schedule snapshots follow the published schema too.
+	for _, name := range []string{"runtime-schedules.json", "legacy-2026-12-07.json"} {
+		data, err := os.ReadFile(filepath.Join("..", "freshness", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := Validate(RuntimeSchedules, data, Current); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	// legacy10 is the frozen evaluator-10 fixture bundle, validated in legacy mode.
+	if mode, err := ValidateBundle(filepath.Join(testdata, "recommendations", "legacy10"), currentEvaluator); err != nil || mode != Legacy {
+		t.Fatalf("legacy10 bundle: mode %s, %v", mode, err)
 	}
 	checkEvaluatorFour(t)
 }
@@ -187,7 +205,7 @@ func TestValidatorRejects(t *testing.T) {
 
 func TestSchemaKeywordSubset(t *testing.T) {
 	names := Names()
-	want := []string{CandidateInputs, Dependency, Remediation, Run, Usage, Findings, Comparison, ComparisonObjective, ComparisonContext, Evidence, ComparisonEvidence}
+	want := []string{CandidateInputs, Dependency, Remediation, Run, Usage, Findings, Comparison, ComparisonObjective, ComparisonContext, Evidence, ComparisonEvidence, RuntimeSchedules, RuntimeLifecycle, RuntimeObservation}
 	slices.Sort(want)
 	if !slices.Equal(names, want) {
 		t.Fatalf("embedded schemas %v, want %v", names, want)

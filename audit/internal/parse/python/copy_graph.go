@@ -77,31 +77,85 @@ type lockDependency struct {
 	Name, Version, Specifier, Marker string
 	Source                           *lockSource
 	Extra                            []string
+	Unbound                          bool
+}
+
+// ProjectionGraph carries the marker inputs a projection compares alongside the graph used for
+// candidate assessment. The selected copy graph keeps its existing edges and reasons.
+type ProjectionGraph struct {
+	facts.Graph
+	Environment map[string]string
+	Markers     []MarkerDependency
+	Flat        []FlatEntry
+}
+
+type MarkerDependency struct {
+	Edge          facts.Edge
+	RootWorkspace string
+	State         string
+	Extras        bool
+	Candidates    []MarkerCandidate
+}
+
+type MarkerCandidate struct {
+	Location, Predicate string
+	State               string
 }
 
 type graphReader struct {
-	facts.Graph
+	ProjectionGraph
 	input       string
 	environment map[string]string
-	entries     map[string]lockEntry
-	byName      map[string][]string
+	projection  bool
+	// fixed is a prebuilt environment applied after any lock-level binding.
+	fixed   map[string]string
+	entries map[string]lockEntry
+	byName  map[string][]string
 }
 
 // CopyGraph separates flat evidence from rooted lock inputs. A gap includes the
-// file that establishes its provenance, including when a declaration is missing.
+// file that establishes its provenance, including when a declaration is missing. The marker
+// environment is the detector interpreter's, which a lock's own Python binding replaces.
 func CopyGraph(input string, data, declaration []byte, workspace map[string][]byte, publicDefaults bool, markers *model.PythonMarkers, inputScope string) facts.Graph {
-	reader := graphReader{
-		Graph: facts.Graph{Nodes: make(map[string]facts.Node)}, input: input, entries: make(map[string]lockEntry),
-		byName: make(map[string][]string), environment: make(map[string]string),
-	}
+	return readGraph(input, data, declaration, workspace, publicDefaults, detectorEnvironment(markers), nil, inputScope, false).Graph
+}
+
+// CopyGraphForProjection keeps the bound environment and marker choices of the current graph.
+func CopyGraphForProjection(input string, data, declaration []byte, workspace map[string][]byte, publicDefaults bool,
+	markers *model.PythonMarkers, inputScope string) ProjectionGraph {
+	return readGraph(input, data, declaration, workspace, publicDefaults, detectorEnvironment(markers), nil, inputScope, true)
+}
+
+func detectorEnvironment(markers *model.PythonMarkers) map[string]string {
+	environment := make(map[string]string)
 	if markers != nil {
-		model.BindPythonVersion(reader.environment, markers.Version)
+		model.BindPythonVersion(environment, markers.Version)
 		if markers.Platform != "" && markers.Platform != "unknown" {
-			reader.environment["sys_platform"] = markers.Platform
+			environment["sys_platform"] = markers.Platform
 		}
 		if markers.Machine != "" && markers.Machine != "unknown" {
-			reader.environment["platform_machine"] = markers.Machine
+			environment["platform_machine"] = markers.Machine
 		}
+	}
+	return environment
+}
+
+// CopyGraphIn builds the graph in a prebuilt marker environment, such as a projected one. The
+// environment is applied after the lock's own binding, so a lock's recorded interpreter never
+// replaces it. The caller's map is not changed.
+func CopyGraphIn(input string, data, declaration []byte, workspace map[string][]byte, publicDefaults bool, env map[string]string, inputScope string) ProjectionGraph {
+	return readGraph(input, data, declaration, workspace, publicDefaults, maps.Clone(env), env, inputScope, true)
+}
+
+func readGraph(input string, data, declaration []byte, workspace map[string][]byte, publicDefaults bool, environment, fixed map[string]string,
+	inputScope string, projection bool) ProjectionGraph {
+	if environment == nil {
+		environment = make(map[string]string)
+	}
+	reader := graphReader{
+		ProjectionGraph: ProjectionGraph{Graph: facts.Graph{Nodes: make(map[string]facts.Node)}, Environment: environment},
+		input:           input, entries: make(map[string]lockEntry), byName: make(map[string][]string),
+		environment: environment, fixed: fixed, projection: projection,
 	}
 	switch input {
 	case "Pipfile.lock":
@@ -111,7 +165,12 @@ func CopyGraph(input string, data, declaration []byte, workspace map[string][]by
 	default:
 		reader.readPins(data, publicDefaults, inputScope)
 	}
-	return reader.Graph
+	return reader.ProjectionGraph
+}
+
+// bound applies the prebuilt environment over the lock-level binding.
+func (g *graphReader) bound() {
+	maps.Copy(g.environment, g.fixed)
 }
 
 func (g *graphReader) gap(reason string) {
@@ -144,24 +203,33 @@ func (g *graphReader) addNode(entry lockEntry, public, inventory bool, scope, va
 	g.byName[name] = append(g.byName[name], location)
 }
 
-func (g *graphReader) readPins(data []byte, public bool, scope string) {
-	g.gap("flat_directness_unknown")
+// pinnedRequirements lists a requirements file's exact (==) pins in file order.
+func pinnedRequirements(data []byte) []model.PythonRequirement {
+	var pins []model.PythonRequirement
 	for _, line := range strings.Split(string(data), "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
-		r, ok := model.ParsePythonRequirement(line)
-		if !ok || !strings.HasPrefix(r.Specifier, "==") {
-			continue
+		if r, ok := model.ParsePythonRequirement(line); ok && strings.HasPrefix(r.Specifier, "==") {
+			pins = append(pins, r)
 		}
+	}
+	return pins
+}
+
+func (g *graphReader) readPins(data []byte, public bool, scope string) {
+	g.gap("flat_directness_unknown")
+	for _, r := range pinnedRequirements(data) {
+		version := strings.TrimPrefix(r.Specifier, "==")
+		g.recordFlat(r.Name, version, r.Marker, "", "", r.Extras)
 		active, known := model.PythonMarker(r.Marker, g.environment)
 		if !known || r.Extras {
 			g.gap("marker_unbound")
 			continue
 		}
 		if active {
-			g.addNode(lockEntry{Name: r.Name, Version: strings.TrimPrefix(r.Specifier, "==")}, public, true, scope, "")
+			g.addNode(lockEntry{Name: r.Name, Version: version}, public, true, scope, "")
 		}
 	}
 }
@@ -172,38 +240,54 @@ type pipenvEntry struct {
 	Extras                    []string
 }
 
-func (g *graphReader) readPipenv(data []byte) {
-	var lock struct {
-		Meta struct {
-			Version  int               `json:"pipfile-spec"`
-			Requires map[string]string `json:"requires"`
-			Sources  []struct {
-				Name, URL string
-				Verify    bool `json:"verify_ssl"`
-			}
-		} `json:"_meta"`
-		Default, Develop map[string]pipenvEntry
-	}
+type pipenvLock struct {
+	Meta struct {
+		Version  int               `json:"pipfile-spec"`
+		Requires map[string]string `json:"requires"`
+		Sources  []struct {
+			Name, URL string
+			Verify    bool `json:"verify_ssl"`
+		}
+	} `json:"_meta"`
+	Default, Develop map[string]pipenvEntry
+}
+
+type pipenvGroup struct {
+	name, scope string
+	packages    map[string]pipenvEntry
+}
+
+// decodePipenv reads a Pipfile.lock of the supported specification and its groups in order.
+func decodePipenv(data []byte) (pipenvLock, []pipenvGroup, bool) {
+	var lock pipenvLock
 	if json.Unmarshal(data, &lock) != nil || lock.Meta.Version != 6 {
+		return lock, nil, false
+	}
+	return lock, []pipenvGroup{{"default", "prod", lock.Default}, {"develop", "dev", lock.Develop}}, true
+}
+
+func (g *graphReader) readPipenv(data []byte) {
+	lock, groups, ok := decodePipenv(data)
+	if !ok {
 		g.gap("lockfile_version")
 		return
 	}
 	model.BindPythonVersion(g.environment, lock.Meta.Requires["python_full_version"])
+	g.bound()
 	g.gap("flat_directness_unknown")
-	for _, group := range []struct {
-		name, scope string
-		packages    map[string]pipenvEntry
-	}{
-		{"default", "prod", lock.Default}, {"develop", "dev", lock.Develop},
-	} {
+	for _, group := range groups {
 		for _, name := range slices.Sorted(maps.Keys(group.packages)) {
 			entry := group.packages[name]
+			version, pinned := strings.CutPrefix(entry.Version, "==")
+			if pinned {
+				g.recordFlat(name, version, entry.Markers, group.name, ":"+group.name, len(entry.Extras) > 0)
+			}
 			active, known := model.PythonMarker(entry.Markers, g.environment)
 			if !known || len(entry.Extras) > 0 {
 				g.gap("marker_unbound")
 				continue
 			}
-			if !active || !strings.HasPrefix(entry.Version, "==") {
+			if !active || !pinned {
 				continue
 			}
 			public := entry.Git == nil && entry.Path == nil && entry.File == nil && entry.URL == nil && entry.Ref == nil
@@ -214,8 +298,37 @@ func (g *graphReader) readPipenv(data []byte) {
 					sourcePublic = source.Verify && publicIndex(source.URL)
 				}
 			}
-			g.addNode(lockEntry{Name: name, Version: strings.TrimPrefix(entry.Version, "==")}, public && count == 1 && sourcePublic, true, group.scope, ":"+group.name)
+			g.addNode(lockEntry{Name: name, Version: version}, public && count == 1 && sourcePublic, true, group.scope, ":"+group.name)
 		}
+	}
+}
+
+// FlatEntry is one pinned entry of a flat Python input, a requirements file or Pipfile.lock:
+// the location its copy has when selected, its name and release, the marker that selects it,
+// its Pipfile group, and whether it requests extras.
+type FlatEntry struct {
+	Location, Name, Version, Marker, Group string
+	Extras                                 bool
+}
+
+// FlatEntries lists a flat input's pinned entries in the order the graph reader reads them,
+// whatever their markers select. A rooted lock input has none.
+func FlatEntries(input string, data []byte) []FlatEntry {
+	switch input {
+	case "uv.lock", "poetry.lock", "pdm.lock", "pylock.toml":
+		return nil
+	}
+	return readGraph(input, data, nil, nil, false, nil, nil, "", true).Flat
+}
+
+func (g *graphReader) recordFlat(name, version, marker, group, variant string, extras bool) {
+	if !g.projection {
+		return
+	}
+	name = model.PythonPackage(name)
+	if name != "" && model.IsPythonVersion(version) {
+		g.Flat = append(g.Flat, FlatEntry{Location: g.input + "#" + name + "@" + version + variant, Name: name, Version: version,
+			Marker: marker, Group: group, Extras: extras})
 	}
 }
 
@@ -264,6 +377,7 @@ func (g *graphReader) readTOML(data, declaration []byte, workspace map[string][]
 			}
 		}
 	}
+	g.bound()
 	supported := false
 	switch g.input {
 	case "uv.lock":

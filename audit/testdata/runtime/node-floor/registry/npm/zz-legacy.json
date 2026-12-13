@@ -1,0 +1,16 @@
+{
+  "name": "zz-legacy",
+  "versions": {
+    "1.0.0": {
+      "name": "zz-legacy",
+      "version": "1.0.0",
+      "dependencies": {},
+      "dist": {
+        "tarball": "https://registry.npmjs.org/zz-legacy/-/zz-legacy-1.0.0.tgz"
+      },
+      "engines": {
+        "node": ">=14 <20"
+      }
+    }
+  }
+}

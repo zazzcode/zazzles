@@ -1,0 +1,49 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "zz-easy": {
+      "name": "zz-easy",
+      "isDirect": true,
+      "severity": "high",
+      "range": "<1.0.1",
+      "nodes": [
+        "node_modules/zz-easy"
+      ],
+      "fixAvailable": true,
+      "via": [
+        {
+          "source": 9100,
+          "name": "zz-easy",
+          "title": "Synthetic advisory",
+          "severity": "high",
+          "range": "<1.0.1"
+        }
+      ]
+    },
+    "zz-hard": {
+      "name": "zz-hard",
+      "isDirect": true,
+      "severity": "high",
+      "range": "<2.0.0",
+      "nodes": [
+        "node_modules/zz-hard"
+      ],
+      "fixAvailable": true,
+      "via": [
+        {
+          "source": 9101,
+          "name": "zz-hard",
+          "title": "Synthetic advisory",
+          "severity": "high",
+          "range": "<2.0.0"
+        }
+      ]
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "high": 2,
+      "total": 2
+    }
+  }
+}

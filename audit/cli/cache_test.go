@@ -53,15 +53,16 @@ func runIsolated(m *testing.M) int {
 	return m.Run()
 }
 
-// withoutRunRecord removes the run's timings and cache use from raw/run.json. They describe
-// the run, not its evidence, so goldens and replays compare the rest byte for byte.
+// withoutRunRecord removes the run's timings and cache use, and the lifecycle replay marker,
+// from raw/run.json. They describe the run, not its evidence, so goldens and replays compare
+// the rest byte for byte.
 func withoutRunRecord(t *testing.T, data []byte) []byte {
 	t.Helper()
 	m, err := readManifest(data)
 	if err != nil {
 		t.Fatal(err)
 	}
-	m.Timings, m.Cache = nil, nil
+	m.Timings, m.Cache, m.LifecycleReplayedBy = nil, nil, ""
 	var out bytes.Buffer
 	e := json.NewEncoder(&out)
 	e.SetIndent("", "  ")

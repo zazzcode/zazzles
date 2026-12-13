@@ -16,7 +16,7 @@ type dockerHeredoc struct {
 
 func (d *discovery) readDockerfile(file string, data []byte) {
 	var stages []model.PlatformImage
-	aliases := map[string]bool{}
+	aliases := map[string]string{}
 	args := map[string]string{}
 	var pending strings.Builder
 	escape := "\\"
@@ -67,10 +67,16 @@ readLines:
 			}
 		case "FROM":
 			site := imageSite{file: file, source: "dockerfile", environment: "build", role: "build", line: start}
-			image := dockerBase(site, words[1:], args, aliases)
+			image, base := dockerBase(site, words[1:], args, aliases)
 			stages = append(stages, image)
+			switch image.State {
+			case "stage_alias":
+				d.sites.Aliases = append(d.sites.Aliases, StageAlias{ImageID: image.ID, Named: aliases[strings.ToLower(base)], Text: base})
+			case "unresolved":
+				d.sites.Bases = append(d.sites.Bases, ImageText{ImageID: image.ID, Text: base})
+			}
 			if image.Name != "" {
-				aliases[strings.ToLower(image.Name)] = true
+				aliases[strings.ToLower(image.Name)] = image.ID
 			}
 		case "RUN", "COPY", "ADD":
 			if len(words) > 1 && strings.HasPrefix(words[1], "[") {
@@ -116,7 +122,9 @@ func addDockerArgs(args map[string]string, words []string) {
 	}
 }
 
-func dockerBase(site imageSite, words []string, args map[string]string, aliases map[string]bool) model.PlatformImage {
+// dockerBase reads a FROM instruction. It also returns the base text: the expanded base, or the
+// declared one when it cannot be expanded.
+func dockerBase(site imageSite, words []string, args map[string]string, aliases map[string]string) (model.PlatformImage, string) {
 	var platform string
 	if len(words) > 0 {
 		if value, ok := strings.CutPrefix(words[0], "--platform="); ok {
@@ -125,14 +133,14 @@ func dockerBase(site imageSite, words []string, args map[string]string, aliases 
 		}
 	}
 	if len(words) != 1 && (len(words) != 3 || !strings.EqualFold(words[1], "as") || !imageLabel.MatchString(words[2])) {
-		return site.unresolved("unrecognized_dockerfile_from")
+		return site.unresolved("unrecognized_dockerfile_from"), ""
 	}
 	if len(words) == 3 {
 		site.name = words[2]
 	}
 	base, defaulted, ok := expandImageDefault(words[0], args)
 	if !ok {
-		return site.unresolved("unresolved_image_expression")
+		return site.unresolved("unresolved_image_expression"), words[0]
 	}
 	if target, _, ok := expandImageDefault(platform, args); ok {
 		platform = target
@@ -141,13 +149,13 @@ func dockerBase(site imageSite, words []string, args map[string]string, aliases 
 	case base == "scratch":
 		image := site.declaration()
 		image.State = "scratch"
-		return image
-	case aliases[strings.ToLower(base)]:
+		return image, base
+	case aliases[strings.ToLower(base)] != "":
 		image := site.declaration()
 		image.State = "stage_alias"
-		return image
+		return image, base
 	default:
-		return site.image(base, platform, defaulted)
+		return site.image(base, platform, defaulted), base
 	}
 }
 

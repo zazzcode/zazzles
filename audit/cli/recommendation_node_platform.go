@@ -48,6 +48,20 @@ func enginesFloor(declared string) string {
 	return ""
 }
 
+// nodeCurrentBasis names the kind of the bound Node value: a pin in the project or an ancestor
+// is exact, an engines lower bound is a floor. A binding saved without its source has no basis.
+func nodeCurrentBasis(current, source string) string {
+	switch {
+	case current == "":
+		return "unbound"
+	case source == "pin" || strings.HasPrefix(source, "ancestor-pin:"):
+		return "exact"
+	case source == "engines" || strings.HasPrefix(source, "ancestor-engines:"):
+		return "floor"
+	}
+	return ""
+}
+
 func validEnvironmentSource(source string) bool {
 	if source == "pin" || source == "engines" {
 		return true

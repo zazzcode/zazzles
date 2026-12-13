@@ -1,0 +1,5 @@
+{
+  "project": ".",
+  "environment": "production",
+  "php": "8.2.10"
+}

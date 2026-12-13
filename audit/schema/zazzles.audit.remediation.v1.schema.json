@@ -963,6 +963,29 @@
         "joint": {
           "description": "ID of the picked joint recommendation the action belongs to; its members must be applied together.",
           "type": "string"
+        },
+        "basis": {
+          "description": "Absent for an action judged on the current runtime. runtime: not shown to work on the current runtime: admitted only on the evaluated (moved) runtime, its release requirement unknown, or the current runtime unknown (prerequisite_reason names the last two). projected: judged on a projected Python line.",
+          "type": "string",
+          "enum": [
+            "runtime",
+            "projected"
+          ]
+        },
+        "prerequisite": {
+          "description": "The action of the plan's runtime action this action depends on (runtime-upgrade). Absent for an independent action and for the runtime action itself.",
+          "type": "string",
+          "enum": [
+            "runtime-upgrade"
+          ]
+        },
+        "prerequisite_reason": {
+          "description": "current_runtime_unknown when the current runtime is unset or unbound, so Audit cannot show the action works without the move; release_requirement_unknown when the target release has no release evidence or its runtime requirement cannot be matched. Absent when the action is admitted only on the evaluated runtime.",
+          "type": "string",
+          "enum": [
+            "current_runtime_unknown",
+            "release_requirement_unknown"
+          ]
         }
       },
       "required": [
@@ -2076,43 +2099,110 @@
           "type": "string"
         },
         "current_source": {
-          "description": "The current source of this runtime baseline.",
+          "description": "Where the bound value came from, such as pin, engines, platform, require, requires-python, .python-version or a lock file name; unbound when nothing binds; platform-disabled for config.platform.php false.",
           "type": "string"
+        },
+        "current_basis": {
+          "description": "The kind of the bound value: exact (a pin or exact release), line (a bound major or minor), floor (a declared lower bound, never the running release) or unbound. Python binds an exact or line .python-version, then an exact or line lock record, then its Requires-Python floor as written.",
+          "type": "string",
+          "enum": [
+            "exact",
+            "line",
+            "floor",
+            "unbound"
+          ]
         },
         "current_status": {
           "description": "The current status of this runtime baseline.",
           "type": "string"
         },
         "current_eol": {
-          "description": "The current EOL of this runtime baseline.",
+          "description": "The first unsupported day (YYYY-MM-DD) or month (YYYY-MM) of the current line, as the schedule states it.",
           "type": "string"
+        },
+        "current_end_precision": {
+          "description": "Precision of current_eol: day or month. A month end is ending from the month's first day and end-of-life from the next month's first day.",
+          "type": "string",
+          "enum": [
+            "day",
+            "month"
+          ]
         },
         "recommended": {
           "description": "The recommended of this runtime baseline.",
           "type": "string"
         },
         "recommended_eol": {
-          "description": "The recommended EOL of this runtime baseline.",
+          "description": "The first unsupported day (YYYY-MM-DD) or month (YYYY-MM) of the recommended line, as the schedule states it.",
           "type": "string"
+        },
+        "recommended_end_precision": {
+          "description": "Precision of recommended_eol: day or month.",
+          "type": "string",
+          "enum": [
+            "day",
+            "month"
+          ]
         },
         "evaluated": {
           "description": "The evaluated of this runtime baseline.",
           "type": "string"
         },
         "schedule": {
-          "description": "The schedule of this runtime baseline.",
+          "description": "URL of the runtime's first schedule source.",
+          "type": "string"
+        },
+        "schedule_id": {
+          "description": "Identifier of the runtime schedule snapshot the baseline was evaluated on; legacy-2026-12-07 for a bundle saved without one.",
+          "type": "string"
+        },
+        "schedule_sha256": {
+          "description": "SHA-256 of the snapshot's canonical bytes, saved inline in raw/run.json as runtime_schedules; replay rejects a mismatch.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "schedule_retrieved": {
+          "description": "Retrieval date of the snapshot; absent for the legacy snapshot, whose dates were not retrieved.",
           "type": "string"
         },
         "impact": {
-          "description": "The impact of this runtime baseline.",
+          "description": "Locked packages, the manifest and the platform pin whose runtime range excludes the move target or the current bound value, for Node.js and PHP. Python baselines and a platform-disabled PHP baseline compute no impact, so there an absent impact means not checked.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/RuntimeImpact"
           }
         },
         "impact_unavailable": {
-          "description": "`impact_unavailable` marks a move whose lockfile could not be read, so an empty Impact is unknown.",
+          "description": "`impact_unavailable` marks a lockfile that could not be read for a listed line, the move target or the current one, so an empty Impact is unknown.",
           "type": "boolean"
+        },
+        "conflicts": {
+          "description": "The project's runtime lifecycle rows whose single-valued declarations normalize to different lines. Binding is unchanged.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeConflict"
+          }
+        },
+        "observed": {
+          "description": "Measured releases of the runtime (--runtime-evidence, or --php-runtime-evidence), kept apart from declared floors and pins. Never copied into current, current_basis or evaluated.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeObserved"
+          }
+        },
+        "limits": {
+          "description": "What limits the baseline's conclusions: schedule_assumed:<id> (legacy snapshot), schedule_future (assessed before the retrieval date), schedule_stale:<runtime> (more than 90 days after it), recommended_below_locked_minimum (a row on the recommended line has requires_newer: the smallest compatible forward move is above the recommended line), no_line_with_twelve_months (no line, at or above an end-of-life or ending current one when the runtime may move, has twelve months of security support left at the assessment time), runtime_lifecycle_unavailable (the runtime lifecycle object could not be derived on the bundle's schedule, so conflicts and observed are empty and not evaluated), python_current_conflict:<local>|<lock> (a .python-version and a lock record on different lines leave Python unbound).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "projections": {
+          "description": "For a Python project on an end-of-life, ending or unbound line with a recommended line: the second, projected assessment on a proposed environment for that line. It never changes the current assessment, its copies, counts or coverage.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeProjection"
+          }
         }
       },
       "required": [
@@ -2123,8 +2213,85 @@
       ],
       "additionalProperties": false
     },
+    "RuntimeConflict": {
+      "description": "A runtime lifecycle summary row whose single-valued declarations normalize to different lines.",
+      "type": "object",
+      "properties": {
+        "environment": {
+          "description": "The row's environment, such as platform, local or ci.",
+          "type": "string"
+        },
+        "declarations": {
+          "description": "IDs of the row's declarations in findings.runtimes.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lines": {
+          "description": "The line keys the declarations name.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "environment",
+        "declarations",
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeObserved": {
+      "description": "A measured release of the project's runtime and its line's status at the assessment instant.",
+      "type": "object",
+      "properties": {
+        "environment": {
+          "description": "The record's environment, such as production or cli.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The measured exact release.",
+          "type": "string"
+        },
+        "line": {
+          "description": "The release's line key.",
+          "type": "string"
+        },
+        "status": {
+          "description": "The line's status: supported, ending, eol or unknown.",
+          "type": "string",
+          "enum": [
+            "supported",
+            "ending",
+            "eol",
+            "unknown"
+          ]
+        },
+        "end": {
+          "description": "The line's first unsupported day (YYYY-MM-DD) or month (YYYY-MM).",
+          "type": "string"
+        },
+        "end_precision": {
+          "description": "Precision of end: day or month.",
+          "type": "string",
+          "enum": [
+            "day",
+            "month"
+          ]
+        }
+      },
+      "required": [
+        "environment",
+        "version",
+        "line",
+        "status"
+      ],
+      "additionalProperties": false
+    },
     "RuntimeImpact": {
-      "description": "RuntimeImpact is a locked package whose declared runtime range excludes the recommended runtime, so moving the runtime also requires changing it.",
+      "description": "RuntimeImpact is a locked package, the project manifest or its platform pin whose declared runtime range excludes a line: the recommended line or the current one.",
       "type": "object",
       "properties": {
         "package": {
@@ -2142,6 +2309,19 @@
         "requires": {
           "description": "The requires of this runtime impact.",
           "type": "string"
+        },
+        "line": {
+          "description": "The line key the row was evaluated on: the recommended line or the current one.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "requires_newer when every release the range admits is newer than the line; requires_newer_patch when the range admits the current line only from a later patch than the bound value (on a floor, the floor is stale within its line); excludes_line otherwise, when an upper bound or exclusion removes the line.",
+          "type": "string",
+          "enum": [
+            "requires_newer",
+            "requires_newer_patch",
+            "excludes_line"
+          ]
         }
       },
       "required": [
@@ -2149,6 +2329,261 @@
         "version",
         "location",
         "requires"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeProjection": {
+      "description": "The projected assessment of one Python line.",
+      "type": "object",
+      "properties": {
+        "line": {
+          "description": "The projected line key, such as 3.12.",
+          "type": "string"
+        },
+        "tested": {
+          "description": "The tested range: kind range and the releases of the line the project admits.",
+          "$ref": "#/$defs/ProjectionTested"
+        },
+        "status": {
+          "description": "compatible (nothing changes), conditional (changes hold only after the runtime move, or need regeneration), blocked (the project's own Requires-Python excludes the line) or unknown (no recommendation could be judged on the line).",
+          "type": "string",
+          "enum": [
+            "compatible",
+            "conditional",
+            "blocked",
+            "unknown"
+          ]
+        },
+        "changes": {
+          "description": "Each current recommendation whose outcome differs on the projected line.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProjectionChange"
+          }
+        },
+        "blockers": {
+          "description": "Requires-Python declarations that exclude the projected line.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProjectionBlocker"
+          }
+        },
+        "edges": {
+          "description": "Marker-conditioned dependency edges whose state changes on the projected line, and edges that request extras, which stay unknown.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProjectionEdge"
+          }
+        },
+        "regeneration": {
+          "description": "Input files the projected line requires regenerating.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProjectionRegeneration"
+          }
+        },
+        "limits": {
+          "description": "What limits the projection: metadata_unavailable:<package>, marker_unbound:<variable>, patch_dependent, implementation_unknown, group_not_evaluated:<group>, project_requires_python_unknown, lock_requires_python_unknown:<file>, marker_change_unverified (an edge whose marker the line leaves open), extras_unbound:<package> (a dependency requested with extras, which are not bound), projected_action_unlinked:<package> (a projected action that names no advisory, not appended), projected_graph_unavailable:<file> (an input whose graph cannot be built), and any non-runtime reason or limit the projected assessment reached that the current one did not.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "line",
+        "tested",
+        "status",
+        "changes",
+        "blockers",
+        "edges",
+        "regeneration",
+        "limits"
+      ],
+      "additionalProperties": false
+    },
+    "ProjectionTested": {
+      "description": "The tested range of the projected line.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "description": "Always range: a line is an interval of releases, never one invented release.",
+          "type": "string",
+          "enum": [
+            "range"
+          ]
+        },
+        "admitted": {
+          "description": "The releases of the line the project's Requires-Python admits, as a PEP 440 specifier such as >=3.12,<3.13; empty when it admits none.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "admitted"
+      ],
+      "additionalProperties": false
+    },
+    "ProjectionOutcome": {
+      "description": "A recommendation outcome: status, target release and reason.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "description": "Current: the recommendation's status, or absent when no current recommendation reaches the copy. Projected: conditional (works only after the runtime move), blocked or unknown.",
+          "type": "string"
+        },
+        "target": {
+          "description": "The release the controller would move to.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why: the current reason; projected patch_dependent, requires_newer_than_recommended:<line>, requires_unscheduled_line:<specifier>, excludes_recommended:<specifier>, metadata_unavailable, or the reason that still holds the recommendation.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "ProjectionChange": {
+      "description": "A current recommendation and its outcome on the projected line.",
+      "type": "object",
+      "properties": {
+        "recommendation": {
+          "description": "The current recommendation ID or the separate evidence ID for newly reached copies.",
+          "type": "string"
+        },
+        "current": {
+          "description": "The current recommendation's status and reason.",
+          "$ref": "#/$defs/ProjectionOutcome"
+        },
+        "projected": {
+          "description": "The projected status, target and reason.",
+          "$ref": "#/$defs/ProjectionOutcome"
+        },
+        "advisory_ids": {
+          "description": "Original advisory IDs of newly reached copies with current status absent, including blocked or unknown projected outcomes.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "recommendation",
+        "current",
+        "projected"
+      ],
+      "additionalProperties": false
+    },
+    "ProjectionBlocker": {
+      "description": "A Requires-Python that excludes the projected line.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "description": "Whose Requires-Python it is.",
+          "type": "string",
+          "enum": [
+            "project_requires_python",
+            "lock_requires_python",
+            "locked_release_requires_python",
+            "candidate_requires_python"
+          ]
+        },
+        "package": {
+          "description": "The package, for a locked release or a candidate.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The release, for a locked release or a candidate.",
+          "type": "string"
+        },
+        "file": {
+          "description": "The project-relative file that declares or locks it.",
+          "type": "string"
+        },
+        "requires": {
+          "description": "The Requires-Python as PEP 440: Poetry caret and tilde forms are rewritten, and a lock's recorded interpreter is ==X.Y.Z, or ==X.Y.* for a line.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "file",
+        "requires"
+      ],
+      "additionalProperties": false
+    },
+    "ProjectionEdge": {
+      "description": "A marker-conditioned dependency edge whose state changes on the projected line.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "description": "The depending locked release's location, the manifest for a root declaration, or the input file for a requirements or Pipfile.lock entry.",
+          "type": "string"
+        },
+        "to": {
+          "description": "The dependency's locked location, or its name when no locked release serves it.",
+          "type": "string"
+        },
+        "marker": {
+          "description": "The environment marker.",
+          "type": "string"
+        },
+        "change": {
+          "description": "activated, removed, or unknown when the marker cannot be decided on the line.",
+          "type": "string",
+          "enum": [
+            "activated",
+            "removed",
+            "unknown"
+          ]
+        },
+        "locked": {
+          "description": "Whether a locked release serves the dependency.",
+          "type": "boolean"
+        },
+        "affected": {
+          "description": "Whether that locked release is an affected copy; its finding stays.",
+          "type": "boolean"
+        },
+        "group": {
+          "description": "The dependency group or extra the edge belongs to.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "marker",
+        "change",
+        "locked",
+        "affected"
+      ],
+      "additionalProperties": false
+    },
+    "ProjectionRegeneration": {
+      "description": "An input file the projected line requires regenerating.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "The project-relative input file.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why.",
+          "type": "string",
+          "enum": [
+            "lock_requires_python_excludes",
+            "marker_edges_changed",
+            "new_dependency_unlocked"
+          ]
+        }
+      },
+      "required": [
+        "file",
+        "reason"
       ],
       "additionalProperties": false
     },

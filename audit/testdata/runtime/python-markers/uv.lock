@@ -1,0 +1,66 @@
+version = 1
+revision = 3
+requires-python = ">=3.9"
+
+[[package]]
+name = "zz-app"
+version = "0.1.0"
+source = { virtual = "." }
+dependencies = [{ name = "zz-patch" }, { name = "zz-minor" }, { name = "zz-capped" }, { name = "zz-backport", marker = "python_full_version < '3.11'" }, { name = "zz-gone" }, { name = "zz-pypy", marker = "platform_python_implementation == 'PyPy'" }, { name = "zz-win", marker = "sys_platform == 'win32'" }]
+
+[package.optional-dependencies]
+docs = [{ name = "zz-docs" }]
+
+[package.dev-dependencies]
+lint = [{ name = "zz-lint", marker = "python_full_version < '3.12'" }]
+
+[package.metadata]
+requires-dist = [{ name = "zz-patch", specifier = ">=1.0.0" }, { name = "zz-minor", specifier = ">=1.0.0" }, { name = "zz-capped", specifier = ">=1.0.0" }, { name = "zz-backport", specifier = ">=1.0.0", marker = "python_full_version < '3.11'" }, { name = "zz-gone", specifier = ">=1.0.0" }, { name = "zz-pypy", specifier = ">=1.0.0", marker = "platform_python_implementation == 'PyPy'" }, { name = "zz-win", specifier = ">=1.0.0", marker = "sys_platform == 'win32'" }, { name = "zz-docs", specifier = ">=1.0.0" }]
+
+[package.metadata.requires-dev]
+lint = [{ name = "zz-lint", marker = "python_full_version < '3.12'", specifier = ">=1.0.0" }]
+
+[[package]]
+name = "zz-backport"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "zz-capped"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "zz-docs"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "zz-gone"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "zz-lint"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "zz-minor"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "zz-patch"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "zz-pypy"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "zz-win"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }

@@ -217,6 +217,27 @@ sides, and no field adds across those comparisons. The HTML page in `audit/inter
 renders the built struct and computes only its own order and list caps. Existing compare outputs
 keep their bytes.
 
+## Runtime lifecycle reporting
+
+Runtime lifecycle ([Audit 19](../specifications/audit/19-runtime-lifecycle.md)) is derived once,
+into `findings.runtimes`, from the inline `runtime_lifecycle` and `runtime_schedules` objects of
+`raw/run.json`; [19F](../specifications/audit/19f-lifecycle-reporting.md) only renders it. The
+report and `summary.md` reuse the first-screen pipeline: a block of at most four lines after the
+run evidence block and a `Runtime lifecycle` section built in `audit/internal/report` from
+`findings.runtimes`, the companion's runtime baseline and the manifest's
+`lifecycle_replayed_by` and `candidate_assessed_at`. Below its block, `summary.md` lists up to
+10 rows needing attention (`eol`, `ending` or `unknown`) in summary order, each with the
+section's fields in short form, and points to the query for the rest; block and rows collapse to one line under the 60,000-byte cap. The digest states
+every project's runtime baseline in its run conditions, and adds a lifecycle condition for every
+project with runtime declarations and no runtime baseline, in both cases including a Composer or
+pinned Python project whose copies were not computed. `audit query runtime` reads
+the same rows through the query bundle reader and derives them again from `raw/run.json` first,
+as `audit query validate` does; a saved object of an older lifecycle algorithm is accepted only
+when `findings.runtimes` names the same algorithm. The report section and the query share
+the model's assessment marker, declaration index and baseline lookup. No view computes a status,
+and `evidence.json` and `audit compare` gain no field, so a lifecycle-only difference between two
+folders clears and transitions nothing.
+
 ## Findings and graph correlation
 
 Dependency findings are reported independently of route reachability. Later, imported package

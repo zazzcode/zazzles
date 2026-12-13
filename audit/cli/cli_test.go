@@ -14,10 +14,31 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 var fixedTime = time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+
+// harnessSchedulePath is the embedded snapshot with the harness id and a retrieval date of
+// fixedTime's day, so goldens carry neither schedule_future nor the real snapshot's identity.
+const harnessSchedulePath = "../testdata/runtime/schedules/harness.json"
+
+// The test harness evaluates fresh assessments on the harness snapshot.
+func init() {
+	data, err := os.ReadFile(harnessSchedulePath)
+	if err != nil {
+		panic(err)
+	}
+	harness, err := freshness.LoadSnapshot(data)
+	if err == nil {
+		err = harness.Validate()
+	}
+	if err != nil {
+		panic(err)
+	}
+	embeddedSnapshot = func() *freshness.Snapshot { return harness }
+}
 
 func testEnv() Env {
 	return Env{

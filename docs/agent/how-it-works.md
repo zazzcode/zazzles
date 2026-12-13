@@ -40,9 +40,45 @@ the compatible maintained line and record the resolver result. Hold the
 conflicting advice and any dependent actions. Independent actions can
 still inform the trial.
 
+Each row also carries Audit's lifecycle evidence. `lifecycle` holds the
+project's `findings.runtimes` rows on every bundle, with or without a
+companion, and the offline replay must reproduce them
+(`lifecycle_replay_mismatch` otherwise). Intake reports
+`runtime_evidence_missing` only when both the companion's runtime and the
+lifecycle rows are absent. Each plan action keeps Audit's `basis` and
+`prerequisite` and gains a `layer`: `runtime` for the runtime move, which
+comes first, `dependent` for an action linked to it, and `independent`
+otherwise. Only dependent actions stack on the runtime layer and they stay
+held until it is verified. `runtime_layer` copies the baseline's
+`current_basis` and measured releases (`observed`) and states whether the
+layer is `required` (upgrade to a maintained line), `floor_only` (raise a
+stale floor that a measured supported release verifies), `unverified`
+(measure first) or `none`. With a companion baseline the state follows
+Audit's runtime move: a `runtime-upgrade` action, or a baseline evaluated on
+another line than the current one. Without a baseline it comes from the
+lifecycle rows. Either way an `eol` row bound by an exact or line declaration,
+in any environment, makes it `required`, so `none` never hides an end-of-life
+pin. None of these fields changes qualification, coverage or
+the signed objective.
+
+A bundle from an older candidate evaluator is replayed once more with
+`audit ingest --raw --reevaluate` into intake's private folder, only to verify
+the detector evidence. Its projects report `candidate_evaluator_outdated:<version>`
+with recovery `reevaluate_copy`: reevaluate a private copy offline into a new
+folder, re-pin it and read it again. A bundle from a newer evaluator than the
+installed Audit build reports `candidate_evaluator_newer:<version>` with
+recovery `recapture` instead: reevaluating it would downgrade the evaluation.
+
+Intake requires the replay to reproduce the findings and installed-copy evidence, including
+workspace member attribution. Missing or different copy evidence holds the capture. Both
+Inspect strategy and recommendation evidence omit candidate details while evaluator recovery
+is required.
+
 `recommendations_available` requires assessed projects without reported
-recommendation or intake gaps. A missing companion, a copy-only report or
-an older evaluator without recommendations leaves a hold. A replayed
+recommendation or intake gaps. `recommended_below_locked_minimum` alone keeps
+a row `partial` with `review_gaps` but does not hold it: choosing a higher
+maintained line is a planning decision, not missing evidence. A missing companion, a copy-only report or
+an outdated evaluator leaves a hold. A replayed
 empty list is a distinct observation. Neither presence nor absence changes
 the signed objective. The check reads local files and never contacts a
 registry. The authorized agent owns any collection or recovery.
@@ -211,6 +247,12 @@ next action, and a retry trigger. Approval waits and blocked work stay open.
    can list cleared IDs and still hold for source, coverage, movement, new
    advisories, or inconclusive transitions. Keep `qualified`, `holds`, and the
    exact `cleared` set together.
+
+For a stacked layer,
+`audit compare --before BASE --after HEAD --parent PARENT --format evidence`
+shows the chain of three comparisons, and `--advisory ID` or
+`--library NAME` prints one original advisory's or library's tracking.
+These views inform reconciliation and never replace the signed comparison.
 
 The verifier uses `check` to qualify fresh evidence for the exact observed
 candidate. Finalization repeats the comparison and behavior checks for every

@@ -66,4 +66,17 @@ Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, m
 - Evidence complete: no, 6 limits.
 - Full evidence: `report.html` (Run evidence) and `audit query evidence --bundle <this folder>`.
 
+## Runtime lifecycle
+
+- Runtime status: `node` `unknown` (2 `unknown` of 2 rows); `python` `unknown` (1 `unknown` of 1 row).
+- Lifecycle assessed `2026-11-29T12:00:00Z`, `fresh`, on schedule `runtime-schedules-harness` `sha256:c63ea0ad`, 0 days old.
+- Not available: recommendations not requested; package freshness not requested.
+- Full lifecycle: `report.html` (Runtime lifecycle) and `audit query runtime --bundle <this folder>`.
+
+Rows needing attention (`eol`, `ending` or `unknown`): 3 of 3 rows.
+
+- `clients/web` `node` `project`: `unknown` (`no_declaration`); end not listed; no suggested line; not evaluated; missing `deployment_unobserved`.
+- `services/api` `node` `project`: `unknown` (`no_declaration`); end not listed; no suggested line; not evaluated; missing `deployment_unobserved`.
+- `services/ml` `python` `project`: `unknown` (`no_declaration`); end not listed; no suggested line; not evaluated; missing `deployment_unobserved`.
+
 Detail: `digest.md` (commands and notes), `report.html` (evidence) and `audit query <subcommand> --bundle <this folder>`. Omitted to fit 60,000 bytes: none.

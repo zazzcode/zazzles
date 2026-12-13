@@ -87,11 +87,16 @@ func (s *capture) decodeCompanion(data []byte) error {
 			return fmt.Errorf("decode strategy candidates: %w", err)
 		}
 		id := p.Ecosystem + ":" + p.Dir
-		if s.candidates[id] != nil || s.reports[id] == nil {
+		if _, seen := s.assessments[id]; seen || s.reports[id] == nil {
 			return fmt.Errorf("duplicate or unexpected candidate project %q", id)
 		}
-		s.candidates[id] = raw
-		s.assessments[id] = p.candidateAssessment
+		if s.outdated != 0 || s.newer != 0 {
+			// Keep the project identity so intake can surface the evaluator recovery.
+			s.assessments[id] = candidateAssessment{}
+		} else {
+			s.candidates[id] = raw
+			s.assessments[id] = p.candidateAssessment
+		}
 	}
 	return nil
 }

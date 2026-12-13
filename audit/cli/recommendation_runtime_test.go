@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/composer"
 )
@@ -97,14 +98,14 @@ func TestBuildBaselineMovePolicy(t *testing.T) {
 		{"php newer than recommended", "php", "8.5.0", "8.5.0", "supported", model.CompareComposerVersions},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			base := buildBaseline(tc.runtime, tc.current, "engines", at, tc.compare, true)
+			base := buildBaseline(freshness.Legacy(), tc.runtime, tc.current, "engines", at, tc.compare, true)
 			if base.Evaluated != tc.evaluated || base.CurrentStatus != tc.status || base.Schedule == "" || base.Recommended == "" {
 				t.Fatalf("unexpected baseline: %+v", base)
 			}
 		})
 	}
 	// Python reports status and recommendation but is never rebound.
-	py := buildBaseline("python", "3.10.0", "requires-python", at, nil, false)
+	py := buildBaseline(freshness.Legacy(), "python", "3.10.0", "requires-python", at, nil, false)
 	// A recommended line is evaluated as its newest release, so a minimum patch within it is admitted.
 	if got := lineCeiling("24.x"); got != "24.99999.0" || lineCeiling("8.3.x") != "8.3.99999" || lineCeiling("8.2.4") != "8.2.4" {
 		t.Fatalf("line ceiling: %s", got)
@@ -112,42 +113,83 @@ func TestBuildBaselineMovePolicy(t *testing.T) {
 	if py.Evaluated != "3.10.0" || py.CurrentStatus != "eol" || py.Recommended != "3.12.x" {
 		t.Fatalf("python baseline: %+v", py)
 	}
+	// The legacy snapshot carries its identity and its limit, and no retrieval date.
+	if py.ScheduleID != "legacy-2026-12-07" || py.ScheduleSHA256 != freshness.Legacy().SHA256() || py.ScheduleRetrieved != "" ||
+		!slices.Equal(py.Limits, []string{"schedule_assumed:legacy-2026-12-07"}) || py.CurrentEndPrecision != "day" {
+		t.Fatalf("python baseline identity: %+v", py)
+	}
+}
+
+// TestBaselineExplainsUnavailableDestination: when no line has twelve months of security support
+// left at the assessment time, the baseline names no recommended line and keeps the schedule's
+// reason as a limit, as the lifecycle row does, so the missing destination is explained.
+func TestBaselineExplainsUnavailableDestination(t *testing.T) {
+	// Every line of the legacy snapshot ends before 2041.
+	at := time.Date(2040, 1, 1, 0, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		runtime, current string
+		rebind           bool
+		compare          func(a, b string) int
+	}{
+		{"node", "22.0.0", true, model.CompareVersions},
+		{"node", "", true, model.CompareVersions},
+		{"php", "8.1.0", true, model.CompareComposerVersions},
+		{"python", "3.10.0", false, nil},
+	} {
+		base := buildBaseline(freshness.Legacy(), tc.runtime, tc.current, "engines", at, tc.compare, tc.rebind)
+		if base.Recommended != "" || base.Evaluated != tc.current || !slices.Contains(base.Limits, "no_line_with_twelve_months") {
+			t.Errorf("%s %q: recommended %q, evaluated %q, limits %v", tc.runtime, tc.current, base.Recommended, base.Evaluated, base.Limits)
+		}
+	}
+	// A destination that exists records no such limit.
+	if base := buildBaseline(freshness.Legacy(), "node", "22.0.0", "engines", time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC),
+		model.CompareVersions, true); slices.Contains(base.Limits, "no_line_with_twelve_months") {
+		t.Errorf("limit with a destination: %v", base.Limits)
+	}
 }
 
 func TestRuntimeImpactListsPackagesExcludingRecommendedRuntime(t *testing.T) {
+	nodeImpact := func(data []byte, ecosystem, version string) ([]facts.RuntimeImpact, bool) {
+		requirements, ok := nodeLockRequirements(data, ecosystem)
+		return impactOn(requirements, impactLine{version: version, line: "24"}, nodeRanges), ok
+	}
 	// The root entry is the project's own engines and is listed when it excludes the runtime.
 	npmLock := `{"lockfileVersion":3,"packages":{"":{"name":"app","engines":{"node":"18 - 22"}},
 	 "node_modules/old":{"version":"1.0.0","engines":{"node":"<=20"}},
 	 "node_modules/legacy":{"version":"2.0.0","engines":["node"]},
 	 "node_modules/fine":{"version":"1.0.0","engines":{"node":">=18"}},
 	 "node_modules/odd":{"version":"1.0.0","engines":{"node":"nonsense range"}}}}`
-	got, _ := nodeLockImpact([]byte(npmLock), "npm", "24.0.0")
+	got, _ := nodeImpact([]byte(npmLock), "npm", "24.0.0")
 	if len(got) != 2 || got[0].Package != "old" || got[0].Location != "node_modules/old" || got[0].Requires != "<=20" ||
 		got[1].Package != "app" || got[1].Location != "package.json" {
 		t.Fatalf("npm impact: %+v", got)
 	}
 	pnpmLock := "lockfileVersion: '9.0'\npackages:\n  a@1.0.0:\n    engines: {node: '>=12 <22'}\n  b@1.0.0:\n    engines: {node: '>=12'}\n"
-	if got, ok := nodeLockImpact([]byte(pnpmLock), "pnpm", "24.0.0"); !ok || len(got) != 1 || got[0].Package != "a" || got[0].Version != "1.0.0" {
+	if got, ok := nodeImpact([]byte(pnpmLock), "pnpm", "24.0.0"); !ok || len(got) != 1 || got[0].Package != "a" || got[0].Version != "1.0.0" {
 		t.Fatalf("pnpm impact: %+v", got)
 	}
 	// Package manager dependencies do not affect the project runtime.
 	multi := "lockfileVersion: '9.0'\nimporters:\n  .:\n    configDependencies: {}\n    packageManagerDependencies: {}\n---\nlockfileVersion: '9.0'\nimporters:\n  .: {}\npackages:\n  a@1.0.0:\n    engines: {node: '>=12 <22'}\n"
-	if got, ok := nodeLockImpact([]byte(multi), "pnpm", "24.0.0"); !ok || len(got) != 1 || got[0].Package != "a" {
+	if got, ok := nodeImpact([]byte(multi), "pnpm", "24.0.0"); !ok || len(got) != 1 || got[0].Package != "a" {
 		t.Fatalf("multi-document pnpm impact: %+v %v", got, ok)
 	}
 	// An unreadable lock is unavailable, never an empty impact (rule C3).
-	if got, ok := nodeLockImpact([]byte("packages: [unterminated"), "pnpm", "24.0.0"); ok || got != nil {
+	if got, ok := nodeImpact([]byte("packages: [unterminated"), "pnpm", "24.0.0"); ok || got != nil {
 		t.Fatalf("unparsable pnpm lock: %+v %v", got, ok)
 	}
-	if _, ok := nodeLockImpact([]byte("{not json"), "npm", "24.0.0"); ok {
+	if _, ok := nodeImpact([]byte("{not json"), "npm", "24.0.0"); ok {
 		t.Fatal("unparsable npm lock reported available")
 	}
-	if _, ok := composerLockImpact([]byte(`{}`), []byte("{not json"), "8.3.0"); ok {
+	if _, ok := composer.ReadRuntimeInput([]byte(`{}`), []byte("{not json")); ok {
 		t.Fatal("unparsable composer lock reported available")
 	}
 	composerLock := `{"packages":[{"name":"Vendor/Old","version":"1.0.0","require":{"php":"<8.2"}},{"name":"vendor/new","version":"2.0.0","require":{"php":">=8.1"}}],
 	 "packages-dev":[{"name":"vendor/dev","version":"1.0.0","require":{"php":"^7.4"}}]}`
-	got, _ = composerLockImpact([]byte(`{"require":{"php":"~8.1.0"}}`), []byte(composerLock), "8.3.0")
+	input, ok := composer.ReadRuntimeInput([]byte(`{"require":{"php":"~8.1.0"}}`), []byte(composerLock))
+	if !ok {
+		t.Fatal("valid Composer lock reported unavailable")
+	}
+	got = impactOn(input.Requirements, impactLine{version: "8.3.0", line: "8.3"}, phpRanges)
 	if len(got) != 3 || got[0].Location != "composer.json" || got[0].Package != "php" ||
 		got[1].Location != "vendor/dev" || got[2].Location != "vendor/old" {
 		t.Fatalf("composer impact: %+v", got)

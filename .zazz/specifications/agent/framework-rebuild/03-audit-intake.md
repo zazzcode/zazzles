@@ -8,9 +8,17 @@ Requires 02.
 
 Declare expected project and scope pairs before consuming reports. Bind scope, source revision, tool evidence, raw inputs and lock identity. Preserve audited projects when peers fail. Preserve precision and advisory associations.
 
+When the saved candidate evaluator differs, require offline reproduction of the findings and
+detector-derived companion projects, including installed copies and member attribution.
+Withhold candidate assessments from both recommendation evidence and Inspect strategy until
+the evaluator matches.
+
 ## Acceptance
 
 An omitted project, duplicate scope, unknown schema and failed report all remain coverage holds. An independently complete project remains eligible.
+
+Evaluator recovery preserves exact association keys and independent coverage holds. Intake
+holds the capture when the companion's detector projects differ from the offline replay.
 
 ## Explain pnpm inventory holds
 
@@ -29,6 +37,9 @@ revision. Leave detectors and their documentation unchanged.
 
 ## Implementation and review change log
 
+- December 13, 2026. Sharded Audit 19 review tightened detector evidence checks on evaluator
+  fallback and withheld candidate assessments from Inspect strategy during recovery.
+
 - December 12, 2026. Runtime advice conflicted with a locked package
   minimum even on a plan with no actions. Check the evaluated line
   against the actual target before adopting advice.
@@ -36,6 +47,25 @@ revision. Leave detectors and their documentation unchanged.
 - December 12, 2026. An application with complete workspace membership
   received a generic importer error because its manager wrote two YAML
   documents. Distinguish this condition while retaining the coverage hold.
+
+- December 13, 2026. Audit 19 ([19G](../../audit/19g-agent-integration.md)):
+  recommendation evidence gains the project's `findings.runtimes` rows as
+  `lifecycle`, a `runtime_layer` state, plan action layers and the kept
+  companion fields. `runtime_evidence_missing` needs both the companion
+  runtime and the lifecycle rows absent. A differing lifecycle replay fails
+  intake with `lifecycle_replay_mismatch`. A bundle from an older candidate
+  evaluator is verified through an offline reevaluated replay and reports
+  `candidate_evaluator_outdated:<version>` with recovery `reevaluate_copy`.
+  The copier skips a project's target-relative `lockfile` and the top-level
+  `excluded_locks`. Qualification, coverage and the signed objective are
+  unchanged.
+
+- December 13, 2026. 19G review: `runtime_layer.state` is `required` for
+  an end-of-life pin in any environment and for a baseline evaluated on
+  another line, even without a plan. A bundle from a newer candidate
+  evaluator reports `candidate_evaluator_newer:<version>` with recovery
+  `recapture`. `recommended_below_locked_minimum` alone keeps a row
+  `partial` but no longer clears `recommendations_available`.
 
 ## Consume Audit recommendations before planning
 

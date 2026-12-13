@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zazzles.dev/schema/zazzles.audit.runtime-schedules.v1.schema.json",
+  "description": "The runtime schedule snapshot a bundle's runtime baselines were evaluated on, held inline as runtime_schedules.snapshot in raw/run.json; its identity is the SHA-256 of its compact canonical JSON. Every end date is the first unsupported day at 00:00 UTC; a month end states the month only.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "description": "File format identifier.",
+      "const": "zazzles.audit.runtime-schedules/v1"
+    },
+    "id": {
+      "description": "Snapshot identifier; an id starting with legacy- marks the conversion of the tables builds before Audit 19 embedded.",
+      "type": "string"
+    },
+    "retrieved": {
+      "description": "Date the sources were retrieved; null only for a legacy snapshot.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "runtimes": {
+      "description": "Runtimes in the order node, python, php.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Runtime"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "retrieved",
+    "runtimes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Runtime": {
+      "description": "One runtime's lines and the sources they were taken from.",
+      "type": "object",
+      "properties": {
+        "runtime": {
+          "description": "Runtime name.",
+          "type": "string",
+          "enum": [
+            "node",
+            "python",
+            "php"
+          ]
+        },
+        "boundary": {
+          "description": "The boundary rule; always end_is_first_unsupported_day.",
+          "const": "end_is_first_unsupported_day"
+        },
+        "interpretation": {
+          "description": "How the source's own tooling reads its end dates.",
+          "type": "string"
+        },
+        "sources": {
+          "description": "Each source's identity.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Source"
+          }
+        },
+        "lines": {
+          "description": "Release lines sorted by version key.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Line"
+          }
+        }
+      },
+      "required": [
+        "runtime",
+        "boundary",
+        "interpretation",
+        "sources",
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    "Source": {
+      "description": "A pinned file at a commit, or a page identified by the digest of its committed transcription.",
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "Source URL.",
+          "type": "string"
+        },
+        "revision": {
+          "description": "Commit of a pinned file; null for a page.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "sha256": {
+          "description": "SHA-256 of the pinned file, or of the committed transcription for a page.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "retrieved": {
+          "description": "Retrieval date; null only for a legacy snapshot.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      },
+      "required": [
+        "url",
+        "revision",
+        "sha256",
+        "retrieved"
+      ],
+      "additionalProperties": false
+    },
+    "Line": {
+      "description": "One release line.",
+      "type": "object",
+      "properties": {
+        "line": {
+          "description": "Line key: 0.x or a major for Node, major.minor for Python and PHP.",
+          "type": "string"
+        },
+        "release": {
+          "description": "First release day (for Node, the Current start).",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "prerelease_start": {
+          "description": "First alpha day; null when the source records none.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "active_end": {
+          "description": "End of active (bugfix) support as a day or a month; null when the source publishes none.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$"
+        },
+        "security_end": {
+          "description": "First unsupported day, or month when the source states the month only.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$"
+        },
+        "provisional": {
+          "description": "Set when the line's release date is scheduled, not yet past at retrieval.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "line",
+        "release",
+        "prerelease_start",
+        "active_end",
+        "security_end",
+        "provisional"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

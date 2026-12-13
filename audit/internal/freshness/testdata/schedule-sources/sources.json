@@ -1,0 +1,96 @@
+{
+  "id": "runtime-schedules-2026-12-12",
+  "retrieved": "2026-12-12",
+  "files": [
+    {"name": "node-schedule-facts.json", "sha256": "e34a95b146e8855c639c5a25587e0ebf580943dff7a2e08d22d0ce5690ae808f", "bytes": 2472},
+    {"name": "php-facts.json", "sha256": "e7dbaf463f8004bc716e4ef584a845882302115b5f5cb74873c7172499348148", "bytes": 2834},
+    {"name": "pep-0790.rst", "sha256": "927cf18f20d0b11654f8f9d8cadc06f2e72986d15f135448ca4b02882702f1e4", "bytes": 2726},
+    {"name": "python-releases.toml", "sha256": "7cde08a6073c8d59248d6f033a7a696b703b73c0187eda4157506346af486603", "bytes": 67848}
+  ],
+  "sources": [
+    {
+      "runtime": "node",
+      "repository": "nodejs/Release",
+      "path": "schedule.json",
+      "commit": "c3e8696312969c95643cb52f05f124c161db87b2",
+      "committer_date": "2026-10-31T04:22:42Z",
+      "sha256": "50fe35a4df02398f741fdffbc666aceca323fcdb7f46d05af93145bf610d0049",
+      "bytes": 3254,
+      "url": "https://github.com/nodejs/Release/blob/c3e8696312969c95643cb52f05f124c161db87b2/schedule.json",
+      "license": "No license file in the repository: the dates are transcribed as facts, the file is not copied",
+      "retrieved": "2026-12-12",
+      "committed_as": "node-schedule-facts.json",
+      "notes": "Node 23 starts 2024-10-16 in this file; the repository README shows 2024-10-15. The snapshot follows this file."
+    },
+    {
+      "runtime": "python",
+      "repository": "python/peps",
+      "path": "release_management/python-releases.toml",
+      "commit": "8cc5cd3069e7ee7c709a993379d3b46e941f830a",
+      "committer_date": "2026-12-08T19:51:45Z",
+      "sha256": "7cde08a6073c8d59248d6f033a7a696b703b73c0187eda4157506346af486603",
+      "bytes": 67848,
+      "url": "https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/release_management/python-releases.toml",
+      "license": "Public domain or CC0-1.0, by the file header",
+      "retrieved": "2026-12-12",
+      "committed_as": "python-releases.toml",
+      "notes": "Generates the devguide versions table; scheduled ends are stored as YYYY-MM-01."
+    },
+    {
+      "runtime": "python",
+      "repository": "python/peps",
+      "path": "peps/pep-0790.rst",
+      "commit": "8cc5cd3069e7ee7c709a993379d3b46e941f830a",
+      "committer_date": "2026-12-08T19:51:45Z",
+      "sha256": "927cf18f20d0b11654f8f9d8cadc06f2e72986d15f135448ca4b02882702f1e4",
+      "bytes": 2726,
+      "url": "https://github.com/python/peps/blob/8cc5cd3069e7ee7c709a993379d3b46e941f830a/peps/pep-0790.rst",
+      "license": "Public domain or CC0-1.0, by the PEP copyright section",
+      "retrieved": "2026-12-12",
+      "committed_as": "pep-0790.rst",
+      "notes": "Confirms the 3.15.0 final release date."
+    },
+    {
+      "runtime": "php",
+      "repository": null,
+      "path": null,
+      "commit": null,
+      "committer_date": null,
+      "sha256": null,
+      "bytes": null,
+      "url": "https://www.php.net/supported-versions.php",
+      "license": "Facts only",
+      "retrieved": "2026-12-12",
+      "committed_as": "php-facts.json",
+      "notes": "The page embeds the current date, so it is not hashed; the identity is the transcription's digest."
+    },
+    {
+      "runtime": "php",
+      "repository": null,
+      "path": null,
+      "commit": null,
+      "committer_date": null,
+      "sha256": null,
+      "bytes": null,
+      "url": "https://www.php.net/eol.php",
+      "license": "Facts only",
+      "retrieved": "2026-12-12",
+      "committed_as": "php-facts.json",
+      "notes": "The page embeds the current date, so it is not hashed; the identity is the transcription's digest."
+    },
+    {
+      "runtime": "php",
+      "repository": "php/web-php",
+      "path": "include/branches.inc",
+      "commit": "44c91c2ef04f9767d13e56531ec05448c7754b6d",
+      "committer_date": "2025-06-10T02:14:21Z",
+      "sha256": "33ab86e7c396ba8d036b04af288d495aa9d8d6c89796d67d4500b6e04cdf3f35",
+      "bytes": 13631,
+      "url": "https://github.com/php/web-php/blob/44c91c2ef04f9767d13e56531ec05448c7754b6d/include/branches.inc",
+      "license": "No license file in the repository: the $BRANCHES overrides are transcribed as facts and the end-date rules restated in the generator",
+      "retrieved": "2026-12-12",
+      "committed_as": "php-facts.json",
+      "notes": "get_branch_support_state returns eol when now >= security, a date at midnight."
+    }
+  ]
+}

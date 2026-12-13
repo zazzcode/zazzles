@@ -69,7 +69,7 @@ func (g *graphReader) addRoots(m declarations, file, workspace string) {
 		for _, group := range slices.Sorted(maps.Keys(m.Project.Optional)) {
 			for _, raw := range m.Project.Optional[group] {
 				declared := requirement(raw)
-				declared.Extra = []string{group}
+				declared.Unbound = true
 				g.addEdge("", file, declared, "optional", group, workspace)
 			}
 		}

@@ -1,0 +1,170 @@
+{
+  "bindings": {
+    "raw/platform.json": "49ea0d6ba06ceb16cd288bd9c513b02073ab7d87252ff027ac6fb50eaa113e9f",
+    "raw/projects/10/composer.json": "b068e0d3a059cc10efac43bfd39a2ddc01a209fc6d282e5dabd2061912acda0f",
+    "raw/projects/10/composer.lock": "a31cd1819cce78dcbf7339f1782d1ae0b7c0150ef0c4970df660991775234b0c",
+    "raw/projects/11/composer.json": "1d4249f65b260e29fbc0f1e7eb59cb8e6ae86f43563354d360868d529cf84774",
+    "raw/projects/11/composer.lock": "20cfe2633a0d130276af822cbf64f0229495146cf37b1cb167977e4283c82fa4",
+    "raw/projects/13/python/1/input": "2869e05a00a7b107157feead1db6f3bbfec09c6ced69206a621c581a303e0308",
+    "raw/projects/13/python/1/source-1": "2869e05a00a7b107157feead1db6f3bbfec09c6ced69206a621c581a303e0308",
+    "raw/projects/13/python/1/stderr.txt": "a2357819d1269a7d97d6153d85436588e43628cf40444a84e6f6a28c42524018",
+    "raw/projects/13/python/1/stdout.json": "aa41d8777205ffe8a582b0b815bbc9ecc4229a59a1a019fcde186d5cce6f4232",
+    "raw/projects/7/composer.json": "1fb22f771915d791f202760b1dd8286d8a877ede2040e68455ea3785533fd5c9",
+    "raw/projects/7/composer.lock": "a31cd1819cce78dcbf7339f1782d1ae0b7c0150ef0c4970df660991775234b0c",
+    "raw/projects/9/composer.json": "2b493e12546440373fdba4fd474ab9e29b3a33115f543cb99bcded469a284750",
+    "raw/projects/9/composer.lock": "a31cd1819cce78dcbf7339f1782d1ae0b7c0150ef0c4970df660991775234b0c"
+  },
+  "compare/composer/after": {
+    "raw/comparison-context.json": "f8d108dbd41d2ee1cb7e6694efcfcef8878160655535f6a91f72a6dbf8a09702",
+    "raw/projects/1/composer-all.json": "21ed2c23bd41b4505c4b2ccf5e8d937aa1fba7c13c03bf1ae5b0575f6e91f0ae",
+    "raw/projects/1/composer-all.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/projects/1/composer-prod.json": "12e617798db07cb800c375b735d103b35af0a9ac7769ae8ecae9f0af59b850c5",
+    "raw/projects/1/composer-prod.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/projects/1/composer.json": "bbfce1ef9322dd42b3c844e65f8f55e21f2711d13ce8dc9c19c277a0971eca8a",
+    "raw/projects/1/composer.lock": "763d328a7b160dd2276305261b1b7962b3952ded985a61d9788c86cfb83ce886"
+  },
+  "compare/composer/before": {
+    "raw/comparison-context.json": "dd8ecdd9c86eaf41a536db1e65d937af1759c2b0cb0860c388339f774f315006",
+    "raw/projects/1/composer-all.json": "780937ae3f5b0e7ac5c8ee67d5f78cdf88b5262c6a4a2af6233469a3b712339f",
+    "raw/projects/1/composer-all.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/projects/1/composer-prod.json": "e206af8fbfaaf91e5112036538e2353baf7bf1fef52ac28483e4fed76c33bd93",
+    "raw/projects/1/composer-prod.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/projects/1/composer.json": "bbfce1ef9322dd42b3c844e65f8f55e21f2711d13ce8dc9c19c277a0971eca8a",
+    "raw/projects/1/composer.lock": "ff21d09f9de616bd4effc4ec779cf236b6dd3b4c2694e4d367308e1f9a385667"
+  },
+  "compare/npm/base": {
+    "raw/comparison-context.json": "a60ef1068a8ffa9dedb0875935bfb80c1a082b9876cb9ec36cb2b53b60ac02de",
+    "raw/projects/1/declarations.json": "a75ab5f6a07f4be6cf082d92db870b13663434366b6c009edb0fa7c0519ca0ac",
+    "raw/projects/1/npm-all.json": "08e64bbab88392900da3890bff3c88a6e12bb4fe3397bf58264a40577b16aff6",
+    "raw/projects/1/npm-prod.json": "08e64bbab88392900da3890bff3c88a6e12bb4fe3397bf58264a40577b16aff6",
+    "raw/projects/1/package-lock.json": "6b865da86f3e11048521ba08a5478398370a04dbb40ba4e5f3b09320d310797b",
+    "raw/projects/1/usage.json": "9d5eb5a71ac76c16e445f7ea4f4ffe0374d6bc10782f180b7653c5cd4c290e1a"
+  },
+  "compare/npm/feed-drop": {
+    "raw/comparison-context.json": "e2a249497a9c0bc6a9abb15bf2d355ca8cf3380145a748655f853d5bc814e627",
+    "raw/projects/1/declarations.json": "a75ab5f6a07f4be6cf082d92db870b13663434366b6c009edb0fa7c0519ca0ac",
+    "raw/projects/1/npm-all.json": "882d48fe3e4e6c44058a17cc247d321896d2049aa119b13eaa151cddb17b0d32",
+    "raw/projects/1/npm-prod.json": "882d48fe3e4e6c44058a17cc247d321896d2049aa119b13eaa151cddb17b0d32",
+    "raw/projects/1/package-lock.json": "6b865da86f3e11048521ba08a5478398370a04dbb40ba4e5f3b09320d310797b"
+  },
+  "compare/npm/fix-one": {
+    "raw/comparison-context.json": "c09ce982bf12805b4d2ce1e182e1235f6a277dea86630f4d9bdee6a66ed8115f",
+    "raw/projects/1/declarations.json": "a75ab5f6a07f4be6cf082d92db870b13663434366b6c009edb0fa7c0519ca0ac",
+    "raw/projects/1/npm-all.json": "bd62ba55d096962964acf585d89effe0e0cac1b12527d22422c690c83e1a2f52",
+    "raw/projects/1/npm-prod.json": "bd62ba55d096962964acf585d89effe0e0cac1b12527d22422c690c83e1a2f52",
+    "raw/projects/1/package-lock.json": "5c9c8daf7bbc860294515e02c94b8d8379e72e21ddad499eeb1dbdec43325a7a",
+    "raw/projects/1/usage.json": "a9c15f9783a66fadb677f21ee4deff49737eca6ecd872bf74de83220cb9d1f2b"
+  },
+  "composer/vuln-symfony": {
+    "raw/projects/1/composer-all.json": "5cded5d1c254bc47310292b796808f3db1561427dddabd7919a52b83173719ee",
+    "raw/projects/1/composer-all.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/projects/1/composer-prod.json": "239bc848387550ee6229543de39c9f056b26d6c146969c9f78aa90356355824a",
+    "raw/projects/1/composer-prod.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/projects/1/composer.json": "8ff3828d11a8d1fbd96f8e0cb0b2e1fb45f16cc9e5963f2f92462e4da74d4941",
+    "raw/projects/1/composer.lock": "dd91aab5366abb33f314918f9d11f5d66d01dd608e5a3382ee240c3f9cc58c65"
+  },
+  "eol-node": {
+    "raw/projects/1/declarations.json": "a75ab5f6a07f4be6cf082d92db870b13663434366b6c009edb0fa7c0519ca0ac",
+    "raw/projects/1/npm-all.json": "5697b8dca14f3b02ac04cc66994361edf3ef9016f35a760669ad7c8ee7f19670",
+    "raw/projects/1/npm-prod.json": "5697b8dca14f3b02ac04cc66994361edf3ef9016f35a760669ad7c8ee7f19670",
+    "raw/projects/1/package-lock.json": "018e9a5c9a1e12c49ecf1aabff8efbc168f0c873e70281cc28f9d023b051899f"
+  },
+  "eol-python": {
+    "raw/projects/1/python/1/input": "ddee1ab03589ff53ae6558841a24161a96ebf85478a4b82cdef0da5a91e6f9ee",
+    "raw/projects/1/python/1/source-1": "ddee1ab03589ff53ae6558841a24161a96ebf85478a4b82cdef0da5a91e6f9ee",
+    "raw/projects/1/python/1/stderr.txt": "a2357819d1269a7d97d6153d85436588e43628cf40444a84e6f6a28c42524018",
+    "raw/projects/1/python/1/stdout.json": "aa41d8777205ffe8a582b0b815bbc9ecc4229a59a1a019fcde186d5cce6f4232"
+  },
+  "hostile": {
+    "raw/projects/1/declarations.json": "a75ab5f6a07f4be6cf082d92db870b13663434366b6c009edb0fa7c0519ca0ac",
+    "raw/projects/1/npm-all.json": "5697b8dca14f3b02ac04cc66994361edf3ef9016f35a760669ad7c8ee7f19670",
+    "raw/projects/1/npm-prod.json": "5697b8dca14f3b02ac04cc66994361edf3ef9016f35a760669ad7c8ee7f19670",
+    "raw/projects/1/package-lock.json": "dd1d65aa7b4a6f37f82dc21ceaf475746d864b4c6cf1cd41a8b310cc23d02833"
+  },
+  "layouts/monorepo": {
+    "raw/platform.json": "b69731ebd54cf24f7d96365c57e2c4d5c00c62fa7ab4b56b70cc890fed3c661c",
+    "raw/projects/1/declarations.json": "24d8f3e2de22d54332f5f1cf3b5348ac39e5bd45798fc2c9d3f677752ee4873f",
+    "raw/projects/1/pnpm-all.json": "0dea919612a6eab5fa116195254f785455e193e30ab728a5e2b0cc758a7e7656",
+    "raw/projects/1/pnpm-lock.yaml": "55d6a65b91524997771cfd7f8f4170a6a86cdcd2f1b1ddcc46246acbcc25d564",
+    "raw/projects/1/pnpm-prod.json": "0dea919612a6eab5fa116195254f785455e193e30ab728a5e2b0cc758a7e7656",
+    "raw/projects/1/usage.json": "6d9172dcfb0fe839d6ee3c8f160f62a6bc5444445e93e0f2cce83cfe4781feea",
+    "raw/projects/2/declarations.json": "a75ab5f6a07f4be6cf082d92db870b13663434366b6c009edb0fa7c0519ca0ac",
+    "raw/projects/2/npm-all.json": "27c02de46bc2394333cf5a8d61f9657c99ef9e25dd3c6bd4b9478802d4c049b2",
+    "raw/projects/2/npm-prod.json": "cad17cbd58392518723fb0bd3de4e5befa7296e3520aa37a50fe8232b1fbba30",
+    "raw/projects/2/package-lock.json": "3c370179d809b86c40c58c696121e7fa6cbec166101eb08bfdff96021cd20aca",
+    "raw/projects/2/usage.json": "a0c5622fbc0f2c9207afd9294947c56623fe609a7a4232ef25d11eba38bf6be8"
+  },
+  "multi": {
+    "raw/platform.json": "6bf084d586dec357e85d2a6f902fcc10a3ff33a9caca43873dc049ee9d18a434",
+    "raw/projects/1/declarations.json": "24d8f3e2de22d54332f5f1cf3b5348ac39e5bd45798fc2c9d3f677752ee4873f",
+    "raw/projects/1/pnpm-all.json": "98aed81200c9c44d12b9c473aeab8a2646ecb714f086c0cf4a19c8276cb87a98",
+    "raw/projects/1/pnpm-lock.yaml": "4dfdcccd22e78bcce7d0a1e306d581ee1d3fb19104900fd1e9693793882460b0",
+    "raw/projects/1/pnpm-prod.json": "98aed81200c9c44d12b9c473aeab8a2646ecb714f086c0cf4a19c8276cb87a98",
+    "raw/projects/2/declarations.json": "a75ab5f6a07f4be6cf082d92db870b13663434366b6c009edb0fa7c0519ca0ac",
+    "raw/projects/2/npm-all.json": "5697b8dca14f3b02ac04cc66994361edf3ef9016f35a760669ad7c8ee7f19670",
+    "raw/projects/2/npm-prod.json": "5697b8dca14f3b02ac04cc66994361edf3ef9016f35a760669ad7c8ee7f19670",
+    "raw/projects/2/package-lock.json": "5986a260f76da1cd540c5ccd4a9a7a5bf2478e30f43d35cf37697eedfb25c543",
+    "raw/projects/3/python/1/input": "577ff017ed434beeb4c27e6f8d126edebb5f212f8f03ecda9526ad67dbda8960",
+    "raw/projects/3/python/1/source-1": "577ff017ed434beeb4c27e6f8d126edebb5f212f8f03ecda9526ad67dbda8960",
+    "raw/projects/3/python/1/stderr.txt": "a2357819d1269a7d97d6153d85436588e43628cf40444a84e6f6a28c42524018",
+    "raw/projects/3/python/1/stdout.json": "aa41d8777205ffe8a582b0b815bbc9ecc4229a59a1a019fcde186d5cce6f4232"
+  },
+  "npm/mixed": {
+    "raw/projects/1/declarations.json": "a75ab5f6a07f4be6cf082d92db870b13663434366b6c009edb0fa7c0519ca0ac",
+    "raw/projects/1/npm-all.json": "27c02de46bc2394333cf5a8d61f9657c99ef9e25dd3c6bd4b9478802d4c049b2",
+    "raw/projects/1/npm-prod.json": "cad17cbd58392518723fb0bd3de4e5befa7296e3520aa37a50fe8232b1fbba30",
+    "raw/projects/1/package-lock.json": "3c370179d809b86c40c58c696121e7fa6cbec166101eb08bfdff96021cd20aca",
+    "raw/projects/1/usage.json": "5971792a82e062c5cbe3ba6efed9ba7e33531e9dbc5ef665a35b9104e132ca21"
+  },
+  "pip-audit/threatbyte": {
+    "raw/projects/1/python/1/input": "e6204f109dad2e4c0c202323005274eeae52e317263a55cb1d6a6c412d001b2b",
+    "raw/projects/1/python/1/source-1": "e6204f109dad2e4c0c202323005274eeae52e317263a55cb1d6a6c412d001b2b",
+    "raw/projects/1/python/1/stdout.json": "2ca6e4ee02c01d7df03df3fe121fb45a905d63c0cddc211b976b688d77bb042b"
+  },
+  "pnpm/vuln-nextjs": {
+    "raw/platform.json": "54bd89fa8adc69cd48af7b8aca01bc59d924758522857d0f4028e313847a7ea6",
+    "raw/projects/1/declarations.json": "24d8f3e2de22d54332f5f1cf3b5348ac39e5bd45798fc2c9d3f677752ee4873f",
+    "raw/projects/1/pnpm-all.json": "98713735f463eb570967f39b00d40b1b99ceebdc8b7a8c02c606f306d3046081",
+    "raw/projects/1/pnpm-lock.yaml": "bbff30fb2a71fe212de29054924809c4e88908f2040ffa6a7142218626c95a97",
+    "raw/projects/1/pnpm-prod.json": "069abaa065e1daca8947012e6f2bba56884b53d5552a49bd547d3594643062a8",
+    "raw/projects/1/usage.json": "dccc00d70499e813d21e19c8d5056e5a0ca46e24bdf24e01e86cf78673817b04"
+  },
+  "pnpm/vuln-nextjs enriched": {
+    "raw/platform.json": "54bd89fa8adc69cd48af7b8aca01bc59d924758522857d0f4028e313847a7ea6",
+    "raw/projects/1/declarations.json": "24d8f3e2de22d54332f5f1cf3b5348ac39e5bd45798fc2c9d3f677752ee4873f",
+    "raw/projects/1/pnpm-all.json": "98713735f463eb570967f39b00d40b1b99ceebdc8b7a8c02c606f306d3046081",
+    "raw/projects/1/pnpm-lock.yaml": "bbff30fb2a71fe212de29054924809c4e88908f2040ffa6a7142218626c95a97",
+    "raw/projects/1/pnpm-prod.json": "069abaa065e1daca8947012e6f2bba56884b53d5552a49bd547d3594643062a8",
+    "raw/projects/1/usage.json": "dccc00d70499e813d21e19c8d5056e5a0ca46e24bdf24e01e86cf78673817b04"
+  },
+  "recommendations/bundle": {
+    "raw/projects/1/declarations.json": "a75ab5f6a07f4be6cf082d92db870b13663434366b6c009edb0fa7c0519ca0ac",
+    "raw/projects/1/npm-all.json": "bbee8f15b40c0105d8a49354f5a9d62cafa4e76aa1fe25989e9550845cf7ed20",
+    "raw/projects/1/npm-prod.json": "bbee8f15b40c0105d8a49354f5a9d62cafa4e76aa1fe25989e9550845cf7ed20",
+    "raw/projects/1/package-lock.json": "6dc58e8ead34f112e81121818cf819a1d9e5647d68a8014d6addb4088b26319c",
+    "raw/remediation-inputs.json.gz": "12882ea77b4fade12263e57e5fd2e3df6bf0a189ace75b4c00ffadfa4417cded"
+  },
+  "recommendations/legacy08": {
+    "raw/enrichment.json": "f9ae52534bf5e8ef13889f83bbf53efcc6aa29eea09860cd576a6684b5e40034",
+    "raw/projects/1/declarations.json": "47e58c5945a517337c59e4356428aa82efdc0c03ab2ccc13108d216629da24f3",
+    "raw/projects/1/npm-all.json": "bbee8f15b40c0105d8a49354f5a9d62cafa4e76aa1fe25989e9550845cf7ed20",
+    "raw/projects/1/npm-prod.json": "bbee8f15b40c0105d8a49354f5a9d62cafa4e76aa1fe25989e9550845cf7ed20",
+    "raw/projects/1/package-lock.json": "6dc58e8ead34f112e81121818cf819a1d9e5647d68a8014d6addb4088b26319c",
+    "raw/remediation-inputs.json": "325536c37f5150ac013de9da7db517e235b644517b357868a763d36b37e4e25a"
+  },
+  "recommendations/legacy10": {
+    "raw/projects/1/declarations.json": "a75ab5f6a07f4be6cf082d92db870b13663434366b6c009edb0fa7c0519ca0ac",
+    "raw/projects/1/npm-all.json": "bbee8f15b40c0105d8a49354f5a9d62cafa4e76aa1fe25989e9550845cf7ed20",
+    "raw/projects/1/npm-prod.json": "bbee8f15b40c0105d8a49354f5a9d62cafa4e76aa1fe25989e9550845cf7ed20",
+    "raw/projects/1/package-lock.json": "6dc58e8ead34f112e81121818cf819a1d9e5647d68a8014d6addb4088b26319c",
+    "raw/remediation-inputs.json.gz": "12882ea77b4fade12263e57e5fd2e3df6bf0a189ace75b4c00ffadfa4417cded"
+  },
+  "runtime/eol-php": {
+    "raw/projects/1/composer-all.json": "7582dc3f96ff4a115b0364c01bd70b7d537cfc0cde001a8b02f4e8862d66793f",
+    "raw/projects/1/composer-all.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/projects/1/composer-prod.json": "7582dc3f96ff4a115b0364c01bd70b7d537cfc0cde001a8b02f4e8862d66793f",
+    "raw/projects/1/composer-prod.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/projects/1/composer.json": "eb6d1abd09fde21288c3a50c6cffb785a9c751d7bb7d8d68d9f83b4b46ae4a57",
+    "raw/projects/1/composer.lock": "cf2642a8f4ae97a466836a3ecfd48e7bdfd81791f26126d5e15ae2373f66f10a"
+  }
+}

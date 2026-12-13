@@ -1,59 +1,35 @@
 package freshness
 
 import (
-	_ "embed"
-	"encoding/json"
-	"maps"
+	"math"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
 )
 
-//go:embed php-schedule.json
-var phpScheduleJSON []byte
-
-//go:embed python-schedule.json
-var pythonScheduleJSON []byte
+// staleAfterDays is how long after its retrieval date a snapshot is current: each runtime
+// publishes new lines at least once a year, so a quarter allows one refresh per release season.
+const staleAfterDays = 90
 
 var (
 	majorMinor = regexp.MustCompile(`^v?([0-9]+)\.([0-9]+)(?:\.|$)`)
 	majorOnly  = regexp.MustCompile(`^v?([0-9]+)(?:\.([0-9]+|[xX*]))?(?:\.([0-9]+|[xX*]))?$`)
 )
 
-func runtimeSchedule(runtime string) (nodeSchedule, bool) {
-	var data []byte
-	switch runtime {
-	case "node":
-		data = nodeScheduleJSON
-	case "php":
-		data = phpScheduleJSON
-	case "python":
-		data = pythonScheduleJSON
-	default:
-		return nodeSchedule{}, false
-	}
-	var schedule nodeSchedule
-	return schedule, json.Unmarshal(data, &schedule) == nil
-}
-
-// RuntimeSchedule returns the pinned schedule source URL for a runtime ("node", "php", "python").
-func RuntimeSchedule(runtime string) string {
-	schedule, _ := runtimeSchedule(runtime)
-	return schedule.Source
-}
-
-func lineKey(runtime, version string) string {
+// LineKey is the release line of a version: "22" or "0.10" for Node, "3.12" or "8.3" for
+// Python and PHP, "" when the version names no line.
+func LineKey(runtime, version string) string {
 	version = strings.TrimSpace(version)
 	if runtime == "node" {
 		parts := majorOnly.FindStringSubmatch(version)
 		if parts == nil {
 			return ""
 		}
-		if parts[1] == "0" && parts[2] != "" {
-			return "v0." + parts[2]
+		if parts[1] == "0" && parts[2] != "" && parts[2] != "x" && parts[2] != "X" && parts[2] != "*" {
+			return "0." + parts[2]
 		}
-		return "v" + parts[1]
+		return parts[1]
 	}
 	if parts := majorMinor.FindStringSubmatch(version); parts != nil {
 		return parts[1] + "." + parts[2]
@@ -61,92 +37,202 @@ func lineKey(runtime, version string) string {
 	return ""
 }
 
-// RuntimeLine reports the release line of a runtime version and its support status at a time:
-// "supported", "ending" (security support ends within 12 months of at), "eol", or "unknown"
-// for an unparsable version, an unlisted line, or a line not yet released.
-func RuntimeLine(runtime, version string, at time.Time) (line, eol, status string) {
-	schedule, ok := runtimeSchedule(runtime)
-	key := lineKey(runtime, version)
-	if !ok || key == "" {
-		return "", "", "unknown"
+// endInstants are the earliest and latest first unsupported instants of an end value: equal
+// for a day, the month's first day and the next month's first day for a month.
+type endInstants struct {
+	earliest, latest time.Time
+	month            bool
+}
+
+func parseDay(value string) (time.Time, bool) {
+	if !dayShape.MatchString(value) {
+		return time.Time{}, false
 	}
-	window, listed := schedule.Lines[key]
-	start, startErr := time.Parse(time.DateOnly, window.Start)
-	end, endErr := time.Parse(time.DateOnly, window.End)
-	if !listed || startErr != nil || endErr != nil || at.Before(start) {
-		return key, "", "unknown"
+	day, err := time.Parse(time.DateOnly, value)
+	return day, err == nil
+}
+
+func parseEnd(value string) (endInstants, bool) {
+	if day, ok := parseDay(value); ok {
+		return endInstants{earliest: day, latest: day}, true
 	}
+	if !monthShape.MatchString(value) {
+		return endInstants{}, false
+	}
+	month, err := time.Parse("2006-01", value)
+	if err != nil {
+		return endInstants{}, false
+	}
+	return endInstants{earliest: month, latest: month.AddDate(0, 1, 0), month: true}, true
+}
+
+// Precision names an end value's precision: "day", "month", or "" for an empty value.
+func Precision(end string) string {
 	switch {
-	case !at.Before(end):
-		return key, window.End, "eol"
-	case end.Before(at.AddDate(1, 0, 0)):
-		return key, window.End, "ending"
+	case dayShape.MatchString(end):
+		return "day"
+	case monthShape.MatchString(end):
+		return "month"
 	}
-	return key, window.End, "supported"
+	return ""
 }
 
-// RecommendedRuntime applies the move-target policy: the OLDEST release line that has started
-// and still has at least a year of security support left at the given time. That keeps the
-// blast radius of a runtime move minimal while leaving a year of runway. It returns an empty
-// version when no line qualifies.
-func RecommendedRuntime(runtime string, at time.Time) (version, eol string) {
-	return RecommendedRuntimeFrom(runtime, at, "")
+// Status reports the support status of a version's line at an instant. A day end D is
+// unsupported from D 00:00 UTC; a month end from some instant in that month, so the line is
+// ending from the month's first day and eol from the next month's first day. A line ends
+// within twelve months when its earliest unsupported instant is before at plus one year.
+func (s *Snapshot) Status(runtime, version string, at time.Time) LineStatus {
+	at = at.UTC()
+	key := LineKey(runtime, version)
+	rt := s.Runtime(runtime)
+	if key == "" || rt == nil {
+		return LineStatus{Line: key, Status: "unknown", Reasons: []string{"unparsable_version"}}
+	}
+	index := slices.IndexFunc(rt.Lines, func(l ScheduleLine) bool { return l.Line == key })
+	if index < 0 {
+		return unlistedStatus(rt, key, at)
+	}
+	line := rt.Lines[index]
+	result := lineStatus(line, at)
+	result.Line = key
+	return result
 }
 
-// RecommendedRuntimeFrom applies the same policy among lines at or above the line of floor, a
-// bound runtime version, so a runtime is never recommended a downgrade. A floor that names no
-// scheduled line applies no floor.
-func RecommendedRuntimeFrom(runtime string, at time.Time, floor string) (version, eol string) {
-	schedule, ok := runtimeSchedule(runtime)
+func lineStatus(line ScheduleLine, at time.Time) LineStatus {
+	result := LineStatus{Status: "unknown", End: line.SecurityEnd, Precision: Precision(line.SecurityEnd)}
+	release, _ := parseDay(line.Release)
+	end, _ := parseEnd(line.SecurityEnd)
+	switch {
+	case at.Before(release):
+		reason := "line_not_released"
+		if line.PrereleaseStart != nil {
+			if start, ok := parseDay(*line.PrereleaseStart); ok && !at.Before(start) {
+				reason = "line_prerelease"
+			}
+		}
+		result.Reasons = []string{reason}
+	case !at.Before(end.latest):
+		result.Status = "eol"
+	case !at.Before(end.earliest):
+		result.Status, result.Reasons = "ending", []string{"end_month_precision"}
+	case end.earliest.Before(at.AddDate(1, 0, 0)):
+		result.Status = "ending"
+	default:
+		result.Status = "supported"
+	}
+	if line.Provisional {
+		result.Reasons = append(result.Reasons, "provisional_date")
+	}
+	return result
+}
+
+// unlistedStatus classifies a line the schedule does not list: newer than the newest line,
+// older than the oldest (eol when the oldest listed line is eol), or a gap the source omits.
+func unlistedStatus(rt *RuntimeSchedule, key string, at time.Time) LineStatus {
+	result := LineStatus{Line: key, Status: "unknown"}
+	oldest, newest := rt.Lines[0], rt.Lines[len(rt.Lines)-1]
+	switch {
+	case CompareLineKeys(key, newest.Line) > 0:
+		result.Reasons = []string{"line_newer_than_schedule"}
+	case CompareLineKeys(key, oldest.Line) < 0:
+		if lineStatus(oldest, at).Status == "eol" {
+			result.Status, result.Reasons = "eol", []string{"older_than_oldest_listed_eol"}
+		} else {
+			result.Reasons = []string{"line_older_than_schedule"}
+		}
+	default:
+		result.Reasons = []string{"line_not_in_schedule"}
+	}
+	return result
+}
+
+// Recommend applies the move-target policy: the oldest line released at the instant whose
+// earliest unsupported instant is at least twelve months away, never below the floor
+// version's line. Oldest is by release date, then line. A floor that names no line applies no
+// floor. It returns the line key ("24", "3.12"), its security end, and the reason
+// no_line_with_twelve_months when no line qualifies.
+func (s *Snapshot) Recommend(runtime, floor string, at time.Time) (line, end, reason string) {
+	at = at.UTC()
+	rt := s.Runtime(runtime)
+	if rt == nil {
+		return "", "", "no_line_with_twelve_months"
+	}
+	floorKey := ""
+	if floor != "" {
+		floorKey = LineKey(runtime, floor)
+	}
+	horizon := at.AddDate(1, 0, 0)
+	var best *ScheduleLine
+	for i := range rt.Lines {
+		candidate := &rt.Lines[i]
+		release, _ := parseDay(candidate.Release)
+		ends, _ := parseEnd(candidate.SecurityEnd)
+		if release.After(at) || ends.earliest.Before(horizon) || floorKey != "" && CompareLineKeys(candidate.Line, floorKey) < 0 {
+			continue
+		}
+		if best == nil || candidate.Release < best.Release || candidate.Release == best.Release && CompareLineKeys(candidate.Line, best.Line) < 0 {
+			best = candidate
+		}
+	}
+	if best == nil {
+		return "", "", "no_line_with_twelve_months"
+	}
+	return best.Line, best.SecurityEnd, ""
+}
+
+// Lines lists a runtime's lines released at the instant, in line order.
+func (s *Snapshot) Lines(runtime string, releasedAt time.Time) []string {
+	rt := s.Runtime(runtime)
+	if rt == nil {
+		return nil
+	}
+	var lines []string
+	for _, line := range rt.Lines {
+		if release, ok := parseDay(line.Release); ok && !release.After(releasedAt.UTC()) {
+			lines = append(lines, line.Line)
+		}
+	}
+	return lines
+}
+
+// AgeDays is the number of whole days from the snapshot's retrieval date to the instant,
+// negative before it; false for a snapshot without a retrieval date.
+func (s *Snapshot) AgeDays(at time.Time) (int, bool) {
+	if s.Retrieved == nil {
+		return 0, false
+	}
+	retrieved, ok := parseDay(*s.Retrieved)
 	if !ok {
-		return "", ""
+		return 0, false
 	}
-	var floorStart time.Time
-	if window, listed := schedule.Lines[lineKey(runtime, floor)]; listed && floor != "" {
-		floorStart, _ = time.Parse(time.DateOnly, window.Start)
-	}
-	type candidate struct {
-		key        string
-		start, end time.Time
-	}
-	var eligible []candidate
-	for key, window := range schedule.Lines {
-		start, startErr := time.Parse(time.DateOnly, window.Start)
-		end, endErr := time.Parse(time.DateOnly, window.End)
-		if startErr == nil && endErr == nil && !start.After(at) && !end.Before(at.AddDate(1, 0, 0)) && !start.Before(floorStart) {
-			eligible = append(eligible, candidate{key, start, end})
-		}
-	}
-	if len(eligible) == 0 {
-		return "", ""
-	}
-	// Equal start dates break by line key, never by map order.
-	slices.SortFunc(eligible, func(a, b candidate) int {
-		if c := a.start.Compare(b.start); c != 0 {
-			return c
-		}
-		return strings.Compare(a.key, b.key)
-	})
-	first := eligible[0]
-	if runtime == "node" {
-		return strings.TrimPrefix(first.key, "v") + ".0.0", first.end.Format(time.DateOnly)
-	}
-	return first.key + ".0", first.end.Format(time.DateOnly)
+	return int(math.Floor(at.UTC().Sub(retrieved).Hours() / 24)), true
 }
 
-// RuntimeLines lists a runtime schedule's line keys ("24", "8.3", "3.12") oldest first by start
-// date, then key; Node's "v" prefix is dropped.
-func RuntimeLines(runtime string) []string {
-	schedule, _ := runtimeSchedule(runtime)
-	keys := slices.Collect(maps.Keys(schedule.Lines))
-	slices.SortFunc(keys, func(a, b string) int {
-		if c := strings.Compare(schedule.Lines[a].Start, schedule.Lines[b].Start); c != 0 {
-			return c
-		}
-		return strings.Compare(a, b)
-	})
-	for i := range keys {
-		keys[i] = strings.TrimPrefix(keys[i], "v")
+// limits names what limits conclusions drawn from the snapshot at an instant:
+// schedule_assumed:<id> for a legacy conversion, schedule_future before the retrieval date,
+// and schedule_stale:<runtime> for each runtime more than 90 days after it.
+func (s *Snapshot) limits(at time.Time) []string {
+	var limits []string
+	if s.isLegacy() {
+		limits = append(limits, "schedule_assumed:"+s.ID)
 	}
-	return keys
+	if days, ok := s.AgeDays(at); ok {
+		switch {
+		case days < 0:
+			limits = append(limits, "schedule_future")
+		case days > staleAfterDays:
+			for _, rt := range s.Runtimes {
+				limits = append(limits, "schedule_stale:"+rt.Runtime)
+			}
+		}
+	}
+	return limits
+}
+
+// RuntimeLimits is limits restricted to one runtime: staleness of other runtimes is dropped.
+func (s *Snapshot) RuntimeLimits(runtime string, at time.Time) []string {
+	return slices.DeleteFunc(s.limits(at), func(limit string) bool {
+		stale, ok := strings.CutPrefix(limit, "schedule_stale:")
+		return ok && stale != runtime
+	})
 }

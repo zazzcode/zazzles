@@ -1,0 +1,18 @@
+{
+ "info": {
+  "name": "zz-capped",
+  "requires_dist": [],
+  "requires_python": "<3.12",
+  "version": "1.0.0"
+ },
+ "urls": [
+  {
+   "digests": {
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "filename": "zz_capped-1.0.0-py3-none-any.whl",
+   "requires_python": "<3.12",
+   "yanked": false
+  }
+ ]
+}

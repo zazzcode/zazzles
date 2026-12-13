@@ -6,6 +6,8 @@ import (
 	"io"
 	"net/url"
 	"path"
+	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -156,16 +158,23 @@ func (d *discovery) readImageScalar(site imageSite, node *yaml.Node, platform st
 	defaulted := false
 	if allowDefault {
 		var ok bool
+		declared := value
 		value, defaulted, ok = expandImageDefault(value, nil)
 		if !ok {
-			d.images = append(d.images, site.unresolved("unresolved_image_expression"))
+			image := site.unresolved("unresolved_image_expression")
+			d.images = append(d.images, image)
+			d.sites.Bases = append(d.sites.Bases, ImageText{ImageID: image.ID, Text: declared})
 			return
 		}
 		if expanded, _, resolved := expandImageDefault(platform, nil); resolved {
 			platform = expanded
 		}
 	}
-	d.images = append(d.images, site.image(value, platform, defaulted))
+	image := site.image(value, platform, defaulted)
+	if image.State == "unresolved" {
+		d.sites.Bases = append(d.sites.Bases, ImageText{ImageID: image.ID, Text: value})
+	}
+	d.images = append(d.images, image)
 }
 
 func (d *discovery) readWorkflow(file string, root *yaml.Node) {
@@ -174,6 +183,7 @@ func (d *discovery) readWorkflow(file string, root *yaml.Node) {
 		if container != nil {
 			d.readWorkflowImage(file, safeLabel(job.key), "job", container)
 		}
+		d.readSetupSteps(file, safeLabel(job.key), job.value)
 		for _, service := range yamlEntries(yamlValue(job.value, "services")) {
 			d.readWorkflowImage(file, safeLabel(job.key+":"+service.key), "service", service.value)
 		}
@@ -199,6 +209,64 @@ func (d *discovery) readWorkflowImage(file, name, role string, node *yaml.Node) 
 		site := imageSite{file: file, source: "github_actions", environment: "ci", name: name, role: role, line: node.Line, column: node.Column}
 		d.readImageScalar(site, node, platform, false)
 	}
+}
+
+// setupActions maps the setup actions lifecycle discovery reads to their runtime.
+var setupActions = map[string]string{"actions/setup-node": "node", "actions/setup-python": "python", "shivammathur/setup-php": "php"}
+
+var matrixExpression = regexp.MustCompile(`^\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}$`)
+
+// readSetupSteps records each setup step's version input, or its version-file input, and the
+// finite matrix list a version expression names. Values stay text; nothing is evaluated.
+func (d *discovery) readSetupSteps(file, job string, node *yaml.Node) {
+	steps := yamlValue(node, "steps")
+	if job == "" || steps == nil || steps.Kind != yaml.SequenceNode {
+		return
+	}
+	matrix := yamlValue(yamlValue(node, "strategy"), "matrix")
+	for _, step := range steps.Content {
+		action, _, _ := strings.Cut(yamlText(yamlValue(step, "uses")), "@")
+		runtime := setupActions[action]
+		if runtime == "" {
+			continue
+		}
+		with := yamlValue(step, "with")
+		for _, input := range []string{runtime + "-version", runtime + "-version-file"} {
+			value := yamlValue(with, input)
+			if value == nil || value.Kind != yaml.ScalarNode {
+				continue
+			}
+			site := RuntimeStep{File: file, Job: job, Runtime: runtime, Input: input, Value: value.Value, Line: value.Line}
+			if key := matrixExpression.FindStringSubmatch(strings.TrimSpace(value.Value)); key != nil {
+				site.Matrix, site.Include = matrixValues(matrix, key[1])
+			}
+			d.sites.Steps = append(d.sites.Steps, site)
+			break
+		}
+	}
+}
+
+// matrixValues returns the scalar items of a finite matrix list, and reports whether
+// matrix.include entries also set the key, alone or beside the list.
+func matrixValues(matrix *yaml.Node, key string) ([]string, bool) {
+	include := yamlValue(matrix, "include")
+	included := include != nil && include.Kind == yaml.SequenceNode &&
+		slices.ContainsFunc(include.Content, func(entry *yaml.Node) bool { return yamlValue(entry, key) != nil })
+	list := yamlValue(matrix, key)
+	if list == nil {
+		return nil, included
+	}
+	if list.Kind != yaml.SequenceNode {
+		return nil, false
+	}
+	var values []string
+	for _, item := range list.Content {
+		if item.Kind != yaml.ScalarNode {
+			return nil, false
+		}
+		values = append(values, item.Value)
+	}
+	return values, included
 }
 
 var travisCommands = []string{"before_install", "install", "before_script", "script", "after_success", "after_failure", "after_script", "before_deploy", "after_deploy"}

@@ -20,7 +20,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
-const recommendationEvaluator = 10
+const recommendationEvaluator = 11
 const pythonDeclarationName = "python-declarations.json"
 
 type pythonDeclarations struct {
@@ -179,6 +179,7 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 			declarations, _ = loadPythonDeclarations(b.Raw[ref.Path])
 		}
 		// Each lock or input keeps its own roots and copy locations.
+		var passes []pythonPass
 		for _, entry := range pr.Python {
 			if entry.Snapshot == nil || entry.Pass == nil || entry.Pass.Reason != "" {
 				continue
@@ -195,9 +196,10 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 			if p.Tool.Name == run.PipAudit {
 				defaults = defaults && freshness.PinSourcesPublic(sources)
 			}
-			graph := python.CopyGraph(entry.Source, b.Raw[entry.Snapshot.Path], declarations.Manifest, declarations.Workspaces, defaults, p.Markers, entry.Scope)
+			graph := python.CopyGraphForProjection(entry.Source, b.Raw[entry.Snapshot.Path], declarations.Manifest,
+				declarations.Workspaces, defaults, p.Markers, entry.Scope)
 			project.Libraries = pythonCandidateLibraries(rows, p.Libraries)
-			assessment := b.recommendCandidateGraph(graph, project, scope, policy)
+			assessment := b.recommendCandidateGraph(graph.Graph, project, scope, policy)
 			result.Reasons = append(result.Reasons, assessment.Reasons...)
 			result.Assessments = append(result.Assessments, assessment.Assessments...)
 			result.Groups = append(result.Groups, assessment.Groups...)
@@ -206,7 +208,10 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 			result.Limits = append(result.Limits, assessment.Limits...)
 			result.ProjectionLookups += assessment.ProjectionLookups
 			result.Status = "computed"
+			passes = append(passes, pythonPass{source: entry.Source, scope: entry.Scope, data: b.Raw[entry.Snapshot.Path],
+				declarations: declarations, defaults: defaults, project: project, graph: graph, assessment: assessment})
 		}
+		b.projectPython(index, scope, passes, &result)
 		if result.Status != "computed" {
 			result.Reasons = append(result.Reasons, "lockfile_graph_unavailable")
 		}

@@ -316,7 +316,7 @@ func TestIngestPip(t *testing.T) {
 		if file == "raw/run.json" {
 			before, after = withoutRunRecord(t, before), withoutRunRecord(t, after)
 		}
-		if !bytes.Equal(before, after) {
+		if !bytes.Equal(withoutReplayMarker(before), withoutReplayMarker(after)) {
 			t.Fatalf("replay changed %s", file)
 		}
 	}

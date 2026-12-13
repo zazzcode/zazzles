@@ -1,6 +1,6 @@
 # Contributor setup and notes
 
-[Documentation index](README.md) · [User setup](scan/getting-started.md) · [Project introduction](../README.md)
+[Documentation index](README.md) · [Project introduction](../README.md)
 
 <a id="contributing"></a>
 
@@ -16,9 +16,9 @@ an existing assigned feature checkout. Worktree setup and optional Worktrunk pro
 From the feature checkout:
 
 ```bash
-cd <repo-container>/<feature-worktree>
-go build -o bin/scan ./scan/cmd/scan
 CGO_ENABLED=0 go build -o bin/audit ./audit/cmd/audit
+go build -o bin/remediate ./agent/cmd/remediate
+go build -o bin/scan ./scan/cmd/scan
 go test ./...
 ```
 
@@ -38,13 +38,16 @@ private environment configuration are covered in [getting started](scan/getting-
 
 ## Repository layout
 
-Root retains one Go module (`go.mod` / `go.sum`), `.env.sample`, CI workflows, and shared project
-documentation. Code Scan (`scan/`), Dependency Audit (`audit/`), Remediation Skills (`agent/`) and
-Endpoint Probe (`probe/`) each own a top-level directory; Go's `internal` package rule
-enforces the Scan package boundary under `scan/internal/`.
+The repository has one Go module (`go.mod` and `go.sum`), with separate directories for
+Dependency Audit, the Remediation Framework, Code Scan and the future Endpoint Probe.
+Recurring security maintenance uses the Audit and remediation tools through operator-managed CI
+or scheduled jobs. Go's `internal` package rule enforces the Code Scan boundary under
+`scan/internal/`.
 
 | Path | Responsibility |
 |---|---|
+| `audit/` | Dependency Audit CLI (`audit/cmd/audit/`), project discovery, package-manager adapters, evidence capture and replay |
+| `agent/` | Remediation Framework CLI (`agent/cmd/remediate/`), signed workflow and evidence intake, installable skill assets and target installer |
 | `scan/cmd/scan/` | Canonical `scan` CLI executable wrapper calling `scan/cli.Run` |
 | `cmd/scan/` | Root compatibility `scan` CLI executable wrapper calling `scan/cli.Run` |
 | `scan/cli/` | CLI flag parsing, pipeline wiring, request caps, export modes, and CLI/baseline tests |
@@ -60,9 +63,9 @@ enforces the Scan package boundary under `scan/internal/`.
 | `scan/internal/report/` | Findings, HTML, JSON, SARIF, and output bundles |
 | `scan/internal/walk/`, `scan/internal/lang/` | Target file inventory and file-extension language registry |
 | `scan/internal/lang*/testdata/`, `scan/internal/pipeline/testdata/` | Small source fixtures and regression repositories (multi-language fixtures in `pipeline`) |
-| `audit/` | Dependency Audit for npm, pnpm, Python and Composer, and its CLI |
-| `agent/`, `probe/` | Landing directories for Remediation Skills and Endpoint Probe |
-| `docs/` | Shared user guides (`README.md`, `contributing.md`, `technical-approach.md`, `philosophy.md`, `dependency-remediation-flow.md`), module docs (`docs/scan/`, `docs/audit/`, `docs/agent/`, `docs/probe/`), and curated sample reports (`docs/samples/`) |
+| `.github/workflows/` | Zazzles development CI and sample publication |
+| `probe/` | Landing page for the future Zazzles Pro Endpoint Probe module |
+| `docs/` | Shared user guides, module guides (`docs/audit/`, `docs/agent/`, `docs/scan/`, `docs/probe/`) and curated sample reports (`docs/samples/`) |
 | `.zazz/` | Internal architecture, plans, implementation contracts, and evaluation evidence |
 
 Read the [technical approach](technical-approach.md) for architecture. Load the relevant
@@ -119,7 +122,7 @@ go test ./scan/internal/judge ./scan/cli -count=1
 Before submitting, format only changed Go files, then run:
 
 ```bash
-gofmt -l cmd scan
+gofmt -l audit agent scan cmd tools
 go vet ./...
 go build ./...
 go test -race ./... -count=1
@@ -180,9 +183,11 @@ snapshot.
 
 ## Samples and findings
 
-Treat pinned vulnerable applications as read-only references. Verify revision, local changes, and
-source expectations before comparing findings; make repairs in an independent copy. Write routine
-scan output outside the target and checkout, for example under `$HOME/zazzles-findings`.
+Treat pinned vulnerable applications as read-only references. Verify revision, local changes and
+source expectations before comparing findings. Make repairs in an independent copy. Write Audit
+bundles and Code Scan outputs outside both the target and the Zazzles checkout. Keep full Audit
+run directories for replay and the original Code Scan artifacts for source evidence.
+[Audit run folders](audit/rules.md#run-folders) · [Code Scan artifact layout](scan/running-scans.md#run)
 
 The [sample guide](samples/README.md) explains saved-report provenance and offline presentation
 refreshes. The [baseline policy](samples/reference-policy.md) explains hashes and remediation
@@ -249,13 +254,14 @@ repeat it.
 
 ## Documentation ownership
 
-The root README introduces the project, modules, and quick start. `scan/`, `audit/`, `agent/`, and
-`probe/` hold module landing READMEs. `docs/` owns shared user guides (`README.md`, `contributing.md`,
-`technical-approach.md`, `philosophy.md`, `dependency-remediation-flow.md`), module user guides (`docs/scan/`, `docs/audit/`,
-`docs/agent/`, `docs/probe/`), and curated sample reports (`docs/samples/`). `.zazz/` owns internal architecture,
-project plans, specifications, evaluation records, and process standards. Keep each topic in its
-owning guide and link to it rather than repeating a detailed implementation ledger in the README.
-Setup has one owner per step: [getting started](scan/getting-started.md) owns building Code Scan and
-loading the environment, the [decision-model guide](scan/decision-models.md) owns providers and
-credentials, and [install the audit tools](audit/install-tools.md) owns Dependency Audit's tools. The
-root README quick start keeps only the minimal commands and links to those owners.
+The root README introduces the workflow and quick start. `audit/`, `agent/`, `scan/` and
+`probe/` hold module landing pages. `docs/` owns the documentation index, shared guides,
+module guides and curated samples. `.zazz/` owns architecture, project plans, specifications,
+evaluation records and process standards.
+
+Use the owning setup guide for each step. [Audit tools](audit/install-tools.md) covers audit
+executables and CI. [Remediation installation](agent/installing.md) covers target-local tools
+and skill setup. [Code Scan setup](scan/getting-started.md) covers building and environment
+configuration, with providers and credentials in the [decision-model guide](scan/decision-models.md).
+The root [maintenance workflow](../README.md#recurring-security-maintenance) links periodic use to
+supported commands and the draft review process. [Endpoint Probe](probe/README.md) describes its planned scope.

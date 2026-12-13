@@ -1,12 +1,12 @@
 # Endpoint Probe
 
-[Zazzles modules](../README.md#modules) · [Endpoint Probe user docs](../docs/probe/README.md)
+[Zazzles modules](../README.md#modules) · [Endpoint Probe scope](../docs/probe/README.md)
 
-**Status:** in work. This directory will hold **Endpoint Probe**, read-only checks of the externally
-visible security settings of endpoints you own or are authorized to test. It starts with TLS
-versions and configuration, expired certificates and certificate trust-chain problems, and reports
-the endpoint, the observed evidence and how to fix and verify each issue. Later checks can cover
-other settings, such as HTTP security configuration.
+**Status** · Future Zazzles Pro module.
 
-A coding agent with [Remediation Skills](../agent/README.md) can fix its findings like those of any
-other module. [What Endpoint Probe will do](../README.md#endpoint-probe)
+Endpoint Probe is planned for authorized, read-only checks of externally visible
+endpoint security. The first planned checks cover TLS configuration, certificate
+expiry and trust chains. Results would identify the endpoint, the observed
+evidence, and steps to fix and verify the issue.
+
+[Zazzles and Zazzles Pro](../README.md#editions)

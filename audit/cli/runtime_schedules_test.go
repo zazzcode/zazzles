@@ -289,7 +289,7 @@ func TestRuntimeScheduleLegacyBundle(t *testing.T) {
 
 // TestEnrichRawLifecycleReplay: enrich of a raw bundle records its own candidate assessment time
 // and evaluates the baseline on the snapshot the capture bound, keeping it under another
-// embedded snapshot. Lifecycle part (19B AC 5): the runtime lifecycle keeps its assessed_at and
+// embedded snapshot. Lifecycle part: the runtime lifecycle keeps its assessed_at and
 // rows, and run.json records lifecycle_replayed_by enrich.
 func TestEnrichRawLifecycleReplay(t *testing.T) {
 	fakeTools(t)

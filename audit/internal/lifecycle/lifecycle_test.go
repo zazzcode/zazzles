@@ -32,7 +32,7 @@ func harness(t *testing.T) *freshness.Snapshot {
 	return s
 }
 
-// TestNormalize pins the declaration forms of §4.1: exact releases, lines, floors, ranges and
+// TestNormalize pins the declaration forms: exact releases, lines, floors, ranges and
 // floating or unsupported text, by source.
 func TestNormalize(t *testing.T) {
 	s := harness(t)

@@ -197,8 +197,8 @@ type PlanAction struct {
 	// Joint is the ID of the picked joint recommendation the action belongs to.
 	Joint string `json:"joint,omitempty"`
 	// Basis is absent for an action judged on the current runtime; "runtime" when the action was
-	// admitted only on the evaluated (moved) runtime, or the current runtime is unknown. 19D adds
-	// "projected". Prerequisite names the action of the plan's runtime action the action depends
+	// admitted only on the evaluated (moved) runtime, or the current runtime is unknown, and
+	// "projected" is reserved for a Python projection. Prerequisite names the action of the plan's runtime action the action depends
 	// on; PrerequisiteReason is current_runtime_unknown when the current runtime is unset or
 	// unbound, so Audit cannot show the action works without the move.
 	Basis              string `json:"basis,omitempty"`

@@ -49,7 +49,7 @@ func pathDigestObjects(value any) int {
 	return count
 }
 
-// TestRuntimeCaptureAddsNoBundleReference (plan decision 17): the inline lifecycle and schedule
+// TestRuntimeCaptureAddsNoBundleReference: the inline lifecycle and schedule
 // objects hold no {path, sha256} pair, so the bundle references a copier follows are those of
 // run.json without them.
 func TestRuntimeCaptureAddsNoBundleReference(t *testing.T) {
@@ -82,7 +82,7 @@ func TestRuntimeCaptureAddsNoBundleReference(t *testing.T) {
 	}
 }
 
-// TestComparisonContextRolesUnchanged (plan decision 17): the comparison capture of a project
+// TestComparisonContextRolesUnchanged: the comparison capture of a project
 // with runtime declarations records the same inputs and roles as before lifecycle capture.
 func TestComparisonContextRolesUnchanged(t *testing.T) {
 	_, out := lifecycleRun(t, "eol-node", 0, "--comparison-context", "../testdata/compare/contexts/npm.json")

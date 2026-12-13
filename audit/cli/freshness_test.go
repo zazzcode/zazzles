@@ -101,7 +101,7 @@ func TestFreshnessRunReplay(t *testing.T) {
 	expect(t, 2, env, "run", "--target", target, "--out", out, "--package-freshness-include", "minimist")
 }
 
-// TestMaintenanceRuntimeRowsPythonPHP (19C AC 1, A1): with --package-freshness a Python or PHP
+// TestMaintenanceRuntimeRowsPythonPHP: with --package-freshness a Python or PHP
 // project gets the Node maintenance table, its runtime rows taken from the project's own
 // lifecycle declarations in manifest, version file, Dockerfile and workflow order, and no
 // request is sent.

@@ -68,7 +68,7 @@ func findingsRefs(t *testing.T, stream string) map[string]string {
 
 // TestCompareGoldensModuloSideIDs holds the reviewer comparison goldens equal to their
 // pre-Audit-19 copies except for identities: side and comparison IDs, run and manifest digests,
-// and the digests of findings.json, which gains runtimes (plan decision 9). It also proves that
+// and the digests of findings.json, which gains runtimes. It also proves that
 // each side's findings.json, without runtimes, has the exact bytes the pre-19 copy cites.
 func TestCompareGoldensModuloSideIDs(t *testing.T) {
 	fakeTools(t, "npm", "pnpm")

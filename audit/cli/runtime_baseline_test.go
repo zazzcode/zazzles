@@ -102,7 +102,7 @@ func companionDocument(t *testing.T, out string) map[string]any {
 
 // orderingView keeps, per project, what the ordering control compares with the slice base: the
 // plan, the recommendations and the runtime impact on the recommended line. It drops the
-// fields 19E adds: action basis, prerequisite and prerequisite_reason, and impact line and
+// fields the prerequisite links add: action basis, prerequisite and prerequisite_reason, and impact line and
 // reason, and the impact rows of the current line.
 func orderingView(t *testing.T, out string) []byte {
 	t.Helper()
@@ -179,7 +179,7 @@ func genericPackagist(t *testing.T, lock []byte) adviceTransport {
 }
 
 // checkOrderingBase compares a bundle's ordering view with the slice base's, recorded in
-// testdata/runtime/ordering/<name>.base.json by -update on the slice base before 19E's code.
+// testdata/runtime/ordering/<name>.base.json by -update before the prerequisite links existed.
 func checkOrderingBase(t *testing.T, name, out string) {
 	t.Helper()
 	got := orderingView(t, out)
@@ -192,9 +192,9 @@ func checkOrderingBase(t *testing.T, name, out string) {
 	}
 }
 
-// TestRuntimeOrderingUnchanged (19E AC 3, A6): for vuln-nextjs, vuln-symfony and the synthetic
+// TestRuntimeOrderingUnchanged: for vuln-nextjs, vuln-symfony and the synthetic
 // node-ordering, the plan, recommendations and next steps equal the slice base's, recorded in
-// testdata/runtime/ordering by -update on the slice base, apart from the fields 19E adds; the
+// testdata/runtime/ordering by -update on the slice base, apart from the prerequisite-link fields; the
 // impact equals it apart from line, reason and current-line rows.
 func TestRuntimeOrderingUnchanged(t *testing.T) {
 	check := checkOrderingBase
@@ -245,7 +245,7 @@ func editJSON(t *testing.T, file string, edit func(map[string]any)) {
 	put(t, file, data)
 }
 
-// Fixture variants of the 19E tests.
+// Fixture variants of the runtime baseline tests.
 func withPHPPlatformDisabled(t *testing.T) func(string) {
 	return func(target string) {
 		editJSON(t, filepath.Join(target, "composer.json"), func(doc map[string]any) {
@@ -287,7 +287,7 @@ func baselineOf(t *testing.T, out string) *facts.RuntimeBaseline {
 	return candidates[0].Runtime
 }
 
-// TestPHPRuntimeDisabledVisible (19E AC 2, A3): config.platform.php false keeps a visible PHP
+// TestPHPRuntimeDisabledVisible: config.platform.php false keeps a visible PHP
 // baseline, unbound and not moved, and Composer eligibility stays runtime_incompatible.
 func TestPHPRuntimeDisabledVisible(t *testing.T) {
 	out := phpFixtureRun(t, "php-conflict", withPHPPlatformDisabled(t))
@@ -309,7 +309,7 @@ func TestPHPRuntimeDisabledVisible(t *testing.T) {
 	}
 }
 
-// TestPHPRuntimeConflictImpact (19E AC 1, A6): a platform pin, a conflicting lock override, a
+// TestPHPRuntimeConflictImpact: a platform pin, a conflicting lock override, a
 // require.php range and measured server and CLI releases.
 func TestPHPRuntimeConflictImpact(t *testing.T) {
 	evidence := filepath.Join("..", "testdata", "runtime", "php-conflict", "evidence")
@@ -349,7 +349,7 @@ func TestPHPRuntimeConflictImpact(t *testing.T) {
 	}
 }
 
-// TestRuntimeCurrentBasis (19E AC 4, plan decision 19): the kind of the bound value and the
+// TestRuntimeCurrentBasis: the kind of the bound value and the
 // measured releases, kept apart from the binding.
 func TestRuntimeCurrentBasis(t *testing.T) {
 	for _, tc := range []struct {
@@ -402,7 +402,7 @@ func TestRuntimeCurrentBasis(t *testing.T) {
 	}
 }
 
-// TestRuntimeImpactCurrentLine (19E AC 5, plan decision 20): impact on the current engines floor
+// TestRuntimeImpactCurrentLine: impact on the current engines floor
 // and on the recommended line, with the limit for a recommended line below a locked minimum.
 func TestRuntimeImpactCurrentLine(t *testing.T) {
 	out := nodeFixtureRun(t, "node-floor", nil)
@@ -431,7 +431,7 @@ func TestRuntimeImpactCurrentLine(t *testing.T) {
 	}
 }
 
-// TestRuntimePrerequisiteLinks (19E AC 6, plan decision 21): with a runtime-upgrade action, an
+// TestRuntimePrerequisiteLinks: with a runtime-upgrade action, an
 // action admitted on the current line stays independent, one admitted only on the evaluated line
 // links to the runtime action, and an unknown current runtime links every package action.
 func TestRuntimePrerequisiteLinks(t *testing.T) {

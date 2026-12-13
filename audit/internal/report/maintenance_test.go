@@ -6,7 +6,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-// TestValidMaintenanceEnding (19C AC 3): a maintenance runtime row may be ending; a status
+// TestValidMaintenanceEnding: a maintenance runtime row may be ending; a status
 // outside the closed set is rejected.
 func TestValidMaintenanceEnding(t *testing.T) {
 	for _, tc := range []struct {

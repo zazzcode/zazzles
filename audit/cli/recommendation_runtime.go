@@ -161,8 +161,9 @@ func (b bundle) runtimeBaseline(index int, ecosystem string) *facts.RuntimeBasel
 
 // nodeBaseline reads the Node binding recorded in the project's saved declarations.
 func (b bundle) nodeBaseline(index int) *facts.RuntimeBaseline {
+	pr := b.Manifest.Projects[index]
 	var declarations copyDeclarations
-	if ref := b.Manifest.Projects[index].CopyDeclarations; ref != nil {
+	if ref := pr.CopyDeclarations; ref != nil {
 		declarations, _ = loadCopyDeclarations(b.Raw[ref.Path])
 	}
 	current := declarations.Environment["node"]
@@ -170,23 +171,55 @@ func (b bundle) nodeBaseline(index int) *facts.RuntimeBaseline {
 	if current != "" && source == "" {
 		source = "declared"
 	}
-	ecosystem := b.Manifest.Projects[index].Project.Ecosystem
-	lock := b.Manifest.Projects[index].Lock
+	p := pr.Project
 	var requirements []facts.RuntimeImpact
 	var readable bool
-	var admit func(line string) freshness.Admission
-	own := func(location string) bool { return nodeOwnLocation(ecosystem, location) }
-	if lock != nil {
-		requirements, readable = nodeLockRequirements(b.Raw[lock.Path], ecosystem)
-		admit = lineAdmission(requirements, nodeRanges, own)
+	if pr.Lock != nil {
+		requirements, readable = nodeLockRequirements(b.Raw[pr.Lock.Path], p.Ecosystem)
 	}
+	if !b.legacyRuntimeTargets {
+		requirements = b.withNodeManifestImpact(p, requirements)
+	}
+	editable := map[string]bool{"package.json": true}
+	if p.Ecosystem == "npm" {
+		for _, member := range p.Workspaces {
+			editable[member] = true
+		}
+	}
+	own := func(location string) bool { return editable[location] }
+	impact := cachedLockImpact(requirements, nodeRanges)
+	admit := lineAdmission(impact, own)
 	base, choice := buildBaseline(b.runtimeSnapshot(), "node", current, source, b.assessedTime(), model.CompareVersions, true, admit, b.legacyRuntimeTargets)
 	base.CurrentBasis = nodeCurrentBasis(current, source)
-	if lock != nil {
-		applyLockImpact(base, choice, requirements, readable, nodeRanges, own, b.legacyRuntimeTargets)
+	if pr.Lock != nil || len(requirements) > 0 {
+		applyLockImpact(base, choice, impact, readable, own, b.legacyRuntimeTargets)
 	}
 
 	return base
+}
+
+// withNodeManifestImpact uses the captured root declaration, replacing the npm lock mirror when
+// present. Captures without a usable declaration can still use the lock mirror.
+func (b bundle) withNodeManifestImpact(p model.Project, requirements []facts.RuntimeImpact) []facts.RuntimeImpact {
+	raw := b.Manifest.RuntimeLifecycle
+	if raw == nil {
+		return requirements
+	}
+	file := path.Join(p.Dir, "package.json")
+	for _, d := range raw.Declarations {
+		if d.Runtime != "node" || d.Project != p.Dir || d.Source != "engines" || d.File != file ||
+			d.Binding != "direct" || d.Kind == "unresolved" {
+			continue
+		}
+		for i := range requirements {
+			if requirements[i].Location == "package.json" {
+				requirements[i].Requires = d.Declaration
+				return requirements
+			}
+		}
+		return append(requirements, facts.RuntimeImpact{Package: p.Name, Location: "package.json", Requires: d.Declaration})
+	}
+	return requirements
 }
 
 func (b bundle) phpBaseline(index int) *facts.RuntimeBaseline {
@@ -214,7 +247,8 @@ func (b bundle) phpBaseline(index int) *facts.RuntimeBaseline {
 		requirements = append(requirements, facts.RuntimeImpact{Package: "php", Version: current,
 			Location: phpPlatformLocation, Requires: current})
 	}
-	admit := lineAdmission(requirements, phpRanges, phpOwnLocation)
+	impact := cachedLockImpact(requirements, phpRanges)
+	admit := lineAdmission(impact, phpOwnLocation)
 	base, choice := buildBaseline(b.runtimeSnapshot(), "php", current, source, b.assessedTime(), model.CompareComposerVersions, !disabled, admit, b.legacyRuntimeTargets)
 	base.CurrentBasis = phpCurrentBasis(current, source)
 	if disabled {
@@ -227,9 +261,10 @@ func (b bundle) phpBaseline(index int) *facts.RuntimeBaseline {
 		if runtimeMove(base) != "" && source == "platform" {
 			requirements = append(requirements, facts.RuntimeImpact{Package: "php", Version: current,
 				Location: phpPlatformLocation, Requires: current})
+			impact = cachedLockImpact(requirements, phpRanges)
 		}
 	}
-	applyLockImpact(base, choice, requirements, ok, phpRanges, phpOwnLocation, b.legacyRuntimeTargets)
+	applyLockImpact(base, choice, impact, ok, phpOwnLocation, b.legacyRuntimeTargets)
 
 	return base
 }

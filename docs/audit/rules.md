@@ -777,7 +777,9 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   current line. Node.js and PHP step down when a locked range excludes a newer line.
   Audit records the target in `recommended` and explains it in `recommended_reason`.
   The project manifest and PHP platform pin appear as impact because an upgrade can edit them.
-  They do not decide whether a locked package admits a line. The fallback is the earliest
+  Audit uses the saved root `engines.node` for npm and pnpm impact, preferring it to the npm
+  root lock mirror. The npm root and its declared workspace members are editable. A locked
+  local dependency outside those members participates in admission. The fallback is the earliest
   compatible maintained line with at least twelve months of security support and has its
   own impact. If no maintained line is compatible, the target explains the blockers on the
   newest line. With no maintained line at or above the current one, the target is absent.

@@ -1,0 +1,160 @@
+package cli
+
+import (
+	"path/filepath"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
+)
+
+func TestRuntimeTargetLinkedNodeDependency(t *testing.T) {
+	for _, tc := range []struct {
+		name, target, reason string
+		workspace            bool
+	}{
+		{"file dependency", "24.x", "stepped_down:excludes_line", false},
+		{"declared workspace", "26.x", "newest_maintained", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			member := "vendor/zz-local"
+			if tc.workspace {
+				member = "packages/zz-local"
+			}
+			out := nodeFixtureRun(t, "node-ordering", func(target string) {
+				put(t, filepath.Join(target, member, "package.json"), []byte(`{"name":"zz-local","version":"1.0.0","engines":{"node":">=18 <26"}}`))
+				editJSON(t, filepath.Join(target, "package.json"), func(doc map[string]any) {
+					if tc.workspace {
+						doc["workspaces"] = []string{"packages/*"}
+					} else {
+						doc["dependencies"].(map[string]any)["zz-local"] = "file:" + member
+					}
+				})
+				editJSON(t, filepath.Join(target, "package-lock.json"), func(doc map[string]any) {
+					packages := doc["packages"].(map[string]any)
+					root := packages[""].(map[string]any)
+					if tc.workspace {
+						root["workspaces"] = []string{"packages/*"}
+					} else {
+						root["dependencies"].(map[string]any)["zz-local"] = "file:" + member
+					}
+					packages["node_modules/zz-local"] = map[string]any{"resolved": member, "link": true}
+					packages[member] = map[string]any{"name": "zz-local", "version": "1.0.0", "engines": map[string]any{"node": ">=18 <26"}}
+				})
+			})
+			if got := runManifest(t, out).Projects[0].Project.Workspaces; slices.Contains(got, member) != tc.workspace {
+				t.Fatalf("wrong captured workspace members %v", got)
+			}
+			b := baselineOf(t, out)
+			if b.Recommended != tc.target || b.RecommendedReason != tc.reason || fallbackLine(b) != "24.x" ||
+				!slices.ContainsFunc(b.Impact, func(row facts.RuntimeImpact) bool {
+					return row.Location == member && row.Line == "26" && row.Reason == "excludes_line"
+				}) {
+				t.Errorf("target %s (%s), fallback %s, impact %+v", b.Recommended, b.RecommendedReason, fallbackLine(b), b.Impact)
+			}
+		})
+	}
+}
+
+func TestRuntimeTargetNodeManifestImpact(t *testing.T) {
+	for _, tc := range []struct {
+		name, mirror, engines, reason string
+	}{
+		{"npm absent mirror", "", ">=18 <21", "excludes_line"},
+		{"npm matching mirror", ">=18 <21", ">=18 <21", "excludes_line"},
+		{"npm stale mirror", ">=27", ">=18 <21", "excludes_line"},
+		{"pnpm", "", ">=18 <21", "excludes_line"},
+		{"pnpm project minimum", "", ">=27", "requires_newer"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			editManifest := func(target string) {
+				editJSON(t, filepath.Join(target, "package.json"), func(doc map[string]any) {
+					doc["engines"] = map[string]any{"node": tc.engines}
+				})
+			}
+			var out string
+			if strings.HasPrefix(tc.name, "npm") {
+				out = nodeFixtureRun(t, "node-ordering", func(target string) {
+					editManifest(target)
+					editJSON(t, filepath.Join(target, "package-lock.json"), func(doc map[string]any) {
+						root := doc["packages"].(map[string]any)[""].(map[string]any)
+						if tc.mirror == "" {
+							delete(root, "engines")
+						} else {
+							root["engines"] = map[string]any{"node": tc.mirror}
+						}
+					})
+				})
+			} else {
+				fakeTools(t, "pnpm")
+				target := cloneFixture(t, t.TempDir(), "pnpm/vuln-nextjs")
+				editManifest(target)
+				if tc.reason == "requires_newer" {
+					put(t, filepath.Join(target, ".nvmrc"), []byte("18.0.0\n"))
+				}
+				out = filepath.Join(t.TempDir(), "out")
+				env := lifecycleEnv()
+				env.advisoryTransport = adviceTransport(noAdvisoryLookup)
+				env.packageTransport = runtimeFixtureRegistry(t, "node-ordering")
+				expect(t, 0, env, "run", "--target", target, "--out", out, "--no-input", "--sources", "osv", "--remediation-facts", "--min-release-age=0")
+			}
+			b := baselineOf(t, out)
+			if b.Recommended != "26.x" || b.RecommendedReason != "newest_maintained" ||
+				fallbackLine(b) != "24.x" || slices.Contains(b.Limits, "recommended_below_locked_minimum") {
+				t.Fatalf("project range interfered with admission: %+v", b)
+			}
+			for line, impact := range map[string][]facts.RuntimeImpact{"26": b.Impact, "24": b.Fallback.Impact} {
+				var own []facts.RuntimeImpact
+				for _, row := range impact {
+					if row.Line == line && row.Location == "package.json" {
+						own = append(own, row)
+					}
+				}
+				if len(own) != 1 || own[0].Requires != tc.engines || own[0].Reason != tc.reason {
+					t.Errorf("line %s needs one manifest impact for %s (%s), got %+v", line, tc.engines, tc.reason, own)
+				}
+			}
+			replay := filepath.Join(t.TempDir(), "replay")
+			expect(t, 0, replayEnv(t, lifecycleTime), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+			if !reflect.DeepEqual(b, baselineOf(t, replay)) {
+				t.Error("plain replay changed manifest impact")
+			}
+		})
+	}
+}
+
+func TestRuntimeTargetComputesImpactOnce(t *testing.T) {
+	tested := map[string]int{}
+	rules := rangeRules{
+		runtime: "node",
+		match: func(version, _ string) (bool, bool) {
+			tested[version]++
+			return false, true
+		},
+		minimum:    func(string) string { return "" },
+		laterPatch: func(string, string, string) bool { return true },
+	}
+	requirements := []facts.RuntimeImpact{{Location: "node_modules/dependency", Requires: ">=24.1 <25"}}
+	own := func(string) bool { return false }
+	impact := cachedLockImpact(requirements, rules)
+	admit := lineAdmission(impact, own)
+	for _, line := range []string{"26", "24", "24"} {
+		if !admit(line).Excluded {
+			t.Errorf("line %s should retain its exclusion", line)
+		}
+	}
+	b := &facts.RuntimeBaseline{Runtime: "node", Current: "24.0.0", Recommended: "24.x",
+		Fallback: &facts.RuntimeFallback{Line: "24.x"}}
+	choice := freshness.Choice{SteppedOver: []string{"26"}, Fallback: "24"}
+	applyLockImpact(b, choice, impact, true, own, false)
+	if !reflect.DeepEqual(tested, map[string]int{"24.0.0": 1, "24.99999.0": 1, "26.99999.0": 1}) {
+		t.Errorf("each prospective line and the bound release should be matched once, got %v", tested)
+	}
+	if len(b.Fallback.Impact) != 1 || b.Fallback.Impact[0].Reason != "excludes_line" ||
+		!slices.ContainsFunc(b.Impact, func(row facts.RuntimeImpact) bool { return row.Line == "24" && row.Reason == "requires_newer_patch" }) {
+		t.Errorf("fallback and bound impact must remain distinct: %+v, %+v", b.Fallback.Impact, b.Impact)
+	}
+}

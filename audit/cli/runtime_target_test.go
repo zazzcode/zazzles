@@ -90,8 +90,8 @@ func TestRuntimeTargetMeetsLockedMinimum(t *testing.T) {
 	}
 
 	ownMinimum := func(target string) {
-		editJSON(t, filepath.Join(target, "package-lock.json"), func(doc map[string]any) {
-			doc["packages"].(map[string]any)[""].(map[string]any)["engines"] = map[string]any{"node": ">=27"}
+		editJSON(t, filepath.Join(target, "package.json"), func(doc map[string]any) {
+			doc["engines"] = map[string]any{"node": ">=27"}
 		})
 	}
 	base = baselineOf(t, nodeFixtureRun(t, "node-ordering", ownMinimum))
@@ -119,8 +119,8 @@ func TestRuntimeTargetStepsDown(t *testing.T) {
 	}
 	// The project's own engines range is what the move edits: it never blocks the target.
 	own := func(target string) {
-		editJSON(t, filepath.Join(target, "package-lock.json"), func(doc map[string]any) {
-			doc["packages"].(map[string]any)[""].(map[string]any)["engines"] = map[string]any{"node": ">=18 <21"}
+		editJSON(t, filepath.Join(target, "package.json"), func(doc map[string]any) {
+			doc["engines"] = map[string]any{"node": ">=18 <21"}
 		})
 	}
 	if base := baselineOf(t, nodeFixtureRun(t, "node-ordering", own)); base.Recommended != "26.x" || base.RecommendedReason != "newest_maintained" {

@@ -22,6 +22,23 @@ type impactLine struct {
 	bound         bool
 }
 
+func prospectiveImpactLine(line string) impactLine {
+	return impactLine{version: lineCeiling(recommendedLine(line)), line: line}
+}
+
+// cachedLockImpact shares immutable rows for each evaluated release within one baseline.
+func cachedLockImpact(requirements []facts.RuntimeImpact, rules rangeRules) func(impactLine) []facts.RuntimeImpact {
+	byRelease := make(map[impactLine][]facts.RuntimeImpact)
+	return func(at impactLine) []facts.RuntimeImpact {
+		rows, ok := byRelease[at]
+		if !ok {
+			rows = impactOn(requirements, at, rules)
+			byRelease[at] = rows
+		}
+		return rows
+	}
+}
+
 // impactLines lists the target, each newer line it stepped over, and the current bound value.
 // The bound value may admit different packages from the prospective release on its line.
 func impactLines(base *facts.RuntimeBaseline, choice freshness.Choice, legacyTargets bool) []impactLine {
@@ -31,12 +48,12 @@ func impactLines(base *facts.RuntimeBaseline, choice freshness.Choice, legacyTar
 		current = freshness.LineKey(base.Runtime, base.Current)
 	}
 	if target := freshness.LineKey(base.Runtime, base.Recommended); !legacyTargets && target != "" {
-		lines = append(lines, impactLine{version: lineCeiling(base.Recommended), line: target})
+		lines = append(lines, prospectiveImpactLine(target))
 	} else if move := runtimeMove(base); legacyTargets && move != "" {
 		lines = append(lines, impactLine{version: move, line: freshness.LineKey(base.Runtime, base.Evaluated)})
 	}
 	for _, line := range choice.SteppedOver {
-		lines = append(lines, impactLine{version: lineCeiling(recommendedLine(line)), line: line})
+		lines = append(lines, prospectiveImpactLine(line))
 	}
 	if base.Current != "" {
 		lines = append(lines, impactLine{version: base.Current, line: current, bound: true})
@@ -48,11 +65,10 @@ func impactLines(base *facts.RuntimeBaseline, choice freshness.Choice, legacyTar
 // a row on the line's newest release with excludes_line excludes it, one with requires_newer
 // needs a newer line. The project's own range and platform pin (own) are what a move edits, so
 // they never block a line. A lock that cannot be read admits every line; impact marks it.
-func lineAdmission(requirements []facts.RuntimeImpact, rules rangeRules, own func(location string) bool) func(line string) freshness.Admission {
+func lineAdmission(impact func(impactLine) []facts.RuntimeImpact, own func(location string) bool) func(line string) freshness.Admission {
 	return func(line string) freshness.Admission {
 		var admission freshness.Admission
-		at := impactLine{version: lineCeiling(recommendedLine(line)), line: line}
-		for _, row := range impactOn(requirements, at, rules) {
+		for _, row := range impact(prospectiveImpactLine(line)) {
 			if own(row.Location) {
 				continue
 			}
@@ -67,12 +83,6 @@ func lineAdmission(requirements []facts.RuntimeImpact, rules rangeRules, own fun
 	}
 }
 
-// nodeOwnLocation reports an npm lock entry that is the project's own: its root package.json or
-// a workspace member outside node_modules. pnpm impact rows are packages only.
-func nodeOwnLocation(ecosystem, location string) bool {
-	return ecosystem != "pnpm" && !strings.HasPrefix(location, "node_modules/") && !strings.Contains(location, "/node_modules/")
-}
-
 const phpPlatformLocation = "composer.json config.platform"
 
 // phpOwnLocation reports the project's own require.php and config.platform pin.
@@ -82,16 +92,15 @@ func phpOwnLocation(location string) bool {
 
 // applyLockImpact keeps target, current and step-down evidence in the baseline. Fallback
 // evidence belongs to the fallback so it is never used for prerequisite links.
-func applyLockImpact(base *facts.RuntimeBaseline, choice freshness.Choice, requirements []facts.RuntimeImpact,
-	readable bool, rules rangeRules, own func(location string) bool, legacyTargets bool) {
+func applyLockImpact(base *facts.RuntimeBaseline, choice freshness.Choice, impact func(impactLine) []facts.RuntimeImpact,
+	readable bool, own func(location string) bool, legacyTargets bool) {
 	lines := impactLines(base, choice, legacyTargets)
 	base.ImpactUnavailable = !readable && (len(lines) > 0 || base.Fallback != nil)
 	for _, at := range lines {
-		base.Impact = append(base.Impact, impactOn(requirements, at, rules)...)
+		base.Impact = append(base.Impact, impact(at)...)
 	}
 	if base.Fallback != nil {
-		at := impactLine{version: lineCeiling(base.Fallback.Line), line: choice.Fallback}
-		base.Fallback.Impact = append(base.Fallback.Impact, impactOn(requirements, at, rules)...)
+		base.Fallback.Impact = append(base.Fallback.Impact, impact(prospectiveImpactLine(choice.Fallback))...)
 	}
 	finishImpact(base, own, legacyTargets)
 }

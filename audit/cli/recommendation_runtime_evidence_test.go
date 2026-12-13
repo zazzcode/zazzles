@@ -16,6 +16,8 @@ func TestLinkPrerequisiteCases(t *testing.T) {
 	nodeFloor := &facts.RuntimeBaseline{Runtime: "node", Current: "18.0.0", CurrentBasis: "floor", Evaluated: "24.x"}
 	nodeUnbound := &facts.RuntimeBaseline{Runtime: "node", CurrentBasis: "unbound", Evaluated: "24.x"}
 	phpPin := &facts.RuntimeBaseline{Runtime: "php", Current: "8.1.27", CurrentBasis: "exact", Evaluated: "8.3.x"}
+	// Python's current actions were judged on the current environment, so they never link.
+	python := &facts.RuntimeBaseline{Runtime: "python", Current: "3.9.0", Evaluated: "3.12.x"}
 	for _, tc := range []struct {
 		name    string
 		base    *facts.RuntimeBaseline
@@ -37,6 +39,8 @@ func TestLinkPrerequisiteCases(t *testing.T) {
 		{"composer admitted", phpPin, "1.0.1", map[string]string{"php": ">=8.1"}, link{}},
 		{"composer evaluated line only", phpPin, "1.1.0", map[string]string{"php": "^8.2"}, runtimeLink},
 		{"composer no release evidence", phpPin, "1.1.0", nil, unknownRelease},
+		{"python no release evidence", python, "1.1.0", nil, link{}},
+		{"python requirement", python, "1.1.0", map[string]string{"python": ">=3.12"}, link{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			candidates := &facts.ProjectCandidates{Recommendations: &[]facts.Recommendation{},

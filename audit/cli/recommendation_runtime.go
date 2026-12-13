@@ -434,7 +434,7 @@ func (b bundle) lifecycleEvidence(project, runtime string) ([]facts.RuntimeConfl
 	return conflicts, observed
 }
 
-// linkPrerequisites checks each package action of a plan that moves the runtime against the
+// linkPrerequisites checks each package action of a plan that moves Node.js or PHP against the
 // current runtime with the same range matching as eligibility: an action whose target release
 // declares no runtime requirement, or admits the current bound value, stays independent; one
 // admitted only on the evaluated runtime names the runtime-upgrade action, with the reason
@@ -442,9 +442,15 @@ func (b bundle) lifecycleEvidence(project, runtime string) ([]facts.RuntimeConfl
 // matched. An unset or unbound current runtime links every other package action with the
 // reason current_runtime_unknown. Actions and their order are unchanged.
 func linkPrerequisites(base *facts.RuntimeBaseline, candidates *facts.ProjectCandidates) {
-	match := npm.MatchRange
-	if base.Runtime == "php" {
+	var match func(version, requirement string) (bool, bool)
+	switch base.Runtime {
+	case "node":
+		match = npm.MatchRange
+	case "php":
 		match = model.MatchComposerConstraint
+	default:
+		// Python's current actions were judged on the current environment.
+		return
 	}
 	type release struct{ name, version string }
 	requires := map[release]map[string]string{}

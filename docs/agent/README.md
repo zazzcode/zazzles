@@ -19,6 +19,7 @@ blocked, or verified.
   installable and reviewable, with slicing kept as a last resort.
 - [Understand the architecture](how-it-works.md), including coverage,
   relationship-aware comparison, and recovery.
+- [Import saved Code Scan evidence](code-scan-evidence.md) for a private, read-only source review.
 - [Contribute](contributing.md) to the controller, evidence adapters, installer,
   and skill.
 

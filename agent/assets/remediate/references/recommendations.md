@@ -145,6 +145,11 @@ folder. It reads only saved inputs and needs no network or registry access.
 Re-pin the new manifest and findings and rerun `inspect` or `coverage` on the
 new folder. The original bundle stays unchanged.
 
+`candidate_evaluator_newer:<version>` names a bundle from a newer evaluator
+than the installed Audit build. Never reevaluate it, which would downgrade its
+evaluation. Its recovery is `recapture`: capture again with an Audit build
+whose evaluator matches, or install that build and read the bundle again.
+
 If recovery is blocked, record the project, scope, reason and next action.
 Continue independent work and hold closure for affected work. Keep the gaps
 and any verified results visible in the draft for owner review.

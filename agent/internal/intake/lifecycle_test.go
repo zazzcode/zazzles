@@ -717,3 +717,66 @@ func TestIntakeEvaluatorRecovery(t *testing.T) {
 		t.Errorf("%d network requests", n)
 	}
 }
+
+// nodeFloorCompanion copies the node-floor bundle and rewrites its companion and manifest through
+// edit. The companion digest in findings.json and raw/run.json, and the findings digest in
+// raw/run.json, follow the edit.
+func nodeFloorCompanion(t *testing.T, edit func(companion, manifest []byte) ([]byte, []byte)) Bundle {
+	t.Helper()
+	source := filepath.Join(t.TempDir(), "node-floor")
+	if err := os.CopyFS(source, os.DirFS(filepath.Join("..", "..", "..", "audit", "testdata", "agent-intake", "node-floor"))); err != nil {
+		t.Fatal(err)
+	}
+	companion, report, run := filepath.Join(source, companionPath), filepath.Join(source, findingsPath), filepath.Join(source, manifestPath)
+	before, original := fixtureFile(t, companion), fixtureFile(t, report)
+	after, manifest := edit(before, fixtureFile(t, run))
+	if bytes.Equal(before, after) {
+		t.Fatal("the edit left the companion unchanged")
+	}
+	edited := bytes.ReplaceAll(original, []byte(digest(before)), []byte(digest(after)))
+	manifest = bytes.ReplaceAll(manifest, []byte(digest(before)), []byte(digest(after)))
+	manifest = bytes.ReplaceAll(manifest, []byte(digest(original)), []byte(digest(edited)))
+	for name, data := range map[string][]byte{companion: after, report: edited, run: manifest} {
+		if err := os.WriteFile(name, data, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bundle, err := diagnosticBundle(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return bundle
+}
+
+// TestIntakeNewerEvaluator: a bundle from a newer candidate evaluator than this build's is never
+// sent down the reevaluate_copy path, which would downgrade its evaluation. Its projects report
+// candidate_evaluator_newer with recovery recapture, for a matching Audit build. A companion
+// changed under the same evaluator still fails intake: the reevaluated replay verifies only a
+// bundle from another evaluator.
+func TestIntakeNewerEvaluator(t *testing.T) {
+	bundle := nodeFloorCompanion(t, func(companion, manifest []byte) ([]byte, []byte) {
+		return bytes.Replace(companion, []byte(`"candidate_evaluation_version":11`), []byte(`"candidate_evaluation_version":12`), 1),
+			bytes.Replace(manifest, []byte(`"candidate_evaluation_version": 11`), []byte(`"candidate_evaluation_version": 12`), 1)
+	})
+	saved, err := loadCapture(bundle)
+	if err != nil {
+		t.Fatalf("intake refused the evaluator-12 bundle: %v", err)
+	}
+	if len(saved.reports) != 1 {
+		t.Fatalf("projects %d", len(saved.reports))
+	}
+	for id := range saved.reports {
+		r := saved.recommendations(id, true)
+		if r.Status != "missing" || r.Recovery != "recapture" || !slices.Equal(r.Reasons, []string{"candidate_evaluator_newer:12"}) ||
+			r.Recommendations != nil || r.Plan != nil || r.Runtime != nil {
+			t.Errorf("newer evidence %+v", r)
+		}
+	}
+
+	tampered := nodeFloorCompanion(t, func(companion, manifest []byte) ([]byte, []byte) {
+		return bytes.Replace(companion, []byte(`"target":"1.0.1"`), []byte(`"target":"1.0.2"`), 1), manifest
+	})
+	if _, err := loadCapture(tampered); err == nil {
+		t.Fatal("intake accepted a changed companion under the same evaluator")
+	}
+}

@@ -65,7 +65,9 @@ A bundle from an older candidate evaluator is replayed once more with
 `audit ingest --raw --reevaluate` into intake's private folder, only to verify
 the detector evidence. Its projects report `candidate_evaluator_outdated:<version>`
 with recovery `reevaluate_copy`: reevaluate a private copy offline into a new
-folder, re-pin it and read it again.
+folder, re-pin it and read it again. A bundle from a newer evaluator than the
+installed Audit build reports `candidate_evaluator_newer:<version>` with
+recovery `recapture` instead: reevaluating it would downgrade the evaluation.
 
 `recommendations_available` requires assessed projects without reported
 recommendation or intake gaps. `recommended_below_locked_minimum` alone keeps

@@ -49,7 +49,8 @@ consumes Audit output (plan decision 18).
    `coverage.projects[].recommendation_evidence` gain `lifecycle`, `runtime_layer`, and inside
    `recommendations[]` `eligibility` and `runtime_option`, and inside `plan` `conflicts`,
    `excluded` and per-action `basis`, `prerequisite` and `layer`. Reasons gain
-   `candidate_evaluator_outdated:<version>`, `plan_prerequisite_invalid` and
+   `candidate_evaluator_outdated:<version>`, `candidate_evaluator_newer:<version>`,
+   `plan_prerequisite_invalid` and
    `lifecycle_replay_mismatch`; recovery gains `reevaluate_copy`. A baseline limit
    `recommended_below_locked_minimum` is copied into `reasons`, so the row reads `partial` with
    `review_gaps`; it is a planning decision, so on its own it keeps `recommendations_available`
@@ -143,6 +144,11 @@ planning hold (§2 item 5).
 - Every project with a companion assessment then reports status `missing`, reason
   `candidate_evaluator_outdated:<saved version>` and recovery `reevaluate_copy`. The reevaluated
   companion is never read as recommendation evidence.
+- A bundle from a newer evaluator than this build's is verified the same way, but its projects
+  report status `missing`, reason `candidate_evaluator_newer:<saved version>` and recovery
+  `recapture` with a matching Audit build. Reevaluating would downgrade its evaluation, so
+  `reevaluate_copy` never applies to it. A replay that names the saved evaluator as its own
+  verifies nothing: the original error stands.
 - `reevaluate_copy` means: copy the bundle privately, run
   `audit ingest --raw <copy>/raw --reevaluate --out <new private folder>`, re-pin the new
   manifest and findings, and rerun `inspect` or `coverage` on the new folder. It needs no network
@@ -359,6 +365,14 @@ pushed before part 1 is green.
   (`inspect --require-recommendations` exit code) capture `eol-node` with a locked package that
   needs Node 26; both failed before the change (exit 2). The exit-code test runs the command
   from the external test package `strict_check_test.go`, through `export_test.go`.
+- Lead, 2026-12-13. 19G review, 19G-P3: a bundle from a newer candidate evaluator than the
+  Agent's Audit build reports `candidate_evaluator_newer:<version>` with recovery `recapture`
+  (with a matching Audit build), never `candidate_evaluator_outdated` and `reevaluate_copy`,
+  which would downgrade the evaluation. §2 item 5 and §4.4 name it. `TestIntakeNewerEvaluator`
+  re-pins `node-floor` as evaluator 12; it read `candidate_evaluator_outdated:12` with
+  `reevaluate_copy` before the change. Its second case changes the companion under the same
+  evaluator and requires intake to fail; it kills the mutant that drops the same-evaluator
+  guard, which survived before.
 
 ## Shared agent rules
 

@@ -141,6 +141,11 @@ func (s *capture) recommendations(id string, bound bool) RecommendationEvidence 
 		// recommendation evidence; an offline reevaluation of a private copy replaces it.
 		r.Status, r.Recovery = "missing", "reevaluate_copy"
 		r.Reasons = []string{"candidate_evaluator_outdated:" + strconv.Itoa(s.outdated)}
+	case assessed && s.newer != 0:
+		// The companion's evaluator is newer than this build's. Reevaluating would downgrade it;
+		// only a capture with a matching Audit build gives recommendation evidence.
+		r.Status, r.Recovery = "missing", "recapture"
+		r.Reasons = []string{"candidate_evaluator_newer:" + strconv.Itoa(s.newer)}
 	case !slices.Contains([]string{"npm", "pnpm", "php", "python"}, p.Ecosystem) || c.Status == "unsupported":
 		r.Status, r.Recovery = "unsupported", "review_capability"
 		r.Reasons = append([]string{"unsupported_assessment"}, c.Reasons...)

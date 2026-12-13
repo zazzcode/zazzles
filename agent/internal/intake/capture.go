@@ -121,9 +121,10 @@ type capture struct {
 	evaluator   int
 	// lifecycle holds the findings.runtimes summary rows by project ID.
 	lifecycle map[string][]json.RawMessage
-	// outdated is the saved candidate evaluator when only a reevaluated replay verified the
-	// detector evidence; the saved companion is then not recommendation evidence.
-	outdated int
+	// outdated and newer hold the saved candidate evaluator when only a reevaluated replay
+	// verified the detector evidence, older or newer than this build's; the saved companion is
+	// then not recommendation evidence.
+	outdated, newer int
 }
 
 func bundleBase(directory string) string {
@@ -272,10 +273,11 @@ func (s *capture) replay(snapshot, output string) error {
 	return nil
 }
 
-// reevaluated replays a bundle from an older candidate evaluator once more with --reevaluate
-// into intake's private folder. It succeeds only when the replay names the saved evaluator as
-// its origin and a different current one, so the detector evidence is verified as usual. The
-// reevaluated companion is never read.
+// reevaluated replays a bundle from another candidate evaluator once more with --reevaluate into
+// intake's private folder. It succeeds only when the replay names the saved evaluator as its
+// origin and a different current one, so the detector evidence is verified as usual, and records
+// whether the saved evaluator is older or newer than this build's. The reevaluated companion is
+// never read.
 func (s *capture) reevaluated(snapshot, output string, env audit.Env) (string, bool) {
 	saved := s.manifest.Evaluator
 	if saved == nil {
@@ -293,7 +295,11 @@ func (s *capture) reevaluated(snapshot, output string, env audit.Env) (string, b
 	if json.Unmarshal(data, &m) != nil || m.Reevaluated == nil || m.Reevaluated.Evaluator != *saved || m.Evaluator == nil || *m.Evaluator == *saved {
 		return "", false
 	}
-	s.outdated = *saved
+	if *saved < *m.Evaluator {
+		s.outdated = *saved
+	} else {
+		s.newer = *saved
+	}
 	return output, true
 }
 

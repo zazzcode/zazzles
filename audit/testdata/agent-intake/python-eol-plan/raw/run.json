@@ -7,7 +7,7 @@
   "advisory_details": "enabled",
   "advisory_evidence": {
     "path": "findings.json",
-    "sha256": "96f44ce50d3de24cb1ab3e3694cfb995cb9203c25743fc15bb9df44617545a5d"
+    "sha256": "60406ef50e588e446ffbe7bcace5e4c3ce2dbb619df47c4639f7bec4563f6090"
   },
   "scope": "all",
   "layout": "single",
@@ -54,7 +54,7 @@
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "223ff6786e28faca9435e1241c688f22a2442e89b846cdc6f65af7a13a5910b2",
+    "sha256": "1bc697a5695c8a0722e676ebf63b00c243af2ade78566880bb7b872b14299d2e",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {
@@ -72,7 +72,7 @@
   "candidate_evaluation_version": 11,
   "candidate_inputs": {
     "path": "raw/remediation-inputs.json.gz",
-    "sha256": "cb0730be38e44952e0cf30a0a5477fec9543c9565a2af17c754ee100a2b69fd8"
+    "sha256": "48d6d25e3195a70471412e0fac0e6b70e3cef5561cf29dcb3f8b5c2436a36ef4"
   },
   "runtime_schedules": {
     "sha256": "c63ea0adf3e95df40f85ce1bafe077305c339b0c5dc9a0c5c0e2d669d445a2da",
@@ -711,7 +711,7 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "f7c657b6baa9eae0bba74cf26056d5c91e594d2f1187972842e2b3a737d67b5f"
+    "sha256": "1e5d9e3edc4899e1bbdf819c5027d893c83d77f62fe1f3574dd6859e248bb78e"
   },
   "dependencies": {
     "path": "dependencies.jsonl",
@@ -753,7 +753,7 @@
       "outcome": "audited",
       "python_declarations": {
         "path": "raw/projects/1/python-declarations.json",
-        "sha256": "b48d347fc4d2a26d228311a876fc83cc59473e33779920cd3a9f19d7498709c7",
+        "sha256": "020cdaefc3a2307093193b455f7937e2c598cfdb9fcbd83f12340b6f0bdd6310",
         "scope": "declarations"
       },
       "passes": [],
@@ -763,7 +763,7 @@
           "scope": "all",
           "snapshot": {
             "path": "raw/projects/1/python/1/input",
-            "sha256": "e38062bfd70716f426b709c54ad6921f1260bd862db0685a8161e8119894870a",
+            "sha256": "3cb5319fc0588bbb1a5935371d65942f77add711b68a1df33337dd48d7f60f1b",
             "scope": "source"
           },
           "pass": {
@@ -771,7 +771,7 @@
             "exit": -2,
             "input": {
               "path": "raw/projects/1/python/1/stdout.json",
-              "sha256": "be41af20ecbbdc1d6bff08f5fdd78cce38dc634d1fb09fb4ec14f064ee1cd530",
+              "sha256": "eeafcfb4de7923dbac2c785c17563351bf2ed8a0a50c489b0875c11257f5ec3d",
               "scope": "all"
             }
           }

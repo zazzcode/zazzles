@@ -196,10 +196,12 @@ commit that appends projected actions is pushed.
    - the fake pip-audit reports `python_markers.version` 3.9.18, so the detector environment is
      fixed;
    - affected `zz-web` 1.0.0, with fix 2.0.0 requiring `>=3.10`;
-   - affected `zz-tool` 1.0.0, with fix 3.0.0 requiring `>=3.13`.
+   - affected `zz-tool` 1.0.0, with fix 3.0.0 requiring `>=3.13`;
+   - affected `zz-easy` 1.0.0, with fix 1.0.1 declaring no `Requires-Python`.
 
    At 2026-12-12:
    - `runtime-upgrade` to `3.12.x` comes first.
+   - The current `zz-easy` 1.0.1 action follows, with no `basis` and no `prerequisite`.
    - `zz-web` 2.0.0 is projected `conditional`, appended with the prerequisite, and
      `needs_recommended`.
    - `zz-tool` is `blocked` with `requires_newer_than_recommended:3.13`.
@@ -334,6 +336,15 @@ Halt on any of these:
   names no advisory is not appended (`projected_action_unlinked:<package>`). Test:
   `TestPythonProjectionActivatedKeepsAdvisory` (red at the review commit: the action had
   `recommendations: []`).
+- Lead, 2026-12-12. Review decision 4 (19D-P5): `python-eol-plan` gains affected `zz-easy`
+  1.0.0, whose fix 1.0.1 declares no `Requires-Python`, so it is eligible on the current
+  environment even with Python unbound for the detector. The plan is `runtime-upgrade`, then the
+  current `zz-easy` action (no `basis`, no `prerequisite`, no `changes[]` row), then the
+  projected `zz-web`. `ordering/python-eol-plan.base.json` is regenerated on an extracted slice
+  base (1ce24ea2) with the new fixture and the test helpers; the same procedure reproduces the
+  former file byte for byte with the former fixture. The Agent intake bundle is regenerated.
+  Mutation checks: appending projected actions before the current ones, or tagging current
+  actions `projected`, fails `TestPythonProjectionPlan`.
 
 ## Shared agent rules
 

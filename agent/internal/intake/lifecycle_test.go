@@ -26,8 +26,9 @@ func pythonEOLPlan(t *testing.T) (*capture, string) {
 }
 
 // TestIntakePythonProjectionLayers: intake keeps the plan's basis and prerequisite, puts the
-// runtime-upgrade action first in the runtime layer and a projected action in the dependent
-// layer, and leaves a fix the projection blocks out of the plan. A plan whose basis or
+// runtime-upgrade action first in the runtime layer, a current action in the independent layer
+// and a projected action in the dependent layer, and leaves a fix the projection blocks out of
+// the plan. A plan whose basis or
 // prerequisite it cannot read holds every non-runtime action as dependent.
 func TestIntakePythonProjectionLayers(t *testing.T) {
 	saved, id := pythonEOLPlan(t)
@@ -46,10 +47,14 @@ func TestIntakePythonProjectionLayers(t *testing.T) {
 	if a := actions[web]; a.Target != "2.0.0" || a.Basis != "projected" || a.Prerequisite != "runtime-upgrade" || a.Layer != "dependent" {
 		t.Errorf("zz-web action %+v", a)
 	}
-	for _, a := range actions[1:] {
-		if a.Basis == "" && a.Prerequisite == "" && a.Layer != "independent" {
-			t.Errorf("current action %+v", a)
-		}
+	// The fix eligible on the current environment stays independent between the runtime action
+	// and the projected one: it is planned on the base revision, never stacked on the runtime.
+	easy := slices.IndexFunc(actions, func(a recommendedAction) bool { return a.Package == "zz-easy" })
+	if easy != 1 || web != 2 {
+		t.Fatalf("plan order: runtime-upgrade, zz-easy, zz-web; got %+v", actions)
+	}
+	if a := actions[easy]; a.Target != "1.0.1" || a.Basis != "" || a.Prerequisite != "" || a.Layer != "independent" {
+		t.Errorf("current action %+v", a)
 	}
 	if slices.ContainsFunc(actions, func(a recommendedAction) bool { return a.Package == "zz-tool" }) {
 		t.Errorf("blocked zz-tool planned: %+v", actions)

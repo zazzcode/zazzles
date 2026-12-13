@@ -1,0 +1,17 @@
+{
+ "info": {
+  "name": "zz-easy",
+  "requires_dist": [],
+  "version": "1.0.1"
+ },
+ "urls": [
+  {
+   "digests": {
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "filename": "zz_easy-1.0.1-py3-none-any.whl",
+   "requires_python": "",
+   "yanked": false
+  }
+ ]
+}

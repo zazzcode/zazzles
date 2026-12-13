@@ -24,7 +24,7 @@ Decision set: none.
 - Usage scan: not assessed.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
 - Limits: `. (python): TOML lockfiles report all packages as production; development dependencies were not told apart`; `external audit evidence provenance is supplied by the caller; target revision is checkout metadata`; `. (python): historical audit tool version is unknown`.
-- Other units, not used below: 2 affected package versions; 2 advisories; 2 advisory ID sets; 2 occurrences.
+- Other units, not used below: 3 affected package versions; 3 advisories; 3 advisory ID sets; 3 occurrences.
 
 ## Left open
 

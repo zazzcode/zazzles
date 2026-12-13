@@ -216,14 +216,25 @@ func TestPythonProjectionPlan(t *testing.T) {
 		t.Errorf("blockers %+v", p.Blockers)
 	}
 	actions := entry.Plan.Actions
-	if len(actions) != 2 {
+	if len(actions) != 3 {
 		t.Fatalf("plan actions %+v", actions)
 	}
 	if first := actions[0]; first.Action != "runtime-upgrade" || first.Package != "python" || first.Target != "3.12.x" ||
 		first.Current != "3.9.18" || first.Basis != "" || first.Prerequisite != "" {
 		t.Errorf("runtime action %+v", first)
 	}
-	last := actions[1]
+	// The fix whose release declares no Requires-Python is eligible now: it follows the runtime
+	// action as judged on the current environment, with no basis and no prerequisite, and the
+	// projection records no change for it.
+	easy, easyRec := actions[1], (*entry.Recommendations)[0]
+	if easy.Package != "zz-easy" || easy.Target != "1.0.1" || easy.Basis != "" || easy.Prerequisite != "" || easy.PrerequisiteReason != "" ||
+		easyRec.Controller.Name != "zz-easy" || easyRec.Eligibility != "eligible" || !slices.Equal(easy.Recommendations, []string{easyRec.ID}) {
+		t.Errorf("current action %+v of %+v", easy, easyRec)
+	}
+	if slices.ContainsFunc(p.Changes, func(c facts.ProjectionChange) bool { return c.Recommendation == easyRec.ID }) {
+		t.Errorf("an unchanged current recommendation is listed: %+v", p.Changes)
+	}
+	last := actions[2]
 	if last.Package != "zz-web" || last.Target != "2.0.0" || last.Basis != "projected" || last.Prerequisite != "runtime-upgrade" ||
 		!slices.Equal(last.Recommendations, []string{web.ID}) {
 		t.Errorf("projected action %+v", last)
@@ -313,7 +324,7 @@ func TestPythonProjectionPartialProvider(t *testing.T) {
 	if toolChange.Projected != (facts.ProjectionOutcome{Status: "blocked", Target: "3.0.0", Reason: "requires_newer_than_recommended:3.13"}) {
 		t.Errorf("zz-tool change %+v", toolChange)
 	}
-	if len(entry.Plan.Actions) != 1 || entry.Plan.Actions[0].Action != "runtime-upgrade" {
+	if len(entry.Plan.Actions) != 2 || entry.Plan.Actions[0].Action != "runtime-upgrade" || entry.Plan.Actions[1].Package != "zz-easy" {
 		t.Errorf("plan actions %+v", entry.Plan.Actions)
 	}
 	if !slices.ContainsFunc(web.Remaining, func(c facts.RecommendationCopy) bool { return c.Name == "zz-web" }) {

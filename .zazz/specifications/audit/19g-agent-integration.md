@@ -272,6 +272,13 @@ pushed before part 1 is green.
   `prerequisite_reason`, which 19E writes beside `prerequisite`; §2 item 5 did not list it.
   `TestIntakePythonProjectionLayers` is in `lifecycle_test.go`, and the fail-closed cases (unknown
   `basis`, a `prerequisite` naming no action, a projected action without one) are its subtests.
+- Lead, 2026-12-12. 19D and 19G part 1 review (PR #148), decision 4 (19D-P5): the
+  `python-eol-plan` bundle now holds a current Python action (`zz-easy` 1.0.1, a fix whose
+  release declares no `Requires-Python`) between `runtime-upgrade` and the projected `zz-web`.
+  `TestIntakePythonProjectionLayers` asserts that order and that the current action is
+  `independent` with no `basis` or `prerequisite`; the former loop over `actions[1:]` saw only
+  the projected action. Mutation check: classing an action without a prerequisite `dependent`
+  fails the test.
 
 ## Shared agent rules
 

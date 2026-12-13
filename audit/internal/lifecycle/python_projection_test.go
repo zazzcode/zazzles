@@ -52,6 +52,18 @@ func TestProjectedPolicyAndLimits(t *testing.T) {
 	if !slices.Equal(got, []string{"implementation_unknown", "marker_unbound:platform_machine", "patch_dependent"}) {
 		t.Errorf("limits %v", got)
 	}
+	// A python_full_version comparison the line decides is not patch dependent, even when another
+	// variable keeps the marker open; a flipped comparison is read the same way.
+	for marker, want := range map[string][]string{
+		"python_full_version >= '3.8' and platform_machine == 'arm64'":    {"marker_unbound:platform_machine"},
+		"'3.12.4' <= python_full_version and platform_machine == 'arm64'": {"marker_unbound:platform_machine", "patch_dependent"},
+		"python_full_version < '3.13' or os_name == 'nt'":                 {"marker_unbound:os_name"},
+	} {
+		got := MarkerLimits(marker, env)
+		if slices.Sort(got); !slices.Equal(got, want) {
+			t.Errorf("%s: limits %v, want %v", marker, got, want)
+		}
+	}
 }
 
 // TestPythonRequires: project and lock Requires-Python declarations read as PEP 440, with

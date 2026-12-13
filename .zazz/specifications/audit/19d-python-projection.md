@@ -345,6 +345,10 @@ Halt on any of these:
   former file byte for byte with the former fixture. The Agent intake bundle is regenerated.
   Mutation checks: appending projected actions before the current ones, or tagging current
   actions `projected`, fails `TestPythonProjectionPlan`.
+- 2026-12-12. Review fix 19D-S3: a marker gets `patch_dependent` only when one of its
+  `python_full_version` comparisons, either operand order, admits part of the line
+  (`model.PythonMarkerPatchOpen`); a comparison the line decides no longer adds it beside
+  another unbound variable. Test: `TestProjectedPolicyAndLimits`.
 
 ## Shared agent rules
 

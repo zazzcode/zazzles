@@ -228,6 +228,28 @@ func markerOnLine(a, op, b string, lineLeft bool) int {
 	return markerUnknown
 }
 
+// PythonMarkerPatchOpen reports whether a python_full_version comparison in a marker is left
+// open by the environment's line token, because the line admits only part of the compared range.
+// A comparison the line decides, or a marker with no line token, is not open.
+func PythonMarkerPatchOpen(marker string, environment map[string]string) bool {
+	line := environment["python_full_version"]
+	tokens, ok := pythonMarkerTokens(marker)
+	if !strings.HasPrefix(line, LinePrefix) || !ok {
+		return false
+	}
+	variable := func(t markerToken) bool { return !t.literal && t.value == "python_full_version" }
+	for i := 0; i+2 < len(tokens); i++ {
+		left, op, right := tokens[i], tokens[i+1], tokens[i+2]
+		switch {
+		case op.literal:
+		case variable(left) && right.literal && markerOnLine(line, op.value, right.value, true) == markerUnknown,
+			left.literal && variable(right) && markerOnLine(left.value, op.value, line, false) == markerUnknown:
+			return true
+		}
+	}
+	return false
+}
+
 // BindPythonVersion records runtime marker values from an exact captured pin.
 func BindPythonVersion(env map[string]string, exact string) {
 	version := strings.TrimSpace(strings.TrimPrefix(exact, "=="))

@@ -89,14 +89,12 @@ var markerVariable = regexp.MustCompile(`\b(python_full_version|python_version|i
 
 // MarkerLimits names why a marker stays undecided in an environment: implementation_unknown
 // for an unbound interpreter implementation, marker_unbound:<variable> for any other unbound
-// variable, and patch_dependent when only the line token leaves it open.
+// variable, and patch_dependent when a python_full_version comparison admits only part of the
+// line.
 func MarkerLimits(marker string, env map[string]string) []string {
 	var limits []string
 	for _, variable := range markerVariable.FindAllString(marker, -1) {
 		if _, bound := env[variable]; bound {
-			if variable == "python_full_version" && strings.HasPrefix(env[variable], model.LinePrefix) {
-				limits = append(limits, "patch_dependent")
-			}
 			continue
 		}
 		switch variable {
@@ -105,6 +103,9 @@ func MarkerLimits(marker string, env map[string]string) []string {
 		default:
 			limits = append(limits, "marker_unbound:"+variable)
 		}
+	}
+	if model.PythonMarkerPatchOpen(marker, env) {
+		limits = append(limits, "patch_dependent")
 	}
 	return limits
 }

@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"errors"
 	"flag"
-	"path/filepath"
 	"slices"
 
 	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
@@ -65,17 +64,9 @@ func readRuntimeObservations(paths []string, projects []model.Project, php []mod
 		}
 	}
 	for _, source := range paths {
-		abs, err := filepath.Abs(source)
+		data, err := readEvidenceRecord(source, "runtime evidence")
 		if err != nil {
-			return nil, errors.New("invalid runtime evidence file")
-		}
-		parent, err := canonicalOutput(filepath.Dir(abs))
-		if err != nil {
-			return nil, errors.New("could not validate runtime evidence path")
-		}
-		data, err := boundedRawFile(parent, filepath.Base(abs), phpEvidenceLimit)
-		if err != nil {
-			return nil, errors.New("could not read runtime evidence")
+			return nil, err
 		}
 		var input runtimeObservationRecord
 		if decodePlatform(data, &input) != nil || input.Schema != runtimeObservationSchema ||

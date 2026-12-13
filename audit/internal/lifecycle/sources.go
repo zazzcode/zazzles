@@ -70,7 +70,7 @@ func (c *collector) node(p model.Project) {
 		}
 		s := site{project: p, runtime: "node", source: "engines", file: rel, field: "engines.node",
 			line: lineAfter(data, `"engines"`, `"node"`), environment: "project", binding: binding}
-		c.add(s, engine, enginesFloor)
+		c.add(s, engine, enginesNorm)
 		return
 	}
 }

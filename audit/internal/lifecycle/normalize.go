@@ -74,9 +74,9 @@ func versionText(runtime, text string) norm {
 
 func numeric(s string) bool { return s != "" && strings.Trim(s, "0123456789") == "" }
 
-// enginesFloor normalizes package.json engines.node: the lowest admitted line, a floor for a
+// enginesNorm normalizes package.json engines.node: the lowest admitted line, a floor for a
 // single lower bound, missing_minimum when the range admits every release.
-func enginesFloor(text string) norm {
+func enginesNorm(text string) norm {
 	minimum := npm.MinimumVersion(text)
 	switch minimum {
 	case "":
@@ -233,14 +233,12 @@ func composerPlatform(text string) norm {
 	return n
 }
 
-// normalizeText re-derives the normalized form of a declaration whose text alone decides it;
-// false for sources that also depend on their site (images, setup steps, markers).
 // normalizeText normalizes a declaration whose text alone decides its form, given its source
 // and field; it reports false for any other declaration.
 func normalizeText(runtime, source, field, text string, schedule *freshness.Snapshot) (norm, bool) {
 	switch source {
 	case "engines":
-		return enginesFloor(text), true
+		return enginesNorm(text), true
 	case "nvmrc", "node_version_file", "python_version_file", "php_version_file":
 		return versionText(runtime, text), true
 	case "requires_python":

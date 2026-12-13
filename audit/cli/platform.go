@@ -37,17 +37,9 @@ func readPHPRuntimes(paths []string, projects []model.Project) ([]model.PHPRunti
 	var evidence []model.PHPRuntimeEvidence
 	seen := make(map[[2]string]bool)
 	for _, source := range paths {
-		abs, err := filepath.Abs(source)
+		data, err := readEvidenceRecord(source, "PHP runtime evidence")
 		if err != nil {
-			return nil, errors.New("invalid PHP runtime evidence file")
-		}
-		parent, err := canonicalOutput(filepath.Dir(abs))
-		if err != nil {
-			return nil, errors.New("could not validate PHP runtime evidence path")
-		}
-		data, err := boundedRawFile(parent, filepath.Base(abs), phpEvidenceLimit)
-		if err != nil {
-			return nil, errors.New("could not read PHP runtime evidence")
+			return nil, err
 		}
 		var input model.PHPRuntimeEvidence
 		if decodePlatform(data, &input) != nil || input.SHA256 != "" ||
@@ -70,6 +62,24 @@ func readPHPRuntimes(paths []string, projects []model.Project) ([]model.PHPRunti
 		return cmp.Or(cmp.Compare(a.Project, b.Project), cmp.Compare(a.Environment, b.Environment))
 	})
 	return evidence, nil
+}
+
+// readEvidenceRecord reads one runtime evidence record: a regular file of at most 32 KiB in a
+// canonical directory. Errors name the record kind.
+func readEvidenceRecord(source, kind string) ([]byte, error) {
+	abs, err := filepath.Abs(source)
+	if err != nil {
+		return nil, errors.New("invalid " + kind + " file")
+	}
+	parent, err := canonicalOutput(filepath.Dir(abs))
+	if err != nil {
+		return nil, errors.New("could not validate " + kind + " path")
+	}
+	data, err := boundedRawFile(parent, filepath.Base(abs), phpEvidenceLimit)
+	if err != nil {
+		return nil, errors.New("could not read " + kind)
+	}
+	return data, nil
 }
 
 // platformWalk is what the platform walk found: the images, its limits and the runtime sites

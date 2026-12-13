@@ -392,6 +392,12 @@ func TestPythonProjectionMarkers(t *testing.T) {
 		if !slices.Contains(p.Edges, edge) {
 			t.Errorf("missing edge %+v in %+v", edge, p.Edges)
 		}
+		// The lock's copy of a root declaration is the same dependency: it is listed once.
+		if n := len(slices.DeleteFunc(slices.Clone(p.Edges), func(e facts.ProjectionEdge) bool {
+			return e.To != edge.To || e.Change != edge.Change
+		})); n != 1 {
+			t.Errorf("%s %s listed %d times in %+v", edge.To, edge.Change, n, p.Edges)
+		}
 	}
 	for _, limit := range []string{"group_not_evaluated:docs", "implementation_unknown", "marker_unbound:sys_platform",
 		"metadata_unavailable:zz-gone", "patch_dependent"} {

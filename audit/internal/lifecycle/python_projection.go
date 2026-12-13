@@ -170,11 +170,14 @@ func markerEdges(graph facts.Graph) map[string]edgeState {
 // never decided, since extras are not bound: it is unknown with extras_unbound:<name>, so the
 // line is never compatible behind it. An edge the marker kept from linking points at the one
 // locked release of its name. Affected names the affected copies by location; a removed
-// affected edge keeps its flag, and its finding stays.
+// affected edge keeps its flag, and its finding stays. A dependency a root declaration changes
+// is listed once, by its manifest edge with its group: the lock repeats the declaration on the
+// root package's edge.
 func EdgeChanges(current, projected facts.Graph, affected map[string]bool) ([]facts.ProjectionEdge, []string) {
 	before, after := markerEdges(current), markerEdges(projected)
-	var out []facts.ProjectionEdge
+	var out, fromLock []facts.ProjectionEdge
 	var limits []string
+	declared := map[[2]string]bool{}
 	for _, key := range slices.Sorted(maps.Keys(after)) {
 		now, was := after[key], before[key]
 		extra := requestsExtra(now.edge)
@@ -202,8 +205,19 @@ func EdgeChanges(current, projected facts.Graph, affected map[string]bool) ([]fa
 		case now.state == "unknown":
 			limits = append(limits, "marker_change_unverified")
 		}
-		out = append(out, facts.ProjectionEdge{From: from, To: to, Marker: model.CleanText(now.edge.Marker), Change: edgeChange[now.state],
-			Locked: locked, Affected: affected[to], Group: now.edge.Group})
+		edge := facts.ProjectionEdge{From: from, To: to, Marker: model.CleanText(now.edge.Marker), Change: edgeChange[now.state],
+			Locked: locked, Affected: affected[to], Group: now.edge.Group}
+		if now.edge.From != "" {
+			fromLock = append(fromLock, edge)
+			continue
+		}
+		declared[[2]string{edge.To, edge.Change}] = true
+		out = append(out, edge)
+	}
+	for _, edge := range fromLock {
+		if !declared[[2]string{edge.To, edge.Change}] {
+			out = append(out, edge)
+		}
 	}
 	return out, limits
 }

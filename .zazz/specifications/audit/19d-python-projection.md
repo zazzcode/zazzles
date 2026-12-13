@@ -368,6 +368,9 @@ Halt on any of these:
     (an evidence budget stop, a joint limit, an edge gap) are kept among the limits, runtime
     reasons aside; its projection lookups count toward the project's `projection_lookups`.
   Tests: `TestPythonProjectionGraphUnavailable`, `TestPythonProjectionPartialProvider`.
+- 2026-12-12. Review fix 19D-P8: a dependency a root declaration changes is listed once, by the
+  manifest edge with its group; the lock edge of the root package that repeats the declaration
+  with the same target and change is dropped. Test: `TestPythonProjectionMarkers`.
 
 ## Shared agent rules
 

@@ -800,7 +800,9 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   release and candidate `Requires-Python` that exclude the line, the marker edges the line
   activates or removes (an affected copy behind a removed edge keeps its finding; a
   `requirements` or `Pipfile.lock` entry is compared by its own marker, since a flat graph keeps
-  no edge for an entry its marker deselects), the input files to regenerate, and its limits: `metadata_unavailable:<package>` when registry
+  no edge for an entry its marker deselects; a dependency a root declaration changes is listed
+  once, by its `pyproject.toml` edge with its group, not again by the lock's copy of that
+  declaration), the input files to regenerate, and its limits: `metadata_unavailable:<package>` when registry
   metadata could not be read (that change is `unknown`; the finding stays),
   `marker_unbound:<variable>`, `implementation_unknown`, `patch_dependent` and
   `group_not_evaluated:<group>` for an optional-dependency group, `marker_change_unverified`

@@ -20,15 +20,12 @@ type runtimeSchedules struct {
 	Snapshot json.RawMessage `json:"snapshot"`
 }
 
-// runtimeSnapshotLimit bounds the inline snapshot as it is read from run.json.
-const runtimeSnapshotLimit = freshness.SnapshotLimit
-
 // embeddedSnapshot is the schedule a fresh assessment uses; the test harness replaces it.
 var embeddedSnapshot = freshness.Embedded
 
 // runtimeSnapshot is the schedule the bundle's baselines, digest line listing and Python line
-// search read: the saved snapshot; else the legacy snapshot chosen for a pre-19 bundle under
-// --reevaluate (both set on read); else the embedded snapshot of a fresh assessment.
+// search read: the saved snapshot; else the legacy snapshot for a bundle of an evaluator before
+// saved snapshots (both set on read); else the embedded snapshot of a fresh assessment.
 func (b bundle) runtimeSnapshot() *freshness.Snapshot {
 	if b.schedule != nil {
 		return b.schedule
@@ -56,23 +53,29 @@ func hasBaseline(runtimes map[int]*facts.RuntimeBaseline) bool {
 	return false
 }
 
-// restoreRuntimeSchedules reads and validates the saved snapshot: its canonical bytes must have
-// the recorded digest. A bundle without one that is re-evaluated from an evaluator before 11 is
-// evaluated on the legacy snapshot.
+// loadRuntimeSchedules restores the saved snapshot and checks that every runtime baseline of
+// the companion names it. Every reader of a bundle's runtime status calls it, so replay, query
+// and report read one schedule and refuse the same tampering.
+func (b *bundle) loadRuntimeSchedules(companion []byte) error {
+	if err := b.restoreRuntimeSchedules(); err != nil {
+		return err
+	}
+	return b.checkBaselineSchedules(companion)
+}
+
+// restoreRuntimeSchedules reads and validates the saved snapshot: its canonical bytes, at most
+// 1 MiB, must have the recorded digest. A bundle without one from an evaluator before 11 is
+// read and re-evaluated on the legacy snapshot.
 func (b *bundle) restoreRuntimeSchedules() error {
 	saved := b.Manifest.RuntimeSchedules
 	if saved == nil {
-		if v := b.Manifest.CandidateEvaluationVersion; b.reevaluate && v != nil && *v < runtimeScheduleEvaluator {
+		if v := b.Manifest.CandidateEvaluationVersion; v != nil && *v < runtimeScheduleEvaluator {
 			b.schedule = freshness.Legacy()
 		}
 		return nil
 	}
-	decoded, err := freshness.LoadSnapshot(saved.Snapshot)
-	var snapshot *freshness.Snapshot
-	if err == nil {
-		// run.json may be indented; the identity is the snapshot's canonical bytes.
-		snapshot, err = freshness.LoadSnapshot(freshness.Canonical(decoded))
-	}
+	// run.json may be indented; the identity and size are those of the canonical bytes.
+	snapshot, err := freshness.CanonicalSnapshot(saved.Snapshot)
 	if err == nil {
 		err = snapshot.Validate()
 	}
@@ -89,11 +92,11 @@ func (b *bundle) restoreRuntimeSchedules() error {
 // runtimeScheduleEvaluator is the first candidate evaluator that saves the schedule snapshot.
 const runtimeScheduleEvaluator = 11
 
-// checkBaselineSchedules requires every saved baseline's schedule digest to name the saved
-// snapshot. A baseline of an evaluator that saves snapshots must carry one, unless the bundle
-// is being re-evaluated.
-func (b bundle) checkBaselineSchedules() error {
-	if b.companionEvidence == nil {
+// checkBaselineSchedules requires every baseline of the companion to name the saved snapshot. A
+// baseline of an evaluator that saves snapshots must carry one, unless the bundle is being
+// re-evaluated.
+func (b bundle) checkBaselineSchedules(companionData []byte) error {
+	if companionData == nil {
 		return nil
 	}
 	var companion struct {
@@ -103,7 +106,7 @@ func (b bundle) checkBaselineSchedules() error {
 			} `json:"runtime"`
 		} `json:"candidates"`
 	}
-	if json.Unmarshal(b.companionEvidence, &companion) != nil {
+	if json.Unmarshal(companionData, &companion) != nil {
 		return nil
 	}
 	saves := b.Manifest.CandidateEvaluationVersion != nil && *b.Manifest.CandidateEvaluationVersion >= runtimeScheduleEvaluator

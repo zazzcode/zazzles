@@ -241,7 +241,32 @@ func TestRuntimeScheduleValidate(t *testing.T) {
 			if err == nil {
 				err = s.Validate()
 			}
-			var scheduleErr *ScheduleError
+			var scheduleErr *scheduleError
+			if !errors.As(err, &scheduleErr) || scheduleErr.Code != tc.code {
+				t.Fatalf("got %v, want %s", err, tc.code)
+			}
+		})
+	}
+	// Rejections built from valid.json with one change each.
+	for _, tc := range []struct {
+		name, code string
+		edit       func(s *Snapshot)
+	}{
+		{"malformed line", "schedule_malformed_line", func(s *Snapshot) { s.Runtimes[1].Lines[0].Line = "three" }},
+		{"unknown runtime", "schedule_unknown_runtime", func(s *Snapshot) { s.Runtimes[1].Runtime = "ruby" }},
+		{"runtimes out of order", "schedule_unknown_runtime", func(s *Snapshot) { s.Runtimes[0], s.Runtimes[1] = s.Runtimes[1], s.Runtimes[0] }},
+		{"missing runtime", "schedule_missing_runtime", func(s *Snapshot) { s.Runtimes = s.Runtimes[:2] }},
+		{"no runtimes", "schedule_missing_runtime", func(s *Snapshot) { s.Runtimes = nil }},
+		{"too large", "schedule_too_large", func(s *Snapshot) { s.Runtimes[0].Interpretation = strings.Repeat("x", snapshotLimit) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			edited := loadValid(t, filepath.Join(scheduleFixtures, "valid.json"))
+			tc.edit(edited)
+			s, err := LoadSnapshot(Canonical(edited))
+			if err == nil {
+				err = s.Validate()
+			}
+			var scheduleErr *scheduleError
 			if !errors.As(err, &scheduleErr) || scheduleErr.Code != tc.code {
 				t.Fatalf("got %v, want %s", err, tc.code)
 			}
@@ -311,21 +336,21 @@ func TestRuntimeScheduleAge(t *testing.T) {
 		limits []string
 	}{
 		{"2027-04-01T23:59:59Z", 90, nil},
-		{"2027-04-02T00:00:00Z", 91, []string{"schedule_stale:node", "schedule_stale:python"}},
+		{"2027-04-02T00:00:00Z", 91, []string{"schedule_stale:node", "schedule_stale:python", "schedule_stale:php"}},
 		{"2027-01-01T00:00:00Z", 0, nil},
 		{"2026-12-31T23:59:59Z", -1, []string{"schedule_future"}},
 	} {
-		days, ok := s.AgeDays(at(tc.at))
-		if !ok || days != tc.days || !slices.Equal(s.Limits(at(tc.at)), tc.limits) {
-			t.Errorf("at %s: age %d %v limits %v, want %d %v", tc.at, days, ok, s.Limits(at(tc.at)), tc.days, tc.limits)
+		days, ok := s.ageDays(at(tc.at))
+		if !ok || days != tc.days || !slices.Equal(s.limits(at(tc.at)), tc.limits) {
+			t.Errorf("at %s: age %d %v limits %v, want %d %v", tc.at, days, ok, s.limits(at(tc.at)), tc.days, tc.limits)
 		}
 	}
 	if got := s.RuntimeLimits("python", at("2027-06-01")); !slices.Equal(got, []string{"schedule_stale:python"}) {
 		t.Errorf("python limits %v", got)
 	}
 	l := Legacy()
-	if _, ok := l.AgeDays(at("2026-12-12")); ok || !slices.Equal(l.Limits(at("2030-01-01")), []string{"schedule_assumed:legacy-2026-12-07"}) {
-		t.Errorf("legacy limits %v", l.Limits(at("2030-01-01")))
+	if _, ok := l.ageDays(at("2026-12-12")); ok || !slices.Equal(l.limits(at("2030-01-01")), []string{"schedule_assumed:legacy-2026-12-07"}) {
+		t.Errorf("legacy limits %v", l.limits(at("2030-01-01")))
 	}
 }
 
@@ -456,8 +481,8 @@ func TestRuntimeScheduleSnapshotLines(t *testing.T) {
 	if line, _, _ := s.Recommend("php", "", later); s.Status("php", "8.3", later).Status != "ending" || line != "8.4" {
 		t.Errorf("php one second later: 8.3 %s, recommended %s", s.Status("php", "8.3", later).Status, line)
 	}
-	if s.ID != "runtime-schedules-2026-12-12" || s.Retrieved == nil || *s.Retrieved != "2026-12-12" || len(s.Limits(instant)) != 0 {
-		t.Errorf("snapshot identity %s %v limits %v", s.ID, s.Retrieved, s.Limits(instant))
+	if s.ID != "runtime-schedules-2026-12-12" || s.Retrieved == nil || *s.Retrieved != "2026-12-12" || len(s.limits(instant)) != 0 {
+		t.Errorf("snapshot identity %s %v limits %v", s.ID, s.Retrieved, s.limits(instant))
 	}
 	if got := Precision("2027-10"); got != "month" {
 		t.Errorf("precision %s", got)
@@ -467,5 +492,33 @@ func TestRuntimeScheduleSnapshotLines(t *testing.T) {
 func TestEmbeddedSnapshotsAreReadOnlyCopies(t *testing.T) {
 	if !bytes.Equal(Embedded().Bytes(), readFile(t, snapshotFile)) || !bytes.Equal(Legacy().Bytes(), readFile(t, "legacy-2026-12-07.json")) {
 		t.Fatal("embedded snapshot bytes differ from the committed files")
+	}
+}
+
+// TestCanonicalSnapshotLimit measures a saved snapshot by its canonical bytes: an indented copy
+// of a snapshot at the limit is accepted, and one byte more is refused.
+func TestCanonicalSnapshotLimit(t *testing.T) {
+	s := loadValid(t, filepath.Join(scheduleFixtures, "valid.json"))
+	s.Runtimes[0].Interpretation += strings.Repeat("x", snapshotLimit-len(Canonical(s)))
+	canonical := Canonical(s)
+	indented, err := json.MarshalIndent(json.RawMessage(canonical), "", "  ")
+	if err != nil || len(canonical) != snapshotLimit || len(indented) <= snapshotLimit {
+		t.Fatalf("canonical %d, indented %d bytes: %v", len(canonical), len(indented), err)
+	}
+	got, err := CanonicalSnapshot(indented)
+	if err == nil {
+		err = got.Validate()
+	}
+	if err != nil || !bytes.Equal(got.Bytes(), canonical) {
+		t.Fatalf("indented snapshot at the limit: %v", err)
+	}
+	s.Runtimes[0].Interpretation += "x"
+	indented, _ = json.MarshalIndent(json.RawMessage(Canonical(s)), "", "  ")
+	var scheduleErr *scheduleError
+	if _, err := CanonicalSnapshot(indented); !errors.As(err, &scheduleErr) || scheduleErr.Code != "schedule_too_large" {
+		t.Fatalf("snapshot over the limit: %v", err)
+	}
+	if _, err := CanonicalSnapshot([]byte(`{"schema":`)); !errors.As(err, &scheduleErr) || scheduleErr.Code != "schedule_malformed" {
+		t.Fatalf("truncated snapshot: %v", err)
 	}
 }

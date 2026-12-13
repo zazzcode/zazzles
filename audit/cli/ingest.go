@@ -418,10 +418,7 @@ func readBundleManifest(source string, m manifest, data []byte, reevaluate bool)
 			return bundle{}, err
 		}
 	}
-	if err := b.restoreRuntimeSchedules(); err != nil {
-		return bundle{}, err
-	}
-	if err := b.checkBaselineSchedules(); err != nil {
+	if err := b.loadRuntimeSchedules(b.companionEvidence); err != nil {
 		return bundle{}, err
 	}
 	if input := b.Manifest.PlatformEvidence; input != nil {
@@ -535,8 +532,8 @@ func (b bundle) validateManifest() error {
 		(input.Path != platformEvidencePath || !sha256Pattern.MatchString(input.SHA256)) {
 		return invalid
 	}
-	if input := m.RuntimeSchedules; input != nil &&
-		(!sha256Pattern.MatchString(input.SHA256) || len(input.Snapshot) == 0 || len(input.Snapshot) > runtimeSnapshotLimit) {
+	// The snapshot's 1 MiB bound applies to its canonical bytes, which restoring it measures.
+	if input := m.RuntimeSchedules; input != nil && (!sha256Pattern.MatchString(input.SHA256) || len(input.Snapshot) == 0) {
 		return invalid
 	}
 	if input := m.ComparisonContext; input != nil &&

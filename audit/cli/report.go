@@ -101,9 +101,11 @@ func planReportDigest(out string, f model.Findings) reportDigest {
 	companion := reportCompanion(out, f)
 	b, rawErr := readBundle(filepath.Join(out, "raw"))
 	if records, _, err := storedRecords(out, m); err == nil {
-		source := bundle{Manifest: m, Raw: map[string][]byte{}}
-		if rawErr == nil {
-			source = b
+		source := b
+		if rawErr != nil {
+			if source, err = recordsSource(m, companion); err != nil {
+				return notice
+			}
 		}
 		// The header needs no trial replay: alternatives are already in the stored records.
 		in := source.digestInputWithoutTrials(f, companion)
@@ -129,6 +131,14 @@ func planReportDigest(out string, f model.Findings) reportDigest {
 }
 
 // reportCompanion reads remediation.json when findings.json records it and its digest matches.
+// recordsSource is the bundle the stored records are rendered with when raw/ fails its checks:
+// the manifest alone, with its saved runtime schedule snapshot restored and verified.
+func recordsSource(m manifest, companion []byte) (bundle, error) {
+	b := bundle{Manifest: m, Raw: map[string][]byte{}}
+	err := b.loadRuntimeSchedules(companion)
+	return b, err
+}
+
 func reportCompanion(out string, f model.Findings) []byte {
 	if f.Remediation == nil || f.Remediation.Path != companionName {
 		return nil

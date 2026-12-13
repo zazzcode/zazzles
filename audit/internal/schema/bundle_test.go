@@ -3,6 +3,8 @@ package schema
 import (
 	"bytes"
 	"compress/gzip"
+	"encoding/json"
+	"errors"
 	"io"
 	"io/fs"
 	"os"
@@ -80,6 +82,51 @@ func TestValidateBundleBoundedReads(t *testing.T) {
 			t.Fatalf("a missing file: %v", err)
 		}
 	})
+}
+
+// TestCheckBundleInlineRuntimeSchedules checks the snapshot raw/run.json holds inline against
+// its own schema and reports a violation on run.json, under the snapshot's pointer.
+func TestCheckBundleInlineRuntimeSchedules(t *testing.T) {
+	bundle := copyFixture(t)
+	name := filepath.Join(bundle, "raw", "run.json")
+	data, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var run map[string]any
+	if err := json.Unmarshal(data, &run); err != nil {
+		t.Fatal(err)
+	}
+	inline, ok := run["runtime_schedules"].(map[string]any)
+	if !ok {
+		t.Fatal("the fixture bundle holds no runtime schedule snapshot")
+	}
+	inline["snapshot"].(map[string]any)["runtimes"].([]any)[0].(map[string]any)["boundary"] = "end_is_last_supported_day"
+	if data, err = json.MarshalIndent(run, "", "  "); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(name, data, 0644); err != nil {
+		t.Fatal(err)
+	}
+	files, err := OpenRoot(bundle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer files.Close()
+	_, results, err := CheckBundle(files, currentEvaluator)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var at *Error
+	if len(results) == 0 || results[0].File != "raw/run.json" || results[0].Result != ResultInvalid ||
+		!errors.As(results[0].Err, &at) || !strings.HasPrefix(at.Pointer, "/runtime_schedules/snapshot/runtimes/0") {
+		t.Fatalf("run.json result %+v", results[0])
+	}
+	for _, r := range results[1:] {
+		if r.Result == ResultInvalid {
+			t.Errorf("%s: %v", r.File, r.Err)
+		}
+	}
 }
 
 // zeroBomb is a gzip stream of n zero bytes, compressed to a few hundred kilobytes.

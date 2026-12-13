@@ -74,9 +74,9 @@ func GenerateSnapshot(sources fs.FS) ([]byte, error) {
 		files[file.Name] = data
 	}
 	retrieved := manifest.Retrieved
-	snapshot := &Snapshot{Schema: SnapshotSchema, ID: manifest.ID, Retrieved: &retrieved}
+	snapshot := &Snapshot{Schema: snapshotSchema, ID: manifest.ID, Retrieved: &retrieved}
 	for _, runtime := range snapshotRuntimes {
-		rt := RuntimeSchedule{Runtime: runtime, Boundary: SnapshotBoundary}
+		rt := RuntimeSchedule{Runtime: runtime, Boundary: snapshotBoundary}
 		var upstream []upstreamSource
 		for _, source := range manifest.Sources {
 			if source.Runtime != runtime {

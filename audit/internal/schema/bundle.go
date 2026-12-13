@@ -207,8 +207,8 @@ func ValidateBundle(dir string, evaluator int) (Mode, error) {
 
 // CheckBundle checks raw/run.json, the findings, the remediation companion, the decompressed
 // candidate inputs, every usage.json, the runtime schedule snapshot run.json holds inline and
-// every dependencies.jsonl line in the mode run.json selects. A file the bundle does not record and does not hold is absent. The error is set
-// only when raw/run.json cannot be read.
+// every dependencies.jsonl line in the mode run.json selects. A file the bundle does not record
+// and does not hold is absent. The error is set only when raw/run.json cannot be read.
 func CheckBundle(files Files, evaluator int) (Mode, []FileResult, error) {
 	run, err := files.Read("raw/run.json", RunLimit)
 	if err != nil {

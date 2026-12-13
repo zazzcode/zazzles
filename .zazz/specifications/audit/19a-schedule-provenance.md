@@ -336,6 +336,29 @@ complete (stop the commit, continue the code); a change outside `audit/` and `do
   ones; the PHP `schedule` URL stays `supported-versions.php`, and Python's becomes the pinned
   `python-releases.toml` URL.
 
+### 2026-12-12 — Review findings
+
+- Every reader of runtime status restores and verifies the inline snapshot as `ingest --raw`
+  does: `audit query` (one read per bundle, shared by the in-memory build, copies, members,
+  views and dispositions) and the `audit report` fallback to stored records. A bundle of an
+  evaluator before 11 without a saved snapshot reads the legacy snapshot on every read path,
+  not only under `--reevaluate`. A snapshot that fails its checks makes `query` exit 3 and
+  `report` write no digest. Tests: `TestQueryReadsSavedRuntimeSchedules`,
+  `TestQueryLegacyBundleReadsLegacySchedule`, `TestReportFallbackReadsSavedRuntimeSchedules`.
+- The 1 MiB bound applies to the snapshot's canonical bytes (`freshness.CanonicalSnapshot`),
+  not to the indented object in `run.json`. Tests: `TestCanonicalSnapshotLimit`,
+  `TestRuntimeScheduleSizeIsCanonical`.
+- Validator code added: `schedule_missing_runtime`, when any of `node`, `python` or `php` is
+  absent; the synthetic fixtures gain a PHP runtime. `TestRuntimeScheduleValidate` has rows for
+  `schedule_malformed_line`, `schedule_unknown_runtime`, `schedule_too_large` and
+  `schedule_missing_runtime`.
+- Added tests: the inline snapshot's schema check in `CheckBundle`
+  (`TestCheckBundleInlineRuntimeSchedules`); an evaluator-11 bundle without its snapshot
+  (`TestRuntimeScheduleDeletedSnapshotRejected`); enrich's own `candidate_assessed_at`
+  (`TestEnrichRawLifecycleReplay`).
+- Symbols only the package uses are unexported; the refresh procedure in
+  `docs/contributing.md` covers `replacement.json` and the tests pinned to the retrieval date.
+
 ## Shared agent rules
 
 Shared agent rules for every slice:

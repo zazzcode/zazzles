@@ -30,7 +30,7 @@ func TestRuntimeScheduleStatusAndRecommendation(t *testing.T) {
 		{"php", "8.4.1", "supported", "8.3"},
 		{"python", "3.10.2", "eol", "3.12"},
 		{"python", "3.11", "ending", "3.12"},
-		// A line below the oldest listed line is eol once that line is (19A §4.4).
+		// A line below the oldest listed line is eol once that line is.
 		{"python", "2.7", "eol", "3.12"},
 		// An unparsable version is unknown, never guessed.
 		{"php", "banana", "unknown", "8.3"},
@@ -75,7 +75,7 @@ func TestRecommendedRuntimeFromFloorAndOrder(t *testing.T) {
 	}
 }
 
-// shippedSchedule is the table format builds before Audit 19 embedded.
+// shippedSchedule is the table format builds embedded before bundles saved their snapshot.
 type shippedSchedule struct {
 	Source string `json:"source"`
 	Lines  map[string]struct {
@@ -104,7 +104,7 @@ func convertLegacy(t *testing.T) []byte {
 		"python": "shipped python-schedule.json end is the first unsupported day, 00:00 UTC; month ends were stored as the month's last day",
 		"php":    "shipped php-schedule.json end is the first unsupported day, 00:00 UTC",
 	}
-	s := &Snapshot{Schema: SnapshotSchema, ID: "legacy-2026-12-07"}
+	s := &Snapshot{Schema: snapshotSchema, ID: "legacy-2026-12-07"}
 	for _, runtime := range snapshotRuntimes {
 		data, schedule := readShipped(t, runtime)
 		sum := sha256.Sum256(data)
@@ -112,7 +112,7 @@ func convertLegacy(t *testing.T) []byte {
 		if runtime == "node" {
 			source.Revision = new("c3e8696312969c95643cb52f05f124c161db87b2")
 		}
-		rt := RuntimeSchedule{Runtime: runtime, Boundary: SnapshotBoundary, Interpretation: interpretation[runtime], Sources: []ScheduleSource{source}}
+		rt := RuntimeSchedule{Runtime: runtime, Boundary: snapshotBoundary, Interpretation: interpretation[runtime], Sources: []ScheduleSource{source}}
 		for key, window := range schedule.Lines {
 			rt.Lines = append(rt.Lines, ScheduleLine{Line: strings.TrimPrefix(key, "v"), Release: window.Start, SecurityEnd: window.End})
 		}
@@ -122,7 +122,8 @@ func convertLegacy(t *testing.T) []byte {
 	return Canonical(s)
 }
 
-// shippedRuntimeLine is RuntimeLine as builds before Audit 19 applied it to the shipped tables.
+// shippedRuntimeLine is RuntimeLine as builds applied it to the shipped tables before bundles
+// saved their snapshot.
 func shippedRuntimeLine(schedule shippedSchedule, key string, at time.Time) (string, string) {
 	window, listed := schedule.Lines[key]
 	start, startErr := time.Parse(time.DateOnly, window.Start)

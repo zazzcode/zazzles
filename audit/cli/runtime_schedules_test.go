@@ -286,8 +286,9 @@ func TestRuntimeScheduleLegacyBundle(t *testing.T) {
 	}
 }
 
-// TestEnrichRawLifecycleReplay (baseline part, rule B1): enrich of a bundle without a saved
-// snapshot evaluates on the embedded snapshot and binds it; enrich of a bundle with one keeps it.
+// TestEnrichRawLifecycleReplay (baseline part): enrich of a raw bundle records its own candidate
+// assessment time; without a saved snapshot it evaluates on the embedded snapshot and binds it,
+// and with one it keeps it.
 func TestEnrichRawLifecycleReplay(t *testing.T) {
 	fakeTools(t)
 	t.Setenv("XDG_CONFIG_DIRS", t.TempDir())
@@ -301,15 +302,26 @@ func TestEnrichRawLifecycleReplay(t *testing.T) {
 	if digest, _ := savedSnapshot(t, plain); digest != "" {
 		t.Fatal("a bundle without a runtime baseline holds a snapshot")
 	}
+	// Enrich runs on a later clock than the capture.
+	enrichAt := fixedTime.Add(3 * time.Hour)
+	env.Now = func() time.Time { return enrichAt }
 	expect(t, 0, env, "enrich", "--out", plain, "--offline", "--remediation-facts")
+	if got := runManifest(t, plain).CandidateAssessedAt; got != enrichAt.Format(time.RFC3339Nano) {
+		t.Fatalf("enrich recorded candidate_assessed_at %q, want its own clock %s", got, enrichAt.Format(time.RFC3339Nano))
+	}
 	base := runtimeOf(t, plain)
 	if _, snapshot := savedSnapshot(t, plain); base.ScheduleID != "runtime-schedules-harness" || !bytes.Equal(snapshot, embeddedSnapshot().Bytes()) {
 		t.Fatalf("enriched baseline: %+v", base)
 	}
 	// A second enrich, with another embedded snapshot, keeps the saved one.
 	useSnapshot(t, loadSnapshotFile(t, "../testdata/runtime/schedules/replacement.json"))
+	againAt := enrichAt.Add(24 * time.Hour)
+	env.Now = func() time.Time { return againAt }
 	expect(t, 0, env, "enrich", "--out", plain, "--offline", "--remediation-facts")
 	if again := runtimeOf(t, plain); again.ScheduleID != "runtime-schedules-harness" || again.ScheduleSHA256 != base.ScheduleSHA256 {
 		t.Fatalf("re-enriched baseline left its saved snapshot: %+v", again)
+	}
+	if got := runManifest(t, plain).CandidateAssessedAt; got != againAt.Format(time.RFC3339Nano) {
+		t.Fatalf("second enrich recorded candidate_assessed_at %q, want %s", got, againAt.Format(time.RFC3339Nano))
 	}
 }

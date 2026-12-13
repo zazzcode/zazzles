@@ -8,6 +8,7 @@ import (
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
@@ -36,10 +37,14 @@ type queryBundle struct {
 	records []depdigest.Record
 	lines   [][]byte
 
-	findings  *model.Findings
-	companion *copyCompanion
-	result    *depdigest.Result
-	raw       map[string][]byte
+	findings      *model.Findings
+	companion     *copyCompanion
+	companionData []byte
+	result        *depdigest.Result
+	raw           map[string][]byte
+	// schedule is the saved runtime schedule snapshot, or the legacy one, once scheduleRead.
+	schedule     *freshness.Snapshot
+	scheduleRead bool
 }
 
 func openQuery(dir string) (*queryBundle, error) {
@@ -180,36 +185,9 @@ func (q *queryBundle) loadCompanion() (*copyCompanion, error) {
 	if q.companion != nil {
 		return q.companion, nil
 	}
-	name, sum, limit := companionName, "", int64(copyByteLimit)
-	switch {
-	case q.hasRun && (q.m.Remediation == nil || q.m.Remediation.Path == ""):
-		return nil, nil
-	case q.hasRun:
-		sum = q.m.Remediation.SHA256
-		if q.old {
-			name = rawCompanion
-		} else if q.m.Run.PrettyOutput() {
-			limit = prettyCompanionLimit
-		}
-	default:
-		f, err := q.loadFindings()
-		if err != nil {
-			return nil, err
-		}
-		if f.Remediation == nil || f.Remediation.Path != companionName {
-			return nil, nil
-		}
-		sum = f.Remediation.SHA256
-		if f.Run.PrettyOutput() {
-			limit = prettyCompanionLimit
-		}
-	}
-	data, err := q.load(name, sum, limit)
-	if err != nil {
+	data, name, err := q.readCompanion()
+	if data == nil || err != nil {
 		return nil, err
-	}
-	if err := schema.Validate(schema.Remediation, data, q.mode); err != nil {
-		return nil, invalidFile(name, 0, err)
 	}
 	var c copyCompanion
 	if err := json.Unmarshal(data, &c); err != nil {
@@ -220,6 +198,47 @@ func (q *queryBundle) loadCompanion() (*copyCompanion, error) {
 	}
 	q.companion = &c
 	return q.companion, nil
+}
+
+// readCompanion reads the companion's bytes and checks them against their digest and schema;
+// nil without a companion.
+func (q *queryBundle) readCompanion() ([]byte, string, error) {
+	name, sum, limit := companionName, "", int64(copyByteLimit)
+	switch {
+	case q.hasRun && (q.m.Remediation == nil || q.m.Remediation.Path == ""):
+		return nil, name, nil
+	case q.hasRun:
+		sum = q.m.Remediation.SHA256
+		if q.old {
+			name = rawCompanion
+		} else if q.m.Run.PrettyOutput() {
+			limit = prettyCompanionLimit
+		}
+	default:
+		f, err := q.loadFindings()
+		if err != nil {
+			return nil, name, err
+		}
+		if f.Remediation == nil || f.Remediation.Path != companionName {
+			return nil, name, nil
+		}
+		sum = f.Remediation.SHA256
+		if f.Run.PrettyOutput() {
+			limit = prettyCompanionLimit
+		}
+	}
+	if q.companionData != nil {
+		return q.companionData, name, nil
+	}
+	data, err := q.load(name, sum, limit)
+	if err != nil {
+		return nil, name, err
+	}
+	if err := schema.Validate(schema.Remediation, data, q.mode); err != nil {
+		return nil, name, invalidFile(name, 0, err)
+	}
+	q.companionData = data
+	return data, name, nil
 }
 
 // assignMissingIDs gives the copies of a companion written before Audit 13.02 their IDs: from
@@ -278,6 +297,9 @@ func (q *queryBundle) rawBundle(inputs bool) (bundle, error) {
 	if !q.hasRun {
 		b.Manifest = manifest{}
 		return b, nil
+	}
+	if err := q.restoreSchedule(&b); err != nil {
+		return b, err
 	}
 	read := func(input *model.Input, limit int64) error {
 		if input == nil || q.raw[input.Path] != nil {
@@ -341,6 +363,23 @@ func (q *queryBundle) rawBundle(inputs bool) (bundle, error) {
 		}
 	}
 	return b, nil
+}
+
+// restoreSchedule gives the bundle its saved runtime schedule snapshot, read and verified once
+// as replay reads and verifies it.
+func (q *queryBundle) restoreSchedule(b *bundle) error {
+	if !q.scheduleRead {
+		companion, _, err := q.readCompanion()
+		if err != nil {
+			return err
+		}
+		if err := b.loadRuntimeSchedules(companion); err != nil {
+			return bundleFailure("invalid", entry{"file", "raw/run.json"}, entry{"message", err.Error()})
+		}
+		q.schedule, q.scheduleRead = b.schedule, true
+	}
+	b.schedule = q.schedule
+	return nil
 }
 
 // build computes the records and every copy's disposition in memory: from the findings, the

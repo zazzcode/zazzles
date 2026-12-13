@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -15,15 +16,15 @@ import (
 	"sync"
 )
 
-// SnapshotSchema identifies a runtime schedule snapshot document.
-const SnapshotSchema = "zazzles.audit.runtime-schedules/v1"
+// snapshotSchema identifies a runtime schedule snapshot document.
+const snapshotSchema = "zazzles.audit.runtime-schedules/v1"
 
-// SnapshotBoundary is the one boundary rule every runtime follows: an end date is the first
+// snapshotBoundary is the one boundary rule every runtime follows: an end date is the first
 // unsupported day at 00:00 UTC.
-const SnapshotBoundary = "end_is_first_unsupported_day"
+const snapshotBoundary = "end_is_first_unsupported_day"
 
-// SnapshotLimit bounds the bytes of a saved snapshot a reader accepts.
-const SnapshotLimit = 1 << 20
+// snapshotLimit bounds the bytes of a saved snapshot a reader accepts.
+const snapshotLimit = 1 << 20
 
 // snapshotRuntimes is the canonical runtime order.
 var snapshotRuntimes = []string{"node", "python", "php"}
@@ -93,8 +94,8 @@ func Embedded() *Snapshot {
 	return embedded
 }
 
-// Legacy returns the canonical form of the tables builds before Audit 19 embedded, which a
-// bundle without a saved snapshot is evaluated on.
+// Legacy returns the canonical form of the schedule tables builds embedded before bundles saved
+// their snapshot, which a bundle without a saved snapshot is evaluated on.
 func Legacy() *Snapshot {
 	legacyOnce.Do(func() { legacy = mustLoad(legacySnapshotJSON) })
 	return legacy
@@ -114,16 +115,39 @@ func mustLoad(data []byte) *Snapshot {
 // LoadSnapshot decodes a snapshot strictly and keeps its exact bytes. It does not validate the
 // snapshot's rules; Validate does.
 func LoadSnapshot(data []byte) (*Snapshot, error) {
-	if len(data) > SnapshotLimit {
-		return nil, &ScheduleError{Code: "schedule_too_large"}
+	if len(data) > snapshotLimit {
+		return nil, &scheduleError{Code: "schedule_too_large"}
 	}
+	s, err := decodeSnapshot(data)
+	if err != nil {
+		return nil, err
+	}
+	s.raw = bytes.Clone(data)
+	return s, nil
+}
+
+// CanonicalSnapshot decodes a snapshot held in another document, which may indent it, and
+// keeps its canonical bytes, the bytes its identity and size are measured on. The caller bounds
+// data. It does not validate the snapshot's rules; Validate does.
+func CanonicalSnapshot(data []byte) (*Snapshot, error) {
+	s, err := decodeSnapshot(data)
+	if err != nil {
+		return nil, err
+	}
+	s.raw = Canonical(s)
+	if len(s.raw) > snapshotLimit {
+		return nil, &scheduleError{Code: "schedule_too_large"}
+	}
+	return s, nil
+}
+
+func decodeSnapshot(data []byte) (*Snapshot, error) {
 	var s Snapshot
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&s); err != nil || decoder.Decode(new(any)) != io.EOF {
-		return nil, &ScheduleError{Code: "schedule_malformed"}
+		return nil, &scheduleError{Code: "schedule_malformed"}
 	}
-	s.raw = bytes.Clone(data)
 	return &s, nil
 }
 
@@ -146,8 +170,8 @@ func (s *Snapshot) SHA256() string {
 	return hex.EncodeToString(sum[:])
 }
 
-// IsLegacy reports whether the snapshot is a legacy conversion, whose dates were not retrieved.
-func (s *Snapshot) IsLegacy() bool { return strings.HasPrefix(s.ID, "legacy-") }
+// isLegacy reports whether the snapshot is a legacy conversion, whose dates were not retrieved.
+func (s *Snapshot) isLegacy() bool { return strings.HasPrefix(s.ID, "legacy-") }
 
 // Runtime returns a runtime's schedule, or nil when the snapshot does not list it.
 func (s *Snapshot) Runtime(runtime string) *RuntimeSchedule {
@@ -167,12 +191,12 @@ func (s *Snapshot) SourceURL(runtime string) string {
 	return ""
 }
 
-// ScheduleError is a validation failure with a stable code.
-type ScheduleError struct {
+// scheduleError is a validation failure with a stable code.
+type scheduleError struct {
 	Code, Detail string
 }
 
-func (e *ScheduleError) Error() string {
+func (e *scheduleError) Error() string {
 	if e.Detail == "" {
 		return e.Code
 	}
@@ -180,7 +204,7 @@ func (e *ScheduleError) Error() string {
 }
 
 func invalid(code, format string, args ...any) error {
-	return &ScheduleError{Code: code, Detail: fmt.Sprintf(format, args...)}
+	return &scheduleError{Code: code, Detail: fmt.Sprintf(format, args...)}
 }
 
 var (
@@ -192,10 +216,10 @@ var (
 	minorShape    = regexp.MustCompile(`^[0-9]+\.[0-9]+$`)
 )
 
-// Validate checks the snapshot's schema, boundary, source identities, line order, gaps, date
-// shapes and order, retrieval dates and canonical bytes. It reads no clock.
+// Validate checks the snapshot's schema, boundary, runtimes, source identities, line order,
+// gaps, date shapes and order, retrieval dates and canonical bytes. It reads no clock.
 func (s *Snapshot) Validate() error {
-	if s.Schema != SnapshotSchema {
+	if s.Schema != snapshotSchema {
 		return invalid("schedule_unknown_schema", "%q", s.Schema)
 	}
 	if s.ID == "" || strings.ContainsAny(s.ID, "/\\ ") {
@@ -211,7 +235,7 @@ func (s *Snapshot) Validate() error {
 			return invalid("schedule_unknown_runtime", "%q out of order or unknown", rt.Runtime)
 		}
 		next = at + 1
-		if rt.Boundary != SnapshotBoundary {
+		if rt.Boundary != snapshotBoundary {
 			return invalid("schedule_unknown_boundary", "%s %q", rt.Runtime, rt.Boundary)
 		}
 		if err := s.checkSources(rt); err != nil {
@@ -221,8 +245,9 @@ func (s *Snapshot) Validate() error {
 			return err
 		}
 	}
-	if len(s.Runtimes) == 0 {
-		return invalid("schedule_malformed", "no runtimes")
+	// Runtimes are known and in order, so the count tells whether every runtime is listed.
+	if len(s.Runtimes) != len(snapshotRuntimes) {
+		return invalid("schedule_missing_runtime", "%d of %d runtimes listed", len(s.Runtimes), len(snapshotRuntimes))
 	}
 	if !bytes.Equal(Canonical(s), s.raw) {
 		return invalid("schedule_non_canonical", "bytes differ from the canonical encoding")
@@ -232,7 +257,7 @@ func (s *Snapshot) Validate() error {
 
 func (s *Snapshot) checkRetrieved(what string, retrieved *string) error {
 	if retrieved == nil {
-		if !s.IsLegacy() {
+		if !s.isLegacy() {
 			return invalid("schedule_retrieved_missing", "%s", what)
 		}
 		return nil
@@ -343,7 +368,8 @@ func checkGaps(rt RuntimeSchedule) error {
 		key := lineNumbers(line.Line)
 		minors[key[0]] = append(minors[key[0]], key[1])
 	}
-	for major, listed := range minors {
+	for _, major := range slices.Sorted(maps.Keys(minors)) {
+		listed := minors[major]
 		for minor := slices.Min(listed); minor < slices.Max(listed); minor++ {
 			if !slices.Contains(listed, minor) {
 				return invalid("schedule_gap", "%s %d.%d", rt.Runtime, major, minor)

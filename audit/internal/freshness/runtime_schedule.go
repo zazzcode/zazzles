@@ -195,9 +195,9 @@ func (s *Snapshot) Lines(runtime string, releasedAt time.Time) []string {
 	return lines
 }
 
-// AgeDays is the number of whole days from the snapshot's retrieval date to the instant,
+// ageDays is the number of whole days from the snapshot's retrieval date to the instant,
 // negative before it; false for a snapshot without a retrieval date.
-func (s *Snapshot) AgeDays(at time.Time) (int, bool) {
+func (s *Snapshot) ageDays(at time.Time) (int, bool) {
 	if s.Retrieved == nil {
 		return 0, false
 	}
@@ -208,15 +208,15 @@ func (s *Snapshot) AgeDays(at time.Time) (int, bool) {
 	return int(math.Floor(at.UTC().Sub(retrieved).Hours() / 24)), true
 }
 
-// Limits names what limits conclusions drawn from the snapshot at an instant:
+// limits names what limits conclusions drawn from the snapshot at an instant:
 // schedule_assumed:<id> for a legacy conversion, schedule_future before the retrieval date,
 // and schedule_stale:<runtime> for each runtime more than 90 days after it.
-func (s *Snapshot) Limits(at time.Time) []string {
+func (s *Snapshot) limits(at time.Time) []string {
 	var limits []string
-	if s.IsLegacy() {
+	if s.isLegacy() {
 		limits = append(limits, "schedule_assumed:"+s.ID)
 	}
-	if days, ok := s.AgeDays(at); ok {
+	if days, ok := s.ageDays(at); ok {
 		switch {
 		case days < 0:
 			limits = append(limits, "schedule_future")
@@ -229,9 +229,9 @@ func (s *Snapshot) Limits(at time.Time) []string {
 	return limits
 }
 
-// RuntimeLimits is Limits restricted to one runtime: staleness of other runtimes is dropped.
+// RuntimeLimits is limits restricted to one runtime: staleness of other runtimes is dropped.
 func (s *Snapshot) RuntimeLimits(runtime string, at time.Time) []string {
-	return slices.DeleteFunc(s.Limits(at), func(limit string) bool {
+	return slices.DeleteFunc(s.limits(at), func(limit string) bool {
 		stale, ok := strings.CutPrefix(limit, "schedule_stale:")
 		return ok && stale != runtime
 	})

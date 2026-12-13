@@ -750,7 +750,7 @@ carries no user details.
 ### D-15 — User documentation layout
 
 **Decision.** User documentation for `audit` lives in the repository's root `docs/audit/`, beside
-`docs/scan/`, `docs/agent/` and `docs/probe/`, never under `audit/` or `.zazz/`.
+`docs/agent/` and `docs/scan/`, never under `audit/` or `.zazz/`.
 `docs/audit/README.md` is the module index, shaped like `docs/scan/README.md`: what `audit` does,
 first steps, and a table of the module's pages (`how-it-works.md`, `install-tools.md`, `rules.md`,
 `findings-schema.md`, and later pages). The root `docs/README.md` index gains a "Run and read an

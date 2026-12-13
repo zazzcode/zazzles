@@ -72,15 +72,14 @@ such as bound-parameter slots or a framework's routing.
 
 ## Shared analysis across distinct product goals
 
-Zazzles has four modules, each with its own inputs and evidence. [Code Scan](scan/README.md)
-analyzes application source and reports security claims and supported practice findings. Each claim
-keeps its own evidence, policy and outcome, and related claims can share evidence while remaining
-separate for review. [Dependency Audit](audit/README.md) reports known-vulnerable dependencies and
-keeps advisory provenance separate from source analysis. [Endpoint Probe](probe/README.md), in work,
-will assess externally observable endpoint configuration, starting with TLS and certificates.
-[Remediation Skills](agent/README.md), in work, guide the user's own coding agent to fix every
-finding from these modules, other scanners' SARIF files or a SAST tool's API, with tests and
-pull requests a person reviews.
+Zazzles has three modules with distinct evidence and responsibilities. Dependency Audit
+reports known-vulnerable dependencies and records their advisory provenance. The
+Remediation Framework helps the user's coding agent plan and test dependency fixes,
+with signed verification for qualified locked npm and pnpm evidence. Code Scan assesses
+source security and coding practices. Each claim keeps its own evidence, policy and outcome.
+Source repairs start with a manual handoff for issue review and independent verification.
+[Dependency Audit](audit/README.md) · [Remediation Framework](agent/README.md) ·
+[Code Scan](scan/README.md) · [Code Scan handoff](agent/how-it-works.md#code-scan-handoff)
 
 ## Code quality and engineering hygiene
 

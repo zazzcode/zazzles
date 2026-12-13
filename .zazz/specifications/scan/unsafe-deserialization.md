@@ -4,8 +4,9 @@
   [Verification results](../../evaluation/deserialization-results.md) record the open lab and live checks.
 - **Worktree and branch** `analyzer-unsafe-deserialization`, a sibling worktree cut from `stage`.
 - **Baseline** The sample table below was measured at `stage` `58e94e7`. The worktree was cut at
-  `e608c86`, after the repository moved to `scan/`, `fix/` and `probe/`. Step 1 of §9 re-records
-  the baseline at the worktree's own base.
+  `e608c86`, after the repository layout migration in
+  [PR #37](https://github.com/zazzcode/zazzles/pull/37). Step 1 of §9 re-records the baseline at
+  the worktree's own base.
 - **Prerequisite** None. The one PHP sample row needs
   [PHP Symfony support](php-symfony-support.md), which is not merged at `e608c86`; that row is
   keyed as blocked and is not part of this deliverable.

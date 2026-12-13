@@ -15,7 +15,6 @@ The tools also work independently.
 | Remediation Framework | [Install the tools and verify fixes](#remediation-framework) | Signed workflows for qualified locked npm and pnpm projects |
 | Code Scan | [Scan source and review findings](#code-scan) | Available for JavaScript, TypeScript, Python and PHP |
 | Recurring security maintenance | [Schedule audits and refresh drafts](#recurring-security-maintenance) | Operator-managed workflow |
-| Endpoint Probe | [Review planned endpoint checks](#endpoint-probe) | Future Zazzles Pro module |
 
 <a id="try-it"></a>
 <a id="first-steps"></a>
@@ -74,11 +73,6 @@ The tools also work independently.
   and artifacts. [Code Scan CI/CD reports](scan/ci.md) covers source report artifacts.
 - [Work in draft PRs](agent/running-a-remediation.md#work-in-draft-prs) describes verification,
   independent review and owner approval on the latest head.
-
-## Endpoint Probe
-
-[Endpoint Probe scope](probe/README.md) describes authorized TLS and certificate checks planned
-for Zazzles Pro. [Zazzles editions](../README.md#editions) explains the edition roadmap.
 
 <a id="shared-project-guides"></a>
 

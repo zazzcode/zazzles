@@ -18,8 +18,8 @@ Working notes, run logs, QA findings, and handoffs do **not** live here — they
 ## Folders by module
 
 Each module's specifications live in a folder named like the code directory they change:
-[`scan/`](scan/) for Code Scan, [`audit/`](audit/README.md) for Dependency Audit, and, when their
-first specifications are written, `agent/` for Remediation Skills and `probe/` for Endpoint Probe.
+[`audit/`](audit/README.md) for Dependency Audit, [`agent/`](agent/README.md) for the
+Remediation Framework and [`scan/`](scan/) for Code Scan.
 Repository-wide specifications (layout, tooling, release) stay in this directory's root. A series of
 specifications gets its own folder inside its module's folder, with a `README.md` index.
 
@@ -32,7 +32,7 @@ one-line description of what each delivers. The entries below describe each one.
 
 - [CI selective tests](ci-selective-tests.md) covers pull-request test selection and area jobs in CI.
 
-- [Remediation framework](agent/README.md) covers strategy, workflow verification and installation.
+- [Remediation Framework](agent/README.md) covers strategy, workflow verification and installation.
 
 - [Dependency Audit](audit/README.md) — series of five specifications for the `audit` command under `audit/`, which runs the target's own package-manager audit and writes the `zazzles.audit/v1` findings file Remediation Skills read and an HTML report. [01 npm and pnpm](audit/01-node.md), [02 advisory enrichment](audit/02-enrichment.md) (OSV, NIST NVD, CISA KEV, EPSS), [03 Python](audit/03-python.md) and [04 PHP](audit/04-php.md) are drafted; 05 documentation follows. A separate first-release specification then publishes `scan` and `audit` binaries and promotes to `main`.
 
@@ -44,7 +44,7 @@ one-line description of what each delivers. The entries below describe each one.
 
 - [Symfony application-security analyzers](scan/symfony-more-analyzers.md) — implemented as a stacked lane of five PRs in the `symfony-more-analyzers` worktree. Branches 1 to 4 are merged (PRs #42, #43, #45 and #46); branch 4 delivered configuration, SSRF through a shell URL client and lane closure: [1](scan/symfony-more-analyzers-1.md), [2](scan/symfony-more-analyzers-2.md), [3](scan/symfony-more-analyzers-3.md), [4](scan/symfony-more-analyzers-4.md). Branch 5 is in review (PR #47) and closes the four PHP-sample gaps an existing analyzer can cover: a SQL statement held in a variable, a request-selected row, remote include and session cookie flags set in code: [5](scan/symfony-more-analyzers-5.md). Paid judged runs are recorded in [symfony-results.md](../evaluation/symfony-results.md) and [dvwa-results.md](../evaluation/dvwa-results.md).
 
-- [Scan, Fix, and Probe repository layout](scan-fix-probe-repository-layout.md) — proposed module migration, CLI and report compatibility, and a full documentation audit.
+- [Historical repository layout contract](repository-layout.md) records the module migration and CLI and report compatibility in PR #37. See the [current layout](../../docs/contributing.md#repository-layout).
 
 - [Architecture update plan](scan/architecture-update-plan.md) — foundation first (accuracy, performance, maintainability), then features. Capability matrix and one spec per phase, run in series:
   [0 compatibility baseline](scan/architecture-phase-0-compatibility-baseline.md) (implemented:

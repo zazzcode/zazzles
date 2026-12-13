@@ -12,7 +12,7 @@ capabilities live in the [implementation plan](../project/implementation-plan.md
 
 | Section | Consult for |
 | --- | --- |
-| [Code structure](#code-structure) | Top-level layout (`audit/`, `agent/`, `scan/`, `probe/`) and links to package maps |
+| [Code structure](#code-structure) | Top-level layout (`audit/`, `agent/`, `scan/`) and links to package maps |
 | [Portable workspace and DEV_ROOT](#portable-workspace-and-dev_root) | Resolving local checkout and sample paths |
 | [Branches and worktrees](#branches-and-worktrees) | Worktree operational guides and `_test-findings/` output location |
 | [Working protocol](#working-protocol) | Pointers to execution, verification, and PR guides |
@@ -32,7 +32,6 @@ through remediation, source review and recurring verification.
 | Remediation Framework | `agent/` with the `remediate` CLI in `agent/cmd/remediate/` and the installer and skills for application checkouts. See the [Remediation Framework guide](../../docs/agent/README.md). |
 | Code Scan | `scan/` with the canonical CLI in `scan/cmd/scan/`. Root `cmd/scan/` is a compatibility entry point. Both call `scan/cli.Run`. Go enforces the package boundary through `scan/internal/`. See the [Code Scan guide](../../docs/scan/README.md). |
 | Recurring security maintenance | The [operator workflow](../../README.md#recurring-security-maintenance) reuses Audit and the Remediation Framework. |
-| Endpoint Probe | `probe/` is a landing page for the [future Zazzles Pro module](../../docs/probe/README.md). |
 
 Shared user guides and curated sample reports live under `docs/`.
 See the [documentation index](../../docs/README.md) to follow the user workflow.
@@ -121,7 +120,7 @@ For general startup, worktree, spec, and PR tasks, see the
 | Architecture & package map | [Architecture README](../architecture/README.md), [request size and relevance](../architecture/request-size-and-evidence-relevance.md) |
 | Product analysis rules | [Analysis rules index](../../docs/scan/analysis/README.md) |
 | Symfony analysis | [User guide](../../docs/scan/symfony-support.md), [implementation contract](../specifications/scan/php-symfony-support.md), [application-security lane](../specifications/scan/symfony-more-analyzers.md), [configuration design](../architecture/configuration-analysis.md), [evaluation results](../evaluation/symfony-results.md) |
-| User workflow and module guides | [User docs index](../../docs/README.md) · [Dependency Audit](../../docs/audit/README.md) · [Remediation Framework](../../docs/agent/README.md) · [Code Scan](../../docs/scan/README.md) · [Recurring maintenance](../../docs/README.md#recurring-security-maintenance) · [Endpoint Probe](../../docs/probe/README.md) |
+| User workflow and module guides | [User docs index](../../docs/README.md) · [Dependency Audit](../../docs/audit/README.md) · [Remediation Framework](../../docs/agent/README.md) · [Code Scan](../../docs/scan/README.md) · [Recurring maintenance](../../docs/README.md#recurring-security-maintenance) |
 | Contracts, standards, and process | [Spec index](../specifications/README.md#specification-index), [standards index](../standards/index.yaml), [execution discipline](agent-execution-discipline.md) |
 | Learnings from research and experiments | [Learnings index](../learnings/README.md), by topic; start with a topic's `README.md` |
 | Go language-server tooling for agents | [gopls setup](gopls-setup.md) |

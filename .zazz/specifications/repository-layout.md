@@ -1,19 +1,19 @@
-# Scan, Fix, and Probe repository layout
+# Historical repository layout migration
 
-- **Status:** Implemented on `update-repository-layout` (pending human review)
+- **Status:** Merged in [PR #37](https://github.com/zazzcode/zazzles/pull/37). This historical contract records the original scope. See the [current module list](../../README.md#modules).
 - **Project and Deliverable Owner:** Zazzles maintainers
 - **Worktree / branch:** `update-repository-layout`
 - **Milestone:** Repository organization
 - **Review shape:** One draft implementation PR into `stage` with human review and merge
-- **Execution tracking:** Local run log at `.zazz/ephemeral/scan-fix-probe-repository-layout-run-log.md`
+- **Execution tracking:** The implementation used a local run log.
 - **Implementation coordination:** One lead in the assigned worktree and a fresh verifier
 - **Drafted:** 2026-11-21
 
 ## 0. Capability
 
-Give Scan, Fix, and Probe their own top-level directories and user documentation. Move the
-existing scanner into Scan while preserving the current CLI, reports, and sample URLs. Give
-Fix and Probe landing pages for their planned capabilities.
+The original migration gave the scanner its own top-level directory and user documentation
+while preserving the CLI, reports and sample URLs. The planned modules of that delivery
+received landing pages.
 
 ## 1. Required reading for the implementor
 
@@ -47,16 +47,15 @@ Fix and Probe landing pages for their planned capabilities.
 |---|---|
 | Scan implementation | Move root `internal/` to `scan/internal/`. Move the current CLI implementation and its tests and fixtures to `scan/cli/`. |
 | Executable | Add canonical `scan/cmd/scan/`. Keep root `cmd/scan/` as a compatibility entry point. Both call the same `cli.Run` function and propagate its exit result. |
-| Other modules | Keep `fix/` and `probe/` as landing directories. Add `docs/fix/README.md` and `docs/probe/README.md` describing their planned scope and linking back to the project. |
+| Planned modules | Provide directory landing pages and user guides for the modules in scope at the time, with links back to the project. |
 | Scan user docs | Add `docs/scan/README.md` and move Scan setup, running scans, models, report interpretation, glossary, CI reporting, weakness coverage, analysis rules, language/framework guides, and the Scan-specific Semgrep comparison guide there. Keep the per-weakness pages and their index together. |
 | Shared user docs | Keep the root README, `docs/README.md`, `docs/contributing.md`, `docs/technical-approach.md`, `docs/philosophy.md` and `docs/samples/`. Link from shared pages to the canonical module guides. |
 | Integration | Update current path references in code, test fixtures, scripts, CI, GitHub Pages navigation, agent guides, standards, and active project documents as needed. |
 
-Fix implementation, endpoint probing, analyzer changes, dependency upgrades, provider calls,
-and migration of published report artifacts to a different URL are outside this deliverable.
-Fix planning covers agent skills, standards, and playbooks for findings from Zazzles and
-external SAST, audit, and DAST tools. Probe planning covers authorized endpoint checks starting
-with TLS and certificates, with remediation guidance.
+The migration covered repository layout and documentation. Module implementation, analyzer
+changes, dependency upgrades, provider calls and moving published report artifacts to a
+different URL were outside its scope. The remediation direction at the time covered skills,
+standards and playbooks for findings from Zazzles and external tools.
 
 ## 4. Decisions
 
@@ -88,7 +87,7 @@ A fresh verifier should reproduce each acceptance check after the lead's checks 
 
 | ID | Required result | Required evidence |
 |---|---|---|
-| AC1 | Scanner implementation lives under `scan/`. Fix and Probe have independent root landing pages and user docs. Root retains one Go module. All moved packages, tests, fixtures, and embedded files are included. | Before/after file and package inventory, root module diff, and successful `go list ./...`. Verify each remaining root `cmd/scan` file belongs to the compatibility entry point. |
+| AC1 | Scanner implementation lives under `scan/`. The then-planned modules have separate landing pages and user docs. Root retains one Go module. All moved packages, tests, fixtures, and embedded files are included. | Before/after file and package inventory, root module diff, and successful `go list ./...`. Verify each remaining root `cmd/scan` file belongs to the compatibility entry point. |
 | AC2 | Both build paths produce a working `scan` executable. Their offline behavior matches the predecessor for representative invocations. | Compare stderr, stdout and status for help, a usage error, `--list`, analysis, and export. Check JSON, HTML, and SARIF against baseline for a fixed fixture, with identical cwd and inputs and any output path normalization recorded. |
 | AC3 | The architecture baseline passes with the existing expected fixture identities, counts, candidate ordering, judge-request and equivalence hashes, and report/SARIF digests. Existing replay tests pass. | Run `TestArchitectureBaseline` and moved replay tests. Record the baseline file hash before and after. Tests may map relocated repository fixture paths to existing logical IDs. Preserve evidence and expected digests. |
 | AC4 | **All tracked documentation is reviewed for the layout change.** Navigation leads to canonical pages and compatibility links resolve. Current instructions, command examples, diagrams, repo links, and anchors use valid paths. | Audit all tracked documentation, including root/module READMEs, `docs/`, `AGENTS.md`, `.zazz/` and `.agents/` guides and active specs, and sample docs. Record the file inventory, checks for links and stale path references, intentional legacy references, and any pre-existing unrelated broken links. |
@@ -150,11 +149,9 @@ Go modules, or moving published samples can be considered separately with their 
 
 ## 11. Run log protocol
 
-Start `.zazz/ephemeral/scan-fix-probe-repository-layout-run-log.md` in the implementation
-checkout. Record branch, predecessor SHA, toolchain, scoped files, commands and results,
-baseline comparisons, the documentation audit, intentional compatibility paths, and QA
-findings. Keep credentials and environment values out of logs. Summarize durable acceptance
-evidence in the PR.
+The implementation used a local run log for the branch, predecessor SHA, toolchain, scope,
+verification, baseline comparisons, documentation audit, compatibility paths and QA findings.
+Keep credentials and environment values out of logs. The PR records the durable acceptance evidence.
 
 ## 12. Agent implementation prompt
 

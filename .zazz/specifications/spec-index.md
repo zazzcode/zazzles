@@ -14,9 +14,9 @@ order. **Reconciled 2026-11-28** against `stage` at `6cfb9b2`.
 with no merge recorded there reads "See specification".
 
 **Order** is one sequence across all modules, so the numbers show what was delivered or is planned
-before what. Each module's specifications live in a folder named like its code directory: Code Scan in
-[`scan/`](scan/), Dependency Audit in [`audit/`](audit/README.md), Remediation Skills in `agent/`,
-Endpoint Probe in `probe/`. Repository-wide specifications stay in this directory's root.
+before what. Each module's specifications live in a folder named like its code directory:
+[`audit/`](audit/README.md), [`agent/`](agent/README.md) and [`scan/`](scan/). Repository-wide
+specifications stay in this directory's root.
 
 ## 1. Code Scan (`scan/`)
 
@@ -108,29 +108,25 @@ Specifications live in [`audit/`](audit/README.md).
 |---:|---|---|---|---|
 | 60 | [Dependency Audit series](audit/README.md) | Package-manager audit with advisory detail, versioned findings JSON and reporting. The [improvement plan](audit/08-remediation-facts.md) covers remediation facts in 08 and service, driver, image and OS evidence in 07. The [service, image and base OS draft](audit/05-services-images-os.md) adds lifecycle upgrade recommendations. | 2026-11-28 | Plan order 2. 01–04 merged into `stage`. 05 and 06 planned, 07 and 08 draft. |
 
-## 3. Remediation Skills (`agent/`)
+<a id="3-remediation-skills-agent"></a>
+
+## 3. Remediation Framework (`agent/`)
 
 [Implementation contracts](agent/framework-rebuild/README.md) define the workflow and its verification boundaries.
 
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
-| 62 | [Dependency remediation](agent/README.md) | Agent-led strategy, Go verification, signed evidence and independent review | 2026-12-12 | In progress |
+| 62 | [Dependency remediation](agent/README.md) | Agent-led strategy, Go verification, signed evidence and independent review | 2026-12-12 | Core workflow implemented for qualified locked npm and pnpm projects |
 
-## 4. Endpoint Probe (`probe/`)
+<a id="5-repository-and-release"></a>
 
-Specifications will live in `probe/`.
-
-| Order | Specification | Delivers | First committed | State |
-|---:|---|---|---|---|
-| 66 | Endpoint Probe (`probe/`) | Authorized read-only endpoint checks, starting with TLS and certificates | Not written | Plan order 5 |
-
-## 5. Repository and release
+## 4. Repository and release
 
 Layout, tooling and release work that spans modules. These specifications stay in this directory's root.
 
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
-| 52 | [Scan, Fix and Probe repository layout](scan-fix-probe-repository-layout.md) | Top-level module directories and per-module user docs | 2026-11-21 | Merged (PR #37) |
+| 52 | [Historical repository layout contract](repository-layout.md) | Original top-level module directories and per-module user docs | 2026-11-21 | Merged (PR #37) |
 | 58 | [Markdown diff linting](markdown-diff-linting.md) | CI lint of added Markdown for prompt injection and hidden text | 2026-11-25 | Merged (PR #53) |
 | 61 | First release of `scan` and `audit` (`first-release.md`) | Release workflow, macOS and Linux binaries, a GitHub Action, promotion to `main` | Not written | After Dependency Audit 05. Own worktree; the owner merges to `main` and tags |
 | 67 | [CI selective tests](ci-selective-tests.md) | Pull-request CI tests only affected packages, split by area | 2026-12-08 | Draft PR #95 |

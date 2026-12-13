@@ -144,3 +144,24 @@ var RuntimeStatuses = []string{"eol", "ending", "unknown", "supported"}
 type RuntimeContext struct {
 	ReplayedBy, CandidateAssessedAt string
 }
+
+// Assessment is the lifecycle assessment marker every view states: "replayed" and the command
+// that replayed it when run.json records one, else "fresh". It is never inferred from times.
+func (c *RuntimeContext) Assessment() (state, by string) {
+	if c != nil && c.ReplayedBy != "" {
+		return "replayed", c.ReplayedBy
+	}
+	return "fresh", ""
+}
+
+// DeclarationsByID indexes the declarations by their ID, as summary rows name them.
+func (r *Runtimes) DeclarationsByID() map[string]RuntimeDeclaration {
+	if r == nil {
+		return nil
+	}
+	out := make(map[string]RuntimeDeclaration, len(r.Declarations))
+	for _, d := range r.Declarations {
+		out[d.ID] = d
+	}
+	return out
+}

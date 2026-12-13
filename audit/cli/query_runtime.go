@@ -44,14 +44,11 @@ func (q *queryBundle) runtimeQuery(o queryOptions) ([]outLine, error) {
 	if r == nil {
 		header = append(header, entry{"lifecycle", "not_recorded"})
 	} else {
-		assessment := "fresh"
-		if f.RuntimeContext != nil && f.RuntimeContext.ReplayedBy != "" {
-			assessment = "replayed"
-		}
+		assessment, by := f.RuntimeContext.Assessment()
 		header = append(header, entry{"lifecycle", "recorded"}, entry{"algorithm", r.Algorithm}, entry{"assessed_at", r.AssessedAt},
 			entry{"assessment", assessment})
-		if assessment == "replayed" {
-			header = append(header, entry{"replayed_by", f.RuntimeContext.ReplayedBy})
+		if by != "" {
+			header = append(header, entry{"replayed_by", by})
 		}
 		header = append(header, entry{"schedule", r.Schedule}, entry{"limits", r.Limits})
 	}
@@ -67,16 +64,7 @@ func (q *queryBundle) runtimeQuery(o queryOptions) ([]outLine, error) {
 	if r == nil {
 		return lines, nil
 	}
-	declarations := map[string]model.RuntimeDeclaration{}
-	for _, d := range r.Declarations {
-		declarations[d.ID] = d
-	}
-	baselines := map[string]model.CandidateRuntimeSummary{}
-	if f.CandidateReport != nil {
-		for _, b := range f.CandidateReport.Runtimes {
-			baselines[b.Project+"\x00"+b.Runtime] = b
-		}
-	}
+	declarations := r.DeclarationsByID()
 	for _, row := range r.Summary {
 		if o.project != "" && row.Project != o.project || o.runtime != "" && row.Runtime != o.runtime ||
 			o.environment != "" && row.Environment != o.environment {
@@ -96,8 +84,8 @@ func (q *queryBundle) runtimeQuery(o queryOptions) ([]outLine, error) {
 			line = append(line, entry{"declarations", row.Declarations})
 		}
 		line = append(line, entry{"limits", row.Limits})
-		if b, ok := baselines[row.Project+"\x00"+row.Runtime]; ok {
-			line = append(line, entry{"baseline", baselineObject(b)})
+		if b := f.CandidateReport.RuntimeBaseline(row.Project, row.Runtime); b != nil {
+			line = append(line, entry{"baseline", baselineObject(*b)})
 		}
 		lines = append(lines, outLine{obj: line})
 	}

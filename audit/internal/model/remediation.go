@@ -34,6 +34,20 @@ type CandidateOverview struct {
 	Runtimes           []CandidateRuntimeSummary
 }
 
+// RuntimeBaseline is the companion's runtime baseline of a project's runtime, or nil when the
+// candidate assessment holds none.
+func (c *CandidateOverview) RuntimeBaseline(project, runtime string) *CandidateRuntimeSummary {
+	if c == nil {
+		return nil
+	}
+	for i := range c.Runtimes {
+		if c.Runtimes[i].Project == project && c.Runtimes[i].Runtime == runtime {
+			return &c.Runtimes[i]
+		}
+	}
+	return nil
+}
+
 type CandidateGroupSummary struct {
 	Project, Ecosystem, Action, Package, Current, Target, ChangeSize string
 	Declared                                                         bool

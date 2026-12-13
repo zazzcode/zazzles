@@ -109,10 +109,10 @@ func shortDigest(sha256 string) string {
 func assessmentMarker(f model.Findings, full bool) []segment {
 	r := f.Runtimes
 	marker := []segment{words("Lifecycle assessed "), code(r.AssessedAt), words(", ")}
-	if ctx := f.RuntimeContext; ctx != nil && ctx.ReplayedBy != "" {
-		marker = append(marker, code("replayed"), words(" by "), code(ctx.ReplayedBy))
-	} else {
-		marker = append(marker, code("fresh"))
+	state, by := f.RuntimeContext.Assessment()
+	marker = append(marker, code(state))
+	if by != "" {
+		marker = append(marker, words(" by "), code(by))
 	}
 	marker = append(marker, words(", on schedule "))
 	marker = append(marker, scheduleSegments(r.Schedule.ID, r.Schedule.SHA256, full)...)
@@ -297,16 +297,7 @@ func newRuntimeSection(f model.Findings) runtimeSection {
 		return s
 	}
 	s.Recorded, s.Marker, s.Limits = true, assessmentMarker(f, true), r.Limits
-	declarations := make(map[string]model.RuntimeDeclaration, len(r.Declarations))
-	for _, d := range r.Declarations {
-		declarations[d.ID] = d
-	}
-	baselines := map[string]*model.CandidateRuntimeSummary{}
-	if c := f.CandidateReport; c != nil {
-		for i := range c.Runtimes {
-			baselines[c.Runtimes[i].Project+"\x00"+c.Runtimes[i].Runtime] = &c.Runtimes[i]
-		}
-	}
+	declarations := r.DeclarationsByID()
 	rows := make([]runtimeRowView, 0, len(r.Summary))
 	for _, row := range r.Summary {
 		view := runtimeRowView{Project: row.Project, Runtime: row.Runtime, Environment: row.Environment, Context: row.Context,
@@ -328,7 +319,7 @@ func newRuntimeSection(f model.Findings) runtimeSection {
 		}
 		view.Sources = capFirst(sources)
 		view.Evaluation = "not evaluated"
-		if baseline := baselines[row.Project+"\x00"+row.Runtime]; baseline != nil {
+		if baseline := f.CandidateReport.RuntimeBaseline(row.Project, row.Runtime); baseline != nil {
 			view.Evaluation = evaluationRuntime(baseline)
 			var blockers []string
 			for _, b := range baseline.Blockers {

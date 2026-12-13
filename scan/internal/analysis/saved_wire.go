@@ -213,6 +213,9 @@ type savedWireReader struct {
 	decoder    *json.Decoder
 	fields     map[reflect.Type]map[string]savedWireField
 	references int
+	// The run reader uses this on its error path to finish wire checks
+	// after a schema error. Normal saved decoding validates both together.
+	wireOnly bool
 }
 
 func validateSavedWire(data []byte) error {
@@ -230,7 +233,7 @@ func (r *savedWireReader) value(path string, ty reflect.Type, depth int, require
 		return fmt.Errorf("%s: malformed JSON value", path)
 	}
 	if token == nil {
-		if required {
+		if required && !r.wireOnly {
 			return fmt.Errorf("%s: non-null field is required", path)
 		}
 		return nil
@@ -241,7 +244,7 @@ func (r *savedWireReader) value(path string, ty reflect.Type, depth int, require
 	if ty == savedRawType || ty == reflect.TypeFor[SecretBits]() {
 		ty = nil
 	}
-	if !savedTokenMatches(token, ty) {
+	if !r.wireOnly && !savedTokenMatches(token, ty) {
 		return fmt.Errorf("%s: invalid JSON type", path)
 	}
 	switch token {
@@ -303,8 +306,8 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 		if ty != nil && ty.Kind() == reflect.Map {
 			field.kind = ty.Elem()
 		}
-		if ty == savedReportType && (key == "practice" || key == "client_entries" || key == "source_schema_version") ||
-			ty == reflect.TypeFor[CandidateUse]() && (key == "route_id" || key == "client_id") {
+		if !r.wireOnly && (ty == savedReportType && (key == "practice" || key == "client_entries" || key == "source_schema_version") ||
+			ty == reflect.TypeFor[CandidateUse]() && (key == "route_id" || key == "client_id")) {
 			return fmt.Errorf("%s: native report includes a legacy field", path)
 		}
 		required := savedFieldRequired(ty, key) || ty == reflect.TypeFor[map[string]string]() ||
@@ -316,9 +319,11 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 	if _, err := r.decoder.Token(); err != nil {
 		return fmt.Errorf("%s: malformed object", path)
 	}
-	for _, key := range savedRequired[ty] {
-		if !seen[key] {
-			return fmt.Errorf("%s.%s: required field is missing", path, key)
+	if !r.wireOnly {
+		for _, key := range savedRequired[ty] {
+			if !seen[key] {
+				return fmt.Errorf("%s.%s: required field is missing", path, key)
+			}
 		}
 	}
 	return nil

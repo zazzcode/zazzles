@@ -177,3 +177,78 @@ assessments must be completed with matching request digest, use kind, question
 version, provider and model. Reject reuse chains, cycles and missing origins.
 A reused result adds no model usage. Unknown or absent evidence stays
 unqualified for comparison. See [interpreting results](interpreting-results.md).
+
+## Run manifest
+
+[Run manifest JSON Schema](schema/zazzles.scan.run.v1.schema.json) describes
+the current `zazzles.scan.run/v1` profile. An opt-in scan publishes
+`scan-run.json` last in the same private directory as `findings.json`. The
+manifest binds only the named JSON artifact. Publication uses an atomic rename
+that fails if the destination already exists. An existing file remains intact.
+Keep any HTML and SARIF as separately reproducible views.
+
+Opt-in publication and `--validate-run` require native file safeguards,
+currently provided on Darwin and Linux. They fail closed on unsupported
+platforms or when the filesystem lacks a required safeguard. Ordinary
+three-file scan output remains available.
+
+| Required field | Meaning |
+| --- | --- |
+| `schema`, `profile` | `zazzles.scan.run/v1` and `report`. `inputs` and `coverage` are reserved for later reader versions. |
+| `producer` | `scanner_version`, `build_revision` and `binary_sha256` of the scanner that produced the run, or explicit null for an unknown value. Version and revision use 1–128 ASCII characters and begin with a letter or digit. Subsequent characters may also include periods, underscores, plus signs and hyphens. |
+| `artifact` | Fixed `path` of `findings.json`, exact byte count in `bytes`, lowercase SHA-256 in `sha256`, and native `schema_version: 4` and `presentation_version: 7`. |
+| `target`, `scope` | Both null in `report`. Input identity and applied scope have not been recorded. |
+| `coverage`, `judgment`, `claims` | All null in `report`. These sections require a later profile. |
+| `limits` | A sorted array containing `coverage_unrecorded` and `inputs_unrecorded`. Include `binary_sha256_unknown`, `build_revision_unknown`, or `scanner_version_unknown` exactly when its corresponding producer field is null. |
+
+A required field must be present even when its value is null. A null section
+carries no measured zero. Readers support the sections declared by their
+profile version. They reject unknown core keys and report a reserved but
+unsupported profile before attempting to interpret its sections.
+
+The scanner records the binary digest on a best-effort basis by reading the file
+at the path returned by `os.Executable`. If it cannot read that file reliably,
+the digest is null and `limits` contains `binary_sha256_unknown`. The digest
+describes the file observed at that path. Establish the executable identity
+needed for later qualification through an independent job record that also
+pins repository, revision and scope.
+
+The manifest is compact UTF-8 JSON followed by one LF. Object keys are sorted
+recursively by UTF-8 bytes. Sets use their declared ordering. Integers are
+decimal, arrays with intrinsic order keep that order, and strings use Go JSON
+escaping with HTML escaping disabled. The saved findings retain their
+existing encoding. The manifest's byte count and hash include the final
+newline in the saved findings when present. Keep both files byte-exact when
+moving or retaining a run.
+
+### Offline validation
+
+Use `scan --validate-run DIR` alone, with no other flags or target arguments.
+The directory must contain the two fixed sibling files `scan-run.json` and
+`findings.json`. Both names must match exactly, including case on volumes with
+case-insensitive lookup. The files must be regular, each with a single
+directory entry, and stable during reading. The reader refuses symbolic and
+hard links at the pair files. The manifest ceiling is 16 MiB and the findings
+ceiling is 512 MiB. The wire checks cap JSON depth at 80 and indexed
+records or references at 1,000,000 per file. A successful summary contains
+`schema`, `profile`, `limits`, `manifest_sha256` and `findings_sha256`. Digests
+describe the bytes the reader validated.
+
+| Diagnostic code | Condition |
+| --- | --- |
+| `incomplete_pair` | A required sibling is missing under its exact name. |
+| `unsafe_file` | The directory or a required file is unsafe, linked, nonregular, or changes during reading. |
+| `size_limit` | A byte or structural ceiling is exceeded. |
+| `invalid_json` | Malformed JSON or Unicode, duplicate member names, case aliases, or trailing data. |
+| `invalid_schema` | Unsupported core schema, invalid version or field shape, or noncanonical manifest bytes. |
+| `unsupported_profile` | The manifest declares a reserved profile this reader cannot validate. |
+| `digest_mismatch` | Exact findings bytes differ from the manifest's declared count or digest. |
+| `invalid_reference` | Saved joins, folds, protection evidence, or other findings references fail validation. |
+
+Validation checks file safety and limits, wire encoding, schema, artifact
+binding and saved relationships. It succeeds only after all applicable checks.
+A pair establishes internal consistency. It can be moved and checked efficiently
+without navigating the generated HTML or replaying judgment. Keep the operator's
+execution record independently of the bundle and retain original pairs and pins
+for each accepted run. Later remediation history can refer back to those pins.
+See [creating a private bundle](running-scans.md#save-and-verify-a-run-bundle).

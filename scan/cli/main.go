@@ -16,6 +16,7 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/lang"
 	"github.com/zazzcode/zazzles/scan/internal/pipeline"
+	reportpkg "github.com/zazzcode/zazzles/scan/internal/report"
 	"github.com/zazzcode/zazzles/scan/internal/walk"
 )
 
@@ -39,6 +40,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 
 	var (
+		runManifest    = flags.Bool("run-manifest", false, "write an opt-in run integrity manifest with analysis output")
 		outputDir      = flags.String("output-dir", os.Getenv("SCAN_FINDINGS_DIR"), "write JSON, HTML and SARIF in a fresh run folder; defaults to SCAN_FINDINGS_DIR")
 		exportHTML     = flags.String("export-html", "", "render saved evidence JSON as a standalone HTML report without API calls")
 		exportFile     = flags.String("export-sarif", "", "convert a saved canonical JSON report to SARIF without API calls")
@@ -61,6 +63,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 		traceDir       = flags.String("trace-dir", "", "with --judge, save each exact request/response trace (contains transmitted source) as JSON under this directory for offline replay")
 		asJSON         = flags.Bool("json", false, "emit machine-readable JSON instead of text")
 	)
+	var validateRun string
+	validateCount := 0
+	flags.Func("validate-run", "validate the exact saved evidence pair in this directory", func(value string) error {
+		validateRun = value
+		validateCount++
+		return nil
+	})
 	limitFlags := addJudgeLimitFlags(flags)
 	flags.BoolVar(analyzeMode, "strings", false, "compatibility alias for --analyze")
 	flags.Usage = func() {
@@ -69,6 +78,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "       scan --analyze [--json] [--entry file] [--judge openai|gemini|jev] <path>")
 		fmt.Fprintln(stderr, "       scan --export-html <saved-report.json>")
 		fmt.Fprintln(stderr, "       scan --export-sarif <saved-report.json>")
+		fmt.Fprintln(stderr, "       scan --validate-run <run-directory>")
 		flags.PrintDefaults()
 	}
 
@@ -76,9 +86,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return exitUsage
 	}
 	explicitOutputDir := false
+	flagCount := 0
 	explicitDiscoveryLimit, explicitJudgeLimit := false, false
 	explicitSkipFamily, explicitOnlyFamily := false, false
 	flags.Visit(func(f *flag.Flag) {
+		flagCount++
 		if f.Name == "skip-family" {
 			explicitSkipFamily = true
 		}
@@ -95,6 +107,17 @@ func run(args []string, stdout, stderr io.Writer) int {
 			explicitOutputDir = true
 		}
 	})
+	if validateCount != 0 {
+		if validateRun == "" || validateCount != 1 || flagCount != 1 || flags.NArg() != 0 {
+			flags.Usage()
+			return exitUsage
+		}
+		return runValidateSaved(validateRun, stdout, stderr)
+	}
+	if *runManifest && (!*analyzeMode || *outputDir == "") {
+		fmt.Fprintln(stderr, "scan: --run-manifest requires --analyze and an enabled output directory")
+		return exitUsage
+	}
 	if explicitOutputDir && !*analyzeMode {
 		flags.Usage()
 		return exitUsage
@@ -161,7 +184,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 				return exitUsage
 			}
 		}
-		return runAnalysisConfigured(flags.Arg(0), *entry, *checksFile, *judgeProvider, *judgeModel, *judgeLimit, *asJSON, *asSARIF, *outputDir, *traceDir, skipped, only, stdout, stderr, analysis.EntrySelection{RegistrationFile: *entry, Route: *routeFilter, Kind: *entryKind, ID: *entryID}, discoveryOptions{Enabled: *discoverRoutes, Limit: *discoveryLimit}, runtime)
+		return runAnalysisConfigured(flags.Arg(0), *entry, *checksFile, *judgeProvider, *judgeModel, *judgeLimit, *asJSON, *asSARIF, *outputDir, *traceDir, skipped, only, stdout, stderr, analysis.EntrySelection{RegistrationFile: *entry, Route: *routeFilter, Kind: *entryKind, ID: *entryID}, discoveryOptions{Enabled: *discoverRoutes, Limit: *discoveryLimit}, *runManifest, runtime)
 	}
 	if *routes {
 		return runRoutes(flags.Arg(0), *asJSON, stdout, stderr)
@@ -184,6 +207,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 
 	printManifest(stdout, result)
+	return exitOK
+}
+
+func runValidateSaved(dir string, stdout, stderr io.Writer) int {
+	summary, err := reportpkg.ValidateRun(dir)
+	if err != nil {
+		fmt.Fprintf(stderr, "scan: %v\n", err)
+		return exitError
+	}
+	if err := json.NewEncoder(stdout).Encode(summary); err != nil {
+		fmt.Fprintf(stderr, "scan: %v\n", err)
+		return exitError
+	}
 	return exitOK
 }
 

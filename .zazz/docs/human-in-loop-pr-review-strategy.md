@@ -734,7 +734,9 @@ risky rubber-stamps, and better signal for where human attention is needed.
 - Which provenance and trust notes should be required?
 - What is the minimum human review expectation for automated-tier PRs after checks and
   `pr-review` pass?
-- What is the normal maximum stack size before a deliverable should be split?
+- What is the normal maximum stack size before a deliverable should be split? The
+  [PR slices standard](../standards/pr-slices.md) answers this for Zazzles: about five open
+  layers, with a warning limit and a cap on counted files set in `.zazz/settings.json`.
 - Which advisory labels should be automated first: risk, evidence, generated artifacts,
   review shape, size, churn, or complexity?
 - Which stack merge procedure should be the default when a lower branch changes after

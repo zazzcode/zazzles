@@ -68,6 +68,9 @@ frontend, no SQL Server, and no serverless deployment.
 - `pr-process.md`: PR title scope labels, one logical change per PR, no transitional cruft on merge, CVE
   identifiers in titles, and the draft-first human-merge workflow. Use when opening, titling, or scoping a
   PR.
+- `pr-slices.md`: the slice table for a multi-PR deliverable, `tools/prsize` file classes, the
+  warning limit and the cap set in `.zazz/settings.json`, the size finding a draft review reports, size exceptions, stack mechanics, and review areas. Use when planning,
+  counting, stacking, or assigning review of a pull request.
 
 ### Documentation
 

@@ -248,6 +248,10 @@ Instead:
 - Do not imply the PR is ready for formal review unless the Deliverable Owner has said so.
 - For draft PRs, include a compact author-side review checklist before the formal reviewer notes.
 - For stacked PRs, include a compact stack map and clarify whether the PR is lower, middle, or upper in the stack.
+- When the standards index lists `pr-slices.md`, run `go run ./tools/prsize` against the PR's pinned base before
+  opening or updating the draft. Give its summary line beside the slice's planned estimate, and put declared generated
+  output or a planned exception in one fenced `pr-size` block. If the count is at the cap and the specification
+  planned no exception, stop and split the work before opening the draft.
 
 ## Preferred Structure
 

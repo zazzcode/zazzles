@@ -136,6 +136,46 @@ jobs:
           RUN: ${{ matrix.norace_run }}
         run: go test -run "$RUN" $PACKAGES
 
+  # Fail for a pull request at the counted-file cap unless its description
+  # declares an exception. The result job does not need this job: a red size
+  # check flags the pull request and the owner decides at merge. The summary
+  # carries only the tool's own count and signal lines; changed paths stay in
+  # the job log.
+  size:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Count the pull request by file class
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          body="$RUNNER_TEMP/pr-body.md"
+          report="$RUNNER_TEMP/pr-size.txt"
+          # A re-run keeps the original event, so read the current description first.
+          gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$body" || printf '%s' "$PR_BODY" > "$body"
+          status=0
+          # Checkout uses GitHub's test merge commit. Its first parent is the base.
+          go run ./tools/prsize -base "${GITHUB_SHA}^1" -head "$GITHUB_SHA" -body "$body" > "$report" || status=$?
+          cat "$report"
+          grep -E '^(prsize|warning|over cap|excepted): ' "$report" >> "$GITHUB_STEP_SUMMARY" || true
+          exit "$status"
+
   # Keep a single result for branch protection, including the documentation lane.
   result:
     needs: [check, build, test]

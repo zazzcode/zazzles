@@ -241,7 +241,9 @@ func definitionEvidence(f censusFile, start int, language string) analysis.Evide
 // snapshot resolves exactly. Follow-ups stop at FollowUpShare percent of the
 // scan's assessment requests; a record over the cap records
 // follow_up_cap_reached. It returns the number sent.
-func (c *Client) followUps(ctx context.Context, report *analysis.AnalysisReport, order []int, opts ScheduleOptions, calls int) (sent, unresolved, capped int) {
+func (c *Client) followUps(ctx context.Context, report *analysis.AnalysisReport, order []int, opts ScheduleOptions, calls int, byIndex map[int]*planned) (sent, unresolved, capped int) {
+	rec := accountingFrom(ctx)
+	rec.retainFollowUpBase(calls)
 	limit := calls * FollowUpShare / 100
 	var snap *snapshot
 	var jobs []planned
@@ -281,7 +283,7 @@ func (c *Client) followUps(ctx context.Context, report *analysis.AnalysisReport,
 		next := *u
 		next.Context = append(append([]analysis.Evidence{}, u.Context...), e)
 		evidence[i] = e
-		jobs = append(jobs, planned{index: i, rank: rank, use: next})
+		jobs = append(jobs, planned{index: i, rank: rank, use: next, group: byIndex[i].group, phase: "follow_up"})
 	}
 	if len(jobs) == 0 {
 		return 0, unresolved, capped
@@ -290,6 +292,7 @@ func (c *Client) followUps(ctx context.Context, report *analysis.AnalysisReport,
 	for _, p := range jobs {
 		u := &report.Uses[p.index]
 		r := results[p.index]
+		rec.retainFollowUp(u.ID, r.assessment)
 		e := evidence[p.index]
 		prior := u.Assessment.FollowUp
 		if r.trace.HTTPStatus != 0 || r.trace.RequestBytes > 0 {

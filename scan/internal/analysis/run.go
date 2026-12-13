@@ -15,6 +15,7 @@ const (
 	RunSchemaV1         = "zazzles.scan.run/v1"
 	RunReportProfile    = "report"
 	RunInputsProfile    = "inputs"
+	RunCoverageProfile  = "coverage"
 	RunManifestName     = "scan-run.json"
 	RunFindingsName     = "findings.json"
 	RunManifestMaxBytes = 16 << 20
@@ -24,16 +25,16 @@ const (
 // RunManifest is the recorded integrity envelope for an opt-in saved run.
 // The report profile reserves the later sections as explicit null values.
 type RunManifest struct {
-	Schema   string          `json:"schema"`
-	Profile  string          `json:"profile"`
-	Producer RunProducer     `json:"producer"`
-	Artifact RunArtifact     `json:"artifact"`
-	Target   *RunTarget      `json:"target"`
-	Scope    *RunScope       `json:"scope"`
-	Coverage json.RawMessage `json:"coverage"`
-	Judgment json.RawMessage `json:"judgment"`
-	Claims   json.RawMessage `json:"claims"`
-	Limits   []string        `json:"limits"`
+	Schema   string      `json:"schema"`
+	Profile  string      `json:"profile"`
+	Producer RunProducer `json:"producer"`
+	Artifact RunArtifact `json:"artifact"`
+	Target   *RunTarget  `json:"target"`
+	Scope    *RunScope   `json:"scope"`
+	Coverage *Coverage   `json:"coverage"`
+	Judgment *Judgment   `json:"judgment"`
+	Claims   []RunClaim  `json:"claims"`
+	Limits   []string    `json:"limits"`
 }
 
 type RunProducer struct {
@@ -143,9 +144,10 @@ func CheckRunJSON(data []byte, findings bool) (code string, err error) {
 
 func runJSONTokens(data []byte, kind reflect.Type, wireOnly bool) error {
 	r := savedWireReader{
-		decoder:  json.NewDecoder(bytes.NewReader(data)),
-		fields:   map[reflect.Type]map[string]savedWireField{},
-		wireOnly: wireOnly,
+		decoder:     json.NewDecoder(bytes.NewReader(data)),
+		fields:      map[reflect.Type]map[string]savedWireField{},
+		wireOnly:    wireOnly,
+		runManifest: kind == reflect.TypeFor[RunManifest](),
 	}
 	r.decoder.UseNumber()
 	return r.value("$", kind, 1, true)

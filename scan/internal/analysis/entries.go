@@ -116,6 +116,9 @@ type Callable struct {
 // InvocationContext owns the bindings and applicable controls of one dispatch context.
 // Source records can be shared; context-dependent protection is never stored on Callable.
 type InvocationContext struct {
+	// Opt-in check observations travel with the caller through context finalization.
+	CompletedChecks   []string            `json:"-"`
+	UnresolvedChecks  []string            `json:"-"`
 	ID                string              `json:"id"`
 	EntryID           string              `json:"entry_id"`
 	DispatchBindingID string              `json:"dispatch_binding_id"`

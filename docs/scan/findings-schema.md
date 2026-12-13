@@ -181,7 +181,7 @@ unqualified for comparison. See [interpreting results](interpreting-results.md).
 ## Run manifest
 
 [Run manifest JSON Schema](schema/zazzles.scan.run.v1.schema.json) describes
-the `report` and `inputs` profiles of `zazzles.scan.run/v1`. An opt-in scan publishes
+the `report`, `inputs` and `coverage` profiles of `zazzles.scan.run/v1`. An opt-in scan publishes
 `scan-run.json` last in the same private directory as `findings.json`. The
 manifest binds only the named JSON artifact. Publication uses an atomic rename
 that fails if the destination already exists. An existing file remains intact.
@@ -194,12 +194,12 @@ three-file scan output remains available.
 
 | Required field | Meaning |
 | --- | --- |
-| `schema`, `profile` | `zazzles.scan.run/v1` with `report` or `inputs`. New opt-in runs use `inputs`. `coverage` is reserved for a later reader version. |
+| `schema`, `profile` | `zazzles.scan.run/v1` with `report`, `inputs` or `coverage`. New opt-in runs use `coverage`. |
 | `producer` | `scanner_version`, `build_revision` and `binary_sha256` of the scanner that produced the run, or explicit null for an unknown value. Version and revision use 1–128 ASCII characters and begin with a letter or digit. Subsequent characters may also include periods, underscores, plus signs and hyphens. |
 | `artifact` | Fixed `path` of `findings.json`, exact byte count in `bytes`, lowercase SHA-256 in `sha256`, and native `schema_version: 4` and `presentation_version: 7`. |
-| `target`, `scope` | Both null in `report`. In `inputs` they hold the target observations and the requested and applied scope. |
-| `coverage`, `judgment`, `claims` | All null in `report` and `inputs`. These sections require the later `coverage` profile. |
-| `limits` | A sorted array. `report` includes `coverage_unrecorded` and `inputs_unrecorded`. `inputs` keeps `coverage_unrecorded` and adds limits found during observation. Include `binary_sha256_unknown`, `build_revision_unknown`, or `scanner_version_unknown` exactly when its corresponding producer field is null. |
+| `target`, `scope` | Both null in `report`. In `inputs` and `coverage` they hold target observations and requested and applied scope. |
+| `coverage`, `judgment`, `claims` | All null in `report` and `inputs`. In `coverage` they hold typed evidence and counts. An empty array records an observed empty collection. |
+| `limits` | A sorted array. `report` includes `coverage_unrecorded` and `inputs_unrecorded`. `inputs` keeps `coverage_unrecorded` and adds observation limits. `coverage` records observation limits and its ledgers record coverage and judgment limitations. Include `binary_sha256_unknown`, `build_revision_unknown`, or `scanner_version_unknown` exactly when its corresponding producer field is null. |
 
 A required field must be present even when its value is null. A null section
 carries no measured zero. Readers support the sections declared by their
@@ -337,6 +337,117 @@ file or directory type remain visible in either observation order.
 `eligible_entries`, `selected_entries`, and requested and applied
 `check_ids` count toward the same 1,000,000 indexed-record/reference wire
 ceiling as the other indexed records.
+
+### Coverage and judgment evidence
+
+Coverage rows join a surface, entry, caller, check and component to saved
+uses and events. Unmatched declarations have a typed `selector_ref`. Failed
+checks retain observed uses. An unresolved operation requires evidence for one
+surviving caller and check. Ambiguous or unlocated evidence leaves coverage
+unknown. `checked_zero` requires recorded completion and an empty use set.
+
+A declared HTTP `sql_query` check using `python-sqlite3-dbapi-v1` can record
+`complete: true` for observed use. The saved caller and operation need typed
+`invoked_callable`, `control_flow`, `input_source`, `sink_binding` and
+`query_text` witnesses. Match the invoked callable to its saved Python
+definition and the saved receiver-and-method prefix to the beginning of
+the operation before the query argument. Evidence preserves registration,
+dispatch and invocation bindings. Each declared field must
+lead from that caller's recorded external input to its `sql_text` or
+`sql_parameters` operand. Parameters need a separate `bound_parameters`
+argument after the query argument.
+Every attached use must qualify. Unresolved or truncated operation evidence
+holds completion. Excluded callers keep their inventory record. Completion
+describes extraction independently of judgment and protection.
+
+| Row reason | What to verify for a comparison |
+| --- | --- |
+| `check_completion_unrecorded`, `coverage_completion_unrecorded` | Obtain affirmative completion for the same check and context. |
+| `selector_unmatched` | Verify the declaration and inventory, then resolve the intended registration. |
+| `entry_excluded` | Include the omitted caller in a suitably scoped run. |
+| `runner_unsupported` | Obtain coverage for that surface with a separately verified runner. |
+| `check_failed` | Resolve the failure and repeat the check. |
+| `dispatch_unresolved`, `operation_unresolved` | Establish the dispatch binding, exact caller and operation. |
+| `component_unrecorded`, `check_id_redacted` | Establish the comparable component or a safe declared check identity. |
+
+Aggregates count rows, entries, contextual uses, finding statuses,
+representatives, folded members, practice observations, report gaps, uses
+with gaps and blocked claims separately. A use can appear in multiple rows.
+
+Judgment records configuration, versions, caps, stop state and a terminal
+outcome per use. `reused` points to a completed equivalent request in the
+same run. Saved digests identify the request without storing its payload.
+`primary_request_sha256` and `primary_path_groups` preserve primary provenance.
+`requested_model` records the configured model independently of the answer.
+Logical requests, attempted uses, retries and transport attempts have separate
+totals. Direct assessment, follow-up and discovery requests use index zero.
+Split requests use their saved group index. Discovery groups keep proposal order.
+
+`follow_up_base_requests` counts logical assessments before follow-up. The
+reader checks the base against actual primary requests, eligible non-reused
+slots with saved digests, and the configured use limit. The follow-up budget is the floor of the base multiplied by
+`follow_up_percent / 100`. Each dispatched job uses one slot, including a
+failed job. Its status, digest when available and path groups stay in
+`uses[].follow_up`, even when the primary judgment remains the final result.
+A null value means no job was dispatched. A follow-up requires prior transport
+for a completed primary assessment or completed primary split group. A zero
+base or share permits zero jobs. Primary and follow-up split
+requests can dispatch groups 0–4. Later groups retain `not_run` and a null digest.
+
+A skipped use records the matching typed `gate`. A request cap records available
+and required use slots. Preflight records bytes or tokens per minute. Other
+gates have null quantities, and other outcomes have a null gate. See the saved
+assessment for the model answer and the finding for the presented status.
+
+| Judgment reason | What to verify |
+| --- | --- |
+| `judge_disabled` | Review structural evidence or obtain a separately authorized judged run. |
+| `model_unrecorded` | Bind the requested model from the independent job record. |
+| `question_version_unrecorded` | Establish the applicable question version before comparing answers. |
+| `request_digest_unrecorded` | Obtain the original request receipt or repeat the judgment under equivalent authorized inputs. |
+| `component_digest_unrecorded`, `guidelines_digest_unrecorded` | Pin the comparable scanner component or guideline material independently. |
+| `family_filter` | Include the intended family in the effective judgment policy. |
+| `evidence_gate` | Resolve the recorded missing evidence for the same use. |
+| `observation_only` | Review the observation and determine whether equivalent judgment coverage is available. |
+| `request_cap` | Check the recorded budget and whether the intended current use was reached. |
+| `request_preflight` | Check request eligibility and configured limits. |
+| `assessment_failed` | Resolve the recorded failure before comparing judgment outcomes. |
+| `not_reached`, `judge_stopped` | Check the stop state and establish coverage for the affected use. |
+| `context_canceled` | Check which work finished, then obtain evidence for the canceled work. |
+| `provider_account_stopped`, `provider_outage` | Confirm provider availability and independently reconcile any later attempts. |
+
+Each claim points to its saved finding, use and coverage rows. Its
+`claim/v1` descriptor records ingress, caller, operation, claim kind, check,
+component and ordered operand roles. `instance_sha256` hashes the bytes
+`claim/v1:instance`, a zero byte and the exact saved instance identifier.
+It identifies an instance within the saved snapshot and can change during a
+refactor. Compare logical ingress, caller and operation independently across
+snapshots. Unavailable distinctions have explicit codes. The same symbol can
+serve different callers, and the same caller can perform an operation more
+than once. Use the registration, dispatch, operation
+span and typed operand roles together. The descriptor supports candidate
+lookup. For remediation, bind the exact finding in its saved report, check
+each related claim separately, and retain unclear matches for review.
+
+| Claim unknown reason | What to verify |
+| --- | --- |
+| `entry_identity_unrecorded` | Establish the exact registration and logical ingress coordinates. |
+| `caller_unrecorded` | Establish the dispatch, invocation and callable for this operation. |
+| `claim_kind_unrecorded` | Establish which claim the saved evidence supports. |
+| `check_identity_unrecorded` | Bind the recorded check to a comparable safe declaration. |
+| `component_unrecorded` | Establish the component version and digest. |
+| `operation_unrecorded` | Establish the exact operation and the relevant source span. |
+| `operand_unrecorded` | Establish the role of each affected dependency in that operation. |
+
+The claim ledgers separate active blockers, resolved gaps, coverage limits,
+unclassified gaps and evidence omissions. Verified discharge addresses its
+specific blocker when the cited saved evidence belongs to the same use,
+dependency and operation. Line-only citations use their exact saved file and
+line range. Byte offsets must agree when available. A discharge that conflicts
+with an active assessment blocker invalidates the coverage profile.
+Scanner-resolved gaps retain their separate records. A related finding, a resolved gap or a presentational
+classification supplies no independent closure proof. Preserve the saved
+condition and branch polarity when verifying a control on a later run.
 
 ### Review by ingress and invocation
 

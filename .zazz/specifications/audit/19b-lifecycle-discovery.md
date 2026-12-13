@@ -6,8 +6,12 @@ Size: large. Depends on 19A. Golden regeneration waits until Audit 18 is complet
 
 On every `run` and external `ingest`, Audit inventories runtime declarations for recognized npm,
 pnpm, Python and PHP projects with bounded reads confined to the target root. It saves them in
-`raw/run.json` as the inline object `runtime_evidence` (plan decision 16) and derives `findings.runtimes` with algorithm `audit-lifecycle-1`: each
+`raw/run.json` as the inline object `runtime_lifecycle` (plan decision 16) and derives `findings.runtimes` with algorithm `audit-lifecycle-1`: each
 declaration with its provenance, plus a summary per project, runtime, environment and context.
+`findings.runtimes` is present without `--remediation-facts` and with zero package findings,
+so a consumer such as the remediation Agent can read lifecycle status from every bundle; it
+uses the same status terms as the companion's runtime baseline. The inline object is named
+`runtime_lifecycle` so it does not collide with the Agent's `runtime_evidence_missing` reason.
 
 ## 1. Required reading
 
@@ -26,7 +30,7 @@ declaration with its provenance, plus a summary per project, runtime, environmen
    skip list; no symlink followed; no write, tool invocation or network.
 3. A pre-19 bundle replays with no `runtimes` field.
 4. **Named byte changes**, for every bundle with a recognized project: `findings.json` gains
-   `runtimes`; `raw/run.json` gains the inline objects `runtime_evidence` and
+   `runtimes`; `raw/run.json` gains the inline objects `runtime_lifecycle` and
    `runtime_schedules`; no raw file is added (plan decision 16). Goldens:
    `audit/testdata/golden/*.findings.json`, `vuln-nextjs.run.json`,
    `audit/testdata/enrich/vuln-nextjs.enriched.findings.json`,
@@ -92,12 +96,12 @@ line older than the snapshot follows 19A §4.4.
 Different CI jobs, or different Dockerfiles, are separate rows and never a conflict. A
 `setup-node` step and a `container: node:20` in the same job share one context.
 
-### 4.2 `runtime_evidence` in `raw/run.json` (`zazzles.audit.runtime-evidence/v1`)
+### 4.2 `runtime_lifecycle` in `raw/run.json` (`zazzles.audit.runtime-lifecycle/v1`)
 
 The object is inline in `raw/run.json`, like 19A's `runtime_schedules`; no raw file is added.
 
 ```json
-{"schema": "zazzles.audit.runtime-evidence/v1", "algorithm": "audit-lifecycle-1",
+{"schema": "zazzles.audit.runtime-lifecycle/v1", "algorithm": "audit-lifecycle-1",
  "assessed_at": "2026-12-12T10:00:00Z", "captured_by": "run",
  "schedule": {"id": "...", "sha256": "..."},
  "projects": [{"project": "services/api", "ecosystem": "python", "status": "recognized"}],
@@ -210,7 +214,7 @@ side IDs first (19A §8); 19B keeps them and regenerates the goldens once.
    and `counts` are unchanged. Test: `TestLifecycleScopesAndCounts`.
 5. **Replay after change (A8).** `runtime/multi` captured at T1: with the clock at T2 and
    `embeddedSnapshot` replaced, `ingest --raw` reproduces `findings.runtimes` and sets
-   `lifecycle_replayed_by`; a fresh run at T2 differs. A tampered `runtime_evidence` object, an unknown
+   `lifecycle_replayed_by`; a fresh run at T2 differs. A tampered `runtime_lifecycle` object, an unknown
    image `ref`, or a different saved `algorithm` without `--reevaluate` exits 3; `--reevaluate`
    on a lifecycle-only bundle succeeds; a pre-19 bundle replays with no `runtimes`; `enrich` of
    the raw bundle keeps `assessed_at`; a fresh run has `generated_at` = `assessed_at` = the

@@ -73,7 +73,7 @@ Node.js, Python and PHP alike, without package advisories:
 | Slice | Scope in one line | Covers |
 | --- | --- | --- |
 | 19A Schedule provenance | Snapshot generated from pinned sources; offline validation; one boundary rule; staleness; saved snapshot passed to every call site; legacy snapshot; evaluator 11 | A7, A8 (replay identity) |
-| 19B Lifecycle discovery | Bounded inventory for npm, pnpm, Python and PHP roots on every run; inline `runtime_evidence` in `raw/run.json`; `findings.runtimes` (`audit-lifecycle-1`); replay marker; side-ID control | A1–A3, A8, A9, A10 |
+| 19B Lifecycle discovery | Bounded inventory for npm, pnpm, Python and PHP roots on every run; inline `runtime_lifecycle` in `raw/run.json`; `findings.runtimes` (`audit-lifecycle-1`); replay marker; side-ID control | A1–A3, A8, A9, A10 |
 | 19C Maintenance rows | `--package-freshness` runtime rows for Python and PHP; Node rows on the saved snapshot with `ending` | A1 (freshness), Node regression |
 | 19D Python projection | Bound current line, interval evaluation, second projected assessment, prerequisite-linked actions, digest terms | A4, A5, A9 (provider failure) |
 | 19E PHP visibility | Disabled and conflicting PHP baselines, server evidence, Node and Composer ordering controls | A3 (disabled), A6 |
@@ -150,7 +150,7 @@ Order: 19A, 19B, 19C, 19D, 19E, 19F. 19C and 19E depend on 19B. 19D depends on 1
    does not state.
 9. **Byte churn in named steps; amendment to 18B §7.**
    - **What changes.** `raw/run.json` gains the inline objects `runtime_schedules` (19A, with a
-     baseline; 19B, every recognized project) and `runtime_evidence` (19B) (decision 16). Compare goldens
+     baseline; 19B, every recognized project) and `runtime_lifecycle` (19B) (decision 16). Compare goldens
      first move in 19B, because compare fixtures run without `--remediation-facts`.
    - **Proof.** `TestCompareGoldensModuloSideIDs` compares each compare golden with a committed
      normalized copy of its pre-19 bytes (19B §4.5).
@@ -197,7 +197,7 @@ Order: 19A, 19B, 19C, 19D, 19E, 19F. 19C and 19E depend on 19B. 19D depends on 1
     the project may still use.
 16. **No new bound raw files** (lead, 2026-12-12). Lifecycle capture is inline in
     `raw/run.json`: `runtime_schedules` holds the snapshot object and the SHA-256 of its
-    canonical bytes, and 19B's `runtime_evidence` holds the declarations. Because the Agent
+    canonical bytes, and 19B's `runtime_lifecycle` holds the declarations. Because the Agent
     copier allowlists bound files and the owner spec forbids Agent changes, a new bound file
     would be dropped when the Agent copies a bundle.
 

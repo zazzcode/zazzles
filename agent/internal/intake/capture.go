@@ -317,8 +317,7 @@ func sameProjects(saved, replayed []json.RawMessage) bool {
 		return false
 	}
 	for i, left := range saved {
-		var a, b bytes.Buffer
-		if json.Compact(&a, left) != nil || json.Compact(&b, replayed[i]) != nil || !bytes.Equal(a.Bytes(), b.Bytes()) {
+		if !sameJSON(left, replayed[i]) {
 			return false
 		}
 	}

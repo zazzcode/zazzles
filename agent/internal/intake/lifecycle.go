@@ -59,7 +59,7 @@ func readBaseline(runtime json.RawMessage) *runtimeBaseline {
 }
 
 // lifecycleRows groups the findings.runtimes summary rows by project ID, in summary order. A
-// pre-19 findings file has no runtimes and gives no rows.
+// findings file written before lifecycle evidence has no runtimes and gives no rows.
 func lifecycleRows(runtimes json.RawMessage) (map[string][]json.RawMessage, error) {
 	out := map[string][]json.RawMessage{}
 	if len(runtimes) == 0 || string(runtimes) == "null" {

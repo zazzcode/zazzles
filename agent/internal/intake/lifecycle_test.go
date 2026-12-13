@@ -309,8 +309,8 @@ func editJSON(t *testing.T, file string, edit func(map[string]json.RawMessage)) 
 // TestIntakeZeroFindingsEOLRuntime: a zero-finding capture of an end-of-life Node project
 // without remediation facts qualifies, reports recommendations as not collected, and still
 // carries the eol lifecycle rows and a required runtime layer from the exact .nvmrc row, so no
-// runtime evidence is missing. The same capture without its lifecycle (a pre-19 shape) has no
-// rows and no runtime layer.
+// runtime evidence is missing. The same capture without its lifecycle (a bundle written before
+// lifecycle evidence) has no rows and no runtime layer.
 func TestIntakeZeroFindingsEOLRuntime(t *testing.T) {
 	request := eolNodeRequest(t, "")
 	got, err := Inspect(request)
@@ -336,8 +336,9 @@ func TestIntakeZeroFindingsEOLRuntime(t *testing.T) {
 		}
 	}
 
-	// A pre-19 shape: no runtime_lifecycle or runtime_schedules in raw/run.json and no
-	// findings.runtimes. Audit replays it without rows, and intake reports none.
+	// A bundle written before lifecycle evidence: no runtime_lifecycle or runtime_schedules in
+	// raw/run.json and no findings.runtimes. Audit replays it without rows, and intake reports
+	// none.
 	dir := request.Bundles[0].Directory
 	editJSON(t, filepath.Join(dir, manifestPath), func(m map[string]json.RawMessage) {
 		delete(m, "runtime_lifecycle")
@@ -347,12 +348,12 @@ func TestIntakeZeroFindingsEOLRuntime(t *testing.T) {
 	repin(t, &request)
 	older, err := Inspect(request)
 	if err != nil || !older.Qualified {
-		t.Fatalf("pre-19 shape: qualified=%t reasons=%v err=%v", older.Qualified, older.Reasons, err)
+		t.Fatalf("bundle without lifecycle evidence: qualified=%t reasons=%v err=%v", older.Qualified, older.Reasons, err)
 	}
 	for _, c := range older.Coverage {
 		r := c.RecommendationEvidence
 		if len(r.Lifecycle) != 0 || r.RuntimeLayer == nil || r.RuntimeLayer.State != runtimeNone || r.Status != "missing" {
-			t.Errorf("pre-19 %s/%s: lifecycle %d layer %+v status %s", c.ProjectID, c.Scope, len(r.Lifecycle), r.RuntimeLayer, r.Status)
+			t.Errorf("without lifecycle evidence %s/%s: lifecycle %d layer %+v status %s", c.ProjectID, c.Scope, len(r.Lifecycle), r.RuntimeLayer, r.Status)
 		}
 	}
 }

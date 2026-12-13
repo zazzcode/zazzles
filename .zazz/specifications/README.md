@@ -36,6 +36,8 @@ one-line description of what each delivers. The entries below describe each one.
 
 - [Dependency Audit](audit/README.md) — series of five specifications for the `audit` command under `audit/`, which runs the target's own package-manager audit and writes the `zazzles.audit/v1` findings file Remediation Skills read and an HTML report. [01 npm and pnpm](audit/01-node.md), [02 advisory enrichment](audit/02-enrichment.md) (OSV, NIST NVD, CISA KEV, EPSS), [03 Python](audit/03-python.md) and [04 PHP](audit/04-php.md) are drafted; 05 documentation follows. A separate first-release specification then publishes `scan` and `audit` binaries and promotes to `main`.
 
+- [Code Scan reporting for remediation](scan/remediation-reporting/README.md) specifies saved evidence, scope and caller-level review through read-only rescan verification.
+
 - [Detection generalization](scan/detection-generalization/README.md) — draft series of fourteen specifications, ordered by expected general value after precision, with a shared [contract](scan/detection-generalization/contract.md) and a [delivery plan](scan/detection-generalization/delivery-plan.md). Not approved or implemented.
 
 - [Code Scan gaps surfaced by Daybreak](scan/fix-juiceshop-gaps/README.md) covers configured-secret logging, outbound destination provenance and reporting, and eager-loaded credential fields in responses. [Juice Shop verification](../evaluation/fix-juiceshop-gaps-results.md).

@@ -371,6 +371,13 @@ Halt on any of these:
 - 2026-12-12. Review fix 19D-P8: a dependency a root declaration changes is listed once, by the
   manifest edge with its group; the lock edge of the root package that repeats the declaration
   with the same target and change is dropped. Test: `TestPythonProjectionMarkers`.
+- Lead, 2026-12-12. Halt (a), the AC 2 premise for a uv project: accepted as is. A uv project
+  is audited by osv-scanner, so the fixture is ingested with `--osv-python`, and the current
+  assessment stays `unknown` (`runtime_unbound`); `zz-web` is projected `conditional` from there.
+- Lead, 2026-12-12. Halt (b), the AC 3 extras row: full binding of extras is deferred to a
+  follow-up (plan Deferred list). Meanwhile review decision 1 applies: an edge that requests an
+  extra is an `unknown` edge with `extras_unbound:<package>`, so an affected copy behind it never
+  vanishes silently (`TestPythonProjectionExtraNeverClears`).
 
 ## Shared agent rules
 

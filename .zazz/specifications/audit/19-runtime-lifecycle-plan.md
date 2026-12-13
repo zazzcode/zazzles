@@ -313,6 +313,11 @@ Outside Audit 19, each with its reason:
   verification. Both need Composer platform semantics that no Audit 19 case exercises.
 - **Python TOML lock groups.** Deployed dependency groups for Python TOML locks. Which groups
   deploy is a deployment fact that no committed file states; 19D reports `group_not_evaluated`.
+- **Python extras binding** (lead, 2026-12-12). Binding a requested extra to the locked
+  release's optional dependencies, so that `pkg[extra]` activates or removes those edges on the
+  projected line. It needs each lock format's optional-dependency records read as edges and a
+  rule for extras requested by several dependents, which no 19D case needs to report a change
+  safely. Until then 19D states every extra edge as `unknown` with `extras_unbound:<package>`.
 
 # Open questions
 
@@ -359,3 +364,12 @@ None that block the work. Part 4 has one licensing check with a default.
 - Lead, 2026-12-12. 19C+19E review, 19CE-P4 and 19CE-P5: the logged deviations are accepted.
   19C §4 keeps lock declarations out of maintenance rows, and 19E invariant 2 names the §4.4
   link fields.
+- Lead, 2026-12-12. 19D and 19G part 1 review (PR #148): (1) a marker change in a flat input,
+  or an extra, never makes an affected copy vanish: an `unknown` edge with
+  `marker_change_unverified` or `extras_unbound`; (2) Poetry and PDM project and lock
+  `Requires-Python` are read from the 19B declarations; (3) an appended action for a newly reached
+  dependency keeps its advisory IDs; (4) a current Python action beside a projection stays
+  independent in Audit and in the Agent layer; (5) halt (a), the uv premise, is accepted; (6)
+  halt (b), extras binding, is deferred (Deferred list); (7) the 19F first-screen budget gains a
+  per-project allowance; (8) the 19F digest condition covers projects without copies, and the
+  Composer compare golden's ID move is accepted. Each is recorded in the 19D or 19F change log.

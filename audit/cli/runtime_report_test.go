@@ -286,7 +286,7 @@ type runtimeQueryRow struct {
 	} `json:"baseline"`
 }
 
-// parityFixtures audits each lifecycle fixture of 19B to 19E as its own test does.
+// parityFixtures audits every runtime lifecycle fixture as its own test does.
 func parityFixtures(t *testing.T) map[string]string {
 	t.Helper()
 	outs := map[string]string{}
@@ -317,7 +317,6 @@ func TestRuntimeLifecycleParity(t *testing.T) {
 	for fixture, out := range parityFixtures(t) {
 		t.Run(fixture, func(t *testing.T) {
 			f := findings(t, out)
-			r := f.Runtimes
 			baselines := map[string]string{}
 			if f.Remediation != nil && f.Remediation.Path != "" {
 				for _, entry := range companionCandidates(t, out) {
@@ -326,92 +325,114 @@ func TestRuntimeLifecycleParity(t *testing.T) {
 					}
 				}
 			}
-			doc := reportDoc(t, out)
-			rows := reportRuntimeRows(t, doc)
-			var queried []runtimeQueryRow
-			for _, line := range queryRuntimeLines(t, out)[1:] {
-				var row runtimeQueryRow
-				if err := json.Unmarshal([]byte(line), &row); err != nil {
-					t.Fatal(err)
-				}
-				queried = append(queried, row)
-			}
-			if len(rows) != len(r.Summary) || len(queried) != len(r.Summary) {
-				t.Fatalf("%d summary rows, %d report rows, %d query rows", len(r.Summary), len(rows), len(queried))
-			}
-			worst, counts := map[string]string{}, map[string]map[string]int{}
-			for i, want := range r.Summary {
-				row, q := rows[i], queried[i]
-				key := []string{want.Project, want.Runtime, want.Environment, want.Context, want.Status}
-				if !slices.Equal([]string{row.Project, row.Runtime, row.Environment, row.Context, row.Status}, key) ||
-					!slices.Equal([]string{q.Project, q.Runtime, q.Environment, q.Context, q.Status}, key) || q.Kind != "runtime" {
-					t.Errorf("row %d: summary %v, report %+v, query %+v", i, key, row, q)
-				}
-				if q.Suggested != want.Suggested || want.Suggested != "" && !strings.Contains(row.Cells[6], want.Suggested) {
-					t.Errorf("row %d suggested %q: report %q, query %q", i, want.Suggested, row.Cells[6], q.Suggested)
-				}
-				evaluated, evaluatedOK := baselines[want.Project]
-				switch {
-				case evaluatedOK && evaluated != "" && !strings.Contains(row.Cells[7], evaluated):
-					t.Errorf("row %d evaluation runtime %q, want %s", i, row.Cells[7], evaluated)
-				case evaluatedOK && (q.Baseline == nil || q.Baseline.Evaluated != evaluated):
-					t.Errorf("row %d query baseline %+v, want %s", i, q.Baseline, evaluated)
-				case !evaluatedOK && (row.Cells[7] != "not evaluated" || q.Baseline != nil):
-					t.Errorf("row %d without a baseline: report %q, query %+v", i, row.Cells[7], q.Baseline)
-				}
-				if counts[want.Runtime] == nil {
-					counts[want.Runtime], worst[want.Runtime] = map[string]int{}, want.Status
-				}
-				counts[want.Runtime][want.Status]++
-				if model.RuntimeStatusRank(want.Status) > model.RuntimeStatusRank(worst[want.Runtime]) {
-					worst[want.Runtime] = want.Status
-				}
-			}
-			block, md := runtimeBlockText(t, out)
-			plain := strings.ReplaceAll(md, "`", "")
-			for runtime, status := range worst {
-				n := 0
-				for _, c := range counts[runtime] {
-					n += c
-				}
-				clause := runtime + " " + status + " ("
-				if !strings.Contains(block, clause) || !strings.Contains(plain, clause) {
-					t.Errorf("block or summary lacks %q:\n%s\n%s", clause, block, md)
-				}
-				for s, c := range counts[runtime] {
-					if part := fmt.Sprintf("%d %s", c, s); !strings.Contains(block, part) || !strings.Contains(plain, part) {
-						t.Errorf("block or summary lacks %q for %s", part, runtime)
-					}
-				}
-				if of := fmt.Sprintf("of %d row", n); !strings.Contains(block, of) || !strings.Contains(plain, of) {
-					t.Errorf("block or summary lacks %q for %s", of, runtime)
-				}
-			}
-			digest := string(get(t, filepath.Join(out, digestName)))
-			for _, p := range f.Projects {
-				projectWorst, declared, runtime := "", false, ""
-				for _, want := range r.Summary {
-					if want.Project == p.Dir && want.Ecosystem == p.Ecosystem {
-						runtime, declared = want.Runtime, declared || len(want.Declarations) > 0
-						if projectWorst == "" || model.RuntimeStatusRank(want.Status) > model.RuntimeStatusRank(projectWorst) {
-							projectWorst = want.Status
-						}
-					}
-				}
-				_, hasBaseline := baselines[p.Dir]
-				condition := "`" + runtime + "` lifecycle `" + projectWorst + "`"
-				// A project whose copies were not computed (Composer, pinned Python) gets the
-				// condition too, on its own line (lead decision on the 19F halt).
-				_, line, _ := strings.Cut(digest, "- Project `"+p.Dir+"` (")
-				line, _, _ = strings.Cut(line, "\n")
-				if declared && !hasBaseline && !strings.Contains(line, condition) {
-					t.Errorf("digest lacks %s for %s: %s", condition, p.Dir, line)
-				}
-				if hasBaseline && strings.Contains(digest, condition) {
-					t.Errorf("digest states the lifecycle condition beside the baseline of %s", p.Dir)
-				}
-			}
+			checkRowParity(t, out, f.Runtimes, baselines)
+			checkBlockTallies(t, out, f.Runtimes)
+			checkDigestCondition(t, out, f, baselines)
 		})
+	}
+}
+
+// checkRowParity: the report section and the query state each summary row's key, status,
+// suggested line and evaluation runtime, in summary order.
+func checkRowParity(t *testing.T, out string, r *model.Runtimes, baselines map[string]string) {
+	t.Helper()
+	rows := reportRuntimeRows(t, reportDoc(t, out))
+	var queried []runtimeQueryRow
+	for _, line := range queryRuntimeLines(t, out)[1:] {
+		var row runtimeQueryRow
+		if err := json.Unmarshal([]byte(line), &row); err != nil {
+			t.Fatal(err)
+		}
+		queried = append(queried, row)
+	}
+	if len(rows) != len(r.Summary) || len(queried) != len(r.Summary) {
+		t.Fatalf("%d summary rows, %d report rows, %d query rows", len(r.Summary), len(rows), len(queried))
+	}
+	for i, want := range r.Summary {
+		row, q := rows[i], queried[i]
+		key := []string{want.Project, want.Runtime, want.Environment, want.Context, want.Status}
+		if !slices.Equal([]string{row.Project, row.Runtime, row.Environment, row.Context, row.Status}, key) ||
+			!slices.Equal([]string{q.Project, q.Runtime, q.Environment, q.Context, q.Status}, key) || q.Kind != "runtime" {
+			t.Errorf("row %d: summary %v, report %+v, query %+v", i, key, row, q)
+		}
+		if q.Suggested != want.Suggested || want.Suggested != "" && !strings.Contains(row.Cells[6], want.Suggested) {
+			t.Errorf("row %d suggested %q: report %q, query %q", i, want.Suggested, row.Cells[6], q.Suggested)
+		}
+		evaluated, evaluatedOK := baselines[want.Project]
+		switch {
+		case evaluatedOK && evaluated != "" && !strings.Contains(row.Cells[7], evaluated):
+			t.Errorf("row %d evaluation runtime %q, want %s", i, row.Cells[7], evaluated)
+		case evaluatedOK && (q.Baseline == nil || q.Baseline.Evaluated != evaluated):
+			t.Errorf("row %d query baseline %+v, want %s", i, q.Baseline, evaluated)
+		case !evaluatedOK && (row.Cells[7] != "not evaluated" || q.Baseline != nil):
+			t.Errorf("row %d without a baseline: report %q, query %+v", i, row.Cells[7], q.Baseline)
+		}
+	}
+}
+
+// checkBlockTallies: the first-screen block and summary.md state each runtime's worst status
+// and its row count per status.
+func checkBlockTallies(t *testing.T, out string, r *model.Runtimes) {
+	t.Helper()
+	worst, counts := map[string]string{}, map[string]map[string]int{}
+	for _, want := range r.Summary {
+		if counts[want.Runtime] == nil {
+			counts[want.Runtime], worst[want.Runtime] = map[string]int{}, want.Status
+		}
+		counts[want.Runtime][want.Status]++
+		if model.RuntimeStatusRank(want.Status) > model.RuntimeStatusRank(worst[want.Runtime]) {
+			worst[want.Runtime] = want.Status
+		}
+	}
+	block, md := runtimeBlockText(t, out)
+	plain := strings.ReplaceAll(md, "`", "")
+	for runtime, status := range worst {
+		n := 0
+		for _, c := range counts[runtime] {
+			n += c
+		}
+		clause := runtime + " " + status + " ("
+		if !strings.Contains(block, clause) || !strings.Contains(plain, clause) {
+			t.Errorf("block or summary lacks %q:\n%s\n%s", clause, block, md)
+		}
+		for s, c := range counts[runtime] {
+			if part := fmt.Sprintf("%d %s", c, s); !strings.Contains(block, part) || !strings.Contains(plain, part) {
+				t.Errorf("block or summary lacks %q for %s", part, runtime)
+			}
+		}
+		if of := fmt.Sprintf("of %d row", n); !strings.Contains(block, of) || !strings.Contains(plain, of) {
+			t.Errorf("block or summary lacks %q for %s", of, runtime)
+		}
+	}
+}
+
+// checkDigestCondition: the digest names a project's worst lifecycle status when it has runtime
+// declarations and no runtime baseline, and never beside a baseline.
+func checkDigestCondition(t *testing.T, out string, f model.Findings, baselines map[string]string) {
+	t.Helper()
+	digest := string(get(t, filepath.Join(out, digestName)))
+	for _, p := range f.Projects {
+		projectWorst, declared, runtime := "", false, ""
+		for _, want := range f.Runtimes.Summary {
+			if want.Project == p.Dir && want.Ecosystem == p.Ecosystem {
+				runtime, declared = want.Runtime, declared || len(want.Declarations) > 0
+				if projectWorst == "" || model.RuntimeStatusRank(want.Status) > model.RuntimeStatusRank(projectWorst) {
+					projectWorst = want.Status
+				}
+			}
+		}
+		_, hasBaseline := baselines[p.Dir]
+		condition := "`" + runtime + "` lifecycle `" + projectWorst + "`"
+		// A project whose copies were not computed (Composer, pinned Python) gets the condition
+		// too, on its own run conditions line.
+		_, line, _ := strings.Cut(digest, "- Project `"+p.Dir+"` (")
+		line, _, _ = strings.Cut(line, "\n")
+		if declared && !hasBaseline && !strings.Contains(line, condition) {
+			t.Errorf("digest lacks %s for %s: %s", condition, p.Dir, line)
+		}
+		if hasBaseline && strings.Contains(digest, condition) {
+			t.Errorf("digest states the lifecycle condition beside the baseline of %s", p.Dir)
+		}
 	}
 }
 

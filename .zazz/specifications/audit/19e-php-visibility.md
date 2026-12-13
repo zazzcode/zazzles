@@ -84,13 +84,19 @@ runtimes.
   it is set (any basis but `unbound`), with the same lock readers and matching.
 - Each row carries `line`, the line key it was evaluated on, and `reason`:
   - `requires_newer` when every release the package's range admits is newer than that line;
+  - `requires_newer_patch` when the range admits the line, but only from a later patch than
+    the bound value: the current floor or pin (`^24.15.0` against an engines floor of
+    24.0.0). The move target stands for its line's newest release, so a row on the move line
+    never has this reason;
   - `excludes_line` otherwise (an upper bound or exclusion removes the line).
 - A row for the current line is listed even when the project needs no move. With
-  `current_basis: floor`, a `requires_newer` row on the current line shows that the floor is
-  stale for a locked package.
+  `current_basis: floor`, a `requires_newer_patch` row on the current line shows that the
+  floor is stale within its line for a locked package, and a `requires_newer` row that the
+  floor's whole line is too old.
 - The baseline gains limit `recommended_below_locked_minimum` when any row on the recommended
   line has `requires_newer`. The recommended line is not raised; the limit tells the consumer
-  that the smallest compatible forward move is above it.
+  that the smallest compatible forward move is above it. `requires_newer_patch` never sets
+  the limit: the recommended line itself is admitted.
 - Rows sort by line, then by the existing impact order. `impact_unavailable` keeps its meaning
   for both lines.
 
@@ -153,7 +159,12 @@ The check adds fields only. Actions, their order and eligibility are unchanged.
    `>=14 <20`. Expected: the recommended line is 24 as today; `zz-modern` has `requires_newer`
    rows on lines 18 and 24; `zz-legacy` has `excludes_line` on 24 and no row on 18; the limit
    `recommended_below_locked_minimum` is present; actions and order equal the slice base apart
-   from the 19A fields. Test: `TestRuntimeImpactCurrentLine`.
+   from the 19A fields. A variant whose locked `zz-modern` declares `^18.20.0 || >=20` gives one
+   `requires_newer_patch` row on 18 and no limit. On `vuln-nextjs` (engines floor 24.0.0, no
+   move) the rows of `jsdom` and the other packages that need `^24.15.0` are
+   `requires_newer_patch` on line 24, with no limit. Tests: `TestRuntimeImpactCurrentLine`,
+   `TestRuntimeImpactReasons` (the reason rules for Node.js and Composer), and the
+   `vuln-nextjs` case of `TestRuntimeOrderingUnchanged`.
 6. **Prerequisite links (plan decision 21).** On `runtime/node-floor` with a `runtime-upgrade`
    action, a candidate whose `engines.node` admits 18 has no `prerequisite`; one that needs 20
    or newer links to the runtime action with `basis: runtime`; with `current` unbound every
@@ -199,6 +210,13 @@ TDD entry: `TestPHPRuntimeDisabledVisible`.
   - Golden: `audit/testdata/recommendations/bundle` (unbound Node: `current_basis: unbound`,
     empty `conflicts`/`observed`, four package actions linked with
     `current_runtime_unknown`; digests in `findings.json` and `raw/run.json` follow).
+
+- Lead, 2026-12-12. 19CE-P1: impact reason `requires_newer_patch` for a line
+  admitted only from a later patch than the bound value. On `vuln-nextjs` the current-line rows
+  `^22.22.2 || ^24.15.0 || >=26.0.0` read `excludes_line` on line 24, the project's own and
+  recommended line. `requires_newer` and `excludes_line` keep their meaning; the new reason
+  never sets `recommended_below_locked_minimum`. §4.3 and AC 5 amended; schema enum and docs
+  follow.
 
 ## Shared agent rules
 

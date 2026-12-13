@@ -214,6 +214,21 @@ func TestRuntimeOrderingUnchanged(t *testing.T) {
 		out := filepath.Join(t.TempDir(), "out")
 		expect(t, 0, stubs.env(), "run", "--target", target, "--out", out, "--no-input", "--sources", "osv", "--remediation-facts")
 		check(t, "vuln-nextjs", out)
+		// The engines floor 24.0.0 is on the recommended line; packages that need ^24.15.0
+		// admit that line from a later patch, so they do not exclude it.
+		base := baselineOf(t, out)
+		patched := 0
+		for _, row := range base.Impact {
+			if strings.Contains(row.Requires, "^24.15.0") {
+				patched++
+				if row.Line != "24" || row.Reason != "requires_newer_patch" {
+					t.Errorf("%s: line %s reason %s, want 24 requires_newer_patch", row.Package, row.Line, row.Reason)
+				}
+			}
+		}
+		if base.CurrentBasis != "floor" || patched == 0 || slices.Contains(base.Limits, "recommended_below_locked_minimum") {
+			t.Errorf("vuln-nextjs baseline: basis %s, %d later-patch rows, limits %v", base.CurrentBasis, patched, base.Limits)
+		}
 	})
 	t.Run("vuln-symfony", func(t *testing.T) {
 		fakeTools(t)
@@ -429,6 +444,22 @@ func TestRuntimeImpactCurrentLine(t *testing.T) {
 		got.Impact[1].Package != "zz-modern" || got.Impact[1].Reason != "requires_newer" || !slices.Contains(got.Limits, "recommended_below_locked_minimum") {
 		t.Errorf("no-move impact: %+v", got)
 	}
+	// A locked package admitting the floor's line only from a later patch: the line is not
+	// excluded, the floor is stale within it, and the recommended line keeps no limit.
+	patch := nodeFixtureRun(t, "node-floor", func(target string) {
+		editJSON(t, filepath.Join(target, "package-lock.json"), func(doc map[string]any) {
+			packages := doc["packages"].(map[string]any)
+			packages["node_modules/zz-modern"].(map[string]any)["engines"] = map[string]any{"node": "^18.20.0 || >=20"}
+			delete(packages["node_modules/zz-legacy"].(map[string]any), "engines")
+		})
+	})
+	got = baselineOf(t, patch)
+	wantPatch := []facts.RuntimeImpact{
+		{Package: "zz-modern", Version: "1.0.0", Location: "node_modules/zz-modern", Requires: "^18.20.0 || >=20", Line: "18", Reason: "requires_newer_patch"},
+	}
+	if !slices.Equal(got.Impact, wantPatch) || slices.Contains(got.Limits, "recommended_below_locked_minimum") {
+		t.Errorf("later-patch impact:\n got %+v limits %v\nwant %+v", got.Impact, got.Limits, wantPatch)
+	}
 }
 
 // TestRuntimePrerequisiteLinks: with a runtime-upgrade action, an
@@ -466,6 +497,35 @@ func TestRuntimePrerequisiteLinks(t *testing.T) {
 				if !ok || got != want {
 					t.Errorf("%s: %+v, want %+v", action.Package, got, want)
 				}
+			}
+		})
+	}
+}
+
+// TestRuntimeImpactReasons: the reason rules on one row, for Node.js ranges and Composer
+// constraints, on the current bound value and on a move target.
+func TestRuntimeImpactReasons(t *testing.T) {
+	for _, tc := range []struct {
+		name, requires, reason string
+		at                     impactLine
+		rules                  rangeRules
+	}{
+		{"node floor later patch", "^18.20.0 || >=20", "requires_newer_patch", impactLine{"18.0.0", "18", true}, nodeRanges},
+		{"node pin later patch", ">=22.12.0", "requires_newer_patch", impactLine{"22.11.0", "22", true}, nodeRanges},
+		{"node exclusive partial", ">18.19 <19 || >=20", "requires_newer_patch", impactLine{"18.19.1", "18", true}, nodeRanges},
+		{"node hyphen", "18.20.0 - 18.30.0", "requires_newer_patch", impactLine{"18.0.0", "18", true}, nodeRanges},
+		{"node newer line", ">=26", "requires_newer", impactLine{"18.0.0", "18", true}, nodeRanges},
+		{"node older patches only", ">=24.0.0 <24.10.0", "excludes_line", impactLine{"24.11.1", "24", true}, nodeRanges},
+		{"node upper bound", ">=14 <20", "excludes_line", impactLine{"24.11.1", "24", true}, nodeRanges},
+		{"node move target", ">=24.15.0 <24.20.0", "excludes_line", impactLine{lineCeiling("24.x"), "24", false}, nodeRanges},
+		{"php pin later patch", "^8.1.30 || ^8.3", "requires_newer_patch", impactLine{"8.1.27", "8.1", true}, phpRanges},
+		{"php newer line", ">=8.3", "requires_newer", impactLine{"8.1.27", "8.1", true}, phpRanges},
+		{"php upper bound", ">=7.4 <8.1", "excludes_line", impactLine{"8.1.27", "8.1", true}, phpRanges},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rows := lineImpact([]facts.RuntimeImpact{{Package: "p", Requires: tc.requires}}, tc.at, tc.rules)
+			if rows[0].Line != tc.at.line || rows[0].Reason != tc.reason {
+				t.Errorf("line %s reason %s, want %s %s", rows[0].Line, rows[0].Reason, tc.at.line, tc.reason)
 			}
 		})
 	}

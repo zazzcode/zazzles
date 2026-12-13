@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"maps"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -150,7 +151,7 @@ func (b bundle) nodeBaseline(index int) *facts.RuntimeBaseline {
 		for _, at := range impactLines(base) {
 			rows, ok := nodeLockImpact(b.Raw[lock.Path], b.Manifest.Projects[index].Project.Ecosystem, at.version)
 			base.ImpactUnavailable = base.ImpactUnavailable || !ok
-			base.Impact = append(base.Impact, lineImpact(rows, at.line, npm.MinimumVersion, model.CompareVersions)...)
+			base.Impact = append(base.Impact, lineImpact(rows, at, nodeRanges)...)
 		}
 	}
 	finishImpact(base)
@@ -182,7 +183,7 @@ func (b bundle) phpBaseline(index int) *facts.RuntimeBaseline {
 				Location: "composer.json config.platform", Requires: model.CleanText(current)})
 			sortImpact(rows)
 		}
-		base.Impact = append(base.Impact, lineImpact(rows, at.line, composer.MinimumPHP, model.CompareComposerVersions)...)
+		base.Impact = append(base.Impact, lineImpact(rows, at, phpRanges)...)
 	}
 	finishImpact(base)
 	return base
@@ -202,34 +203,111 @@ func phpCurrentBasis(current, source string) string {
 	return ""
 }
 
-// impactLine is a version impact is computed on and its line key.
-type impactLine struct{ version, line string }
+// impactLine is a version impact is computed on and its line key. bound marks the current bound
+// value, whose line can still admit a later patch; the move target stands above every release
+// of its line.
+type impactLine struct {
+	version, line string
+	bound         bool
+}
 
 // impactLines lists the versions impact is computed on: the move target, as a version above
 // every release of its line, and the current bound value whenever it is set.
 func impactLines(base *facts.RuntimeBaseline) []impactLine {
 	var lines []impactLine
 	if move := runtimeMove(base); move != "" {
-		lines = append(lines, impactLine{move, freshness.LineKey(base.Runtime, base.Evaluated)})
+		lines = append(lines, impactLine{version: move, line: freshness.LineKey(base.Runtime, base.Evaluated)})
 	}
 	if base.Current != "" {
-		lines = append(lines, impactLine{base.Current, freshness.LineKey(base.Runtime, base.Current)})
+		lines = append(lines, impactLine{version: base.Current, line: freshness.LineKey(base.Runtime, base.Current), bound: true})
 	}
 	return lines
 }
 
-// lineImpact marks impact rows with the line they were evaluated on and why the range excludes
-// it: requires_newer when the lowest release the range admits is above every release of the
-// line, excludes_line otherwise.
-func lineImpact(rows []facts.RuntimeImpact, line string, minimum func(string) string, compare func(a, b string) int) []facts.RuntimeImpact {
-	ceiling := lineCeiling(line + ".x")
+// rangeRules reads one runtime's ranges for impact reasons: the lowest release a range admits,
+// whether it admits a release of a line above a version, and version order.
+type rangeRules struct {
+	minimum    func(requires string) string
+	laterPatch func(requires, version, line string) bool
+	compare    func(a, b string) int
+}
+
+var (
+	nodeRanges = rangeRules{minimum: npm.MinimumVersion, laterPatch: nodeLaterPatch, compare: model.CompareVersions}
+	phpRanges  = rangeRules{minimum: composer.MinimumPHP, laterPatch: phpLaterPatch, compare: model.CompareComposerVersions}
+)
+
+// lineImpact marks impact rows with the line they were evaluated on and why the range does not
+// admit the evaluated version: requires_newer when the lowest release the range admits is above
+// every release of the line; requires_newer_patch when the range admits a later patch of the
+// bound value's line; excludes_line otherwise, when an upper bound or exclusion removes the line.
+func lineImpact(rows []facts.RuntimeImpact, at impactLine, rules rangeRules) []facts.RuntimeImpact {
+	ceiling := lineCeiling(at.line + ".x")
 	for i := range rows {
-		rows[i].Line, rows[i].Reason = line, "excludes_line"
-		if lowest := minimum(rows[i].Requires); lowest != "" && compare(lowest, ceiling) > 0 {
+		rows[i].Line, rows[i].Reason = at.line, "excludes_line"
+		switch lowest := rules.minimum(rows[i].Requires); {
+		case lowest != "" && rules.compare(lowest, ceiling) > 0:
 			rows[i].Reason = "requires_newer"
+		case at.bound && rules.laterPatch(rows[i].Requires, at.version, at.line):
+			rows[i].Reason = "requires_newer_patch"
 		}
 	}
 	return rows
+}
+
+// nodeLaterPatch reports whether a Node range admits a release of line above version. The lowest
+// such release is the next patch of version, a version the range names, or the release right
+// after one, so only those are tried.
+func nodeLaterPatch(requires, version, line string) bool {
+	major, err := strconv.Atoi(line)
+	if err != nil {
+		return false
+	}
+	next := strconv.Itoa(major+1) + ".0.0"
+	var tried []string
+	for _, token := range append(versionTokens.FindAllString(requires, -1), version) {
+		parts := strings.Split(token, ".")
+		for len(parts) < 3 {
+			parts = append(parts, "0")
+		}
+		tried = append(tried, strings.Join(parts, "."))
+		for i := range parts {
+			n, err := strconv.Atoi(parts[i])
+			if err != nil {
+				break
+			}
+			after := append(append([]string{}, parts[:i]...), strconv.Itoa(n+1))
+			for len(after) < 3 {
+				after = append(after, "0")
+			}
+			tried = append(tried, strings.Join(after, "."))
+		}
+	}
+	return slices.ContainsFunc(tried, func(candidate string) bool {
+		if model.CompareVersions(candidate, version) <= 0 || model.CompareVersions(candidate, next) >= 0 {
+			return false
+		}
+		match, known := npm.MatchRange(candidate, requires)
+		return known && match
+	})
+}
+
+// versionTokens finds the numeric versions a range names.
+var versionTokens = regexp.MustCompile(`\d+(?:\.\d+){0,2}`)
+
+// phpLaterPatch reports whether a Composer constraint admits a patch of line above version,
+// trying patches 0 to 99.
+func phpLaterPatch(requires, version, line string) bool {
+	for patch := 0; patch <= 99; patch++ {
+		candidate := line + "." + strconv.Itoa(patch)
+		if model.CompareComposerVersions(candidate, version) <= 0 {
+			continue
+		}
+		if match, known := model.MatchComposerConstraint(candidate, requires); known && match {
+			return true
+		}
+	}
+	return false
 }
 
 // finishImpact orders impact by line, then by location and version, and adds the limit

@@ -767,11 +767,14 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   conflict.
 - **Impact on both lines.** Impact is also computed on the current bound value, so a row for
   the current line appears even when nothing moves. Each row names its `line` and `reason`:
-  `requires_newer` when every release the range admits is newer than that line, else
-  `excludes_line`. On a floor, a `requires_newer` row on the current line shows the floor is
-  stale for a locked package. A `requires_newer` row on the recommended line adds the limit
-  `recommended_below_locked_minimum`: the recommended line is kept, and the smallest
-  compatible forward move is above it.
+  `requires_newer` when every release the range admits is newer than that line;
+  `requires_newer_patch` when the range admits the current line, but only from a later patch
+  than the bound value (`^24.15.0` against an `engines` floor of 24.0.0); else `excludes_line`,
+  when an upper bound or exclusion removes the line. On a floor, a `requires_newer_patch` row on
+  the current line shows the floor is stale within its line, and a `requires_newer` row that the
+  floor's whole line is too old for a locked package. Only a `requires_newer` row on the
+  recommended line adds the limit `recommended_below_locked_minimum`: the recommended line is
+  kept, and the smallest compatible forward move is above it.
 - **Prerequisite links.** When the plan moves Node.js or PHP, each package action's target
   release is matched against the current value with the eligibility matching
   (`engines.node`, or Packagist `require.php`). An action admitted on the current line stays

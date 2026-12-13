@@ -250,8 +250,9 @@ on 19A and 19B. 19G part 1 (plan fields and layers, 19G §4.2) lands in the same
     release are explicit.
 20. **Smallest compatible forward move** (lead, 2026-12-12). 19E checks the current line as well
     as the recommended one against locked package minimums. Each `impact[]` row gains `line` and
-    `reason` (`requires_newer`, `excludes_line`), and the baseline gains the limit
-    `recommended_below_locked_minimum`. Line choice and Node and Composer ordering are otherwise
+    `reason` (`requires_newer`, `requires_newer_patch` for a line admitted only from a later
+    patch than the bound value, `excludes_line`), and the baseline gains the limit
+    `recommended_below_locked_minimum`, set only by `requires_newer`. Line choice and Node and Composer ordering are otherwise
     unchanged (decision 11). Because the Agent hit a recommended line below a locked package's
     minimum even with an empty plan
     ([Agent 03 change log](../agent/framework-rebuild/03-audit-intake.md#implementation-and-review-change-log)),
@@ -350,3 +351,5 @@ None that block the work. Part 4 has one licensing check with a default.
 - 2026-12-12. Lead decision on the 19B halt: compare rows cite `findings.json` by digest, and
   invariant 4 adds `runtimes` to it. Decision 9 now allows those digests and `detail_sha256` to
   move with the IDs, and the control proves the side's `findings.json` differs only by `runtimes`.
+- Lead, 2026-12-12. 19C+19E review, 19CE-P1: decision 20 adds the impact reason
+  `requires_newer_patch`, which never sets `recommended_below_locked_minimum`.

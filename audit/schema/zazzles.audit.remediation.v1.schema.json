@@ -2307,10 +2307,11 @@
           "type": "string"
         },
         "reason": {
-          "description": "requires_newer when every release the range admits is newer than the line; excludes_line otherwise.",
+          "description": "requires_newer when every release the range admits is newer than the line; requires_newer_patch when the range admits the current line only from a later patch than the bound value (on a floor, the floor is stale within its line); excludes_line otherwise, when an upper bound or exclusion removes the line.",
           "type": "string",
           "enum": [
             "requires_newer",
+            "requires_newer_patch",
             "excludes_line"
           ]
         }

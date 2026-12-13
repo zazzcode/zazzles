@@ -148,7 +148,8 @@ type RuntimeBaseline struct {
 // RuntimeImpact is a locked package, the project manifest or its platform pin whose declared
 // runtime range excludes a line: the recommended line, or the current one. Line is the line key
 // it was evaluated on; Reason is requires_newer when every release the range admits is newer
-// than that line, else excludes_line.
+// than that line, requires_newer_patch when the range admits the current line only from a later
+// patch than the bound value, else excludes_line.
 type RuntimeImpact struct {
 	Package  string `json:"package"`
 	Version  string `json:"version"`

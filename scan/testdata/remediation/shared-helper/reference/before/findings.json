@@ -1,0 +1,2154 @@
+{
+  "finding_types": [
+    {
+      "id": "dom-xss",
+      "label": "Client-side XSS",
+      "description": "Browser or API data reaches a DOM or framework rendering operation in an active output context.",
+      "interpretation": "Client entries identify browser sources and verified sinks. Raw flows are construction findings; unknown origin, trust-to-template linkage or API response mapping remains Review. Framework defaults can protect a specific output.",
+      "remediation": "Prefer text APIs and default framework escaping/sanitization. Sanitize rich HTML before rendering, remove unnecessary trust bypasses and verify API origins.",
+      "coverage": "bounded browser DOM and Angular/React/Vue analysis"
+    },
+    {
+      "id": "rendering-flow-review",
+      "label": "Rendering Flow Review",
+      "description": "Data returned by an API needs its browser consumer linked before a rendering claim can be assessed.",
+      "interpretation": "JSON output alone is not an XSS sink or a vulnerability. This record is incomplete flow context for further analysis.",
+      "remediation": "Locate the browser consumer, establish its output context and protections, and assess that rendering flow before changing API data handling.",
+      "coverage": "bounded API response evidence"
+    },
+    {
+      "id": "sql-injection",
+      "label": "SQL Injection",
+      "description": "Input changes executable SQL structure instead of remaining a data value, potentially changing what the database reads or writes.",
+      "interpretation": "An SQL Injection pill identifies the risk family being reviewed. String-built executable SQL is poor practice to remediate even without a proven exploit; a library-managed search value may remain unresolved. The finding status and evidence determine the actual claim. The pill alone does not confirm injection.",
+      "remediation": "Use the verified driver's parameter-binding API for values. Review dynamic identifiers separately. Keep business-field validation independent of query-structure protection.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "nosql-injection",
+      "label": "NoSQL Injection",
+      "description": "Untrusted input changes a NoSQL query's operators, selector structure, or executable expression rather than remaining an allowed data value.",
+      "interpretation": "Executable $where string construction is poor practice to refactor even without a proven exploit. An unmodeled document constraint alone is Review, not an established defect. Inspect actual value types, keys, transformations, library behavior, and the named status.",
+      "remediation": "Prefer data-only query APIs, constrain scalar slots and permitted keys/operators, and avoid building executable $where strings from input.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "command-injection",
+      "label": "Command Injection",
+      "description": "Request-controlled values reach an operating-system process: shell command text, the executable, a separate argument or process shell configuration.",
+      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A confirmed record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
+      "remediation": "Prefer eliminating process execution. Otherwise use a fixed trusted absolute executable, pass values as separate arguments with the shell disabled, and enforce utility-specific constraints such as a finite set of permitted values. Do not rely on stripping punctuation or on `--` as a universal option terminator.",
+      "coverage": "bounded Node child_process and Python os/subprocess analysis"
+    },
+    {
+      "id": "path-traversal",
+      "label": "Path Traversal",
+      "description": "A request-controlled value selects the file a read or write operation opens, so '..' segments, an absolute path or an unconstrained name can reach files outside the intended directory.",
+      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A confirmed record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
+      "remediation": "Select files by a trusted identifier or a finite allow-list. Otherwise resolve the final path and enforce a path-component-boundary containment check against the trusted directory before the operation, and decide deliberately how symbolic links are treated.",
+      "coverage": "bounded Node fs and Python open/io.open/pathlib read and write analysis"
+    },
+    {
+      "id": "input-validation",
+      "label": "Input Validation",
+      "description": "Server-side checks enforce the business requirements for a field, such as required presence, runtime type, permitted format, range, or length.",
+      "interpretation": "Poor input validation means an applicable requirement is not adequately enforced. This neutral family label also covers unresolved checks and supported protection: no validator identified in an analyzed slice is not proof that every execution path lacks validation. Free-text punctuation is not itself a defect.",
+      "remediation": "Define field-specific requirements and enforce them before use on all applicable paths. Verify guard behavior and middleware. Apply destination-specific protection separately.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "account-creation-validation",
+      "label": "Account Creation Validation",
+      "description": "Required account fields and enforcing guards must be checked before an account is persisted.",
+      "interpretation": "Review field requirements, conditional bypasses, and generated persistence behavior. A modeled create operation alone does not prove a registration bypass.",
+      "remediation": "Enforce required fields before persistence, terminate rejected paths, add appropriate database constraints, and test the persisted result.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "server-side-request-forgery",
+      "label": "Server-Side Request Forgery",
+      "description": "A request-controlled value chooses the destination of an outbound HTTP request the server makes, so it can reach hosts the requester cannot reach directly.",
+      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A confirmed record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
+      "remediation": "Select destinations from a fixed table of trusted URLs. Otherwise parse the URL, allow-list scheme and host before the request, and disable or re-check redirects.",
+      "coverage": "bounded global fetch, axios and Python requests/httpx/urllib destination analysis"
+    },
+    {
+      "id": "outbound-request-safety",
+      "label": "Outbound Request Safety",
+      "description": "Input used in an outbound request may affect its destination, headers, or other request values. Unrestricted destination control can lead to server-side request forgery (SSRF).",
+      "interpretation": "The current scanner records bounded outbound-use evidence. A pill does not establish SSRF, destination reachability, or complete response-flow analysis.",
+      "remediation": "Verify allowed destinations and protocols, redirect handling, network boundaries, and sensitive request values for the specific HTTP client.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "reflected-xss",
+      "label": "Reflected XSS",
+      "description": "Request-controlled content is reflected into a browser response in a context that allows it to execute as script.",
+      "interpretation": "Request input reaches an HTML response or template output. Raw output is a construction finding; unknown context or sanitizers remain Review. Escaping protects only its modeled output context. Runtime exploitation is not implied.",
+      "remediation": "Use context-appropriate output encoding and safe template or DOM APIs. Input validation alone does not replace correct output handling.",
+      "coverage": "bounded server response and template analysis"
+    },
+    {
+      "id": "stored-xss",
+      "label": "Stored XSS",
+      "description": "Untrusted data is persisted and later rendered in an active browser context.",
+      "interpretation": "A matching model and field link source writes to rendering reads. Unresolved write origins remain Review; a verified raw path is a construction finding. A dependency version alone does not establish a reachable XSS flow.",
+      "remediation": "Preserve the intended stored data; apply context-appropriate escaping or maintained sanitization at every rendering sink, and review existing stored content.",
+      "coverage": "bounded model-field write/read and server template analysis"
+    },
+    {
+      "id": "sensitive-data-logging",
+      "label": "Sensitive Data Logging",
+      "description": "Logs expose credentials, tokens, personal information, or other sensitive values to readers or storage that should not receive them.",
+      "interpretation": "Covers verified console and winston calls in analyzed route handlers that receive request values with credential or personal-data evidence. A field name is a hint for review, not proof; Authorization and Cookie headers are credentials by HTTP semantics. Morgan request logging that records URLs is checked against credentials read from the query string. Constant messages are not leaks. Non-request secrets and logger redaction configuration are not yet analyzed.",
+      "remediation": "Avoid logging secrets; minimize sensitive fields and apply verified redaction before emission. Review log access and retention.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "sensitive-operation-review",
+      "label": "Sensitive Operation Review",
+      "description": "A possible sensitive use was recorded but does not yet map to a more specific supported risk family.",
+      "interpretation": "This is an analysis category. Inspect the evidence and missing operation semantics before making a security claim.",
+      "remediation": "Resolve the source, operation, API behavior, and required protection before selecting a fix.",
+      "coverage": "bounded analysis"
+    }
+  ],
+  "presentation_version": 7,
+  "findings": [
+    {
+      "type_ids": [
+        "sql-injection",
+        "input-validation"
+      ],
+      "id": "finding:candidate:v1:f074c6edfaff1ca72d07804ef9248186796414ae09a005f21aa3a8f8e55976b2",
+      "use_id": "candidate:v1:f074c6edfaff1ca72d07804ef9248186796414ae09a005f21aa3a8f8e55976b2",
+      "entry_id": "entry:v1:18815bbdd770a31af294ec426b696dfed5045365e616e9d6aa44a4fd3dbeb9a5",
+      "invocation_context_id": "invocation:v1:1ce6f49057e6e1fd54f4611632c4a374e77cc50966b5cc7611ef8181001a4f14",
+      "record_type": "finding",
+      "status": "confirmed_vulnerability",
+      "title": "SQL injection supported by source analysis",
+      "summary": "The supplied source and injection-specific assessment establish that request input can affect query syntax or selector structure in the stated analysis scope. Remediate the injection using the verified database API; the underlying construction-practice concern is included in this one finding. This row stands for 2 records from 2 entries that reach this sink with status confirmed_vulnerability (grouped_use_ids lists the other 1; each keeps its own evidence and judgment in JSON). Origins across them: input source in 2.",
+      "input_validation": "Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: No complete business-policy enforcement established for args.id Model validation answer: Inconclusive. This operation-level answer is not an independent field-policy finding.",
+      "use_protection": "Assessed injection/use protection: insufficient. Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Bind this sqlite3 statement's values",
+        "actions": [
+          "At app.py:8, keep the sqlite3 execute SQL operand static and place each request-derived value in its separate parameter operand. Supplying parameters does not protect interpolation already present in the SQL text.",
+          "Use ? placeholders for values. Column/table names cannot be bound as values: retain an explicit allow-list and reject unlisted identifiers before constructing those SQL fragments.",
+          "The current evidence does not support an automatic statement rewrite. Inspect the exact SQL-construction assignments and identifier allow-lists before changing this call; do not apply a Sequelize or another driver's example.",
+          "Add a regression test that passes a quote-bearing value and checks the statement text remains unchanged while the complete original value is present only in the bound parameters."
+        ],
+        "example_status": "source-derived candidate; not executed or verified as an application patch"
+      },
+      "assessment_state": "completed",
+      "grouped_use_ids": [
+        "candidate:v1:b6bbad2d0a8a480af43f9b7554d1d799ac2601ca56ddb0b07ed1c35be127f0b8"
+      ]
+    },
+    {
+      "type_ids": [
+        "sql-injection",
+        "input-validation"
+      ],
+      "id": "finding:candidate:v1:b6bbad2d0a8a480af43f9b7554d1d799ac2601ca56ddb0b07ed1c35be127f0b8",
+      "use_id": "candidate:v1:b6bbad2d0a8a480af43f9b7554d1d799ac2601ca56ddb0b07ed1c35be127f0b8",
+      "entry_id": "entry:v1:afbcd104911a7dc330c9bb1d560fbec495b2af79f21275367175f6ecdfb63511",
+      "invocation_context_id": "invocation:v1:49f540890679ab0b76e717315b75fa383f5249cdf0e6d034c84dbe1a77a4a8f4",
+      "record_type": "finding",
+      "status": "confirmed_vulnerability",
+      "title": "SQL injection supported by source analysis",
+      "summary": "The supplied source and injection-specific assessment establish that request input can affect query syntax or selector structure in the stated analysis scope. Remediate the injection using the verified database API; the underlying construction-practice concern is included in this one finding.",
+      "input_validation": "Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: No complete business-policy enforcement established for args.id Model validation answer: Inconclusive. This operation-level answer is not an independent field-policy finding.",
+      "use_protection": "Assessed injection/use protection: insufficient. Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Bind this sqlite3 statement's values",
+        "actions": [
+          "At app.py:8, keep the sqlite3 execute SQL operand static and place each request-derived value in its separate parameter operand. Supplying parameters does not protect interpolation already present in the SQL text.",
+          "Use ? placeholders for values. Column/table names cannot be bound as values: retain an explicit allow-list and reject unlisted identifiers before constructing those SQL fragments.",
+          "The current evidence does not support an automatic statement rewrite. Inspect the exact SQL-construction assignments and identifier allow-lists before changing this call; do not apply a Sequelize or another driver's example.",
+          "Add a regression test that passes a quote-bearing value and checks the statement text remains unchanged while the complete original value is present only in the bound parameters."
+        ],
+        "example_status": "source-derived candidate; not executed or verified as an application patch"
+      },
+      "assessment_state": "completed",
+      "grouped_into": "finding:candidate:v1:f074c6edfaff1ca72d07804ef9248186796414ae09a005f21aa3a8f8e55976b2"
+    }
+  ],
+  "selected_scope": {},
+  "check_matches": [
+    {
+      "check_id": "one-policy",
+      "entry_id": "entry:v1:18815bbdd770a31af294ec426b696dfed5045365e616e9d6aa44a4fd3dbeb9a5",
+      "invocation_context_id": "invocation:v1:1ce6f49057e6e1fd54f4611632c4a374e77cc50966b5cc7611ef8181001a4f14",
+      "use_count": 1
+    },
+    {
+      "check_id": "two-policy",
+      "entry_id": "entry:v1:afbcd104911a7dc330c9bb1d560fbec495b2af79f21275367175f6ecdfb63511",
+      "invocation_context_id": "invocation:v1:49f540890679ab0b76e717315b75fa383f5249cdf0e6d034c84dbe1a77a4a8f4",
+      "use_count": 1
+    }
+  ],
+  "schema_version": 4,
+  "root": "target",
+  "registrations": [
+    {
+      "id": "registration:v1:5ebe9647a36a6ef417e1ac97544ad8bffd8f63d28185d2094ccd8632fd027f80",
+      "entry_id": "entry:v1:18815bbdd770a31af294ec426b696dfed5045365e616e9d6aa44a4fd3dbeb9a5",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "@app.get(\"/one\")",
+        "span": {
+          "file": "app.py",
+          "start_line": 10,
+          "end_line": 10,
+          "start_byte": 180,
+          "end_byte": 196
+        },
+        "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+      },
+      "framework": "flask"
+    },
+    {
+      "id": "registration:v1:b9fb1f6872a07f0d160558db20b2ca1a95794895eb00cd562935b7defdf677ad",
+      "entry_id": "entry:v1:afbcd104911a7dc330c9bb1d560fbec495b2af79f21275367175f6ecdfb63511",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "@app.get(\"/two\")",
+        "span": {
+          "file": "app.py",
+          "start_line": 14,
+          "end_line": 14,
+          "start_byte": 251,
+          "end_byte": 267
+        },
+        "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+      },
+      "framework": "flask"
+    }
+  ],
+  "dispatch_bindings": [
+    {
+      "id": "dispatch:v1:3ac25487b5e7fbc1d05055046ea0405001a0cc2842f6e9ecdd25815f461201c0",
+      "entry_id": "entry:v1:afbcd104911a7dc330c9bb1d560fbec495b2af79f21275367175f6ecdfb63511",
+      "registration_id": "registration:v1:b9fb1f6872a07f0d160558db20b2ca1a95794895eb00cd562935b7defdf677ad",
+      "callable_id": "callable:v1:c8b27c1105935d38223276f21a577709780443af9ab45a80af94d39420dc82be",
+      "mechanism": "decorator_registration",
+      "resolution": "resolved",
+      "stage": 0
+    },
+    {
+      "id": "dispatch:v1:9c18516aea16f28e55105e61d8f28428ea6e48319d517c80ae08649b0ef4cc0c",
+      "entry_id": "entry:v1:18815bbdd770a31af294ec426b696dfed5045365e616e9d6aa44a4fd3dbeb9a5",
+      "registration_id": "registration:v1:5ebe9647a36a6ef417e1ac97544ad8bffd8f63d28185d2094ccd8632fd027f80",
+      "callable_id": "callable:v1:077a19e419fd40e43bc2a1b039ddb73d0ec87534e656805b3a5cfcfcf7f6ac54",
+      "mechanism": "decorator_registration",
+      "resolution": "resolved",
+      "stage": 0
+    }
+  ],
+  "callables": [
+    {
+      "id": "callable:v1:077a19e419fd40e43bc2a1b039ddb73d0ec87534e656805b3a5cfcfcf7f6ac54",
+      "language": "python",
+      "definition": {
+        "kind": "invoked_callable",
+        "text": "def one():\n    return str(fetch(request.args[\"id\"]))",
+        "span": {
+          "file": "app.py",
+          "start_line": 11,
+          "end_line": 12,
+          "start_byte": 197,
+          "end_byte": 249
+        },
+        "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+      }
+    },
+    {
+      "id": "callable:v1:c8b27c1105935d38223276f21a577709780443af9ab45a80af94d39420dc82be",
+      "language": "python",
+      "definition": {
+        "kind": "invoked_callable",
+        "text": "def two():\n    return str(fetch(request.args[\"id\"]))",
+        "span": {
+          "file": "app.py",
+          "start_line": 15,
+          "end_line": 16,
+          "start_byte": 268,
+          "end_byte": 320
+        },
+        "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+      }
+    }
+  ],
+  "invocation_contexts": [
+    {
+      "id": "invocation:v1:1ce6f49057e6e1fd54f4611632c4a374e77cc50966b5cc7611ef8181001a4f14",
+      "entry_id": "entry:v1:18815bbdd770a31af294ec426b696dfed5045365e616e9d6aa44a4fd3dbeb9a5",
+      "dispatch_binding_id": "dispatch:v1:9c18516aea16f28e55105e61d8f28428ea6e48319d517c80ae08649b0ef4cc0c",
+      "inputs": [
+        {
+          "role": "http.context.args",
+          "parameter": "request.args",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_source",
+                "text": "request.args",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 12,
+                  "end_line": 12,
+                  "start_byte": 229,
+                  "end_byte": 241
+                },
+                "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+              }
+            ]
+          }
+        }
+      ],
+      "controls": [
+        {
+          "invocation_context_id": "invocation:v1:1ce6f49057e6e1fd54f4611632c4a374e77cc50966b5cc7611ef8181001a4f14",
+          "dispatch_binding_id": "dispatch:v1:9c18516aea16f28e55105e61d8f28428ea6e48319d517c80ae08649b0ef4cc0c",
+          "evidence": {
+            "kind": "invoked_callable",
+            "text": "def one():\n    return str(fetch(request.args[\"id\"]))",
+            "span": {
+              "file": "app.py",
+              "start_line": 11,
+              "end_line": 12,
+              "start_byte": 197,
+              "end_byte": 249
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "invocation:v1:49f540890679ab0b76e717315b75fa383f5249cdf0e6d034c84dbe1a77a4a8f4",
+      "entry_id": "entry:v1:afbcd104911a7dc330c9bb1d560fbec495b2af79f21275367175f6ecdfb63511",
+      "dispatch_binding_id": "dispatch:v1:3ac25487b5e7fbc1d05055046ea0405001a0cc2842f6e9ecdd25815f461201c0",
+      "inputs": [
+        {
+          "role": "http.context.args",
+          "parameter": "request.args",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_source",
+                "text": "request.args",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 16,
+                  "end_line": 16,
+                  "start_byte": 300,
+                  "end_byte": 312
+                },
+                "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+              }
+            ]
+          }
+        }
+      ],
+      "controls": [
+        {
+          "invocation_context_id": "invocation:v1:49f540890679ab0b76e717315b75fa383f5249cdf0e6d034c84dbe1a77a4a8f4",
+          "dispatch_binding_id": "dispatch:v1:3ac25487b5e7fbc1d05055046ea0405001a0cc2842f6e9ecdd25815f461201c0",
+          "evidence": {
+            "kind": "invoked_callable",
+            "text": "def two():\n    return str(fetch(request.args[\"id\"]))",
+            "span": {
+              "file": "app.py",
+              "start_line": 15,
+              "end_line": 16,
+              "start_byte": 268,
+              "end_byte": 320
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          }
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "entry:v1:18815bbdd770a31af294ec426b696dfed5045365e616e9d6aa44a4fd3dbeb9a5",
+      "kind": "http",
+      "name": "GET /one",
+      "instance_id": "app.py:7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0:flask",
+      "location": {
+        "kind": "entry_registration",
+        "text": "@app.get(\"/one\")",
+        "span": {
+          "file": "app.py",
+          "start_line": 10,
+          "end_line": 10,
+          "start_byte": 180,
+          "end_byte": 196
+        },
+        "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+      },
+      "http": {
+        "framework": "flask",
+        "method": "GET",
+        "path": "/one"
+      }
+    },
+    {
+      "id": "entry:v1:afbcd104911a7dc330c9bb1d560fbec495b2af79f21275367175f6ecdfb63511",
+      "kind": "http",
+      "name": "GET /two",
+      "instance_id": "app.py:7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0:flask",
+      "location": {
+        "kind": "entry_registration",
+        "text": "@app.get(\"/two\")",
+        "span": {
+          "file": "app.py",
+          "start_line": 14,
+          "end_line": 14,
+          "start_byte": 251,
+          "end_byte": 267
+        },
+        "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+      },
+      "http": {
+        "framework": "flask",
+        "method": "GET",
+        "path": "/two"
+      }
+    }
+  ],
+  "uses": [
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "flask",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "@app.get(\"/one\")",
+          "span": {
+            "file": "app.py",
+            "start_line": 10,
+            "end_line": 10,
+            "start_byte": 180,
+            "end_byte": 196
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 229,
+                "end_byte": 241
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            "transfers": [
+              {
+                "kind": "field_projection",
+                "text": "request.args[\"id\"]",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 12,
+                  "end_line": 12,
+                  "start_byte": 229,
+                  "end_byte": 247
+                },
+                "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+              },
+              {
+                "kind": "field_projection",
+                "text": "id",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 12,
+                  "end_line": 12,
+                  "start_byte": 229,
+                  "end_byte": 247
+                },
+                "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+              },
+              {
+                "kind": "argument_to_parameter",
+                "text": "value",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 6,
+                  "end_line": 6,
+                  "start_byte": 82,
+                  "end_byte": 87
+                },
+                "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+              },
+              {
+                "kind": "value_reference",
+                "text": "value",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 8,
+                  "end_line": 8,
+                  "start_byte": 161,
+                  "end_byte": 166
+                },
+                "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+              },
+              {
+                "kind": "expression",
+                "text": "\"SELECT \" + value",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 8,
+                  "end_line": 8,
+                  "start_byte": 149,
+                  "end_byte": 166
+                },
+                "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+              }
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "kind": "invoked_callable",
+            "text": "def one():\n    return str(fetch(request.args[\"id\"]))",
+            "span": {
+              "file": "app.py",
+              "start_line": 11,
+              "end_line": 12,
+              "start_byte": 197,
+              "end_byte": 249
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          },
+          {
+            "kind": "route_registration",
+            "text": "app.get(\"/one\")",
+            "span": {
+              "file": "app.py",
+              "start_line": 10,
+              "end_line": 10,
+              "start_byte": 181,
+              "end_byte": 196
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          },
+          {
+            "kind": "receiver_binding",
+            "text": "Flask(__name__)",
+            "span": {
+              "file": "app.py",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 55,
+              "end_byte": 70
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "def fetch(value):\n    db = sqlite3.connect(\":memory:\")\n    return db.execute(\"SELECT \" + value).fetchall()",
+            "span": {
+              "file": "app.py",
+              "start_line": 6,
+              "end_line": 8,
+              "start_byte": 72,
+              "end_byte": 178
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          },
+          {
+            "kind": "call_binding",
+            "text": "fetch(request.args[\"id\"])",
+            "span": {
+              "file": "app.py",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 223,
+              "end_byte": 248
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "def fetch(value):\n    db = sqlite3.connect(\":memory:\")\n    return db.execute(\"SELECT \" + value).fetchall()",
+            "span": {
+              "file": "app.py",
+              "start_line": 6,
+              "end_line": 8,
+              "start_byte": 72,
+              "end_byte": 178
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          },
+          {
+            "kind": "call_binding",
+            "text": "fetch(request.args[\"id\"])",
+            "span": {
+              "file": "app.py",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 223,
+              "end_byte": 248
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "sqlite3.connect(\":memory:\")",
+            "span": {
+              "file": "app.py",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 99,
+              "end_byte": 126
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "db.execute",
+            "span": {
+              "file": "app.py",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 138,
+              "end_byte": 148
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "query_text_interpolated",
+            "detail": "Python expression constructs executable SQL text; parameter tuple protects only separate value slots",
+            "at": {
+              "file": "app.py",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 138,
+              "end_byte": 167
+            }
+          },
+          {
+            "kind": "input_validation_absent",
+            "detail": "No complete business-policy enforcement established for args.id",
+            "at": {
+              "file": "app.py",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 138,
+              "end_byte": 167
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.sql",
+          "version": "1",
+          "digest": "ee533c53ed669ad9cc0ae19e732784e9c6992d8dcc9107237f0f02e71dce4048"
+        },
+        "components": [
+          {
+            "id": "api.python-sqlite3-dbapi-v1",
+            "version": "1",
+            "digest": "5860cc6eb92ec4704784d1a9a26941c5785aca9197559ed03a12ab9dbfc4a427"
+          },
+          {
+            "id": "claim.sql",
+            "version": "1",
+            "digest": "fd51866e668d7ff8035fb2f884a70e2d9110f1fb20551bed084d5665b526f570"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "a183b3e75baf1e86c9fb2f9c2cc1e220eaa0486131344e42ddeaf45ce669feb2"
+          },
+          {
+            "id": "evidence.sql",
+            "version": "1",
+            "digest": "01bd2c0a5ecf255c59d245ee18febf72777708b3a579742c44454d0fe1ee2a6e"
+          },
+          {
+            "id": "flow.local",
+            "version": "1",
+            "digest": "258967dec85bb0c4459c0cb9996d7ab1caa3855ae8c145fd0dc31fb2733a3968"
+          },
+          {
+            "id": "language.python",
+            "version": "3",
+            "digest": "5c3c75aab598381f6d5ac4b0c1b6358db0b211d31b4d32c0415a28ea163a3bca"
+          },
+          {
+            "id": "pack.sql",
+            "version": "1",
+            "digest": "ee533c53ed669ad9cc0ae19e732784e9c6992d8dcc9107237f0f02e71dce4048"
+          },
+          {
+            "id": "source.python-input-v1",
+            "version": "1",
+            "digest": "3c8f66c98218303ded43d2e7a265c505f93034564127e9e29d42b5973b49d94c"
+          }
+        ],
+        "digest": "5391fce0d5248cf36f7f39d7b78fcb15eae9f516b631c46a77bb73bf5d9cc183",
+        "required": [
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "input_source",
+          "invocation_binding",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "existing bounded Python HTTP adapters; runtime types remain unknown; unresolved lifecycle/dependency bodies and unsupported continuations retain existing gaps",
+          "library version not inferred; only existing verified operation/operand contract applies",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "api_model": {
+        "id": "python-sqlite3-dbapi-v1",
+        "library": "sqlite3",
+        "semantics": "execute/executemany SQL text is argument 0; argument 1 supplies separate value parameters using ? or :name placeholders for this driver. Placeholders must not be quoted. Bound values cannot protect SQL already interpolated or dynamic identifiers. SQLite executescript does not bind parameters. Connection/cursor provenance is supplied separately; this contract is not evidence that the caller uses it correctly.",
+        "reference": "https://docs.python.org/3/library/sqlite3.html#sqlite3.Cursor.execute"
+      },
+      "check": {
+        "selector": {
+          "kind": "http",
+          "method": "GET",
+          "path": "/one"
+        },
+        "id": "one-policy",
+        "kind": "sql_query",
+        "fields": [
+          "id"
+        ],
+        "validation": "integer",
+        "protection": "bound"
+      },
+      "completeness": {
+        "claim_kind": "injection",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "entry_registration",
+          "dispatch_binding",
+          "invocation_binding"
+        ],
+        "evidence": {
+          "control_flow": [
+            {
+              "kind": "operation",
+              "text": "db.execute(\"SELECT \" + value)",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 138,
+                "end_byte": 167
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "invoked_callable",
+              "text": "def one():\n    return str(fetch(request.args[\"id\"]))",
+              "span": {
+                "file": "app.py",
+                "start_line": 11,
+                "end_line": 12,
+                "start_byte": 197,
+                "end_byte": 249
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "route_registration",
+              "text": "app.get(\"/one\")",
+              "span": {
+                "file": "app.py",
+                "start_line": 10,
+                "end_line": 10,
+                "start_byte": 181,
+                "end_byte": 196
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "receiver_binding",
+              "text": "Flask(__name__)",
+              "span": {
+                "file": "app.py",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 55,
+                "end_byte": 70
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "helper_definition",
+              "text": "def fetch(value):\n    db = sqlite3.connect(\":memory:\")\n    return db.execute(\"SELECT \" + value).fetchall()",
+              "span": {
+                "file": "app.py",
+                "start_line": 6,
+                "end_line": 8,
+                "start_byte": 72,
+                "end_byte": 178
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "call_binding",
+              "text": "fetch(request.args[\"id\"])",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 223,
+                "end_byte": 248
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "helper_definition",
+              "text": "def fetch(value):\n    db = sqlite3.connect(\":memory:\")\n    return db.execute(\"SELECT \" + value).fetchall()",
+              "span": {
+                "file": "app.py",
+                "start_line": 6,
+                "end_line": 8,
+                "start_byte": 72,
+                "end_byte": 178
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "call_binding",
+              "text": "fetch(request.args[\"id\"])",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 223,
+                "end_byte": 248
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "@app.get(\"/one\")",
+              "span": {
+                "file": "app.py",
+                "start_line": 10,
+                "end_line": 10,
+                "start_byte": 180,
+                "end_byte": 196
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "@app.get(\"/one\")",
+              "span": {
+                "file": "app.py",
+                "start_line": 10,
+                "end_line": 10,
+                "start_byte": 180,
+                "end_byte": 196
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 229,
+                "end_byte": 241
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            }
+          ],
+          "invocation_binding": [
+            {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 229,
+                "end_byte": 241
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "invoked_callable",
+              "text": "def one():\n    return str(fetch(request.args[\"id\"]))",
+              "span": {
+                "file": "app.py",
+                "start_line": 11,
+                "end_line": 12,
+                "start_byte": 197,
+                "end_byte": 249
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            }
+          ],
+          "query_text": [
+            {
+              "kind": "query_text",
+              "text": "\"SELECT \" + value",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 149,
+                "end_byte": 166
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "sqlite3.connect(\":memory:\")",
+              "span": {
+                "file": "app.py",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 99,
+                "end_byte": 126
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "sink_binding",
+              "text": "db.execute",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 138,
+                "end_byte": 148
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [
+          {
+            "kind": "query_text_interpolated",
+            "detail": "Python expression constructs executable SQL text; parameter tuple protects only separate value slots",
+            "at": {
+              "file": "app.py",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 138,
+              "end_byte": 167
+            }
+          },
+          {
+            "kind": "input_validation_absent",
+            "detail": "No complete business-policy enforcement established for args.id",
+            "at": {
+              "file": "app.py",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 138,
+              "end_byte": 167
+            }
+          }
+        ],
+        "scope": "Bounded Python DB-API source-to-operation flow; SQL text and bound parameters have separate roles."
+      },
+      "id": "candidate:v1:f074c6edfaff1ca72d07804ef9248186796414ae09a005f21aa3a8f8e55976b2",
+      "entry_id": "entry:v1:18815bbdd770a31af294ec426b696dfed5045365e616e9d6aa44a4fd3dbeb9a5",
+      "invocation_context_id": "invocation:v1:1ce6f49057e6e1fd54f4611632c4a374e77cc50966b5cc7611ef8181001a4f14",
+      "kind": "sql_query_candidate",
+      "sink": {
+        "kind": "sql_query_candidate",
+        "text": "db.execute(\"SELECT \" + value)",
+        "span": {
+          "file": "app.py",
+          "start_line": 8,
+          "end_line": 8,
+          "start_byte": 138,
+          "end_byte": 167
+        },
+        "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "sql_text",
+          "source": {
+            "kind": "input_source",
+            "text": "request.args",
+            "span": {
+              "file": "app.py",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 229,
+              "end_byte": 241
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          },
+          "transfers": [
+            {
+              "kind": "field_projection",
+              "text": "request.args[\"id\"]",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 229,
+                "end_byte": 247
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "field_projection",
+              "text": "id",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 229,
+                "end_byte": 247
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "argument_to_parameter",
+              "text": "value",
+              "span": {
+                "file": "app.py",
+                "start_line": 6,
+                "end_line": 6,
+                "start_byte": 82,
+                "end_byte": 87
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "value_reference",
+              "text": "value",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 161,
+                "end_byte": 166
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "expression",
+              "text": "\"SELECT \" + value",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 149,
+                "end_byte": 166
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "invoked_callable",
+          "text": "def one():\n    return str(fetch(request.args[\"id\"]))",
+          "span": {
+            "file": "app.py",
+            "start_line": 11,
+            "end_line": 12,
+            "start_byte": 197,
+            "end_byte": 249
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        },
+        {
+          "kind": "route_registration",
+          "text": "app.get(\"/one\")",
+          "span": {
+            "file": "app.py",
+            "start_line": 10,
+            "end_line": 10,
+            "start_byte": 181,
+            "end_byte": 196
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        },
+        {
+          "kind": "receiver_binding",
+          "text": "Flask(__name__)",
+          "span": {
+            "file": "app.py",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 55,
+            "end_byte": 70
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "def fetch(value):\n    db = sqlite3.connect(\":memory:\")\n    return db.execute(\"SELECT \" + value).fetchall()",
+          "span": {
+            "file": "app.py",
+            "start_line": 6,
+            "end_line": 8,
+            "start_byte": 72,
+            "end_byte": 178
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        },
+        {
+          "kind": "call_binding",
+          "text": "fetch(request.args[\"id\"])",
+          "span": {
+            "file": "app.py",
+            "start_line": 12,
+            "end_line": 12,
+            "start_byte": 223,
+            "end_byte": 248
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "def fetch(value):\n    db = sqlite3.connect(\":memory:\")\n    return db.execute(\"SELECT \" + value).fetchall()",
+          "span": {
+            "file": "app.py",
+            "start_line": 6,
+            "end_line": 8,
+            "start_byte": 72,
+            "end_byte": 178
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        },
+        {
+          "kind": "call_binding",
+          "text": "fetch(request.args[\"id\"])",
+          "span": {
+            "file": "app.py",
+            "start_line": 12,
+            "end_line": 12,
+            "start_byte": 223,
+            "end_byte": 248
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "sqlite3.connect(\":memory:\")",
+          "span": {
+            "file": "app.py",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 99,
+            "end_byte": 126
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "db.execute",
+          "span": {
+            "file": "app.py",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 138,
+            "end_byte": 148
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "query_text_interpolated",
+          "detail": "Python expression constructs executable SQL text; parameter tuple protects only separate value slots",
+          "at": {
+            "file": "app.py",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 138,
+            "end_byte": 167
+          }
+        },
+        {
+          "kind": "input_validation_absent",
+          "detail": "No complete business-policy enforcement established for args.id",
+          "at": {
+            "file": "app.py",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 138,
+            "end_byte": 167
+          }
+        }
+      ],
+      "assessment": {
+        "request_digest": "c5a5e6ff80a7eb526635326563d5b06b3eb57397a1402aac5bc45831554f6047",
+        "answer_details": {
+          "injection_protection": {
+            "choice": "vulnerable",
+            "probabilities": [
+              {
+                "value": "vulnerable",
+                "probability": 1
+              }
+            ]
+          },
+          "protection": {
+            "choice": "insufficient",
+            "probabilities": [
+              {
+                "value": "insufficient",
+                "probability": 1
+              }
+            ]
+          },
+          "validation": {
+            "choice": "uncertain",
+            "probabilities": [
+              {
+                "value": "uncertain",
+                "probability": 1
+              }
+            ]
+          }
+        },
+        "finding_status": "confirmed_vulnerability",
+        "answers": {
+          "injection_protection": "vulnerable",
+          "protection": "insufficient",
+          "validation": "uncertain"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "shared-helper-fixture",
+        "question_version": "sql-components-v4",
+        "protection": "insufficient",
+        "reason": "Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation."
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "flask",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "@app.get(\"/two\")",
+          "span": {
+            "file": "app.py",
+            "start_line": 14,
+            "end_line": 14,
+            "start_byte": 251,
+            "end_byte": 267
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 16,
+                "end_line": 16,
+                "start_byte": 300,
+                "end_byte": 312
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            "transfers": [
+              {
+                "kind": "field_projection",
+                "text": "request.args[\"id\"]",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 16,
+                  "end_line": 16,
+                  "start_byte": 300,
+                  "end_byte": 318
+                },
+                "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+              },
+              {
+                "kind": "field_projection",
+                "text": "id",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 16,
+                  "end_line": 16,
+                  "start_byte": 300,
+                  "end_byte": 318
+                },
+                "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+              },
+              {
+                "kind": "argument_to_parameter",
+                "text": "value",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 6,
+                  "end_line": 6,
+                  "start_byte": 82,
+                  "end_byte": 87
+                },
+                "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+              },
+              {
+                "kind": "value_reference",
+                "text": "value",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 8,
+                  "end_line": 8,
+                  "start_byte": 161,
+                  "end_byte": 166
+                },
+                "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+              },
+              {
+                "kind": "expression",
+                "text": "\"SELECT \" + value",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 8,
+                  "end_line": 8,
+                  "start_byte": 149,
+                  "end_byte": 166
+                },
+                "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+              }
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "kind": "invoked_callable",
+            "text": "def two():\n    return str(fetch(request.args[\"id\"]))",
+            "span": {
+              "file": "app.py",
+              "start_line": 15,
+              "end_line": 16,
+              "start_byte": 268,
+              "end_byte": 320
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          },
+          {
+            "kind": "route_registration",
+            "text": "app.get(\"/two\")",
+            "span": {
+              "file": "app.py",
+              "start_line": 14,
+              "end_line": 14,
+              "start_byte": 252,
+              "end_byte": 267
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          },
+          {
+            "kind": "receiver_binding",
+            "text": "Flask(__name__)",
+            "span": {
+              "file": "app.py",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 55,
+              "end_byte": 70
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "def fetch(value):\n    db = sqlite3.connect(\":memory:\")\n    return db.execute(\"SELECT \" + value).fetchall()",
+            "span": {
+              "file": "app.py",
+              "start_line": 6,
+              "end_line": 8,
+              "start_byte": 72,
+              "end_byte": 178
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          },
+          {
+            "kind": "call_binding",
+            "text": "fetch(request.args[\"id\"])",
+            "span": {
+              "file": "app.py",
+              "start_line": 16,
+              "end_line": 16,
+              "start_byte": 294,
+              "end_byte": 319
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "def fetch(value):\n    db = sqlite3.connect(\":memory:\")\n    return db.execute(\"SELECT \" + value).fetchall()",
+            "span": {
+              "file": "app.py",
+              "start_line": 6,
+              "end_line": 8,
+              "start_byte": 72,
+              "end_byte": 178
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          },
+          {
+            "kind": "call_binding",
+            "text": "fetch(request.args[\"id\"])",
+            "span": {
+              "file": "app.py",
+              "start_line": 16,
+              "end_line": 16,
+              "start_byte": 294,
+              "end_byte": 319
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "sqlite3.connect(\":memory:\")",
+            "span": {
+              "file": "app.py",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 99,
+              "end_byte": 126
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "db.execute",
+            "span": {
+              "file": "app.py",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 138,
+              "end_byte": 148
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "query_text_interpolated",
+            "detail": "Python expression constructs executable SQL text; parameter tuple protects only separate value slots",
+            "at": {
+              "file": "app.py",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 138,
+              "end_byte": 167
+            }
+          },
+          {
+            "kind": "input_validation_absent",
+            "detail": "No complete business-policy enforcement established for args.id",
+            "at": {
+              "file": "app.py",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 138,
+              "end_byte": 167
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.sql",
+          "version": "1",
+          "digest": "ee533c53ed669ad9cc0ae19e732784e9c6992d8dcc9107237f0f02e71dce4048"
+        },
+        "components": [
+          {
+            "id": "api.python-sqlite3-dbapi-v1",
+            "version": "1",
+            "digest": "5860cc6eb92ec4704784d1a9a26941c5785aca9197559ed03a12ab9dbfc4a427"
+          },
+          {
+            "id": "claim.sql",
+            "version": "1",
+            "digest": "fd51866e668d7ff8035fb2f884a70e2d9110f1fb20551bed084d5665b526f570"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "a183b3e75baf1e86c9fb2f9c2cc1e220eaa0486131344e42ddeaf45ce669feb2"
+          },
+          {
+            "id": "evidence.sql",
+            "version": "1",
+            "digest": "01bd2c0a5ecf255c59d245ee18febf72777708b3a579742c44454d0fe1ee2a6e"
+          },
+          {
+            "id": "flow.local",
+            "version": "1",
+            "digest": "258967dec85bb0c4459c0cb9996d7ab1caa3855ae8c145fd0dc31fb2733a3968"
+          },
+          {
+            "id": "language.python",
+            "version": "3",
+            "digest": "5c3c75aab598381f6d5ac4b0c1b6358db0b211d31b4d32c0415a28ea163a3bca"
+          },
+          {
+            "id": "pack.sql",
+            "version": "1",
+            "digest": "ee533c53ed669ad9cc0ae19e732784e9c6992d8dcc9107237f0f02e71dce4048"
+          },
+          {
+            "id": "source.python-input-v1",
+            "version": "1",
+            "digest": "3c8f66c98218303ded43d2e7a265c505f93034564127e9e29d42b5973b49d94c"
+          }
+        ],
+        "digest": "5391fce0d5248cf36f7f39d7b78fcb15eae9f516b631c46a77bb73bf5d9cc183",
+        "required": [
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "input_source",
+          "invocation_binding",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "existing bounded Python HTTP adapters; runtime types remain unknown; unresolved lifecycle/dependency bodies and unsupported continuations retain existing gaps",
+          "library version not inferred; only existing verified operation/operand contract applies",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "api_model": {
+        "id": "python-sqlite3-dbapi-v1",
+        "library": "sqlite3",
+        "semantics": "execute/executemany SQL text is argument 0; argument 1 supplies separate value parameters using ? or :name placeholders for this driver. Placeholders must not be quoted. Bound values cannot protect SQL already interpolated or dynamic identifiers. SQLite executescript does not bind parameters. Connection/cursor provenance is supplied separately; this contract is not evidence that the caller uses it correctly.",
+        "reference": "https://docs.python.org/3/library/sqlite3.html#sqlite3.Cursor.execute"
+      },
+      "check": {
+        "selector": {
+          "kind": "http",
+          "method": "GET",
+          "path": "/two"
+        },
+        "id": "two-policy",
+        "kind": "sql_query",
+        "fields": [
+          "id"
+        ],
+        "validation": "integer",
+        "protection": "bound"
+      },
+      "completeness": {
+        "claim_kind": "injection",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "entry_registration",
+          "dispatch_binding",
+          "invocation_binding"
+        ],
+        "evidence": {
+          "control_flow": [
+            {
+              "kind": "operation",
+              "text": "db.execute(\"SELECT \" + value)",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 138,
+                "end_byte": 167
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "invoked_callable",
+              "text": "def two():\n    return str(fetch(request.args[\"id\"]))",
+              "span": {
+                "file": "app.py",
+                "start_line": 15,
+                "end_line": 16,
+                "start_byte": 268,
+                "end_byte": 320
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "route_registration",
+              "text": "app.get(\"/two\")",
+              "span": {
+                "file": "app.py",
+                "start_line": 14,
+                "end_line": 14,
+                "start_byte": 252,
+                "end_byte": 267
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "receiver_binding",
+              "text": "Flask(__name__)",
+              "span": {
+                "file": "app.py",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 55,
+                "end_byte": 70
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "helper_definition",
+              "text": "def fetch(value):\n    db = sqlite3.connect(\":memory:\")\n    return db.execute(\"SELECT \" + value).fetchall()",
+              "span": {
+                "file": "app.py",
+                "start_line": 6,
+                "end_line": 8,
+                "start_byte": 72,
+                "end_byte": 178
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "call_binding",
+              "text": "fetch(request.args[\"id\"])",
+              "span": {
+                "file": "app.py",
+                "start_line": 16,
+                "end_line": 16,
+                "start_byte": 294,
+                "end_byte": 319
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "helper_definition",
+              "text": "def fetch(value):\n    db = sqlite3.connect(\":memory:\")\n    return db.execute(\"SELECT \" + value).fetchall()",
+              "span": {
+                "file": "app.py",
+                "start_line": 6,
+                "end_line": 8,
+                "start_byte": 72,
+                "end_byte": 178
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "call_binding",
+              "text": "fetch(request.args[\"id\"])",
+              "span": {
+                "file": "app.py",
+                "start_line": 16,
+                "end_line": 16,
+                "start_byte": 294,
+                "end_byte": 319
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "@app.get(\"/two\")",
+              "span": {
+                "file": "app.py",
+                "start_line": 14,
+                "end_line": 14,
+                "start_byte": 251,
+                "end_byte": 267
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "@app.get(\"/two\")",
+              "span": {
+                "file": "app.py",
+                "start_line": 14,
+                "end_line": 14,
+                "start_byte": 251,
+                "end_byte": 267
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 16,
+                "end_line": 16,
+                "start_byte": 300,
+                "end_byte": 312
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            }
+          ],
+          "invocation_binding": [
+            {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 16,
+                "end_line": 16,
+                "start_byte": 300,
+                "end_byte": 312
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "invoked_callable",
+              "text": "def two():\n    return str(fetch(request.args[\"id\"]))",
+              "span": {
+                "file": "app.py",
+                "start_line": 15,
+                "end_line": 16,
+                "start_byte": 268,
+                "end_byte": 320
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            }
+          ],
+          "query_text": [
+            {
+              "kind": "query_text",
+              "text": "\"SELECT \" + value",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 149,
+                "end_byte": 166
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "sqlite3.connect(\":memory:\")",
+              "span": {
+                "file": "app.py",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 99,
+                "end_byte": 126
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "sink_binding",
+              "text": "db.execute",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 138,
+                "end_byte": 148
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [
+          {
+            "kind": "query_text_interpolated",
+            "detail": "Python expression constructs executable SQL text; parameter tuple protects only separate value slots",
+            "at": {
+              "file": "app.py",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 138,
+              "end_byte": 167
+            }
+          },
+          {
+            "kind": "input_validation_absent",
+            "detail": "No complete business-policy enforcement established for args.id",
+            "at": {
+              "file": "app.py",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 138,
+              "end_byte": 167
+            }
+          }
+        ],
+        "scope": "Bounded Python DB-API source-to-operation flow; SQL text and bound parameters have separate roles."
+      },
+      "id": "candidate:v1:b6bbad2d0a8a480af43f9b7554d1d799ac2601ca56ddb0b07ed1c35be127f0b8",
+      "entry_id": "entry:v1:afbcd104911a7dc330c9bb1d560fbec495b2af79f21275367175f6ecdfb63511",
+      "invocation_context_id": "invocation:v1:49f540890679ab0b76e717315b75fa383f5249cdf0e6d034c84dbe1a77a4a8f4",
+      "kind": "sql_query_candidate",
+      "sink": {
+        "kind": "sql_query_candidate",
+        "text": "db.execute(\"SELECT \" + value)",
+        "span": {
+          "file": "app.py",
+          "start_line": 8,
+          "end_line": 8,
+          "start_byte": 138,
+          "end_byte": 167
+        },
+        "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "sql_text",
+          "source": {
+            "kind": "input_source",
+            "text": "request.args",
+            "span": {
+              "file": "app.py",
+              "start_line": 16,
+              "end_line": 16,
+              "start_byte": 300,
+              "end_byte": 312
+            },
+            "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+          },
+          "transfers": [
+            {
+              "kind": "field_projection",
+              "text": "request.args[\"id\"]",
+              "span": {
+                "file": "app.py",
+                "start_line": 16,
+                "end_line": 16,
+                "start_byte": 300,
+                "end_byte": 318
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "field_projection",
+              "text": "id",
+              "span": {
+                "file": "app.py",
+                "start_line": 16,
+                "end_line": 16,
+                "start_byte": 300,
+                "end_byte": 318
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "argument_to_parameter",
+              "text": "value",
+              "span": {
+                "file": "app.py",
+                "start_line": 6,
+                "end_line": 6,
+                "start_byte": 82,
+                "end_byte": 87
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "value_reference",
+              "text": "value",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 161,
+                "end_byte": 166
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            },
+            {
+              "kind": "expression",
+              "text": "\"SELECT \" + value",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 149,
+                "end_byte": 166
+              },
+              "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "invoked_callable",
+          "text": "def two():\n    return str(fetch(request.args[\"id\"]))",
+          "span": {
+            "file": "app.py",
+            "start_line": 15,
+            "end_line": 16,
+            "start_byte": 268,
+            "end_byte": 320
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        },
+        {
+          "kind": "route_registration",
+          "text": "app.get(\"/two\")",
+          "span": {
+            "file": "app.py",
+            "start_line": 14,
+            "end_line": 14,
+            "start_byte": 252,
+            "end_byte": 267
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        },
+        {
+          "kind": "receiver_binding",
+          "text": "Flask(__name__)",
+          "span": {
+            "file": "app.py",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 55,
+            "end_byte": 70
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "def fetch(value):\n    db = sqlite3.connect(\":memory:\")\n    return db.execute(\"SELECT \" + value).fetchall()",
+          "span": {
+            "file": "app.py",
+            "start_line": 6,
+            "end_line": 8,
+            "start_byte": 72,
+            "end_byte": 178
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        },
+        {
+          "kind": "call_binding",
+          "text": "fetch(request.args[\"id\"])",
+          "span": {
+            "file": "app.py",
+            "start_line": 16,
+            "end_line": 16,
+            "start_byte": 294,
+            "end_byte": 319
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "def fetch(value):\n    db = sqlite3.connect(\":memory:\")\n    return db.execute(\"SELECT \" + value).fetchall()",
+          "span": {
+            "file": "app.py",
+            "start_line": 6,
+            "end_line": 8,
+            "start_byte": 72,
+            "end_byte": 178
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        },
+        {
+          "kind": "call_binding",
+          "text": "fetch(request.args[\"id\"])",
+          "span": {
+            "file": "app.py",
+            "start_line": 16,
+            "end_line": 16,
+            "start_byte": 294,
+            "end_byte": 319
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "sqlite3.connect(\":memory:\")",
+          "span": {
+            "file": "app.py",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 99,
+            "end_byte": 126
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "db.execute",
+          "span": {
+            "file": "app.py",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 138,
+            "end_byte": 148
+          },
+          "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "query_text_interpolated",
+          "detail": "Python expression constructs executable SQL text; parameter tuple protects only separate value slots",
+          "at": {
+            "file": "app.py",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 138,
+            "end_byte": 167
+          }
+        },
+        {
+          "kind": "input_validation_absent",
+          "detail": "No complete business-policy enforcement established for args.id",
+          "at": {
+            "file": "app.py",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 138,
+            "end_byte": 167
+          }
+        }
+      ],
+      "assessment": {
+        "request_digest": "e215f99f961a76a7de666c693f950a724384c3d8aeaab07484aec0884a9192d4",
+        "answer_details": {
+          "injection_protection": {
+            "choice": "vulnerable",
+            "probabilities": [
+              {
+                "value": "vulnerable",
+                "probability": 1
+              }
+            ]
+          },
+          "protection": {
+            "choice": "insufficient",
+            "probabilities": [
+              {
+                "value": "insufficient",
+                "probability": 1
+              }
+            ]
+          },
+          "validation": {
+            "choice": "uncertain",
+            "probabilities": [
+              {
+                "value": "uncertain",
+                "probability": 1
+              }
+            ]
+          }
+        },
+        "finding_status": "confirmed_vulnerability",
+        "answers": {
+          "injection_protection": "vulnerable",
+          "protection": "insufficient",
+          "validation": "uncertain"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "shared-helper-fixture",
+        "question_version": "sql-components-v4",
+        "protection": "insufficient",
+        "reason": "Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation."
+      }
+    }
+  ],
+  "gaps": [],
+  "files": [
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "app.py",
+        "start_line": 1,
+        "end_line": 17,
+        "start_byte": 0,
+        "end_byte": 321
+      },
+      "sha256": "7a1752a4f7956f386ea1ebe3d6b8f13f7a012a8c1e8ee52964f3d3b621c39ac0"
+    }
+  ],
+  "limitations": [
+    "ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
+    "Verified Express receiver construction and direct registrations required; chained routes, mount composition and effective middleware are not resolved",
+    "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
+    "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
+    "Python supports static Flask/Blueprint, RESTX Resource and FastAPI routes plus bounded source-derived Flask/FastAPI generation; runtime registry mutation, unsupported decorators and response overrides remain gaps",
+    "Python helper expansion is bounded to depth 3 and 24 calls per route; loops, comprehensions, mutation, exceptions and external dispatch are conservative",
+    "Jinja output requires a verified Flask template binding; unresolved configuration, includes/macros and stored origins remain Review; no runtime execution or SCA",
+    "Judged 2 distinct candidate signatures across 2 total entry contexts (0 derived across equivalent entry contexts)."
+  ],
+  "analysis_guidelines": [
+    {
+      "id": "python",
+      "version": "3",
+      "languages": [
+        "python"
+      ]
+    }
+  ]
+}

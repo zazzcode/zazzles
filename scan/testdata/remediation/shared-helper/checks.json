@@ -1,0 +1,4 @@
+[
+  {"id":"one-policy","method":"GET","path":"/one","kind":"sql_query","fields":["id"],"validation":"integer","protection":"bound"},
+  {"id":"two-policy","method":"GET","path":"/two","kind":"sql_query","fields":["id"],"validation":"integer","protection":"bound"}
+]

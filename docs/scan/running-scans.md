@@ -126,6 +126,28 @@ Exports work offline without the target checkout, credentials, or new model call
 root is configured, `--json` and `--sarif` retain machine-readable stdout and also write the bundle;
 the folder location goes to stderr. Text mode prints only the bundle location and artifact names.
 
+### Open a saved run in HTML
+
+Use standalone export for a findings file without a run receipt. The view
+shows that run provenance is unavailable. Native findings retain their saved
+presentation. Historical reports render from their saved raw evidence and
+assessments without rewriting the source file. To preserve recorded run
+provenance, supply both fixed siblings from the same run directory explicitly.
+Use paths without parent traversal.
+
+```bash
+./bin/scan --export-html path/to/run/findings.json \
+  --run-manifest-file path/to/run/scan-run.json > review.html
+```
+
+The paired command validates the exact pair before writing HTML. It uses the
+saved findings and manifest, including the original scanner identity when
+available. The HTML renderer has its own identity. The export stays offline
+and leaves the input files intact. The command never looks for an adjacent
+manifest when the flag is omitted. A missing, unsafe or mismatched input
+exits 1 with empty stdout. Invalid flag combinations exit 2. Paired export
+uses the same native file safeguards as [run validation](#save-and-verify-a-run-bundle).
+
 For development, `go run ./scan/cmd/scan` accepts the same flags as `./bin/scan`:
 
 ```bash

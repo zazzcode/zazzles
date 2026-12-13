@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -71,6 +72,10 @@ func Validate(raw Raw, projects []Project, s *freshness.Snapshot) error {
 			return fmt.Errorf("%w: declaration %d", errInvalidLifecycle, i)
 		}
 		seen[d.ID] = true
+		if slices.Contains(d.Limits, "declaration_oversized") && (d.Kind != "unresolved" || len(d.Normalized) != 0 ||
+			len(d.Limits) != 1 || len(d.Declaration) <= textLimit-utf8.UTFMax) {
+			return fmt.Errorf("%w: declaration %s is marked oversized but was not cut", errInvalidLifecycle, d.ID)
+		}
 		if n, known := normalizeText(d.Runtime, d.Source, d.Field, d.Declaration, s); known && !slices.Contains(d.Limits, "declaration_oversized") &&
 			(n.kind != d.Kind || !slices.Equal(n.lines, d.Normalized) && len(n.lines)+len(d.Normalized) > 0) {
 			return fmt.Errorf("saved runtime lifecycle declaration %s differs from its declared text %+v %+v", d.ID, d, n)

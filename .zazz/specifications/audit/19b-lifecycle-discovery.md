@@ -133,7 +133,9 @@ The object is inline in `raw/run.json`, like 19A's `runtime_schedules`; no raw f
 - Declaration limits: `variable_unresolved`, `matrix_include_unsupported`, `floating_tag`,
   `marker_conflict`, `unsupported_syntax`, `unsupported_implementation`, `file_reference:<path>`,
   `platform_check_disabled`, `dockerfile_incomplete`, `declaration_oversized`. Text is cleaned
-  with the existing sanitizers and capped at 256 bytes.
+  with the existing sanitizers before it is normalized, so the saved text always normalizes to
+  the saved form, and capped at 256 bytes: only text over the cap after cleaning is cut, and it
+  gets `declaration_oversized`, kind `unresolved` and no line.
 - Top-level limits: `runtime_declaration_cap` (2,000), `runtime_declaration_unreadable:<file>`,
   `runtime_discovery_limit`, `runtime_project_excluded:<dir>` (`--ecosystems`; no rows). Failed,
   `no_lockfile` and `unsupported` recognized projects still get rows.
@@ -369,6 +371,11 @@ fails, or the change would need a new comparison-context role or bound file.
     plan decision 9 and the 18B §7 amendment say so.
   - `audit/testdata/recommendations/bundle` joins invariant 4's golden list and is regenerated
     once: `findings.json` gains `runtimes`, and `raw/run.json` gains the two inline objects.
+- 2026-12-12. Review fixes (independent review of the 19B commit):
+  - Capture cleans the declared text before normalizing it, so a byte order mark or zero-width
+    rune no longer hides a pin or makes the bundle refuse to replay. The 256-byte cap is the only
+    cut; `declaration_oversized` marks text over it after cleaning, and validation refuses that
+    limit on text that was not cut (§4.2).
 
 ## Shared agent rules
 

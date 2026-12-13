@@ -102,6 +102,42 @@ func TestLifecycleHostileInputs(t *testing.T) {
 	if again := len(strings.Split(strings.TrimSpace(string(get(t, log))), "\n")); again != 2*calls {
 		t.Errorf("package manager calls %d with runtime files, %d without", calls, again-calls)
 	}
+	// Invisible runes are cleaned before the declaration is read, and text up to 256 bytes is
+	// kept whole, so the saved text still normalizes to the saved form and the bundle replays.
+	longEngines := strings.Repeat(">=16.0.0 || ", 18) + ">=14"
+	for _, tc := range []struct {
+		name, file, text, source, declaration, kind, line string
+	}{
+		{"byte order mark", ".nvmrc", "\ufeff16.20.2\n", "nvmrc", "16.20.2", "exact", "16"},
+		{"zero-width space", ".nvmrc", "16.20.2\u200b\n", "nvmrc", "16.20.2", "exact", "16"},
+		{"declaration of 220 bytes", "package.json", `{"name":"zz-eol-node","version":"1.0.0","engines":{"node":"` + longEngines + `"}}`,
+			"engines", longEngines, "range", "14"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fakeTools(t, "npm", "pnpm")
+			dir := t.TempDir()
+			target := cloneFixture(t, dir, "runtime/eol-node")
+			put(t, filepath.Join(target, tc.file), []byte(tc.text))
+			out := filepath.Join(dir, "out")
+			expect(t, 0, lifecycleEnv(), "run", "--target", target, "--out", out, "--no-input")
+			var d *model.RuntimeDeclaration
+			declarations := findings(t, out).Runtimes.Declarations
+			for i := range declarations {
+				if declarations[i].Source == tc.source {
+					d = &declarations[i]
+				}
+			}
+			if d == nil || d.Declaration != tc.declaration || d.Kind != tc.kind || !slices.Equal(d.Normalized, []string{tc.line}) || len(d.Limits) != 0 {
+				t.Errorf("declaration %+v", d)
+			}
+			if r := queryRun("summary", "--project", ".", "--bundle", out); r.code != 0 {
+				t.Errorf("query: exit %d, %s", r.code, r.stderr)
+			}
+			if got := invoke(replayEnv(t, lifecycleTime), "ingest", "--raw", filepath.Join(out, "raw"), "--out", filepath.Join(dir, "replay")); got.code != 0 {
+				t.Errorf("ingest --raw: exit %d, %s", got.code, got.stderr)
+			}
+		})
+	}
 }
 
 // observationRecord writes a --runtime-evidence record and returns its path.

@@ -224,3 +224,48 @@ func TestReadLimits(t *testing.T) {
 		t.Fatalf("limits %v projects %v declarations %v", raw.Limits, raw.Projects, raw.Declarations)
 	}
 }
+
+// TestCleanedDeclarations: the saved text is cleaned before it is read, so invisible runes never
+// hide a pin and the saved text still validates; only text over 256 bytes is cut, and it is then
+// oversized. An oversized mark on text that was not cut is refused.
+func TestCleanedDeclarations(t *testing.T) {
+	s := harness(t)
+	long := strings.Repeat(">=16.0.0 || ", 18) + ">=14"
+	for _, tc := range []struct {
+		name, nvmrc, engines string
+		declaration, kind    string
+		lines, limits        []string
+	}{
+		{name: "byte order mark", nvmrc: "\ufeff16.20.2\n", declaration: "16.20.2", kind: "exact", lines: []string{"16"}},
+		{name: "zero-width space", nvmrc: "16.20.2\u200b\n", declaration: "16.20.2", kind: "exact", lines: []string{"16"}},
+		{name: "220 bytes", engines: long, declaration: long, kind: "range", lines: []string{"14"}},
+		{name: "300 bytes", engines: ">=16" + strings.Repeat(" ", 2) + strings.Repeat("x", 294), kind: "unresolved", limits: []string{"declaration_oversized"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tree := map[string]string{"package.json": `{}`}
+			if tc.nvmrc != "" {
+				tree[".nvmrc"] = tc.nvmrc
+			}
+			if tc.engines != "" {
+				tree["package.json"] = `{"engines":{"node":"` + tc.engines + `"}}`
+			}
+			raw := capture(t, []model.Project{{Dir: ".", Ecosystem: "npm"}}, tree, s)
+			if len(raw.Declarations) != 1 {
+				t.Fatalf("declarations %+v", raw.Declarations)
+			}
+			d := raw.Declarations[0]
+			if tc.declaration != "" && d.Declaration != tc.declaration || len(d.Declaration) > 256 || d.Kind != tc.kind ||
+				!slices.Equal(d.Normalized, append([]string{}, tc.lines...)) || !slices.Equal(d.Limits, append([]string{}, tc.limits...)) {
+				t.Errorf("declaration %+v", d)
+			}
+			if err := Validate(raw, []Project{{Project: ".", Ecosystem: "npm", Status: "recognized"}}, s); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	raw := capture(t, []model.Project{{Dir: ".", Ecosystem: "npm"}}, map[string]string{"package.json": `{}`, ".nvmrc": "16.20.2\n"}, s)
+	raw.Declarations[0].Kind, raw.Declarations[0].Normalized, raw.Declarations[0].Limits = "unresolved", []string{}, []string{"declaration_oversized"}
+	if err := Validate(raw, []Project{{Project: ".", Ecosystem: "npm", Status: "recognized"}}, s); err == nil {
+		t.Error("accepted an oversized mark on text that was not cut")
+	}
+}

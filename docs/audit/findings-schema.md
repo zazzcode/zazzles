@@ -648,7 +648,10 @@ two single-valued governing declarations name different lines. `suggested` and
 
 Each declaration has an `id` (`rd:` and a SHA-256), `project`, `runtime`, `source`, `file`,
 `line`, `field`, `environment`, `context` and `binding` (`direct`, `inherited`, `indirect`,
-`observed` or `detector`). `declaration` is the cleaned text, at most 256 bytes. `kind` is
+`observed` or `detector`). `declaration` is the cleaned text, with nonprinting runes such as a
+byte order mark or a zero-width space and local paths removed; `kind` and `normalized` are read
+from that text. Text longer than 256 bytes after cleaning is cut to 256 bytes, with `kind`
+`unresolved` and the limit `declaration_oversized`. `kind` is
 `floor`, `range`, `missing_minimum`, `exact`, `line`, `floating`, `unsupported_syntax`,
 `unsupported_implementation`, `disabled`, `unresolved` or `file_reference`, and `normalized`
 lists the line keys it names. A container stage adds `stage_role` (`final`, `build` or

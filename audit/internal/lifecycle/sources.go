@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -33,7 +34,7 @@ func (c *collector) versionFiles(p model.Project, runtime string, files [][2]str
 				}
 				s := site{project: p, runtime: runtime, source: file[1], file: rel, line: number + 1,
 					environment: "local", binding: binding}
-				c.add(s, text, versionText(runtime, text))
+				c.add(s, text, func(text string) norm { return versionText(runtime, text) })
 				if runtime == "node" {
 					break
 				}
@@ -69,7 +70,7 @@ func (c *collector) node(p model.Project) {
 		}
 		s := site{project: p, runtime: "node", source: "engines", file: rel, field: "engines.node",
 			line: lineAfter(data, `"engines"`, `"node"`), environment: "project", binding: binding}
-		c.add(s, engine, enginesFloor(engine))
+		c.add(s, engine, enginesFloor)
 		return
 	}
 }
@@ -103,11 +104,11 @@ func (c *collector) python(p model.Project, markers *model.PythonMarkers) {
 		} else {
 			if spec := manifest.Project.RequiresPython; spec != nil {
 				c.add(direct("requires_python", rel, "project.requires-python", "project", lineAfter(data, "requires-python")),
-					*spec, pythonSpecifier(*spec, c.in.Schedule))
+					*spec, c.withSchedule(pythonSpecifier))
 			}
 			if spec, ok := manifest.Tool.Poetry.Dependencies["python"].(string); ok {
 				c.add(direct("poetry_python", rel, "tool.poetry.dependencies.python", "project", lineAfter(data, "[tool.poetry.dependencies]", "python")),
-					spec, poetrySpecifier(spec, c.in.Schedule))
+					spec, c.withSchedule(poetrySpecifier))
 			}
 			c.uvEnvironments(p, rel, data, manifest.Tool.UV.Environments)
 		}
@@ -117,7 +118,7 @@ func (c *collector) python(p model.Project, markers *model.PythonMarkers) {
 	if markers != nil {
 		s := site{project: p, runtime: "python", source: "detector_interpreter", field: "python_markers.version",
 			environment: "audit_tool", binding: "detector"}
-		c.add(s, markers.Version, detectorVersion(markers.Version))
+		c.add(s, markers.Version, detectorVersion)
 	}
 }
 
@@ -136,16 +137,16 @@ func (c *collector) uvEnvironments(p model.Project, rel string, data []byte, env
 	for i, marker := range markers {
 		s := site{project: p, runtime: "python", source: "environment_marker", file: rel, field: "tool.uv.environments",
 			line: lineAfter(data, "environments"), occurrence: i, environment: "lock", binding: "direct"}
-		c.add(s, marker, environmentMarker(marker, c.in.Schedule))
+		c.add(s, marker, c.withSchedule(environmentMarker))
 	}
 }
 
 // pythonLocks reads the Python metadata each supported lock format records.
 func (c *collector) pythonLocks(p model.Project) {
-	lock := func(source, file, field, text string, line int, n norm) {
+	lock := func(source, file, field, text string, line int, normalize func(string) norm) {
 		s := site{project: p, runtime: "python", source: source, file: file, field: field, line: line,
 			environment: "lock", binding: "direct"}
-		c.add(s, text, n)
+		c.add(s, text, normalize)
 	}
 	for _, name := range []string{"uv.lock", "pylock.toml", "poetry.lock", "pdm.lock"} {
 		rel := path.Join(p.Dir, name)
@@ -171,25 +172,28 @@ func (c *collector) pythonLocks(p model.Project) {
 		switch name {
 		case "uv.lock", "pylock.toml":
 			if spec := document.RequiresPython; spec != "" {
-				lock("lock_requires_python", rel, "requires-python", spec, lineAfter(data, "requires-python"), lockSpecifier(spec, c.in.Schedule))
+				lock("lock_requires_python", rel, "requires-python", spec, lineAfter(data, "requires-python"), c.withSchedule(lockSpecifier))
 			}
 		case "poetry.lock":
 			if spec := document.Metadata.Python; spec != "" {
-				lock("lock_requires_python", rel, "metadata.python-versions", spec, lineAfter(data, "python-versions"), poetrySpecifier(spec, c.in.Schedule))
+				lock("lock_requires_python", rel, "metadata.python-versions", spec, lineAfter(data, "python-versions"), c.withSchedule(poetrySpecifier))
 			}
 		case "pdm.lock":
 			for i, target := range document.Metadata.Targets {
 				if target.Python == "" {
 					continue
 				}
-				n := lockSpecifier(target.Python, c.in.Schedule)
-				source := "lock_requires_python"
+				source, marker := "lock_requires_python", ""
 				if target.Platform != "" || target.Implementation != "" {
-					source, n.marker = "environment_marker", model.CleanText(strings.Join([]string{target.Platform, target.Implementation}, " "))
+					source, marker = "environment_marker", model.CleanText(strings.Join([]string{target.Platform, target.Implementation}, " "))
 				}
 				s := site{project: p, runtime: "python", source: source, file: rel, field: "metadata.targets.requires_python",
 					line: lineAfter(data, "requires_python"), occurrence: i, environment: "lock", binding: "direct"}
-				c.add(s, target.Python, n)
+				c.add(s, target.Python, func(text string) norm {
+					n := lockSpecifier(text, c.in.Schedule)
+					n.marker = marker
+					return n
+				})
 			}
 		}
 	}
@@ -208,9 +212,9 @@ func (c *collector) pythonLocks(p model.Project) {
 			return
 		}
 		if v := document.Meta.Requires.FullVersion; v != "" {
-			lock("lock_requires_python", rel, "_meta.requires.python_full_version", v, lineAfter(data, "python_full_version"), lockSpecifier(v, c.in.Schedule))
+			lock("lock_requires_python", rel, "_meta.requires.python_full_version", v, lineAfter(data, "python_full_version"), c.withSchedule(lockSpecifier))
 		} else if v := document.Meta.Requires.Version; v != "" {
-			lock("lock_requires_python", rel, "_meta.requires.python_version", v, lineAfter(data, "python_version"), lockSpecifier(v, c.in.Schedule))
+			lock("lock_requires_python", rel, "_meta.requires.python_version", v, lineAfter(data, "python_version"), c.withSchedule(lockSpecifier))
 		}
 	}
 }
@@ -239,18 +243,16 @@ func (c *collector) php(p model.Project) {
 				limits = []string{"platform_check_disabled"}
 			}
 			if constraint, ok := manifest.Require["php"].(string); ok {
-				n := composerRequire(constraint)
-				n.limits = append(n.limits, limits...)
-				c.add(direct("composer_require", rel, "require.php", "project", lineAfter(data, `"require"`, `"php"`)), constraint, n)
+				c.add(direct("composer_require", rel, "require.php", "project", lineAfter(data, `"require"`, `"php"`)), constraint,
+					withLimits(composerRequire, limits))
 			}
 			if value, present := manifest.Config.Platform["php"]; present {
 				text, _ := value.(string)
 				if value == false {
 					text = "false"
 				}
-				n := composerPlatform(text)
-				n.limits = append(n.limits, limits...)
-				c.add(direct("composer_platform", rel, "config.platform.php", "platform", lineAfter(data, `"platform"`, `"php"`)), text, n)
+				c.add(direct("composer_platform", rel, "config.platform.php", "platform", lineAfter(data, `"platform"`, `"php"`)), text,
+					withLimits(composerPlatform, limits))
 			}
 		}
 	}
@@ -266,8 +268,22 @@ func (c *collector) php(p model.Project) {
 			if value == false {
 				text = "false"
 			}
-			c.add(direct("lock_platform_override", rel, "platform-overrides.php", "platform", lineAfter(data, `"platform-overrides"`, `"php"`)), text, composerPlatform(text))
+			c.add(direct("lock_platform_override", rel, "platform-overrides.php", "platform", lineAfter(data, `"platform-overrides"`, `"php"`)), text, composerPlatform)
 		}
 	}
 	c.versionFiles(p, "php", [][2]string{{".php-version", "php_version_file"}})
+}
+
+// withSchedule binds a normalizer that reads the schedule's lines to the capture's snapshot.
+func (c *collector) withSchedule(normalize func(string, *freshness.Snapshot) norm) func(string) norm {
+	return func(text string) norm { return normalize(text, c.in.Schedule) }
+}
+
+// withLimits adds declaration limits the site states to a normalizer's result.
+func withLimits(normalize func(string) norm, limits []string) func(string) norm {
+	return func(text string) norm {
+		n := normalize(text)
+		n.limits = append(n.limits, limits...)
+		return n
+	}
 }

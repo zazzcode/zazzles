@@ -171,11 +171,14 @@ func (c *collector) lookup(rel string) (data []byte, ok, present bool) {
 	return nil, false, true
 }
 
-// add records a declaration of text read at a site, normalized by n.
-func (c *collector) add(s site, text string, n norm) {
+// add records a declaration of text read at a site. The text is cleaned first and normalize
+// reads the cleaned text, so the saved text always normalizes to the saved form; text cut to
+// the size limit is oversized and states no line.
+func (c *collector) add(s site, text string, normalize func(cleaned string) norm) {
 	cleaned, oversized := cleanText(text)
-	if oversized {
-		n = norm{kind: "unresolved", limits: []string{"declaration_oversized"}}
+	n := norm{kind: "unresolved", limits: []string{"declaration_oversized"}}
+	if !oversized {
+		n = normalize(cleaned)
 	}
 	d := model.RuntimeDeclaration{
 		ID: declarationID(s), Project: s.project.Dir, Runtime: s.runtime, Source: s.source, File: s.file,
@@ -193,17 +196,19 @@ func declarationID(s site) string {
 	return "rd:" + hex.EncodeToString(sum[:])
 }
 
-// cleanText removes nonprinting runes and local paths and bounds the text to textLimit bytes;
-// it reports whether the declared text was longer than that.
+// cleanText removes nonprinting runes, including byte order marks and zero-width runes, and
+// local paths, then bounds the text to textLimit bytes; it reports whether the cleaned text was
+// longer than that and was cut.
 func cleanText(text string) (string, bool) {
-	text = strings.TrimSpace(text)
-	oversized := len(text) > textLimit
-	cleaned := model.CleanText(text)
+	cleaned := strings.TrimSpace(model.CleanTextUnbounded(text))
+	if len(cleaned) <= textLimit {
+		return cleaned, false
+	}
 	for len(cleaned) > textLimit {
 		_, size := utf8.DecodeLastRuneInString(cleaned)
 		cleaned = cleaned[:len(cleaned)-size]
 	}
-	return cleaned, oversized
+	return cleaned, true
 }
 
 // selfAndAncestors lists a project directory and its ancestors inside the target, nearest first.

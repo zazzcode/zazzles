@@ -209,7 +209,8 @@ func (c *collector) attachContainers(p model.Project, runtime string, sites []co
 		d := site{project: p, runtime: runtime, source: "container_stage", file: image.File, line: image.Line, field: field,
 			environment: s.environment, context: context, stageRole: s.stageRole, serverRole: s.serverRole,
 			binding: binding, ref: "img:" + image.ID}
-		c.add(d, s.text, s.n)
+		n := s.n
+		c.add(d, s.text, func(string) norm { return n })
 	}
 }
 
@@ -241,21 +242,19 @@ func (c *collector) setupSteps(p model.Project, runtime string) {
 		}
 		s := site{project: p, runtime: runtime, source: "setup_" + runtime, file: step.File, line: step.Line,
 			field: "with." + step.Input, environment: "ci", context: step.File + "#" + step.Job, binding: "indirect"}
-		var n norm
-		switch {
-		case strings.HasSuffix(step.Input, "-file"):
-			reference, _ := cleanText(step.Value)
-			n = norm{kind: "file_reference", limits: []string{"file_reference:" + reference}}
-		case step.Matrix != nil:
-			n = matrixNorm(runtime, step.Matrix)
-		case step.IncludeOnly:
-			n = norm{kind: "unresolved", limits: []string{"matrix_include_unsupported"}}
-		case expression.MatchString(step.Value):
-			n = norm{kind: "unresolved", limits: []string{"variable_unresolved"}}
-		default:
-			n = versionText(runtime, step.Value)
-		}
-		c.add(s, step.Value, n)
+		c.add(s, step.Value, func(text string) norm {
+			switch {
+			case strings.HasSuffix(step.Input, "-file"):
+				return norm{kind: "file_reference", limits: []string{"file_reference:" + text}}
+			case step.Matrix != nil:
+				return matrixNorm(runtime, step.Matrix)
+			case step.IncludeOnly:
+				return norm{kind: "unresolved", limits: []string{"matrix_include_unsupported"}}
+			case expression.MatchString(text):
+				return norm{kind: "unresolved", limits: []string{"variable_unresolved"}}
+			}
+			return versionText(runtime, text)
+		})
 	}
 }
 
@@ -287,6 +286,6 @@ func (c *collector) observed(p model.Project, runtime string) {
 		}
 		s := site{project: p, runtime: runtime, source: "runtime_evidence", field: record.Flag,
 			environment: "observed:" + record.Environment, binding: "observed", occurrence: i, recordSHA256: record.SHA256}
-		c.add(s, record.Version, lineOf(runtime, "exact", record.Version))
+		c.add(s, record.Version, func(text string) norm { return lineOf(runtime, "exact", text) })
 	}
 }

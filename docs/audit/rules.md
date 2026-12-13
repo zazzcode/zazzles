@@ -612,7 +612,10 @@ below and states the support status of each line they name, at the assessment in
 schedule snapshot saved in `raw/run.json`. It runs nothing to read them: no package manager,
 interpreter, build hook or plugin, and no network request. Each file is a regular file inside
 the target, at most 1 MiB, read without following a symlink. A file that fails those checks is
-the limit `runtime_declaration_unreadable:<file>`, never a guessed line.
+the limit `runtime_declaration_unreadable:<file>`, never a guessed line. Declared text is
+cleaned before it is read: nonprinting runes, such as a byte order mark or a zero-width space,
+and local paths are removed. Text still longer than 256 bytes is cut, states no line and carries
+`declaration_oversized`.
 
 | Runtime | Source | Declaration | Environment |
 |---|---|---|---|

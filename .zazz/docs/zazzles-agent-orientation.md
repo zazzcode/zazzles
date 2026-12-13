@@ -29,7 +29,7 @@ through remediation, source review and recurring verification.
 | Area | Source and guides |
 | --- | --- |
 | Dependency Audit | `audit/` with the CLI in `audit/cmd/audit/`. See the [Audit guide](../../docs/audit/README.md). |
-| Remediation Framework | `agent/` with the local preview CLI in `agent/cmd/remediate/` and the installer and skills for application checkouts. See the [Remediation Framework guide](../../docs/agent/README.md). |
+| Remediation Framework | `agent/` with the `remediate` CLI in `agent/cmd/remediate/` and the installer and skills for application checkouts. See the [Remediation Framework guide](../../docs/agent/README.md). |
 | Code Scan | `scan/` with the canonical CLI in `scan/cmd/scan/`. Root `cmd/scan/` is a compatibility entry point. Both call `scan/cli.Run`. Go enforces the package boundary through `scan/internal/`. See the [Code Scan guide](../../docs/scan/README.md). |
 | Recurring security maintenance | The [operator workflow](../../README.md#recurring-security-maintenance) reuses Audit and the Remediation Framework. |
 | Endpoint Probe | `probe/` is a landing page for the [future Zazzles Pro module](../../docs/probe/README.md). |

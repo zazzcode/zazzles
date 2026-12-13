@@ -1,15 +1,21 @@
 # Zazzles
 
-Zazzles helps you review and fix security problems in an application repository.
+Zazzles is a modular, open-source toolkit for improving application security and code quality.
+It detects vulnerabilities in third-party dependencies and application code, flags risky coding
+practices, and gives your coding agent a framework for automating fixes.
+
+Use the Remediation Framework to plan runtime and dependency upgrades, test changes and prepare
+draft pull requests for review. For application code, start with the evidence in the Code Scan
+report and work through prioritized issues with your coding agent.
 
 <a id="modules"></a>
 
 ## How the modules fit together
 
-1. [Dependency Audit](#dependency-audit). Audit the repository and save a complete evidence bundle.
-2. [Remediation Framework](#remediation-framework). Install the local preview for your coding agent, then verify runtime prerequisites and dependency fixes.
-3. [Code Scan](#code-scan). Scan source and review the saved findings with the owner to prioritize issues.
-4. [Recurring security maintenance](#recurring-security-maintenance). Schedule audits and use fresh evidence to review and refresh remediation drafts.
+1. Run [Dependency Audit](#dependency-audit) on your repository and save the complete evidence bundle.
+2. Install the [Remediation Framework](#remediation-framework) in your application repository so your coding agent can verify runtime and dependency fixes.
+3. Run [Code Scan](#code-scan) and review the saved findings with the owner to prioritize issues.
+4. Set up [recurring security maintenance](#recurring-security-maintenance) to repeat audits and use fresh evidence to review and refresh remediation drafts.
 
 Dependency Audit and Code Scan also run independently. [Endpoint Probe](#endpoint-probe) is a future module.
 
@@ -104,9 +110,9 @@ Compare Dependency Audit and Code Scan on the same sample application revisions.
 
 ## Remediation Framework
 
-Install the local preview from a trusted Zazzles checkout into an authorized
-application checkout. The installer supplies the `remediate` skill and target-local
-Go tools. Open the installed `.zazzles/SETUP.md` guide, select the `remediate`
+Run the installer from a trusted Zazzles checkout against an authorized
+application checkout. It installs the `remediate` skill and target-local Go tools
+on macOS or Linux. Open the installed `.zazzles/SETUP.md` guide, select the `remediate`
 skill in your coding agent, and give it the full Audit baseline path.
 [Installer and supported platforms](docs/agent/installing.md)
 
@@ -257,11 +263,14 @@ certificate issues on endpoints you own or are authorized to assess.
 
 ## Editions
 
-**Zazzles** is the free, open-source edition in this repository. **Zazzles Pro**
-names the planned paid, licensed edition and its repository and releases.
-Future Pro capabilities include Endpoint Probe, Java and Go ecosystem support, and enterprise
-remediation skills to replatform unmaintained web applications and services
-with modern Go or Rust backends and single-page application frontends.
+**Zazzles** is free and open source. This repository includes Dependency Audit,
+the Remediation Framework and Code Scan. You can use all three without a Pro license.
+[Decision model providers](docs/scan/decision-models.md#rate-and-spending-configuration) may charge for usage.
+
+**Zazzles Pro** is the separate paid, licensed edition for enterprise teams.
+Planned capabilities include Endpoint Probe, support for Java and Go ecosystems,
+and enterprise remediation skills to replatform unmaintained web applications and
+services with Go or Rust backends and single-page application frontends.
 
 <a id="documentation"></a>
 <a id="contributing"></a>

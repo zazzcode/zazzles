@@ -12,7 +12,7 @@ The tools also work independently.
 | Area | Guide | Availability |
 | --- | --- | --- |
 | Dependency Audit | [Audit the repository and save a bundle](#dependency-audit) | Available for npm, pnpm, Python and Composer |
-| Remediation Framework | [Install the tools and verify fixes](#remediation-framework) | Local preview |
+| Remediation Framework | [Install the tools and verify fixes](#remediation-framework) | Signed workflows for qualified locked npm and pnpm projects |
 | Code Scan | [Scan source and review findings](#code-scan) | Available for JavaScript, TypeScript, Python and PHP |
 | Recurring security maintenance | [Schedule audits and refresh drafts](#recurring-security-maintenance) | Operator-managed workflow |
 | Endpoint Probe | [Review planned endpoint checks](#endpoint-probe) | Future Zazzles Pro module |

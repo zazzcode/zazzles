@@ -145,7 +145,7 @@ A candidate's projected status depends on its `Requires-Python`:
 | --- | --- |
 | Admits the whole line | `conditional` |
 | `some` | `conditional` with `patch_dependent` |
-| `none` | `blocked` with `requires_newer_than_recommended:<line>` or `excludes_recommended:<spec>` |
+| `none` | `blocked` with `requires_newer_than_recommended:<line>`, `requires_unscheduled_line:<spec>` (no scheduled line admitted) or `excludes_recommended:<spec>` |
 | Metadata absent | `unknown` |
 
 ### 4.4 Prerequisite and plan
@@ -349,6 +349,9 @@ Halt on any of these:
   `python_full_version` comparisons, either operand order, admits part of the line
   (`model.PythonMarkerPatchOpen`); a comparison the line decides no longer adds it beside
   another unbound variable. Test: `TestProjectedPolicyAndLimits`.
+- 2026-12-12. Review fix 19D-S4: a `none` candidate that admits no line the schedule lists,
+  older or newer (`>=4.0`), is `blocked` with `requires_unscheduled_line:<spec>`, not
+  `excludes_recommended`. Test: `TestCandidateOnLine`.
 
 ## Shared agent rules
 

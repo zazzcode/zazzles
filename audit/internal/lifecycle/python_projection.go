@@ -50,8 +50,9 @@ func ProjectedPolicy(base facts.VersionPolicy) facts.VersionPolicy {
 // CandidateOnLine classifies a release by its Requires-Python on the projected line: the whole
 // line is conditional, part of it conditional with patch_dependent, and an unreadable specifier
 // unknown. One that admits none of it is blocked: with the lowest newer schedule line it admits
-// (requires_newer_than_recommended) when it admits no older line, else with the specifier
-// (excludes_recommended).
+// (requires_newer_than_recommended) when it admits no older line; with the specifier when it
+// admits an older line (excludes_recommended) or no schedule line at all
+// (requires_unscheduled_line, a line newer than the schedule lists).
 func CandidateOnLine(requires, line string, schedule *freshness.Snapshot) (status, reason string) {
 	switch on, _ := model.PythonSpecifierOnLine(requires, line); on {
 	case model.LineAll:
@@ -59,25 +60,27 @@ func CandidateOnLine(requires, line string, schedule *freshness.Snapshot) (statu
 	case model.LineSome:
 		return "conditional", "patch_dependent"
 	case model.LineNone:
-		newer := ""
+		newer, older := "", false
 		if rt := schedule.Runtime("python"); rt != nil {
 			lines := slices.Clone(rt.Lines)
 			slices.SortFunc(lines, func(a, b freshness.ScheduleLine) int { return freshness.CompareLineKeys(a.Line, b.Line) })
 			for _, entry := range lines {
 				on, _ := model.PythonSpecifierOnLine(requires, entry.Line)
 				admitted := on == model.LineAll || on == model.LineSome
-				older := freshness.CompareLineKeys(entry.Line, line) < 0
-				if admitted && older {
-					newer = ""
+				if admitted && freshness.CompareLineKeys(entry.Line, line) < 0 {
+					newer, older = "", true
 					break
 				}
-				if admitted && !older && newer == "" {
+				if admitted && newer == "" {
 					newer = entry.Line
 				}
 			}
 		}
-		if newer != "" {
+		switch {
+		case newer != "":
 			return "blocked", "requires_newer_than_recommended:" + newer
+		case !older:
+			return "blocked", "requires_unscheduled_line:" + model.CleanText(requires)
 		}
 		return "blocked", "excludes_recommended:" + model.CleanText(requires)
 	}

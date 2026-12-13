@@ -19,6 +19,7 @@ func TestCandidateOnLine(t *testing.T) {
 		{">=3.13", "blocked", "requires_newer_than_recommended:3.13"},
 		{"!=3.12.*", "blocked", "excludes_recommended:!=3.12.*"},
 		{"<3.12", "blocked", "excludes_recommended:<3.12"},
+		{">=4.0", "blocked", "requires_unscheduled_line:>=4.0"},
 		{"~=banana", "unknown", "runtime_selector_unknown"},
 	} {
 		if status, reason := CandidateOnLine(tc.requires, "3.12", schedule); status != tc.status || reason != tc.reason {

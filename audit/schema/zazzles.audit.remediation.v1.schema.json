@@ -2437,7 +2437,7 @@
           "type": "string"
         },
         "reason": {
-          "description": "Why: the current reason; projected patch_dependent, requires_newer_than_recommended:<line>, excludes_recommended:<specifier>, metadata_unavailable, or the reason that still holds the recommendation.",
+          "description": "Why: the current reason; projected patch_dependent, requires_newer_than_recommended:<line>, requires_unscheduled_line:<specifier>, excludes_recommended:<specifier>, metadata_unavailable, or the reason that still holds the recommendation.",
           "type": "string"
         }
       },

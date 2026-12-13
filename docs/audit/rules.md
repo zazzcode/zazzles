@@ -791,7 +791,8 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   `python_version` or `python_full_version` markers over every final release of the line
   (`3.12.0` up to `3.13`), never one invented patch: admitted on the whole line is
   `conditional`, on part of it `conditional` with `patch_dependent`, on none `blocked` (with
-  `requires_newer_than_recommended:<line>` when only newer lines are admitted, else
+  `requires_newer_than_recommended:<line>` when only newer lines are admitted,
+  `requires_unscheduled_line:<specifier>` when no line the schedule lists is admitted, else
   `excludes_recommended:<specifier>`), and an unreadable specifier `unknown`. It records in
   `runtime.projections` the recommendations whose outcome differs, the project, lock, locked
   release and candidate `Requires-Python` that exclude the line, the marker edges the line

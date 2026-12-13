@@ -965,7 +965,7 @@
           "type": "string"
         },
         "basis": {
-          "description": "Absent for an action judged on the current runtime. runtime: not shown to work on the current runtime: admitted only on the evaluated (moved) runtime, its release requirement unknown, or the current runtime unknown (prerequisite_reason names the last two). projected: judged on a projected Python line (19D).",
+          "description": "Absent for an action judged on the current runtime. runtime: not shown to work on the current runtime: admitted only on the evaluated (moved) runtime, its release requirement unknown, or the current runtime unknown (prerequisite_reason names the last two). projected: judged on a projected Python line.",
           "type": "string",
           "enum": [
             "runtime",
@@ -2103,7 +2103,7 @@
           "type": "string"
         },
         "current_basis": {
-          "description": "The kind of the bound value: exact (a pin), line (a bound major or minor), floor (a declared lower bound, never the running release) or unbound. Set for Node and PHP; Python's comes from 19D.",
+          "description": "The kind of the bound value: exact (a pin), line (a bound major or minor), floor (a declared lower bound, never the running release) or unbound. Set for Node.js and PHP; Python's is set by the Python projection.",
           "type": "string",
           "enum": [
             "exact",

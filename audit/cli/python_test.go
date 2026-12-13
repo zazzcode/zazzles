@@ -17,8 +17,13 @@ const osvHelp = "--lockfile --format --no-resolve"
 
 func shellWord(value string) string { return "'" + strings.ReplaceAll(value, "'", "'\"'\"'") + "'" }
 
-// The fake program embeds only fixture and log paths. It works with the stripped child environment.
 func pythonTool(t *testing.T, tool, version, help string, raw []byte, exit int) string {
+	t.Helper()
+	return pythonToolOnScan(t, tool, version, help, raw, exit, "")
+}
+
+// onScan runs after the fake detector reads its snapshot, never during preflight.
+func pythonToolOnScan(t *testing.T, tool, version, help string, raw []byte, exit int, onScan string) string {
 	t.Helper()
 	exeDir := os.Getenv("PATH")
 	if exeDir == "" || strings.ContainsRune(exeDir, os.PathListSeparator) {
@@ -54,6 +59,7 @@ case "$*" in
     test -f "$%s"
     test "${%s#"$HOME"/input/}" != "$%s"
     /bin/cat "$%s" >> %s
+    %s
     /bin/cat %s
     if [ %s = osv-scanner ] && [ ! -f "${4%%/*}/osv-scanner.toml" ]; then exit 90; fi
     printf 'sample diagnostic\n' >&2
@@ -61,7 +67,7 @@ case "$*" in
   *) exit 79 ;;
 esac
 `, shellWord(log), shellWord(versionLine), shellWord(helpArgs), shellWord(help), shellWord(scanArgs),
-		pathPosition, pathPosition, pathPosition, pathPosition, shellWord(filepath.Join(work, "snapshot")), shellWord(response), shellWord(tool), exit)
+		pathPosition, pathPosition, pathPosition, pathPosition, shellWord(filepath.Join(work, "snapshot")), onScan, shellWord(response), shellWord(tool), exit)
 	if err := os.WriteFile(filepath.Join(exeDir, tool), []byte(script), 0755); err != nil {
 		t.Fatal(err)
 	}

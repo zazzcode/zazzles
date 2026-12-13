@@ -306,6 +306,11 @@ by digest from `raw/run.json`. Only each input's path, size and SHA-256 are kept
 content, so a registry token in `.npmrc` does not enter the folder; Composer's `auth.json` is not
 an input. Without the flag the run writes exactly what it wrote before.
 
+Input paths are relative to the audit target. For example, the Python project in
+`services/api` records its `pins` input as `services/api/requirements.txt`, even when
+the target root has another `requirements.txt`. The inventory keeps the initial size and
+SHA-256. If the file changes between hash passes, `observed.inputs_stable` is false.
+
 Two folders are **bound** when both captures name the same lineage and baseline revision, the
 same project roots were observed and the inputs did not change during either audit. With the
 same lineage but a differing baseline revision, inputs that changed during a capture or a declared

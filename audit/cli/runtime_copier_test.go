@@ -191,7 +191,7 @@ func TestComparisonContextRolesUnchanged(t *testing.T) {
 		{"multi", multi, []string{
 			".node-version=runtime_pin", ".npmrc=registry_policy", ".nvmrc=runtime_pin", ".pnpmfile.cjs=resolver_hook",
 			"package.json=root_manifest", "packages/lib/package.json=member_manifest", "pnpm-lock.yaml=lock",
-			"pnpm-workspace.yaml=workspace_config", "requirements.txt=pins",
+			"pnpm-workspace.yaml=workspace_config", "services/api/requirements.txt=pins",
 			"apps/web/.node-version=runtime_pin", "apps/web/.npmrc=registry_policy", "apps/web/.nvmrc=runtime_pin",
 			"apps/web/npm-shrinkwrap.json=lock", "apps/web/package-lock.json=lock", "apps/web/package.json=root_manifest",
 			"services/api/.python-version=runtime_pin", "services/api/Pipfile.lock=lock", "services/api/poetry.lock=lock",

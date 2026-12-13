@@ -216,7 +216,7 @@ func captureRoles(p projectRun) []captureRole {
 		roles = append(roles, captureRole{at("pyproject.toml"), "root_manifest"}, captureRole{at(".python-version"), "runtime_pin"},
 			captureRole{at("uv.lock"), "lock"}, captureRole{at("poetry.lock"), "lock"}, captureRole{at("Pipfile.lock"), "lock"})
 		for _, entry := range p.Python {
-			roles = append(roles, captureRole{entry.Source, "pins"})
+			roles = append(roles, captureRole{at(entry.Source), "pins"})
 		}
 	}
 	slices.SortFunc(roles, func(a, b captureRole) int { return strings.Compare(a.rel+"|"+a.role, b.rel+"|"+b.role) })

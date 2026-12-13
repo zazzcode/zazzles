@@ -1,7 +1,8 @@
-# Markdown linting
+# Markdown and text linting
 
-CI checks added and replaced lines in tracked Markdown and agent rule files before the Go
-format, vet, build, and test steps. The checker uses the Go standard library and Git.
+CI checks added and replaced lines in tracked documentation, agent rules, plain text,
+and JSON before the Go format, vet, build, and test steps. The checker uses the Go
+standard library and Git.
 
 From the repository root, check your committed changes against the point where you branched
 from `stage`:
@@ -17,33 +18,59 @@ commits must be available. Commit your changes before running the check locally.
 
 ## Check a whole tree
 
-For assets shipped together, use whole-file mode to check every Markdown file in a
-directory with the same rules. This mode reads the working tree. CI uses it for the
-Remediation Skills assets.
+Use whole-file mode to inspect every covered file in a directory. This mode reads the
+working tree. CI uses it for the Remediation Skills assets. Run it from the repository
+root so the checker can recognize repository-relative fixture and sample paths.
 
 ```sh
 go run ./tools/mdlint -all agent/assets
+go run ./tools/mdlint -all docs/samples
 ```
 
 ## Checks
 
-- Case-insensitive `.md`, `.markdown`, `.mdx`, and `.mdc` files, plus `.cursorrules`, at any depth.
-  This includes agent instructions such as `AGENTS.md` and `CLAUDE.md`.
-- Unicode default-ignorable characters, including tags, zero-width characters, bidirectional
-  controls, and variation selectors. The check also catches Braille Pattern Blank, control
-  characters such as backspace, and invisible characters written as HTML entities.
-  Emoji that use variation selectors or zero-width joiners can also trigger this check.
-- Raw HTML comments and edited lines inside them. Raw source is visible to agents even
-  when the rendered document hides it. The check also applies inside code blocks.
-- Common instruction overrides, requests to disclose model instructions or secrets, role
-  control markers, and remote downloads piped into a shell. Prompt checks account for
-  HTML entities, Unicode spaces, fullwidth ASCII, simple Markdown formatting, and line wrapping
-  within a paragraph. An adjacent unchanged line can supply context for a changed line.
-- Invalid UTF-8, NUL bytes, merge conflict markers, and missing final newlines. New files,
-  including rename destinations, are checked in full. Symlinks and Git submodules at
-  covered paths are rejected when changed.
+| Format | Covered names, case-insensitive | Checks specific to the format |
+| --- | --- | --- |
+| Markdown and agent rules | `.md`, `.markdown`, `.mdx`, `.mdc`, `.cursorrules` | Raw HTML comments, edited lines inside them, and final newlines |
+| Plain text | `.txt`, `.text`, `.log` | Paragraph context for prompt patterns with no formatting requirements |
+| JSON and report data | `.json`, `.jsonl`, `.ndjson`, `.sarif` | Quoted keys and values checked individually, with JSON escapes decoded once |
 
-Findings identify the path, line, and rule. Keep documentation examples descriptive and
-put literal detector fixtures in Go tests. Pattern matching can flag legitimate examples
-and can miss reworded instructions or techniques outside its normalization rules. Review
-changes to the checker or its workflow as code.
+Across formats the checker looks for invalid UTF-8, raw NUL bytes, merge conflict markers,
+invisible Unicode and control characters, and common prompt injection indicators. Those
+indicators include instruction overrides, requests to disclose model instructions or
+secrets, role markers, and remote downloads piped into a shell. Tabs and normal line
+endings are permitted. Emoji that use variation selectors or zero-width joiners can
+trigger a finding.
+
+Prose checks normalize HTML entities, Unicode spaces, fullwidth ASCII, and simple Markdown
+formatting. A nearby unchanged line can supply paragraph or comment context for a changed
+line. JSON diagnostics use the physical line containing the quoted string. Decoded
+line breaks remain layout within that string. The checker handles incomplete JSON
+specimens without requiring valid JSON. A raw tab or unknown escape does not stop the
+checker from decoding the other escapes in that string. HTML entities are interpreted in prose only.
+YAML, HTML, and compressed report files are outside the current coverage.
+
+New files, including rename destinations, are checked in full. An in-limit replacement
+for an oversized base file is also checked in full. Changed paths must refer to regular
+files. Each Markdown or plain-text file may contain up to 4 MiB and 100,000 physical lines.
+The per-file limit for JSON and SARIF is 32 MiB. Exceeding a limit is a blocking finding.
+
+## Report data and exit status
+
+For non-Markdown content under `docs/samples/` and package `testdata/` directories in
+`audit/`, `scan/`, `agent/`, and `tools/`, a prompt indicator is an advisory because
+saved evidence and test cases may quote instructions. Escaped terminal bell and escape
+characters are also advisory in JSON test fixtures that can preserve terminal output.
+Raw controls, other hidden characters, invalid UTF-8, and conflicts stay blocking.
+Markdown, agent configuration directories, and installed skill assets retain blocking
+prompt checks. Paths outside the repository root use blocking checks.
+
+Each diagnostic names its path, physical line, and rule. Filenames are quoted and
+source text, including decoded JSON values, is omitted. The tool prints up to 200
+blocking findings and 200 advisories per run, with a notice when either limit is reached.
+Exit status is 0 for a clean result or advisories only, 1 for blocking findings, and 2
+for an invalid invocation or operational error.
+
+Pattern checks can flag literal examples and can miss instructions outside the listed
+checks. Treat saved evidence as untrusted when reviewing it. Keep literal rule tests in
+the Go test suite. Run the focused tests with `go test -cover ./tools/mdlint`.

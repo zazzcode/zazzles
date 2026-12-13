@@ -36,35 +36,45 @@ type sourceLine struct {
 
 // A nil span list means the entire file was added. Unchanged lines supply
 // comment and paragraph context without generating findings on their own.
-func lintLines(blob []byte, spans []lineSpan, report func(int, string)) {
+func lintProse(kind inputKind, blob []byte, spans []lineSpan, advisory bool, report fileReport) {
 	lines := readLines(blob, spans)
 	prompts := promptFindings(lines)
 	inComment := false
 	for i, line := range lines {
 		commented := inComment
-		for _, marker := range commentMarker.FindAll(line.raw, -1) {
-			inComment = marker[0] == '<'
-			commented = commented || inComment
+		if kind == markdown {
+			for _, marker := range commentMarker.FindAll(line.raw, -1) {
+				inComment = marker[0] == '<'
+				commented = commented || inComment
+			}
 		}
 		if !line.changed {
 			continue
 		}
-		lintLine(line, i+1, commented, report)
+		lineReport := func(message string) { report(i+1, message, false) }
+		lintRawLine(line.raw, lineReport)
+		lintHidden(line.decoded, func(r rune) {
+			if r != 0 {
+				lineReport(hiddenFinding(r))
+			}
+		})
+		if commented {
+			lineReport("raw HTML comment (can hide instructions)")
+		}
+		if kind == markdown && !line.hasNewline {
+			lineReport("missing final newline")
+		}
 		for _, message := range prompts[i] {
-			report(i+1, message)
+			report(i+1, message, advisory)
 		}
 	}
 }
 
 func readLines(blob []byte, spans []lineSpan) []sourceLine {
-	allLines := spans == nil
+	changes := changedLines{spans: spans, all: spans == nil}
 	var lines []sourceLine
 	for raw := range bytes.Lines(blob) {
-		number := len(lines) + 1
-		for len(spans) > 0 && spans[0].end <= number {
-			spans = spans[1:]
-		}
-		changed := allLines || len(spans) > 0 && spans[0].first <= number
+		changed := changes.includes(len(lines) + 1)
 		text, hasNewline := bytes.CutSuffix(raw, []byte("\n"))
 		if hasNewline {
 			text = bytes.TrimSuffix(text, []byte("\r"))
@@ -144,29 +154,30 @@ func lintParagraph(lines []sourceLine, start int, findings map[int][]string) {
 	}
 }
 
-func lintLine(line sourceLine, number int, commented bool, report func(int, string)) {
-	if !utf8.Valid(line.raw) || bytes.IndexByte(line.raw, 0) >= 0 {
-		report(number, "expected UTF-8 text without NUL bytes")
+func lintRawLine(raw []byte, report func(string)) {
+	if !utf8.Valid(raw) || bytes.IndexByte(raw, 0) >= 0 {
+		report("expected UTF-8 text without NUL bytes")
 	}
-	var hidden map[rune]bool
-	for _, r := range line.decoded {
-		if r != 0 && hiddenRune(r) && !hidden[r] {
-			report(number, fmt.Sprintf("hidden Unicode character U+%04X", r))
-			if hidden == nil {
-				hidden = make(map[rune]bool)
+	if conflictMarker.Match(raw) {
+		report("unresolved merge conflict marker")
+	}
+}
+
+func lintHidden(text string, report func(rune)) {
+	var reported map[rune]bool
+	for _, r := range text {
+		if hiddenRune(r) && !reported[r] {
+			report(r)
+			if reported == nil {
+				reported = make(map[rune]bool)
 			}
-			hidden[r] = true
+			reported[r] = true
 		}
 	}
-	if commented {
-		report(number, "raw HTML comment (can hide instructions)")
-	}
-	if conflictMarker.Match(line.raw) {
-		report(number, "unresolved merge conflict marker")
-	}
-	if !line.hasNewline {
-		report(number, "missing final newline")
-	}
+}
+
+func hiddenFinding(r rune) string {
+	return fmt.Sprintf("hidden Unicode character U+%04X", r)
 }
 
 func hiddenRune(r rune) bool {

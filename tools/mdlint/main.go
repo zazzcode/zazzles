@@ -1,12 +1,10 @@
 /*
-Command mdlint checks added and replaced lines in committed Markdown and agent
-rule files or every Markdown file in an asset tree. It flags invisible characters, hidden comments, common prompt
-injection patterns, and basic text defects before a change reaches integration.
-Prompt checks normalize common obfuscations and use paragraph context.
+Command mdlint checks changed lines in committed Markdown, agent rules, plain
+text, and JSON data, or all covered files in a working directory. It reports
+invisible characters, common prompt injection indicators, and text defects,
+with additional formatting checks for Markdown.
 
-Agents may read raw source, including content that a Markdown preview hides.
-The diff keeps unrelated legacy content out of the gate. Findings identify
-locations and rules without repeating suspect text into logs.
+Diagnostics identify locations and rules without repeating source text.
 */
 package main
 

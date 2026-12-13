@@ -87,6 +87,21 @@ func CandidateOnLine(requires, line string, schedule *freshness.Snapshot) (statu
 	return "unknown", "runtime_selector_unknown"
 }
 
+// ProjectedStatus combines a target release's standing on the line, from CandidateOnLine, with
+// whether the projected assessment found it eligible and, when it did not, the reason that holds
+// it. A release the line admits is conditional only when nothing but the line holds it: the
+// projected assessment can only leave a release admitted on part of the line open
+// (runtime_selector_unknown), so that release stays conditional; any other hold makes the
+// outcome unknown with that hold. patch reports a release the line admits only in part, a limit
+// whatever the outcome.
+func ProjectedStatus(status, why string, found bool, hold string) (string, string, bool) {
+	patch := why == "patch_dependent"
+	if status == "conditional" && !found && !(patch && (hold == "" || hold == "runtime_selector_unknown")) {
+		return "unknown", hold, patch
+	}
+	return status, why, patch
+}
+
 // markerVariable finds the environment variables a marker reads.
 var markerVariable = regexp.MustCompile(`\b(python_full_version|python_version|implementation_version|implementation_name|platform_python_implementation|sys_platform|platform_system|platform_machine|platform_release|platform_version|os_name|extra|dependency_groups|extras)\b`)
 

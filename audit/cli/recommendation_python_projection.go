@@ -269,15 +269,13 @@ func (b bundle) projectedOutcome(p *facts.RuntimeProjection, current facts.Recom
 	}
 	requires := release.Engines["python_full_version"]
 	status, why := lifecycle.CandidateOnLine(requires, p.Line, b.runtimeSnapshot())
-	switch {
-	case status == "blocked":
+	if status == "blocked" {
 		p.Blockers = append(p.Blockers, facts.ProjectionBlocker{Kind: "candidate_requires_python", Package: node.Name,
 			Version: target, File: current.Controller.Manifest, Requires: model.CleanText(requires)})
-	case why == "patch_dependent":
-		p.Limits = append(p.Limits, why)
-	case status == "conditional" && !found:
-		// The line admits the release, but something other than the runtime holds it.
-		status, why = "unknown", reason
+	}
+	status, why, patch := lifecycle.ProjectedStatus(status, why, found, reason)
+	if patch {
+		p.Limits = append(p.Limits, "patch_dependent")
 	}
 	return facts.ProjectionOutcome{Status: status, Target: target, Reason: why}
 }

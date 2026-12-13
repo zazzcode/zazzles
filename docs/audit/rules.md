@@ -793,7 +793,9 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   `conditional`, on part of it `conditional` with `patch_dependent`, on none `blocked` (with
   `requires_newer_than_recommended:<line>` when only newer lines are admitted,
   `requires_unscheduled_line:<specifier>` when no line the schedule lists is admitted, else
-  `excludes_recommended:<specifier>`), and an unreadable specifier `unknown`. It records in
+  `excludes_recommended:<specifier>`), and an unreadable specifier `unknown`. A release the
+  line admits that something other than the line holds, such as release age or a peer, is
+  `unknown` with that reason. It records in
   `runtime.projections` the recommendations whose outcome differs, the project, lock, locked
   release and candidate `Requires-Python` that exclude the line, the marker edges the line
   activates or removes (an affected copy behind a removed edge keeps its finding; a

@@ -352,6 +352,10 @@ Halt on any of these:
 - 2026-12-12. Review fix 19D-S4: a `none` candidate that admits no line the schedule lists,
   older or newer (`>=4.0`), is `blocked` with `requires_unscheduled_line:<spec>`, not
   `excludes_recommended`. Test: `TestCandidateOnLine`.
+- 2026-12-12. Review fix 19D-P6: a target the line admits only in part, and which the projected
+  assessment holds for a reason other than the open line (`runtime_selector_unknown`), is
+  `unknown` with that hold; `patch_dependent` stays a limit. `lifecycle.ProjectedStatus` holds
+  the rule. Test: `TestProjectedStatus` (red on the extracted former rule).
 
 ## Shared agent rules
 

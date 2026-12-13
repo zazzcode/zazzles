@@ -28,6 +28,32 @@ func TestCandidateOnLine(t *testing.T) {
 	}
 }
 
+// TestProjectedStatus: a release the line admits is conditional only when nothing but the
+// runtime holds it. One admitted on part of the line, which the projected assessment can only
+// leave open, stays conditional and patch dependent; any other hold makes it unknown with that
+// hold, still patch dependent.
+func TestProjectedStatus(t *testing.T) {
+	for _, tc := range []struct {
+		status, why   string
+		found         bool
+		hold          string
+		want, wantWhy string
+		patch         bool
+	}{
+		{"conditional", "", true, "", "conditional", "", false},
+		{"conditional", "", false, "release_age", "unknown", "release_age", false},
+		{"conditional", "patch_dependent", false, "runtime_selector_unknown", "conditional", "patch_dependent", true},
+		{"conditional", "patch_dependent", false, "release_age", "unknown", "release_age", true},
+		{"conditional", "patch_dependent", false, "peer_conflict", "unknown", "peer_conflict", true},
+		{"blocked", "requires_newer_than_recommended:3.13", false, "runtime_incompatible", "blocked", "requires_newer_than_recommended:3.13", false},
+	} {
+		status, why, patch := ProjectedStatus(tc.status, tc.why, tc.found, tc.hold)
+		if status != tc.want || why != tc.wantWhy || patch != tc.patch {
+			t.Errorf("%+v: %s %s %t", tc, status, why, patch)
+		}
+	}
+}
+
 // TestProjectedPolicyAndLimits: the projected policy matches a line token over the whole line
 // and leaves the base policy for a release; marker limits name what keeps a marker open.
 func TestProjectedPolicyAndLimits(t *testing.T) {

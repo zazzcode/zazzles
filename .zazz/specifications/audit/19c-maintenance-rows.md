@@ -47,7 +47,11 @@ Python and PHP projects get a `maintenance` object:
 
 The `runtime` rows come from the project's `direct` declarations in its own directory and in its
 `.github/workflows` (the Node scope). They follow `NodeEvidence` source order: manifest, version
-files, Dockerfile, workflows. The table stays project-local; the repository-wide inventory is
+files, Dockerfile, workflows. Lock declarations (`composer.lock` `platform-overrides.php`,
+`Pipfile.lock` `python_full_version`, `uv.lock` and the other lock sources) are not rows: the
+Node table has no lock source, so the table keeps one shape across runtimes, and a lock records
+what was resolved, not what the project declares. They stay in `findings.runtimes`, and binding
+still reads them (19E §4.2). The table stays project-local; the repository-wide inventory is
 `findings.runtimes`. On replay, Node rows use the saved snapshot. Measured releases
 (`observed:*`, 19B §4.6) are not maintenance rows; they stay in `findings.runtimes` and the
 baseline's `observed[]` (19E). The Agent passes `maintenance` through unread
@@ -90,6 +94,10 @@ TDD entry: `TestMaintenanceRuntimeRowsPythonPHP/python`.
     rows), `audit/internal/report/maintenance_test.go` (AC 3) and the keys in
     `audit/testdata/runtime/README.md`. The HTML runtime table header still reads "Node.js
     evidence"; rendering is 19F's.
+- Lead, 2026-12-12. 19CE-P4 (logged deviation accepted): §4 now states that lock declarations
+  stay out of maintenance rows, with the reason, so the contract names the filter the
+  implementation applies. The owner's "same detailed declaration table as Node.js" is met by
+  the Node table's sources; the full inventory, locks included, is `findings.runtimes`.
 
 ## Shared agent rules
 

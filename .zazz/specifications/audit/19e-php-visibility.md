@@ -35,7 +35,9 @@ Size: medium. Depends on 19B. 19E owns the runtime baseline fields of every runt
      on Node and PHP baselines (Python's comes from 19D).
    - `impact[]` rows gain `line` and `reason`; rows for the current line are added; the
      baseline may gain the limit `recommended_below_locked_minimum`.
-   - Node and Composer actions and next steps equal the slice base apart from the 19A fields.
+   - Node and Composer actions and next steps equal the slice base apart from the 19A fields
+     and the §4.4 link fields (`basis`, `prerequisite`, `prerequisite_reason`), which change
+     the `recommendations/bundle` golden.
 
 ## 3. Scope
 
@@ -145,7 +147,8 @@ The check adds fields only. Actions, their order and eligibility are unchanged.
    `current_basis: unbound` and unchanged eligibility. Test: `TestPHPRuntimeDisabledVisible`.
 3. **Ordering controls (A6).** For `vuln-nextjs`, `vuln-symfony` and the synthetic
    `audit/testdata/runtime/node-ordering`, the actions and next steps equal the slice base apart
-   from the 19A fields, and impact equals it apart from `line`, `reason` and current-line rows.
+   from the 19A fields and the §4.4 link fields, and impact equals it apart from `line`,
+   `reason` and current-line rows.
    `node-ordering` is an npm project with engines `>=18` and `.nvmrc` 18.19.0; affected
    `zz-server` 1.0.0 has its fix 2.0.0 declaring `engines.node >=20`.
    `TestComposerRuntimeBaselineEvaluatesOnRecommendedAndReplays` also passes. Test:
@@ -168,7 +171,7 @@ The check adds fields only. Actions, their order and eligibility are unchanged.
    `>=14 <20`. Expected: the recommended line is 24 as today; `zz-modern` has `requires_newer`
    rows on lines 18 and 24; `zz-legacy` has `excludes_line` on 24 and no row on 18; the limit
    `recommended_below_locked_minimum` is present; actions and order equal the slice base apart
-   from the 19A fields. A variant whose locked `zz-modern` declares `^18.20.0 || >=20` gives one
+   from the 19A fields and the §4.4 link fields. A variant whose locked `zz-modern` declares `^18.20.0 || >=20` gives one
    `requires_newer_patch` row on 18 and no limit. On `vuln-nextjs` (engines floor 24.0.0, no
    move) the rows of `jsdom` and the other packages that need `^24.15.0` are
    `requires_newer_patch` on line 24, with no limit. Tests: `TestRuntimeImpactCurrentLine`,
@@ -250,6 +253,9 @@ TDD entry: `TestPHPRuntimeDisabledVisible`.
   be derived on the bundle's schedule, both stay empty and the baseline gains the limit
   `runtime_lifecycle_unavailable`, so missing evidence stays visible. Test:
   `TestLifecycleEvidenceUnavailable`.
+- Lead, 2026-12-12. 19CE-P5 (logged deviation accepted): invariant 2, AC 3 and AC 5 name the
+  §4.4 link fields beside the 19A fields, so spec and code agree that actions differ from the
+  slice base only by those fields; the ordering control already strips them.
 
 ## Shared agent rules
 

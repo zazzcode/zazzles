@@ -356,3 +356,6 @@ None that block the work. Part 4 has one licensing check with a default.
   `requires_newer_patch`, which never sets `recommended_below_locked_minimum`.
 - Lead, 2026-12-12. 19C+19E review open question: decision 21 keeps an action whose target
   release declares no runtime requirement independent under any current runtime.
+- Lead, 2026-12-12. 19C+19E review, 19CE-P4 and 19CE-P5: the logged deviations are accepted.
+  19C §4 keeps lock declarations out of maintenance rows, and 19E invariant 2 names the §4.4
+  link fields.

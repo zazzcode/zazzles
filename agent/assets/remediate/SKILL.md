@@ -18,6 +18,13 @@ practice, record the exact conflict and risk, use a safe compatible alternative
 and disclose the deviation. Hold only affected work if a decision is required.
 Never expose credentials, bypass a control or weaken a test to satisfy a rule.
 
+Implement and test authorized branch proposals without waiting for owner
+approval unless stricter instructions apply. For refactors, pin an independently
+reviewed [design](references/migration.md) first. Publish only authorized
+[drafts](references/stack.md). Keep every PR in draft through independent
+agent review, fixes and passing re-review on the final head. Only the owner
+marks it ready when satisfied. Never merge or close. Preserve signed gates.
+
 Use `./.zazzles/bin/remediate --help` from the target root. Go owns eligibility,
 grouping, verification and local effects. Never approximate a missing tool or a
 rejected decision with shell commands. Retain the last accepted head independently.

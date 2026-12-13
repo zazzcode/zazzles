@@ -24,6 +24,15 @@ branch ownership. Preserve local changes and other contributors' work.
   will fail baseline binding. Recheck the integrated result. Never add
   sibling clearance counts.
 
+## Compare mutually exclusive options
+
+When two solutions have meaningful tradeoffs, create sibling branches from
+the same parent commit. Test and audit each independently. Within publication
+authority, open a separate draft for each. Cross-link them as mutually
+exclusive. Give the pros and cons of each, residual findings, compatibility,
+test results, rollback and a recommendation. Never stack one option on the
+other, combine their results or close the unselected PR.
+
 ## Verify the plan
 
 Use `./.zazzles/bin/remediate stack REPO PLAN.json`. Replace the example
@@ -51,7 +60,12 @@ Use the target's stack workflow where available. Check installed command
 help and preview effects. With a shared branch lane, inspect `gh stack view --json`.
 With independent checkouts or no stack support, use explicit parent bases.
 Under separate publication authority, open drafts bottom up. Record parent
-links, remaining findings, commands and results. Never merge or close PRs.
+links, remaining findings, commands and results. Keep every PR in draft.
+Request independent agent review of the exact diff and evidence. Address
+findings, rerun affected checks and obtain passing re-review on the final
+head. Record unresolved checks and blockers. Only the owner marks a draft
+ready after review passes and they are satisfied with the implementation.
+Never mark ready, enable auto-merge, merge or close a PR.
 
 Read each PR back from the authenticated host. Add an `observed` array to a
 copy of the original plan. Each observation includes the actual four layer

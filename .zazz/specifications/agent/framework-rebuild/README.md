@@ -45,3 +45,25 @@ A hold needs an owner, evidence, alternatives, recovery action and retry trigger
 | [10](10-audit-output.md) | Audit reporting and lossless comparison | 00 | Large objectives retain an exact, independently checkable decision. |
 | [11](11-source-coverage.md) | Source, artifact and ecosystem qualification | 03, 10 | Supported inputs have proven provenance. Unsupported inputs retain useful evidence. |
 | [12](12-release.md) | Release verification | 09, 11 | Ship one supported entry path with rollback and no silent loss of coverage. |
+
+## Direction for unattended runs
+
+The product goal is a long-running agent that coordinates authorized
+Dependency Audit, Code Scan and remediation work across applications and
+microservices. It should resume from verified evidence, continue independent
+work through blockers and produce tested draft PRs or ordered stacks.
+Use the [owner review workflow](../../../../docs/agent/running-a-remediation.md#work-in-draft-prs)
+for every proposal. Keep source and dependency evidence and decisions separate.
+
+A future upgrade or replatforming request may start with a maintenance goal
+even when there is no advisory. Define the supported runtime, platform and
+service boundaries. Inventory callers, data contracts and deployment
+constraints. Capture baseline behavior, compare viable migration paths and
+require contract, integration and rollback tests for each layer. Include
+data compatibility and a reversible cutover plan. Exercise changes only in
+authorized isolated environments. A draft grants no deployment authority.
+
+Before enabling that path, specify a separate objective and verification
+contract. Test interruption, stale parents, incomplete service coverage and
+failed rollback. A maintenance change must never invent finding IDs or imply
+security clearance. This extension remains planned.

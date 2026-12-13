@@ -136,6 +136,38 @@ head=$(jq -er '.Head' "$work/initial.json")
 "$tool" status "$run" "$head"
 ```
 
+## Work in draft PRs
+
+An unattended run can implement and test a proposed fix within the authorized
+scope. A branch or draft remains a proposal until the owner approves it and
+it is merged. Record approval and merge separately.
+
+1. Check the target rules and permissions for changes, registry access and
+   publication. For refactors, write a specification, obtain independent
+   design review and pin the reviewed revision in the target index. Revisit
+   review when it changes. Wait for prior owner approval only where required.
+2. Implement on isolated branches. Start with compatible updates, then stack
+   dependent changes on their immediate parent. Run clean installs, behavior
+   tests and both audit scopes. Compare each head with its parent and the
+   original baseline. Keep failures and remaining findings visible.
+3. With publication authority, open **draft PRs only**, including design PRs.
+   For two viable, mutually exclusive fixes, branch both from the same parent.
+   Cross-link the drafts. Compare the pros and cons, compatibility, remaining
+   findings, tests and rollback for each. Recommend one. Never combine them.
+4. Verify the remote base and head. Check hosted CI and request independent
+   agent review of the exact changes and evidence. Fix findings, rerun affected
+   checks and obtain passing re-review on the final head. Repeat when the
+   base or head changes. Report missing checks and unresolved findings.
+5. **Only the owner marks a PR ready** after reviewing the implementation,
+   confirming satisfaction and seeing passing agent review. Even with green
+   checks, the agent leaves the PR in draft. The agent never enables
+   auto-merge, merges or closes PRs.
+
+Branch preparation grants no additional permissions. Preserve all signed
+controller gates below, including dispatch and the separate publication
+grant. Never substitute a PR review for a signed decision or claim controller
+completion from an independently authorized draft.
+
 ## Propose, review, dispatch, and observe
 
 The lead writes `propose.json`. Use the exact changed paths and passing

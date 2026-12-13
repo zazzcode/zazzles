@@ -13,9 +13,11 @@ framework. This change is independent of the comparison command.
    Repeated installs, verification, update, rollback and removal preserve
    target files. Keep user files outside installer ownership and the ignore list.
 2. Show a reviewer how to select the target path, write a specification,
-   open a specification-only draft when authorized, obtain acceptance of
-   the exact revision and link the later implementation. Keep normal plan
-   requirements and signed decisions intact. Separate private evidence.
+   pin the independently reviewed revision and link authorized design and
+   implementation drafts. Implement and test before owner approval unless
+   stricter instructions apply. Keep PRs in draft through fixes and passing
+   independent agent review of the final head. Only the satisfied owner can
+   mark ready. Preserve signed gates and keep evidence private.
 3. Check the installed guides and actual installer lifecycle in an empty
    target and one with existing specifications. Run race tests, vet, Markdown
    checks, and independent review before draft publication.

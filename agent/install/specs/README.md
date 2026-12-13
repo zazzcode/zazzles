@@ -21,13 +21,21 @@ The repository's own review and authorization rules still apply.
    alternatives, risks and explicit exclusions. State what must stay the same.
    Include acceptance tests for normal and error cases, a failing control,
    rollout and rollback. Identify decisions that require an owner.
-3. When authorized, submit the specification and index entry in a separate
-   draft PR. Ask the owner to accept the exact revision before implementation.
-   Record the review link and accepted revision in the follow-up PR. Reopen
-   review if the design changes materially.
-4. Link implementation PRs, verification and remaining gaps from the index.
-   Keep unresolved findings open until their own checks pass. Acceptance
-   authorizes only the agreed design within the granted scope.
+3. Obtain independent review of the design and pin the reviewed revision.
+   When authorized, implement and test that revision on a draft branch. Wait
+   for prior owner approval when the owner or target rules explicitly require
+   it. Preserve required human reviews and signed decision gates. Reopen review
+   and pin the new revision if the design changes materially.
+4. Open drafts only with publication authority. Keep each PR in draft through
+   independent agent review, fixes and re-review until the final head passes
+   review. Only the owner, once satisfied, can mark the PR ready. A draft
+   remains a proposal until approved and merged. Record owner approval
+   separately from merge and from any signed decisions. Leave signing and
+   merging to authorized humans.
+5. Use sibling drafts from the same parent for mutually exclusive alternatives.
+   Give each draft its own verification evidence and describe its pros and cons.
+   Link the drafts, results and gaps from the index. Keep unresolved findings
+   open until their own checks pass.
 
 Commit reviewed specifications and the index with this repository. Keep raw
 reports, private logs, credentials and generated run state out of these files.

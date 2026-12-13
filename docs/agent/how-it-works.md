@@ -73,9 +73,11 @@ proposal may include each identity once. Failed alternatives remain recorded
 across rejection. Cite their exact records when comparing new alternatives.
 
 For a refactor, follow the [target review process](../../agent/assets/remediate/references/migration.md).
-Keep the specification and index in the target. Obtain owner acceptance of the
-exact specification revision before implementation. Routine changes can
-describe the change in the plan. A PR decision cannot replace a signed action.
+Pin the independently reviewed design in the target index. Routine changes
+can describe the change in the plan. Prepare and test authorized branch
+proposals before owner approval unless stricter instructions apply. Follow
+the [draft workflow](running-a-remediation.md#work-in-draft-prs) for review,
+fixes and owner decisions. A PR decision cannot replace a signed action.
 
 Every plan pins its selected trial, allowed paths, and behavior contract. A
 behavior contract includes normal and error assertions for each API. Capture

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -31,6 +32,8 @@ const (
 	npmLock  = "package-lock.json"
 	pnpmLock = "pnpm-lock.yaml"
 )
+
+var errMultiplePnpmLockDocuments = errors.New("multiple pnpm lock documents are unsupported by automatic inventory")
 
 func (n nodeManifest) isProject() bool {
 	return n.Workspaces != nil || n.Prod != nil || n.Dev != nil || n.Optional != nil || n.Peer != nil
@@ -262,8 +265,11 @@ func projectMembers(dir, manager string, workspace json.RawMessage, lock, worksp
 		}
 		return projectWorkspaceMembers(dir, patterns, candidates), nil
 	}
-	importers, err := pnpmMembers(lock)
-	if err != nil || (len(importers) == 0 && workspaceConfig != nil) {
+	importers, err := pnpmMembers(lock, workspaceConfig != nil)
+	if errors.Is(err, errMultiplePnpmLockDocuments) {
+		return nil, err
+	}
+	if err != nil {
 		return nil, fmt.Errorf("pnpm lock workspace importers are missing or unsupported")
 	}
 	if workspaceConfig == nil {
@@ -408,14 +414,11 @@ func workspaceMatch(pattern, name []string) bool {
 	return positions[len(name)]
 }
 
-func pnpmMembers(lock []byte) ([]string, error) {
+func pnpmMembers(lock []byte, requireImporters bool) ([]string, error) {
 	decoder := yaml.NewDecoder(bytes.NewReader(lock))
 	var doc yaml.Node
 	if err := decoder.Decode(&doc); err != nil {
 		return nil, err
-	}
-	if err := decoder.Decode(&yaml.Node{}); err != io.EOF {
-		return nil, fmt.Errorf("multiple pnpm lock documents are unsupported by automatic inventory")
 	}
 	if len(doc.Content) != 1 || doc.Content[0].Kind != yaml.MappingNode {
 		return nil, fmt.Errorf("pnpm lock is not a YAML mapping")
@@ -439,10 +442,17 @@ func pnpmMembers(lock []byte) ([]string, error) {
 			members[member.Value] = true
 		}
 	}
-	if members != nil && !members["."] {
+	if (requireImporters || members != nil) && !members["."] {
 		return nil, fmt.Errorf("pnpm importers lack a root workspace")
 	}
-	return slices.Sorted(maps.Keys(members)), nil
+	switch err := decoder.Decode(&yaml.Node{}); err {
+	case nil:
+		return nil, errMultiplePnpmLockDocuments
+	case io.EOF:
+		return slices.Sorted(maps.Keys(members)), nil
+	default:
+		return nil, err
+	}
 }
 
 func gitRead(repository string, limit int, args ...string) ([]byte, error) {

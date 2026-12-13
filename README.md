@@ -309,8 +309,11 @@ audit run --target "$TARGET" --ecosystems php --no-input --out ./audit-php
 ```
 
 Open `audit-php/report.html` to review advisory findings and abandoned packages. The audit covers
-direct and transitive Composer packages in production and development. PHP runtime support,
-components installed outside Composer and source-level reachability are outside this audit.
+direct and transitive Composer packages in production and development. Audit also reports
+runtime lifecycle for Node.js, Python and PHP. With `--remediation-facts`, it explains the
+newest compatible maintained target and the fallback with at least twelve months of support
+when one qualifies. Components installed outside Composer and source-level reachability
+are outside this audit.
 [PHP setup](docs/audit/install-tools.md#php-and-composer) ·
 [How PHP audits work](docs/audit/how-it-works.md#php-audits)
 

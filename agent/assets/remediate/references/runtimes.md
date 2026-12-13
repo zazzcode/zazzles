@@ -12,7 +12,9 @@ making changes, including both dependency scopes and their original advisory IDs
   `recommendation_evidence.lifecycle` and `runtime_layer` in `inspect` or
   `coverage`. Each row names the project, runtime, environment and context,
   its status (`supported`, `ending`, `eol` or `unknown`), end dates and the
-  suggested line from the schedule saved in the bundle.
+  suggested target, its reason and the fallback from the saved schedule.
+  With a companion, use its lock-aware `runtime.recommended`,
+  `recommended_reason` and `fallback` to choose the destination.
 - Reread the live upstream sources only when the schedule is stale (limit
   `schedule_stale:<runtime>` or more than 90 days old), a row is `unknown`,
   or a newer line exists than the schedule lists. Otherwise cite the saved
@@ -24,16 +26,15 @@ making changes, including both dependency scopes and their original advisory IDs
 
 | State | Next step |
 |---|---|
-| `required` | Upgrade to the maintained line first. |
+| `required` | Upgrade to the Audit target first. |
 | `floor_only` | Raise the stale floor only. The measured supported release verifies it. |
 | `unverified` | Measure the running release before choosing between an upgrade and a floor edit. Dependent actions stay held. |
 | `none` | Audit planned no runtime move for this project and no exact or line pin is `eol`. Still act on any `eol` or `ending` lifecycle row for another environment or support promise, using the sections below. Plan package work on the base. |
 
-- `recommended_below_locked_minimum` in the reasons means the recommended
-  line is below a locked package's minimum runtime. Choose the smallest
-  maintained line that meets that minimum and has at least 12 months of
-  security support left, test it and record the choice. This is a planning
-  decision, not missing evidence: do not recapture for it.
+- `recommended_below_locked_minimum` means a locked package requires a newer
+  line than the maintained target. Check the blocking package and its runtime range.
+  This is a planning decision, not missing evidence. Keep affected changes held
+  until you have a verified route and do not recapture for it.
 - Record a measured release as a `--runtime-evidence` record
   (`zazzles.audit.runtime-observation/v1`) for the next authorized capture.
 
@@ -70,12 +71,21 @@ making changes, including both dependency scopes and their original advisory IDs
   on vendor support beyond upstream end of life, require dated vendor evidence
   for the exact distribution, release, update channel and security coverage.
   Record the upstream end-of-life status and the vendor support end date separately.
-- For a `required` layer, a confirmed end-of-life runtime or explicit support
-  promise, drive the upgrade to the current maintained stable release, choosing
-  the latest Node.js LTS for Node.js. For `floor_only`, edit only the stale
-  floor. Prefer a supported line that fits the target when the newest release
-  would require unrelated platform changes.
-  Document the constraint and test the selected line. Follow upstream migration guidance and reconcile
+- For a `required` layer, a confirmed end-of-life runtime or an explicit support
+  promise, use the Audit target by default. Audit starts from the newest maintained
+  Node.js LTS line, Python stable line or PHP supported branch and records why it
+  steps down. The fallback has at least 12 months of security support and its own
+  impact. Use the fallback only for a recorded reason, such as the framework's
+  supported runtime range, unrelated platform changes or a deployment constraint.
+  Review the fallback's impact before choosing it. A Python fallback projection with
+  blockers is diagnostic evidence. Hold dependent work while resolving blockers on
+  the proposed line. A diagnostic target with `every_maintained_line_excluded`
+  or `no_compatible_maintained_line` needs its runtime constraints resolved first.
+  If `current_source` is `platform-disabled`, keep Composer work that depends on the
+  disabled PHP platform held while verifying the actual runtime.
+  Record why before choosing a line Audit did not name.
+  For `floor_only`, edit only the stale floor.
+  Test the selected line. Follow upstream migration guidance and reconcile
   actual pins, image and platform settings, compatibility floors, supported
   matrices and documentation. Make the runtime upgrade the first implementation
   layer for affected work. Stack only Audit's `dependent` actions on it and plan

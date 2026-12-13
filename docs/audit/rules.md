@@ -764,30 +764,34 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   `.node-version` or `engines.node` in a parent directory up to the target root, and the
   companion records where the binding came from. Container files and CI do not change the
   binding. The run conditions of the digest name the runtime's images beside the floor, such as
-  ``Runtime: `node` `20.0.0` (eol); images declare `node:22-slim`; targets assume `24.x`.``, from
+  ``Runtime: `node` `20.0.0` (eol); images declare `node:22-slim`; evaluated on `26.x`;
+  target `26.x` (`newest_maintained`; fallback `24.x`).``, from
   the image declarations the platform inventory records (a Dockerfile, a Compose file or a
   workflow container, at or under the project's directory). A Composer or pinned Python project
   whose copies were not computed gets the same runtime clause after its "copies not computed"
   clause. The binding never uses the Node
   version a CI step sets (`actions/setup-node`), so the line names no CI version. Maintenance
   rows and the [runtime lifecycle](#runtime-lifecycle) do read that step.
-- **Runtime baseline.** Audit compares the bound Node.js, PHP or Python version with a pinned
-  support schedule. When it is end-of-life, ends within a year or is unbound, Audit recommends
-  the oldest line with at least a year of support left that is not older than the current
-  one, such as Node `24.x` or PHP `8.3.x`. It evaluates the package recommendations on that
-  line's newest release and puts the runtime upgrade first in the plan. It lists the locked
-  packages, the project manifest and any `config.platform.php` pin whose runtime range excludes
-  the new line, or says the lockfile could not be read. When no such line exists at the
-  assessment time, the baseline keeps the limit `no_line_with_twelve_months`, as the lifecycle
-  row's reasons do, and no move is made. Python is never rebound: its current
-  assessment stays on the current value, and a projection (below) judges the
-  recommended line separately.
+- **Runtime target and fallback.** At the assessment time, Audit starts with the newest
+  maintained Node.js LTS line, Python stable line or PHP supported branch at or above the
+  current line. Node.js and PHP step down when a locked range excludes a newer line.
+  Audit records the target in `recommended` and explains it in `recommended_reason`.
+  The project manifest and PHP platform pin appear as impact because an upgrade can edit them.
+  They do not decide whether a locked package admits a line. The fallback is the earliest
+  compatible maintained line with at least twelve months of security support and has its
+  own impact. If no maintained line is compatible, the target explains the blockers on the
+  newest line. With no maintained line at or above the current one, the target is absent.
+  When the Node.js or PHP binding is end-of-life or ending, or when it is unbound, Audit
+  evaluates on the target if that moves it forward and puts the runtime action first. A
+  supported binding stays. Python keeps its current assessment and evaluates prospective
+  lines through projections.
 - **Baseline evidence.** `current_basis` names the kind of the bound Node.js or PHP value: an
   `.nvmrc`, `.node-version`, `config.platform.php` or lock `platform-overrides.php` pin is
   `exact`; an `engines.node` or `require.php` lower bound is a `floor`, never the running
   release; nothing bound is `unbound`. A `config.platform.php: false` keeps a visible PHP
   baseline with `current_source: platform-disabled`, unknown status, `unbound` and no move;
-  Composer still holds its paths as `runtime_incompatible`. `conflicts` lists the project's
+  Composer still holds its paths as `runtime_incompatible`. Audit reports the target and
+  fallback with the locked PHP requirements it can assess. `conflicts` lists the project's
   [runtime lifecycle](#runtime-lifecycle) rows whose pins disagree, and `observed` the releases
   measured with `--runtime-evidence` or `--php-runtime-evidence`, each with its line's status.
   Neither changes the binding, so a server and a CLI release are both listed and never
@@ -799,9 +803,13 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   `unbound` with the limit `python_current_conflict:<local>|<lock>`. A Python current that is a
   line is met by a target's `Requires-Python` only when it admits the whole line.
 - **Python projection.** When the bound Python line is end-of-life, ending or unbound and a
-  recommended line exists, and the project has a recommendation, Audit assesses each Python
-  input a second time on a proposed environment for that line. The current assessment, its
-  copies, counts and coverage do not change. The projection evaluates `Requires-Python` and
+  target exists and the project has a recommendation, Audit projects the newest maintained
+  line. If it has blockers, Audit tries the next maintained line and the fallback. The newest
+  tried line without blockers becomes the target. If every tried line has blockers, Audit
+  retains the newest with its blockers. Audit projects at most three lines. A projected
+  fallback keeps its own assessment, including any blockers. Only the selected target supplies
+  projected plan actions. The current assessment, its copies, counts and coverage stay bound
+  to the original environment. The projection evaluates `Requires-Python` and
   `python_version` or `python_full_version` markers over every final release of the line
   (`3.12.0` up to `3.13`), never one invented patch: admitted on the whole line is
   `conditional`, on part of it `conditional` with `patch_dependent`, on none `blocked` (with
@@ -850,18 +858,18 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   nothing changes or limits it, else `conditional`. An appended action's target needs the
   recommended runtime in the digest (`needs_recommended`). Nothing is resolved: a case that needs a fresh resolution is
   `unknown`.
-- **Impact on both lines.** Impact is also computed on the current bound value, so a row for
+- **Impact by line.** Impact is also computed on the current bound value, so a row for
   the current line appears even when nothing moves. Each row names its `line` and `reason`:
   `requires_newer` when every release the range admits is newer than that line;
   `requires_newer_patch` when the range admits the current line, but only from a later patch
   than the bound value (`^24.15.0` against an `engines` floor of 24.0.0); else `excludes_line`,
   when an upper bound or exclusion removes the line. On a floor, a `requires_newer_patch` row on
   the current line shows the floor is stale within its line, and a `requires_newer` row that the
-  floor's whole line is too old for a locked package. Only a `requires_newer` row on the
-  recommended line adds the limit `recommended_below_locked_minimum`: the recommended line is
-  kept, and the smallest compatible forward move is above it.
-  Composer uses the numeric constraint boundaries to distinguish a later patch from a newer
-  line, including a minimum beyond the saved schedule.
+  floor's whole line is too old for a locked package. A locked `requires_newer` row on the
+  target adds `recommended_below_locked_minimum`. Audit includes the impact of newer lines
+  it stepped over and records which lines have no compatible destination. Composer uses
+  numeric constraint boundaries to distinguish a later patch from a newer line, including a
+  minimum beyond the saved schedule.
 - **Prerequisite links.** When the plan moves Node.js or PHP, each package action's target
   release is matched against the current value with the eligibility matching
   (`engines.node` or the Packagist release's PHP and extension requirements against the
@@ -880,8 +888,10 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   the assessment. When a source states only the month, the line is ending from the month's
   first day and end-of-life from the next month's first day, and the status says
   `end_month_precision`. A line not yet released, still in prerelease, or missing from the
-  schedule has unknown status. Prerelease and unreleased lines are never recommended; when no
-  released line has a year of support left, there is no recommendation.
+  schedule has unknown status. A maintained target has been released and is still supported.
+  For Node.js, it must also have reached LTS. A snapshot with no Node.js LTS dates uses its
+  fallback as the target with `stepped_down:lts_unrecorded`. With less than a year of support
+  left on every maintained line, Audit reports `no_line_with_twelve_months` and has no fallback.
 - **Schedule provenance.** A bundle whose runtime baseline was evaluated saves the schedule
   snapshot inline in `raw/run.json`, and each baseline names its identity.
   Replay, `audit query` and `audit report` read the saved snapshot, never the one built into

@@ -85,11 +85,14 @@ locks and installs. Follow the [draft PR review checklist](stack.md#draft-pr-rev
 - Read the baseline's `current_basis` (`exact`, `line`, `floor` or `unbound`)
   and `observed[]` through `runtime_layer`, and follow the
   [runtime layer state](runtimes.md#start-from-audits-lifecycle-evidence).
-  `recommended_below_locked_minimum` means the smallest maintained line that
-  meets a locked minimum lies above the recommended one. The row reads
-  `partial` with `review_gaps`, but the strict check does not hold on it.
-  Choose that line as the [runtime check](runtimes.md#start-from-audits-lifecycle-evidence)
-  says, test it and record the choice.
+  Read `runtime.recommended`, `recommended_reason` and `fallback` as saved.
+  Use the Audit target by default and the fallback only for a recorded reason.
+  A Python fallback projection can show blockers. Hold dependent actions until
+  the selected line is verified.
+  `recommended_below_locked_minimum` means a locked package needs a newer line
+  than the maintained target. The row reads `partial` with `review_gaps`, but
+  the strict check does not hold on it. Resolve the runtime constraint and
+  record any line choice outside Audit's advice.
 - `lifecycle_replay_mismatch` means the saved lifecycle rows differ from the
   replay. Treat the capture as invalid and recapture.
 
@@ -120,9 +123,9 @@ locks and installs. Follow the [draft PR review checklist](stack.md#draft-pr-rev
 Use the reported recovery step to select and run the authorized Audit action
 automatically within the existing grant.
 For `review_gaps`, inspect the provider, runtime and graph limits and retry
-only with better inputs. `recommended_below_locked_minimum` is resolved by
-choosing the smallest maintained line that meets the locked minimum, not by
-retrying the capture. For `review_capability`, identify an alternative
+only with better inputs. For `recommended_below_locked_minimum`, resolve the
+locked package's runtime constraint and record the result. Retrying the capture
+with the same inputs leaves the limitation in place. For `review_capability`, identify an alternative
 source or record a capability hold. For `recapture`, fix the missing input
 or binding and rerun on the pinned revision. For Python, enrichment cannot
 restore a missing requirements file or collect omitted `pyproject.toml`

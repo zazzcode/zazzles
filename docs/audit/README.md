@@ -366,12 +366,14 @@ schedule's age, and the evidence not available (recommendations or package fresh
 requested, a failed or skipped recommendation provider, or an older run folder without
 lifecycle). Below
 it, `summary.md` lists up to 10 rows needing attention (`eol`, `ending` or `unknown`) with their
-root, environment, status, conflict mark, end date, suggested line, first declaration source,
-evaluation runtime with the first blocker (or "not evaluated" without `--remediation-facts`) and
-missing evidence, and points to `audit query runtime` for the rest. The `Runtime lifecycle` section lists every row with its declaration source, end date, suggested
-line and, with `--remediation-facts`, the evaluation runtime and blockers. Lifecycle never
-changes a count, an exit code or `--fail-on`. Add a release measured in a deployment with
-`--runtime-evidence FILE`.
+root, environment, status, conflict mark, end date, suggested target and reason, fallback,
+first declaration source, evaluation runtime and first blocker, and missing evidence. Use
+`audit query runtime` to read the full set. With `--remediation-facts`, the report includes the
+project's lock-aware target and fallback, the evaluation runtime and blockers. Audit starts with
+the newest maintained Node.js LTS, Python stable line or PHP supported branch and explains any
+step-down. The fallback has at least twelve months of security support and its own impact.
+Lifecycle never changes a count, an exit code or `--fail-on`. Add a release measured in a
+deployment with `--runtime-evidence FILE`.
 
 ```bash
 ./bin/audit query runtime --bundle ./audit-results --runtime node --declarations

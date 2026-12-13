@@ -19,6 +19,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/compare"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/python"
+	"github.com/zazzcode/zazzles/audit/internal/run"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
@@ -191,7 +192,7 @@ type captureRole struct{ rel, role string }
 // authoritative lock or pins, workspace configuration, source and registry policy, and
 // runtime pins. Only path, size and digest are kept: no file content, credentials included,
 // enters the bundle. Composer's auth.json is not an input.
-func captureRoles(p projectRun) []captureRole {
+func captureRoles(root *os.Root, p projectRun) ([]captureRole, error) {
 	dir := p.Project.Dir
 	at := func(name string) string { return path.Join(dir, name) }
 	var roles []captureRole
@@ -216,42 +217,84 @@ func captureRoles(p projectRun) []captureRole {
 		roles = append(roles, captureRole{at("pyproject.toml"), "root_manifest"}, captureRole{at(".python-version"), "runtime_pin"},
 			captureRole{at("uv.lock"), "lock"}, captureRole{at("poetry.lock"), "lock"}, captureRole{at("Pipfile.lock"), "lock"})
 		for _, entry := range p.Python {
-			roles = append(roles, captureRole{entry.Source, "pins"})
+			roles = append(roles, captureRole{at(entry.Source), "pins"})
+		}
+		if p.Project.Tool.Name == run.PipAudit && len(p.Python) != 0 {
+			project, err := root.OpenRoot(filepath.FromSlash(dir))
+			if err != nil {
+				return nil, fmt.Errorf("comparison capture: cannot open Python project %q: %w", dir, err)
+			}
+			defer project.Close()
+			roots := make([]string, len(p.Python))
+			for i, entry := range p.Python {
+				roots[i] = entry.Source
+			}
+			for _, file := range run.RequirementSources(project, roots) {
+				roles = append(roles, captureRole{at(file), "pins"})
+			}
 		}
 	}
 	slices.SortFunc(roles, func(a, b captureRole) int { return strings.Compare(a.rel+"|"+a.role, b.rel+"|"+b.role) })
-	return slices.CompactFunc(roles, func(a, b captureRole) bool { return a == b })
+	return slices.Compact(roles), nil
+}
+
+// captureInventory fixes the paths before any detector runs. Even if an include
+// disappears or becomes invalid, both passes hash the same inventory.
+func captureInventory(target string, projects []projectRun) (map[string][]captureRole, error) {
+	root, err := os.OpenRoot(target)
+	if err != nil {
+		return nil, fmt.Errorf("comparison capture: the target cannot be opened: %v", err)
+	}
+	defer root.Close()
+	inventory := make(map[string][]captureRole, len(projects))
+	for _, p := range projects {
+		roles, err := captureRoles(root, p)
+		if err != nil {
+			return nil, err
+		}
+		inventory[compare.ProjectKey(p.Project.Dir, p.Project.Ecosystem)] = roles
+	}
+	return inventory, nil
 }
 
 // hashInputs records path, role, state, size and SHA-256 of every input, read through the
 // target root so that no path or link leads outside it.
-func hashInputs(target string, projects []projectRun) (map[string][]compare.ObservedInput, error) {
+func hashInputs(target string, inventory map[string][]captureRole) (map[string][]compare.ObservedInput, error) {
 	out := map[string][]compare.ObservedInput{}
 	root, err := os.OpenRoot(target)
 	if err != nil {
 		return nil, fmt.Errorf("comparison capture: the target cannot be opened: %v", err)
 	}
 	defer root.Close()
-	for _, p := range projects {
-		key := compare.ProjectKey(p.Project.Dir, p.Project.Ecosystem)
-		inputs := []compare.ObservedInput{}
-		for _, r := range captureRoles(p) {
-			in := compare.ObservedInput{Path: r.rel, Role: r.role, State: "absent"}
-			name := filepath.FromSlash(r.rel)
-			if _, err := root.Lstat(name); err == nil {
-				in.State = "unsupported"
-				if f, err := openRegular(root.Lstat, root.Open, name); err == nil {
-					if n, sum, err := hashBounded(f, captureFileLimit); err == nil {
-						in.State, in.Size, in.SHA256 = "present", n, sum
-					}
-					f.Close()
-				}
-			}
-			inputs = append(inputs, in)
+	for key, roles := range inventory {
+		inputs := make([]compare.ObservedInput, 0, len(roles))
+		for _, role := range roles {
+			inputs = append(inputs, hashInput(root, role))
 		}
 		out[key] = inputs
 	}
 	return out, nil
+}
+
+func hashInput(root *os.Root, role captureRole) compare.ObservedInput {
+	in := compare.ObservedInput{Path: role.rel, Role: role.role, State: "absent"}
+	name := filepath.FromSlash(role.rel)
+	if _, err := root.Lstat(name); err != nil {
+		return in
+	}
+	in.State = "unsupported"
+	if role.role == "pins" && !run.PythonSourceParentOK(root, role.rel) {
+		return in
+	}
+	f, err := openRegular(root.Lstat, root.Open, name)
+	if err != nil {
+		return in
+	}
+	defer f.Close()
+	if n, sum, err := hashBounded(f, captureFileLimit); err == nil {
+		in.State, in.Size, in.SHA256 = "present", n, sum
+	}
+	return in
 }
 
 // recordCapture saves the sanitized capture and binds it in run.json.

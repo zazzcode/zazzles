@@ -102,13 +102,17 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if *usageScan == "auto" {
 		b.enableUsageScan(target, out)
 	}
+	var inventory map[string][]captureRole
 	var preInputs map[string][]compare.ObservedInput
 	if declared != nil {
-		inputs, err := hashInputs(target, b.Manifest.Projects)
+		inventory, err = captureInventory(target, b.Manifest.Projects)
 		if err != nil {
 			return operational(stderr, err)
 		}
-		preInputs = inputs
+		preInputs, err = hashInputs(target, inventory)
+		if err != nil {
+			return operational(stderr, err)
+		}
 	}
 	rc.add("discover", rc.now().Sub(discoverStart))
 	nativeStart := rc.now()
@@ -140,7 +144,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		b.checkMaintenance(&f, target, detail, packageFreshness, env, rc, now)
 	}
 	if declared != nil {
-		postInputs, err := hashInputs(target, b.Manifest.Projects)
+		postInputs, err := hashInputs(target, inventory)
 		if err != nil {
 			return operational(stderr, err)
 		}

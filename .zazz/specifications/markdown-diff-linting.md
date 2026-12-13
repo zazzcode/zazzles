@@ -1,26 +1,42 @@
-# Markdown diff linting
+# Markdown and text diff linting
 
-Add a repository CI check for common prompt injection indicators and text defects in Markdown
-and agent rule files. Follow the [contributor guide](../../docs/contributing.md#verification)
-for Go checks. Keep the tool independent of the product code and model providers.
+The repository CI check looks for common prompt injection indicators and text defects in
+Markdown, agent rule files, plain text, and JSON report data. Follow the
+[contributor guide](../../docs/contributing.md#verification) for Go checks. Keep the
+utility independent of the product code and model providers.
 
 ## Acceptance criteria
 
-- `TestLintDiff` verifies that the CLI reports findings on added or replaced lines at their head
-  commit line numbers. It skips deletions and unchanged findings, covers agent rule paths,
-  treats rename targets as new files, handles paths with spaces, and fails on an invalid base.
-- `TestLintLines` verifies hidden Unicode, raw HTML comments, common prompt injection patterns,
-  merge conflict markers, malformed text, and missing final newlines. Unicode default-ignorables,
-  HTML-encoded invisible characters, and prompt indicators obscured by formatting or wrapping
-  are covered. Normal Markdown and ordinary Unicode pass.
-- `TestPromptFindingRequiresChangedLine` verifies that adjacent source lines can complete
-  a prompt indicator and that an unchanged indicator in the same paragraph yields no finding.
-- The CI workflow runs the checker after checkout and Go setup and before the existing Go
-  checks. The pull request path compares the base and test merge commits. Pushes compare the
-  previous tip and new commit.
-- The [Markdown lint guide](../../docs/markdown-linting.md) documents the commands, rules, and
-  detection limits and is linked from contributor documentation.
+- Diff mode reports violations at the physical head-commit line added or replaced by a
+  change. It skips deletions and unchanged findings, checks rename destinations in full,
+  handles spaces in paths, and rejects an invalid ref. It checks a bounded replacement
+  in full when its base blob exceeds the file limit.
+- Whole-tree mode applies the same rules to regular files in a working-tree directory.
+  Relative and absolute invocations from the repository root give consistent results.
+- Both modes cover `.md`, `.markdown`, `.mdx`, `.mdc`, `.cursorrules`, `.txt`,
+  `.text`, `.log`, `.json`, `.jsonl`, `.ndjson`, and `.sarif` case-insensitively.
+- Text safety checks cover Unicode default-ignorables, suspicious controls, invalid UTF-8,
+  raw NUL bytes, conflict markers, and common prompt indicators. Markdown-only rules
+  cover raw HTML comments and final newlines. Unchanged prose lines can provide
+  paragraph and comment context for changed lines.
+- JSON checks decode each quoted key or value once, report its original physical line,
+  and retain raw checks on malformed fixture content. Escaped tabs and line endings
+  are valid layout. JSON syntax and Markdown formatting are outside this check.
+- Prompt indicators in non-Markdown sample reports and recognized package fixtures are
+  advisory. The narrow JSON fixture allowance for escaped bell and escape preserves
+  terminal output examples. Raw control characters, other suspicious escapes, and
+  unsafe text in agent guidance still produce blocking findings.
+- Diagnostics show the safely quoted path, line, and fixed rule, with bounded output
+  and no source excerpts. Operational errors and blocking findings retain distinct
+  exit statuses from successful scans, including advisory-only scans.
+- The CI workflow runs the checker after checkout and Go setup and before the Go checks.
+  Pull requests compare the base and test merge commits. Pushes compare the previous
+  tip and the new commit. The
+  [lint guide](../../docs/markdown-linting.md) documents commands, limits, and scope.
 
-Review the workflow configuration and run the package tests, the repository verification
-commands, and the CLI against the deliverable diff. This change leaves repository history and
-existing Markdown content outside the compared lines out of the lint gate.
+## Verification
+
+Run `go test -cover ./tools/mdlint` and use the CLI against the committed change.
+Exercise both Audit and Code Scan saved reports, fixture data, and the full Remediation
+Skills assets in whole-tree mode. Confirm the changed-line gate continues to ignore
+unrelated historical findings.

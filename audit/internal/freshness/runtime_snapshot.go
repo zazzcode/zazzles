@@ -2,6 +2,7 @@ package freshness
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	_ "embed"
 	"encoding/hex"
@@ -395,5 +396,21 @@ func lineNumbers(line string) []int {
 // CompareLineKeys orders line keys numerically; a key that is a prefix of another sorts first,
 // so Node "0" precedes "0.8".
 func CompareLineKeys(a, b string) int {
-	return slices.Compare(lineNumbers(a), lineNumbers(b))
+	for {
+		left, nextA, moreA := strings.Cut(a, ".")
+		right, nextB, moreB := strings.Cut(b, ".")
+		left, right = strings.TrimLeft(left, "0"), strings.TrimLeft(right, "0")
+		if order := cmp.Or(cmp.Compare(len(left), len(right)), strings.Compare(left, right)); order != 0 {
+			return order
+		}
+		switch {
+		case !moreA && !moreB:
+			return 0
+		case !moreA:
+			return -1
+		case !moreB:
+			return 1
+		}
+		a, b = nextA, nextB
+	}
 }

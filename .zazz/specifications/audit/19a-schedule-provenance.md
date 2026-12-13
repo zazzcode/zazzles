@@ -131,8 +131,9 @@ value came from); its 7.4, 8.0 and 8.1 releases are the shipped starts.
   `security_end`, which supports `older_than_oldest_listed_eol`. `provisional` when the release
   is after the page `retrieved`.
 - **Identity**: every committed file's SHA-256 and byte count must equal `sources.json`; a mismatch
-  fails with the file name. Node and PHP upstream identities are recorded, and checked only by
-  the optional `AUDIT_SCHEDULE_SOURCES` test.
+  fails with the file name. Verbatim Python files also match the corresponding upstream digest
+  and size. Node transcription keys must be unique. The optional `AUDIT_SCHEDULE_SOURCES`
+  test checks the separate Node and PHP upstream identities.
 
 `TestRuntimeSnapshotGenerated` asserts byte equality with `runtime-schedules.json`; `-update`
 rewrites it. Refresh procedure (`docs/contributing.md`): replace the pinned files from new
@@ -321,6 +322,13 @@ complete (stop the commit, continue the code); a change outside `audit/` and `do
 `agent/`, is needed (plan decision 16).
 
 ## 8. Change log
+
+### 2026-12-13 — Sharded schedule source review
+
+- SS-7–SS-9. §4.2 verifies verbatim Python identities and rejects duplicate Node rows before
+  constructing the snapshot. `TestRuntimeSnapshotGenerated` covers both refresh failures.
+  `TestRuntimeLifecycleBoundaries` covers a line larger than a machine integer, which sorts
+  after the known lines and stays unknown.
 
 ### 2026-12-13 — Sharded replay review
 

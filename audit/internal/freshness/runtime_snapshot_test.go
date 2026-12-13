@@ -123,6 +123,8 @@ func TestRuntimeSnapshotGenerated(t *testing.T) {
 	t.Run("rules", func(t *testing.T) {
 		for _, tc := range []struct{ file, old, new, want string }{
 			{"pep-0790.rst", "3.15.0 final: Friday, 2026-10-09", "3.15.0 final: Friday, 2026-10-16", "pep-0790.rst"},
+			{"python-releases.toml", "2028-10-01", "2028-11-01", "python-releases.toml: upstream identity"},
+			{"node-schedule-facts.json", `"lines": {`, `"lines": {"v24":{"start":"2025-01-01","end":"2027-01-01"},`, "duplicate node line v24"},
 			{"php-facts.json", `"security_end": "2027-12-31"`, `"security_end": "2027-12-30"`, "php 8.3"},
 			{"php-facts.json", `"date": "2024-11-21"`, `"date": "2024-11-22"`, "php 8.4 date override"},
 			{"php-facts.json", `"security": "2019-01-10"`, `"security": "2023-01-10"`, "php 7.0 security override"},
@@ -305,6 +307,7 @@ func TestRuntimeLifecycleBoundaries(t *testing.T) {
 		{"python", "3.6", "2028-01-01T00:00:00Z", "unknown", "2033-10", []string{"line_not_released", "provisional_date"}},
 		{"python", "3.5", "2027-10-01T00:00:00Z", "supported", "2032-10", []string{"provisional_date"}},
 		// Lines the schedule does not list.
+		{"node", "99999999999999999999999.0.0", "2027-01-01T00:00:00Z", "unknown", "", []string{"line_newer_than_schedule"}},
 		{"python", "3.9", "2027-01-01T00:00:00Z", "unknown", "", []string{"line_newer_than_schedule"}},
 		{"node", "2.1.0", "2016-01-01T00:00:00Z", "unknown", "", []string{"line_not_in_schedule"}},
 		{"python", "banana", "2027-01-01T00:00:00Z", "unknown", "", []string{"unparsable_version"}},

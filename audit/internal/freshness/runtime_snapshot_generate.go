@@ -1,6 +1,7 @@
 package freshness
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -63,6 +64,7 @@ func GenerateSnapshot(sources fs.FS) ([]byte, error) {
 		return nil, fmt.Errorf("sources.json: %w", err)
 	}
 	files := map[string][]byte{}
+	fileDigests := map[string]string{}
 	for _, file := range manifest.Files {
 		data, err := fs.ReadFile(sources, file.Name)
 		if err != nil {
@@ -72,6 +74,7 @@ func GenerateSnapshot(sources fs.FS) ([]byte, error) {
 			return nil, fmt.Errorf("schedule source %s: SHA-256 or byte count differs from sources.json", file.Name)
 		}
 		files[file.Name] = data
+		fileDigests[file.Name] = file.SHA256
 	}
 	retrieved := manifest.Retrieved
 	snapshot := &Snapshot{Schema: snapshotSchema, ID: manifest.ID, Retrieved: &retrieved}
@@ -87,10 +90,13 @@ func GenerateSnapshot(sources fs.FS) ([]byte, error) {
 				return nil, fmt.Errorf("schedule source %s is not a listed file", source.CommittedAs)
 			}
 			digest := source.SHA256
+			if runtime == "python" && (digest == nil || *digest != fileDigests[source.CommittedAs] ||
+				source.Bytes == nil || *source.Bytes != len(data)) {
+				return nil, fmt.Errorf("schedule source %s: upstream identity differs from the verified file", source.CommittedAs)
+			}
 			if digest == nil {
 				// A page is not hashed; its identity is the committed transcription's digest.
-				sum := sha256.Sum256(data)
-				digest = new(hex.EncodeToString(sum[:]))
+				digest = new(fileDigests[source.CommittedAs])
 			}
 			rt.Sources = append(rt.Sources, ScheduleSource{URL: source.URL, Revision: source.Commit, SHA256: *digest, Retrieved: new(source.Retrieved)})
 			upstream = append(upstream, source)
@@ -138,13 +144,8 @@ func sortLines(lines []ScheduleLine) []ScheduleLine {
 // pinned commit's date is provisional.
 func nodeLines(data []byte, upstream []upstreamSource) ([]ScheduleLine, error) {
 	var facts struct {
-		Transcription string `json:"transcription"`
-		Lines         map[string]struct {
-			Alpha       *string `json:"alpha"`
-			Start       string  `json:"start"`
-			Maintenance *string `json:"maintenance"`
-			End         string  `json:"end"`
-		} `json:"lines"`
+		Transcription string          `json:"transcription"`
+		Lines         json.RawMessage `json:"lines"`
 	}
 	if err := strictJSON(data, &facts); err != nil {
 		return nil, fmt.Errorf("node-schedule-facts.json: %w", err)
@@ -154,10 +155,34 @@ func nodeLines(data []byte, upstream []upstreamSource) ([]ScheduleLine, error) {
 	}
 	committed := (*upstream[0].CommitterDate)[:10]
 	var lines []ScheduleLine
-	for key, row := range facts.Lines {
+	decoder := json.NewDecoder(bytes.NewReader(facts.Lines))
+	decoder.DisallowUnknownFields()
+	if token, err := decoder.Token(); err != nil || token != json.Delim('{') {
+		return nil, fmt.Errorf("node-schedule-facts.json: lines must be an object")
+	}
+	seen := map[string]bool{}
+	for decoder.More() {
+		token, err := decoder.Token()
+		key, ok := token.(string)
+		if err != nil || !ok {
+			return nil, fmt.Errorf("node-schedule-facts.json: invalid line key")
+		}
+		if seen[key] {
+			return nil, fmt.Errorf("node-schedule-facts.json: duplicate node line %s", key)
+		}
+		seen[key] = true
 		line, ok := strings.CutPrefix(key, "v")
 		if !ok {
 			return nil, fmt.Errorf("node line key %q", key)
+		}
+		var row struct {
+			Alpha       *string `json:"alpha"`
+			Start       string  `json:"start"`
+			Maintenance *string `json:"maintenance"`
+			End         string  `json:"end"`
+		}
+		if err := decoder.Decode(&row); err != nil {
+			return nil, fmt.Errorf("node-schedule-facts.json: %s: %w", key, err)
 		}
 		lines = append(lines, ScheduleLine{Line: line, Release: row.Start, PrereleaseStart: row.Alpha,
 			ActiveEnd: row.Maintenance, SecurityEnd: row.End, Provisional: row.Start > committed})

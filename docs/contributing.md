@@ -145,8 +145,9 @@ transcribed as facts in `node-schedule-facts.json` and `php-facts.json`. To refr
 
 1. Replace the pinned Python files from a newer commit, and update the Node.js and PHP
    transcriptions from the sources' current state.
-2. Update `sources.json`: each file's SHA-256 and byte count, each source's commit and committer
-   date, and the retrieval date.
+2. Update `sources.json` with each file's SHA-256 and byte count, each source's commit and
+   committer date, and the retrieval date. For verbatim Python files, update the matching
+   upstream digest and byte count too. Record each Node line once.
 3. Set a new snapshot `id` and `retrieved` date in `sources.json`, and the retrieval date in
    `php-facts.json`.
 4. Regenerate the snapshot, then review the diff of `audit/internal/freshness/runtime-schedules.json` line by line:

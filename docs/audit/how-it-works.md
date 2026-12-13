@@ -309,9 +309,13 @@ each row's declarations. [Query a saved audit](query.md#runtime)
 `raw/run.json` holds the lifecycle capture inline: `runtime_schedules` with the schedule snapshot
 and the SHA-256 of its canonical bytes, and `runtime_lifecycle` with the declarations read.
 `ingest --raw`, `enrich`, `audit query validate` and `audit query runtime` derive
-`findings.runtimes` again from these two objects alone; the replay commands refuse, and the two
-queries exit 3, when they do not reproduce it. `audit report` checks the two objects against the
-bundle's projects and schedule and renders `findings.runtimes` as saved. No raw file
+`findings.runtimes` from those objects. They check saved lifecycle rows when the bundle carries
+them as evidence, and reject a mismatch. Plain ingest preserves the historical target derivation
+of an older bundle. Enrichment publishes adaptive rows on the original lifecycle assessment
+time and snapshot. The new candidate assessment records its own time separately. A later plain
+ingest reproduces the enriched rows even when advisory enrichment produced no saved evidence.
+`audit report` checks the two objects against the bundle's projects and schedule and renders
+`findings.runtimes` as saved. No raw file
 is added for lifecycle, because the Agent copies only the bundle files it recognizes, and a new
 bound file would be dropped from a copied bundle.
 

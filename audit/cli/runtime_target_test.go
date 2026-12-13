@@ -393,7 +393,7 @@ func testPreviousRuntimeTargetReplay(t *testing.T) {
 			out := filepath.Join(t.TempDir(), "replay")
 			env := replayEnv(t, lifecycleTime)
 			expect(t, 0, env, "ingest", "--raw", filepath.Join(saved, "raw"), "--out", out)
-			for _, name := range []string{companionName, "findings.json"} {
+			for _, name := range []string{companionName, "findings.json", digestName, dependenciesName} {
 				if !bytes.Equal(get(t, filepath.Join(saved, name)), get(t, filepath.Join(out, name))) {
 					t.Errorf("plain replay changed %s", name)
 				}
@@ -423,7 +423,7 @@ func TestRuntimeTargetReplayWithoutDestination(t *testing.T) {
 			queryRuntimeLines(t, saved)
 			replay := filepath.Join(t.TempDir(), "replay")
 			expect(t, 0, env, "ingest", "--raw", filepath.Join(saved, "raw"), "--out", replay)
-			for _, file := range []string{companionName, "findings.json"} {
+			for _, file := range []string{companionName, "findings.json", digestName, dependenciesName} {
 				if !bytes.Equal(get(t, filepath.Join(saved, file)), get(t, filepath.Join(replay, file))) {
 					t.Errorf("plain replay of the expired baseline changed %s", file)
 				}

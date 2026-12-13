@@ -256,6 +256,20 @@ TDD entry: `TestPHPRuntimeDisabledVisible`.
 - Lead, 2026-12-12. 19CE-P5 (logged deviation accepted): invariant 2, AC 3 and AC 5 name the
   §4.4 link fields beside the 19A fields, so spec and code agree that actions differ from the
   slice base only by those fields; the ordering control already strips them.
+- 2026-12-12. Review fix 19CE-P6, files outside §3's table:
+  - `audit/internal/facts/recommendation_types.go`: the plan action link fields (§4.4);
+  - `audit/internal/digest/project.go` and `audit/cli/recommendation_report.go`: the digest and
+    HTML report read only move-line impact (`MoveImpact`) and keep their bytes;
+  - `audit/internal/parse/composer/copy_graph.go`: `MinimumPHP` exports the existing
+    `require.php` floor search for the impact reasons;
+  - `audit/cli/candidate_evidence.go`: the lifecycle object is cached with the baselines
+    (19CE-S1);
+  - `audit/cli/recommendation_runtime_evidence.go`: the evidence half of
+    `recommendation_runtime.go`, split out unchanged (19CE-S5);
+  - tests and keys: `audit/cli/runtime_baseline_test.go`,
+    `audit/cli/recommendation_runtime_evidence_test.go`, the ordering bases in
+    `audit/testdata/runtime/ordering/` and the keys in `audit/testdata/runtime/README.md`;
+  - the named golden `audit/testdata/recommendations/bundle`.
 
 ## Shared agent rules
 

@@ -98,6 +98,9 @@ TDD entry: `TestMaintenanceRuntimeRowsPythonPHP/python`.
   stay out of maintenance rows, with the reason, so the contract names the filter the
   implementation applies. The owner's "same detailed declaration table as Node.js" is met by
   the Node table's sources; the full inventory, locks included, is `findings.runtimes`.
+- 2026-12-12. Review fix 19CE-P6, files outside §3's table not named above:
+  `audit/cli/run.go` and `audit/cli/ingest.go` pass the assessment's single clock read to
+  `checkMaintenance` (plan decision 5); `audit/cli/freshness_test.go` holds AC 1.
 
 ## Shared agent rules
 

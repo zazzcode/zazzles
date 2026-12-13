@@ -686,7 +686,9 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
   bytes and its age, and beside them the companion's `candidate_assessed_at` and schedule; the
   evidence not available; and a pointer to the full rows. The four availability statements are
   "recommendations not requested" (no `--remediation-facts`), "recommendation provider failed"
-  (a registry answer was `metadata_unavailable`), "package freshness not requested" (no
+  (a registry lookup the recommendations needed failed or timed out: `metadata_unavailable` or
+  `metadata_timeout`; a lookup an offline run or the run's limits did not make is not a provider
+  failure), "package freshness not requested" (no
   `--package-freshness`) and "lifecycle not recorded (older bundle)". The `Runtime lifecycle`
   section shows 30 rows and folds the rest. A view only renders `findings.runtimes`, the
   companion and `raw/run.json`; it computes no status of its own, and `evidence.json` and

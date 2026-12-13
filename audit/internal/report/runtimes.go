@@ -23,9 +23,12 @@ const (
 	lifecycleNotRecorded         = "lifecycle not recorded (older bundle)"
 )
 
-// providerFailure is the candidate reason a project records when the release metadata its
-// recommendations need could not be fetched.
-const providerFailure = "metadata_unavailable"
+// providerFailures are the candidate reasons a project records when the registry that serves
+// the release metadata its recommendations need failed: it answered with an error or unreadable
+// metadata, or it timed out. A lookup the run's limits stopped (metadata_limit), one an offline
+// run did not make (metadata_missing) and a record the registry answered incompletely
+// (metadata_incomplete) are not provider failures.
+var providerFailures = []string{"metadata_unavailable", "metadata_timeout"}
 
 // recognizedEcosystems are the ecosystems lifecycle capture records.
 var recognizedEcosystems = []string{"npm", "pnpm", "python", "php"}
@@ -58,14 +61,16 @@ func RuntimeAvailability(f model.Findings) []string {
 	return out
 }
 
-// providerFailed reports a candidate assessment that recorded unavailable release metadata.
+// providerFailed reports a candidate assessment that recorded a failed release metadata lookup.
 func providerFailed(f model.Findings) bool {
 	c := f.CandidateReport
 	if c == nil {
 		return false
 	}
-	return c.UnknownReasons[providerFailure] > 0 || c.NoCandidateReasons[providerFailure] > 0 ||
-		slices.ContainsFunc(c.Projects, func(p model.RemediationProject) bool { return slices.Contains(p.Reasons, providerFailure) })
+	return slices.ContainsFunc(providerFailures, func(reason string) bool {
+		return c.UnknownReasons[reason] > 0 || c.NoCandidateReasons[reason] > 0 ||
+			slices.ContainsFunc(c.Projects, func(p model.RemediationProject) bool { return slices.Contains(p.Reasons, reason) })
+	})
 }
 
 // runtimeTallyLine is the worst status of each runtime with its row count by status.

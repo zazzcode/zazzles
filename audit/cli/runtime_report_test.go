@@ -6,6 +6,7 @@ import (
 	"html"
 	"maps"
 	"net/http"
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -201,6 +202,15 @@ func TestReportRuntimeAvailability(t *testing.T) {
 			return &http.Response{StatusCode: 500, Body: http.NoBody}, nil
 		})
 		out := nodeFixtureRunOn(t, "node-floor", failing, nil)
+		check(t, out, providerFailedText, freshnessNotRequestedText)
+	})
+	t.Run("timed-out provider", func(t *testing.T) {
+		timedOut := adviceTransport(func(*http.Request) (*http.Response, error) { return nil, os.ErrDeadlineExceeded })
+		out := nodeFixtureRunOn(t, "node-floor", timedOut, nil)
+		if companion := string(get(t, filepath.Join(out, companionName))); !strings.Contains(companion, `"metadata_timeout"`) ||
+			strings.Contains(companion, `"metadata_unavailable"`) {
+			t.Fatal("the companion does not record only timed-out lookups")
+		}
 		check(t, out, providerFailedText, freshnessNotRequestedText)
 	})
 	t.Run("package freshness requested", func(t *testing.T) {

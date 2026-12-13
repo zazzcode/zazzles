@@ -5,6 +5,17 @@ import (
 	"strings"
 )
 
+// RuntimeOfEcosystem is the runtime of a recognized ecosystem, "" for any other.
+func RuntimeOfEcosystem(ecosystem string) string {
+	switch ecosystem {
+	case "npm", "pnpm":
+		return "node"
+	case "python", "php":
+		return ecosystem
+	}
+	return ""
+}
+
 // Runtimes is the lifecycle view of every recognized project's runtime declarations:
 // findings.runtimes. It is derived only from the bundle's saved declarations, its saved
 // schedule snapshot and the assessment instant, and never counts as a finding.

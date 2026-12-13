@@ -121,33 +121,63 @@ func validRuntimes(f model.Findings) bool {
 		return true
 	}
 	if r.Summary == nil || r.Declarations == nil || r.Limits == nil || !digestPattern.MatchString(r.Schedule.SHA256) ||
+		slices.ContainsFunc([]string{r.Algorithm, r.Schedule.ID, r.Schedule.Retrieved}, unsafeRuntimeText) ||
 		slices.ContainsFunc(r.Limits, unsafeRuntimeText) {
 		return false
 	}
 	if _, err := time.Parse(time.RFC3339Nano, r.AssessedAt); err != nil {
 		return false
 	}
-	ecosystems := map[string]string{}
+	ecosystems := map[[2]string]bool{}
+	projectRuntimes := map[[2]string]bool{}
 	for _, p := range f.Projects {
-		ecosystems[p.Dir+"|"+p.Ecosystem] = p.Ecosystem
+		if runtime := model.RuntimeOfEcosystem(p.Ecosystem); runtime != "" && p.Status != "excluded" {
+			ecosystems[[2]string{p.Dir, p.Ecosystem}] = true
+			projectRuntimes[[2]string{p.Dir, runtime}] = true
+		}
 	}
-	ids := map[string]bool{}
+	declarations := map[string]model.RuntimeDeclaration{}
 	for _, d := range r.Declarations {
-		if ids[d.ID] || d.Normalized == nil || d.Limits == nil ||
-			slices.ContainsFunc([]string{d.Declaration, d.Field, d.Context, d.Marker, d.Environment}, unsafeRuntimeText) ||
-			slices.ContainsFunc(d.Limits, unsafeRuntimeText) {
+		if _, seen := declarations[d.ID]; seen || !projectRuntimes[[2]string{d.Project, d.Runtime}] ||
+			d.Normalized == nil || d.Limits == nil || d.File != "" && (d.File == "." || !relative(d.File)) ||
+			slices.ContainsFunc([]string{d.ID, d.File, d.Source, d.Declaration, d.Field, d.Context, d.Marker, d.Environment,
+				d.Kind, d.Binding, d.StageRole, d.ServerRole, d.Ref, d.RecordSHA256}, unsafeRuntimeText) ||
+			slices.ContainsFunc(d.Limits, unsafeRuntimeText) || slices.ContainsFunc(d.Normalized, unsafeRuntimeText) {
 			return false
 		}
-		ids[d.ID] = true
+		declarations[d.ID] = d
 	}
-	statuses := []string{"supported", "ending", "eol", "unknown"}
 	for _, row := range r.Summary {
-		if ecosystems[row.Project+"|"+row.Ecosystem] == "" || !slices.Contains(statuses, row.Status) ||
-			!slices.Contains([]string{"exact", "floor", "none"}, row.Governing) || row.Reasons == nil || row.Lines == nil ||
-			row.Listed == nil || row.Declarations == nil || row.Limits == nil ||
-			slices.ContainsFunc(row.Lines, func(l model.RuntimeLine) bool { return !slices.Contains(statuses, l.Status) }) ||
-			slices.ContainsFunc(row.Declarations, func(id string) bool { return !ids[id] }) ||
-			slices.ContainsFunc(row.Limits, unsafeRuntimeText) || slices.ContainsFunc(row.Reasons, unsafeRuntimeText) {
+		if !ecosystems[[2]string{row.Project, row.Ecosystem}] || row.Runtime != model.RuntimeOfEcosystem(row.Ecosystem) ||
+			!validRuntimeRow(row, declarations) {
+			return false
+		}
+	}
+	return true
+}
+
+func validRuntimeRow(row model.RuntimeRow, declarations map[string]model.RuntimeDeclaration) bool {
+	if !slices.Contains(model.RuntimeStatuses, row.Status) ||
+		!slices.Contains([]string{"exact", "floor", "none"}, row.Governing) || row.Reasons == nil || row.Lines == nil ||
+		row.Listed == nil || row.Declarations == nil || row.Limits == nil ||
+		slices.ContainsFunc([]string{row.Environment, row.Context, row.Suggested, row.SuggestedEnd}, unsafeRuntimeText) ||
+		slices.ContainsFunc(row.Limits, unsafeRuntimeText) || slices.ContainsFunc(row.Reasons, unsafeRuntimeText) {
+		return false
+	}
+	for _, line := range row.Lines {
+		if !slices.Contains(model.RuntimeStatuses, line.Status) ||
+			slices.ContainsFunc([]string{line.Line, line.End, line.Precision}, unsafeRuntimeText) {
+			return false
+		}
+	}
+	for _, listed := range row.Listed {
+		if unsafeRuntimeText(listed.Line) || unsafeRuntimeText(listed.Kind) {
+			return false
+		}
+	}
+	for _, id := range row.Declarations {
+		d, found := declarations[id]
+		if !found || d.Project != row.Project || d.Runtime != row.Runtime || d.Environment != row.Environment || d.Context != row.Context {
 			return false
 		}
 	}

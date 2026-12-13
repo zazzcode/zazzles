@@ -49,6 +49,8 @@ budget; [18A §4.8](18a-run-evidence.md); `audit/internal/report/*`;
 
 - **Section.** Rows per project, runtime, environment and context, with the fields above.
   Declarations are collapsed per row. The 30-row rule applies.
+  Saved findings must have safe display text and target-relative declaration files. Every
+  declaration reference must belong to the row's project, runtime, environment and context.
 - **Assessment marker.**
   - It is `replayed` when manifest `lifecycle_replayed_by` is present (naming `ingest --raw` or
     `enrich`), else `fresh`. It is never inferred from timestamps.
@@ -133,6 +135,8 @@ budget; [18A §4.8](18a-run-evidence.md); `audit/internal/report/*`;
    - The first screen fits the 13.09 budget.
 
    Test: `TestRuntimeReportDisclosureAndCaps`.
+   `TestSavedRuntimeFindingsRequireSafeDisplayText` and
+   `TestSavedRuntimeFindingsVerifyDeclarationOwnership` exercise regeneration from saved bundles.
 6. **Query, validation, comparison (A8).**
    - Filters return the keyed rows.
    - A swapped inline `runtime_lifecycle` or `runtime_schedules` object in `raw/run.json` fails
@@ -177,6 +181,10 @@ merge.
 ```
 
 ## Change log
+
+- 2026-12-13. Sharded review SF-3 and SF-4. §4 checks saved report inputs for local paths
+  and requires declaration ownership to match the row. Report-command tests cover both
+  failures and valid inherited declarations.
 
 - 2026-12-13. Sharded review SF-1, SF-2 and SF-5. §4 keeps semantic validation active
   for saved findings and cross-checks the identity of older lifecycle evidence. The report

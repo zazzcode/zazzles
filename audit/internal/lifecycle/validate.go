@@ -66,7 +66,7 @@ func Validate(raw Raw, projects []Project, s *freshness.Snapshot) error {
 	}
 	ecosystems := map[projectRuntime]bool{}
 	for _, p := range raw.Projects {
-		ecosystems[projectRuntime{p.Project, RuntimeOf(p.Ecosystem)}] = true
+		ecosystems[projectRuntime{p.Project, model.RuntimeOfEcosystem(p.Ecosystem)}] = true
 	}
 	seen := map[string]bool{}
 	for i, d := range raw.Declarations {
@@ -227,7 +227,7 @@ func containerDeclarations(raw Raw, images []model.PlatformImage, byID map[strin
 	c := newCollector(in)
 	sites := c.containerSites()
 	for _, p := range in.Projects {
-		c.attachContainers(p, RuntimeOf(p.Ecosystem), sites)
+		c.attachContainers(p, model.RuntimeOfEcosystem(p.Ecosystem), sites)
 	}
 	c.trimDeclarations()
 	derived := map[string]model.RuntimeDeclaration{}

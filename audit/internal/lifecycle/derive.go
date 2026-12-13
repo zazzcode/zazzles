@@ -45,7 +45,7 @@ func Derive(raw Raw, s *freshness.Snapshot) (model.Runtimes, error) {
 	}
 	var runtimes []string
 	for _, p := range raw.Projects {
-		runtime := RuntimeOf(p.Ecosystem)
+		runtime := model.RuntimeOfEcosystem(p.Ecosystem)
 		runtimes = append(runtimes, runtime)
 		project := rowKey{p.Project, runtime, "project", ""}
 		projectRow := deriveRow(p.Ecosystem, project, groups[project], s, at, "")

@@ -673,6 +673,10 @@ bound keeps its text with `unsupported_syntax` and no line. A container stage ad
 `platform.images[].id` it was read from. A lock target adds its environment `marker`, and a
 measured release its `record_sha256`, the SHA-256 of the record file. No declaration holds both
 a `path` and a `sha256`, so tools that copy a bundle's bound files find no new reference.
+Saved findings must use target-relative declaration files and safe display text. A row's
+declaration IDs must match its project, runtime, environment and context. Inherited
+declarations are attributed to their owning project even when the source file is elsewhere
+in the target.
 
 ### Projects
 

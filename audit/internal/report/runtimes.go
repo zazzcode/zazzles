@@ -36,14 +36,11 @@ var providerFailures = []string{"metadata_unavailable", "metadata_timeout"}
 // (metadata_incomplete) is neither a failure nor a skip.
 var providerSkips = []string{"metadata_missing", "metadata_limit"}
 
-// recognizedEcosystems are the ecosystems lifecycle capture records.
-var recognizedEcosystems = []string{"npm", "pnpm", "python", "php"}
-
 // lifecycleMissing reports a bundle that recognizes a project but holds no findings.runtimes:
 // one written before lifecycle capture.
 func lifecycleMissing(f model.Findings) bool {
 	return f.Runtimes == nil && slices.ContainsFunc(f.Projects, func(p model.Project) bool {
-		return p.Status != "excluded" && slices.Contains(recognizedEcosystems, p.Ecosystem)
+		return p.Status != "excluded" && model.RuntimeOfEcosystem(p.Ecosystem) != ""
 	})
 }
 

@@ -79,7 +79,7 @@ func (b *bundle) captureRuntimes(f model.Findings, target string, walk platformW
 func lifecycleProjects(m manifest) []lifecycle.Project {
 	projects := []lifecycle.Project{}
 	for _, p := range m.Projects {
-		if lifecycle.RuntimeOf(p.Project.Ecosystem) != "" && p.Project.Status != "excluded" {
+		if model.RuntimeOfEcosystem(p.Project.Ecosystem) != "" && p.Project.Status != "excluded" {
 			projects = append(projects, lifecycle.Project{Project: p.Project.Dir, Ecosystem: p.Project.Ecosystem, Status: "recognized"})
 		}
 	}

@@ -76,17 +76,6 @@ type Input struct {
 	CapturedBy     string
 }
 
-// RuntimeOf is the runtime of a recognized ecosystem, "" for any other.
-func RuntimeOf(ecosystem string) string {
-	switch ecosystem {
-	case "npm", "pnpm":
-		return "node"
-	case "python", "php":
-		return ecosystem
-	}
-	return ""
-}
-
 // site is where one declaration was read and how it binds the project.
 type site struct {
 	project                       model.Project
@@ -118,7 +107,7 @@ func newCollector(in Input) collector {
 	c := collector{in: in, projects: map[projectRuntime]bool{}, ancestorUses: map[projectRuntime]int{},
 		versionCache: map[string]versionFileFacts{}, engineCache: map[string]engineFacts{}}
 	for _, project := range in.Projects {
-		if runtime := RuntimeOf(project.Ecosystem); runtime != "" && project.Status != "excluded" {
+		if runtime := model.RuntimeOfEcosystem(project.Ecosystem); runtime != "" && project.Status != "excluded" {
 			c.projects[projectRuntime{project.Dir, runtime}] = true
 			for _, dir := range selfAndAncestors(project.Dir) {
 				c.ancestorUses[projectRuntime{dir, runtime}]++
@@ -140,7 +129,7 @@ func Discover(in Input) (Raw, error) {
 		Projects: []Project{}}
 	containers := c.containerSites()
 	for i, p := range in.Projects {
-		runtime := RuntimeOf(p.Ecosystem)
+		runtime := model.RuntimeOfEcosystem(p.Ecosystem)
 		if runtime == "" {
 			continue
 		}

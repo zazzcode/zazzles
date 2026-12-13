@@ -107,7 +107,7 @@ func lifecycleMaintenanceRows(raw *lifecycle.Raw, p model.Project, schedule *fre
 	if raw == nil {
 		return rows
 	}
-	runtime := lifecycle.RuntimeOf(p.Ecosystem)
+	runtime := model.RuntimeOfEcosystem(p.Ecosystem)
 	own := func(file string) (string, bool) {
 		if p.Dir == "." {
 			return file, true

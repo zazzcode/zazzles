@@ -75,7 +75,7 @@ func readRuntimeObservations(paths []string, projects []model.Project, php []mod
 		if decodePlatform(data, &input) != nil || input.Schema != runtimeObservationSchema ||
 			!platformEnvironment.MatchString(input.Environment) || !model.IsVersion(input.Version) ||
 			!slices.ContainsFunc(projects, func(p model.Project) bool {
-				return p.Dir == input.Project && p.Status != "excluded" && lifecycle.RuntimeOf(p.Ecosystem) == input.Runtime
+				return p.Dir == input.Project && p.Status != "excluded" && model.RuntimeOfEcosystem(p.Ecosystem) == input.Runtime
 			}) || input.Runtime == "" {
 			return nil, errors.New("invalid runtime evidence values or project")
 		}

@@ -805,7 +805,8 @@ at least 365 days old. Stable updates record `latest`, `update_since`, `within_r
 and `overdue` when applicable. Publisher-provided `deprecated` is attached to the exact
 installed version. Runtime rows cite `file` (relative to the project), `declaration`, and
 `source` (the runtime's schedule source in the bundle's saved snapshot), with the `version`,
-`status` and `eol` date when known. `status` is `supported`, `ending` (support ends within
+`status` and `eol` date when known. `eol` is the first unsupported day (`YYYY-MM-DD`) or, when
+the schedule states only the month, the month (`YYYY-MM`), as for Python lines. `status` is `supported`, `ending` (support ends within
 twelve months), `eol`, `missing_minimum` or `unknown`. Rows list the project's own manifest
 declaration, version files, `Dockerfile` stages and `.github/workflows` setup steps, in that
 order. Python and PHP rows come from the project's [runtime lifecycle](#runtime-lifecycle)

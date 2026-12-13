@@ -2445,7 +2445,7 @@
           ]
         },
         "eol": {
-          "description": "The EOL of this runtime health.",
+          "description": "The line's first unsupported day (YYYY-MM-DD) or, when the schedule states only the month, month (YYYY-MM), such as Python's 2027-10.",
           "type": "string"
         },
         "source": {

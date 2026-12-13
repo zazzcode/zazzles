@@ -266,7 +266,8 @@ side IDs first (19A §8); 19B keeps them and regenerates the goldens once.
    and `counts` are unchanged. Test: `TestLifecycleScopesAndCounts`.
 5. **Replay after change (A8).** `runtime/multi` captured at T1: with the clock at T2 and
    `embeddedSnapshot` replaced, `ingest --raw` reproduces `findings.runtimes` and sets
-   `lifecycle_replayed_by`; a fresh run at T2 differs. A tampered `runtime_lifecycle` object, an unknown
+   `lifecycle_replayed_by`; a fresh run at T2 differs. A tampered `runtime_lifecycle` object
+   (including a container line that no longer matches its saved image), an unknown
    image `ref`, or a different saved `algorithm` without `--reevaluate` exits 3; `--reevaluate`
    on a lifecycle-only bundle succeeds; a pre-19 bundle replays with no `runtimes`; `enrich` of
    the raw bundle keeps `assessed_at`; a fresh run has `generated_at` = `assessed_at` = the
@@ -275,7 +276,8 @@ side IDs first (19A §8); 19B keeps them and regenerates the goldens once.
 6. **Legacy bundles (A9).** Every saved bundle under `audit/testdata` validates, replays and
    queries as at the slice base. Test: `TestLifecycleLegacyBundles`.
 7. **Hostile and bounded (A10).** Control characters, HTML and a local-path sentinel are
-   cleaned; a 2 MiB `.python-version` and a symlinked `.php-version` give
+   cleaned; a pin behind a byte order mark or before a zero-width space is read, and a
+   220-byte declaration is kept whole, each bundle passing `query` and `ingest --raw`; a 2 MiB `.python-version` and a symlinked `.php-version` give
    `runtime_declaration_unreadable`; a 300-byte declaration gives `declaration_oversized`; 2,001
    declarations give `runtime_declaration_cap`; the target tree digest is unchanged; refusing
    transports see no request; fake-tool invocation counts equal the slice base. Test:
@@ -289,12 +291,14 @@ side IDs first (19A §8); 19B keeps them and regenerates the goldens once.
    `record_sha256`, separate from the floor, pin and image rows of the same project.
    `raw/platform.json` equals the slice base's bytes for the same alias run. A record
    whose runtime does not match the project's ecosystem, a duplicate across both flags, a
-   non-exact `version` and a 33 KiB file are rejected. `ingest --raw` reproduces the rows
+   non-exact `version`, a record for a project `--ecosystems` excludes and a 33 KiB file are
+   rejected. `ingest --raw` reproduces the rows
    without the record files. Test: `TestRuntimeEvidenceRecords`.
 10. **Copier and comparison roles (plan decision 17).** For every 19B fixture and golden bundle:
     no object inside `runtime_lifecycle` or `runtime_schedules` has both `path` and `sha256`; the
     `raw/`-prefixed `{path, sha256}` set equals the slice base; and the role set of every
-    `raw/comparison-context.json` equals the slice base. The Agent's
+    `raw/comparison-context.json` equals the slice base, on `eol-node` and on `multi` (Dockerfile,
+    workflow and `.python-version`). The Agent's
     `go test ./agent/... -count=1` passes on the slice head. Tests:
     `TestRuntimeCaptureAddsNoBundleReference`, `TestComparisonContextRolesUnchanged`.
 

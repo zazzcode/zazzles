@@ -214,7 +214,9 @@ invalid with reason `evidence_mismatch`. An absent file is valid.
 `validate` also derives `findings.runtimes` again from the inline `runtime_lifecycle` and
 `runtime_schedules` objects of `raw/run.json`. When they do not reproduce it, such as after one
 of them was swapped for another bundle's, it adds an `invalid` line for `raw/run.json` with
-reason `runtime_lifecycle_mismatch` and exits 3.
+reason `runtime_lifecycle_mismatch` and exits 3. An object of an older lifecycle algorithm is not
+derived again; it is valid only when `findings.runtimes` names the same algorithm, and
+`audit ingest --raw --reevaluate` derives it with this build's rules.
 
 ## Older run folders
 

@@ -601,6 +601,40 @@ func TestQueryRuntime(t *testing.T) {
 			}
 		}
 	})
+	t.Run("tampered object naming another algorithm", func(t *testing.T) {
+		bundle := filepath.Join(t.TempDir(), "bundle")
+		copyTree(t, out, bundle)
+		editLifecycle(t, bundle, func(raw map[string]any) {
+			raw["declarations"] = raw["declarations"].([]any)[1:]
+			raw["assessed_at"], raw["algorithm"] = "2020-01-01T00:00:00Z", "audit-lifecycle-0"
+		})
+		for _, sub := range []string{"validate", "runtime"} {
+			if r := queryRun(sub, "--bundle", bundle); r.code != 3 || !strings.Contains(r.stdout+r.stderr, "algorithm") {
+				t.Errorf("query %s: exit %d\n%s%s", sub, r.code, r.stdout, r.stderr)
+			}
+		}
+	})
+	t.Run("genuine older algorithm", func(t *testing.T) {
+		bundle := filepath.Join(t.TempDir(), "bundle")
+		copyTree(t, out, bundle)
+		editLifecycle(t, bundle, func(raw map[string]any) { raw["algorithm"] = "audit-lifecycle-0" })
+		q, err := openQuery(bundle)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer q.close()
+		saved, err := q.loadFindings()
+		if err != nil {
+			t.Fatal(err)
+		}
+		// findings.runtimes of the same older algorithm is the saved derivation and stays as saved.
+		older := *saved.Runtimes
+		older.Algorithm = "audit-lifecycle-0"
+		saved.Runtimes = &older
+		if err := q.lifecycleMismatch(saved); err != nil {
+			t.Errorf("an older-algorithm bundle is refused: %v", err)
+		}
+	})
 }
 
 // TestReevaluateMigrationIntoNewFolder: the evaluator migration docs/audit documents,

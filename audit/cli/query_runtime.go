@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"fmt"
+
 	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/report"
@@ -143,9 +145,14 @@ func (q *queryBundle) lifecycleMismatch(f model.Findings) error {
 		return err
 	}
 	// A saved object of another lifecycle algorithm is derived again only by ingest --raw
-	// --reevaluate; its findings.runtimes stays as saved.
+	// --reevaluate; its findings.runtimes stays as saved when it names the same algorithm, as the
+	// run that wrote both did. An object whose algorithm alone was changed is refused, as replay
+	// refuses it.
 	if raw := q.m.RuntimeLifecycle; raw != nil && raw.Algorithm != lifecycle.Algorithm {
-		return nil
+		if f.Runtimes != nil && f.Runtimes.Algorithm == raw.Algorithm {
+			return nil
+		}
+		return fmt.Errorf("saved runtime lifecycle algorithm %q differs from this build's %q and from the findings'", raw.Algorithm, lifecycle.Algorithm)
 	}
 	_, err = b.replayRuntimes(f, f.Runtimes, true)
 	return err

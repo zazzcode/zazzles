@@ -78,6 +78,18 @@ type osvAffected struct {
 	} `json:"ranges"`
 }
 
+func (a osvAffected) hasEvidence() bool {
+	if strings.TrimSpace(a.Package.Name) != "" && strings.TrimSpace(a.Package.Ecosystem) != "" {
+		return true
+	}
+	for _, scope := range a.Ranges {
+		if strings.TrimSpace(scope.Type) != "" {
+			return true
+		}
+	}
+	return false
+}
+
 type osvPage struct {
 	Vulns []struct {
 		ID        string        `json:"id"`
@@ -112,7 +124,7 @@ func decodeAdvisoryPage(body []byte) (osvPage, bool) {
 			return osvPage{}, false
 		}
 		for _, entry := range vuln.Affected {
-			if (entry.Package.Name == "" || entry.Package.Ecosystem == "") && len(entry.Ranges) == 0 {
+			if !entry.hasEvidence() {
 				return osvPage{}, false
 			}
 		}

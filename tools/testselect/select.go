@@ -13,24 +13,78 @@ import (
 	"strings"
 )
 
-// changedFiles lists the module-relative files that differ between base and head.
-// Renames count as a deletion and an addition so both paths are classified.
-func changedFiles(dir, base, head string) ([]string, error) {
-	cmd := exec.Command("git", "diff", "--name-only", "--no-renames", "-z", "--end-of-options", base, head, "--")
+type changeSet struct {
+	files    []string
+	docsOnly bool
+}
+
+// changedFiles retains modes as well as paths so a symlink or mode change cannot
+// take the documentation lane. Renames count as a deletion and an addition.
+func changedFiles(dir, base, head string) (changeSet, error) {
+	cmd := exec.Command("git", "diff", "--raw", "--no-relative", "--no-renames", "-z", "--end-of-options", base, head, "--")
 	cmd.Dir = dir
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("git diff %s %s: %w: %s", base, head, err, bytes.TrimSpace(stderr.Bytes()))
+		return changeSet{}, fmt.Errorf("git diff %s %s: %w: %s", base, head, err, bytes.TrimSpace(stderr.Bytes()))
 	}
-	var files []string
-	for _, f := range strings.Split(string(out), "\x00") {
-		if f != "" {
-			files = append(files, f)
+	if len(out) == 0 {
+		return changeSet{}, nil
+	}
+	records := strings.Split(string(out), "\x00")
+	if len(records)%2 != 1 || records[len(records)-1] != "" {
+		return changeSet{}, fmt.Errorf("malformed git diff records")
+	}
+	diff := changeSet{docsOnly: true}
+	for i := 0; i < len(records)-1; i += 2 {
+		header := strings.Fields(records[i])
+		file := records[i+1]
+		if len(header) != 5 || !strings.HasPrefix(header[0], ":") || file == "" {
+			return changeSet{}, fmt.Errorf("malformed git diff record")
 		}
+		diff.files = append(diff.files, file)
+		oldMode, newMode := strings.TrimPrefix(header[0], ":"), header[1]
+		proseChange := (oldMode == "100644" && newMode == "100644" && header[4] == "M") ||
+			(oldMode == "000000" && newMode == "100644" && header[4] == "A") ||
+			(oldMode == "100644" && newMode == "000000" && header[4] == "D")
+		diff.docsOnly = diff.docsOnly && proseChange && proseMarkdown(file)
 	}
-	return files, nil
+	return diff, nil
+}
+
+// proseMarkdown is deliberately narrower than noGoImpact: documentation can
+// bypass the Go graph only in locations that hold prose, not runtime inputs.
+func proseMarkdown(file string) bool {
+	switch strings.ToLower(path.Ext(file)) {
+	case ".md", ".markdown", ".mdx", ".mdc":
+	default:
+		return false
+	}
+	dir := path.Dir(file)
+	if dir == "." {
+		return true
+	}
+	dirs := strings.Split(dir, "/")
+	if slices.Contains(dirs, "testdata") || slices.Contains(dirs, "fixtures") {
+		return false
+	}
+	switch dirs[0] {
+	case "docs":
+		return len(dirs) == 1 || dirs[1] != "samples"
+	case ".zazz", ".agents", ".claude":
+		return true
+	}
+	// Module overview files sit directly beneath a public top-level directory.
+	// Tooling stays on the Go lane, including its own documentation.
+	return len(dirs) == 1 && strings.EqualFold(strings.TrimSuffix(path.Base(file), path.Ext(file)), "README") &&
+		!strings.HasPrefix(dir, ".") && !runsAll(file)
+}
+
+func isAncestor(dir, base, head string) bool {
+	cmd := exec.Command("git", "merge-base", "--is-ancestor", "--", base, head)
+	cmd.Dir = dir
+	return cmd.Run() == nil
 }
 
 // runAllFiles change how everything is built or tested, so they select every package.
@@ -68,6 +122,7 @@ type selection struct {
 	notes    []string            // changed files that select nothing, and why
 	fallback string              // set when every package is tested without a package graph
 	all      bool                // every package and every check: no diff narrows anything
+	docsOnly bool                // verified prose-only diff; no Go graph was loaded
 	affected map[string]bool     // packages to vet, with or without tests
 	changed  []string            // the changed files, when the selection came from a diff
 }
@@ -313,6 +368,10 @@ func compactStrings(in []string) []string {
 }
 
 func (s selection) print(w io.Writer) {
+	if s.docsOnly {
+		fmt.Fprintln(w, "documentation-only diff: no Go checks selected")
+		return
+	}
 	if s.fallback != "" {
 		fmt.Fprintf(w, "every package: %s\n", s.fallback)
 		return
@@ -348,6 +407,9 @@ type checks struct {
 }
 
 func (s selection) checks(dir string) checks {
+	if s.docsOnly {
+		return checks{}
+	}
 	if s.all || s.fallback != "" {
 		return checks{GoFiles: ".", Vet: "./...", LintAssets: true, Installer: true}
 	}
@@ -364,7 +426,7 @@ func (s selection) checks(dir string) checks {
 		if !strings.HasSuffix(f, ".go") {
 			continue
 		}
-		if strings.ContainsAny(f, " \t\n\"'$`\\*?[") || strings.HasPrefix(path.Base(f), "-") {
+		if strings.ContainsAny(f, " \t\r\n\"'$`\\*?[") || strings.HasPrefix(f, "-") || strings.HasPrefix(path.Base(f), "-") {
 			awkward = true // a name the workflow cannot pass word by word: check the tree
 			continue
 		}

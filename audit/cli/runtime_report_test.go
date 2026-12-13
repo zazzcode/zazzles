@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/report"
@@ -311,13 +312,18 @@ func parityFixtures(t *testing.T) map[string]string {
 	for fixture, code := range map[string]int{"eol-node": 0, "eol-python": 0, "multi": 0, "hostile": 3} {
 		_, outs[fixture] = lifecycleRun(t, fixture, code)
 	}
+	// The Agent's standard capture: a project whose copies are not computed (pinned Python)
+	// still has a runtime baseline the digest states.
+	_, outs["eol-python facts"] = lifecycleRun(t, "eol-python", 0, "--remediation-facts", "--offline")
 	fakeTools(t)
 	dir := t.TempDir()
-	target := cloneFixture(t, dir, "runtime/eol-php")
-	outs["eol-php"] = filepath.Join(dir, "out")
-	clean := composerFakePass{stdout: composerClean}
-	installFakeComposer(t, target, "", target, clean, clean)
-	expect(t, 0, lifecycleEnv(), "run", "--target", target, "--out", outs["eol-php"], "--no-input")
+	for name, extra := range map[string][]string{"eol-php": nil, "eol-php facts": {"--remediation-facts", "--offline"}} {
+		target := cloneFixture(t, filepath.Join(dir, strings.ReplaceAll(name, " ", "-")), "runtime/eol-php")
+		outs[name] = filepath.Join(dir, strings.ReplaceAll(name, " ", "-"), "out")
+		clean := composerFakePass{stdout: composerClean}
+		installFakeComposer(t, target, "", target, clean, clean)
+		expect(t, 0, lifecycleEnv(), append([]string{"run", "--target", target, "--out", outs[name], "--no-input"}, extra...)...)
+	}
 	for _, fixture := range []string{"node-floor", "node-ordering"} {
 		outs[fixture] = nodeFixtureRun(t, fixture, nil)
 	}
@@ -328,7 +334,7 @@ func parityFixtures(t *testing.T) map[string]string {
 	// Floating, file-reference, disabled, undeclared and conflicting bindings, audited as
 	// TestLifecycleBindings does.
 	pythonTool(t, "pip-audit", "2.10.1", "", get(t, "../testdata/pip-audit/outputs/clean.json"), 0)
-	target = cloneFixture(t, dir, "runtime/bindings")
+	target := cloneFixture(t, dir, "runtime/bindings")
 	outs["bindings"] = filepath.Join(dir, "bindings-out")
 	expect(t, 3, lifecycleEnv(), "run", "--target", target, "--out", outs["bindings"], "--no-input", "--ecosystems", "npm,python,php")
 	return outs
@@ -341,17 +347,17 @@ func TestRuntimeLifecycleParity(t *testing.T) {
 	for fixture, out := range parityFixtures(t) {
 		t.Run(fixture, func(t *testing.T) {
 			f := findings(t, out)
-			baselines := map[string]string{}
+			baselines, moves := map[string]string{}, map[string]*facts.RuntimeBaseline{}
 			if f.Remediation != nil && f.Remediation.Path != "" {
 				for _, entry := range companionCandidates(t, out) {
 					if entry.Runtime != nil {
-						baselines[entry.Dir] = entry.Runtime.Evaluated
+						baselines[entry.Dir], moves[entry.Dir] = entry.Runtime.Evaluated, entry.Runtime
 					}
 				}
 			}
 			checkRowParity(t, out, f.Runtimes, baselines)
 			checkBlockTallies(t, out, f.Runtimes)
-			checkDigestCondition(t, out, f, baselines)
+			checkDigestCondition(t, out, f, moves)
 			checkSummaryRows(t, out, f.Runtimes)
 		})
 	}
@@ -483,8 +489,10 @@ func checkBlockTallies(t *testing.T, out string, r *model.Runtimes) {
 }
 
 // checkDigestCondition: the digest names a project's worst lifecycle status when it has runtime
-// declarations and no runtime baseline, and never beside a baseline.
-func checkDigestCondition(t *testing.T, out string, f model.Findings, baselines map[string]string) {
+// declarations and no runtime baseline, and states the baseline (runtime, current release and
+// status, the line the targets assume) on the project's run conditions line whenever there is
+// one, whether or not its copies were computed; never both.
+func checkDigestCondition(t *testing.T, out string, f model.Findings, baselines map[string]*facts.RuntimeBaseline) {
 	t.Helper()
 	digest := string(get(t, filepath.Join(out, digestName)))
 	for _, p := range f.Projects {
@@ -497,17 +505,34 @@ func checkDigestCondition(t *testing.T, out string, f model.Findings, baselines 
 				}
 			}
 		}
-		_, hasBaseline := baselines[p.Dir]
+		base := baselines[p.Dir]
+		// The digest leaves out a disabled-platform baseline, which never moves.
+		hasBaseline := base != nil && base.CurrentSource != "platform-disabled"
 		condition := "`" + runtime + "` lifecycle `" + projectWorst + "`"
 		// A project whose copies were not computed (Composer, pinned Python) gets the condition
-		// too, on its own run conditions line.
+		// or the baseline too, on its own run conditions line.
 		_, line, _ := strings.Cut(digest, "- Project `"+p.Dir+"` (")
 		line, _, _ = strings.Cut(line, "\n")
 		if declared && !hasBaseline && !strings.Contains(line, condition) {
 			t.Errorf("digest lacks %s for %s: %s", condition, p.Dir, line)
 		}
-		if hasBaseline && strings.Contains(digest, condition) {
+		if base != nil && strings.Contains(digest, condition) {
 			t.Errorf("digest states the lifecycle condition beside the baseline of %s", p.Dir)
+		}
+		if !hasBaseline {
+			continue
+		}
+		want := "Runtime: `" + base.Runtime + "` "
+		if base.Current != "" {
+			want += "`" + base.Current + "` (" + base.CurrentStatus + ")"
+		} else {
+			want += "not bound by the project"
+		}
+		if !strings.Contains(line, want) {
+			t.Errorf("digest lacks the baseline %q for %s: %s", want, p.Dir, line)
+		}
+		if base.Recommended != "" && !strings.Contains(line, "targets assume `"+base.Recommended+"`") {
+			t.Errorf("digest lacks the recommended line %s for %s: %s", base.Recommended, p.Dir, line)
 		}
 	}
 }

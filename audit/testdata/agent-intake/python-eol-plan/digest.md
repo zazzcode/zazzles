@@ -19,7 +19,7 @@ Decision set: none.
 ## Run conditions
 
 - Scope `all`.
-- Project `.` (python): tool `osv-scanner`; copies not computed (unsupported: ecosystem).
+- Project `.` (python): tool `osv-scanner`; copies not computed (unsupported: ecosystem). Runtime: `python` `3.9.18` (eol); targets assume `3.12.x`.
 - Advisory sources: `OSV` `not_applicable`.
 - Usage scan: not assessed.
 - Vendored contents: not inspected (`--inspect-artifacts` off).

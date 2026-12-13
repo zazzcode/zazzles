@@ -280,8 +280,10 @@ runtime, environment and context: affected root, environment, declaration source
 date with its precision, suggested line, evaluation runtime, blockers and missing evidence. A row
 lists its first declaration and folds the rest; 30 rows are shown and the rest fold below them.
 Runtime maintenance, package deprecation, abandoned packages and advisories keep separate
-labels. The digest's run conditions name a project's worst lifecycle status when it has runtime
-declarations and no runtime baseline, whether or not its copies were computed.
+labels. The digest's run conditions state every project's runtime baseline, in the companion's
+terms (runtime, current release and status, and the line the targets assume), and a project's
+worst lifecycle status when it has runtime declarations and no runtime baseline, whether or not
+its copies were computed.
 
 The schedule identity is the snapshot `id` and the SHA-256 of its canonical bytes; its age is
 counted from the snapshot's retrieval date. An assessment more than 90 days after it has the

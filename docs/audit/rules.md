@@ -761,7 +761,9 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   binding. The run conditions of the digest name the runtime's images beside the floor, such as
   ``Runtime: `node` `20.0.0` (eol); images declare `node:22-slim`; targets assume `24.x`.``, from
   the image declarations the platform inventory records (a Dockerfile, a Compose file or a
-  workflow container, at or under the project's directory). The binding never uses the Node
+  workflow container, at or under the project's directory). A Composer or pinned Python project
+  whose copies were not computed gets the same runtime clause after its "copies not computed"
+  clause. The binding never uses the Node
   version a CI step sets (`actions/setup-node`), so the line names no CI version. Maintenance
   rows and the [runtime lifecycle](#runtime-lifecycle) do read that step.
 - **Runtime baseline.** Audit compares the bound Node.js, PHP or Python version with a pinned

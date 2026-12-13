@@ -227,9 +227,10 @@ run evidence block and a `Runtime lifecycle` section built in `audit/internal/re
 `findings.runtimes`, the companion's runtime baseline and the manifest's
 `lifecycle_replayed_by` and `candidate_assessed_at`. Below its block, `summary.md` lists up to
 10 rows needing attention (`eol`, `ending` or `unknown`) in summary order and points to the query
-for the rest; block and rows collapse to one line under the 60,000-byte cap. The digest adds a
-run condition for every project with runtime declarations and no runtime baseline, including a
-Composer or pinned Python project whose copies were not computed. `audit query runtime` reads
+for the rest; block and rows collapse to one line under the 60,000-byte cap. The digest states
+every project's runtime baseline in its run conditions, and adds a lifecycle condition for every
+project with runtime declarations and no runtime baseline, in both cases including a Composer or
+pinned Python project whose copies were not computed. `audit query runtime` reads
 the same rows through the query bundle reader and derives them again from `raw/run.json` first,
 as `audit query validate` does; a saved object of an older lifecycle algorithm is accepted only
 when `findings.runtimes` names the same algorithm. The report section and the query share

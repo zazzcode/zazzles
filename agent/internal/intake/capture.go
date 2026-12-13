@@ -65,6 +65,7 @@ type projectRun struct {
 	Reason  string        `json:"outcome_reason"`
 	Lock    *evidence     `json:"lock_evidence"`
 	Passes  []detector    `json:"passes"`
+	Python  []pythonRun   `json:"python"`
 }
 
 type detector struct {
@@ -75,17 +76,20 @@ type detector struct {
 }
 
 type projectReport struct {
-	Dir         string            `json:"dir"`
-	Ecosystem   string            `json:"ecosystem"`
-	Workspaces  []string          `json:"workspaces"`
-	Status      string            `json:"status"`
-	Reason      string            `json:"reason"`
-	Lockfile    *evidence         `json:"lockfile"`
-	Inputs      []evidence        `json:"inputs"`
-	Maintenance json.RawMessage   `json:"maintenance"`
-	ReleaseAge  json.RawMessage   `json:"release_age_policy"`
-	Libraries   []json.RawMessage `json:"libraries"`
-	Tool        struct {
+	Dir          string            `json:"dir"`
+	Ecosystem    string            `json:"ecosystem"`
+	Workspaces   []string          `json:"workspaces"`
+	Status       string            `json:"status"`
+	Reason       string            `json:"reason"`
+	Lockfile     *evidence         `json:"lockfile"`
+	Inputs       []evidence        `json:"inputs"`
+	Maintenance  json.RawMessage   `json:"maintenance"`
+	ReleaseAge   json.RawMessage   `json:"release_age_policy"`
+	Libraries    []json.RawMessage `json:"libraries"`
+	PythonInputs []pythonReport    `json:"python_inputs"`
+	Markers      *pythonMarkers    `json:"python_markers"`
+	ScopeRule    string            `json:"scope_rule"`
+	Tool         struct {
 		Name    string `json:"name"`
 		Version string `json:"version"`
 	} `json:"tool"`
@@ -348,6 +352,17 @@ func gatherRefs(value any, refs map[string]string) error {
 }
 
 func readPinned(root *os.Root, name, expected string, limit int) ([]byte, error) {
+	data, err := readEvidence(root, name, limit)
+	if err != nil {
+		return nil, err
+	}
+	if digest(data) != expected {
+		return nil, fmt.Errorf("%s: SHA-256 pin mismatch", name)
+	}
+	return data, nil
+}
+
+func readEvidence(root *os.Root, name string, limit int) ([]byte, error) {
 	for dir := path.Dir(name); dir != "."; dir = path.Dir(dir) {
 		info, err := root.Lstat(filepath.FromSlash(dir))
 		if err != nil || !info.IsDir() {
@@ -377,9 +392,6 @@ func readPinned(root *os.Root, name, expected string, limit int) ([]byte, error)
 	data, err := io.ReadAll(io.LimitReader(f, int64(limit)+1))
 	if err != nil || len(data) > limit {
 		return nil, fmt.Errorf("%s: unreadable or over its byte limit", name)
-	}
-	if digest(data) != expected {
-		return nil, fmt.Errorf("%s: SHA-256 pin mismatch", name)
 	}
 	return data, nil
 }

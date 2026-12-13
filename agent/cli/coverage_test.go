@@ -1,0 +1,229 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	audit "github.com/zazzcode/zazzles/audit/cli"
+)
+
+func TestReadOnlyPythonCoverage(t *testing.T) {
+	root := t.TempDir()
+	repo, bin := filepath.Join(root, "repo"), filepath.Join(root, "bin")
+	for _, dir := range []string{filepath.Join(repo, "requirements"), filepath.Join(repo, "locked"), filepath.Join(repo, "pins"), filepath.Join(repo, "independent"), bin} {
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("HOME", root)
+	t.Setenv("PATH", bin+":/usr/bin:/bin")
+	git := func(t *testing.T, args ...string) string {
+		t.Helper()
+		cmd := exec.Command("/usr/bin/git", args...)
+		cmd.Dir = repo
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v: %s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	git(t, "init", "-q")
+	git(t, "config", "user.name", "Coverage Fixture")
+	git(t, "config", "user.email", "coverage@example.invalid")
+	pinned := put(t, filepath.Join(repo, "requirements.txt"), []byte("# Keep raw bytes distinct from the detector input.\n-r requirements/common.in\n-c pins/constraints.txt\n-r independent/requirements.txt\n"))
+	constraint := put(t, filepath.Join(repo, "pins", "constraints.txt"), []byte("sample==1.0\n"))
+	put(t, filepath.Join(repo, "pins", ".python-version"), []byte("3.12\n"))
+	put(t, filepath.Join(repo, "independent", "requirements.txt"), []byte("sample==1.0\n"))
+	put(t, filepath.Join(repo, "requirements", "common.in"), []byte("sample==1.0\n"))
+	put(t, filepath.Join(repo, "requirements", "dev.in"), []byte("dev-package>=2\n"))
+	put(t, filepath.Join(repo, "requirements-test.txt"), []byte("test-package==2\n"))
+	put(t, filepath.Join(repo, "pyproject.toml"), []byte("[tool.ruff]\nline-length = 100\n"))
+	lock := put(t, filepath.Join(repo, "locked", "uv.lock"), []byte(`version = 1
+
+[[package]]
+name = "locked-dev-package"
+version = "2.0"
+`))
+	put(t, filepath.Join(repo, "locked", "requirements.txt"), []byte("sample==1.0\n"))
+	put(t, filepath.Join(repo, "locked", "pyproject.toml"), []byte("[dependency-groups]\ndev = [\"locked-dev-package\"]\n"))
+	scannerConfig := put(t, filepath.Join(repo, "locked", "osv-scanner.toml"), []byte("# committed scanner settings\n"))
+	git(t, "add", ".")
+	git(t, "commit", "-qm", "Python inputs")
+	revision := git(t, "rev-parse", "HEAD")
+	pinSHA256 := pin(t, pinned)
+
+	stub := put(t, filepath.Join(bin, "pip-audit"), []byte(`#!/bin/sh
+case "$1" in
+  --version) printf 'pip-audit 2.10.1\n' ;;
+  --help) printf '%s\n' '--requirement --no-deps --disable-pip --format --progress-spinner' ;;
+  --requirement)
+    case "$PWD" in
+      */independent) if [ -f ../fail-independent ]; then exit 42; fi ;;
+    esac
+    IFS= read -r package < "$2"
+    if [ "$package" = "test-package==2" ]; then exit 42; fi
+    printf '%s\n' '{"dependencies":[{"name":"sample","version":"1.0","vulns":[{"id":"PYSEC-2000-1","fix_versions":[]}]}],"fixes":[]}'
+    exit 1 ;;
+  *) exit 79 ;;
+esac
+`))
+	osv := put(t, filepath.Join(bin, "osv-scanner"), []byte(`#!/bin/sh
+case "$*" in
+  --version) printf 'osv-scanner version: 2.3.3\n' ;;
+  'scan source --help') printf '%s\n' '--lockfile --format --no-resolve' ;;
+  'scan source --lockfile '*) printf '%s\n' '{"results":[]}' ;;
+  *) exit 79 ;;
+esac
+`))
+	for _, tool := range []string{stub, osv} {
+		if err := os.Chmod(tool, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	capture := func(t *testing.T, scope string, expectedCode int) string {
+		t.Helper()
+		bundle := t.TempDir()
+		var out bytes.Buffer
+		args := []string{"run", "--target", repo, "--out", bundle, "--scope", scope, "--offline", "--no-input", "--no-cache"}
+		if code := audit.Run(args, audit.Env{}, &out, &out); code != expectedCode {
+			t.Fatalf("Audit scope %s exited %d, want %d: %s", scope, code, expectedCode, out.String())
+		}
+		return bundle
+	}
+	type input struct {
+		Path      string   `json:"path"`
+		ProjectID string   `json:"project_id"`
+		SHA256    string   `json:"sha256"`
+		Status    string   `json:"status"`
+		Reasons   []string `json:"reasons"`
+	}
+	type diagnostic struct {
+		Revision  string  `json:"revision"`
+		Tree      string  `json:"tree"`
+		Scope     string  `json:"scope"`
+		Manifest  string  `json:"manifest_sha256"`
+		Findings  string  `json:"findings_sha256"`
+		Qualified *bool   `json:"qualified"`
+		Complete  *bool   `json:"complete"`
+		Inputs    []input `json:"inputs"`
+	}
+	check := func(t *testing.T, rev, bundle string, expectedCode int) (diagnostic, string) {
+		t.Helper()
+		var out, diag bytes.Buffer
+		if code := journeyCommand([]string{"coverage", repo, rev, bundle}, "", &out, &diag); code != expectedCode {
+			t.Fatalf("coverage exited %d, want %d: %s%s", code, expectedCode, out.String(), diag.String())
+		}
+		var doc diagnostic
+		if expectedCode == 0 {
+			if err := json.Unmarshal(out.Bytes(), &doc); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return doc, out.String() + diag.String()
+	}
+	all, prod := capture(t, "all", 3), capture(t, "prod", 0)
+	for _, tc := range []struct{ scope, bundle, argument string }{
+		{"all", all, all},
+		{"prod", prod, filepath.Join(prod, "raw")},
+	} {
+		t.Run(tc.scope, func(t *testing.T) {
+			doc, output := check(t, revision, tc.argument, 0)
+			if doc.Qualified == nil || *doc.Qualified || doc.Complete == nil || *doc.Complete ||
+				doc.Revision != revision || doc.Tree != git(t, "rev-parse", "HEAD^{tree}") || doc.Scope != tc.scope ||
+				doc.Manifest != pin(t, filepath.Join(tc.bundle, "raw", "run.json")) || doc.Findings != pin(t, filepath.Join(tc.bundle, "findings.json")) ||
+				!strings.Contains(output, "PYSEC-2000-1") || !strings.Contains(output, "installed") {
+				t.Fatalf("diagnosis lacks identity, explicit holds or a positive finding: %s", output)
+			}
+			byPath := make(map[string]input)
+			for _, entry := range doc.Inputs {
+				byPath[entry.Path] = entry
+			}
+			if got := byPath["requirements.txt"]; got.SHA256 != pinSHA256 || got.Status != "bound" {
+				t.Fatalf("committed source bytes were not bound: %+v", got)
+			}
+			if got := byPath["requirements/common.in"]; got.SHA256 == "" || got.Status != "bound" {
+				t.Fatalf("included requirements were not bound: %+v", got)
+			}
+			if got := byPath["pins/constraints.txt"]; got.SHA256 != pin(t, constraint) || got.Status != "bound" || got.ProjectID != "python:." || strings.Contains(output, "python:pins") {
+				t.Fatalf("nested constraint was mistaken for an independent project: %+v", got)
+			}
+			if got := byPath["pyproject.toml"]; got.SHA256 == "" || got.Status != "held" {
+				t.Fatalf("unbound Python metadata disappeared: %+v", got)
+			}
+			if got := byPath["requirements/dev.in"]; got.SHA256 == "" || got.Status != "held" || len(got.Reasons) == 0 {
+				t.Fatalf("unverified development input disappeared: %+v", got)
+			}
+			if got := byPath["locked/uv.lock"]; got.SHA256 != pin(t, lock) || got.Status != "bound" {
+				t.Fatalf("committed TOML lock was not bound: %+v", got)
+			}
+			if got := byPath["locked/requirements.txt"]; got.Status != "held" || !strings.Contains(output, "without identifying the deployed groups") {
+				t.Fatalf("lock precedence or deployed group hold disappeared: %s", output)
+			}
+			if tc.scope == "all" && (!strings.Contains(output, "requirements not pinned") || !strings.Contains(output, "code 42")) {
+				t.Fatalf("detector and unpinned-input failures disappeared: %s", output)
+			}
+		})
+	}
+	t.Run("included file also owns an independent failed project", func(t *testing.T) {
+		marker := put(t, filepath.Join(repo, "fail-independent"), []byte{})
+		t.Cleanup(func() {
+			if err := os.Remove(marker); err != nil {
+				t.Error(err)
+			}
+		})
+		doc, output := check(t, revision, capture(t, "prod", 3), 0)
+		for _, entry := range doc.Inputs {
+			if entry.Path == "independent/requirements.txt" && entry.ProjectID == "python:independent" &&
+				entry.Status == "held" && strings.Contains(strings.Join(entry.Reasons, " "), "code 42") {
+				return
+			}
+		}
+		t.Fatalf("a successful parent include hid the independent failure: %s", output)
+	})
+	t.Run("wrong revision", func(t *testing.T) {
+		git(t, "commit", "--allow-empty", "-qm", "another revision")
+		_, output := check(t, git(t, "rev-parse", "HEAD"), all, 1)
+		if !strings.Contains(output, "revision") {
+			t.Fatal(output)
+		}
+	})
+	t.Run("tracked source differs", func(t *testing.T) {
+		put(t, pinned, []byte("sample==1.0\n"))
+		bundle := capture(t, "prod", 0)
+		doc, output := check(t, git(t, "rev-parse", "HEAD"), bundle, 0)
+		if !strings.Contains(output, "SHA-256 differs") || !strings.Contains(output, "PYSEC-2000-1") {
+			t.Fatalf("must retain mismatched source hold and report positive observations: %s", output)
+		}
+		for _, entry := range doc.Inputs {
+			if entry.Path == "requirements.txt" && entry.Status == "held" && entry.SHA256 == pinSHA256 {
+				return
+			}
+		}
+		t.Fatalf("mismatched source falsely bound: %s", output)
+	})
+	t.Run("omitted committed scanner config", func(t *testing.T) {
+		if err := os.Remove(scannerConfig); err != nil {
+			t.Fatal(err)
+		}
+		rev := git(t, "rev-parse", "HEAD")
+		doc, output := check(t, rev, capture(t, "prod", 0), 0)
+		for _, entry := range doc.Inputs {
+			if entry.Path == "locked/uv.lock" && entry.Status == "held" {
+				return
+			}
+		}
+		t.Fatalf("lock was bound despite missing scanner config: %s", output)
+	})
+	t.Run("tampered detector output", func(t *testing.T) {
+		put(t, filepath.Join(prod, "raw", "projects", "1", "python", "1", "stdout.json"), []byte("{}"))
+		_, output := check(t, revision, prod, 1)
+		if !strings.Contains(output, "SHA-256") {
+			t.Fatal(output)
+		}
+	})
+}

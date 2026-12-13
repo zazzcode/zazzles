@@ -86,7 +86,7 @@ func (s *committedSnapshot) blob(id string, limit int) (committedBlob, error) {
 	return b, nil
 }
 
-func (s *committedSnapshot) inventory(revision string) (string, []Project, error) {
+func (s *committedSnapshot) revisionTree(revision string) (string, []byte, error) {
 	if !gitHex(revision) {
 		return "", nil, fmt.Errorf("inventory requires a repository and a full Git revision")
 	}
@@ -109,6 +109,14 @@ func (s *committedSnapshot) inventory(revision string) (string, []Project, error
 	if err != nil {
 		return "", nil, err
 	}
+	return treeID, list, nil
+}
+
+func (s *committedSnapshot) inventory(revision string) (string, []Project, error) {
+	treeID, list, err := s.revisionTree(revision)
+	if err != nil {
+		return "", nil, err
+	}
 	files, err := s.inventoryFiles(list)
 	if err != nil {
 		return "", nil, err
@@ -123,8 +131,7 @@ func (s *committedSnapshot) inventory(revision string) (string, []Project, error
 	return treeID, projects, nil
 }
 
-func (s *committedSnapshot) inventoryFiles(list []byte) (map[string]map[string]gitFile, error) {
-	byDir := map[string]map[string]gitFile{}
+func (s *committedSnapshot) indexTree(list []byte) error {
 	for row := range bytes.SplitSeq(bytes.TrimSuffix(list, []byte{0}), []byte{0}) {
 		if len(row) == 0 {
 			continue
@@ -133,17 +140,28 @@ func (s *committedSnapshot) inventoryFiles(list []byte) (map[string]map[string]g
 		fields := strings.Fields(string(meta))
 		name := string(rawName)
 		if !ok || len(fields) != 3 || !gitHex(fields[2]) {
-			return nil, fmt.Errorf("Git returned a malformed tree entry")
+			return fmt.Errorf("Git returned a malformed tree entry")
 		}
 		s.objects[name] = gitTreeObject{mode: fields[0], kind: fields[1], id: fields[2]}
-		if fields[1] == "tree" {
+	}
+	return nil
+}
+
+func (s *committedSnapshot) inventoryFiles(list []byte) (map[string]map[string]gitFile, error) {
+	if err := s.indexTree(list); err != nil {
+		return nil, err
+	}
+	byDir := map[string]map[string]gitFile{}
+	for _, name := range slices.Sorted(maps.Keys(s.objects)) {
+		object := s.objects[name]
+		if object.kind == "tree" {
 			continue
 		}
 		dir, file := path.Dir(name), path.Base(name)
 		if inventoryExcluded(dir) {
 			continue
 		}
-		if fields[1] == "commit" {
+		if object.kind == "commit" {
 			return nil, fmt.Errorf("Git submodule %q has unresolved project inventory", name)
 		}
 		if file == "composer.json" || file == "composer.lock" || file == "uv.lock" || file == "Pipfile.lock" ||
@@ -153,13 +171,13 @@ func (s *committedSnapshot) inventoryFiles(list []byte) (map[string]map[string]g
 		if !slices.Contains([]string{"package.json", npmLock, pnpmLock, "pnpm-workspace.yaml", "yarn.lock", "bun.lock", "npm-shrinkwrap.json"}, file) {
 			continue
 		}
-		if !relativePath(name) || (fields[0] != "100644" && fields[0] != "100755") || fields[1] != "blob" {
+		if !relativePath(name) || (object.mode != "100644" && object.mode != "100755") || object.kind != "blob" {
 			return nil, fmt.Errorf("Git project input %q is unsafe or is not a regular blob", name)
 		}
 		if byDir[dir] == nil {
 			byDir[dir] = map[string]gitFile{}
 		}
-		byDir[dir][file] = gitFile{id: fields[2]}
+		byDir[dir][file] = gitFile{id: object.id}
 	}
 	return byDir, nil
 }

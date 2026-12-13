@@ -9,6 +9,22 @@ execution. Builds, plugins, scripts and even test collection can run code.
 
 ## Python
 
+From the target root, save fresh all and production Audit runs in separate
+private directories. Use the full committed revision for each observation.
+
+```sh
+revision=$(git rev-parse HEAD)
+./.zazzles/bin/remediate coverage . "$revision" .zazzles/runs/base-all
+./.zazzles/bin/remediate coverage . "$revision" .zazzles/runs/base-prod
+```
+
+Check each output's scope, revision, digests, holds, passes and limits.
+A zero exit means the diagnostic ran. Both qualification and completion
+remain false. Investigate missing inputs, failed passes and changed bytes.
+An unpinned source needs the project's resolver. Keep any generated pins
+separate from the original evidence. Never count aliases as additional
+findings or use this output as a signed inventory.
+
 1. Inventory interpreters, platforms, indexes, active markers, extras, groups,
    constraints, includes, hashes and lock producer. Use Audit with
    `--ecosystems python`. Supported locks take precedence over requirements.

@@ -7,6 +7,21 @@ Start with fully pinned requirements and uv. Qualify each additional resolver
 independently. Follow [Audit input selection](../../../../docs/audit/how-it-works.md#python-audits).
 Report read-only coverage while an adapter is unqualified.
 
+## Read-only preview
+
+The Agent CLI and intake package own `coverage REPOSITORY REVISION BUNDLE`.
+For each all or production capture, inventory committed Python inputs,
+replay the saved bundle through the public Audit interface and check the
+revision and scope. Bind successful passes to the exact raw source bytes.
+Retain independent observations and explain absent, unpinned, failed,
+skipped or changed inputs. Reject an invalid replay or mismatched revision.
+This diagnostic cannot satisfy the signed adapter contract below.
+
+Exercise `TestReadOnlyPythonCoverage` against the CLI and installed launcher.
+Include a successful pin with an include, an unpinned companion, a failed
+pass, a stale revision and a changed source. Check that neither success
+nor partial coverage grants qualification. Recheck the signed journey.
+
 ## Deterministic contract
 
 - Bind each project, interpreter and platform, manager version, lock producer,

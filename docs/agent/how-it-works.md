@@ -47,6 +47,23 @@ even when the production detector pass is qualified. An absent report, missing
 project, changed inputs, unsupported source, or unknown coverage leaves a hold.
 Readable strategy or coverage data can still inform investigation.
 
+### Diagnose Python coverage
+
+Use [the ecosystem guide](../../agent/assets/remediate/references/ecosystems.md)
+to inspect one saved Audit scope at a time. The read-only `coverage`
+command inventories committed inputs and replays a bounded snapshot of
+the capture. It checks the revision in both reports. A normalized detector
+input can differ from the original requirements file. The command compares
+the raw source digests, including captured includes, with Git instead.
+
+Keep the reported bundle digests with the run. They identify the bytes
+read during diagnosis. They cannot authenticate who produced them.
+A bound input links a successful detector pass to source bytes. The
+observations describe reported packages and advisory aliases, including
+results from partially audited projects. They do not establish installed
+copies, deployed groups or comparable advisory snapshots. Both `qualified`
+and `complete` stay false. The command has no journal or dispatch effects.
+
 ## Choose and review a candidate
 
 Start with patch, minor, or major upgrades that preserve callers, including

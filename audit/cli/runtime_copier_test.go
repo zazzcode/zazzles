@@ -82,29 +82,53 @@ func TestRuntimeCaptureAddsNoBundleReference(t *testing.T) {
 	}
 }
 
-// TestComparisonContextRolesUnchanged: the comparison capture of a project
-// with runtime declarations records the same inputs and roles as before lifecycle capture.
+// TestComparisonContextRolesUnchanged: the comparison capture of projects with runtime
+// declarations records the same inputs and roles as before lifecycle capture. The multi target
+// holds a Dockerfile, a workflow and a .python-version; none adds an input or a role.
 func TestComparisonContextRolesUnchanged(t *testing.T) {
-	_, out := lifecycleRun(t, "eol-node", 0, "--comparison-context", "../testdata/compare/contexts/npm.json")
-	var capture struct {
-		Observed struct {
-			Projects []struct {
-				Inputs []struct{ Path, Role string } `json:"inputs"`
-			} `json:"projects"`
-		} `json:"observed"`
-	}
-	if err := json.Unmarshal(get(t, filepath.Join(out, "raw", "comparison-context.json")), &capture); err != nil {
-		t.Fatal(err)
-	}
-	var got []string
-	for _, p := range capture.Observed.Projects {
-		for _, input := range p.Inputs {
-			got = append(got, input.Path+"="+input.Role)
-		}
-	}
-	want := []string{".node-version=runtime_pin", ".npmrc=registry_policy", ".nvmrc=runtime_pin", "npm-shrinkwrap.json=lock",
-		"package-lock.json=lock", "package.json=root_manifest"}
-	if !slices.Equal(got, want) {
-		t.Fatalf("comparison inputs %v, want %v", got, want)
+	multi := filepath.Join(t.TempDir(), "multi.json")
+	put(t, multi, []byte(`{"schema":"zazzles.audit.comparison-context/v1","kind":"declaration","lineage":"lineage-runtime-multi",`+
+		`"baseline_revision":"synthetic-baseline-1","project_roots":[".","apps/web","services/api"],`+
+		`"resolver":{"executable":"pnpm","version":"10.0.0"},"runtime":[{"runtime":"node 24","platform":"linux-x64"}],`+
+		`"evidence_origin":{"class":"saved_outputs"}}`+"\n"))
+	for _, tc := range []struct {
+		fixture, context string
+		want             []string
+	}{
+		{"eol-node", "../testdata/compare/contexts/npm.json", []string{".node-version=runtime_pin", ".npmrc=registry_policy", ".nvmrc=runtime_pin",
+			"npm-shrinkwrap.json=lock", "package-lock.json=lock", "package.json=root_manifest"}},
+		{"multi", multi, []string{
+			".node-version=runtime_pin", ".npmrc=registry_policy", ".nvmrc=runtime_pin", ".pnpmfile.cjs=resolver_hook",
+			"package.json=root_manifest", "packages/lib/package.json=member_manifest", "pnpm-lock.yaml=lock",
+			"pnpm-workspace.yaml=workspace_config", "requirements.txt=pins",
+			"apps/web/.node-version=runtime_pin", "apps/web/.npmrc=registry_policy", "apps/web/.nvmrc=runtime_pin",
+			"apps/web/npm-shrinkwrap.json=lock", "apps/web/package-lock.json=lock", "apps/web/package.json=root_manifest",
+			"services/api/.python-version=runtime_pin", "services/api/Pipfile.lock=lock", "services/api/poetry.lock=lock",
+			"services/api/pyproject.toml=root_manifest", "services/api/uv.lock=lock"}},
+	} {
+		t.Run(tc.fixture, func(t *testing.T) {
+			_, out := lifecycleRun(t, tc.fixture, 0, "--comparison-context", tc.context)
+			var capture struct {
+				Observed struct {
+					Projects []struct {
+						Inputs []struct{ Path, Role string } `json:"inputs"`
+					} `json:"projects"`
+				} `json:"observed"`
+			}
+			if err := json.Unmarshal(get(t, filepath.Join(out, "raw", "comparison-context.json")), &capture); err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, p := range capture.Observed.Projects {
+				for _, input := range p.Inputs {
+					got = append(got, input.Path+"="+input.Role)
+				}
+			}
+			slices.Sort(got)
+			want := slices.Sorted(slices.Values(tc.want))
+			if !slices.Equal(got, want) {
+				t.Fatalf("comparison inputs %v, want %v", got, want)
+			}
+		})
 	}
 }

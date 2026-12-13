@@ -11,8 +11,12 @@ and [group membership](../../../../scan/internal/report/grouping.go).
 One renderer PR. Modify `scan/internal/report/{html.go,html_test.go,report.html,report-sort.js,bundle.go}`
 for the view and optional run context, `scan/cli/{main,export}.go` for explicit paired
 export and `docs/scan/{running-scans,interpreting-results}.md` for usage.
-Add `scan/internal/report/{review.go,review_test.go}`, `scan/cli/review_test.go`
-and `scan/testdata/remediation/shared-helper/` with a tiny synthetic target,
+Reuse the paired reader and publication helpers in
+`scan/internal/report/{run,run_files,run_publication}.go` to validate and
+render the same closed findings bytes before publishing the marker.
+Add `scan/internal/report/{review.go,review_test.go}`,
+`scan/cli/{review_test,shared_helper_test}.go` and
+`scan/testdata/remediation/shared-helper/` with a tiny synthetic target,
 paired reports, provenance and expected counts. No changes to membership, SARIF,
 model answers, existing published samples or Agent code.
 
@@ -124,3 +128,50 @@ Prepare the parent-relative draft PR and use the README independent review promp
 ## Implementation and review change log
 
 2026-12-13 · Specification review · [Revised requirements](#acceptance-criteria). Position and default filtering can hide members. Retest both script modes, hostile text and 06 fixture parity.
+
+2026-12-13 · Implementation review · [Paired rendering](#decisions-and-invariants).
+Reuse the bounded run reader for the explicit HTML pair. Require the fixed
+filenames and shared directory and reject parent traversal before resolving
+paths. The original publication reads closed findings once, retains the
+validated report and finalized manifest for the view, and holds the file
+snapshot through the final marker check. HTML finishes before SARIF and
+marker publication. Retest matching original and offline HTML, historical
+standalone export, strict argument and path failures, escaped persisted text,
+unchanged SARIF, and interrupted publication.
+
+2026-12-13 · Synthetic fixture · [Shared-helper provenance](../../../../scan/testdata/remediation/shared-helper/README.md).
+Use two pinned captures from the parent archive, built with Go 1.27.3 on
+Darwin arm64 using `-trimpath -buildvcs=false` and an in-process judge stub.
+Keep the runner digest and file digests in the fixture. Preserve unavailable
+producer version and revision as null. Check deterministic source and canonical
+findings across two roots, the folded caller in the first capture, and the
+protected and explicitly excluded callers in the second. Measure offline
+rendering against the same parent and record browser traversal separately.
+
+2026-12-13 · Ingress review · [Entry identities and coverage](../../../../docs/scan/interpreting-results.md#entry-identities-and-coverage).
+Start with HTTP method and route pattern, GraphQL operation and `Type.field`,
+qualified gRPC service and method, or browser event and target. A fingerprint
+helps locate records. Preserve typed caller and check joins before using a
+Finding ID and its contextual Use ID. A disappearing ingress or narrower
+scope needs independent proof and a full-scope retest before closure.
+Native standalone and paired HTML retain saved presentation. Historical
+standalone HTML derives its view from saved raw uses and answers on a copy.
+Retest both with and without a supplied manifest.
+
+2026-12-13 · Early review · [Paired display](#decisions-and-invariants).
+Show the original scanner separately from the current renderer. Label a
+historical presentation regenerated from raw evidence. Preserve the paired
+reference digest. Render the 04 partition of active, resolved, coverage and
+unclassified claim gaps through its recorded references. Show request
+omissions, partial split path groups and typed skip reasons. Bound repeated
+navigation labels and reveal a selected backlink target hidden by a filter
+while retaining whole-report counts. Retest producer and renderer identity
+with the fixed capture, legacy standalone labels and immutable paired
+bytes, citation ledgers, judgment limits and scripted and native navigation.
+
+2026-12-13 · Review follow-up · [Saved presentation and caller navigation](#decisions-and-invariants).
+Standalone exports with an absent or zero presentation version display a
+regenerated view, including evidence schema v4. Shared callable names and
+definition labels use one indexed display value with links to full metadata.
+Retest both legacy markers against native v4/p7 and check bounded output with
+many entries sharing one callable.

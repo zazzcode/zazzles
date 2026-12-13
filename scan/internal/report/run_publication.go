@@ -125,31 +125,51 @@ func (w runFindingsWriter) Write(b []byte) (int, error) {
 	return n, err
 }
 
-func (p *runPublication) commit(dir string) error {
+type preparedRun struct {
+	files    runFiles
+	marker   []byte
+	findings runFile
+	pair     validatedRun
+}
+
+// prepare reads and validates the exact closed JSON artifact once. Keep the
+// opened directory and file snapshot through rendering and marker commit.
+func (p *runPublication) prepare(dir string) (preparedRun, error) {
 	p.manifest.Artifact = analysis.RunArtifact{
 		Path: analysis.RunFindingsName, Bytes: p.count, SHA256: fmt.Sprintf("%x", p.findings.Sum(nil)),
 		SchemaVersion: analysis.ReportSchemaVersion, PresentationVersion: 7,
 	}
 	manifest, err := canonicalRunJSON(p.manifest)
 	if err != nil {
-		return err
+		return preparedRun{}, err
 	}
 	if len(manifest) > analysis.RunManifestMaxBytes {
-		return runFormat("size_limit", "encoded manifest exceeds byte limit")
+		return preparedRun{}, runFormat("size_limit", "encoded manifest exceeds byte limit")
 	}
-	f, err := openRunFiles(dir)
+	files, err := openRunFiles(dir)
 	if err != nil {
-		return err
+		return preparedRun{}, err
 	}
-	defer f.root.Close()
-	findings, err := f.read(analysis.RunFindingsName, p.limit, nil)
+	prepared, err := p.prepareFiles(files, manifest)
 	if err != nil {
-		return err
+		files.root.Close()
 	}
-	if _, err := validateRunBytes(manifest, findings.data); err != nil {
-		return err
+	return prepared, err
+}
+
+func (p *runPublication) prepareFiles(files runFiles, manifest []byte) (preparedRun, error) {
+	findings, err := files.read(analysis.RunFindingsName, p.limit, nil)
+	if err != nil {
+		return preparedRun{}, err
 	}
-	return p.publishMarker(f, manifest, findings)
+	pair, err := checkedRunBytes(manifest, findings.data)
+	if err != nil {
+		return preparedRun{}, err
+	}
+	// The bytes have been decoded and bound. The final check needs identity,
+	// size and timestamps, so the raw buffer can be reclaimed before HTML.
+	findings.data = nil
+	return preparedRun{files: files, marker: manifest, findings: findings, pair: pair}, nil
 }
 
 func (p *runPublication) publishMarker(f runFiles, manifest []byte, findings runFile) error {

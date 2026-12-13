@@ -62,7 +62,7 @@ func TestHTMLHidesOnlyNotApplicableResultsByDefault(t *testing.T) {
 	for _, want := range []string{
 		`id="show-not-applicable" disabled`,
 		`<strong>2</strong><span>Not Applicable to the claim</span>`,
-		`data-gaps="0" data-path="/only" data-method="POST" data-findings="0" data-review="0" data-protected="0" data-not-applicable="1" hidden>`,
+		`data-gaps="0" data-path="/only" data-method="POST" data-findings="0" data-review="0" data-protected="0" data-not-applicable="1">`,
 		`data-gaps="0" data-path="/mixed" data-method="POST" data-findings="0" data-review="1" data-protected="0" data-not-applicable="1">`,
 	} {
 		if !strings.Contains(html, want) {
@@ -72,8 +72,11 @@ func TestHTMLHidesOnlyNotApplicableResultsByDefault(t *testing.T) {
 	if got := strings.Count(html, "<h4>No remediation for this claim</h4>"); got != 2 {
 		t.Errorf("Not Applicable remediation labels = %d, want 2", got)
 	}
-	if got := strings.Count(html, `data-record-status="not_applicable" hidden>`); got != 2 {
-		t.Errorf("default-hidden Not Applicable records = %d, want 2", got)
+	if got := strings.Count(html, `data-record-status="not_applicable">`); got != 2 {
+		t.Errorf("native Not Applicable records = %d, want 2", got)
+	}
+	if !strings.Contains(sortSource, "!showNotApplicable && item.dataset.recordStatus") {
+		t.Fatal("the scripted default applicability filter was lost")
 	}
 }
 
@@ -232,7 +235,7 @@ func TestHTMLDefaultsToGroupedCountsThenRoutePath(t *testing.T) {
 	}
 	previous := -1
 	for _, id := range []string{"z", "a-post", "unresolved", "b", "a-get"} {
-		position := strings.Index(out.String(), `id="`+id+`"`)
+		position := strings.Index(out.String(), `data-entry-id="`+id+`"`)
 		if position <= previous {
 			t.Fatalf("route %s missing or out of order", id)
 		}
@@ -264,8 +267,11 @@ func TestInconclusiveRenderingNeverUsesProtectedBadge(t *testing.T) {
 	if err := HTML(&out, r); err != nil {
 		t.Fatal(err)
 	}
-	if r.Findings[0].RecordType != "analysis" || r.Findings[0].Status != "needs_evidence" {
-		t.Fatalf("inconclusive claim remains Protected: %+v", r.Findings[0])
+	if len(r.Findings) != 1 || r.Findings[0].RecordType != "analysis" || r.Findings[0].Status != "needs_evidence" {
+		t.Fatalf("inconclusive claim remains Protected: %+v", r.Findings)
+	}
+	if !strings.Contains(out.String(), `class="badge analysis status-needs_evidence"`) {
+		t.Fatal("inconclusive claim did not retain its analysis status")
 	}
 	if strings.Contains(out.String(), `class="badge protection status-needs_evidence"`) {
 		t.Fatal("Inconclusive badge inherits green protection styling")

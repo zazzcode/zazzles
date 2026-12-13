@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"slices"
 	"strings"
@@ -42,8 +43,34 @@ func ValidateRun(dir string) (RunSummary, error) {
 	return validateRunFiles(files, nil)
 }
 
+// HTMLRunPair renders the saved report and manifest validated together. Paths
+// must name the two fixed siblings explicitly.
+func HTMLRunPair(w io.Writer, findingsPath, manifestPath string) error {
+	files, err := openExplicitRunFiles(findingsPath, manifestPath)
+	if err != nil {
+		return err
+	}
+	defer files.root.Close()
+	pair, err := readValidatedRun(files, nil)
+	if err != nil {
+		return err
+	}
+	return HTMLSaved(w, pair.saved, &pair.manifest)
+}
+
+type validatedRun struct {
+	summary  RunSummary
+	saved    *analysis.AnalysisReport
+	manifest analysis.RunManifest
+}
+
 // afterOpen is a per-call test seam for changes during the bounded read.
 func validateRunFiles(files runFiles, afterOpen func(name string)) (RunSummary, error) {
+	pair, err := readValidatedRun(files, afterOpen)
+	return pair.summary, err
+}
+
+func readValidatedRun(files runFiles, afterOpen func(name string)) (validatedRun, error) {
 	read := func(name string, limit int64) (runFile, error) {
 		return files.read(name, limit, func() {
 			if afterOpen != nil {
@@ -53,64 +80,71 @@ func validateRunFiles(files runFiles, afterOpen func(name string)) (RunSummary, 
 	}
 	manifest, err := read(analysis.RunManifestName, analysis.RunManifestMaxBytes)
 	if err != nil {
-		return RunSummary{}, err
+		return validatedRun{}, err
 	}
 	findings, err := read(analysis.RunFindingsName, analysis.RunFindingsMaxBytes)
 	if err != nil {
-		return RunSummary{}, err
+		return validatedRun{}, err
 	}
 	if err := files.checkSnapshots(manifest, findings); err != nil {
-		return RunSummary{}, err
+		return validatedRun{}, err
 	}
-	return validateRunBytes(manifest.data, findings.data)
+	return checkedRunBytes(manifest.data, findings.data)
 }
 
 func validateRunBytes(manifestBytes, findings []byte) (RunSummary, error) {
-	var summary RunSummary
+	pair, err := checkedRunBytes(manifestBytes, findings)
+	return pair.summary, err
+}
+
+func checkedRunBytes(manifestBytes, findings []byte) (validatedRun, error) {
+	var pair validatedRun
 	mCode, mErr := analysis.CheckRunJSON(manifestBytes, false)
 	if mErr != nil && mCode != "invalid_schema" {
-		return summary, runProblem(mCode, mErr)
+		return pair, runProblem(mCode, mErr)
 	}
 	fCode, fErr := analysis.CheckRunJSON(findings, true)
 	if fErr != nil && fCode != "invalid_schema" {
-		return summary, runProblem(fCode, fErr)
+		return pair, runProblem(fCode, fErr)
 	}
 	if mErr != nil {
-		return summary, runProblem(mCode, mErr)
+		return pair, runProblem(mCode, mErr)
 	}
 	m, err := decodeRunManifest(manifestBytes)
 	if err != nil {
-		return summary, err
+		return pair, err
 	}
 	if fErr != nil {
-		return summary, runProblem(fCode, fErr)
+		return pair, runProblem(fCode, fErr)
 	}
 	saved, err := analysis.DecodeRunFindings(findings)
 	if err != nil {
-		return summary, runProblem("invalid_schema", err)
+		return pair, runProblem("invalid_schema", err)
 	}
 	digest := fmt.Sprintf("%x", sha256.Sum256(findings))
 	if m.Artifact.Bytes != int64(len(findings)) || m.Artifact.SHA256 != digest {
-		return summary, runFormat("digest_mismatch", "recorded findings size or digest differs")
+		return pair, runFormat("digest_mismatch", "recorded findings size or digest differs")
 	}
 	if err := analysis.ValidateSaved(saved); err != nil {
-		return summary, runProblem("invalid_reference", err)
+		return pair, runProblem("invalid_reference", err)
 	}
 	if err := validateInputFindings(m, saved); err != nil {
-		return summary, err
+		return pair, err
 	}
 	if err := ValidateSavedGroups(saved); err != nil {
-		return summary, runProblem("invalid_reference", err)
+		return pair, runProblem("invalid_reference", err)
 	}
 	if m.Profile == analysis.RunCoverageProfile {
 		if err := validateRunCoverage(m, saved); err != nil {
-			return summary, runProblem("invalid_reference", err)
+			return pair, runProblem("invalid_reference", err)
 		}
 	}
-	return RunSummary{
+	pair.summary = RunSummary{
 		Schema: m.Schema, Profile: m.Profile, Limits: m.Limits,
 		ManifestSHA256: fmt.Sprintf("%x", sha256.Sum256(manifestBytes)), FindingsSHA256: digest,
-	}, nil
+	}
+	pair.saved, pair.manifest = saved, m
+	return pair, nil
 }
 
 func decodeRunManifest(data []byte) (analysis.RunManifest, error) {

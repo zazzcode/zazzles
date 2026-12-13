@@ -69,8 +69,9 @@ Agents MUST NOT create or use worktrees outside this structure, including `.clau
 other tool-specific nested checkouts, temporary clones or alternate repository copies. Any authorized
 new worktree MUST be registered with the existing `.bare/` repository and placed directly under the
 same container. Reuse the assigned checkout for the current deliverable. A session that finds itself
-in a tool-created checkout or on a tool-created branch MUST stop and ask the owner; it MUST NOT work
-around a guard that blocks edits there.
+in a checkout outside this structure, or on a branch that a coding tool created by itself instead of
+the assigned branch, MUST stop and ask the owner; it MUST NOT work around a guard that blocks edits
+there.
 
 Before editing, agents MUST verify `pwd`, `git branch --show-current`, `git status --short --branch`
 and `git worktree list`. The active user's assigned path takes precedence over paths in older
@@ -81,8 +82,8 @@ continuing; do not silently switch to the handoff's path. See [worktree setup](.
 
 These rules apply to every coding tool that starts subagents or separate sessions:
 
-- Subagents never use worktree isolation: no subagent gets its own worktree, clone or other copy of
-  the repository. They share the assigned checkout and own disjoint files.
+- No subagent gets its own worktree, clone or other copy of the repository. Subagents share the
+  assigned checkout and own disjoint files.
 - Subagents on lower-cost models are acceptable for scoped implementation. The lead reviews their
   diffs and runs the gates.
 - Every agent's model is visible. Pass an explicit model when starting a subagent or session, because

@@ -13,13 +13,14 @@ without a section follows `AGENTS.md` as written. Language-server setup per tool
 
 ## Claude Code
 
-The desktop app can create its own worktrees and start separate sessions. Keep both inside the
-assigned sibling worktree:
+The desktop app can create its own worktrees, give each subagent its own worktree and start separate
+sessions. Keep all of them inside the assigned sibling worktree:
 
 - Start desktop sessions on the assigned sibling worktree folder with the app's worktree option off.
-- Never use app-created `.claude/worktrees/` checkouts or `claude/*` branches. These are the
-  tool-created checkouts and branches of the
-  [worktree location](../../AGENTS.md#worktree-location) stop rule: a session that finds itself in
-  one MUST stop and ask the owner instead of working around the edit guard.
+- The app creates its checkouts under `.claude/worktrees/` and its branches as `claude/*`. Both fall
+  under the [worktree location](../../AGENTS.md#worktree-location) rules, which forbid using them and
+  say what a session that finds itself in one does.
+- Start subagents without the Agent tool's `isolation: "worktree"` option. It gives a subagent its own
+  worktree, which the [delegated-agent rules](../../AGENTS.md#delegated-agents) forbid.
 - When starting another session with `start_session`, set `cwd` to the assigned worktree and
   `use_worktree: false`.

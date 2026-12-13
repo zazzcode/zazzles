@@ -14,7 +14,6 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/composer"
-	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 )
 
@@ -153,10 +152,12 @@ func (b bundle) nodeBaseline(index int) *facts.RuntimeBaseline {
 	base := buildBaseline(b.runtimeSnapshot(), "node", current, source, b.assessedTime(), model.CompareVersions, true)
 	base.CurrentBasis = nodeCurrentBasis(current, source)
 	if lock := b.Manifest.Projects[index].Lock; lock != nil {
-		for _, at := range impactLines(base) {
-			rows, ok := nodeLockImpact(b.Raw[lock.Path], b.Manifest.Projects[index].Project.Ecosystem, at.version)
-			base.ImpactUnavailable = base.ImpactUnavailable || !ok
-			base.Impact = append(base.Impact, lineImpact(rows, at, nodeRanges)...)
+		if lines := impactLines(base); len(lines) > 0 {
+			requirements, ok := nodeLockRequirements(b.Raw[lock.Path], b.Manifest.Projects[index].Project.Ecosystem)
+			base.ImpactUnavailable = !ok
+			for _, at := range lines {
+				base.Impact = append(base.Impact, impactOn(requirements, at, nodeRanges)...)
+			}
 		}
 	}
 	finishImpact(base)
@@ -168,7 +169,14 @@ func (b bundle) phpBaseline(index int) *facts.RuntimeBaseline {
 	if pr.Composer == nil || pr.Lock == nil {
 		return nil
 	}
-	current, source := composer.DeclaredPHP(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path])
+	input, ok := composer.ReadRuntimeInput(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path])
+	current, source := input.Current, input.Source
+	if b.candidates != nil && ok {
+		if b.candidates.phpPlatforms == nil {
+			b.candidates.phpPlatforms = make(map[int]map[string]string)
+		}
+		b.candidates.phpPlatforms[index] = input.Environment
+	}
 	if current == "disabled" {
 		// config.platform.php false: the baseline stays visible, unbound and never moved, and
 		// Composer eligibility keeps runtime_incompatible.
@@ -179,16 +187,17 @@ func (b bundle) phpBaseline(index int) *facts.RuntimeBaseline {
 	base := buildBaseline(b.runtimeSnapshot(), "php", current, source, b.assessedTime(), model.CompareComposerVersions, true)
 	base.CurrentBasis = phpCurrentBasis(current, source)
 	move := runtimeMove(base)
-	for _, at := range impactLines(base) {
-		rows, ok := composerLockImpact(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], at.version)
-		base.ImpactUnavailable = base.ImpactUnavailable || !ok
+	lines := impactLines(base)
+	base.ImpactUnavailable = len(lines) > 0 && !ok
+	for _, at := range lines {
+		requirements := input.Requirements
 		if at.version == move && source == "platform" {
-			// The move edits the project's own PHP platform pin, so the planner sees it as impact.
-			rows = append(rows, facts.RuntimeImpact{Package: "php", Version: model.CleanText(current),
-				Location: "composer.json config.platform", Requires: model.CleanText(current)})
-			sortImpact(rows)
+			// Moving the project also edits its PHP platform pin.
+			pin := facts.RuntimeImpact{Package: "php", Version: current,
+				Location: "composer.json config.platform", Requires: current}
+			requirements = append(slices.Clone(requirements), pin)
 		}
-		base.Impact = append(base.Impact, lineImpact(rows, at, phpRanges)...)
+		base.Impact = append(base.Impact, impactOn(requirements, at, phpRanges)...)
 	}
 	finishImpact(base)
 	return base
@@ -316,15 +325,18 @@ func (b bundle) attachRuntime(index int, p model.Project, candidates *facts.Proj
 	if runtimeMove(base) == "" || candidates.Plan == nil {
 		return
 	}
-	linkPrerequisites(base, candidates)
+	var platform map[string]string
+	if b.candidates != nil {
+		platform = b.candidates.phpPlatforms[index]
+	}
+	linkPrerequisites(base, platform, candidates)
 	action := facts.PlanAction{RecommendationAction: facts.RecommendationAction{Action: "runtime-upgrade",
 		Package: base.Runtime, Current: base.Current, Target: base.Recommended}, Recommendations: []string{}}
 	candidates.Plan.Actions = slices.Insert(candidates.Plan.Actions, 0, action)
 }
 
-// nodeLockImpact lists locked packages whose declared Node range excludes the recommended runtime.
-// It reports false when the lock cannot be read, so the caller marks impact unavailable, not none.
-func nodeLockImpact(lock []byte, ecosystem, recommended string) ([]facts.RuntimeImpact, bool) {
+// nodeLockRequirements extracts the declared engines once for all versions tested by a baseline.
+func nodeLockRequirements(lock []byte, ecosystem string) ([]facts.RuntimeImpact, bool) {
 	type entry struct {
 		name, version string
 		engines       any
@@ -369,7 +381,7 @@ func nodeLockImpact(lock []byte, ecosystem, recommended string) ([]facts.Runtime
 			rows[key] = entry{name: name, version: row.Version, engines: row.Engines}
 		}
 	}
-	var impact []facts.RuntimeImpact
+	var requirements []facts.RuntimeImpact
 	for location, row := range rows {
 		engines, ok := row.engines.(map[string]any)
 		if !ok {
@@ -379,54 +391,10 @@ func nodeLockImpact(lock []byte, ecosystem, recommended string) ([]facts.Runtime
 		if !ok || strings.TrimSpace(requires) == "" {
 			continue
 		}
-		if match, known := npm.MatchRange(recommended, requires); known && !match {
-			impact = append(impact, facts.RuntimeImpact{Package: model.CleanText(row.name), Version: model.CleanText(row.version),
-				Location: model.CleanText(location), Requires: model.CleanText(requires)})
-		}
+		requirements = append(requirements, facts.RuntimeImpact{Package: row.name, Version: row.version,
+			Location: location, Requires: requires})
 	}
-	sortImpact(impact)
-	return impact, true
-}
-
-// composerLockImpact lists locked packages whose require.php excludes the recommended PHP.
-// The project's own composer.json require.php is listed first under the location composer.json.
-// It reports false when the lock cannot be read.
-func composerLockImpact(manifest, lock []byte, recommended string) ([]facts.RuntimeImpact, bool) {
-	var input struct {
-		Prod []composerLocked `json:"packages"`
-		Dev  []composerLocked `json:"packages-dev"`
-	}
-	if json.Unmarshal(lock, &input) != nil {
-		return nil, false
-	}
-	rows := append(input.Prod, input.Dev...)
-	var root composerLocked
-	if json.Unmarshal(manifest, &root) == nil && root.Require["php"] != "" {
-		root.Name = "composer.json"
-		rows = append(rows, root)
-	}
-	var impact []facts.RuntimeImpact
-	for _, row := range rows {
-		requires := row.Require["php"]
-		if requires == "" {
-			continue
-		}
-		if match, known := model.MatchComposerConstraint(recommended, requires); known && !match {
-			name, location := row.Name, strings.ToLower(row.Name)
-			if row.Name == "composer.json" {
-				name, location = "php", "composer.json"
-			}
-			impact = append(impact, facts.RuntimeImpact{Package: model.CleanText(name), Version: model.CleanText(row.Version),
-				Location: model.CleanText(location), Requires: model.CleanText(requires)})
-		}
-	}
-	sortImpact(impact)
-	return impact, true
-}
-
-type composerLocked struct {
-	Name, Version string
-	Require       map[string]string
+	return requirements, true
 }
 
 func sortImpact(impact []facts.RuntimeImpact) {

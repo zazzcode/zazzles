@@ -37,8 +37,9 @@ type candidateEvidence struct {
 	snapshot freshness.CandidateSnapshot
 	// runtimes holds each project's runtime baseline, built once per assessment; lifecycle is
 	// the bundle's runtime lifecycle object, derived once for every baseline.
-	runtimes  map[int]*facts.RuntimeBaseline
-	lifecycle *derivedLifecycle
+	runtimes     map[int]*facts.RuntimeBaseline
+	phpPlatforms map[int]map[string]string
+	lifecycle    *derivedLifecycle
 	// trace collects the evaluation ledger into raw/evaluation-trace.jsonl.gz.
 	trace bool
 	// reevaluate answers a package the saved inputs lack as metadata_limit and records that

@@ -58,6 +58,45 @@ func ComposerChangeSize(a, b string) string {
 
 var composerClause = regexp.MustCompile(`([!<>=~^]{1,2})\s+`)
 var composerWildcard = regexp.MustCompile(`(?i)^v?([0-9]+(?:\.[0-9]+){0,2})\.(?:x|\*)(?:\.(?:x|\*))*$`)
+var composerRuntimeBoundary = regexp.MustCompile(`[0-9]+(?:\.[0-9]+){0,3}`)
+
+// MinimumComposerPHP finds the lowest matching PHP release from the constraint's numeric
+// boundaries. When above is set it finds the first later release. PHP has three numeric
+// components, even though Composer's comparison also supports a revision component.
+func MinimumComposerPHP(constraint, above string) string {
+	if strings.TrimSpace(constraint) == "" {
+		return ""
+	}
+	var best string
+	test := func(v [4]int64) {
+		candidate := strconv.FormatInt(v[0], 10) + "." + strconv.FormatInt(v[1], 10) + "." + strconv.FormatInt(v[2], 10)
+		if above != "" && CompareComposerVersions(candidate, above) <= 0 ||
+			best != "" && CompareComposerVersions(candidate, best) >= 0 {
+			return
+		}
+		if matches, known := MatchComposerConstraint(candidate, constraint); known && matches {
+			best = candidate
+		}
+	}
+	test([4]int64{})
+	boundaries := composerRuntimeBoundary.FindAllString(constraint, -1)
+	if above != "" {
+		boundaries = append(boundaries, above)
+	}
+	for _, boundary := range boundaries {
+		version, n := composerVersion(boundary)
+		if n == 0 {
+			continue
+		}
+		test(version)
+		for part := range 3 {
+			if version[part] < 1<<62-1 {
+				test(composerUpper(version, part))
+			}
+		}
+	}
+	return best
+}
 
 // MatchComposerConstraint evaluates stable releases against numeric Composer
 // selectors. Branches and stability suffixes outside this subset stay unknown.

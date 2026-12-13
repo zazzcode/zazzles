@@ -11,7 +11,6 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
-	"github.com/zazzcode/zazzles/audit/internal/parse/composer"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 )
 
@@ -39,32 +38,41 @@ func impactLines(base *facts.RuntimeBaseline) []impactLine {
 // rangeRules reads one runtime's ranges for impact reasons: the lowest release a range admits,
 // whether it admits a release of a line above a version, and version order.
 type rangeRules struct {
+	runtime    string
+	match      func(version, requires string) (bool, bool)
 	minimum    func(requires string) string
 	laterPatch func(requires, version, line string) bool
-	compare    func(a, b string) int
 }
 
 var (
-	nodeRanges = rangeRules{minimum: npm.MinimumVersion, laterPatch: nodeLaterPatch, compare: model.CompareVersions}
-	phpRanges  = rangeRules{minimum: composer.MinimumPHP, laterPatch: phpLaterPatch, compare: model.CompareComposerVersions}
+	nodeRanges = rangeRules{runtime: "node", match: npm.MatchRange, minimum: npm.MinimumVersion, laterPatch: nodeLaterPatch}
+	phpRanges  = rangeRules{runtime: "php", match: model.MatchComposerConstraint,
+		minimum: func(s string) string { return model.MinimumComposerPHP(s, "") }, laterPatch: phpLaterPatch}
 )
 
-// lineImpact marks impact rows with the line they were evaluated on and why the range does not
+// impactOn filters saved requirements for the line they were evaluated on and why the range does not
 // admit the evaluated version: requires_newer when the lowest release the range admits is above
 // every release of the line; requires_newer_patch when the range admits a later patch of the
 // bound value's line; excludes_line otherwise, when an upper bound or exclusion removes the line.
-func lineImpact(rows []facts.RuntimeImpact, at impactLine, rules rangeRules) []facts.RuntimeImpact {
-	ceiling := lineCeiling(at.line + ".x")
-	for i := range rows {
-		rows[i].Line, rows[i].Reason = at.line, "excludes_line"
-		switch lowest := rules.minimum(rows[i].Requires); {
-		case lowest != "" && rules.compare(lowest, ceiling) > 0:
-			rows[i].Reason = "requires_newer"
-		case at.bound && rules.laterPatch(rows[i].Requires, at.version, at.line):
-			rows[i].Reason = "requires_newer_patch"
+func impactOn(requirements []facts.RuntimeImpact, at impactLine, rules rangeRules) []facts.RuntimeImpact {
+	var impact []facts.RuntimeImpact
+	for _, row := range requirements {
+		if match, known := rules.match(at.version, row.Requires); match || !known {
+			continue
 		}
+		row.Line, row.Reason = at.line, "excludes_line"
+		if at.bound && rules.laterPatch(row.Requires, at.version, at.line) {
+			row.Reason = "requires_newer_patch"
+		} else if lowest := freshness.LineKey(rules.runtime, rules.minimum(row.Requires)); lowest != "" &&
+			freshness.CompareLineKeys(lowest, at.line) > 0 {
+			row.Reason = "requires_newer"
+		}
+		row.Package, row.Version = model.CleanText(row.Package), model.CleanText(row.Version)
+		row.Location, row.Requires = model.CleanText(row.Location), model.CleanText(row.Requires)
+		impact = append(impact, row)
 	}
-	return rows
+	sortImpact(impact)
+	return impact
 }
 
 // nodeLaterPatch reports whether a Node range admits a release of line above version. The lowest
@@ -107,19 +115,10 @@ func nodeLaterPatch(requires, version, line string) bool {
 // versionTokens finds the numeric versions a range names.
 var versionTokens = regexp.MustCompile(`\d+(?:\.\d+){0,2}`)
 
-// phpLaterPatch reports whether a Composer constraint admits a patch of line above version,
-// trying patches 0 to 99.
+// phpLaterPatch reports whether the constraint admits a later release on the same PHP line.
 func phpLaterPatch(requires, version, line string) bool {
-	for patch := 0; patch <= 99; patch++ {
-		candidate := line + "." + strconv.Itoa(patch)
-		if model.CompareComposerVersions(candidate, version) <= 0 {
-			continue
-		}
-		if match, known := model.MatchComposerConstraint(candidate, requires); known && match {
-			return true
-		}
-	}
-	return false
+	later := model.MinimumComposerPHP(requires, version)
+	return later != "" && freshness.LineKey("php", later) == line
 }
 
 // finishImpact orders impact by line, then by location and version, and adds the limit
@@ -234,13 +233,17 @@ func lifecycleEvidence(derived *model.Runtimes, project, runtime string) ([]fact
 // release_requirement_unknown when the release has no evidence or its requirement cannot be
 // matched. An unset or unbound current runtime links every other package action with the
 // reason current_runtime_unknown. Actions and their order are unchanged.
-func linkPrerequisites(base *facts.RuntimeBaseline, candidates *facts.ProjectCandidates) {
+func linkPrerequisites(base *facts.RuntimeBaseline, platform map[string]string, candidates *facts.ProjectCandidates) {
 	var match func(version, requirement string) (bool, bool)
 	switch base.Runtime {
 	case "node":
 		match = npm.MatchRange
+		platform = map[string]string{"node": base.Current}
 	case "php":
 		match = model.MatchComposerConstraint
+		if platform == nil {
+			platform = map[string]string{"php": base.Current}
+		}
 	default:
 		// Python's current actions were judged on the current environment.
 		return
@@ -264,8 +267,15 @@ func linkPrerequisites(base *facts.RuntimeBaseline, candidates *facts.ProjectCan
 	for i := range candidates.Plan.Actions {
 		action := &candidates.Plan.Actions[i]
 		engines, found := requires[release{action.Package, action.Target}]
-		requirement := strings.TrimSpace(engines[base.Runtime])
-		if action.Target != "" && found && requirement == "" {
+		if base.Runtime == "node" {
+			// Audit's Node graph binds the Node selector.
+			if node := strings.TrimSpace(engines["node"]); node != "" {
+				engines = map[string]string{"node": node}
+			} else {
+				engines = nil
+			}
+		}
+		if action.Target != "" && found && len(engines) == 0 {
 			// A release that declares no runtime requirement works on any runtime.
 			continue
 		}
@@ -276,12 +286,12 @@ func linkPrerequisites(base *facts.RuntimeBaseline, candidates *facts.ProjectCan
 		if action.Target == "" {
 			continue
 		}
-		admitted, known := match(base.Current, requirement)
-		if found && known && admitted {
+		eligibility, _ := facts.RuntimeEligibility(platform, engines, match)
+		if found && eligibility == "eligible" {
 			continue
 		}
 		action.Basis, action.Prerequisite = "runtime", "runtime-upgrade"
-		if !found || !known {
+		if !found || eligibility == "unknown" {
 			action.PrerequisiteReason = "release_requirement_unknown"
 		}
 	}

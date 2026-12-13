@@ -68,21 +68,8 @@ func CopyGraphOn(manifest, lock []byte, php string) (facts.Graph, error) {
 	if json.Unmarshal(lock, &input) != nil || json.Unmarshal(manifest, &root) != nil {
 		return facts.Graph{}, errors.New("invalid Composer recommendation evidence")
 	}
-	g := composerCopyReader{Graph: facts.Graph{Nodes: make(map[string]facts.Node)}, providers: make(map[string][]string), environment: map[string]string{}}
-	for _, values := range []map[string]any{input.Platform, root.Config.Platform} {
-		for key, data := range values {
-			if version, ok := data.(string); ok && model.IsComposerStable(version) {
-				g.environment[key] = version
-			} else if data == false {
-				g.environment[key] = "disabled"
-			}
-		}
-	}
-	// The lock records the plugin API of the Composer that resolved it, which is the
-	// Composer the project installs with.
-	if g.environment["composer-plugin-api"] == "" && model.IsComposerStable(input.PluginAPI) {
-		g.environment["composer-plugin-api"] = input.PluginAPI
-	}
+	g := composerCopyReader{Graph: facts.Graph{Nodes: make(map[string]facts.Node)}, providers: make(map[string][]string),
+		environment: platformEnvironment(input.Platform, root.Config.Platform, input.PluginAPI)}
 	if php != "" {
 		old := g.environment["php"]
 		if old == "" {
@@ -252,12 +239,6 @@ func bindDeclaredRuntime(environment, rootRequire map[string]string, installed [
 	}
 }
 
-// MinimumPHP returns the lowest PHP release a require.php constraint admits, searched over the
-// known PHP lines, or "" when none is found or the constraint cannot be read.
-func MinimumPHP(constraint string) string {
-	return declaredPHPFloor(constraint)
-}
-
 func declaredPHPFloor(constraint string) string {
 	if strings.TrimSpace(constraint) == "" {
 		return ""
@@ -289,17 +270,5 @@ func DeclaredPHP(manifest, lock []byte) (version, source string) {
 	if json.Unmarshal(lock, &input) != nil || json.Unmarshal(manifest, &root) != nil {
 		return "", ""
 	}
-	for _, values := range []map[string]any{input.Platform, root.Config.Platform} {
-		if pinned, ok := values["php"].(string); ok && model.IsComposerStable(pinned) {
-			version, source = pinned, "platform"
-		} else if values["php"] == false {
-			version, source = "disabled", "platform"
-		}
-	}
-	if version == "" {
-		if floor := declaredPHPFloor(root.Require["php"]); floor != "" {
-			return floor, "require"
-		}
-	}
-	return version, source
+	return platformPHP(platformEnvironment(input.Platform, root.Config.Platform, ""), root.Require["php"])
 }

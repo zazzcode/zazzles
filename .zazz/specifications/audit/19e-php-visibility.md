@@ -84,6 +84,7 @@ runtimes.
 
 - Impact is computed for the recommended move target, as now, and also for `current` whenever
   it is set (any basis but `unbound`), with the same lock readers and matching.
+  A baseline reads the lock requirements once and matches that inventory against each version.
 - Each row carries `line`, the line key it was evaluated on, and `reason`:
   - `requires_newer` when every release the package's range admits is newer than that line;
   - `requires_newer_patch` when the range admits the line, but only from a later patch than
@@ -91,6 +92,7 @@ runtimes.
     24.0.0). The move target stands for its line's newest release, so a row on the move line
     never has this reason;
   - `excludes_line` otherwise (an upper bound or exclusion removes the line).
+  Composer checks numeric constraint boundaries for later patches and newer lines.
 - A row for the current line is listed even when the project needs no move. With
   `current_basis: floor`, a `requires_newer_patch` row on the current line shows that the
   floor is stale within its line for a locked package, and a `requires_newer` row that the
@@ -110,9 +112,10 @@ runtimes.
 
 When the plan has a `runtime-upgrade` action, every Node or Composer package action is also
 checked against `current` with the same range matching as §4.3 (candidate `engines.node` or
-locked `require.php` and platform constraints):
+the release's `require.php` and other Composer platform constraints). The Composer check
+uses the pre-move bindings, including PHP-bound extensions and independent platform pins:
 
-- the target release declares no runtime requirement (no `engines.node`, no `require.php`):
+- the target release declares no Node engine or Composer platform requirement:
   no `prerequisite` under any `current`, including an unset or `unbound` one, because the
   release works on any runtime;
 - admitted on the current line: no `prerequisite`; the action is independent of the move.
@@ -181,6 +184,8 @@ The check adds fields only. Actions, their order and eligibility are unchanged.
    `requires_newer_patch` on line 24, with no limit. Tests: `TestRuntimeImpactCurrentLine`,
    `TestRuntimeImpactReasons` (the reason rules for Node.js and Composer), and the
    `vuln-nextjs` case of `TestRuntimeOrderingUnchanged`.
+   `TestComposerRuntimeImpactUsesConstraintBoundaries` covers a patch beyond the earlier
+   search window, a newer unscheduled line and a line exclusion.
 6. **Prerequisite links (plan decision 21).** On `runtime/node-floor` with a `runtime-upgrade`
    action, a candidate whose `engines.node` admits 18 has no `prerequisite`; one that needs 20
    or newer links to the runtime action with `basis: runtime`; with `current` unbound every
@@ -190,10 +195,15 @@ The check adds fields only. Actions, their order and eligibility are unchanged.
    `require.php`. Order and eligibility equal the slice base. Tests:
    `TestRuntimePrerequisiteLinks`, and `TestLinkPrerequisiteCases` for every §4.4 case,
    including `release_requirement_unknown` and a floor matched as its bound value.
+   `TestComposerRuntimeActionChecksBoundExtensions` covers PHP-bound and independent extensions.
 
 TDD entry: `TestPHPRuntimeDisabledVisible`.
 
 ## 6. Change log
+
+- 2026-12-13. Sharded review SR-1, SR-4 and SR-6. §4.3 reuses lock requirements across
+  tested versions and classifies Composer constraints from their boundaries. §4.4 uses the
+  pre-move Composer platform for prerequisites. ACs 5 and 6 name the regression coverage.
 
 - 2026-12-12. Owner direction (plan decision 18) and plan decisions 19 and 20: 19E owns the
   baseline fields of every runtime. Added `observed[]` for Node, Python and PHP (with `version`

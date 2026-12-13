@@ -860,9 +860,12 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   floor's whole line is too old for a locked package. Only a `requires_newer` row on the
   recommended line adds the limit `recommended_below_locked_minimum`: the recommended line is
   kept, and the smallest compatible forward move is above it.
+  Composer uses the numeric constraint boundaries to distinguish a later patch from a newer
+  line, including a minimum beyond the saved schedule.
 - **Prerequisite links.** When the plan moves Node.js or PHP, each package action's target
   release is matched against the current value with the eligibility matching
-  (`engines.node`, or Packagist `require.php`). An action whose target release declares no
+  (`engines.node` or the Packagist release's PHP and extension requirements against the
+  pre-move Composer platform). An action whose target release declares no
   runtime requirement works on any runtime and stays independent, even when the current
   runtime is unbound. An action admitted on the current bound value stays independent; a
   floor is matched as its own release (18.0.0 for `>=18`), so a release that needs a later

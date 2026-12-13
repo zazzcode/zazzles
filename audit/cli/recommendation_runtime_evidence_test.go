@@ -30,9 +30,9 @@ func TestRuntimeImpactReasons(t *testing.T) {
 		{"php upper bound", ">=7.4 <8.1", "excludes_line", impactLine{"8.1.27", "8.1", true}, phpRanges},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			rows := lineImpact([]facts.RuntimeImpact{{Package: "p", Requires: tc.requires}}, tc.at, tc.rules)
-			if rows[0].Line != tc.at.line || rows[0].Reason != tc.reason {
-				t.Errorf("line %s reason %s, want %s %s", rows[0].Line, rows[0].Reason, tc.at.line, tc.reason)
+			rows := impactOn([]facts.RuntimeImpact{{Package: "p", Requires: tc.requires}}, tc.at, tc.rules)
+			if len(rows) != 1 || rows[0].Line != tc.at.line || rows[0].Reason != tc.reason {
+				t.Errorf("impact %+v, want line %s, reason %s", rows, tc.at.line, tc.reason)
 			}
 		})
 	}
@@ -82,7 +82,7 @@ func TestLinkPrerequisiteCases(t *testing.T) {
 				*candidates.Recommendations = append(*candidates.Recommendations, facts.Recommendation{
 					ReleaseEvidence: []facts.RecommendationRelease{{Package: "zz", Version: tc.target, Engines: tc.engines}}})
 			}
-			linkPrerequisites(tc.base, candidates)
+			linkPrerequisites(tc.base, nil, candidates)
 			action := candidates.Plan.Actions[0]
 			if got := (link{action.Basis, action.Prerequisite, action.PrerequisiteReason}); got != tc.want {
 				t.Errorf("%+v, want %+v", got, tc.want)

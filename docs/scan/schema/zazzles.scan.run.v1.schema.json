@@ -1,9 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Zazzles Code Scan run manifest v1",
-  "description": "The report profile binds exact findings.json bytes. It records no target, input scope, coverage or judgment provenance.",
+  "description": "The report and inputs profiles bind exact findings.json bytes. The inputs profile adds observations and applied scope.",
   "oneOf": [
-    {"$ref": "#/$defs/report"}
+    {"$ref": "#/$defs/report"},
+    {"$ref": "#/$defs/inputs"}
   ],
   "$defs": {
     "sha256": {
@@ -114,6 +115,546 @@
           "properties": {
             "producer": {"properties": {"binary_sha256": {"type": "null"}, "build_revision": {"type": "null"}, "scanner_version": {"type": "null"}}},
             "limits": {"const": ["binary_sha256_unknown", "build_revision_unknown", "coverage_unrecorded", "inputs_unrecorded", "scanner_version_unknown"]}
+          }
+        }
+      ]
+    },
+    "inputPath": {
+      "type": "string",
+      "pattern": "^(?!\\.{1,2}(?:/|$))[^/\\\\:\\x00-\\x1f\\x7f]+(?:/(?!\\.{1,2}(?:/|$))[^/\\\\:\\x00-\\x1f\\x7f]+)*$"
+    },
+    "childName": {"type": "string", "pattern": "^(?!\\.{1,2}(?:/|$))[^/\\\\:\\x00-\\x1f\\x7f]+$"},
+    "inputLabel": {"type": "string", "pattern": "^(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"},
+    "entryID": {"type": "string", "pattern": "^(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$"},
+    "directoryEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "type"],
+      "properties": {
+        "name": {"$ref": "#/$defs/childName"},
+        "type": {"enum": ["file", "directory", "symlink", "other"]}
+      }
+    },
+    "directoryEntries": {"type": "array", "items": {"$ref": "#/$defs/directoryEntry"}, "uniqueItems": true},
+    "inputObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "roles", "state", "bytes", "sha256", "reason", "children"],
+      "properties": {
+        "path": {"$ref": "#/$defs/inputPath"},
+        "roles": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "minItems": 1, "uniqueItems": true},
+        "state": {"enum": ["read", "missing", "unreadable", "partial", "changed", "excluded"]},
+        "bytes": {"anyOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]},
+        "sha256": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "reason": {"anyOf": [{"$ref": "#/$defs/inputLabel"}, {"type": "null"}]},
+        "children": {"anyOf": [{"$ref": "#/$defs/directoryEntries"}, {"type": "null"}]}
+      },
+      "oneOf": [
+        {
+          "properties": {"state": {"const": "read"}, "reason": {"type": "null"}},
+          "oneOf": [
+            {
+              "properties": {
+                "bytes": {"type": "integer", "minimum": 0},
+                "sha256": {"$ref": "#/$defs/sha256"},
+                "children": {"type": "null"}
+              }
+            },
+            {
+              "properties": {
+                "bytes": {"type": "null"},
+                "sha256": {"type": "null"},
+                "children": {"$ref": "#/$defs/directoryEntries"}
+              }
+            }
+          ]
+        },
+        {
+          "properties": {
+            "state": {"const": "changed"},
+            "reason": {"$ref": "#/$defs/inputLabel"},
+            "children": {"type": "null"}
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "bytes": {"type": "integer", "minimum": 0},
+                "sha256": {"$ref": "#/$defs/sha256"},
+                "children": {"type": "null"}
+              }
+            },
+            {"properties": {"bytes": {"type": "null"}, "sha256": {"type": "null"}}}
+          ]
+        },
+        {
+          "properties": {
+            "state": {"enum": ["missing", "unreadable", "partial", "excluded"]},
+            "bytes": {"type": "null"},
+            "sha256": {"type": "null"},
+            "reason": {"$ref": "#/$defs/inputLabel"},
+            "children": {"type": "null"}
+          }
+        }
+      ]
+    },
+    "targetState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revision", "tree", "object_format", "worktree"],
+      "properties": {
+        "revision": {
+          "anyOf": [
+            {
+              "oneOf": [
+                {"type": "string", "pattern": "^[0-9a-f]{40}$", "minLength": 40, "maxLength": 40},
+                {"type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64}
+              ]
+            },
+            {"type": "null"}
+          ]
+        },
+        "tree": {
+          "anyOf": [
+            {
+              "oneOf": [
+                {"type": "string", "pattern": "^[0-9a-f]{40}$", "minLength": 40, "maxLength": 40},
+                {"type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64}
+              ]
+            },
+            {"type": "null"}
+          ]
+        },
+        "object_format": {"enum": [null, "sha1", "sha256"]},
+        "worktree": {"enum": ["clean", "dirty", "unknown", "changed"]}
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "object_format": {"type": "null"},
+            "revision": {"type": "null"},
+            "tree": {"type": "null"},
+            "worktree": {"enum": ["unknown", "changed"]}
+          }
+        },
+        {
+          "properties": {
+            "object_format": {"const": "sha1"},
+            "revision": {
+              "anyOf": [
+                {"type": "string", "pattern": "^[0-9a-f]{40}$", "minLength": 40, "maxLength": 40},
+                {"type": "null"}
+              ]
+            },
+            "tree": {
+              "anyOf": [
+                {"type": "string", "pattern": "^[0-9a-f]{40}$", "minLength": 40, "maxLength": 40},
+                {"type": "null"}
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "object_format": {"const": "sha256"},
+            "revision": {
+              "anyOf": [
+                {"type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64},
+                {"type": "null"}
+              ]
+            },
+            "tree": {
+              "anyOf": [
+                {"type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64},
+                {"type": "null"}
+              ]
+            }
+          }
+        }
+      ],
+      "allOf": [
+        {
+          "if": {"properties": {"worktree": {"const": "clean"}}},
+          "then": {"properties": {"revision": {"type": "string"}, "tree": {"type": "string"}}}
+        }
+      ]
+    },
+    "inputTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "tree",
+        "object_format",
+        "worktree",
+        "repository_id",
+        "before",
+        "after",
+        "inputs",
+        "inputs_sha256",
+        "root_children"
+      ],
+      "properties": {
+        "revision": {
+          "anyOf": [
+            {
+              "oneOf": [
+                {"type": "string", "pattern": "^[0-9a-f]{40}$", "minLength": 40, "maxLength": 40},
+                {"type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64}
+              ]
+            },
+            {"type": "null"}
+          ]
+        },
+        "tree": {
+          "anyOf": [
+            {
+              "oneOf": [
+                {"type": "string", "pattern": "^[0-9a-f]{40}$", "minLength": 40, "maxLength": 40},
+                {"type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64}
+              ]
+            },
+            {"type": "null"}
+          ]
+        },
+        "object_format": {"enum": [null, "sha1", "sha256"]},
+        "worktree": {"enum": ["clean", "dirty", "unknown", "changed"]},
+        "repository_id": {"anyOf": [{"$ref": "#/$defs/inputLabel"}, {"type": "null"}]},
+        "before": {"$ref": "#/$defs/targetState"},
+        "after": {"$ref": "#/$defs/targetState"},
+        "inputs": {"type": "array", "items": {"$ref": "#/$defs/inputObservation"}, "uniqueItems": true},
+        "inputs_sha256": {"$ref": "#/$defs/sha256"},
+        "root_children": {"anyOf": [{"$ref": "#/$defs/directoryEntries"}, {"type": "null"}]}
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "object_format": {"type": "null"},
+            "revision": {"type": "null"},
+            "tree": {"type": "null"},
+            "worktree": {"enum": ["unknown", "changed"]}
+          }
+        },
+        {
+          "properties": {
+            "object_format": {"const": "sha1"},
+            "revision": {
+              "anyOf": [
+                {"type": "string", "pattern": "^[0-9a-f]{40}$", "minLength": 40, "maxLength": 40},
+                {"type": "null"}
+              ]
+            },
+            "tree": {
+              "anyOf": [
+                {"type": "string", "pattern": "^[0-9a-f]{40}$", "minLength": 40, "maxLength": 40},
+                {"type": "null"}
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "object_format": {"const": "sha256"},
+            "revision": {
+              "anyOf": [
+                {"type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64},
+                {"type": "null"}
+              ]
+            },
+            "tree": {
+              "anyOf": [
+                {"type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64},
+                {"type": "null"}
+              ]
+            }
+          }
+        }
+      ],
+      "allOf": [
+        {
+          "if": {"properties": {"worktree": {"const": "clean"}}},
+          "then": {"properties": {"revision": {"type": "string"}, "tree": {"type": "string"}}}
+        }
+      ]
+    },
+    "requestedInputScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entry",
+        "route",
+        "entry_kind",
+        "entry_id",
+        "checks_sha256",
+        "check_ids",
+        "only_families",
+        "skip_families",
+        "discover_routes",
+        "discovery_limit"
+      ],
+      "properties": {
+        "entry": {"anyOf": [{"$ref": "#/$defs/inputPath"}, {"type": "null"}]},
+        "route": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^/(?!/)[^\\\\?#\\x00-\\x1f\\x7f]*$",
+              "maxLength": 256,
+              "description": "The reader checks the 256-byte route limit."
+            },
+            {"type": "null"}
+          ]
+        },
+        "entry_kind": {"enum": [null, "http", "graphql", "grpc", "browser"]},
+        "entry_id": {"anyOf": [{"$ref": "#/$defs/entryID"}, {"type": "null"}]},
+        "checks_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "check_ids": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "uniqueItems": true, "maxItems": 20},
+        "only_families": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "uniqueItems": true},
+        "skip_families": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "uniqueItems": true},
+        "discover_routes": {"type": "boolean"},
+        "discovery_limit": {"anyOf": [{"type": "integer", "minimum": 1, "maximum": 1000}, {"type": "null"}]}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"checks_sha256": {"type": "null"}}},
+          "then": {"properties": {"check_ids": {"maxItems": 0}}}
+        },
+        {"not": {"properties": {"only_families": {"minItems": 1}, "skip_families": {"minItems": 1}}}},
+        {
+          "if": {"properties": {"discover_routes": {"const": true}}},
+          "then": {
+            "properties": {
+              "discovery_limit": {"type": "integer"},
+              "route": {"type": "null"},
+              "entry_kind": {"type": "null"},
+              "entry_id": {"type": "null"},
+              "checks_sha256": {"type": "null"}
+            }
+          },
+          "else": {"properties": {"discovery_limit": {"type": "null"}}}
+        }
+      ]
+    },
+    "inputExclusion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "path", "entry_id", "reason"],
+      "properties": {
+        "stage": {"$ref": "#/$defs/inputLabel"},
+        "path": {"anyOf": [{"$ref": "#/$defs/inputPath"}, {"type": "null"}]},
+        "entry_id": {"anyOf": [{"$ref": "#/$defs/entryID"}, {"type": "null"}]},
+        "reason": {"$ref": "#/$defs/inputLabel"}
+      },
+      "oneOf": [
+        {"properties": {"path": {"$ref": "#/$defs/inputPath"}, "entry_id": {"type": "null"}}},
+        {"properties": {"path": {"type": "null"}, "entry_id": {"$ref": "#/$defs/entryID"}}}
+      ]
+    },
+    "appliedInputScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entry",
+        "route",
+        "entry_kind",
+        "entry_id",
+        "checks_sha256",
+        "check_ids",
+        "only_families",
+        "skip_families",
+        "discover_routes",
+        "discovery_limit",
+        "runners",
+        "eligible_entries",
+        "selected_entries",
+        "exclusions"
+      ],
+      "properties": {
+        "entry": {"anyOf": [{"$ref": "#/$defs/inputPath"}, {"type": "null"}]},
+        "route": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^/(?!/)[^\\\\?#\\x00-\\x1f\\x7f]*$",
+              "maxLength": 256,
+              "description": "The reader checks the 256-byte route limit."
+            },
+            {"type": "null"}
+          ]
+        },
+        "entry_kind": {"enum": [null, "http", "graphql", "grpc", "browser"]},
+        "entry_id": {"anyOf": [{"$ref": "#/$defs/entryID"}, {"type": "null"}]},
+        "checks_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "check_ids": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "uniqueItems": true, "maxItems": 20},
+        "only_families": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "uniqueItems": true},
+        "skip_families": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "uniqueItems": true},
+        "discover_routes": {"type": "boolean"},
+        "discovery_limit": {"anyOf": [{"type": "integer", "minimum": 1, "maximum": 1000}, {"type": "null"}]},
+        "runners": {"type": "array", "items": {"enum": ["javascript", "php", "python"]}, "uniqueItems": true},
+        "eligible_entries": {"type": "array", "items": {"$ref": "#/$defs/entryID"}, "uniqueItems": true},
+        "selected_entries": {"type": "array", "items": {"$ref": "#/$defs/entryID"}, "uniqueItems": true},
+        "exclusions": {"type": "array", "items": {"$ref": "#/$defs/inputExclusion"}, "uniqueItems": true}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"checks_sha256": {"type": "null"}}},
+          "then": {"properties": {"check_ids": {"maxItems": 0}}}
+        },
+        {"not": {"properties": {"only_families": {"minItems": 1}, "skip_families": {"minItems": 1}}}},
+        {
+          "if": {"properties": {"discover_routes": {"const": true}}},
+          "then": {
+            "properties": {
+              "discovery_limit": {"type": "integer"},
+              "route": {"type": "null"},
+              "entry_kind": {"type": "null"},
+              "entry_id": {"type": "null"},
+              "checks_sha256": {"type": "null"}
+            }
+          },
+          "else": {"properties": {"discovery_limit": {"type": "null"}}}
+        }
+      ]
+    },
+    "inputScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requested", "requested_sha256", "applied"],
+      "properties": {
+        "requested": {"$ref": "#/$defs/requestedInputScope"},
+        "requested_sha256": {"$ref": "#/$defs/sha256"},
+        "applied": {"$ref": "#/$defs/appliedInputScope"}
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "profile",
+        "producer",
+        "artifact",
+        "target",
+        "scope",
+        "coverage",
+        "judgment",
+        "claims",
+        "limits"
+      ],
+      "properties": {
+        "schema": {"const": "zazzles.scan.run/v1"},
+        "profile": {"const": "inputs"},
+        "producer": {"$ref": "#/$defs/producer"},
+        "artifact": {"$ref": "#/$defs/artifact"},
+        "target": {"$ref": "#/$defs/inputTarget"},
+        "scope": {"$ref": "#/$defs/inputScope"},
+        "coverage": {"type": "null"},
+        "judgment": {"type": "null"},
+        "claims": {"type": "null"},
+        "limits": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/inputLabel"},
+          "uniqueItems": true,
+          "contains": {"const": "coverage_unrecorded"}
+        }
+      },
+      "allOf": [
+        {"not": {"properties": {"limits": {"contains": {"const": "inputs_unrecorded"}}}}},
+        {
+          "if": {"properties": {"producer": {"properties": {"binary_sha256": {"type": "null"}}}}},
+          "then": {"properties": {"limits": {"contains": {"const": "binary_sha256_unknown"}}}},
+          "else": {"not": {"properties": {"limits": {"contains": {"const": "binary_sha256_unknown"}}}}}
+        },
+        {
+          "if": {"properties": {"producer": {"properties": {"build_revision": {"type": "null"}}}}},
+          "then": {"properties": {"limits": {"contains": {"const": "build_revision_unknown"}}}},
+          "else": {"not": {"properties": {"limits": {"contains": {"const": "build_revision_unknown"}}}}}
+        },
+        {
+          "if": {"properties": {"producer": {"properties": {"scanner_version": {"type": "null"}}}}},
+          "then": {"properties": {"limits": {"contains": {"const": "scanner_version_unknown"}}}},
+          "else": {"not": {"properties": {"limits": {"contains": {"const": "scanner_version_unknown"}}}}}
+        },
+        {
+          "if": {"properties": {"target": {"properties": {"root_children": {"type": "null"}}}}},
+          "then": {"properties": {"limits": {"contains": {"const": "directory_inventory_unrecorded"}}}}
+        },
+        {
+          "if": {"properties": {"target": {"properties": {"repository_id": {"type": "null"}}}}},
+          "then": {"properties": {"limits": {"contains": {"const": "repository_id_unrecorded"}}}},
+          "else": {"not": {"properties": {"limits": {"contains": {"const": "repository_id_unrecorded"}}}}}
+        },
+        {
+          "if": {
+            "properties": {
+              "target": {"properties": {"inputs": {"contains": {"properties": {"state": {"const": "unreadable"}}}}}}
+            }
+          },
+          "then": {"properties": {"limits": {"contains": {"const": "input_unreadable"}}}}
+        },
+        {
+          "if": {
+            "properties": {
+              "target": {"properties": {"inputs": {"contains": {"properties": {"state": {"const": "partial"}}}}}}
+            }
+          },
+          "then": {"properties": {"limits": {"contains": {"const": "input_partial"}}}}
+        },
+        {
+          "if": {
+            "properties": {
+              "target": {"properties": {"inputs": {"contains": {"properties": {"state": {"const": "changed"}}}}}}
+            }
+          },
+          "then": {"properties": {"limits": {"contains": {"const": "input_changed"}}}}
+        },
+        {
+          "if": {
+            "properties": {
+              "target": {
+                "anyOf": [
+                  {"properties": {"revision": {"type": "null"}}},
+                  {"properties": {"before": {"properties": {"revision": {"type": "null"}}}}},
+                  {"properties": {"after": {"properties": {"revision": {"type": "null"}}}}},
+                  {"properties": {"tree": {"type": "null"}}},
+                  {"properties": {"before": {"properties": {"tree": {"type": "null"}}}}},
+                  {"properties": {"after": {"properties": {"tree": {"type": "null"}}}}},
+                  {"properties": {"object_format": {"type": "null"}}},
+                  {"properties": {"before": {"properties": {"object_format": {"type": "null"}}}}},
+                  {"properties": {"after": {"properties": {"object_format": {"type": "null"}}}}}
+                ]
+              }
+            }
+          },
+          "then": {"properties": {"limits": {"contains": {"const": "git_observation_unavailable"}}}}
+        },
+        {
+          "if": {"properties": {"target": {"properties": {"worktree": {"const": "unknown"}}}}},
+          "then": {"properties": {"limits": {"contains": {"const": "worktree_unrecorded"}}}}
+        },
+        {
+          "if": {"properties": {"target": {"properties": {"worktree": {"const": "dirty"}}}}},
+          "then": {"properties": {"limits": {"contains": {"const": "uncommitted_worktree"}}}}
+        },
+        {
+          "if": {"properties": {"target": {"properties": {"worktree": {"const": "changed"}}}}},
+          "then": {"properties": {"limits": {"contains": {"const": "git_target_changed"}}}}
+        },
+        {
+          "if": {"properties": {"target": {"properties": {"worktree": {"const": "clean"}}}}},
+          "then": {
+            "properties": {
+              "limits": {
+                "items": {
+                  "enum": ["coverage_unrecorded", "repository_id_unrecorded", "binary_sha256_unknown", "build_revision_unknown", "scanner_version_unknown"]
+                }
+              },
+              "target": {
+                "properties": {
+                  "before": {"properties": {"worktree": {"enum": ["clean", "unknown"]}}},
+                  "after": {"properties": {"worktree": {"enum": ["clean", "unknown"]}}}
+                }
+              }
+            }
           }
         }
       ]

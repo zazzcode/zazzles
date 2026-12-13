@@ -1,12 +1,14 @@
 package walk
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
 	"testing"
 
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/lang"
 )
 
@@ -258,4 +260,54 @@ func contains(s, part string) bool {
 		}
 	}
 	return false
+}
+
+func TestObservedWalkListsEveryCutPath(t *testing.T) {
+	files := []string{"composer.json", "node_modules/inert.txt", ".git/inert.txt"}
+	for i := 0; i < 202; i++ {
+		files = append(files, fmt.Sprintf("Dockerfile.%03d", i))
+		if i < 201 {
+			files = append(files, fmt.Sprintf("config/routes/%03d.yaml", i))
+		}
+	}
+	root := tree(t, files...)
+	inputs := analysis.NewInputRecorder(root)
+	walked, err := Walk(root, Options{Inputs: inputs})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(walked.Config) != 200 || len(walked.Deploy) != 200 {
+		t.Fatal("walk caps changed")
+	}
+	s := inputs.Snapshot()
+	if !slices.Contains(s.Limits, "directory_inventory_unrecorded") {
+		t.Error("skipped non-.git directory did not leave an inventory limit")
+	}
+	want := map[string]string{"Dockerfile.200": "deploy_list_limit", "Dockerfile.201": "deploy_list_limit",
+		"config/routes/199.yaml": "config_list_limit", "config/routes/200.yaml": "config_list_limit"}
+	for _, cut := range s.Exclusions {
+		if cut.Path != nil && cut.Stage == "walk" && want[*cut.Path] == cut.Reason {
+			delete(want, *cut.Path)
+		}
+	}
+	if len(want) != 0 {
+		t.Fatalf("walk evidence lacks %d cap-excluded paths", len(want))
+	}
+	if _, observed := inputs.WalkPaths()["node_modules/inert.txt"]; observed {
+		t.Fatal("skipped directory was walked")
+	}
+	if _, observed := inputs.WalkPaths()[".git/inert.txt"]; observed {
+		t.Fatal("Git metadata directory was walked")
+	}
+}
+
+func TestObservedWalkGitSkipAloneKeepsKnownInventory(t *testing.T) {
+	root := tree(t, "app.js", ".git/inert.txt")
+	inputs := analysis.NewInputRecorder(root)
+	if _, err := Walk(root, Options{Inputs: inputs}); err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(inputs.Snapshot().Limits, "directory_inventory_unrecorded") {
+		t.Fatal("Git's metadata directory should not invalidate the source inventory")
+	}
 }

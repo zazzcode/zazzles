@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
-	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -121,7 +120,11 @@ type censusFile struct {
 	src       []byte
 }
 
-func newSnapshot(report *analysis.AnalysisReport) *snapshot {
+func newSnapshot(report *analysis.AnalysisReport, recorders ...*analysis.InputRecorder) *snapshot {
+	var inputs *analysis.InputRecorder
+	if len(recorders) > 0 {
+		inputs = recorders[0]
+	}
 	s := &snapshot{}
 	seen := map[string]bool{}
 	for _, f := range report.Files {
@@ -129,7 +132,7 @@ func newSnapshot(report *analysis.AnalysisReport) *snapshot {
 			continue
 		}
 		seen[f.Span.File] = true
-		src, err := os.ReadFile(filepath.Join(report.Root, f.Span.File))
+		src, err := inputs.ReadFile(filepath.Join(report.Root, f.Span.File), "judge_followup")
 		if err != nil || fmt.Sprintf("%x", sha256.Sum256(src)) != f.SHA256 {
 			continue
 		}
@@ -258,7 +261,7 @@ func (c *Client) followUps(ctx context.Context, report *analysis.AnalysisReport,
 			continue
 		}
 		if snap == nil {
-			snap = newSnapshot(report)
+			snap = newSnapshot(report, analysis.InputRecorderFromContext(ctx))
 		}
 		e, ok := snap.resolve(f.Kind, f.Symbol, filepath.Ext(u.Sink.Span.File))
 		if !ok {

@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/lang"
 	"github.com/zazzcode/zazzles/scan/internal/walk"
 )
@@ -11,6 +12,7 @@ import (
 // Inventory is the single walk result shared by every language runner. Runners
 // filter its files by language; none walks the target again.
 type Inventory struct {
+	Inputs    *analysis.InputRecorder
 	Root      string
 	Files     []walk.File
 	Config    []string

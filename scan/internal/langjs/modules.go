@@ -56,6 +56,7 @@ type sourceModule struct {
 }
 
 type moduleSet struct {
+	inputs                  *analysis.InputRecorder
 	swaggerInitializerScope *bool
 	disclosurePending       []disclosureEmission
 	disclosureCredentials   map[string]map[string][]analysis.Evidence
@@ -114,6 +115,21 @@ type moduleSet struct {
 	storeActive bool
 }
 
+// readResolvedInput retains the original logical input path after the caller
+// has proved containment and selected the physical file.
+func readResolvedInput(inputs *analysis.InputRecorder, file, real, role string, before os.FileInfo) ([]byte, error) {
+	data, err := os.ReadFile(real)
+	if inputs != nil {
+		if err != nil {
+			inputs.ObserveError(file, role, err)
+		} else {
+			after, _ := os.Stat(real)
+			inputs.ObserveRead(file, role, data, before, after)
+		}
+	}
+	return data, err
+}
+
 func (s *moduleSet) close() {
 	for _, m := range s.modules {
 		m.tree.Close()
@@ -134,7 +150,7 @@ func (s *moduleSet) load(file string) (*sourceModule, error) {
 	if !s.allowed[file] {
 		return nil, fmt.Errorf("module outside selected target sources: %s", file)
 	}
-	src, err := os.ReadFile(filepath.Join(s.root, filepath.FromSlash(file)))
+	src, err := s.inputs.ReadFile(filepath.Join(s.root, filepath.FromSlash(file)), "source")
 	if err != nil {
 		return nil, err
 	}

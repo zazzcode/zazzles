@@ -44,7 +44,7 @@ func openJavaScriptSet(inv parse.Inventory) (*moduleSet, []string, error) {
 			return nil, nil, err
 		}
 	}
-	set := &moduleSet{root: inv.Root, parsers: ps, modules: map[string]*sourceModule{}, allowed: map[string]bool{}}
+	set := &moduleSet{root: inv.Root, inputs: inv.Inputs, parsers: ps, modules: map[string]*sourceModule{}, allowed: map[string]bool{}}
 	var selected []string
 	for _, f := range inv.Files {
 		if f.Language == lang.JavaScript || f.Language == lang.TypeScript {
@@ -66,6 +66,13 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 		entry = filepath.ToSlash(filepath.Clean(entry))
 		if !s.allowed[entry] {
 			return nil, fmt.Errorf("entry must be a selected JS/TS file relative to target root: %s", entry)
+		}
+		if s.inputs != nil {
+			for _, file := range selected {
+				if file != entry {
+					s.inputs.RecordPathExclusion(file, "registration", "entry_not_selected")
+				}
+			}
 		}
 		selected = []string{entry}
 	}

@@ -10,17 +10,17 @@ import (
 // finalizes the merge once. A nil report is a language that did not run. A
 // Python or PHP entry passes only that runner's report, which is already final
 // and is returned unchanged.
-func Assemble(entry string, js, py, php *analysis.AnalysisReport) (*analysis.AnalysisReport, error) {
+func Assemble(entry string, js, py, php *analysis.AnalysisReport, recorders ...*analysis.InputRecorder) (*analysis.AnalysisReport, error) {
 	if js == nil {
 		if entry == "" || (py == nil) == (php == nil) {
 			return nil, fmt.Errorf("assemble: a report without JS/TS needs exactly one Python or PHP entry report")
 		}
 		if py != nil {
-			CensusStoredWrites(py)
+			CensusStoredWrites(py, recorders...)
 			KeepStoredOriginFacts(py)
 			return py, nil
 		}
-		CensusStoredWrites(php)
+		CensusStoredWrites(php, recorders...)
 		KeepStoredOriginFacts(php)
 		return php, nil
 	}
@@ -42,7 +42,7 @@ func Assemble(entry string, js, py, php *analysis.AnalysisReport) (*analysis.Ana
 		return nil, err
 	}
 	blockUnlinkedStoredOrigins(out)
-	CensusStoredWrites(out)
+	CensusStoredWrites(out, recorders...)
 	KeepStoredOriginFacts(out)
 	linkNavigationClaims(out)
 	return out, nil

@@ -20,12 +20,12 @@ type twigInventory struct {
 	extensions map[*symfonyProject]map[string]twigExtension
 }
 
-func newTwigInventory(files []string, root string) twigInventory {
+func newTwigInventory(files []string, root string, inputs *analysis.InputRecorder) twigInventory {
 	allowed := make(map[string]bool, len(files))
 	for _, file := range files {
 		allowed[file] = true
 	}
-	return twigInventory{files: allowed, text: parse.NewTextSources(root), extensions: map[*symfonyProject]map[string]twigExtension{}}
+	return twigInventory{files: allowed, text: parse.NewObservedTextSources(root, inputs, "template"), extensions: map[*symfonyProject]map[string]twigExtension{}}
 }
 
 type twigScope struct {

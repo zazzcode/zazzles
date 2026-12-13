@@ -3,15 +3,17 @@ package langjs
 import (
 	"crypto/sha256"
 	"fmt"
-	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 // DiscoveryVerifier caches canonical scanner-generated proposals and source
 // snapshots. It never reparses modules or accepts model-generated source text.
 type DiscoveryVerifier struct {
+	inputs    *analysis.InputRecorder
 	root      string
 	report    *analysis.AnalysisReport
 	canonical map[string]analysis.DiscoveryProposal
@@ -21,6 +23,11 @@ type DiscoveryVerifier struct {
 }
 
 func NewDiscoveryVerifier(root string, r *analysis.AnalysisReport) (*DiscoveryVerifier, error) {
+	return NewObservedDiscoveryVerifier(root, r, nil)
+}
+
+// NewObservedDiscoveryVerifier records each source snapshot read during verification.
+func NewObservedDiscoveryVerifier(root string, r *analysis.AnalysisReport, inputs *analysis.InputRecorder) (*DiscoveryVerifier, error) {
 	real, err := filepath.EvalSymlinks(root)
 	if err != nil {
 		return nil, err
@@ -29,7 +36,7 @@ func NewDiscoveryVerifier(root string, r *analysis.AnalysisReport) (*DiscoveryVe
 	if err != nil {
 		return nil, err
 	}
-	v := &DiscoveryVerifier{root: real, report: r, canonical: map[string]analysis.DiscoveryProposal{}, manifest: map[string]string{}, sources: map[string][]byte{}, hashes: map[string]string{}}
+	v := &DiscoveryVerifier{root: real, inputs: inputs, report: r, canonical: map[string]analysis.DiscoveryProposal{}, manifest: map[string]string{}, sources: map[string][]byte{}, hashes: map[string]string{}}
 	for _, p := range r.Discovery {
 		v.canonical[p.ID] = p
 	}
@@ -66,16 +73,27 @@ func (v *DiscoveryVerifier) Verify(p analysis.DiscoveryProposal) analysis.Discov
 			return reject("proposal altered its canonical source reference")
 		}
 		path := filepath.Clean(e.Span.File)
-		resolved, err := filepath.EvalSymlinks(filepath.Join(v.root, path))
+		expectedPath := filepath.Join(v.root, path)
+		resolved, err := filepath.EvalSymlinks(expectedPath)
 		if err == nil {
 			resolved, _ = filepath.Abs(resolved)
 		}
 		if v.manifest[e.Span.File] != e.SHA256 || filepath.IsAbs(path) || path == ".." || strings.HasPrefix(path, "../") || strings.Contains(path, "\\") || err != nil || !strings.HasPrefix(resolved, v.root+string(filepath.Separator)) {
+			if err != nil && v.manifest[e.Span.File] == e.SHA256 {
+				v.inputs.ObserveError(e.Span.File, "discovery_verification", err)
+			}
 			return reject("proposal source is outside the selected manifest")
+		}
+		if resolved != expectedPath {
+			v.inputs.Limit("input_path_alias_unverified")
 		}
 		data, exists := v.sources[path]
 		if !exists {
-			data, err = os.ReadFile(resolved)
+			var before os.FileInfo
+			if v.inputs != nil {
+				before, _ = os.Lstat(resolved)
+			}
+			data, err = readResolvedInput(v.inputs, filepath.ToSlash(path), resolved, "discovery_verification", before)
 			if err != nil {
 				return reject("proposal source is unavailable")
 			}

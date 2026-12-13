@@ -2,7 +2,6 @@ package langphp
 
 import (
 	"io/fs"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -402,16 +401,21 @@ func (s *phpSet) sqlFactHazard() bool {
 			found = found || s.modules[file] == nil
 		}
 		total := 0
+		s.acquisition.Limit("directory_inventory_unrecorded")
 		err := filepath.WalkDir(s.root, func(path string, d fs.DirEntry, err error) error {
 			switch {
-			case err != nil || found:
+			case err != nil:
+				rel, _ := filepath.Rel(s.root, path)
+				s.acquisition.ObserveError(filepath.ToSlash(rel), "php_sql_hazard", err)
+				return filepath.SkipAll
+			case found:
 				return filepath.SkipAll
 			case d.IsDir() && d.Name() == ".git":
 				return filepath.SkipDir
 			case !d.Type().IsRegular():
 				return nil
 			}
-			src, err := os.ReadFile(path)
+			src, err := s.acquisition.ReadFile(path, "php_sql_hazard")
 			if total += len(src); err != nil || total > phpSQLFactHazardBytes || phpSQLFactHazard.Match(src) {
 				found = true
 			}

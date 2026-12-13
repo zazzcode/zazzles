@@ -220,21 +220,32 @@ func (s *moduleSet) graphqlSchema(m *sourceModule, n *sitter.Node) ([]graphqlFie
 			full := filepath.Join(s.root, filepath.FromSlash(file))
 			real, err := filepath.EvalSymlinks(full)
 			if err != nil {
+				s.inputs.ObserveError(file, "graphql_schema", err)
 				return fail("Local SDL unavailable")
 			}
 			root, err := filepath.EvalSymlinks(s.root)
 			if err != nil {
+				s.inputs.Limit("directory_inventory_unrecorded")
 				return fail("Selected root unavailable")
 			}
 			rel, err := filepath.Rel(root, real)
 			if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+				s.inputs.ObserveFailure(file, "graphql_schema", "excluded", "outside_root")
 				return fail("Local SDL symlink escapes selected root")
+			}
+			if filepath.ToSlash(rel) != file {
+				s.inputs.Limit("input_path_alias_unverified")
 			}
 			info, err := os.Stat(real)
 			if err != nil || !info.Mode().IsRegular() || info.Size() > 2<<20 {
+				if err != nil {
+					s.inputs.ObserveError(file, "graphql_schema", err)
+				} else {
+					s.inputs.ObserveFailure(file, "graphql_schema", "excluded", "file_type_or_size")
+				}
 				return fail("Local SDL exceeds 2 MiB or is not regular")
 			}
-			src, err := os.ReadFile(real)
+			src, err := readResolvedInput(s.inputs, file, real, "graphql_schema", info)
 			if err != nil {
 				return fail("Local SDL read failed")
 			}

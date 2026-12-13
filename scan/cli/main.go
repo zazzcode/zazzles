@@ -40,6 +40,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 
 	var (
+		repositoryID   = flags.String("repository-id", "", "opaque, declared repository identity for a run manifest")
 		runManifest    = flags.Bool("run-manifest", false, "write an opt-in run integrity manifest with analysis output")
 		outputDir      = flags.String("output-dir", os.Getenv("SCAN_FINDINGS_DIR"), "write JSON, HTML and SARIF in a fresh run folder; defaults to SCAN_FINDINGS_DIR")
 		exportHTML     = flags.String("export-html", "", "render saved evidence JSON as a standalone HTML report without API calls")
@@ -85,12 +86,15 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if err := flags.Parse(args); err != nil {
 		return exitUsage
 	}
-	explicitOutputDir := false
+	explicitOutputDir, explicitRepositoryID := false, false
 	flagCount := 0
 	explicitDiscoveryLimit, explicitJudgeLimit := false, false
 	explicitSkipFamily, explicitOnlyFamily := false, false
 	flags.Visit(func(f *flag.Flag) {
 		flagCount++
+		if f.Name == "repository-id" {
+			explicitRepositoryID = true
+		}
 		if f.Name == "skip-family" {
 			explicitSkipFamily = true
 		}
@@ -113,6 +117,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return exitUsage
 		}
 		return runValidateSaved(validateRun, stdout, stderr)
+	}
+	if explicitRepositoryID && !*runManifest {
+		fmt.Fprintln(stderr, "scan: --repository-id requires --run-manifest")
+		return exitUsage
 	}
 	if *runManifest && (!*analyzeMode || *outputDir == "") {
 		fmt.Fprintln(stderr, "scan: --run-manifest requires --analyze and an enabled output directory")
@@ -155,6 +163,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "scan: --trace-dir requires --analyze with --judge")
 		return exitUsage
 	}
+	requestedSkip, _ := parseSkipFamilies(*skipFamily)
+	requestedOnly, _ := parseSkipFamilies(*onlyFamily)
 	if *analyzeMode && *judgeProvider != "" {
 		if !explicitSkipFamily {
 			*skipFamily = os.Getenv("JUDGE_SKIP_FAMILY")
@@ -184,7 +194,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 				return exitUsage
 			}
 		}
-		return runAnalysisConfigured(flags.Arg(0), *entry, *checksFile, *judgeProvider, *judgeModel, *judgeLimit, *asJSON, *asSARIF, *outputDir, *traceDir, skipped, only, stdout, stderr, analysis.EntrySelection{RegistrationFile: *entry, Route: *routeFilter, Kind: *entryKind, ID: *entryID}, discoveryOptions{Enabled: *discoverRoutes, Limit: *discoveryLimit}, *runManifest, runtime)
+		return runAnalysisConfigured(flags.Arg(0), *entry, *checksFile, *judgeProvider, *judgeModel, *judgeLimit, *asJSON, *asSARIF, *outputDir, *traceDir, skipped, only, stdout, stderr, analysis.EntrySelection{RegistrationFile: *entry, Route: *routeFilter, Kind: *entryKind, ID: *entryID}, discoveryOptions{Enabled: *discoverRoutes, Limit: *discoveryLimit}, runInputOptions{enabled: *runManifest, repository: *repositoryID, requestedSkip: requestedSkip, requestedOnly: requestedOnly}, runtime)
 	}
 	if *routes {
 		return runRoutes(flags.Arg(0), *asJSON, stdout, stderr)

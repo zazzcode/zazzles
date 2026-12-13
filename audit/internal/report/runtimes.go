@@ -14,21 +14,27 @@ import (
 // runtime baselines or run.json's replay marker, formatted and never recomputed. The
 // first-screen block is at most 4 lines; the runtime section holds the rows.
 
-// Availability statements: what the lifecycle view lacks because it was not requested, failed or
-// predates lifecycle capture.
+// Availability statements: what the lifecycle view lacks because it was not requested, failed,
+// was skipped or predates lifecycle capture.
 const (
-	recommendationsNotRequested  = "recommendations not requested"
-	recommendationProviderFailed = "recommendation provider failed"
-	freshnessNotRequested        = "package freshness not requested"
-	lifecycleNotRecorded         = "lifecycle not recorded (older bundle)"
+	recommendationsNotRequested   = "recommendations not requested"
+	recommendationProviderFailed  = "recommendation provider failed"
+	recommendationProviderSkipped = "recommendation provider skipped"
+	freshnessNotRequested         = "package freshness not requested"
+	lifecycleNotRecorded          = "lifecycle not recorded (older bundle)"
 )
 
 // providerFailures are the candidate reasons a project records when the registry that serves
 // the release metadata its recommendations need failed: it answered with an error or unreadable
-// metadata, or it timed out. A lookup the run's limits stopped (metadata_limit), one an offline
-// run did not make (metadata_missing) and a record the registry answered incompletely
-// (metadata_incomplete) are not provider failures.
+// metadata, or it timed out.
 var providerFailures = []string{"metadata_unavailable", "metadata_timeout"}
+
+// providerSkips are the candidate reasons a project records when the registry was never asked
+// for the release metadata: an offline run, or a replay whose saved inputs hold no answer
+// (metadata_missing), and a lookup the run's limits stopped or a re-evaluation answered from
+// inputs that lack the package (metadata_limit). A record the registry answered incompletely
+// (metadata_incomplete) is neither a failure nor a skip.
+var providerSkips = []string{"metadata_missing", "metadata_limit"}
 
 // recognizedEcosystems are the ecosystems lifecycle capture records.
 var recognizedEcosystems = []string{"npm", "pnpm", "python", "php"}
@@ -42,7 +48,8 @@ func lifecycleMissing(f model.Findings) bool {
 }
 
 // RuntimeAvailability lists the availability statements that apply, in a fixed order: what the
-// lifecycle view lacks because it was not requested, failed or predates lifecycle capture.
+// lifecycle view lacks because it was not requested, failed, was skipped or predates lifecycle
+// capture.
 func RuntimeAvailability(f model.Findings) []string {
 	var out []string
 	if lifecycleMissing(f) {
@@ -51,8 +58,13 @@ func RuntimeAvailability(f model.Findings) []string {
 	if f.Run != nil {
 		if enabled, _ := f.Run.CandidateOptions(); !enabled {
 			out = append(out, recommendationsNotRequested)
-		} else if providerFailed(f) {
-			out = append(out, recommendationProviderFailed)
+		} else {
+			if candidateReason(f, providerFailures) {
+				out = append(out, recommendationProviderFailed)
+			}
+			if candidateReason(f, providerSkips) {
+				out = append(out, recommendationProviderSkipped)
+			}
 		}
 		if o := f.Run.Options; o != nil && !o.PackageFreshness {
 			out = append(out, freshnessNotRequested)
@@ -61,13 +73,14 @@ func RuntimeAvailability(f model.Findings) []string {
 	return out
 }
 
-// providerFailed reports a candidate assessment that recorded a failed release metadata lookup.
-func providerFailed(f model.Findings) bool {
+// candidateReason reports a candidate assessment that recorded one of the reasons as an unknown,
+// no-candidate or project reason.
+func candidateReason(f model.Findings, reasons []string) bool {
 	c := f.CandidateReport
 	if c == nil {
 		return false
 	}
-	return slices.ContainsFunc(providerFailures, func(reason string) bool {
+	return slices.ContainsFunc(reasons, func(reason string) bool {
 		return c.UnknownReasons[reason] > 0 || c.NoCandidateReasons[reason] > 0 ||
 			slices.ContainsFunc(c.Projects, func(p model.RemediationProject) bool { return slices.Contains(p.Reasons, reason) })
 	})

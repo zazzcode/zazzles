@@ -266,9 +266,9 @@ run evidence block, and `summary.md` holds the same block after its evidence blo
 - the assessment: `fresh`, or `replayed` by `ingest_raw` or `enrich` when `raw/run.json`
   records `lifecycle_replayed_by`, with `assessed_at`, the schedule identity and its age; when a
   companion exists, its `candidate_assessed_at` and schedule are shown beside them;
-- the evidence not available, from four statements: "recommendations not requested",
-  "recommendation provider failed", "package freshness not requested" and "lifecycle not
-  recorded (older bundle)";
+- the evidence not available, from five statements: "recommendations not requested",
+  "recommendation provider failed", "recommendation provider skipped", "package freshness not
+  requested" and "lifecycle not recorded (older bundle)";
 - a pointer to the `Runtime lifecycle` section and `audit query runtime`.
 
 Below the block, `summary.md` lists the rows needing attention (`eol`, `ending` or `unknown`) in

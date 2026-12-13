@@ -190,10 +190,11 @@ func summaryAttentionLines(t *testing.T, out string) []string {
 }
 
 // TestReportRuntimeAvailability: every view states what the lifecycle evidence lacks and why:
-// recommendations or package freshness not requested, a failed recommendation provider, a
-// bundle written before lifecycle capture, and a replayed assessment with both times.
+// recommendations or package freshness not requested, a failed or skipped (offline)
+// recommendation provider, a bundle written before lifecycle capture, and a replayed assessment
+// with both times.
 func TestReportRuntimeAvailability(t *testing.T) {
-	statements := []string{recommendationsNotRequestedText, providerFailedText, freshnessNotRequestedText, notRecordedText}
+	statements := []string{recommendationsNotRequestedText, providerFailedText, providerSkippedText, freshnessNotRequestedText, notRecordedText}
 	check := func(t *testing.T, out string, want ...string) (string, string) {
 		t.Helper()
 		block, md := runtimeBlockText(t, out)
@@ -231,6 +232,13 @@ func TestReportRuntimeAvailability(t *testing.T) {
 			t.Fatal("the companion does not record only timed-out lookups")
 		}
 		check(t, out, providerFailedText, freshnessNotRequestedText)
+	})
+	t.Run("offline provider", func(t *testing.T) {
+		out := nodeFixtureRun(t, "node-ordering", nil, "--offline")
+		if companion := string(get(t, filepath.Join(out, companionName))); !strings.Contains(companion, `"metadata_missing"`) {
+			t.Fatal("the companion records no skipped lookup")
+		}
+		check(t, out, providerSkippedText, freshnessNotRequestedText)
 	})
 	t.Run("package freshness requested", func(t *testing.T) {
 		_, out := lifecycleRun(t, "eol-python", 0, "--package-freshness")
@@ -287,6 +295,7 @@ func TestReportRuntimeAvailability(t *testing.T) {
 const (
 	recommendationsNotRequestedText = "recommendations not requested"
 	providerFailedText              = "recommendation provider failed"
+	providerSkippedText             = "recommendation provider skipped"
 	freshnessNotRequestedText       = "package freshness not requested"
 	notRecordedText                 = "lifecycle not recorded (older bundle)"
 )

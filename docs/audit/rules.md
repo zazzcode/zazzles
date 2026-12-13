@@ -684,11 +684,14 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
   `fresh` or `replayed` by `ingest_raw` or `enrich` as `lifecycle_replayed_by` records it, never
   inferred from timestamps, with `assessed_at`, the schedule `id`, the SHA-256 of its canonical
   bytes and its age, and beside them the companion's `candidate_assessed_at` and schedule; the
-  evidence not available; and a pointer to the full rows. The four availability statements are
+  evidence not available; and a pointer to the full rows. The five availability statements are
   "recommendations not requested" (no `--remediation-facts`), "recommendation provider failed"
   (a registry lookup the recommendations needed failed or timed out: `metadata_unavailable` or
-  `metadata_timeout`; a lookup an offline run or the run's limits did not make is not a provider
-  failure), "package freshness not requested" (no
+  `metadata_timeout`), "recommendation provider skipped" (a lookup the recommendations needed
+  was never made: `metadata_missing` for an offline run or a replay whose saved inputs hold no
+  answer, `metadata_limit` for a lookup the run's limits stopped or a re-evaluation answered from
+  inputs that lack the package; both statements appear when both apply, and an incomplete
+  answer, `metadata_incomplete`, is neither), "package freshness not requested" (no
   `--package-freshness`) and "lifecycle not recorded (older bundle)". Below the block,
   `summary.md` lists up to 10 rows needing attention (`eol`, `ending` or `unknown`) in summary
   order and counts the rest; they collapse with the block. The `Runtime lifecycle`

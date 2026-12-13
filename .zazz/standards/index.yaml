@@ -1,51 +1,68 @@
 # .zazz/standards/index.yaml
-# Index of scan engineering standards. Agents consult this index to decide which
-# standard(s) to inject into context before performing a task.
+# Index of zazzles development and agent-behavior standards for the whole repository:
+# Code Scan (cmd/, scan/), Dependency Audit (audit/), Remediation Skills (agent/,
+# including the shipped skill under agent/assets/), user documentation (docs/),
+# repository tools (tools/), CI, and the internal .zazz/ and .agents/skills/ trees.
+# Agents consult this index to decide which standard(s) to inject into context
+# before performing a task.
 #
 # Fields:
 #   file        - document filename in this directory
 #   applies_to  - situations where the standard applies
-#   purpose     - concise description of decisions governed by the file
+#     paths       - repository-relative path prefixes, each a directory or a single
+#                   file; a changed file under any listed prefix matches the standard
+#     activities  - task descriptions that match regardless of path
+#   purpose     - concise description of decisions governed by the file, naming
+#                 sections written for only one area where a standard has them
 #
 # Curation policy: only stack-agnostic methodology standards are vendored from
 # zazz-skills/docs/standards, and the two that described the upstream repo's own
-# stack (contextual-split, pr-process) were rewritten for zazzles. The zazzles stack
-# (Go + Tree-sitter + bounded flow + Jev Assessment and Findings Review) deliberately does NOT vendor
-# the upstream stack-specific baselines (Python/Flask, SQL Server sprocs, React/Next,
-# Lambda, Drizzle/Neon). Stack standards are authored for this repo with the
-# standard-builder skill and appended here as they land.
+# stack (contextual-split, pr-process) were rewritten for zazzles. zazzles is one Go
+# module; Code Scan adds Tree-sitter, bounded flow, Jev Assessment and Findings
+# Review. This directory deliberately does NOT vendor the upstream stack-specific
+# baselines (Python/Flask, SQL Server sprocs, React/Next, Lambda, Drizzle/Neon).
+# Stack standards are authored for this repo with the standard-builder skill and
+# appended here as they land.
 standards:
   - file: code-structure.md
     applies_to:
       paths:
         - cmd/
         - scan/
+        - audit/
+        - agent/
+        - tools/
+        - docs/
         - .agents/skills/
         - .zazz/
       activities:
-        - creating or modifying Go packages, tests, scripts, standards docs, or agent skills
+        - creating or modifying Go packages, tests, scripts, standards docs, user docs, or agent skills
         - splitting oversized files or agent guides
         - reviewing package layout, module cohesion, duplicated logic, or redundant computation
     purpose: >-
-      Go package layout (scan/cmd/, scan/cli/, scan/internal/, root cmd/scan/ compatibility wrapper),
-      file-size thresholds, contextual splitting, module cohesion, incrementally discoverable skills
-      and docs, anti-slop structure, compute-once guidance, and determinism requirements for graph
-      and path output.
+      File-size thresholds for Go, functions, documents and SKILL.md, contextual splitting, anti-slop
+      structure, and comment and naming discipline apply repository-wide. The package layout
+      (scan/cmd/, scan/cli/, scan/internal/, root cmd/scan/ compatibility wrapper), compute-once
+      guidance, and determinism requirements for graph and path output are written for Code Scan.
 
   - file: testing.md
     applies_to:
       paths:
         - cmd/
         - scan/
-        - testdata/
+        - audit/
+        - agent/
+        - tools/
         - .github/workflows/
-    activities:
+      activities:
         - writing or reviewing Go unit, golden-file, graph-fixture, or end-to-end tests
         - deciding what evidence a change must carry before it lands on stage
     purpose: >-
-      Table-driven Go tests, golden-file parsing fixtures, deterministic graph fixtures for path tracking,
-      stubbed semantic adapters, no network or wall-clock dependence in unit tests, and the evidence expected on
-      a PR.
+      Deterministic, network-free table-driven Go tests, race-detector and parallel-equivalence checks,
+      test commands, and the evidence expected on a PR apply to every Go module area, including
+      edits to shipped agent/assets/ that the installer tests and asset lint cover. Golden-file
+      parsing fixtures, graph fixtures for path tracking, and semantic adapter stubbing are written
+      for Code Scan.
 
   - file: pr-process.md
     applies_to:
@@ -63,13 +80,17 @@ standards:
     applies_to:
       paths:
         - .agents/skills/
+        - agent/assets/
       activities:
-        - creating or modifying shared agent skills
+        - creating or modifying shared agent skills or the shipped remediation skill
         - editing SKILL.md front matter, descriptions, metadata, scripts, references, or assets
         - reviewing skill discoverability or cross-harness compatibility
     purpose: >-
       Agent Skills directory shape, portable front matter, metadata placement, description quality,
-      progressive disclosure, and validation checks.
+      cross-runtime body guidance, progressive disclosure, and validation checks. For the shipped
+      skill under agent/assets/, the front matter, description, body, and progressive-disclosure
+      rules apply; the directory location, validation command, and skill portfolio sections are
+      written for .agents/skills/.
 
   - file: contextual-split.md
     applies_to:
@@ -79,7 +100,7 @@ standards:
         - organizing standards tiers (repo-specific vs generic methodology)
         - adding a standard or reviewing the standards set
     purpose: >-
-      Contextual splitting model and the map of scan's standards: load the smallest relevant document set
+      Contextual splitting model and the map of the repository's standards: load the smallest relevant document set
       per task, tier precedence for repo-specific standards over generic methodology baselines, and the
       backlog of stack standards still to be authored.
 
@@ -88,13 +109,25 @@ standards:
       paths:
         - .zazz/
         - .agents/skills/
+        - agent/assets/
+        - docs/
+        - README.md
+        - AGENTS.md
+        - scan/README.md
+        - audit/README.md
+        - agent/README.md
       activities:
         - creating or editing durable project, architecture, standards, or guide documents
+        - creating or editing user guides, module READMEs, or shipped agent guidance
         - pruning or archiving stale documentation
         - writing or reviewing cross-document links
     purpose: >-
       Durable-document hygiene: voice, Desired/Not-desired examples, cross-document links, cleanup clauses,
-      banned transient identifiers, and single-home rules.
+      banned transient identifiers, and single-home rules. Cross-document linking, cleanup discipline,
+      and the working-doc identifier ban apply to every listed path. The RFC-2119 voice, paired
+      Desired/Not-desired examples, and MCP and database-table reference sections are written for
+      standards documents and agent guides under .zazz/ and .agents/skills/, not for user guides,
+      READMEs, or the shipped skill.
 
   - file: docs-hygiene-reference-structure.md
     applies_to:
@@ -119,7 +152,7 @@ standards:
       conditions, and avoiding spec drift.
 
 # ---------------------------------------------------------------------------
-# To be authored for the scan stack (add entries here as they land).
+# To be authored for Code Scan (add entries here as they land).
 # Use the standard-builder skill against real code before writing these; do not
 # copy upstream baselines from a different stack.
 #

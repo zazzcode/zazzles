@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-10-11
+last_updated_at: 2026-12-13
 ---
 
 # Standards contextual split
@@ -45,24 +45,26 @@ Two tiers exist:
 1. **Vendored methodology standards** — stack-agnostic, adapted from
    [zazz-skills](https://github.com/zazzcode/zazz-skills) `docs/standards/`. Local divergence is
    deliberate and recorded in [README.md](README.md).
-2. **Scan stack standards** — authored for this repository with the `standard-builder` skill against real
-   code.
+2. **Repository stack standards** — authored for this repository with the `standard-builder` skill against
+   real code. They apply to every module; the sections written only for Code Scan are named in each
+   standard's opening scope and in its `index.yaml` purpose.
 
 The upstream stack-specific baselines (Python/Flask, SQL Server stored procedures, React/Next, AWS Lambda,
 Drizzle/Neon) are deliberately **not** vendored. This repository is a single Go module with no web
 frontend, no SQL Server, and no serverless deployment.
 
-## Scan standards
+## Standards
 
 ### Structure and process
 
-- `code-structure.md`: Go package layout (`cmd/`, `internal/`), file-size thresholds, contextual
-  splitting, module cohesion, anti-slop rules, compute-once guidance, and determinism requirements. Use
-  when creating or reviewing Go packages, or any authored file that may grow too large or duplicate
-  structure.
-- `testing.md`: table-driven Go tests, golden-file parsing fixtures, graph-fixture tests for path
-  tracking, stubbed semantic adapters, no network or wall-clock dependence, and the evidence expected on a PR. Use
-  when writing or reviewing any test.
+- `code-structure.md`: file-size thresholds, contextual splitting, anti-slop rules, and comment and
+  naming discipline for every module, plus the Code Scan package layout (`scan/cmd/`, `scan/cli/`,
+  `scan/internal/`), compute-once guidance, and determinism requirements. Use when creating or reviewing
+  Go packages, or any authored file that may grow too large or duplicate structure.
+- `testing.md`: table-driven Go tests, no network or wall-clock dependence, concurrency checks, and the
+  evidence expected on a PR for every module, plus the Code Scan golden-file parsing fixtures,
+  graph-fixture tests for path tracking, and stubbed semantic adapters. Use when writing or reviewing any
+  test.
 - `pr-process.md`: PR title scope labels, one logical change per PR, no transitional cruft on merge, CVE
   identifiers in titles, and the draft-first human-merge workflow. Use when opening, titling, or scoping a
   PR.
@@ -70,7 +72,9 @@ frontend, no SQL Server, and no serverless deployment.
 ### Documentation
 
 - `docs-hygiene.md`: voice, Desired/Not-desired examples, cross-document links, banned transient
-  identifiers, and cleanup clauses. Use when writing standards docs or agent guides.
+  identifiers, and cleanup clauses. Use when writing standards docs or agent guides. Its linking, cleanup,
+  and transient-identifier rules also apply to user guides under `docs/`, module READMEs, and the shipped
+  skill under `agent/assets/`.
 - `docs-hygiene-reference-structure.md`: standard-doc exclusions, citation formats, section ordering, and
   a worked structure. Use when shaping standards documentation.
 - `spec-hygiene.md`: bounded scope, acceptance-criteria quality, test-plan linkage, halt conditions, and
@@ -80,10 +84,10 @@ frontend, no SQL Server, and no serverless deployment.
 
 - `agent-skills.md`: Agent Skills directory shape, portable front matter, metadata placement, description
   quality, progressive disclosure, and validation. Use when creating or modifying a skill under
-  `.agents/skills/`.
+  `.agents/skills/` or the shipped skill under `agent/assets/`.
 - `contextual-split.md`: this file — how the standards are split, and which document to load for a task.
 
-## To be authored for the scan stack
+## To be authored for Code Scan
 
 Backlog. Author each with the `standard-builder` skill against real code once the relevant package
 exists — these describe real patterns, not aspirations.

@@ -373,3 +373,9 @@ None that block the work. Part 4 has one licensing check with a default.
   halt (b), extras binding, is deferred (Deferred list); (7) the 19F first-screen budget gains a
   per-project allowance; (8) the 19F digest condition covers projects without copies, and the
   Composer compare golden's ID move is accepted. Each is recorded in the 19D or 19F change log.
+- Lead, 2026-12-12. 19F review (PR #148): (1) a saved lifecycle object of another algorithm is
+  excused from derivation in `audit query validate` and `audit query runtime` only when
+  `findings.runtimes` names the same algorithm; (2) "recommendation provider failed" covers every
+  failed registry lookup, `metadata_unavailable` and `metadata_timeout`; (3) `summary.md` lists up
+  to 10 lifecycle rows needing attention below its block and points to `audit query runtime` for
+  the rest; (4) the `sca-design.md` section lands with the slice. Recorded in the 19F change log.

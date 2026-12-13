@@ -4,8 +4,8 @@ Size: medium. Depends on 19A–19E. Starts after Audit 18 is complete.
 
 ## 0. Capability
 
-The report, `summary.md`, the digest condition and `audit query runtime` show these facts for
-each affected root and environment:
+The report and `audit query runtime` show these facts for each affected root and environment;
+`summary.md` and the digest condition show the subset §4 names:
 
 - declaration source;
 - current status;
@@ -240,6 +240,37 @@ merge.
   `before_id`, `after_id` and `comparison_id` moved, and `TestCompareGoldensModuloSideIDs`
   passes against the pre-19 copy. `TestRuntimeLifecycleParity` now requires the condition on
   `eol-php`, `eol-python` and `multi`'s `services/api` (red before the change).
+- Lead, 2026-12-12. Decisions on the 19F review (PR #148):
+  - **19F-P1, older algorithm.** A saved `runtime_lifecycle` of another algorithm is excused
+    from derivation in `audit query validate` and `audit query runtime` only when
+    `findings.runtimes.algorithm` names the same algorithm; otherwise both exit 3, as
+    `ingest --raw` refuses it. This replaces the implementation entry's "not derived again".
+    `audit report` does not derive the rows, so it has no such path. Test: `TestQueryRuntime`
+    "tampered object naming another algorithm" (red before the fix) and "genuine older
+    algorithm".
+  - **19F-P2, provider failed.** Every candidate reason a failed registry lookup records,
+    `metadata_unavailable` and `metadata_timeout`, gives "recommendation provider failed".
+    `metadata_limit` (the run's limits), `metadata_missing` (offline) and
+    `metadata_incomplete` (an incomplete answer) do not. This replaces the implementation
+    entry's `metadata_unavailable` only. Test: `TestReportRuntimeAvailability` "timed-out
+    provider" (red before the fix).
+  - **Open question, `summary.md` rows.** `summary.md` keeps its first-screen block and lists
+    below it up to 10 rows needing attention (`eol`, `ending`, `unknown`) in summary order, with
+    affected root, runtime, environment and context, status with reasons, end dates and the
+    suggested line; the rest are counted with a pointer to `audit query runtime`. They collapse
+    with the block. §0 and §4 are amended. Golden: `monorepo.summary.md` gains its three
+    `unknown` rows; no other golden moves. Tests: `TestRuntimeLifecycleParity`
+    (`checkSummaryRows`), `TestRuntimeReportDisclosureAndCaps` "summary rows needing attention"
+    and `TestSummaryRuntimeAttentionRows`, each red with the list removed.
+  - **19F-P7.** The `.zazz/architecture/sca-design.md` section is committed with the current
+    behavior, including the digest condition for projects without copies and the summary rows.
+- 2026-12-12. Review fixes (opus) for 19F-P3 to P6 and 19F-S1 to S4: the parity test also runs
+  `runtime/bindings` and `runtime/python-unbound` and is split into its three checks; the
+  report section and the query share `RuntimeContext.Assessment`, `Runtimes.DeclarationsByID`
+  and `CandidateOverview.RuntimeBaseline`; `RuntimeStatusRank` derives from
+  `RuntimeStatuses`; `docs/audit` states which commands derive the lifecycle again, every
+  `current_basis` value with each runtime's binding, and the format the compare lookup flags
+  need. `audit/internal/model/runtimes_test.go` is a new file outside §3's table.
 
 ## Shared agent rules
 

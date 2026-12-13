@@ -39,7 +39,7 @@ private environment configuration are covered in [getting started](scan/getting-
 ## Repository layout
 
 The repository has one Go module (`go.mod` and `go.sum`), with separate directories for
-Dependency Audit, the Remediation Framework, Code Scan and the future Endpoint Probe.
+Dependency Audit, the Remediation Framework and Code Scan.
 Recurring security maintenance uses the Audit and remediation tools through operator-managed CI
 or scheduled jobs. Go's `internal` package rule enforces the Code Scan boundary under
 `scan/internal/`.
@@ -64,8 +64,7 @@ or scheduled jobs. Go's `internal` package rule enforces the Code Scan boundary 
 | `scan/internal/walk/`, `scan/internal/lang/` | Target file inventory and file-extension language registry |
 | `scan/internal/lang*/testdata/`, `scan/internal/pipeline/testdata/` | Small source fixtures and regression repositories (multi-language fixtures in `pipeline`) |
 | `.github/workflows/` | Zazzles development CI and sample publication |
-| `probe/` | Landing page for the future Zazzles Pro Endpoint Probe module |
-| `docs/` | Shared user guides, module guides (`docs/audit/`, `docs/agent/`, `docs/scan/`, `docs/probe/`) and curated sample reports (`docs/samples/`) |
+| `docs/` | Shared user guides, module guides (`docs/audit/`, `docs/agent/`, `docs/scan/`) and curated sample reports (`docs/samples/`) |
 | `.zazz/` | Internal architecture, plans, implementation contracts, and evaluation evidence |
 
 Read the [technical approach](technical-approach.md) for architecture. Load the relevant
@@ -254,8 +253,8 @@ repeat it.
 
 ## Documentation ownership
 
-The root README introduces the workflow and quick start. `audit/`, `agent/`, `scan/` and
-`probe/` hold module landing pages. `docs/` owns the documentation index, shared guides,
+The root README introduces the workflow and quick start. `audit/`, `agent/` and
+`scan/` hold module landing pages. `docs/` owns the documentation index, shared guides,
 module guides and curated samples. `.zazz/` owns architecture, project plans, specifications,
 evaluation records and process standards.
 
@@ -264,4 +263,4 @@ executables and CI. [Remediation installation](agent/installing.md) covers targe
 and skill setup. [Code Scan setup](scan/getting-started.md) covers building and environment
 configuration, with providers and credentials in the [decision-model guide](scan/decision-models.md).
 The root [maintenance workflow](../README.md#recurring-security-maintenance) links periodic use to
-supported commands and the draft review process. [Endpoint Probe](probe/README.md) describes its planned scope.
+supported commands and the draft review process.

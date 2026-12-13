@@ -1,24 +1,18 @@
 # Zazzles — project overview
 
-**Project overview, updated 2026-11-21; purpose updated 2026-12-01.** This overview owns product purpose, direction,
+**Project overview, updated 2026-11-21; purpose updated 2026-12-13.** This overview owns product purpose, direction,
 and repository state. The [agent orientation](docs/zazzles-agent-orientation.md#documentation-map) routes
 to the detailed documents and defines their responsibilities.
 
 ## Purpose
 
-Zazzles supports application and endpoint security through four modules that work alone or
-together: Code Scan, Dependency Audit, Remediation Skills and Endpoint Probe. Code Scan (`scan/`)
-analyzes application source and remains the main development focus. Dependency Audit (`audit/`)
-runs the project's own package-manager audit and reports known-vulnerable npm, pnpm, Python and
-Composer dependencies. Remediation Skills (`agent/`, previously planned as Zazzles Agent and before
-that as Fix) are skills, playbooks, guides and agent definitions that a user's coding agent follows
-to fix every finding from any source: Zazzles modules, other scanners' SARIF files or a SAST tool's
-API. They are not a separate agent. Endpoint Probe will assess externally observable issues on
-authorized endpoints and recommend repairs.
-
-Remediation Skills and Endpoint Probe are in work. A coding agent with Remediation Skills can start
-from an existing report without fresh scans, and upgrades every vulnerable dependency rather than
-assessing reachability (owner, 2026-12-01). Findings retain their provenance for human review.
+Zazzles supports application security and code quality through three modules. Dependency
+Audit (`audit/`) reports known-vulnerable npm, pnpm, Python and Composer dependencies. The
+Remediation Framework (`agent/`) guides the user's coding agent through dependency changes
+and verifies signed workflow evidence for qualified locked npm and pnpm projects. Code Scan
+(`scan/`) assesses source security and coding practices. Its evidence supports a separate
+human-reviewed source handoff. Findings retain their provenance for review. The remediation
+objective covers vulnerable dependencies regardless of source reachability (2026-12-01 decision).
 [Module overview](../README.md#modules) · [Delivery priorities](project/implementation-plan.md#delivery-priorities)
 
 The [Scan architecture](architecture/README.md#evidence-validation) defines extraction, model

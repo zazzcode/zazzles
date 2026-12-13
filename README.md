@@ -17,7 +17,7 @@ report and work through prioritized issues with your coding agent.
 3. Run [Code Scan](#code-scan) and review the saved findings with the owner to prioritize issues.
 4. Set up [recurring security maintenance](#recurring-security-maintenance) to repeat audits and use fresh evidence to review and refresh remediation drafts.
 
-Dependency Audit and Code Scan also run independently. [Endpoint Probe](#endpoint-probe) is a future module.
+Dependency Audit and Code Scan also run independently.
 
 <a id="what-makes-zazzles-different"></a>
 
@@ -258,12 +258,6 @@ to merge. Built-in scheduling and automatic draft refresh are future capabilitie
 <a id="project-goals-scan-quality-audit-and-fix"></a>
 <a id="the-vision-scan-inspect-audit-and-fix"></a>
 
-## Endpoint Probe
-
-**Future Zazzles Pro module.** The first planned checks cover TLS settings and
-certificate issues on endpoints you own or are authorized to assess.
-[Endpoint Probe scope](docs/probe/README.md)
-
 ## Editions
 
 **Zazzles** is free and open source. This repository includes Dependency Audit,
@@ -271,9 +265,9 @@ the Remediation Framework and Code Scan. You can use all three without a Pro lic
 [Decision model providers](docs/scan/decision-models.md#rate-and-spending-configuration) may charge for usage.
 
 **Zazzles Pro** is the separate paid, licensed edition for enterprise teams.
-Planned capabilities include Endpoint Probe, support for Java and Go ecosystems,
-and enterprise remediation skills to replatform unmaintained web applications and
-services with Go or Rust backends and single-page application frontends.
+Planned capabilities include support for additional language ecosystems and
+skills to migrate or replatform unmaintained Java or PHP applications and
+websites to Go, JavaScript, TypeScript, or a combination of those languages.
 
 <a id="documentation"></a>
 <a id="contributing"></a>

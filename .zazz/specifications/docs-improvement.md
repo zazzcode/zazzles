@@ -1,5 +1,9 @@
 # Documentation improvement
 
+**Historical contract.** This completed delivery organized user guides, module landing pages
+and architecture references. The [December 1, 2026 contract](https://github.com/zazzcode/zazzles/blob/2ba73d57e83a9c5c2a4820d440b7c0de72e29757/.zazz/specifications/docs-improvement.md)
+records the original scope and status wording. See the [current module overview](../../README.md#modules).
+
 Improve the README, the user documentation in `docs/`, the module landing pages and the
 architecture design documents so that a new reader can see what Zazzles does, try it, and find
 the right depth of detail without reading the same material twice. Work happens in the
@@ -7,21 +11,15 @@ the right depth of detail without reading the same material twice. Work happens 
 
 ## Principles
 
-- **Zazzles is a modular system of four modules.** Code Scan, Dependency Audit, Remediation Skills
-  and Endpoint Probe are presented as peers that work alone or together, in any order. Code Scan,
-  Dependency Audit and Endpoint Probe produce findings. Remediation Skills are skills, playbooks,
-  guides and agent definitions that the user's own coding agent follows; they are not a separate
-  agent and run no model of their own. They work with findings from any source: those modules, other scanners' SARIF files or a
-  SAST tool's API. Entry pages MUST NOT present Zazzles as Code Scan alone or describe other sources
-  as a later input (owner, 2026-12-01).
-- **Module names carry no "Zazzles" prefix.** Zazzles is the project; the modules are Code Scan,
-  Dependency Audit, Remediation Skills and Endpoint Probe. "Zazzles Agent" and "Fix" appear only as
-  former names (owner, 2026-12-01).
-- **Remediation fixes everything.** Remediation Skills fix every finding, upgrading every vulnerable
-  dependency rather than assessing reachability. Splitting the work into pull requests, for example
-  one per CVE severity level, is the user's choice, not a fixed rule (owner, 2026-12-01).
-- **Status words.** User-facing pages call Remediation Skills and Endpoint Probe "in work", without
-  a delivery order (owner, 2026-12-01).
+- **Introduce the whole toolkit.** Present each tool's role, evidence and relationship to
+  the coding agent's review workflow. Explain how tools can run independently or together.
+- **Use consistent names.** The delivery standardized the project and module names used in
+  the landing pages. “Zazzles Agent” and “Fix” were earlier names for the remediation work.
+- **Explain the remediation scope.** The original guidance emphasized upgrading affected
+  dependencies and letting the user choose reviewable pull-request groups. The
+  [current framework guide](../../docs/agent/README.md) defines its supported evidence and workflow.
+- **Label capability status.** Use the [current implementation plan](../project/implementation-plan.md)
+  for available and planned capabilities.
 - **One owner per topic.** Each fact lives in one document. Others link to it with one sentence of
   context. The [documentation map](../docs/zazzles-agent-orientation.md#documentation-map) and
   [contributor documentation ownership](../../docs/contributing.md#documentation-ownership) name
@@ -38,23 +36,19 @@ the right depth of detail without reading the same material twice. Work happens 
 
 ### Phase 1: README
 
-A system-level opening, a module nav bar, a table and diagram showing how the four modules fit
-together, and the points that set Zazzles apart across modules. Each module then has its own
-section: Code Scan with its SAST contrast, decision-model explanation, coverage, quick start and
-comparison; Dependency Audit with what it adds to the ecosystem audit tools; and fuller planned
-sections for Remediation Skills and Endpoint Probe. The rename from Zazzles Agent, the any-source
-input and the fix-everything approach are reflected in the module landing pages, the user pages, the
-docs index, the project overview, the implementation plan and the architecture documents.
+The README gained a project opening, navigation, a module overview diagram and steps for
+reading results. Sections explained Code Scan's decision model, coverage, setup and
+comparisons, and the evidence Dependency Audit adds to package-manager results. The
+documentation also reflected the remediation naming and module scope at the time.
 
 ### Phase 2: Entry points and topic ownership
 
 - Rewrite [docs/README.md](../../docs/README.md) as a reader landing page organized by goal: try a
   tool, read a report, look up coverage, understand the approach, contribute. Remove the guide
   tables it duplicates from the module indexes.
-- Make the module landing pages ([scan](../../scan/README.md), [audit](../../audit/README.md),
-  [agent](../../agent/README.md), [probe](../../probe/README.md)) short code-directory pages: what
-  the directory contains, the package map link and the user-docs link. Product prose moves to or
-  already lives in `docs/<module>/README.md`.
+- Keep module landing pages short, with a summary, package-map link and link to user
+  documentation. The planned modules of the original delivery also had landing pages.
+  Product prose belongs in `docs/<module>/README.md`.
 - Settle setup ownership: [getting-started](../../docs/scan/getting-started.md) owns build and
   environment loading, [decision-models](../../docs/scan/decision-models.md) owns providers and
   credentials, and the README quick start keeps only the minimal commands with links.

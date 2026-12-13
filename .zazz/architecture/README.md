@@ -9,21 +9,21 @@ documents in this directory (for example the [repository graph](repository-graph
 
 ## Overview
 
-Zazzles is one Go module with four product modules. Code Scan, Dependency Audit and Endpoint Probe
-produce findings. [Remediation Skills](remediation-skills.md) guide the user's coding agent through
-read-only planning for npm and pnpm findings from Dependency Audit. This document owns the
-**Code Scan** engine. The
+Zazzles is one Go module with three product modules. Dependency Audit and Code Scan
+produce findings. The [Remediation Framework](../../docs/agent/README.md) guides the user's
+coding agent through dependency changes and verifies signed workflow evidence for qualified
+locked npm and pnpm projects. This document owns the **Code Scan** engine. The
 [Dependency Audit design](sca-design.md) owns the `audit` command, and the
 [product boundaries](#product-boundaries-and-shared-engine) section below covers how the modules
 relate.
 
 ```mermaid
 flowchart LR
+    audit["Dependency Audit<br/>audit/"] --> auditFindings["Saved Audit evidence"]
+    auditFindings --> framework["Remediation Framework<br/>agent/"]
+    framework --> plan["User's coding agent:<br/>dependency changes and verification"]
     scan["Code Scan<br/>scan/"] --> scanFindings["Source findings"]
-    audit["Dependency Audit<br/>audit/"] --> auditFindings["Dependency findings JSON"]
-    probe["Endpoint Probe<br/>probe/, in work"] --> probeFindings["Endpoint findings"]
-    auditFindings --> skills["Remediation Skills<br/>agent/"]
-    skills --> plan["User's coding agent:<br/>dependency remediation plan"]
+    scanFindings --> review["Manual source-finding handoff"]
 ```
 
 **Code Scan in one pass.** The pipeline walks the target once and runs a language runner per
@@ -144,28 +144,27 @@ judgment to the decision model under the same evidence gates.
 
 ## Product boundaries and shared engine
 
-The [project goals](../project.md#four-product-capabilities) and
+The [project goals](../project.md#purpose) and
 [module boundaries](../project/implementation-plan.md#product-goals-and-capability-boundaries)
-organize Zazzles into four top-level modules under one Go module: **Code Scan** (`scan/`),
-**Dependency Audit** (`audit/`), **Remediation Skills** (`agent/`) and **Endpoint Probe** (`probe/`). The architecture below
-describes the current bounded Scan engine. Scan analyzes source for vulnerabilities, evidence gaps,
-and code smells or poor coding practices that can impact security or performance. Audit covers npm,
-pnpm, Python and Composer dependencies. Remediation Skills ships the planning assets in its first
-increment. Endpoint Probe remains in work. User guides live under `docs/audit/`, `docs/agent/` and
-`docs/probe/`.
+organize Zazzles into **Dependency Audit** (`audit/`), the **Remediation Framework** (`agent/`)
+and **Code Scan** (`scan/`). Their user guides live under `docs/audit/`, `docs/agent/` and
+`docs/scan/`.
 
-Code Scan, Dependency Audit and Endpoint Probe produce findings. Audit is a separate pure-Go program
-(`audit/cmd/audit`, built with `CGO_ENABLED=0`) that runs the target's own package-manager audit and
-writes a versioned findings file (`zazzles.audit/v1`) and an HTML report; it imports nothing from
-`scan/` ([SCA design](sca-design.md), [specifications](../specifications/audit/README.md)).
-Remediation Skills start with Markdown skills, guides and templates. The user's coding agent reads
-Dependency Audit's versioned JSON and records a plan in the target repository. The series describes
-later installation and execution increments.
+Audit is a separate pure-Go program (`audit/cmd/audit`, built with `CGO_ENABLED=0`). It runs
+the target's package-manager audit for npm, pnpm, Python or Composer dependencies and writes
+versioned findings and an HTML report. It imports nothing from `scan/`.
+[SCA design](sca-design.md) · [Audit specifications](../specifications/audit/README.md)
+
+The Remediation Framework supplies the coding agent's skill and target-local tools. Its
+controller qualifies saved Audit evidence and verifies signed workflow actions. Code Scan
+analyzes source for vulnerabilities, evidence gaps and established poor practices. Reviewed
+source findings use a separate handoff.
+[Remediation evidence and coverage](../../docs/agent/how-it-works.md)
 
 Scan and future Inspect can share static models, source evidence, semantic judgment and completeness
 policy while retaining claim-specific requirements. Audit retains independent dependency/advisory
-provenance. Remediation Skills can plan from existing Dependency Audit output after checking the
-lockfile digests. Each product capability has its own input and verification contract. Future quality presentation and domain-specific policy
+provenance. The Remediation Framework qualifies Audit bundles against the pinned revision
+and their captured inputs. Each product capability has its own input and verification contract. Future quality presentation and domain-specific policy
 require their own contracts. Review remains
 an unresolved-evidence outcome, not the quality capability.
 

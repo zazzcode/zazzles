@@ -1,0 +1,28 @@
+{
+  "id": "GHSA-h4h4-h4h4-h4h4",
+  "aliases": [
+    "CVE-2026-10003"
+  ],
+  "summary": "Synthetic advisory GHSA-h4h4-h4h4-h4h4",
+  "affected": [
+    {
+      "package": {
+        "name": "@scope/pkg",
+        "ecosystem": "npm"
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "2.0.0"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

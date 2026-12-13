@@ -1,0 +1,17 @@
+lockfileVersion: '9.0'
+overrides:
+  pov: 3.0.0
+importers:
+  .:
+    dependencies:
+      plow: {specifier: ^2.0.0, version: 1.0.0}
+      pmiss: {specifier: ^1.0.0, version: 1.0.0}
+      pov: {specifier: ^1.0.0, version: 3.0.0}
+      pw: {specifier: 'workspace:^1.0.0', version: link:packages/pw}
+  packages/pw: {}
+packages:
+  plow@1.0.0: {resolution: {integrity: sha512-plow-1.0.0}}
+  pov@3.0.0: {resolution: {integrity: sha512-pov-3.0.0}}
+snapshots:
+  plow@1.0.0: {}
+  pov@3.0.0: {}

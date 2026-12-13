@@ -1,0 +1,8 @@
+{
+  "name": "aliases",
+  "dependencies": {
+    "@scope/pkg": "1.0.0",
+    "lib-a": "1.1.0",
+    "lib-b": "1.0.0"
+  }
+}

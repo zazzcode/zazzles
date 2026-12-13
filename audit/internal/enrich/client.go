@@ -44,6 +44,10 @@ var (
 	versionToken = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.+_-]{0,79}$`)
 )
 
+// IsCVE reports whether an ID has the CVE form the lookups use. It is read-only, so other
+// packages can tell a CVE query from a tool ID without a copy of the pattern.
+func IsCVE(id string) bool { return cvePattern.MatchString(id) }
+
 // ParseSources validates the CLI's comma-separated source list.
 func ParseSources(value string) ([]Source, error) {
 	var sources []Source

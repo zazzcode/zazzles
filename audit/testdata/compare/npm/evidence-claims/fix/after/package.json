@@ -1,0 +1,6 @@
+{
+  "name": "claims-fix",
+  "dependencies": {
+    "p": "1.1.0"
+  }
+}

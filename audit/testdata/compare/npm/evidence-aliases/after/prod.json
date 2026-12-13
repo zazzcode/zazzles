@@ -1,0 +1,54 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "lib-b": {
+      "name": "lib-b",
+      "severity": "high",
+      "isDirect": false,
+      "effects": [],
+      "range": "<2.0.0",
+      "nodes": [
+        "node_modules/lib-b"
+      ],
+      "via": [
+        {
+          "source": 3402,
+          "name": "lib-b",
+          "dependency": "lib-b",
+          "title": "Synthetic advisory GHSA-f3f3-f3f3-f3f3",
+          "url": "https://github.com/advisories/GHSA-f3f3-f3f3-f3f3",
+          "severity": "high",
+          "range": "<2.0.0"
+        }
+      ],
+      "fixAvailable": true
+    },
+    "@scope/pkg": {
+      "name": "@scope/pkg",
+      "severity": "high",
+      "isDirect": false,
+      "effects": [],
+      "range": "<2.0.0",
+      "nodes": [
+        "node_modules/@scope/pkg"
+      ],
+      "via": [
+        {
+          "source": 3403,
+          "name": "@scope/pkg",
+          "dependency": "@scope/pkg",
+          "title": "Synthetic advisory GHSA-h4h4-h4h4-h4h4",
+          "url": "https://github.com/advisories/GHSA-h4h4-h4h4-h4h4",
+          "severity": "high",
+          "range": "<2.0.0"
+        }
+      ],
+      "fixAvailable": true
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "high": 2
+    }
+  }
+}

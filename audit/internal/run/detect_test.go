@@ -155,6 +155,12 @@ func TestDetectMemberLockfile(t *testing.T) {
 	if !d.Partial {
 		t.Error("a member lockfile left unaudited must keep the run incomplete")
 	}
+	// The same excluded locks as structured, target-relative records, in limit order.
+	wantLocks := []MemberLock{{Owner: "npm", Member: "npm/api", Path: "npm/api/package-lock.json"},
+		{Owner: "pnpm", Member: "pnpm/svc", Path: "pnpm/svc/pnpm-lock.yaml"}}
+	if !slices.Equal(d.MemberLocks, wantLocks) {
+		t.Errorf("member locks %+v, want %+v", d.MemberLocks, wantLocks)
+	}
 }
 
 // writeTree writes files, keyed by slash-separated relative path, under root.

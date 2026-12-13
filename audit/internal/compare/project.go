@@ -233,7 +233,7 @@ func associateAdvisory(pair *Pair, meta *rowMeta, r *Row) {
 	switch {
 	case selected && unknownBand:
 		r.Association = AssocUnknown
-		r.Reasons = sortedUnique(append(r.Reasons, "severity_unknown"))
+		r.Reasons = sortedUnique(append(r.Reasons, ReasonSeverityUnknown))
 	case selected:
 		r.Association = AssocObjective
 	case unknown:
@@ -244,8 +244,8 @@ func associateAdvisory(pair *Pair, meta *rowMeta, r *Row) {
 	r.ObjectiveKeys = sortedUnique(keys)
 	if selected && len(meta.before) == 1 && len(meta.after) == 1 && meta.before[0].precision == PrecisionCopy {
 		was, is := exclusive(pp, meta.before[0]), exclusive(pp, meta.after[0])
-		label := map[[2]bool]string{{true, true}: "selected_exclusive", {false, false}: "selected_shared",
-			{false, true}: "shared_to_exclusive", {true, false}: "exclusive_to_shared"}[[2]bool{was, is}]
+		label := map[[2]bool]string{{true, true}: ReasonSelectedExclusive, {false, false}: ReasonSelectedShared,
+			{false, true}: ReasonSharedToExclusive, {true, false}: ReasonExclusiveToShared}[[2]bool{was, is}]
 		r.Reasons = sortedUnique(append(r.Reasons, label))
 	}
 }
@@ -342,7 +342,7 @@ func count(d *Delta) Counts {
 	selected := map[string]*Tally{PrecisionCopy: {}, PrecisionRecord: {}}
 	selectedReason := ""
 	if pair.Objective == nil {
-		selectedReason = "descriptive"
+		selectedReason = ReasonDescriptive
 	}
 	byEco := map[string]*Tally{}
 	present := map[string]bool{}
@@ -360,7 +360,7 @@ func count(d *Delta) Counts {
 		}
 		sel, known, _ := selectedUnit(pair, lu.pp, stateFor(lu.pp, lu.side), lu.u)
 		if !known {
-			selectedReason = "member_attribution_unavailable"
+			selectedReason = ReasonMemberAttribution
 		}
 		if sel && (pair.Objective.Kind != "threshold" || severityRank[lu.band] >= severityRank[pair.Objective.SeverityFloor]) {
 			tallyAdd(selected[prec], lu)
@@ -482,14 +482,14 @@ var statusDimensions = map[string]bool{"detection": true, "graph": true, "member
 func status(d *Delta) (string, []string) {
 	pair := d.Pair
 	reasons := append([]string{}, d.reasons...)
-	if pair.Binding.Status == "conflict" || slices.Contains(d.reasons, "no_project_on_both_sides") {
+	if pair.Binding.Status == BindingConflict || slices.Contains(d.reasons, ReasonNoProjectOnBothSides) {
 		return "incomparable", sortedUnique(append(reasons, pair.Binding.Reasons...))
 	}
-	if pair.Binding.Status != "bound" {
-		reasons = append(reasons, "binding_"+pair.Binding.Status)
+	if pair.Binding.Status != BindingBound {
+		reasons = append(reasons, bindingReason(pair.Binding.Status))
 	}
 	if len(pair.Binding.BeforeDowngrades) != 0 || len(pair.Binding.AfterDowngrades) != 0 {
-		reasons = append(reasons, "legacy_evidence")
+		reasons = append(reasons, ReasonLegacyEvidence)
 	}
 	for _, pp := range pair.Projects {
 		reasons = append(reasons, pp.Reasons...)
@@ -501,7 +501,7 @@ func status(d *Delta) (string, []string) {
 	}
 	for _, r := range d.Rows {
 		if r.Kind == KindAdvisory && r.Outcome == OutcomeInconclusive {
-			reasons = append(reasons, "inconclusive_rows")
+			reasons = append(reasons, ReasonInconclusiveRows)
 			break
 		}
 	}
@@ -527,7 +527,7 @@ func verdict(d *Delta, s Summary) *ObjectiveResult {
 		}
 	}
 	if s.Status == "incomparable" {
-		res.Result, res.Reasons = "inconclusive", []string{"incomparable"}
+		res.Result, res.Reasons = "inconclusive", []string{ReasonIncomparable}
 		return res
 	}
 	unresolved := unresolvedObjectiveReasons(d)
@@ -540,9 +540,9 @@ func verdict(d *Delta, s Summary) *ObjectiveResult {
 	// frozen source or a two-sided predicate.
 	if res.Result == "met_in_compared_state" && slices.ContainsFunc(d.Rows, func(r *Row) bool {
 		return r.Kind == KindAdvisory && r.Association == AssocObjective && r.Outcome == OutcomeCleared &&
-			strings.HasSuffix(r.MatchBasis, "+before_predicate")
+			strings.HasSuffix(r.MatchBasis, BasisSuffixBeforePredicate)
 	}) {
-		res.Reasons = sortedUnique(append(res.Reasons, "before_predicate_clears"))
+		res.Reasons = sortedUnique(append(res.Reasons, ReasonBeforePredicateClears))
 	}
 	return res
 }
@@ -551,8 +551,8 @@ func verdict(d *Delta, s Summary) *ObjectiveResult {
 func unresolvedObjectiveReasons(d *Delta) []string {
 	pair := d.Pair
 	var unresolved []string
-	if pair.Binding.Status != "bound" {
-		unresolved = append(unresolved, "binding_"+pair.Binding.Status)
+	if pair.Binding.Status != BindingBound {
+		unresolved = append(unresolved, bindingReason(pair.Binding.Status))
 	}
 	requested := map[string]bool{}
 	for _, pp := range pair.Projects {
@@ -583,7 +583,7 @@ func boundedVerdict(d *Delta, res *ObjectiveResult, unresolved []string) {
 			outcome := r.Outcome
 			if outcome == OutcomeCleared && t.Unit == "copy" && r.Precision != PrecisionCopy {
 				outcome = OutcomeInconclusive
-				unresolved = append(unresolved, "copy_proof_required")
+				unresolved = append(unresolved, ReasonCopyProofRequired)
 			}
 			// Rows of one target that disagree never resolve to the more favourable one: a
 			// remaining row keeps it open, any other disagreement leaves it inconclusive.
@@ -595,7 +595,7 @@ func boundedVerdict(d *Delta, res *ObjectiveResult, unresolved []string) {
 				tr.Outcome, tr.RowID = outcome, r.ID
 			case tr.Outcome != OutcomeRemaining:
 				tr.Outcome = OutcomeInconclusive
-				unresolved = append(unresolved, "target_rows_disagree")
+				unresolved = append(unresolved, ReasonTargetRowsDisagree)
 			}
 			matched = true
 		}
@@ -603,7 +603,7 @@ func boundedVerdict(d *Delta, res *ObjectiveResult, unresolved []string) {
 		case OutcomeRemaining:
 			open = true
 		case OutcomeInconclusive:
-			unresolved = append(unresolved, "target_inconclusive")
+			unresolved = append(unresolved, ReasonTargetInconclusive)
 		}
 		res.Targets = append(res.Targets, tr)
 	}
@@ -621,8 +621,8 @@ func boundedVerdict(d *Delta, res *ObjectiveResult, unresolved []string) {
 // selectionVerdict sets the result of a threshold or all-advisories objective from the selected-unit tallies.
 func selectionVerdict(d *Delta, s Summary, res *ObjectiveResult, unresolved []string) {
 	var copySel, recordSel *Tally = s.Counts.Copy.Selected, s.Counts.Record.Selected
-	if s.Counts.Copy.SelectedReason == "member_attribution_unavailable" {
-		unresolved = append(unresolved, "member_attribution_unavailable")
+	if s.Counts.Copy.SelectedReason == ReasonMemberAttribution {
+		unresolved = append(unresolved, ReasonMemberAttribution)
 	}
 	residual, unknown := 0, 0
 	for _, t := range []*Tally{copySel, recordSel} {
@@ -632,23 +632,23 @@ func selectionVerdict(d *Delta, s Summary, res *ObjectiveResult, unresolved []st
 		}
 	}
 	if unknown != 0 {
-		unresolved = append(unresolved, "selected_units_unresolved")
+		unresolved = append(unresolved, ReasonSelectedUnresolved)
 	}
 	for _, r := range d.Rows {
 		if r.Kind != KindAdvisory {
 			continue
 		}
 		if r.Association == AssocObjective && r.Outcome == OutcomeInconclusive {
-			unresolved = append(unresolved, "objective_rows_inconclusive")
+			unresolved = append(unresolved, ReasonObjectiveInconclusive)
 		}
-		if r.Outcome != OutcomeCleared && slices.Contains(r.Reasons, "severity_unknown") {
-			unresolved = append(unresolved, "severity_unknown")
+		if r.Outcome != OutcomeCleared && slices.Contains(r.Reasons, ReasonSeverityUnknown) {
+			unresolved = append(unresolved, ReasonSeverityUnknown)
 		}
 	}
 	switch {
 	case residual != 0:
 		res.Result = "open"
-		unresolved = append(unresolved, "residual_affected_units")
+		unresolved = append(unresolved, ReasonResidualAffectedUnits)
 	case len(unresolved) != 0:
 		res.Result = "inconclusive"
 	default:

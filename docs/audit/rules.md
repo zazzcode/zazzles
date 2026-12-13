@@ -23,6 +23,8 @@
 | [What audit never does](#what-audit-never-does) | Audit's only target write is the approved Node lockfile command; tool output is treated as data. |
 | [Run folders](#run-folders) | Audit stores findings, HTML, Markdown, a manifest and raw evidence in an explicit output directory. |
 | [Limits](#limits) | The report lists run limits; the dependency audit does not assess source-code reachability. |
+| [Run evidence](#run-evidence) | Every count names its unit, scope and covered projects; a source that did not complete never yields a zero, and sources' disagreements and unaudited member locks stay visible. |
+| [Comparison evidence](#comparison-evidence) | A comparison groups the comparator's own rows; an advisory reads remediated only when every row cleared, with the weakest clear as its strength, and no count is added across comparisons. |
 | [Usage evidence](#usage-evidence) | A lexical scan reports each declared dependency as referenced, not-found or inconclusive; only not-found becomes `remove-unused`. |
 | [Dependency maintenance](#dependency-maintenance) | Vulnerability auditing checks resolved direct and transitive versions; `--package-freshness` adds maintenance rows. |
 | [Advisory enrichment](#advisory-enrichment) | How audit adds public advisory sources to findings; topics below. |
@@ -109,7 +111,9 @@ Competing Node lockfiles in one directory or ambiguous membership fail the proje
 member that keeps a lockfile of its own is audited through its owner's lockfile, the one the
 package manager resolves it from; the member's own lockfile is not audited and the run
 conditions name it, for example `. (npm): workspace member api keeps its own lockfile
-api/package-lock.json; it is not audited`, so the run is incomplete. If the workspace root has
+api/package-lock.json; it is not audited`, so the run is incomplete. The run records the lock's
+size and digest and the member's declarations it lacks, and the [run evidence](#run-evidence)
+shows it beside the totals it does not change. If the workspace root has
 no lockfile, the member's lockfile is the only resolution and the root fails. Discovery skips
 symlinked directories, marks relevant symlinked inputs unsupported, and ignores package markers
 without dependency fields and generated directories such as `.next` and `node_modules`. It also
@@ -461,7 +465,8 @@ A report should preserve evidence and leave upgrade decisions under your control
 
 Audit stores findings, HTML, Markdown, and a [manifest and raw evidence](findings-schema.md#run-manifest-schema).
 A run or ingest requires an explicit output directory. Replacement validates the destination
-and manages `raw/`, `remediation.json`, `findings.json`, `report.html` and `summary.md`.
+and manages `raw/`, `remediation.json`, `findings.json`, `evidence.json`, `report.html` and
+`summary.md`.
 It also removes the `advisories/`, `candidate-metadata.json` and `package-metadata.json`
 caches an older bundle may hold; responses now live in the
 [shared cache](README.md#shared-cache) outside the output directory. A lockfile must retain the
@@ -503,6 +508,99 @@ Read coverage and limits before treating an empty report as evidence about the p
 ### Why
 
 The advisory result covers the dependencies and tool data available to that run.
+
+## Run evidence
+
+### What audit does
+
+Every run folder carries `evidence.json`, built from the folder's own files, and `report.html`
+and `summary.md` show the same values. It applies these rules:
+
+- **No zero from a failed source.** A count that a covered project cannot supply is null with a
+  reason, never 0: a detector that failed, is missing or is stale (`detector_not_complete`),
+  copies that were not computed (`copies_not_computed`), records in the unknown scope, which audit
+  does not track (`record_scope_not_tracked`), and the scopes a `--scope prod` run did not audit
+  (`scope_not_audited`). Each total names the projects it covers.
+- **Units are never added.** Affected copies, advisory associations, affected records, distinct
+  advisories and the native tool's own total are separate figures, each with its definition. The
+  native total keeps the tool's unit: npm counts vulnerable packages and is reconciled against
+  its advisory and derived entries; pnpm counts advisories and is not reconciled. Overlap facts
+  relate units without summing them.
+- **Source states.** Each source of each project and pass scope is `matches`, `no_matches`,
+  `missing_input`, `failed`, `stale` or `partial`, with a reason and a next step, and the feed it
+  read. The all and production passes keep separate rows even when their inputs are identical.
+- **Disagreements.** A tuple where saved sources do not support one claim is an open row: a range
+  that excludes the reported version, an invalid OSV interval, a bound the version policy cannot
+  parse, an advisory a source does not know, two IDs with no captured alias, or fixed releases
+  that disagree. Equal totals across sources are never read as agreement, and without OSV
+  details there are no OSV claims.
+- **Lock consistency.** An edge whose resolved version is outside its declared range is
+  `range_unsatisfied`; a root declaration the lock lacks is `declared_not_locked`. Overrides,
+  aliases, local, Git and tarball specs, bundled and excluded edges and unparseable ranges are
+  counted as unchecked, never as inconsistent. This is lock-only evidence.
+- **Excluded member locks.** A member lock audit did not audit is listed with its owner, member,
+  path, size and digest, never changes the owner's counts, makes the evidence incomplete and
+  adds the `deployment_context` need. `audit query evidence --link` relates it to a separate
+  audit of that member by lock digest only, and the deployment gap stays open.
+
+Installation, tests, hosted checks, an installed inventory and the deployment context are listed
+as evidence audit does not observe. [Run evidence fields](findings-schema.md#run-evidence)
+
+### What we recommend
+
+Read the evidence block on the first screen before comparing totals, and audit an excluded
+member lock separately before relying on the owner's counts for that member.
+
+### Why
+
+A zero from a source that did not run, or a sum of two units, would look like a result. Keeping
+units, states and gaps apart lets a reviewer check each figure against its source.
+
+## Comparison evidence
+
+### What audit does
+
+`audit compare --format evidence|html` shows what a dependency change proved between two saved
+folders, and `--parent` adds a third. It decides no outcome of its own and applies these rules:
+
+- **Every count names its basis.** A figure is a comparator tally, a count of comparator rows,
+  a count of distinct comparator units (`row_units`) or a count over the two lock inventories
+  (`placement`). The placement table describes movement and is never lineage evidence.
+- **Tracking status.** Each advisory key of each project is, by the first rule that applies,
+  `new` (no unit had it before and a row is new), `partially_remediated` (a row cleared and
+  another remains or is new), `open` (a row remains or is new, none cleared), `unverified` (a
+  row is inconclusive, the project is on one side only, a unit of the package has an unknown
+  status, or no comparator row decided it) or `remediated` (every row cleared). A library takes
+  the same statuses from its advisories.
+- **Never remediated without evidence.** A one-sided project, an unknown unit or a key no row
+  decided is `unverified`, never `remediated`. A clear on a pair that is not bound carries
+  `binding_not_bound`. Aliases such as CVE IDs are used to find entries, never to join them.
+- **Strength.** `strength` is the weakest clear of an entry, from strongest to weakest:
+  `frozen_source` (a frozen feed, or a removal on a frozen pair), `two_sided_predicate`,
+  `removal` (on a live feed) and `live_feed_range` (the baseline's range alone). One entry's
+  status never changes the comparison's clearance claim.
+- **Clearance claim.** `complete_for_scope` needs both folders on one observed frozen feed, a
+  bound and complete comparison with complete detection, at least one affected baseline unit,
+  and no remaining, new or inconclusive transition. Otherwise a comparison with a clear is
+  `partial` with each unmet condition, `none` without one, or `no_baseline_association` when the
+  baseline has no affected unit.
+- **No sums across comparisons.** A chain's `parent_step`, `immediate` and `full_stack` are
+  three separate comparator runs. No field adds counts across them, across siblings or across
+  units of different kinds.
+
+[Comparison evidence fields](findings-schema.md#comparison-evidence)
+
+### What we recommend
+
+Read the clearance claim and the tracking strength before reporting a CVE as remediated, and
+replay both states on one frozen feed when the strength is `live_feed_range`. Compare two
+candidates from one parent as two invocations.
+
+### Why
+
+Grouping rows the comparator already decided keeps one source of truth for each outcome, and a
+weakest-clear strength shows how far each result can be trusted. A step-by-step sum would credit
+a fix that a later step undid.
 
 ## Candidate recommendations
 

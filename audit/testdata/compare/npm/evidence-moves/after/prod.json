@@ -1,0 +1,32 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "newbad": {
+      "name": "newbad",
+      "severity": "moderate",
+      "isDirect": false,
+      "effects": [],
+      "range": "<2.0.0",
+      "nodes": [
+        "node_modules/newbad"
+      ],
+      "via": [
+        {
+          "source": 2002,
+          "name": "newbad",
+          "dependency": "newbad",
+          "title": "Synthetic advisory N",
+          "url": "https://github.com/advisories/GHSA-nnnn-nnnn-nnnn",
+          "severity": "moderate",
+          "range": "<2.0.0"
+        }
+      ],
+      "fixAvailable": true
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "moderate": 1
+    }
+  }
+}

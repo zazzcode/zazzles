@@ -12,7 +12,8 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-const importerPrefix = "importer:"
+// ImporterPrefix marks a workspace importer node in the copy graph.
+const ImporterPrefix = "importer:"
 
 // ErrCopyLockVersion identifies a pnpm lockfile outside the copy reader's supported formats.
 var ErrCopyLockVersion = errors.New("copy inventory requires a pnpm v9 lockfile")
@@ -103,7 +104,7 @@ func (g *copyGraph) addImporterEdges(importers map[string]inventoryImporter, mem
 			continue
 		}
 		seen[target] = true
-		pending = append(pending, g.importerEdges(importers, target, importerPrefix+target, "", importers[target])...)
+		pending = append(pending, g.importerEdges(importers, target, ImporterPrefix+target, "", importers[target])...)
 	}
 }
 
@@ -125,7 +126,7 @@ func (g *copyGraph) importerEdges(importers map[string]inventoryImporter, member
 			edge := facts.Edge{From: from, Manifest: manifest, Name: name, Range: copySelector(dep.Specifier), Kind: dependencyGroup.kind}
 			if reference, ok := strings.CutPrefix(dep.Version, "link:"); ok && model.IsNPMPackageName(name) {
 				if target, ok := workspaceLink(importers, member, reference); ok {
-					edge.To = importerPrefix + target
+					edge.To = ImporterPrefix + target
 					g.Nodes[edge.To] = facts.Node{Location: edge.To, Member: target}
 					linked = append(linked, target)
 				} else {

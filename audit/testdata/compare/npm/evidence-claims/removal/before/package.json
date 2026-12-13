@@ -1,0 +1,7 @@
+{
+  "name": "claims-removal",
+  "dependencies": {
+    "gone": "1.0.0",
+    "keep": "1.0.0"
+  }
+}

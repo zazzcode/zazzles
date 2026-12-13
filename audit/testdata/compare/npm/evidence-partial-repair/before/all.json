@@ -1,0 +1,51 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "lib": {
+      "name": "lib",
+      "severity": "high",
+      "isDirect": false,
+      "effects": [],
+      "range": "<2.3.0",
+      "nodes": [
+        "node_modules/lib"
+      ],
+      "via": [
+        {
+          "source": 4001,
+          "name": "lib",
+          "dependency": "lib",
+          "title": "Synthetic advisory X1",
+          "url": "https://github.com/advisories/GHSA-xxx1-xxx1-xxx1",
+          "severity": "high",
+          "range": "<2.3.0"
+        },
+        {
+          "source": 4002,
+          "name": "lib",
+          "dependency": "lib",
+          "title": "Synthetic advisory X2",
+          "url": "https://github.com/advisories/GHSA-xxx2-xxx2-xxx2",
+          "severity": "high",
+          "range": "<3.0.0"
+        },
+        {
+          "source": 4003,
+          "name": "lib",
+          "dependency": "lib",
+          "title": "Synthetic advisory X3",
+          "url": "https://github.com/advisories/GHSA-xxx3-xxx3-xxx3",
+          "severity": "moderate",
+          "range": ">=2.0.0 <4.0.0"
+        }
+      ],
+      "fixAvailable": true
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "high": 2,
+      "moderate": 1
+    }
+  }
+}

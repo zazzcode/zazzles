@@ -1,10 +1,13 @@
 package cli
 
 import (
+	"bytes"
 	"cmp"
+	"encoding/json"
 	"errors"
 	"slices"
 
+	"github.com/zazzcode/zazzles/audit/internal/evidence"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
@@ -165,5 +168,67 @@ func (q *queryBundle) validate(o queryOptions) ([]outLine, error) {
 	if invalid {
 		return nil, &queryError{exit: exitNotClean, report: lines}
 	}
+	line, failed, err := q.validateEvidence()
+	if err != nil {
+		return nil, err
+	}
+	if line != nil {
+		lines = append(lines, outLine{obj: line})
+	}
+	if failed {
+		return nil, &queryError{exit: exitNotClean, report: lines}
+	}
 	return lines, nil
+}
+
+// validateEvidence checks a saved evidence.json by rebuilding it. Another algorithm's file and
+// one built from other findings stay valid with a notice; only a file this build would write
+// differently is invalid. An absent file and a current one print no line, so the validation
+// output of every other bundle keeps its bytes. A bundle the rebuild cannot read returns that
+// failure.
+func (q *queryBundle) validateEvidence() (object, bool, error) {
+	line := object{{"file", evidenceName}, {"schema", schema.IdentifierFor(schema.Evidence)}, {"mode", schema.Current.String()}}
+	if !q.files.Exists(evidenceName) {
+		return nil, false, nil
+	}
+	invalid := func(err error) (object, bool, error) {
+		return append(line, entry{"result", schema.ResultInvalid}, entry{"reason", "evidence_mismatch"}, entry{"error", err.Error()}), true, nil
+	}
+	data, err := q.files.Read(evidenceName, int64(evidence.FileLimit))
+	if err != nil {
+		return invalid(err)
+	}
+	if err := schema.Validate(schema.Evidence, data, schema.Current); err != nil {
+		return invalid(err)
+	}
+	var saved struct {
+		Algorithm string `json:"algorithm"`
+		Bundle    struct {
+			FindingsSHA256 string `json:"findings_sha256"`
+		} `json:"bundle"`
+	}
+	if err := json.Unmarshal(data, &saved); err != nil {
+		return invalid(err)
+	}
+	valid := append(line, entry{"result", schema.ResultValid})
+	if saved.Algorithm != evidence.Algorithm {
+		return append(valid, entry{"notice", "evidence_algorithm_differs"}), false, nil
+	}
+	current, err := q.findingsDigest()
+	if err != nil {
+		return nil, false, err
+	}
+	if saved.Bundle.FindingsSHA256 != current {
+		return append(valid, entry{"notice", "evidence_stale"}), false, nil
+	}
+	rebuilt, err := q.evidenceBytes("")
+	if errors.Is(err, evidence.ErrLimit) {
+		return invalid(err)
+	} else if err != nil {
+		return nil, false, err
+	}
+	if !bytes.Equal(rebuilt, data) {
+		return invalid(errors.New("evidence.json differs from the evidence this build derives from the bundle"))
+	}
+	return nil, false, nil
 }

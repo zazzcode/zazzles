@@ -157,6 +157,11 @@ func TestEnrichCache(t *testing.T) {
 	if len(services.requests) != count {
 		t.Fatal("fresh cache triggered requests")
 	}
+	// The run evidence states each source's acquisition: from here on every response is a
+	// cache hit, so the cached run is the baseline the refresh must keep.
+	for i, name := range files {
+		want[i] = get(t, filepath.Join(out, name))
+	}
 	expect(t, 0, env, "enrich", "--out", out)
 	if len(services.requests) != count {
 		t.Fatal("refresh with fresh cache triggered requests")

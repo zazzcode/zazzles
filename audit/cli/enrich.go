@@ -187,7 +187,7 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		f.Remediation = nil
 		stripCopyCounts(&f)
 		computeTotals(&f)
-		names := append(slices.Clone(legacyNames), companionName, digestName, dependenciesName, "report.html", "summary.md", "findings.json")
+		names := append(slices.Clone(legacyNames), companionName, digestName, dependenciesName, evidenceName, "report.html", "summary.md", "findings.json")
 		if err := publish(out, names, true, func(stage string) error {
 			return writeFindingsBundle(stage, f)
 		}); err != nil {
@@ -205,5 +205,9 @@ func writeFindingsBundle(stage string, f model.Findings) error {
 	}); err != nil {
 		return err
 	}
-	return renderAt(stage, f, "", nil)
+	e, err := writeEvidence(stage, stage)
+	if err != nil {
+		return err
+	}
+	return renderAt(stage, f, "", nil, e)
 }

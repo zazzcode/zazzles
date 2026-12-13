@@ -1,0 +1,294 @@
+package evidence
+
+import (
+	"slices"
+	"time"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+const (
+	roleDetector   = "detector"
+	roleEnrichment = "enrichment"
+	// sourceDetector names the project's native detector in a source row.
+	sourceDetector = "detector"
+)
+
+// detectorFeeds names the advisory feed behind each detector tool.
+var detectorFeeds = map[string]string{
+	"npm": "npm-registry-advisories", "pnpm": "pnpm-registry-advisories", "pip-audit": "pypi-advisories-via-pip-audit",
+	"osv-scanner": "osv-via-osv-scanner", "composer": "packagist-advisories",
+}
+
+// enrichmentFeeds names the feed behind each enrichment source, in report order.
+var enrichmentFeeds = map[string]string{"osv": "osv-api", "nvd": "nvd-api", "kev": "kev-catalog", "epss": "epss-api"}
+
+// passScopes are the detector pass scopes a run of the given scope requests.
+func passScopes(scope string) []string {
+	if scope == "prod" {
+		return []string{"prod"}
+	}
+	return []string{"all", "prod"}
+}
+
+// acceptedExit reports whether a pass exit is one normalization accepts (external mode
+// records -2 for a supplied output).
+func acceptedExit(exit int) bool { return exit == 0 || exit == 1 || exit == -2 }
+
+func (p Pass) accepted() bool { return p.Reason == "" && acceptedExit(p.Exit) }
+
+func (p Pass) rejection() verdict {
+	if p.Reason != "" {
+		return classify(p.Reason)
+	}
+	return verdict{stateFailed, "exit_code", stepRerunSource}
+}
+
+// sourceBuilder derives the source rows of one bundle.
+type sourceBuilder struct {
+	in        Input
+	generated string
+}
+
+// detector is the verdict of project i's detector for one pass scope.
+func (s sourceBuilder) detector(i int, scope string) verdict {
+	p := s.in.Findings.Projects[i]
+	if v, ok := projectStatus(p.Status); ok {
+		return v
+	}
+	if suppliesRecords(p) {
+		if s.unstable() {
+			return verdict{stateStale, "inputs_unstable", stepRecapture}
+		}
+		if slices.ContainsFunc(p.PythonInputs, func(input model.PythonInput) bool { return input.Status != "audited" }) {
+			return verdict{statePartial, "python_input_failed", stepRerunSource}
+		}
+		if len(scopeLibraries(p.Libraries, scope)) > 0 {
+			return verdict{stateMatches, "", ""}
+		}
+		return verdict{stateNoMatches, "", ""}
+	}
+	if own, ok := s.pass(i, scope); ok && !own.accepted() {
+		return own.rejection()
+	}
+	if scope == "all" {
+		all, okAll := s.pass(i, "all")
+		prod, okProd := s.pass(i, "prod")
+		if okAll && all.accepted() && okProd && !prod.accepted() {
+			return verdict{statePartial, "production_pass_not_accepted", stepRerunSource}
+		}
+	}
+	return classify(p.Reason)
+}
+
+// suppliesRecords reports whether a project's detector supplied its records: an audited project,
+// or a Python project normalization marked failed because some inputs failed while at least
+// one was audited. That input's records stand and the detector is partial.
+func suppliesRecords(p model.Project) bool {
+	audited := func(input model.PythonInput) bool { return input.Status == "audited" }
+	notAudited := func(input model.PythonInput) bool { return !audited(input) }
+	return p.Status == "audited" ||
+		p.Status == "failed" && slices.ContainsFunc(p.PythonInputs, audited) && slices.ContainsFunc(p.PythonInputs, notAudited)
+}
+
+func (s sourceBuilder) unstable() bool {
+	return s.in.Run != nil && s.in.Run.Capture != nil && !s.in.Run.Capture.InputsStable
+}
+
+// pass returns project i's saved pass of one scope.
+func (s sourceBuilder) pass(i int, scope string) (Pass, bool) {
+	if s.in.Run == nil || i >= len(s.in.Run.Projects) {
+		return Pass{}, false
+	}
+	for _, p := range s.in.Run.Projects[i].Passes {
+		if p.Scope == scope {
+			return p, true
+		}
+	}
+	return Pass{}, false
+}
+
+// scopeLibraries keeps the libraries a pass scope covers: every library for all, else those of
+// that scope.
+func scopeLibraries(libraries []model.Library, scope string) []model.Library {
+	var out []model.Library
+	for _, l := range libraries {
+		if len(l.Advisories) > 0 && (scope == "all" || l.Scope == scope) {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// rows lists every source row of the selected projects.
+func (s sourceBuilder) rows(selected []int) []SourceRow {
+	var rows []SourceRow
+	sources := s.in.Findings.Run.EffectiveAdvisoryOptions().Sources
+	for _, i := range selected {
+		p := s.in.Findings.Projects[i]
+		for _, scope := range passScopes(s.in.Findings.Scope) {
+			detector := s.detector(i, scope)
+			rows = append(rows, s.detectorRow(i, scope, detector))
+			for _, source := range sources {
+				rows = append(rows, s.enrichmentRow(p, scope, source, detector))
+			}
+		}
+	}
+	return rows
+}
+
+func (s sourceBuilder) detectorRow(i int, scope string, v verdict) SourceRow {
+	p := s.in.Findings.Projects[i]
+	row := s.row(p.Dir, scope, sourceDetector, roleDetector, v)
+	if version := p.Tool.Version; version != "" && version != "unknown" {
+		row.ToolVersion = &version
+	}
+	row.Feed.Identity = detectorFeeds[p.Tool.Name]
+	if row.Feed.Identity == "" {
+		row.Feed.Identity = p.Tool.Name
+	}
+	if c := s.in.Run; c != nil && c.Capture != nil && c.Capture.FeedFixtureSHA256 != "" {
+		row.Feed.Snapshot = text(c.Capture.FeedFixtureSHA256)
+	} else {
+		row.Feed.SnapshotReason = text("live_source")
+	}
+	if s.in.Run != nil && s.in.Run.Mode == "external" {
+		row.Acquired = nil
+		row.Gaps = append(row.Gaps, "supplied_output")
+	} else {
+		row.Acquired = &Acquired{To: s.generated, Basis: "upper_bound_bundle_written"}
+	}
+	switch pass, ok := s.pass(i, scope); {
+	case s.in.Run != nil && i < len(s.in.Run.Projects) && s.in.Run.Projects[i].PerInput:
+		row.Gaps = append(row.Gaps, "response_per_input")
+	case ok:
+		row.ResponseSHA256, row.ResponseGranularity = text(pass.SHA256), text("pass")
+	default:
+		row.Gaps = append(row.Gaps, "response_absent")
+	}
+	slices.Sort(row.Gaps)
+	return row
+}
+
+func (s sourceBuilder) enrichmentRow(p model.Project, scope, source string, detector verdict) SourceRow {
+	libraries := scopeLibraries(p.Libraries, scope)
+	v := s.enrichment(libraries, source, suppliesRecords(p) && detector.supplies())
+	row := s.row(p.Dir, scope, source, roleEnrichment, v)
+	row.Feed.Identity = enrichmentFeeds[source]
+	row.Feed.Snapshot = snapshot(libraries, source)
+	if row.Feed.Snapshot == nil {
+		row.Feed.SnapshotReason = text("live_source")
+	}
+	row.Acquired = &Acquired{To: s.generated, Basis: "upper_bound_bundle_written"}
+	if age := s.oldestHit(source); age != nil {
+		if to, err := time.Parse(time.RFC3339Nano, s.generated); err == nil {
+			from := to.Add(-time.Duration(*age) * time.Second).UTC().Format(time.RFC3339Nano)
+			row.Acquired = &Acquired{From: &from, To: s.generated, Basis: "cache_window"}
+		}
+	}
+	row.Gaps = []string{"response_not_captured"}
+	return row
+}
+
+func (s sourceBuilder) row(project, scope, source, role string, v verdict) SourceRow {
+	return SourceRow{Project: project, Scope: scope, Source: source, Role: role, State: v.state,
+		Reason: optional(v.reason), NextStep: optional(v.next), Gaps: []string{}}
+}
+
+// enrichment aggregates the per-advisory lookup states of one source over a scope's records.
+func (s sourceBuilder) enrichment(libraries []model.Library, source string, audited bool) verdict {
+	if !audited {
+		return verdict{stateMissingInput, "detector_not_complete", stepProvideInput}
+	}
+	switch details := s.in.Findings.AdvisoryDetails; {
+	case details == "offline":
+		return verdict{stateMissingInput, "skipped_offline", stepEnableSource}
+	case !model.EnrichedDetails(details):
+		return verdict{stateMissingInput, "source_not_requested", stepEnableSource}
+	}
+	counts := map[string]int{}
+	lookups := 0
+	for _, l := range libraries {
+		for _, a := range l.Advisories {
+			state := lookupState(a.Enrichment, source)
+			if state == "not_applicable" {
+				continue
+			}
+			counts[state]++
+			lookups++
+		}
+	}
+	switch {
+	case counts["failed"] > 0:
+		return verdict{stateFailed, "lookup_failed", stepRerunSource}
+	case counts["skipped"] > 0 && counts["skipped"] == lookups:
+		return verdict{stateMissingInput, "skipped_offline", stepEnableSource}
+	case counts["skipped"] > 0 || s.in.Findings.AdvisoryDetails == "limit":
+		return verdict{statePartial, "lookups_partial", stepRerunSource}
+	case counts["fetched"]+counts["cached"] > 0:
+		return verdict{stateMatches, "", ""}
+	}
+	return verdict{stateNoMatches, "", ""}
+}
+
+func lookupState(e *model.Enrichment, source string) string {
+	if e == nil {
+		return "skipped"
+	}
+	switch source {
+	case "osv":
+		return e.Status.OSV
+	case "nvd":
+		return e.Status.NVD
+	case "kev":
+		return e.Status.KEV
+	}
+	return e.Status.EPSS
+}
+
+// snapshot is the version a source's saved data names: the KEV catalog version or the newest
+// NVD modification time; nil for a live source.
+func snapshot(libraries []model.Library, source string) *string {
+	newest := ""
+	for _, l := range libraries {
+		for _, a := range l.Advisories {
+			if a.Enrichment == nil {
+				continue
+			}
+			switch source {
+			case "kev":
+				for _, entry := range a.Enrichment.KEV {
+					newest = max(newest, entry.CatalogVersion)
+				}
+			case "nvd":
+				for _, detail := range a.Enrichment.NVD {
+					newest = max(newest, detail.LastModified)
+				}
+			}
+		}
+	}
+	return optional(newest)
+}
+
+// oldestHit is the age of the oldest cache answer of a source, nil without one.
+func (s sourceBuilder) oldestHit(source string) *int64 {
+	if s.in.Run == nil || s.in.Run.Cache == nil {
+		return nil
+	}
+	for _, c := range s.in.Run.Cache.Sources {
+		if c.Name == source && c.Hits > 0 {
+			return c.OldestHitAgeS
+		}
+	}
+	return nil
+}
+
+func text(s string) *string { return &s }
+
+// optional is nil for an empty string.
+func optional(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}

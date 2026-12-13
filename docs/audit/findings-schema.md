@@ -45,6 +45,8 @@ Each JSON file of a bundle has a JSON Schema (draft 2020-12), published under
 | `raw/comparison-context.json`, and the `--comparison-context` declaration | [`zazzles.audit.comparison-context.v1.schema.json`](schema/zazzles.audit.comparison-context.v1.schema.json) |
 | Each line `audit compare` prints | [`zazzles.audit.comparison.v1.schema.json`](schema/zazzles.audit.comparison.v1.schema.json) |
 | The `audit compare --objective` file | [`zazzles.audit.comparison-objective.v1.schema.json`](schema/zazzles.audit.comparison-objective.v1.schema.json) |
+| `evidence.json` | [`zazzles.audit.evidence.v1.schema.json`](schema/zazzles.audit.evidence.v1.schema.json) |
+| `audit compare --format evidence`, and its `--advisory` or `--library` lookup | [`zazzles.audit.comparison-evidence.v1.schema.json`](schema/zazzles.audit.comparison-evidence.v1.schema.json) |
 
 The schemas use only `$schema`, `$id`, `$defs`, local `$ref`, `type`, `properties`, `required`,
 `additionalProperties`, `items`, `enum`, `const`, `oneOf` discriminated by a `const` property,
@@ -408,6 +410,120 @@ copies omitted from the bounded reference lists. A selected action record can al
 `other_members`, the project-relative directories outside the selected closure that the
 action reaches.
 
+### Run evidence
+
+`evidence.json` (schema `zazzles.audit.evidence/v1`, `kind` `run`, `algorithm`
+`audit-evidence-1`) states, in one compact file, what is exposed in which unit and scope, which
+sources support it and in what state, and where sources disagree. `run`, `ingest`, `enrich` and
+`report` build it from the folder's own files and nothing else, so a moved folder rebuilds to
+the same bytes; `report.html` and `summary.md` render the same values. `raw/run.json` does not
+bind it; [`audit query validate`](query.md#validate) rebuilds it to check it.
+
+| Key | Meaning |
+| --- | --- |
+| `bundle` | `target_revision`, `generated_at`, `mode`, `audit_version`, `findings_sha256` and `remediation_sha256` (null without a companion) |
+| `complete` | False when an actionable condition remains: a null count, native total or overlap fact other than `record_scope_not_tracked` or `scope_not_audited`, a source state that is not final, an excluded member lock, a cut, or a limit other than the informational `single_detector`, `response_not_captured:<source>` and `scope_not_audited:<scope>` |
+| `limits` | Closed codes: `copies_not_computed:<dir>`, `locations_record_precision:<dir>`, `locations_cap`, `section_cut:<name>`, `single_detector`, `osv_ranges_absent`, `response_not_captured:<source>`, `excluded_lock:<owner>:<member>`, `scope_not_audited:<scope>`, `legacy_bundle:<missing input>` |
+| `exposure` | `units` with their definitions, `association_precision` per project, `scopes`, `native`, `overlap`, `not_covered` and `excluded_locks` |
+| `locations` | `rows`: each affected or unknown-status copy with `roots` and `parents` (five each, with totals), `advisories` and `origin` (`lockfile` or `native_report`); `locations_omitted` beyond 2,000 rows and `cut` |
+| `sources` | One row per project, pass scope and source (the detector, `osv`, `nvd`, `kev`, `epss`): `role`, `state`, `reason`, `tool_version`, `acquired`, `feed`, `response_sha256`, `response_granularity`, `gaps` and `next_step` |
+| `disagreements` | Open rows per installed tuple where saved sources do not support one claim, with `claims`, `alias_basis`, `reason` and `next_step`; `disagreements_cut` |
+| `graph` | `inconsistent_edges`, `unchecked_edges` and `gaps` counts by reason, and `cut` |
+| `evidence_needs` | What Audit does not observe: `installation`, `graph_validation`, `tests`, `hosted_checks`, `installed_inventory`, and `deployment_context` when a member lock was excluded; `status` `not_observed_by_audit`, `owner` `framework` |
+
+**Units.** `affected_copies` (affected installed locations, npm and pnpm),
+`advisory_associations` (advisory and affected copy pairs, or record pairs at record precision),
+`affected_records` (package name and version with an advisory), `distinct_advisories` (primary
+IDs) and `native_records` (the native tool's own total). `scopes.all`, `prod`, `dev` and
+`unknown` hold one count per unit except `native_records`: `{value, reason,
+projects_covered, projects_total}`. No figure adds two units. A count a covered project cannot
+supply is null with `copies_not_computed`, `detector_not_complete`, `record_scope_not_tracked`
+(records in the unknown scope) or `scope_not_audited` (every other scope of a `--scope prod`
+run). `native[]` gives each project's tool, version, pass scope, unit and value: npm's
+`vulnerable_packages` with `reconciliation` (`advisory_entries`, `derived_entries`, and
+`native_total_mismatch` when their sum differs from the total), pnpm's `advisories` with
+`native_unit_unreconciled`, and null with `native_total_absent` for other tools. `overlap` holds
+four facts that relate units without adding them.
+
+**Source states.** `matches`, `no_matches`, `missing_input` (`provide_input`, `install_tool` or
+`enable_source`), `failed` (`rerun_source`), `stale` (`recapture`) and `partial`
+(`rerun_source`). Failure text maps to a reason by a fixed table of prefixes; unmatched text is
+`unclassified_failure`. `acquired` is `{from, to, basis}`, with `to` the folder's
+`generated_at` as an upper bound and basis `upper_bound_bundle_written` or `cache_window`; it is
+null for supplied output. `feed` names the feed's `identity` and its `snapshot` (the KEV catalog
+version, the newest NVD modification, or a frozen fixture's digest), or `live_source`.
+Enrichment rows have `response_sha256` null with `response_not_captured`.
+
+**Disagreement reasons.** `range_excludes_reported_version`, `range_invalid_interval`,
+`range_unsupported_syntax`, `advisory_absent_from_source`, `alias_unlinked` and
+`fix_version_disagrees`. Each claim has `source`, `advisory`, `aliases`, `range`, `range_state`
+(`valid`, `invalid_interval`, `unsupported_syntax`, `absent`) and `claim` (`affected`,
+`not_affected`, `unknown`). Inconsistent edges have reason `range_unsatisfied` or
+`declared_not_locked`; unchecked edges count `override`, `alias_spec`, `local_spec`,
+`vcs_or_tarball_spec`, `bundled`, `excluded` and `unparseable_range`.
+
+**Excluded member locks.** `exposure.excluded_locks[]` names each workspace member lock Audit
+did not audit, beside the totals it never changes: `owner`, `member`, target-relative `path`,
+`size` and `sha256` (null for an older folder), `declared_not_locked` (null for an older
+folder), `reason` `member_lock_not_audited`, `deployment_gap` `open` and `next_step`
+`audit_member_separately`.
+
+Rows sort by project, then section key, then ID. The file is capped at 2 MiB: `locations`,
+then `disagreements`, then `graph` rows are cut from the end, each cut counted and named by a
+`section_cut` limit; the header and `exposure` are never cut. When the sections that are never
+cut exceed the cap alone, no `evidence.json` is written, `report.html` and `summary.md` state
+"Evidence not written: `evidence_limit`", and `audit query evidence` exits 3 with
+`evidence_limit`. Exported text is sanitized, and local absolute paths are replaced.
+
+### Comparison evidence
+
+`audit compare --format evidence` prints one compact object (schema
+`zazzles.audit.comparison-evidence/v1`, `algorithm` `audit-comparison-evidence-1`) built from
+the comparator's own rows and tallies, both saved lock inventories and each folder's run
+evidence. `--format html` renders the same object. One schema file holds three documents,
+discriminated by `kind`:
+
+| `kind` | Document |
+| --- | --- |
+| `pair` | `comparisons[]` holds one comparison, role `pair` |
+| `chain` | `comparisons[]` holds `parent_step`, `immediate` and `full_stack`, each computed on its own; no field adds counts across them |
+| `tracking` | A lookup: `query`, `alias_coverage` (`complete` or `incomplete`) and, per comparison, `role`, `comparison_id`, `status`, `binding`, `clearance_claim`, the matching `advisories` (each with `matched_by`: `id`, `alias` or `library`), `libraries`, `units` and the `rows` of matched `new` advisories |
+
+`complete` is true when both sides' run evidence is complete and no actionable `limits` code
+applies. The sides' informational codes (`single_detector`, `response_not_captured:<source>`,
+`scope_not_audited:<scope>`) are listed but leave it complete; `side_evidence_unavailable:<side>`,
+`units_cap`, `section_cut:<name>` and every other code make it false.
+
+| Comparison key | Meaning |
+| --- | --- |
+| `role`, `comparison_id`, `status`, `status_reasons`, `binding` | Copied from the comparator |
+| `sides` | `before` and `after`: `side_id`, `target_revision`, `baseline_revision`, `lineage_present`, `generated_at`, `feed_fixture`, `locks[]`, `receipts[]` (one per project and pass scope, never merged), `scopes` and `excluded_locks` from the run evidence, `sources_by_state`, `open_qualifications` (run-evidence disagreement IDs whose reason is `range_*`) and `evidence_reason` |
+| `graph_delta[]` | Per project, `advisory_units` (`basis` `lineage`, `precision` `copy` or `record`: `added`, `replaced`, `removed`, `unchanged`, `moved`, `changed`, `ambiguous`) and `whole_lock` (`basis` `placement`: `added`, `removed`, `replaced`, `unchanged`, `moved`, `parent_changed`); each category a `count` with up to eight `examples`, or a null table with its reason |
+| `movement_counts`, `movement_counts_unit` | The comparator's movement tallies, per `package_name` |
+| `associations` | Transitions `cleared`, `remaining`, `new` and `inconclusive`, `whole` and `selected` (null with `selected_reason` when descriptive) |
+| `basis_counts` | Clears by `+frozen_source`, `+common_predicate`, `+before_predicate`, `route_removed` and `record_removed` |
+| `units[]` | Per baseline-affected unit: `before_unit`, `after_units`, `match_basis`, `unit_result`, `advisories[]` (`id`, `key`, `aliases`, `outcome`, `basis`, `row_id`, `successor_only`) and `runtime_floor` (`candidate_engines`, `declared_runtime`, `observed_runtime`, `compatibility` `not_inferred`) or `runtime_floor_reason`; `units_omitted` past 5,000 and `units_cut` |
+| `inconclusive[]`, `inconclusive_rows_total` | Rows by mapped reason: `count`, `non_additive`, `row_ids` (up to 50), `evidence_needed` and `next_step` |
+| `source_disagreement` | For identical locks: `rows[]` with `same_lock_claims_differ`, `sources_differ`, `recovery` (`replay_on_frozen_snapshot` naming the frozen side, or `preserve_both_observations`) and `linked_disagreements` |
+| `clearance_claim` | `value` (`complete_for_scope`, `partial`, `none` or `no_baseline_association`), `scope`, `reasons` and `statement` |
+| `evidence_needs` | The after side's run-evidence needs |
+| `tracking` | `advisories[]`, `libraries[]`, `advisories_cut`, `libraries_cut` and `aliases_enriched` per side |
+
+Each `tracking.advisories[]` entry has `project`, `key` (the comparator's advisory key, never
+parsed), `ecosystem`, `package`, `ids` (both sides' tool IDs), `aliases` (display and lookup
+only), `band_before`, `band_after`, `scope_before`, `scope_after`, `units_before`,
+`units_after`, `units_unknown_before` and `units_unknown_after` (`units_basis` `row_units`),
+`outcomes` (row counts by outcome, `outcomes_basis` `comparator_rows`), `rows_total`,
+`basis_counts`, `status` (`new`, `partially_remediated`, `open`, `unverified` or `remediated`),
+`strength` (`frozen_source`, `two_sided_predicate`, `removal` or `live_feed_range`; null without
+a clear), `reasons`, `row_ids` (up to 50) and `row_ids_omitted`. Each `tracking.libraries[]`
+entry has `project`, `ecosystem`, `package`, `versions_before`, `versions_after`, the four unit
+counts, `advisories[]` (`key`, `status`, `strength`), `status` and `strength`.
+
+The object and a lookup are capped at 4 MiB each. Example keys and row-ID lists are cut first,
+then `source_disagreement.rows`, `units` and tracking entries, each counted; tallies, deltas and
+claims are never cut, and a lookup reads the uncut tracking.
+
 ### Usage evidence
 
 `run` scans the files of each npm and pnpm project with affected copies (`--usage-scan=auto`,
@@ -694,6 +810,14 @@ version and pass results, and the inventory of regular inputs (`path`, `role`, `
 `inputs_stable`. Validation, ingest and replay check the file against its digest; `audit
 compare` uses it to bind two run folders. See
 [Compare two saved audits](query.md#compare-two-saved-audits).
+
+`excluded_locks` is present only when discovery excluded a workspace member's own lock. Each
+entry has the `owner` project directory, the `member` directory, the target-relative `path`, and
+the lock's `size` and `sha256` as read at run time, with `declared_not_locked`: the names the
+member's `package.json` declares that the lock's root entry lacks. A project's
+`manifest_drift`, present only when not empty, lists the declarations of the project's manifests
+(`manifest`, `name`, and `range` for a plain range) that the saved lock's root or importer entry
+lacks. Neither records file content.
 
 `timings` and `cache` describe the run that wrote the manifest. They are not evidence: a raw
 replay writes its own `timings` and omits `cache`, because it consults no source.

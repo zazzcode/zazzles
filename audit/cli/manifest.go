@@ -58,10 +58,13 @@ type manifest struct {
 	ComparisonContext *model.File `json:"comparison_context,omitempty"`
 	// Digest and Dependencies are digest.md and dependencies.jsonl; both are absent when the
 	// digest was not written, and limits then holds digest_unbalanced.
-	Digest       *digestFile  `json:"digest,omitempty"`
-	Dependencies *model.File  `json:"dependencies,omitempty"`
-	Limits       []string     `json:"limits"`
-	Projects     []projectRun `json:"projects"`
+	Digest       *digestFile `json:"digest,omitempty"`
+	Dependencies *model.File `json:"dependencies,omitempty"`
+	Limits       []string    `json:"limits"`
+	// ExcludedLocks is written only when discovery excludes a workspace member lockfile, so
+	// every other run.json keeps its bytes.
+	ExcludedLocks []excludedLock `json:"excluded_locks,omitempty"`
+	Projects      []projectRun   `json:"projects"`
 	// Timings and Cache describe the run that wrote the manifest, not its evidence.
 	Timings *model.RunTimings `json:"timings,omitempty"`
 	Cache   *model.RunCache   `json:"cache,omitempty"`
@@ -75,12 +78,35 @@ type projectRun struct {
 	Composer           *model.Input  `json:"composer_manifest,omitempty"`
 	PythonDeclarations *model.Input  `json:"python_declarations,omitempty"`
 	CopyDeclarations   *model.Input  `json:"copy_declarations,omitempty"`
+	// ManifestDrift lists the manifest declarations the saved lock has no root or importer
+	// entry for; written only when there is one.
+	ManifestDrift []manifestDrift `json:"manifest_drift,omitempty"`
 	// UsageEvidence is the captured usage scan, raw/projects/<n>/usage.json.
 	UsageEvidence *model.Input `json:"usage_evidence,omitempty"`
 	Passes        []passRun    `json:"passes"`
 	Python        []pythonRun  `json:"python,omitempty"`
 	Consent       string       `json:"lockfile_consent,omitempty"`
 	Action        string       `json:"lockfile_action,omitempty"`
+}
+
+// excludedLock is a workspace member lockfile discovery did not audit. Size and SHA256 are
+// absent when the file could not be read; DeclaredNotLocked names the member's own
+// declarations that lock has no root entry for.
+type excludedLock struct {
+	Owner             string   `json:"owner"`
+	Member            string   `json:"member"`
+	Path              string   `json:"path"`
+	Size              *int64   `json:"size,omitempty"`
+	SHA256            string   `json:"sha256,omitempty"`
+	DeclaredNotLocked []string `json:"declared_not_locked,omitempty"`
+}
+
+// manifestDrift is one manifest declaration absent from the lock: the project-relative
+// manifest, the name and the declared range, absent when the spec is not a plain range.
+type manifestDrift struct {
+	Manifest string `json:"manifest"`
+	Name     string `json:"name"`
+	Range    string `json:"range,omitempty"`
 }
 
 type reevaluation struct {
@@ -118,6 +144,8 @@ type bundle struct {
 	// when it lies inside the target.
 	usageTarget  string
 	usageExclude []string
+	// memberLocks are the member lockfiles discovery excluded, captured by captureLockDrift.
+	memberLocks []run.MemberLock
 }
 
 func newBundle(target string, options commonFlags, d run.Discovery, now time.Time, mode string) bundle {
@@ -139,7 +167,7 @@ func newBundle(target string, options commonFlags, d run.Discovery, now time.Tim
 	}
 	slices.Sort(m.Ecosystems)
 	m.Ecosystems = slices.Compact(m.Ecosystems)
-	return bundle{Manifest: m, Raw: map[string][]byte{}}
+	return bundle{Manifest: m, Raw: map[string][]byte{}, memberLocks: d.MemberLocks}
 }
 
 func layout(projects []model.Project) string {
@@ -420,19 +448,20 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 		}); err != nil {
 			return err
 		}
-		if err := renderAt(stage, findings, "", built.view()); err != nil {
+		// The reports render the evidence built from the staged bundle.
+		e, err := stageEvidence(stage, &b.Manifest, rc)
+		if err != nil {
+			return err
+		}
+		if err := renderAt(stage, findings, "", built.view(), e); err != nil {
 			return err
 		}
 		render = rc.now().Sub(renderStart)
 		rc.add("render", render)
 		rc.add("publish", rc.now().Sub(started)-derive-render-digestTime-usageTime)
-		// The manifest is written last so it can carry the run's timings.
+		// The manifest is written again last so it carries the run's timings.
 		b.Manifest.Timings, b.Manifest.Cache = rc.record()
-		return writeArtifact(filepath.Join(stage, "raw", "run.json"), func(w io.Writer) error {
-			e := json.NewEncoder(w)
-			e.SetIndent("", "  ")
-			return e.Encode(b.Manifest)
-		})
+		return writeRunManifest(stage, b.Manifest)
 	})
 }
 

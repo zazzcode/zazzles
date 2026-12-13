@@ -1,0 +1,348 @@
+{
+  "dir": ".",
+  "name": "evidence-disagreements",
+  "language": "javascript",
+  "ecosystem": "npm",
+  "workspaces": [
+    "."
+  ],
+  "tool": {
+    "name": "npm",
+    "version": "11.0.0"
+  },
+  "status": "audited",
+  "inputs": [],
+  "counts": {},
+  "libraries": [
+    {
+      "name": "absent",
+      "version": "1.0.0",
+      "scope": "prod",
+      "direct": true,
+      "paths": [],
+      "path_count": 1,
+      "advisories": [
+        {
+          "ids": [
+            "GHSA-dg04-aaaa-aaaa"
+          ],
+          "severity": "high",
+          "affected": "<2.0.0",
+          "source": "npm",
+          "enrichment": {
+            "aliases": [],
+            "status": {
+              "osv": "not_found",
+              "nvd": "not_applicable",
+              "kev": "not_applicable",
+              "epss": "not_applicable"
+            }
+          }
+        }
+      ],
+      "fix": {}
+    },
+    {
+      "name": "badbound",
+      "version": "1.0.0",
+      "scope": "prod",
+      "direct": true,
+      "paths": [],
+      "path_count": 1,
+      "advisories": [
+        {
+          "ids": [
+            "GHSA-dg03-aaaa-aaaa"
+          ],
+          "severity": "high",
+          "affected": "<2.0.0",
+          "source": "npm",
+          "enrichment": {
+            "aliases": [],
+            "osv": {
+              "id": "GHSA-dg03-aaaa-aaaa",
+              "affected": [
+                {
+                  "ecosystem": "npm",
+                  "package": "badbound",
+                  "ranges": [
+                    {
+                      "type": "SEMVER",
+                      "events": [
+                        {
+                          "introduced": "0"
+                        },
+                        {
+                          "fixed": "release-2"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "status": {
+              "osv": "fetched",
+              "nvd": "not_applicable",
+              "kev": "not_applicable",
+              "epss": "not_applicable"
+            }
+          }
+        }
+      ],
+      "fix": {}
+    },
+    {
+      "name": "conflict",
+      "version": "1.0.0",
+      "scope": "prod",
+      "direct": true,
+      "paths": [],
+      "path_count": 1,
+      "advisories": [
+        {
+          "ids": [
+            "GHSA-dg01-aaaa-aaaa",
+            "npm-advisory:4001"
+          ],
+          "severity": "high",
+          "affected": "<1.0.0",
+          "source": "npm"
+        }
+      ],
+      "fix": {}
+    },
+    {
+      "name": "eq",
+      "version": "1.0.0",
+      "scope": "prod",
+      "direct": true,
+      "paths": [],
+      "path_count": 1,
+      "advisories": [
+        {
+          "ids": [
+            "GHSA-dg07-aaaa-aaaa"
+          ],
+          "severity": "high",
+          "affected": "<2.0.0",
+          "source": "npm",
+          "enrichment": {
+            "aliases": [],
+            "osv": {
+              "id": "GHSA-dg07-aaaa-aaaa",
+              "affected": [
+                {
+                  "ecosystem": "npm",
+                  "package": "eq",
+                  "ranges": [
+                    {
+                      "type": "SEMVER",
+                      "events": [
+                        {
+                          "introduced": "2.0.0"
+                        },
+                        {
+                          "fixed": "3.0.0"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "status": {
+              "osv": "fetched",
+              "nvd": "not_applicable",
+              "kev": "not_applicable",
+              "epss": "not_applicable"
+            }
+          }
+        }
+      ],
+      "fix": {}
+    },
+    {
+      "name": "fixes",
+      "version": "1.0.0",
+      "scope": "prod",
+      "direct": true,
+      "paths": [],
+      "path_count": 1,
+      "advisories": [
+        {
+          "ids": [
+            "GHSA-dg06-aaaa-aaaa",
+            "CVE-2026-0006"
+          ],
+          "severity": "high",
+          "affected": "<2.0.0",
+          "source": "npm",
+          "enrichment": {
+            "aliases": [],
+            "osv": {
+              "id": "GHSA-dg06-aaaa-aaaa",
+              "affected": [
+                {
+                  "ecosystem": "npm",
+                  "package": "fixes",
+                  "ranges": [
+                    {
+                      "type": "SEMVER",
+                      "events": [
+                        {
+                          "introduced": "0"
+                        },
+                        {
+                          "fixed": "1.2.0"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "status": {
+              "osv": "fetched",
+              "nvd": "fetched",
+              "kev": "not_applicable",
+              "epss": "not_applicable"
+            },
+            "nvd": [
+              {
+                "cve": "CVE-2026-0006",
+                "url": "https://nvd.example/CVE-2026-0006",
+                "analysis_status": "Analyzed",
+                "published": "2026-01-01T00:00:00Z",
+                "last_modified": "2026-02-01T00:00:00Z",
+                "fixed_release": {
+                  "version": "1.3.0",
+                  "source_field": "configurations"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "fix": {}
+    },
+    {
+      "name": "twoids",
+      "version": "1.0.0",
+      "scope": "prod",
+      "direct": true,
+      "paths": [],
+      "path_count": 1,
+      "advisories": [
+        {
+          "ids": [
+            "GHSA-dg05-aaaa-aaaa"
+          ],
+          "severity": "high",
+          "affected": "<2.0.0",
+          "source": "npm",
+          "enrichment": {
+            "aliases": [
+              "CVE-2026-0051"
+            ],
+            "osv": {
+              "id": "GHSA-dg05-aaaa-aaaa",
+              "affected": [
+                {
+                  "ecosystem": "npm",
+                  "package": "twoids",
+                  "ranges": [
+                    {
+                      "type": "SEMVER",
+                      "events": [
+                        {
+                          "introduced": "0"
+                        },
+                        {
+                          "fixed": "2.0.0"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "status": {
+              "osv": "fetched",
+              "nvd": "not_applicable",
+              "kev": "not_applicable",
+              "epss": "not_applicable"
+            }
+          }
+        },
+        {
+          "ids": [
+            "CVE-2026-0050"
+          ],
+          "severity": "high",
+          "affected": "<2.0.0",
+          "source": "npm"
+        },
+        {
+          "ids": [
+            "CVE-2026-0051"
+          ],
+          "severity": "high",
+          "affected": "<2.0.0",
+          "source": "npm"
+        }
+      ],
+      "fix": {}
+    },
+    {
+      "name": "unordered",
+      "version": "1.0.0",
+      "scope": "prod",
+      "direct": true,
+      "paths": [],
+      "path_count": 1,
+      "advisories": [
+        {
+          "ids": [
+            "GHSA-dg02-aaaa-aaaa"
+          ],
+          "severity": "high",
+          "affected": "<2.0.0",
+          "source": "npm",
+          "enrichment": {
+            "aliases": [],
+            "osv": {
+              "id": "GHSA-dg02-aaaa-aaaa",
+              "affected": [
+                {
+                  "ecosystem": "npm",
+                  "package": "unordered",
+                  "ranges": [
+                    {
+                      "type": "SEMVER",
+                      "events": [
+                        {
+                          "introduced": "2.0.0"
+                        },
+                        {
+                          "fixed": "1.0.0"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "status": {
+              "osv": "fetched",
+              "nvd": "not_applicable",
+              "kev": "not_applicable",
+              "epss": "not_applicable"
+            }
+          }
+        }
+      ],
+      "fix": {}
+    }
+  ]
+}

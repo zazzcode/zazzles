@@ -1,0 +1,32 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "rep": {
+      "name": "rep",
+      "severity": "high",
+      "isDirect": false,
+      "effects": [],
+      "range": "<1.1.0",
+      "nodes": [
+        "node_modules/rep"
+      ],
+      "via": [
+        {
+          "source": 2001,
+          "name": "rep",
+          "dependency": "rep",
+          "title": "Synthetic advisory R",
+          "url": "https://github.com/advisories/GHSA-rrrr-rrrr-rrrr",
+          "severity": "high",
+          "range": "<1.1.0"
+        }
+      ],
+      "fixAvailable": true
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "high": 1
+    }
+  }
+}

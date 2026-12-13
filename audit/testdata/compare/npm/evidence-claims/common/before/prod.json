@@ -1,0 +1,33 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "cv": {
+      "name": "cv",
+      "severity": "high",
+      "isDirect": false,
+      "effects": [],
+      "range": "<1.1.0",
+      "nodes": [
+        "node_modules/a/node_modules/cv",
+        "node_modules/b/node_modules/cv"
+      ],
+      "via": [
+        {
+          "source": 3003,
+          "name": "cv",
+          "dependency": "cv",
+          "title": "Synthetic advisory C",
+          "url": "https://github.com/advisories/GHSA-cccc-cccc-cccc",
+          "severity": "high",
+          "range": "<1.1.0"
+        }
+      ],
+      "fixAvailable": true
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "high": 1
+    }
+  }
+}

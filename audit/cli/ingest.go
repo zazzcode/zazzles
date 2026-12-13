@@ -166,6 +166,7 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	f := b.normalize()
 	b.recordOutcomes(f)
 	b.captureCopyDeclarations(target, detail.remediationFacts)
+	b.captureLockDrift(target)
 	b.captureRecommendationInputs(target, detail, env)
 	rc.add("native_audit", rc.now().Sub(nativeStart))
 	f.Remediation = &model.Remediation{}

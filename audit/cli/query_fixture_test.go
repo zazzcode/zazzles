@@ -138,8 +138,8 @@ func queryWorkspace(t *testing.T) string {
 	return out
 }
 
-// retouchFindings rewrites findings.json through the model and records its new digest, as a
-// bundle whose package metadata carries the change would have it.
+// retouchFindings rewrites findings.json through the model, records its new digest and
+// rebuilds evidence.json, as a bundle whose package metadata carries the change would have it.
 func retouchFindings(t *testing.T, out string, change func(*model.Findings)) {
 	t.Helper()
 	f, err := report.ReadFindings(get(t, filepath.Join(out, "findings.json")))
@@ -157,6 +157,13 @@ func retouchFindings(t *testing.T, out string, change func(*model.Findings)) {
 		m.AdvisoryEvidence.SHA256 = digest(data)
 	}
 	if err := writeRunManifest(out, m); err != nil {
+		t.Fatal(err)
+	}
+	// Such a bundle carries the evidence this build derives from the changed findings.
+	if err := os.Remove(filepath.Join(out, evidenceName)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := writeEvidence(out, out); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -1,0 +1,7 @@
+{
+  "name": "claims-mixed",
+  "dependencies": {
+    "p": "1.1.0",
+    "q": "1.0.0"
+  }
+}

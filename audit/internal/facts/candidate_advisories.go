@@ -11,33 +11,70 @@ import (
 
 func candidateOSV(project model.Project) map[string][]model.OSVAffected {
 	result := make(map[string][]model.OSVAffected)
-	ecosystem := "npm"
-	switch project.Ecosystem {
-	case "python":
-		ecosystem = "PyPI"
-	case "php":
-		ecosystem = "Packagist"
-	}
 	for _, library := range project.Libraries {
 		for _, advisory := range library.Advisories {
-			if advisory.Enrichment == nil || advisory.Enrichment.OSV == nil {
-				continue
-			}
-			for _, affected := range advisory.Enrichment.OSV.Affected {
-				name := affected.Package
-				if ecosystem == "PyPI" {
-					name = model.PythonPackage(name)
-				}
-				if ecosystem == "Packagist" {
-					name = strings.ToLower(name)
-				}
-				if strings.EqualFold(affected.Ecosystem, ecosystem) && name != "" {
-					result[name] = append(result[name], affected)
-				}
+			for _, entry := range osvEntries(project.Ecosystem, advisory) {
+				result[entry.name] = append(result[entry.name], entry.affected)
 			}
 		}
 	}
 	return result
+}
+
+// osvEntry is an OSV affected entry with its package named as the ecosystem's records name it.
+type osvEntry struct {
+	name     string
+	affected model.OSVAffected
+}
+
+// osvEntries lists the OSV affected entries of an advisory's enrichment in a project's
+// ecosystem.
+func osvEntries(ecosystem string, advisory model.Advisory) []osvEntry {
+	if advisory.Enrichment == nil || advisory.Enrichment.OSV == nil {
+		return nil
+	}
+	var out []osvEntry
+	for _, affected := range advisory.Enrichment.OSV.Affected {
+		name := osvPackage(ecosystem, affected.Package)
+		if strings.EqualFold(affected.Ecosystem, osvEcosystem(ecosystem)) && name != "" {
+			out = append(out, osvEntry{name, affected})
+		}
+	}
+	return out
+}
+
+// osvEcosystem names a project ecosystem as OSV does.
+func osvEcosystem(ecosystem string) string {
+	switch ecosystem {
+	case "python":
+		return "PyPI"
+	case "php":
+		return "Packagist"
+	}
+	return "npm"
+}
+
+// osvPackage normalizes a package name as the project ecosystem's records name it.
+func osvPackage(ecosystem, name string) string {
+	switch ecosystem {
+	case "python":
+		return model.PythonPackage(name)
+	case "php":
+		return strings.ToLower(name)
+	}
+	return name
+}
+
+// OSVAffectedFor returns the OSV affected entries of an advisory's enrichment that name the
+// package in the project's ecosystem, matched as candidate classification matches them.
+func OSVAffectedFor(ecosystem, name string, advisory model.Advisory) []model.OSVAffected {
+	var out []model.OSVAffected
+	for _, entry := range osvEntries(ecosystem, advisory) {
+		if entry.name == osvPackage(ecosystem, name) {
+			out = append(out, entry.affected)
+		}
+	}
+	return out
 }
 
 // loadAdvisories makes a package's published advisories visible to classification, so every
@@ -78,20 +115,102 @@ func (s *candidateSearch) mergeAdvisories(name string, snapshot ReleaseSnapshot)
 	}
 	for _, advisory := range snapshot.Advisories {
 		for _, entry := range advisory.Affected {
-			var ranges []model.OSVRange
-			for _, scope := range entry.Ranges {
-				if slices.Contains([]string{"SEMVER", "ECOSYSTEM"}, scope.Type) {
-					ranges = append(ranges, scope)
-				}
-			}
-			if len(ranges) > 0 || len(entry.Versions) > 0 {
-				entry.Ranges = ranges
-			}
+			entry.Ranges = decidableRanges(entry)
 			if !slices.ContainsFunc(s.osv[name], func(have model.OSVAffected) bool { return reflect.DeepEqual(have, entry) }) {
 				s.osv[name] = append(s.osv[name], entry)
 			}
 		}
 	}
+}
+
+// decidableRanges drops an entry's GIT ranges when it has a SEMVER or ECOSYSTEM range or
+// explicit versions; an entry with neither keeps its ranges, which stay undecidable.
+func decidableRanges(entry model.OSVAffected) []model.OSVRange {
+	var ranges []model.OSVRange
+	for _, scope := range entry.Ranges {
+		if versionRange(scope.Type) {
+			ranges = append(ranges, scope)
+		}
+	}
+	if len(ranges) > 0 || len(entry.Versions) > 0 {
+		return ranges
+	}
+	return entry.Ranges
+}
+
+func versionRange(kind string) bool { return kind == "SEMVER" || kind == "ECOSYSTEM" }
+
+// Range states ClassifyOSVRanges reports.
+const (
+	RangeValid             = "valid"
+	RangeInvalidInterval   = "invalid_interval"
+	RangeUnsupportedSyntax = "unsupported_syntax"
+)
+
+// OSVRangeClass is one range of an OSV affected entry with its state, and for a valid range
+// whether it holds the version.
+type OSVRangeClass struct {
+	Range    model.OSVRange
+	State    string
+	Affected bool
+}
+
+// ClassifyOSVRanges classifies the ranges candidate classification consults for an entry,
+// under the same version policy and bound normalization. It separates the two outcomes that
+// leave an interval undecidable, unordered or structurally invalid events and a bound the
+// policy cannot parse, and decides nothing that classification uses.
+func ClassifyOSVRanges(policy VersionPolicy, entry model.OSVAffected, version string) []OSVRangeClass {
+	s := &candidateSearch{policy: &policy}
+	var out []OSVRangeClass
+	for _, scope := range decidableRanges(entry) {
+		class := OSVRangeClass{Range: scope, State: RangeUnsupportedSyntax}
+		if versionRange(scope.Type) {
+			class.State = s.intervalState(scope.Events)
+		}
+		if class.State == RangeValid && policy.Valid(version) {
+			class.Affected, _ = s.osvInterval(version, scope.Events)
+		}
+		out = append(out, class)
+	}
+	return out
+}
+
+// intervalState walks events as osvInterval does and names why they cannot be evaluated.
+func (s *candidateSearch) intervalState(events []model.OSVRangeEvent) string {
+	if len(events) == 0 {
+		return RangeInvalidInterval
+	}
+	start := ""
+	for _, event := range events {
+		event = s.osvEvent(event)
+		if event.Introduced != "" {
+			switch {
+			case start != "" || event.Fixed != "" || event.LastAffected != "" || event.Limit != "":
+				return RangeInvalidInterval
+			case event.Introduced != "0" && !s.validVersion(event.Introduced):
+				return RangeUnsupportedSyntax
+			}
+			start = event.Introduced
+			continue
+		}
+		end, closed := "", 0
+		for _, v := range []string{event.Fixed, event.LastAffected, event.Limit} {
+			if v != "" {
+				end = v
+				closed++
+			}
+		}
+		switch {
+		case start == "" || closed != 1:
+			return RangeInvalidInterval
+		case !s.validVersion(end):
+			return RangeUnsupportedSyntax
+		case start != "0" && s.policy.Compare(start, end) > 0:
+			return RangeInvalidInterval
+		}
+		start = ""
+	}
+	return RangeValid
 }
 
 func (s *candidateSearch) classifyOSV(name, version string) (affected, known bool) {
@@ -113,7 +232,7 @@ func (s *candidateSearch) classifyOSV(name, version string) (affected, known boo
 			}
 		}
 		for _, scope := range entry.Ranges {
-			if !slices.Contains([]string{"SEMVER", "ECOSYSTEM"}, scope.Type) {
+			if !versionRange(scope.Type) {
 				known = false
 				continue
 			}

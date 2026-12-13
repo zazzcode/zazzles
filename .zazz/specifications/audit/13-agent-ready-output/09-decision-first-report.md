@@ -547,3 +547,15 @@ and delete the entity escaper. Do not change any JSON output.
   → 6.0.3` and the full location stays in the stored records and `audit query`); the
   budget allowances were therefore measured on the unchanged rendering. S8's thin margin is
   resolved by this budget.
+- 2026-12-12, amendment by [Audit 18A](../18a-run-evidence.md#48-order-caps-rendering) (owner
+  decision 2 of the [reviewer evidence plan](../18-reviewer-evidence.md#owner-decisions-2026-12-12)).
+  Item 3 of the document order: the run conditions end with a run evidence block of at most 8
+  lines, rendered from the `evidence.json` struct: affected copies by scope with the projects
+  covered, excluded member locks, sources that are not final, open disagreements, inconsistent
+  lock edges, completeness and a link to the new `data-section="evidence"` section, which the
+  section index lists after "Other counting units". The "Native tool count" line shows the native
+  tool's own total in its unit with npm's reconciliation, not Audit's recount by band. The
+  `summary.md` content list gains item 6a: the same block, after the coverage lines and before the
+  closing line. The cut order gains one step: after development rows collapse and before any row
+  is cut, the block collapses to one line. The first-screen budget is unchanged; the vuln-nextjs
+  golden ends `Left open` at 15,577 bytes against 19,400.

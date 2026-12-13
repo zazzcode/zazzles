@@ -34,6 +34,7 @@ func (b *builder) groupRows(g group) {
 	}
 	rowsFor := map[*unit][]*Row{}
 	results := map[*unit][]string{}
+	var written []*Row
 	for _, k := range slices.Sorted(maps.Keys(keys)) {
 		e := b.cat.entries[k]
 		inBefore, inAfter := false, false
@@ -68,6 +69,7 @@ func (b *builder) groupRows(g group) {
 		slices.SortFunc(row.Refs, func(x, y Ref) int { return cmp.Or(cmp.Compare(x.Side, y.Side), cmp.Compare(x.Key, y.Key)) })
 		row.Refs = slices.Compact(row.Refs)
 		r := b.d.addRow(pp, KindAdvisory, g.subject(), evidence, row, &rowMeta{before: g.before, after: g.after, entry: e})
+		written = append(written, r)
 		for _, u := range g.before {
 			if u.affected[k] {
 				rowsFor[u] = append(rowsFor[u], r)
@@ -81,7 +83,8 @@ func (b *builder) groupRows(g group) {
 			}
 		}
 	}
-	ambiguous := g.basis == "ambiguous"
+	b.d.groups = append(b.d.groups, recorded{pp: pp, g: g, rows: written})
+	ambiguous := g.basis == BasisAmbiguous
 	predecessorAffected := len(g.before) == 1 && len(g.before[0].affected) != 0
 	successorAffected := len(g.after) == 1 && len(g.after[0].affected) != 0
 	for i, units := range [][]*unit{g.before, g.after} {
@@ -130,12 +133,12 @@ func reachChanges(g group) []string {
 	var reasons []string
 	for _, d := range slices.Sorted(maps.Keys(after)) {
 		if !before[d] {
-			reasons = append(reasons, "reach_gained:"+d)
+			reasons = append(reasons, ReasonReachGained+d)
 		}
 	}
 	for _, d := range slices.Sorted(maps.Keys(before)) {
 		if !after[d] {
-			reasons = append(reasons, "reach_lost:"+d)
+			reasons = append(reasons, ReasonReachLost+d)
 		}
 	}
 	return reasons
@@ -199,14 +202,14 @@ func (b *builder) whyFor(o outcome) []string {
 // matched unit carries the binding reason.
 func (b *builder) decide(g group, e *entry, inBefore, inAfter bool) outcome {
 	o := b.decideBound(g, e, inBefore, inAfter)
-	if o.result != OutcomeCleared || b.d.Pair.Binding.Status == "bound" {
+	if o.result != OutcomeCleared || b.d.Pair.Binding.Status == BindingBound {
 		return o
 	}
 	// A lineage conflict makes the pair incomparable: no row of it may count as cleared.
-	if len(g.after) == 0 || b.d.Pair.Binding.Status == "conflict" {
-		return outcome{result: OutcomeInconclusive, basis: g.basis, precision: PrecisionInconclusive, reasons: []string{"binding_" + b.d.Pair.Binding.Status}}
+	if len(g.after) == 0 || b.d.Pair.Binding.Status == BindingConflict {
+		return outcome{result: OutcomeInconclusive, basis: g.basis, precision: PrecisionInconclusive, reasons: []string{bindingReason(b.d.Pair.Binding.Status)}}
 	}
-	o.reasons = append(slices.Clone(o.reasons), "binding_"+b.d.Pair.Binding.Status)
+	o.reasons = append(slices.Clone(o.reasons), bindingReason(b.d.Pair.Binding.Status))
 	return o
 }
 
@@ -216,10 +219,10 @@ func (b *builder) decideBound(g group, e *entry, inBefore, inAfter bool) outcome
 		prec = PrecisionRecord
 	}
 	if g.reparented {
-		return g.inconclusive("ambiguous_lineage", "ambiguous_replacement")
+		return g.inconclusive(ReasonAmbiguousLineage, ReasonAmbiguousReplacement)
 	}
-	if g.basis == "ambiguous" || g.basis == "record_ambiguous" {
-		return g.inconclusive("ambiguous_lineage")
+	if g.basis == BasisAmbiguous || g.basis == BasisRecordAmbiguous {
+		return g.inconclusive(ReasonAmbiguousLineage)
 	}
 	if e != nil && e.ambiguous != "" {
 		return g.inconclusive(e.ambiguous)
@@ -248,34 +251,34 @@ func (b *builder) decideAfterOnly(g group, prec string) outcome {
 	switch {
 	case !b.comparable:
 		return g.inconclusive()
-	case pred == nil && (g.basis == "new_install" || g.basis == "same_version_new_report"):
+	case pred == nil && (g.basis == BasisNewInstall || g.basis == BasisSameVersionNewReport):
 		if !b.pp.Before.complete {
-			return g.inconclusive("baseline_incomplete")
+			return g.inconclusive(ReasonBaselineIncomplete)
 		}
-		if g.basis == "same_version_new_report" {
-			return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"newly_reported"}}
+		if g.basis == BasisSameVersionNewReport {
+			return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{ReasonNewlyReported}}
 		}
-		return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"remediation_regression", "new_install"}}
+		return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{ReasonRemediationRegression, ReasonNewInstall}}
 	case pred == nil:
-		return g.inconclusive("baseline_incomplete")
+		return g.inconclusive(ReasonBaselineIncomplete)
 	case pred.unknown:
-		return g.inconclusive("before_unit_unknown")
+		return g.inconclusive(ReasonBeforeUnitUnknown)
 	case pred.version == g.after[0].version:
-		return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"newly_reported"}}
+		return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{ReasonNewlyReported}}
 	default:
-		return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"remediation_regression"}}
+		return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{ReasonRemediationRegression}}
 	}
 }
 
 // decideRemoved decides an advisory whose group has no after unit: a removed route or an incomplete after graph.
 func (b *builder) decideRemoved(g group, prec string) outcome {
 	switch {
-	case g.basis != "route_removed" && g.basis != "record_removed":
-		return g.inconclusive("after_graph_incomplete")
+	case g.basis != BasisRouteRemoved && g.basis != BasisRecordRemoved:
+		return g.inconclusive(ReasonAfterGraphIncomplete)
 	case !b.comparable:
 		return g.inconclusive()
 	default:
-		return outcome{result: OutcomeCleared, basis: g.basis, precision: prec, reasons: []string{"route_removed"}}
+		return outcome{result: OutcomeCleared, basis: g.basis, precision: prec, reasons: []string{ReasonRouteRemoved}}
 	}
 }
 
@@ -288,16 +291,16 @@ func (b *builder) decideCopy(g group, e *entry, inAfter bool, prec string) outco
 	case !b.comparable:
 		return g.inconclusive()
 	case a.unknown:
-		return g.inconclusive("after_unit_unknown")
+		return g.inconclusive(ReasonAfterUnitUnknown)
 	case a.version == before.version:
-		return g.inconclusive("feed_omission_same_version")
+		return g.inconclusive(ReasonFeedOmissionSameVersion)
 	case prec == PrecisionRecord && b.pp.Before.p.Runtime != b.pp.After.p.Runtime:
-		return g.inconclusive("environment_changed")
+		return g.inconclusive(ReasonEnvironmentChanged)
 	case prec == PrecisionRecord && b.pp.Before.p.Runtime == "":
 		// No captured markers or platform on either side: equal emptiness proves no environment.
-		return g.inconclusive("environment_unobserved")
+		return g.inconclusive(ReasonEnvironmentUnobserved)
 	case prec == PrecisionRecord && slices.Contains(b.pp.After.p.Provided, a.name):
-		return g.inconclusive("replaced_or_provided")
+		return g.inconclusive(ReasonReplacedOrProvided)
 	}
 	return b.decidePredicate(g, e, before.version, a.version, prec)
 }
@@ -310,28 +313,28 @@ func (b *builder) decidePredicate(g group, e *entry, beforeVersion, afterVersion
 		predicate = e.before
 	}
 	if predicate == nil {
-		return g.inconclusive("predicate_unavailable")
+		return g.inconclusive(ReasonPredicateUnavailable)
 	}
 	verdict, supported := evaluate(matcher, b.pp.Ecosystem, predicate, beforeVersion, afterVersion)
 	switch {
 	case !supported:
-		return g.inconclusive("predicate_unsupported")
+		return g.inconclusive(ReasonPredicateUnsupported)
 	case verdict:
-		return g.inconclusive("predicate_contradicts_detector")
+		return g.inconclusive(ReasonPredicateContradictsDetector)
 	case b.d.Pair.Frozen:
-		return outcome{result: OutcomeCleared, basis: g.basis + "+frozen_source", precision: prec}
+		return outcome{result: OutcomeCleared, basis: g.basis + BasisSuffixFrozenSource, precision: prec}
 	case e.predicateEvidenced():
-		return outcome{result: OutcomeCleared, basis: g.basis + "+common_predicate", precision: prec}
+		return outcome{result: OutcomeCleared, basis: g.basis + BasisSuffixCommonPredicate, precision: prec}
 	case !b.sameDetector:
-		return g.inconclusive("detector_version_changed", "successor_outside_before_predicate")
+		return g.inconclusive(ReasonDetectorVersionChanged, ReasonSuccessorOutsideBeforePredicate)
 	case prerelease(b.pp.Ecosystem, afterVersion):
 		// The matchers exclude prereleases as declared ranges do, but audit tools match them;
 		// with nothing else evidencing the range, a prerelease successor stays undecided.
-		return g.inconclusive("prerelease_successor", "successor_outside_before_predicate")
+		return g.inconclusive(ReasonPrereleaseSuccessor, ReasonSuccessorOutsideBeforePredicate)
 	case e.after != nil && !afterPredicateClears(matcher, b.pp.Ecosystem, e.after, beforeVersion, afterVersion):
 		// Another unit still reports the advisory with a different range that covers the
 		// successor, or that cannot be evaluated: the changed state contradicts the clear.
-		return g.inconclusive("predicate_changed")
+		return g.inconclusive(ReasonPredicateChanged)
 	default:
 		// On a live feed a complete fix stops the advisory from being reported, so nothing
 		// evidences its range in the changed state. The version changed, the successor is outside
@@ -339,8 +342,8 @@ func (b *builder) decidePredicate(g group, e *entry, beforeVersion, afterVersion
 		// pass, and no other unit reports a contradicting range. That clears on its own, weaker
 		// basis, so a reader can tell it from a frozen or two-sided clear (see the Audit 15
 		// contract's change log for the owner's decision).
-		return outcome{result: OutcomeCleared, basis: g.basis + "+before_predicate", precision: prec,
-			reasons: []string{"successor_outside_before_predicate"}}
+		return outcome{result: OutcomeCleared, basis: g.basis + BasisSuffixBeforePredicate, precision: prec,
+			reasons: []string{ReasonSuccessorOutsideBeforePredicate}}
 	}
 }
 

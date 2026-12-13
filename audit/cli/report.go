@@ -41,13 +41,17 @@ func reportCommand(args []string, stdout, stderr io.Writer) int {
 	}
 	checkCompanionForReport(out, &f)
 	plan := planReportDigest(out, f)
-	names := []string{"report.html", "summary.md"}
+	names := []string{evidenceName, "report.html", "summary.md"}
 	names = append(names, plan.names...)
 	if err := publish(out, names, true, func(stage string) error {
 		if err := plan.write(stage); err != nil {
 			return err
 		}
-		return renderAt(stage, f, *sourceURL, plan.view)
+		e, err := writeEvidence(out, stage)
+		if err != nil {
+			return err
+		}
+		return renderAt(stage, f, *sourceURL, plan.view, e)
 	}); err != nil {
 		return operational(stderr, err)
 	}

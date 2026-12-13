@@ -1,0 +1,10 @@
+{
+  "name": "evidence-moves",
+  "dependencies": {
+    "a": "1.1.0",
+    "b": "1.1.0",
+    "ctl": "1.0.0",
+    "newbad": "1.0.0",
+    "rep": "1.1.0"
+  }
+}

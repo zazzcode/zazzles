@@ -1,0 +1,32 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "gone": {
+      "name": "gone",
+      "severity": "high",
+      "isDirect": false,
+      "effects": [],
+      "range": "<2.0.0",
+      "nodes": [
+        "node_modules/gone"
+      ],
+      "via": [
+        {
+          "source": 3101,
+          "name": "gone",
+          "dependency": "gone",
+          "title": "Synthetic advisory G",
+          "url": "https://github.com/advisories/GHSA-gggg-gggg-gggg",
+          "severity": "high",
+          "range": "<2.0.0"
+        }
+      ],
+      "fixAvailable": true
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "high": 1
+    }
+  }
+}

@@ -125,6 +125,7 @@ any tool ([01 D-3](../specifications/audit/01-node.md#d-3----out-is-required-and
 
 ```text
 <out>/findings.json, report.html, summary.md
+<out>/evidence.json                         run evidence companion, rebuilt from the folder
 <out>/raw/run.json                          run manifest, project keys and evidence digests
 <out>/raw/projects/<key>/<tool>-<scope>.json raw output from each attempted audit pass
 <out>/raw/projects/<key>/<lockfile>          exact lockfile copy
@@ -136,6 +137,15 @@ files. `ingest --raw` verifies and replays the saved evidence. `report` reads th
 alone. Raw evidence can contain paths and private registry URLs and should be reviewed before sharing.
 The raw manifest and findings carry the same original run options and subsequent enrichment
 steps. Replay reproduces the evidence snapshot and preserves that provenance.
+
+`evidence.json` ([18A](../specifications/audit/18a-run-evidence.md)) is a pure function of the
+validated folder: exposure by labelled unit and scope with the projects covered, the state of
+every source, disagreements between sources, lock consistency, excluded member locks and the
+evidence Audit does not observe. The manifest does not bind it, so adding it changes no side ID;
+`audit query validate` rebuilds it instead. A source that did not complete yields a null with a
+reason, never 0, and no figure adds two units. `report.html` and `summary.md` render the struct
+written to the file and compute nothing of their own. The run records an excluded member lock
+and a project's manifest drift in `raw/run.json` only when they occur.
 
 ## Network
 
@@ -195,6 +205,17 @@ deterministic so that a planner, a reviewer and a verifier replay the same bytes
 
 The comparison reports what the compared folders show. It is not an approval of changed files,
 and `audit run --fail-on` remains the whole-project gate.
+
+`audit compare --format evidence|html` ([18B](../specifications/audit/18b-comparison-evidence.md))
+is the comparison's evidence companion. `evidence.BuildComparison` reads the bound pair, the
+delta, the rendered rows, both lock inventories and each side's run evidence through read-only
+comparator accessors and named reason constants, and decides nothing: every count names its
+basis, inconclusive rows map to the evidence that would resolve them, and per-advisory and
+per-library tracking groups the comparator's rows with the weakest clear as its strength. Aliases
+serve display and lookup only. `--parent` runs the comparator three times on freshly loaded
+sides, and no field adds across those comparisons. The HTML page in `audit/internal/report`
+renders the built struct and computes only its own order and list caps. Existing compare outputs
+keep their bytes.
 
 ## Findings and graph correlation
 

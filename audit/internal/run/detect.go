@@ -40,6 +40,16 @@ type Discovery struct {
 	Limits   []string
 	Partial  bool
 	Python   map[string]PythonPlan
+	// MemberLocks lists the workspace member lockfiles the walk excludes, one per member limit.
+	MemberLocks []MemberLock
+}
+
+// MemberLock is a workspace member lockfile discovery does not audit, because the package
+// manager resolves the member through its owner's lockfile. Paths are target-relative.
+type MemberLock struct {
+	Owner  string
+	Member string
+	Path   string
 }
 
 type directory struct {
@@ -216,6 +226,7 @@ func memberLockfile(result *Discovery, owner *model.Project, rel string, d *dire
 		result.Partial = true
 		result.Limits = append(result.Limits, fmt.Sprintf("%s (%s): workspace member %s keeps its own lockfile %s; it is not audited",
 			owner.Dir, owner.Ecosystem, name, path.Join(name, lock)))
+		result.MemberLocks = append(result.MemberLocks, MemberLock{Owner: owner.Dir, Member: rel, Path: path.Join(rel, lock)})
 	}
 }
 

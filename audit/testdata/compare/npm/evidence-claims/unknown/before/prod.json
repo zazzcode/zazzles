@@ -1,0 +1,32 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "k": {
+      "name": "k",
+      "severity": "high",
+      "isDirect": false,
+      "effects": [],
+      "range": "<1.1.0",
+      "nodes": [
+        "node_modules/k"
+      ],
+      "via": [
+        {
+          "source": 3201,
+          "name": "k",
+          "dependency": "k",
+          "title": "Synthetic advisory K",
+          "url": "https://github.com/advisories/GHSA-jjjj-jjjj-jjjj",
+          "severity": "high",
+          "range": "<1.1.0"
+        }
+      ],
+      "fixAvailable": true
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "high": 1
+    }
+  }
+}

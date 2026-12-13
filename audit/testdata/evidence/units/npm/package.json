@@ -1,0 +1,11 @@
+{
+  "name": "evidence-units-npm",
+  "dependencies": {
+    "a": "1.0.0",
+    "b": "1.0.0"
+  },
+  "devDependencies": {
+    "d": "1.0.0",
+    "u": "1.0.0"
+  }
+}

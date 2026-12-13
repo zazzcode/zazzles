@@ -13,23 +13,25 @@ import (
 	"strings"
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
+	"github.com/zazzcode/zazzles/audit/internal/evidence"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
 // queryUsage is the command line of audit query.
-const queryUsage = "usage: audit query <summary|deps|dep|copy|why|residual|advisories|release|schema|validate> [arguments] --bundle <dir> [--format jsonl|table] [filters]"
+const queryUsage = "usage: audit query <summary|deps|dep|copy|why|residual|advisories|release|evidence|schema|validate> [arguments] --bundle <dir> [--format jsonl|table] [filters]; " +
+	"audit query evidence --bundle <dir> [--project <dir>] [--section <name>] [--link <dir>]... prints JSON"
 
 // querySubcommands lists each subcommand with its positional argument count.
 var querySubcommands = map[string]int{
 	"summary": 0, "deps": 0, "dep": 1, "copy": 1, "why": 1, "residual": 0,
-	"advisories": 0, "release": 2, "schema": 1, "validate": 0,
+	"advisories": 0, "release": 2, "evidence": 0, "schema": 1, "validate": 0,
 }
 
 // queryFlagScope names the subcommands each filter flag applies to; a flag absent here
 // applies to every subcommand.
 var queryFlagScope = map[string][]string{
-	"bundle":   {"summary", "deps", "dep", "copy", "why", "residual", "advisories", "release", "validate"},
-	"format":   {"summary", "deps", "dep", "copy", "why", "residual", "advisories", "release", "validate"},
+	"bundle":   {"summary", "deps", "dep", "copy", "why", "residual", "advisories", "release", "evidence", "validate"},
+	"format":   {"summary", "deps", "dep", "copy", "why", "residual", "advisories", "release", "evidence", "validate"},
 	"scope":    {"deps", "residual", "advisories"},
 	"class":    {"deps"},
 	"decision": {"deps"},
@@ -40,11 +42,15 @@ var queryFlagScope = map[string][]string{
 	"units":    {"summary"},
 	"member":   {"summary", "deps", "dep", "why", "residual", "advisories"},
 	"limit":    {"deps", "dep", "why", "residual", "advisories", "release"},
+	"section":  {"evidence"},
+	"link":     {"evidence"},
 }
 
 // queryOptions holds the parsed command line of one query.
 type queryOptions struct {
 	sub, bundle, format, project, scope, by string
+	section                                 string
+	links                                   []string
 	classes, kinds, ids, bands              []string
 	decision, units                         bool
 	limit                                   int
@@ -127,6 +133,14 @@ func parseQuery(args []string) (queryOptions, error) {
 	fs.StringVar(&o.by, "by", "controller", "controller, owner or reason")
 	fs.BoolVar(&o.units, "units", false, "add the other counting units")
 	fs.IntVar(&o.limit, "limit", 200, "most lines of a list output")
+	fs.StringVar(&o.section, "section", "", "one evidence section")
+	fs.Func("link", "a separately audited member bundle; repeatable", func(dir string) error {
+		if dir == "" {
+			return errors.New("--link requires a directory")
+		}
+		o.links = append(o.links, dir)
+		return nil
+	})
 	rest := args[1:]
 	for {
 		if err := fs.Parse(rest); err != nil {
@@ -139,9 +153,10 @@ func parseQuery(args []string) (queryOptions, error) {
 		o.args, rest = append(o.args, rest[0]), rest[1:]
 	}
 	var misplaced []string
-	var emptyMember bool
+	var emptyMember, formatSet bool
 	fs.Visit(func(f *flag.Flag) {
 		emptyMember = emptyMember || f.Name == "member" && o.member == ""
+		formatSet = formatSet || f.Name == "format"
 		if allowed, scoped := queryFlagScope[f.Name]; scoped && !slices.Contains(allowed, o.sub) {
 			misplaced = append(misplaced, "--"+f.Name)
 		}
@@ -155,7 +170,11 @@ func parseQuery(args []string) (queryOptions, error) {
 		return o, usageFailure("usage", fmt.Sprintf("%s takes %d argument(s)", o.sub, want))
 	case o.sub != "schema" && o.bundle == "":
 		return o, usageFailure("usage", "--bundle is required")
-	case o.format != "jsonl" && o.format != "table":
+	case o.sub == "evidence" && formatSet && o.format != "json":
+		return o, usageFailure("usage", "--format must be json for evidence")
+	case o.sub == "evidence" && o.section != "" && !slices.Contains(evidenceSectionNames(), o.section):
+		return o, usageFailure("usage", "--section must be one of "+strings.Join(evidenceSectionNames(), ", "))
+	case o.sub != "evidence" && o.format != "jsonl" && o.format != "table":
 		return o, usageFailure("usage", "--format must be jsonl or table")
 	case o.scope != "" && o.scope != "prod" && o.scope != "dev":
 		return o, usageFailure("usage", "--scope must be prod or dev")
@@ -232,6 +251,8 @@ func runQuery(o queryOptions) ([]outLine, error) {
 		return q.advisories(o)
 	case "release":
 		return q.release(o)
+	case "evidence":
+		return q.evidenceQuery(o)
 	}
 	return q.validate(o)
 }
@@ -353,11 +374,12 @@ func querySchema(o queryOptions) ([]outLine, error) {
 		"findings": schema.Findings, "remediation": schema.Remediation, "run": schema.Run,
 		"candidate-inputs": schema.CandidateInputs, "dependency": schema.Dependency, "usage": schema.Usage,
 		"comparison": schema.Comparison, "comparison-objective": schema.ComparisonObjective, "comparison-context": schema.ComparisonContext,
+		"evidence": schema.Evidence, "comparison-evidence": schema.ComparisonEvidence,
 	}
 	name, ok := names[o.args[0]]
 	if !ok {
 		return nil, &queryError{exit: exitUsage, object: object{{"error", "unknown_schema"}, {"schema", o.args[0]},
-			{"message", "schema is one of findings, remediation, run, candidate-inputs, dependency, usage, comparison, comparison-objective, comparison-context"}}}
+			{"message", "schema is one of findings, remediation, run, candidate-inputs, dependency, usage, comparison, comparison-objective, comparison-context, evidence, comparison-evidence"}}}
 	}
 	data, err := schema.Raw(name)
 	if err != nil {
@@ -395,3 +417,65 @@ func invalidFile(file string, line int, err error) *queryError {
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
+
+// linkedBundles validates each --link bundle as audit query validate does, exiting 3 on a
+// failure, and reads what linking needs: the comparison side ID, the saved comparison capture,
+// and each project's lock digest, counts and lock consistency.
+func linkedBundles(dirs []string) ([]evidence.LinkedBundle, error) {
+	var out []evidence.LinkedBundle
+	for _, dir := range dirs {
+		linked, err := linkedBundle(dir)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, linked)
+	}
+	return out, nil
+}
+
+func linkedBundle(dir string) (evidence.LinkedBundle, error) {
+	q, err := openQuery(dir)
+	if err != nil {
+		return evidence.LinkedBundle{}, err
+	}
+	defer q.close()
+	if _, err := q.validate(queryOptions{}); err != nil {
+		return evidence.LinkedBundle{}, err
+	}
+	side, err := loadSide(dir)
+	if err != nil {
+		return evidence.LinkedBundle{}, err
+	}
+	f, err := q.loadFindings()
+	if err != nil {
+		return evidence.LinkedBundle{}, err
+	}
+	b := evidence.LinkedBundle{SideID: side.ID, Target: f.Target}
+	if c := side.Capture; c != nil {
+		d := c.Declared
+		b.Context = &evidence.InstallationContext{ProjectRoots: append([]string{}, d.ProjectRoots...), Runtime: []evidence.ContextTarget{},
+			Resolver: evidence.ContextResolver{Executable: d.Resolver.Executable, Version: d.Resolver.Version, ImageDigest: d.Resolver.ImageDigest}}
+		for _, r := range d.Runtime {
+			b.Context.Runtime = append(b.Context.Runtime, evidence.ContextTarget{Runtime: r.Runtime, Platform: r.Platform})
+		}
+	}
+	for i, p := range f.Projects {
+		lock := ""
+		switch {
+		case q.hasRun && i < len(q.m.Projects) && q.m.Projects[i].Lock != nil:
+			lock = q.m.Projects[i].Lock.SHA256
+		case p.Lockfile != nil:
+			lock = p.Lockfile.SHA256
+		}
+		if lock == "" {
+			continue
+		}
+		e, err := q.evidence(p.Dir)
+		if err != nil {
+			return evidence.LinkedBundle{}, err
+		}
+		b.Projects = append(b.Projects, evidence.LinkedProject{Dir: p.Dir, Ecosystem: p.Ecosystem, LockSHA256: lock,
+			Scopes: e.Exposure.Scopes, Consistency: e.Graph})
+	}
+	return b, nil
+}

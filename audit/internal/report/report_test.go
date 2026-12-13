@@ -534,7 +534,7 @@ func TestReportListCap(t *testing.T) {
 	f.Projects = append(f.Projects, extra...)
 	res := digest.Build(digest.Input{Findings: f, Projects: make([]digest.ProjectInput, len(f.Projects))})
 	var page bytes.Buffer
-	if err := WriteHTMLDigest(&page, f, "", &Digest{Header: res.Header, Records: res.Records}); err != nil {
+	if err := WriteHTMLEvidence(&page, f, "", &Digest{Header: res.Header, Records: res.Records}, nil); err != nil {
 		t.Fatal(err)
 	}
 	doc := page.String()
@@ -597,10 +597,10 @@ func TestReportAndSummaryUntrustedText(t *testing.T) {
 			d.Records[0].CodeChange = &digest.CodeChange{Hint: "unknown", Reasons: []string{"no_target"},
 				Pointers: []digest.Pointer{{Kind: "repository", URL: "javascript:alert(1)//" + tc.value}}}
 			var page, summary bytes.Buffer
-			if err := WriteHTMLDigest(&page, f, "", d); err != nil {
+			if err := WriteHTMLEvidence(&page, f, "", d, nil); err != nil {
 				t.Fatal(err)
 			}
-			if err := WriteSummaryDigest(&summary, f, d); err != nil {
+			if err := WriteSummaryEvidence(&summary, f, d, nil); err != nil {
 				t.Fatal(err)
 			}
 			doc := page.String()
@@ -642,7 +642,7 @@ func TestSummaryCollapse(t *testing.T) {
 		}
 	}
 	var summary bytes.Buffer
-	if err := WriteSummaryDigest(&summary, model.Findings{Target: "wide", GeneratedAt: "2026-12-08T12:00:00Z"}, d); err != nil {
+	if err := WriteSummaryEvidence(&summary, model.Findings{Target: "wide", GeneratedAt: "2026-12-08T12:00:00Z"}, d, nil); err != nil {
 		t.Fatal(err)
 	}
 	md := summary.String()
@@ -663,7 +663,7 @@ func TestSummaryCollapse(t *testing.T) {
 func advisoryDoc(t *testing.T, f model.Findings, d *Digest, id string) string {
 	t.Helper()
 	var page bytes.Buffer
-	if err := WriteHTMLDigest(&page, f, "", d); err != nil {
+	if err := WriteHTMLEvidence(&page, f, "", d, nil); err != nil {
 		t.Fatal(err)
 	}
 	doc := page.String()

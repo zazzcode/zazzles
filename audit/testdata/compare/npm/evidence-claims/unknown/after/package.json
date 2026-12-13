@@ -1,0 +1,9 @@
+{
+  "name": "claims-unknown",
+  "dependencies": {
+    "k": "1.1.0"
+  },
+  "devDependencies": {
+    "devtool": "1.0.0"
+  }
+}

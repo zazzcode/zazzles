@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>audit · {{.Title}}</title>
+<!-- Palette and layout from report.html. --><style>
+:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,sans-serif}
+main{max-width:1440px;margin:auto;padding:38px 32px 80px}.brand{color:var(--green);font-size:18px;font-weight:800;letter-spacing:.08em}
+h1{font-size:34px;letter-spacing:-.03em;line-height:1.15;margin:12px 0}h2{font-size:24px;margin-top:40px}h3{font-size:18px}
+p{margin:8px 0}a{color:var(--green)}code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}.sub,.note{color:var(--muted)}
+.block{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:16px 22px;margin-top:20px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}th{background:#edf4f1}
+.flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:650}
+details>summary{color:var(--green);font-weight:650;padding:6px 0;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<p class="brand">AUDIT</p>
+<h1>{{.Title}}</h1>
+<p class="sub">Schema <code>zazzles.audit.comparison-evidence/v1</code> · kind <code data-kind="{{.Kind}}">{{.Kind}}</code> · algorithm <code>{{.Algorithm}}</code>{{with .Complete}} · complete <span data-complete="{{yesNo .}}">{{yesNo .}}</span>{{end}}{{if .Limits}} · limits {{range $i, $l := .Limits}}{{if $i}}, {{end}}<code data-limit="{{$l}}">{{$l}}</code>{{end}}{{end}}</p>
+<p class="note">Every value on this page is a field of the JSON object <code>{{.Retrieve}}</code> prints. A chain's roles are separate comparisons: never add their counts.</p>
+{{with .Query}}<p>Query: {{with .Advisory}}advisory <code data-query="advisory">{{.}}</code>{{end}}{{with .Library}}library <code data-query="library">{{.}}</code>{{end}}{{with .Ecosystem}} in <code data-query="ecosystem">{{.}}</code>{{end}} · alias coverage <code data-alias-coverage="{{$.Coverage}}">{{$.Coverage}}</code></p>{{end}}
+
+{{range .Sections}}
+<section data-role="{{.Role}}" id="role-{{.Role}}">
+<h2>{{.Title}}</h2>
+<p class="sub">Comparison <code data-comparison-id="{{.ComparisonID}}">{{.ComparisonID}}</code> · status <code data-status="{{.Status}}">{{.Status}}</code>{{range .StatusReasons}} <code>{{.}}</code>{{end}} · binding <code data-binding="{{.Binding.Status}}">{{.Binding.Status}}</code>{{range .Binding.Reasons}} <code>{{.}}</code>{{end}}</p>
+
+<div class="block" data-block="first">
+<h3>What this comparison supports</h3>
+{{template "claim" .Claim}}
+{{template "associations" .Associations}}
+<p>After-side exposure by scope{{with .Exposure}}, in affected copies: all <span data-exposure="all">{{countText .All.AffectedCopies}}</span> · prod <span data-exposure="prod">{{countText .Prod.AffectedCopies}}</span> · dev <span data-exposure="dev">{{countText .Dev.AffectedCopies}}</span> · unknown <span data-exposure="unknown">{{countText .Unknown.AffectedCopies}}</span>{{else}}: unavailable, <code>{{optional .Sides.After.EvidenceReason}}</code>{{end}}.</p>
+<p>Excluded member locks after: {{len .Sides.After.ExcludedLocks}}{{range .ExcludedLocks.Shown}}; <code data-excluded-lock="{{.Path}}">{{.Path}}</code> (owner <code>{{.Owner}}</code>){{end}}{{with .ExcludedLocks}}{{if .Rest}}; and {{len .Rest}} more{{end}}{{template "omitted" .}}{{end}}.</p>
+<p>Open qualifications after: {{len .Sides.After.OpenQualifications}}{{range .OpenQualifications.Shown}} <code data-qualification="{{.}}">{{.}}</code>{{end}}{{with .OpenQualifications}}{{if .Rest}}; and {{len .Rest}} more{{end}}{{template "omitted" .}}{{end}}{{if .Sides.After.OpenQualifications}}. Their source rows: <code>audit query evidence --bundle AFTER --section disagreements</code>{{end}}.</p>
+{{template "unresolved" .Unresolved}}
+</div>
+
+<div class="block" data-block="tracking">
+<h3>Advisory tracking</h3>
+<p class="note">Open, partially remediated, new, unverified, then remediated; then worst band and key. Units count distinct comparator units (<code>row_units</code>). Strength is the weakest clear: <code>frozen_source</code>, <code>two_sided_predicate</code>, <code>removal</code>, then <code>live_feed_range</code>.</p>
+<div class="scroll"><table><thead><tr><th>Status</th><th>Advisory</th><th>Library</th><th>Units before → after</th><th>Rows</th><th>Reasons</th></tr></thead>
+<tbody>{{template "trackRows" .Advisories.Shown}}</tbody></table></div>
+{{with .Advisories}}{{if .Rest}}<details><summary>{{len .Rest}} more advisories</summary><div class="scroll"><table><tbody>{{template "trackRows" .Rest}}</tbody></table></div></details>{{end}}{{template "omitted" .}}{{end}}
+{{if .Tracking.AdvisoriesCut}}<p class="note">{{.Tracking.AdvisoriesCut}} advisory entries were cut from the JSON to fit its cap.</p>{{end}}
+<h3>Libraries</h3>
+<div class="scroll"><table><thead><tr><th>Status</th><th>Library</th><th>Versions before → after</th><th>Units before → after</th><th>Advisories</th></tr></thead>
+<tbody>{{template "libraryRows" .Libraries.Shown}}</tbody></table></div>
+{{with .Libraries}}{{if .Rest}}<details><summary>{{len .Rest}} more libraries</summary><div class="scroll"><table><tbody>{{template "libraryRows" .Rest}}</tbody></table></div></details>{{end}}{{template "omitted" .}}{{end}}
+<p class="note">Aliases enriched: before {{yesNo .Tracking.AliasesEnriched.Before}}, after {{yesNo .Tracking.AliasesEnriched.After}}.</p>
+</div>
+
+<div class="block" data-block="sides">
+<h3>Sides, locks and receipts</h3>
+{{range .SideList}}
+<h4>{{.Label}}: <code data-side-id="{{.SideID}}">{{.SideID}}</code></h4>
+<p>Target revision <code>{{optional .TargetRevision}}</code> · baseline revision <code>{{optional .BaselineRevision}}</code> · lineage present {{yesNo .LineagePresent}} · generated <code>{{.GeneratedAt}}</code>{{with .FeedFixture}} · frozen feed <code>{{.Fixture}}</code> <code>{{.SHA256}}</code>, observed {{yesNo .Observed}}{{end}}{{with .EvidenceReason}} · run evidence <code>{{.}}</code>{{end}}</p>
+<div class="scroll"><table><thead><tr><th>Lock</th><th>Ecosystem</th><th>Path</th><th>SHA-256</th></tr></thead><tbody>
+{{range .LockRows.Shown}}<tr data-lock="{{.Project}}"><td><code>{{.Project}}</code></td><td>{{.Ecosystem}}</td><td><code>{{.Path}}</code></td><td><code>{{.SHA256}}</code></td></tr>{{end}}
+</tbody></table></div>{{with .LockRows}}{{if .Rest}}<details><summary>{{len .Rest}} more locks</summary><div class="scroll"><table><tbody>{{range .Rest}}<tr data-lock="{{.Project}}"><td><code>{{.Project}}</code></td><td>{{.Ecosystem}}</td><td><code>{{.Path}}</code></td><td><code>{{.SHA256}}</code></td></tr>{{end}}</tbody></table></div></details>{{end}}{{template "omitted" .}}{{end}}
+<div class="scroll"><table><thead><tr><th>Receipt</th><th>Scope</th><th>Response SHA-256</th></tr></thead><tbody>
+{{range .ReceiptRows.Shown}}<tr data-receipt="{{.Project}} {{.Scope}}"><td><code>{{.Project}}</code></td><td>{{.Scope}}</td><td><code>{{optional .ResponseSHA256}}</code></td></tr>{{end}}
+</tbody></table></div>{{with .ReceiptRows}}{{if .Rest}}<details><summary>{{len .Rest}} more receipts</summary><div class="scroll"><table><tbody>{{range .Rest}}<tr data-receipt="{{.Project}} {{.Scope}}"><td><code>{{.Project}}</code></td><td>{{.Scope}}</td><td><code>{{optional .ResponseSHA256}}</code></td></tr>{{end}}</tbody></table></div></details>{{end}}{{template "omitted" .}}{{end}}
+<p>Sources by state:{{range countEntries .SourcesByState}} <code>{{.Reason}}</code> {{.Count}}{{else}} none{{end}}.</p>
+{{end}}
+</div>
+
+<div class="block" data-block="graph">
+<h3>Graph delta</h3>
+<p class="note"><code>advisory_units</code> counts the comparator's units of packages with an advisory (lineage evidence). <code>whole_lock</code> counts every locked package by placement: movement only, never lineage.</p>
+{{template "deltaRows" .Deltas.Shown}}
+{{with .Deltas}}{{if .Rest}}<details><summary>{{len .Rest}} more projects</summary>{{template "deltaRows" .Rest}}</details>{{end}}{{template "omitted" .}}{{end}}
+<p>Comparator movement, per <code>{{.MovementCountsUnit}}</code>: packages added <span data-movement="packages_added">{{.MovementCounts.PackagesAdded}}</span>, removed <span data-movement="packages_removed">{{.MovementCounts.PackagesRemoved}}</span>, versions changed <span data-movement="versions_changed">{{.MovementCounts.VersionsChanged}}</span>, placements moved <span data-movement="placements_moved">{{.MovementCounts.PlacementsMoved}}</span>.</p>
+</div>
+
+<div class="block" data-block="associations">
+<h3>Associations and basis counts</h3>
+{{template "associations" .Associations}}
+<p>Clears by basis (<code>{{.BasisCounts.Basis}}</code>):{{range countEntries .BasisCounts.Counts}} <code>{{.Reason}}</code> <span data-basis="{{.Reason}}">{{.Count}}</span>{{end}}.</p>
+</div>
+
+<div class="block" data-block="units">
+<h3>Per-unit results</h3>
+{{template "unitTable" .UnitRows}}
+{{if .UnitsOmitted}}<p class="note">{{.UnitsOmitted}} units beyond the unit cap; <code>--row</code> retrieves any row.</p>{{end}}
+{{if .UnitsCut}}<p class="note">{{.UnitsCut}} units were cut from the JSON to fit its cap.</p>{{end}}
+</div>
+
+<div class="block" data-block="inconclusive">
+<h3>Inconclusive rows and the evidence that resolves them</h3>
+<p>Inconclusive rows: <span data-inconclusive-total>{{.InconclusiveRowsTotal}}</span>. A row with several reasons counts under each.</p>
+<div class="scroll"><table><thead><tr><th>Reason</th><th>Rows</th><th>Evidence needed</th><th>Next step</th><th>Row IDs</th></tr></thead><tbody>
+{{template "groupRows" .Groups.Shown}}</tbody></table></div>
+{{with .Groups}}{{if .Rest}}<details><summary>{{len .Rest}} more reasons</summary><div class="scroll"><table><tbody>{{template "groupRows" .Rest}}</tbody></table></div></details>{{end}}{{template "omitted" .}}{{end}}
+</div>
+
+<div class="block" data-block="source-disagreement">
+<h3>Source disagreement over identical locks</h3>
+{{with .SourceDisagreement}}<p>Projects with identical locks:{{range .IdenticalLockProjects}} <code>{{.}}</code>{{else}} none{{end}}.{{with .Recovery}} Recovery: <code data-recovery="{{.Value}}">{{.Value}}</code>{{range .Sides}}, {{.Side}} side on <code>{{.Fixture}}</code> <code>{{.FixtureSHA256}}</code>{{end}}.{{end}}{{if .LinkedDisagreements}} Linked after-side disagreements:{{range .LinkedDisagreements}} <code>{{.}}</code>{{end}}.{{end}}</p>{{end}}
+<div class="scroll"><table><thead><tr><th>Project</th><th>Unit</th><th>Advisory</th><th>Before → after claim</th><th>Row</th></tr></thead><tbody>
+{{template "sameLockRows" .SameLock.Shown}}</tbody></table></div>
+{{with .SameLock}}{{if .Rest}}<details><summary>{{len .Rest}} more rows</summary><div class="scroll"><table><tbody>{{template "sameLockRows" .Rest}}</tbody></table></div></details>{{end}}{{template "omitted" .}}{{end}}
+{{if .SourceDisagreement.RowsCut}}<p class="note">{{.SourceDisagreement.RowsCut}} rows were cut from the JSON to fit its cap.</p>{{end}}
+{{range .Differ.Shown}}<p data-sources-differ="{{.Project}}">Sources for <code>{{.Project}}</code>: before {{range .Before.DetectorVersions}}<code>{{.}}</code> {{end}}{{range .Before.Feeds}}<code>{{feedText .}}</code> {{end}}· after {{range .After.DetectorVersions}}<code>{{.}}</code> {{end}}{{range .After.Feeds}}<code>{{feedText .}}</code> {{end}}</p>{{end}}
+{{with .Differ}}{{if .Rest}}<p>and {{len .Rest}} more projects.</p>{{end}}{{template "omitted" .}}{{end}}
+</div>
+
+<div class="block" data-block="needs">
+<h3>Evidence needs</h3>
+<div class="scroll"><table><thead><tr><th>Need</th><th>Status</th><th>Owner</th><th>Reason</th></tr></thead><tbody>
+{{range .NeedRows.Shown}}<tr data-need="{{.Need}}"><td><code>{{.Need}}</code></td><td>{{.Status}}</td><td>{{.Owner}}</td><td>{{.Reason}}</td></tr>{{end}}
+</tbody></table></div>
+{{with .NeedRows}}{{if .Rest}}<details><summary>{{len .Rest}} more needs</summary><div class="scroll"><table><tbody>{{range .Rest}}<tr data-need="{{.Need}}"><td><code>{{.Need}}</code></td><td>{{.Status}}</td><td>{{.Owner}}</td><td>{{.Reason}}</td></tr>{{end}}</tbody></table></div></details>{{end}}{{template "omitted" .}}{{end}}
+</div>
+</section>
+{{end}}
+
+{{range .Lookups}}
+<section data-role="{{.Role}}" id="role-{{.Role}}">
+<h2>{{.Title}}</h2>
+<p class="sub">Comparison <code data-comparison-id="{{.ComparisonID}}">{{.ComparisonID}}</code> · status <code data-status="{{.Status}}">{{.Status}}</code> · binding <code data-binding="{{.Binding.Status}}">{{.Binding.Status}}</code>{{range .Binding.Reasons}} <code>{{.}}</code>{{end}}</p>
+<div class="block" data-block="first">
+{{template "claim" .Claim}}
+{{template "unresolved" .Unresolved}}
+</div>
+<div class="block" data-block="tracking">
+<h3>Matching advisories</h3>
+<div class="scroll"><table><thead><tr><th>Status</th><th>Advisory</th><th>Library</th><th>Units before → after</th><th>Rows</th><th>Reasons</th></tr></thead>
+<tbody>{{range .Matches.Shown}}{{template "trackRow" .AdvisoryTrack}}<tr class="note"><td colspan="6">Matched by <code data-matched-by="{{.Project}} {{.Key}}">{{.MatchedBy}}</code></td></tr>{{else}}<tr><td colspan="6">No match in this comparison.</td></tr>{{end}}</tbody></table></div>
+{{with .Matches}}{{if .Rest}}<details><summary>{{len .Rest}} more matches</summary><div class="scroll"><table><tbody>{{range .Rest}}{{template "trackRow" .AdvisoryTrack}}<tr class="note"><td colspan="6">Matched by <code data-matched-by="{{.Project}} {{.Key}}">{{.MatchedBy}}</code></td></tr>{{end}}</tbody></table></div></details>{{end}}{{template "omitted" .}}{{end}}
+<h3>Libraries</h3>
+<div class="scroll"><table><thead><tr><th>Status</th><th>Library</th><th>Versions before → after</th><th>Units before → after</th><th>Advisories</th></tr></thead>
+<tbody>{{template "libraryRows" .Libraries.Shown}}</tbody></table></div>
+{{with .Libraries}}{{if .Rest}}<details><summary>{{len .Rest}} more libraries</summary><div class="scroll"><table><tbody>{{template "libraryRows" .Rest}}</tbody></table></div></details>{{end}}{{template "omitted" .}}{{end}}
+{{if .NewRows.Shown}}<p>Rows of new advisories, which have no baseline unit:{{range .NewRows.Shown}} <code>{{.Project}}</code> <code>{{.Key}}</code>{{range .RowIDs}} <code data-new-row="{{.}}">{{.}}</code>{{end}}{{if .RowIDsOmitted}} and {{.RowIDsOmitted}} more{{end}};{{end}}{{with .NewRows}}{{if .Rest}} and {{len .Rest}} more advisories{{end}}{{template "omitted" .}}{{end}}</p>{{end}}
+</div>
+<div class="block" data-block="units">
+<h3>Per-unit results</h3>
+{{template "unitTable" .UnitRows}}
+</div>
+</section>
+{{end}}
+</main>
+</body>
+</html>
+{{define "omitted"}}{{if .Omitted}}<p class="note" data-omitted="{{.Omitted}}">{{.Omitted}} more not shown on this page; the full list: <code>{{.Retrieve}}</code></p>{{end}}{{end -}}
+{{define "claim"}}<p>Clearance claim: <strong data-claim="{{.Value}}">{{.Value}}</strong> for scope <code>{{.Scope}}</code>{{if .Reasons}}, because{{range $i, $r := .Reasons}}{{if $i}},{{end}} <code data-claim-reason="{{$r}}">{{$r}}</code>{{end}}{{end}}.{{with .Statement}} {{.}}.{{end}} The claim covers the compared states and scope only; it approves no change.</p>{{end -}}
+{{define "associations"}}<p>Advisory transitions (<code>{{.Basis}}</code>), whole scope: cleared <span data-association="whole.cleared">{{.Whole.Cleared}}</span> · remaining <span data-association="whole.remaining">{{.Whole.Remaining}}</span> · new <span data-association="whole.new">{{.Whole.New}}</span> · inconclusive <span data-association="whole.inconclusive">{{.Whole.Inconclusive}}</span>.{{with .Selected}} Selected: cleared <span data-association="selected.cleared">{{.Cleared}}</span> · remaining <span data-association="selected.remaining">{{.Remaining}}</span> · new <span data-association="selected.new">{{.New}}</span> · inconclusive <span data-association="selected.inconclusive">{{.Inconclusive}}</span>.{{end}}{{with .SelectedReason}} Selected: <code>{{.}}</code>.{{end}}</p>{{end -}}
+{{define "unresolved"}}<p>Unresolved baseline transitions: {{len .Shown}}{{if .Rest}} shown and {{len .Rest}} collapsed{{end}}{{if .Omitted}} shown and {{.Omitted}} not shown{{end}}.</p>{{if .Shown}}<ul>{{range .Shown}}<li data-unresolved="{{.RowID}}"><code>{{.Project}}</code> {{.Unit}}: {{.Advisory}} <code>{{.Outcome}}</code>, <code>audit compare --row {{.RowID}}</code></li>{{end}}</ul>{{end}}{{if .Rest}}<details><summary>{{len .Rest}} more</summary><ul>{{range .Rest}}<li data-unresolved="{{.RowID}}"><code>{{.Project}}</code> {{.Unit}}: {{.Advisory}} <code>{{.Outcome}}</code>, <code>audit compare --row {{.RowID}}</code></li>{{end}}</ul></details>{{end}}{{template "omitted" .}}{{end -}}
+{{define "trackRow"}}<tr data-track="{{.Project}} {{.Key}}" data-status="{{.Status}}" data-strength="{{strength .Strength}}"><td><code>{{.Status}}</code>{{with .Strength}}<br>strength <code>{{.}}</code>{{end}}{{if notBound .Reasons}}<br><span class="flag" data-binding-not-bound>binding_not_bound</span>{{end}}</td><td>{{range .IDs}}<code>{{.}}</code> {{end}}{{if .Aliases}}<br>aliases {{range .Aliases}}<code>{{.}}</code> {{end}}{{end}}<br><span class="note">band {{optional .BandBefore}} → {{optional .BandAfter}}</span></td><td><code>{{.Package}}</code> ({{.Ecosystem}}, <code>{{.Project}}</code>)<br><span class="note">audited {{.ScopeBefore}} → {{.ScopeAfter}}</span></td><td><span data-units-before>{{.UnitsBefore}}</span> → <span data-units-after>{{.UnitsAfter}}</span>{{if or .UnitsUnknownBefore .UnitsUnknownAfter}}<br>unknown {{.UnitsUnknownBefore}} → {{.UnitsUnknownAfter}}{{end}}</td><td>cleared {{.Outcomes.Cleared}}, remaining {{.Outcomes.Remaining}}, new {{.Outcomes.New}}, inconclusive {{.Outcomes.Inconclusive}}{{range .RowIDs}}<br><code>{{.}}</code>{{end}}{{if .RowIDsOmitted}}<br>and {{.RowIDsOmitted}} more{{end}}</td><td>{{range .Reasons}}<code>{{.}}</code> {{end}}</td></tr>{{end -}}
+{{define "trackRows"}}{{range .}}{{template "trackRow" .}}{{else}}<tr><td colspan="6">No advisory on either side.</td></tr>{{end}}{{end -}}
+{{define "libraryRows"}}{{range .}}<tr data-library="{{.Project}} {{.Ecosystem}} {{.Package}}" data-status="{{.Status}}" data-strength="{{strength .Strength}}"><td><code>{{.Status}}</code>{{with .Strength}}<br>strength <code>{{.}}</code>{{end}}</td><td><code>{{.Package}}</code> ({{.Ecosystem}}, <code>{{.Project}}</code>)</td><td>{{versionsText .VersionsBefore}} → {{versionsText .VersionsAfter}}</td><td>{{.UnitsBefore}} → {{.UnitsAfter}}{{if or .UnitsUnknownBefore .UnitsUnknownAfter}}<br>unknown {{.UnitsUnknownBefore}} → {{.UnitsUnknownAfter}}{{end}}</td><td>{{range .Advisories}}{{libraryAdvice .}}<br>{{end}}</td></tr>{{else}}<tr><td colspan="5">No library.</td></tr>{{end}}{{end -}}
+{{define "deltaRows"}}{{range .}}{{$p := .Project}}<h4>Project <code>{{.Project}}</code></h4>{{with .AdvisoryUnits}}<p><code>advisory_units</code> ({{.Basis}}, {{.Precision}} precision):{{range categories .Categories}} {{.Name}} <span data-category="{{$p}} advisory_units {{.Name}}">{{.Count}}</span>{{if .Examples}} ({{range $i, $e := .Examples}}{{if $i}}, {{end}}<code>{{$e}}</code>{{end}}){{end}};{{end}}</p>{{else}}<p><code>advisory_units</code>: <code>{{optional .AdvisoryUnitsReason}}</code></p>{{end}}{{with .WholeLock}}<p><code>whole_lock</code> ({{.Basis}}):{{range categories .Categories}} {{.Name}} <span data-category="{{$p}} whole_lock {{.Name}}">{{.Count}}</span>{{if .Examples}} ({{range $i, $e := .Examples}}{{if $i}}, {{end}}<code>{{$e}}</code>{{end}}){{end}};{{end}}</p>{{else}}<p><code>whole_lock</code>: <code>{{optional .WholeLockReason}}</code></p>{{end}}{{end}}{{end -}}
+{{define "unitRows"}}{{range .}}<tr data-unit="{{.BeforeUnit.ID}}" data-result="{{.UnitResult}}"><td><code>{{.Project}}</code></td><td>{{unitText .BeforeUnit}}</td><td>{{range .AfterUnits}}{{unitText .}}<br>{{else}}none{{end}}</td><td><code>{{.UnitResult}}</code>{{with .MatchBasis}}<br>on <code>{{.}}</code>{{end}}</td><td>{{range .Advisories}}<span data-unit-advisory="{{.RowID}}">{{advisoryText .}}</span>, <code>{{.RowID}}</code><br>{{end}}</td><td>{{floorText .}}</td></tr>{{end}}{{end -}}
+{{define "unitTable"}}<div class="scroll"><table><thead><tr><th>Project</th><th>Baseline unit</th><th>After</th><th>Result</th><th>Advisories</th><th>Runtime floor</th></tr></thead><tbody>{{template "unitRows" .Shown}}{{if not .Shown}}<tr><td colspan="6">No baseline-affected unit.</td></tr>{{end}}</tbody></table></div>{{if .Rest}}<details><summary>{{len .Rest}} more units</summary><div class="scroll"><table><tbody>{{template "unitRows" .Rest}}</tbody></table></div></details>{{end}}{{template "omitted" .}}{{end -}}
+{{define "groupRows"}}{{range .}}<tr data-inconclusive="{{.Reason}}" data-count="{{.Count}}"><td><code>{{.Reason}}</code>{{if .NonAdditive}} <span class="note">non-additive</span>{{end}}</td><td>{{.Count}}</td><td><code>{{.EvidenceNeeded}}</code></td><td>{{.NextStep}}</td><td>{{range .RowIDs}}<code>{{.}}</code> {{end}}{{if .RowIDsOmitted}}and {{.RowIDsOmitted}} more{{end}}</td></tr>{{else}}<tr><td colspan="5">No inconclusive row.</td></tr>{{end}}{{end -}}
+{{define "sameLockRows"}}{{range .}}<tr data-same-lock="{{.Unit}} {{.Advisory}}"><td><code>{{.Project}}</code></td><td><code>{{.Package}}@{{.Version}}</code> <code>{{.Unit}}</code></td><td><code>{{.Advisory}}</code></td><td>{{.BeforeClaim}} → {{.AfterClaim}} (<code>{{.Reason}}</code>)</td><td><code>{{optional .RowID}}</code></td></tr>{{else}}<tr><td colspan="5">No claim differs over an identical lock.</td></tr>{{end}}{{end -}}

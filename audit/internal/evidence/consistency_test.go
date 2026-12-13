@@ -1,0 +1,131 @@
+package evidence
+
+import (
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
+	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
+)
+
+func npmPolicy(string) facts.VersionPolicy {
+	return facts.VersionPolicy{NPM: true, Match: npm.MatchRange, Valid: model.IsVersion, Stable: model.IsStableVersion,
+		Compare: model.CompareVersions, ChangeSize: model.VersionChange}
+}
+
+func readFixture(t *testing.T, name string) []byte {
+	t.Helper()
+	data, err := os.ReadFile("../../testdata/evidence/" + name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func TestEvidenceGraphConsistency(t *testing.T) {
+	locks := [][]byte{readFixture(t, "graph/npm/package-lock.json"), readFixture(t, "graph/pnpm/pnpm-lock.yaml")}
+	graphs := make([]facts.Graph, 2)
+	var err error
+	if graphs[0], err = npm.CopyGraph(locks[0], []string{"."}); err != nil {
+		t.Fatal(err)
+	}
+	if graphs[1], err = pnpm.CopyGraph(locks[1], []string{"."}); err != nil {
+		t.Fatal(err)
+	}
+	pnpmProject := npmProject("audited", "")
+	pnpmProject.Dir, pnpmProject.Ecosystem, pnpmProject.Tool = "p", "pnpm", model.Tool{Name: "pnpm", Version: "11.25.0"}
+	in := runInput([]model.Project{npmProject("audited", ""), pnpmProject})
+	in.Graph = func(i int) *facts.Graph { return &graphs[i] }
+	in.RawLock = func(i int) ([]byte, error) { return locks[i], nil }
+	in.Overrides = func(i int) ([]string, bool) { return [][]string{{"ov"}, nil}[i], true }
+	in.Policy = npmPolicy
+	e, err := Build(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var inconsistent []string
+	for _, edge := range e.Graph.InconsistentEdges {
+		inconsistent = append(inconsistent, strings.Join([]string{edge.Project, edge.From, edge.Name, edge.Range, deref(edge.ResolvedVersion), edge.Reason}, " "))
+	}
+	want := []string{
+		". package.json low ^2.0.0 1.0.0 range_unsatisfied",
+		". package.json missing ^1.0.0 <nil> declared_not_locked",
+		"p package.json plow ^2.0.0 1.0.0 range_unsatisfied",
+		"p package.json pmiss ^1.0.0 <nil> declared_not_locked",
+	}
+	if strings.Join(inconsistent, "\n") != strings.Join(want, "\n") {
+		t.Errorf("inconsistent edges:\n%s\nwant:\n%s", strings.Join(inconsistent, "\n"), strings.Join(want, "\n"))
+	}
+	for _, tc := range []struct {
+		class string
+		count int
+	}{
+		{"override", 2}, {"alias_spec", 1}, {"local_spec", 2}, {"vcs_or_tarball_spec", 1}, {"bundled", 1}, {"excluded", 1}, {"unparseable_range", 1},
+	} {
+		if got := e.Graph.UncheckedEdges[tc.class]; got != tc.count {
+			t.Errorf("unchecked %s = %d, want %d", tc.class, got, tc.count)
+		}
+	}
+	if len(e.Graph.UncheckedEdges) != 7 {
+		t.Errorf("unchecked classes %v, want the closed seven", e.Graph.UncheckedEdges)
+	}
+	gaps := map[string]int{"unresolved_dependency": 2, "unavailable_range": 1, "missing_snapshot": 1}
+	if len(e.Graph.Gaps) != len(gaps) {
+		t.Errorf("gaps %v, want %v", e.Graph.Gaps, gaps)
+	}
+	for reason, n := range gaps {
+		if e.Graph.Gaps[reason] != n {
+			t.Errorf("gaps %v, want %v", e.Graph.Gaps, gaps)
+		}
+	}
+	checkNeeds(t, e, false)
+	if strings.Contains(strings.Join(e.Limits, " "), "legacy_bundle") {
+		t.Errorf("limits %v", e.Limits)
+	}
+
+	t.Run("uncaptured declarations", func(t *testing.T) {
+		in := in
+		in.Overrides = func(int) ([]string, bool) { return nil, false }
+		e, err := Build(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(strings.Join(e.Limits, " "), "legacy_bundle:copy_declarations") {
+			t.Errorf("limits %v lack legacy_bundle:copy_declarations", e.Limits)
+		}
+		// The pnpm lock still names its own override.
+		if e.Graph.UncheckedEdges["override"] != 1 {
+			t.Errorf("unchecked %v", e.Graph.UncheckedEdges)
+		}
+	})
+
+	t.Run("an excluded lock adds the deployment context need", func(t *testing.T) {
+		e.Exposure.ExcludedLocks = []ExcludedLock{{Owner: ".", Member: "m"}}
+		e.Needs = needs(e.Exposure.ExcludedLocks)
+		checkNeeds(t, e, true)
+	})
+}
+
+func checkNeeds(t *testing.T, e Evidence, deployment bool) {
+	t.Helper()
+	want := []string{"graph_validation", "hosted_checks", "installation", "installed_inventory", "tests"}
+	if deployment {
+		want = append([]string{"deployment_context"}, want...)
+	}
+	var got []string
+	for _, n := range e.Needs {
+		got = append(got, n.Need)
+		if n.Status != "not_observed_by_audit" || n.Owner != "framework" || n.Reason == "" {
+			t.Errorf("need %+v", n)
+		}
+		if n.Need == "graph_validation" && !strings.Contains(n.Reason, "lock_only") {
+			t.Errorf("graph_validation reason %q does not name the lock-only counts", n.Reason)
+		}
+	}
+	if strings.Join(got, " ") != strings.Join(want, " ") {
+		t.Errorf("needs %v, want %v", got, want)
+	}
+}

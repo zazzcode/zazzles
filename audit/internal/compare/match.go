@@ -101,7 +101,7 @@ func matchAnchors(before, after []*unit) (groups []group, rb, ra []*unit) {
 			continue
 		}
 		if a := anchors[b.anchor]; a != nil && a.peers == b.peers && a.bundled == b.bundled {
-			groups = append(groups, group{before: []*unit{b}, after: []*unit{a}, basis: "anchor"})
+			groups = append(groups, group{before: []*unit{b}, after: []*unit{a}, basis: BasisAnchor})
 			usedB[b], usedA[a] = true, true
 		}
 	}
@@ -178,26 +178,26 @@ func lineageComponents(rb, ra []*unit) []*group {
 func classifyComponent(g *group, afterComplete bool) []group {
 	switch {
 	case len(g.before) == 1 && len(g.after) == 1:
-		g.basis = "lineage"
+		g.basis = BasisLineage
 	case len(g.before) == 1 && len(g.after) == 0 && afterComplete:
-		g.basis = "route_removed"
+		g.basis = BasisRouteRemoved
 	case len(g.before) >= 1 && len(g.after) == 0:
-		g.basis = "unmatched"
+		g.basis = BasisUnmatched
 	case len(g.before) == 0 && len(g.after) == 1:
-		g.basis = "new_install"
+		g.basis = BasisNewInstall
 	case len(g.before) == 0:
-		g.basis = "new_install"
+		g.basis = BasisNewInstall
 	default:
-		g.basis = "ambiguous"
+		g.basis = BasisAmbiguous
 	}
-	if g.basis == "unmatched" && len(g.before) > 1 || g.basis == "new_install" && len(g.after) > 1 {
+	if g.basis == BasisUnmatched && len(g.before) > 1 || g.basis == BasisNewInstall && len(g.after) > 1 {
 		// Unrelated copies of one package share no lineage: report them one by one.
 		var groups []group
 		for _, u := range g.before {
-			groups = append(groups, group{before: []*unit{u}, basis: map[bool]string{true: "route_removed", false: "unmatched"}[afterComplete]})
+			groups = append(groups, group{before: []*unit{u}, basis: map[bool]string{true: BasisRouteRemoved, false: BasisUnmatched}[afterComplete]})
 		}
 		for _, u := range g.after {
-			groups = append(groups, group{after: []*unit{u}, basis: "new_install"})
+			groups = append(groups, group{after: []*unit{u}, basis: BasisNewInstall})
 		}
 		return groups
 	}
@@ -214,15 +214,15 @@ func reparent(groups []group, atRisk func(removed, added *unit) bool) []group {
 	var kept []group
 	for _, g := range groups {
 		switch g.basis {
-		case "route_removed":
+		case BasisRouteRemoved:
 			removed = append(removed, g)
-		case "new_install":
+		case BasisNewInstall:
 			added = append(added, g)
 		default:
 			kept = append(kept, g)
 		}
 	}
-	merged := group{basis: "ambiguous", reparented: true}
+	merged := group{basis: BasisAmbiguous, reparented: true}
 	risky := map[int]bool{}
 	for i, a := range added {
 		for _, r := range removed {
@@ -282,19 +282,19 @@ func (b *builder) matchRecords(name string, before, after []*unit) []group {
 		}
 		switch {
 		case counterpart != nil:
-			groups = append(groups, group{before: []*unit{u}, after: []*unit{counterpart}, basis: "same_version"})
+			groups = append(groups, group{before: []*unit{u}, after: []*unit{counterpart}, basis: BasisSameVersion})
 			usedA[counterpart] = true
 		case as.versions == nil:
-			groups = append(groups, group{before: []*unit{u}, basis: "inventory_unavailable"})
+			groups = append(groups, group{before: []*unit{u}, basis: BasisInventoryUnavailable})
 		case slices.Contains(afterVersions, u.version):
 			// The same pin is installed but the after detector reported nothing for it.
 			ghost := &unit{key: "record:" + name + "@" + u.version, precision: PrecisionRecord, name: name, version: u.version,
 				scope: u.scope, affected: map[string]bool{}, members: u.members}
-			groups = append(groups, group{before: []*unit{u}, after: []*unit{ghost}, basis: "same_version"})
+			groups = append(groups, group{before: []*unit{u}, after: []*unit{ghost}, basis: BasisSameVersion})
 		case len(afterVersions) == 0 && as.complete:
-			groups = append(groups, group{before: []*unit{u}, basis: "record_removed"})
+			groups = append(groups, group{before: []*unit{u}, basis: BasisRecordRemoved})
 		case len(afterVersions) == 0:
-			groups = append(groups, group{before: []*unit{u}, basis: "unmatched"})
+			groups = append(groups, group{before: []*unit{u}, basis: BasisUnmatched})
 		case len(afterVersions) == 1:
 			var counterpartA *unit
 			for _, a := range after {
@@ -308,18 +308,18 @@ func (b *builder) matchRecords(name string, before, after []*unit) []group {
 			} else {
 				usedA[counterpartA] = true
 			}
-			groups = append(groups, group{before: []*unit{u}, after: []*unit{counterpartA}, basis: "replacement"})
+			groups = append(groups, group{before: []*unit{u}, after: []*unit{counterpartA}, basis: BasisReplacement})
 		default:
-			groups = append(groups, group{before: []*unit{u}, basis: "record_ambiguous"})
+			groups = append(groups, group{before: []*unit{u}, basis: BasisRecordAmbiguous})
 		}
 	}
 	for _, a := range after {
 		if usedA[a] {
 			continue
 		}
-		basis := "new_install"
+		basis := BasisNewInstall
 		if bs.versions != nil && slices.Contains(bs.versions[name], a.version) {
-			basis = "same_version_new_report"
+			basis = BasisSameVersionNewReport
 		}
 		groups = append(groups, group{after: []*unit{a}, basis: basis})
 	}

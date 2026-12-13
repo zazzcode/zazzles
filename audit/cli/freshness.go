@@ -181,7 +181,8 @@ func maintenanceRows(file string, d model.RuntimeDeclaration, runtime, source st
 		} else if plainVersion.MatchString(d.Declaration) {
 			row.Version = strings.TrimPrefix(d.Declaration, "v")
 		}
-		if status := schedule.Status(runtime, line, at); base.Status != "missing_minimum" {
+		if base.Status != "missing_minimum" {
+			status := schedule.Status(runtime, line, at)
 			row.Status, row.EOL = status.Status, status.End
 		}
 		rows = append(rows, row)

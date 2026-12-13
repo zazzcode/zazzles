@@ -39,6 +39,9 @@ Every subcommand except `schema` needs it. Arguments and flags may come in any o
 | `--limit <n>` | `deps`, `dep`, `why`, `residual`, `advisories`, `release` | At most n lines, default 200; a last line `{"more":n}` counts the rest |
 | `--section <name>` | `evidence` | Only one section: `exposure`, `locations`, `sources`, `disagreements`, `graph` or `evidence_needs` |
 | `--link <dir>` | `evidence` | A separately audited member's run folder; repeatable |
+| `--runtime node\|python\|php` | `runtime` | Only one runtime |
+| `--environment <name>` | `runtime` | Only one environment, such as `ci` or `observed:production` |
+| `--declarations` | `runtime` | Expand each row's declaration IDs into the declarations |
 
 A flag that does not apply to the subcommand is a usage error. Filters combine: a record or line
 is printed only when it matches every filter given.
@@ -159,11 +162,35 @@ gives `unmatched`. A linked entry carries the folder's side ID, its saved instal
 `context_not_captured`, and its own counts, listed apart and never added to the owner's. The
 deployment gap stays `open`. Linked output is printed only and never written into a folder.
 
+### `runtime`
+
+The runtime lifecycle, as JSON lines in the order of `findings.runtimes.summary`. The first line
+is the header: `kind` (`header`), the bundle's `scope`, `lifecycle` (`recorded` or
+`not_recorded`), `algorithm`, `assessed_at`, `assessment` (`fresh`, or `replayed` with
+`replayed_by`), `schedule` (`id`, `sha256`, `retrieved`, `age_days`), `limits`,
+`candidate_assessed_at` when a companion exists, and `availability`, the statements of the
+report's lifecycle block. Each further line is one row: `kind` (`runtime`), `project`,
+`ecosystem`, `runtime`, `environment`, `context`, `status`, `reasons`, `governing`, `lines`,
+`listed`, `conflict`, `suggested` and `suggested_end` when set, `declarations` (IDs, or the
+declarations with `--declarations`), `limits`, and `baseline` when the companion holds the
+project's runtime baseline: `current`, `current_basis`, `current_status`, `recommended`,
+`evaluated`, `schedule_id`, `schedule_sha256`, `blockers` and `limits`.
+
+```bash
+./bin/audit query runtime --bundle ./audit-results --runtime python --environment ci
+```
+
+`--project`, `--runtime` and `--environment` filter the rows. There is no `--scope`: lifecycle does
+not depend on scope, and the header names the bundle's scope instead. An unknown project exits 2
+with `unknown_project`. The rows are derived again from `raw/run.json` before they are printed,
+and a bundle whose saved lifecycle does not reproduce `findings.json` exits 3.
+
 ### `schema <kind>`
 
 The embedded JSON Schema, byte for byte: `findings`, `remediation`, `run`, `candidate-inputs`,
-`dependency`, `usage`, `comparison`, `comparison-objective`, `comparison-context`, `evidence` or
-`comparison-evidence`.
+`dependency`, `usage`, `comparison`, `comparison-objective`, `comparison-context`, `evidence`,
+`comparison-evidence` or `runtime-evidence`, the measured-release record of `--runtime-evidence`
+(`zazzles.audit.runtime-observation/v1`).
 
 ### `validate`
 
@@ -183,6 +210,11 @@ there is something to say. A file from another evidence algorithm is valid with 
 `findings.json` is valid with notice `evidence_stale`, as after an older build refreshed the
 folder. A file with the same algorithm and findings digest whose bytes differ from the rebuild is
 invalid with reason `evidence_mismatch`. An absent file is valid.
+
+`validate` also derives `findings.runtimes` again from the inline `runtime_lifecycle` and
+`runtime_schedules` objects of `raw/run.json`. When they do not reproduce it, such as after one
+of them was swapped for another bundle's, it adds an `invalid` line for `raw/run.json` with
+reason `runtime_lifecycle_mismatch` and exits 3.
 
 ## Older run folders
 

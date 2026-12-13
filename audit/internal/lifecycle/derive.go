@@ -11,9 +11,6 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-// severity orders line statuses: a row reports its most severe governing line.
-var severity = map[string]int{"supported": 0, "unknown": 1, "ending": 2, "eol": 3}
-
 type rowKey struct{ project, runtime, environment, context string }
 
 // Derive computes findings.runtimes from a saved object, its snapshot and its assessment
@@ -140,7 +137,7 @@ func deriveRow(ecosystem string, key rowKey, declarations []model.RuntimeDeclara
 		row.Lines = append(row.Lines, model.RuntimeLine{Line: line, Status: status.Status, End: status.End,
 			Precision: status.Precision, Provisional: slices.Contains(status.Reasons, "provisional_date")})
 		row.Reasons = append(row.Reasons, status.Reasons...)
-		if len(row.Lines) == 1 || severity[status.Status] > severity[row.Status] {
+		if len(row.Lines) == 1 || model.RuntimeStatusRank(status.Status) > model.RuntimeStatusRank(row.Status) {
 			row.Status = status.Status
 		}
 	}

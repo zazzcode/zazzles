@@ -217,7 +217,44 @@ func (b *projectBuilder) fillHeader(ph *ProjectHeader) {
 			line += "; targets assume `" + codeText(rt.Recommended) + "`"
 		}
 		ph.Runtime = line + "."
+	} else {
+		ph.Runtime = lifecycleCondition(b.in.Findings.Runtimes, b.project)
 	}
+}
+
+// lifecycleCondition states, for a project without a runtime baseline, the worst status of its
+// findings.runtimes rows and the project row's suggested line, in the terms findings.runtimes
+// uses. A project whose rows hold no declaration gets no condition: the report's runtime
+// section and summary.md state its unknown runtime.
+func lifecycleCondition(r *model.Runtimes, p model.Project) string {
+	if r == nil {
+		return ""
+	}
+	var rows []model.RuntimeRow
+	declared := false
+	for _, row := range r.Summary {
+		if row.Project == p.Dir && row.Ecosystem == p.Ecosystem {
+			rows = append(rows, row)
+			declared = declared || len(row.Declarations) > 0
+		}
+	}
+	if !declared {
+		return ""
+	}
+	worst, suggested := rows[0].Status, ""
+	for _, row := range rows {
+		if model.RuntimeStatusRank(row.Status) > model.RuntimeStatusRank(worst) {
+			worst = row.Status
+		}
+		if row.Environment == "project" {
+			suggested = row.Suggested
+		}
+	}
+	line := span(rows[0].Runtime) + " lifecycle " + span(worst) + " (worst of " + quantity(len(rows), "row") + ")"
+	if suggested != "" {
+		line += ", suggested " + span(suggested)
+	}
+	return line + "; no runtime baseline."
 }
 
 // maxRuntimeImages bounds the image references named in the runtime condition.

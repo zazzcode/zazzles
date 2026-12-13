@@ -117,6 +117,9 @@ func TestEvidenceBlockLines(t *testing.T) {
 	}
 	md := evidenceSummary(t, f, d, sampleEvidence(5))
 	start, end := strings.Index(md, "## Run evidence"), strings.LastIndex(md, "Detail: `digest.md`")
+	if next := strings.Index(md, "## Runtime lifecycle"); next > start {
+		end = next
+	}
 	if start < 0 || end < start {
 		t.Fatalf("summary.md has no evidence block before its closing line:\n%s", md)
 	}

@@ -165,6 +165,59 @@ merge.
   adds (comparison flags, runtime lifecycle, inline capture, measured releases, evaluator
   migration, what the Agent consumes and the copier rule), with AC 8. The implementation prompt
   covers 19G and the full Agent test gate.
+- 2026-12-12. Implementation (opus). Names, interpretations and files outside §3's table:
+  - **Names.** The code's names are kept: `audit query schema runtime-evidence` prints
+    `zazzles.audit.runtime-observation.v1.schema.json`; the assessment marker reads `fresh` or
+    `replayed` by `ingest_raw` or `enrich`, the manifest values; statuses are the
+    `findings.runtimes` terms `eol`, `ending`, `unknown`, `supported`. The category data
+    attributes are `runtime-maintenance`, `package-deprecation`, `abandoned-package` and
+    `advisory`. The first-screen block's assessment line also states the schedule's age and, past
+    90 days, that it is stale.
+  - **Recommendation provider failed** is stated when the companion's candidate report records
+    `metadata_unavailable` as an unknown, no-candidate or project reason. **Lifecycle not
+    recorded** is stated when `findings.runtimes` is absent.
+  - **Digest condition.** Only a project with at least one runtime declaration and no runtime
+    baseline (or a disabled-platform baseline the digest leaves out) gets the condition, worded
+    `` `node` lifecycle `eol` (worst of 5 rows), suggested `24`; no runtime baseline. ``. A
+    project whose rows hold no declaration (`no_declaration`) gets none, so the compare fixtures,
+    which declare no runtime, keep their digest bytes and side IDs (invariant 2).
+  - **Halt, digest condition for projects without copies.** A project whose copies were not
+    computed (Composer, pinned Python) gets no digest condition. Giving it one moved
+    `audit/testdata/compare/golden/composer-record-clear.jsonl` (`before_id`, `after_id` and
+    `comparison_id` only, because the side ID hashes `run.json`, which binds `digest.md`), a
+    comparison byte change §5 halts on. The report and `summary.md` state these projects' rows.
+    Owner decision needed: accept the compare golden move, or keep the condition to projects
+    with copies.
+  - **Query.** `audit query runtime` derives the rows again from `raw/run.json` before it prints
+    them, and `audit query validate` adds an `invalid` `raw/run.json` line with reason
+    `runtime_lifecycle_mismatch` (exit 3) only when they do not reproduce `findings.runtimes`, so
+    valid bundles' validate output is unchanged. A saved object of another lifecycle algorithm is
+    not derived again, as replay requires `--reevaluate` for it.
+  - **Companion view.** The in-memory `CandidateRuntimeSummary` (`json:"-"` on findings) gains
+    `ScheduleSHA256`, `CurrentBasis` and `Blockers` so the section renders the evaluation runtime
+    and blockers from the companion; no file gains a field.
+  - **Files outside §3's table.** `audit/internal/model/{runtimes,findings,remediation}.go`
+    (status rank and tallies shared with derivation, the manifest context the views read, the
+    companion view fields); `audit/internal/lifecycle/derive.go` (uses the shared status rank,
+    no output change); `audit/cli/{recommendation_report,report,manifest}.go` (pass the
+    companion baseline and manifest context to the views); tests
+    `audit/internal/report/{runtimes_test,evidence_test}.go`, `audit/cli/runtime_report_test.go`
+    and `audit/cli/{enrich,image_os_acceptance,python,release_age_replay}_test.go`, whose replay
+    comparisons now ignore the `replayed` marker a replay correctly shows.
+  - **Golden bytes.** Named: `vuln-nextjs.report.html`, `vuln-nextjs.summary.md`,
+    `monorepo.summary.md`, `vuln-nextjs.enriched.{report.html,summary.md}` and the
+    `vuln-nextjs` digest condition. Consequential: `golden/vuln-nextjs.run.json` changes only in
+    `digest.sha256`, because the manifest binds `digest.md`. `findings.json`, `evidence.json`,
+    comparison and query goldens are unchanged.
+  - **Halt, first-screen budget.** The `runtime/multi` fixture (three projects, a workspace
+    member table, 15 lifecycle rows, no action row) ends Left open at 13,186 bytes against the
+    fixed 11,000; at the slice base it already ended at 12,113, so the overrun predates 19F,
+    which adds 1,073 bytes (the 4-line block and three digest conditions). Every other measured
+    report fits: `eol-node` 10,929 of 11,000, `php-conflict` 10,112 of 11,000, the
+    two-controller fixture 15,578 of 20,800 and the `vuln-nextjs` golden 16,291 of 19,400 (was
+    15,577). `TestRuntimeReportDisclosureAndCaps` checks those three bundles. Owner decision
+    needed: a per-project allowance in `FirstScreenFixed` or an exemption for multi-project
+    zero-row reports.
 
 ## Shared agent rules
 

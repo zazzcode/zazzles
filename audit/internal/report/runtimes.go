@@ -1,0 +1,339 @@
+package report
+
+import (
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+// The report and summary.md render findings.runtimes as it is saved: every status, line, end,
+// suggestion and limit shown is a field of the summary rows and declarations, the companion's
+// runtime baselines or run.json's replay marker, formatted and never recomputed. The
+// first-screen block is at most 4 lines; the runtime section holds the rows.
+
+// Availability statements: what the lifecycle view lacks because it was not requested, failed or
+// predates lifecycle capture.
+const (
+	recommendationsNotRequested  = "recommendations not requested"
+	recommendationProviderFailed = "recommendation provider failed"
+	freshnessNotRequested        = "package freshness not requested"
+	lifecycleNotRecorded         = "lifecycle not recorded (older bundle)"
+)
+
+// providerFailure is the candidate reason a project records when the release metadata its
+// recommendations need could not be fetched.
+const providerFailure = "metadata_unavailable"
+
+// recognizedEcosystems are the ecosystems lifecycle capture records.
+var recognizedEcosystems = []string{"npm", "pnpm", "python", "php"}
+
+// lifecycleMissing reports a bundle that recognizes a project but holds no findings.runtimes:
+// one written before lifecycle capture.
+func lifecycleMissing(f model.Findings) bool {
+	return f.Runtimes == nil && slices.ContainsFunc(f.Projects, func(p model.Project) bool {
+		return p.Status != "excluded" && slices.Contains(recognizedEcosystems, p.Ecosystem)
+	})
+}
+
+// RuntimeAvailability lists the availability statements that apply, in a fixed order: what the
+// lifecycle view lacks because it was not requested, failed or predates lifecycle capture.
+func RuntimeAvailability(f model.Findings) []string {
+	var out []string
+	if lifecycleMissing(f) {
+		out = append(out, lifecycleNotRecorded)
+	}
+	if f.Run != nil {
+		if enabled, _ := f.Run.CandidateOptions(); !enabled {
+			out = append(out, recommendationsNotRequested)
+		} else if providerFailed(f) {
+			out = append(out, recommendationProviderFailed)
+		}
+		if o := f.Run.Options; o != nil && !o.PackageFreshness {
+			out = append(out, freshnessNotRequested)
+		}
+	}
+	return out
+}
+
+// providerFailed reports a candidate assessment that recorded unavailable release metadata.
+func providerFailed(f model.Findings) bool {
+	c := f.CandidateReport
+	if c == nil {
+		return false
+	}
+	return c.UnknownReasons[providerFailure] > 0 || c.NoCandidateReasons[providerFailure] > 0 ||
+		slices.ContainsFunc(c.Projects, func(p model.RemediationProject) bool { return slices.Contains(p.Reasons, providerFailure) })
+}
+
+// runtimeTallyLine is the worst status of each runtime with its row count by status.
+func runtimeTallyLine(r *model.Runtimes) []segment {
+	line := []segment{words("Runtime status: ")}
+	for i, t := range r.Tallies() {
+		if i > 0 {
+			line = append(line, words("; "))
+		}
+		line = append(line, code(t.Runtime), words(" "), code(t.Worst), words(" ("))
+		first := true
+		for _, status := range model.RuntimeStatuses {
+			if n := t.ByStatus[status]; n > 0 {
+				if !first {
+					line = append(line, words(", "))
+				}
+				first = false
+				line = append(line, words(strconv.Itoa(n)+" "), code(status))
+			}
+		}
+		line = append(line, words(" of "+quantity(t.Rows, "row")+")"))
+	}
+	return append(line, words("."))
+}
+
+// shortDigest is a SHA-256 as `sha256:` and its first 8 hex digits.
+func shortDigest(sha256 string) string {
+	if len(sha256) > 8 {
+		sha256 = sha256[:8]
+	}
+	return "sha256:" + sha256
+}
+
+// assessmentMarker states whether the lifecycle was assessed fresh or replayed, when, on which
+// schedule and how old it was; with a candidate assessment, its time and schedule beside it.
+func assessmentMarker(f model.Findings, full bool) []segment {
+	r := f.Runtimes
+	marker := []segment{words("Lifecycle assessed "), code(r.AssessedAt), words(", ")}
+	if ctx := f.RuntimeContext; ctx != nil && ctx.ReplayedBy != "" {
+		marker = append(marker, code("replayed"), words(" by "), code(ctx.ReplayedBy))
+	} else {
+		marker = append(marker, code("fresh"))
+	}
+	marker = append(marker, words(", on schedule "))
+	marker = append(marker, scheduleSegments(r.Schedule.ID, r.Schedule.SHA256, full)...)
+	if r.Schedule.AgeDays != nil {
+		marker = append(marker, words(", "+quantity(*r.Schedule.AgeDays, "day")+" old"))
+	}
+	if slices.ContainsFunc(r.Limits, func(l string) bool { return strings.HasPrefix(l, "schedule_stale:") }) {
+		marker = append(marker, words(", stale (over 90 days)"))
+	}
+	if baseline := firstBaseline(f.CandidateReport); f.RuntimeContext != nil && f.RuntimeContext.CandidateAssessedAt != "" || baseline != nil {
+		marker = append(marker, words("; recommendations assessed "))
+		if ctx := f.RuntimeContext; ctx != nil && ctx.CandidateAssessedAt != "" {
+			marker = append(marker, code(ctx.CandidateAssessedAt))
+		} else {
+			marker = append(marker, words("at an unrecorded time"))
+		}
+		if baseline != nil && baseline.ScheduleID != "" {
+			marker = append(marker, words(" on schedule "))
+			marker = append(marker, scheduleSegments(baseline.ScheduleID, baseline.ScheduleSHA256, full)...)
+		}
+	}
+	return append(marker, words("."))
+}
+
+func scheduleSegments(id, sha256 string, full bool) []segment {
+	out := []segment{code(id)}
+	if sha256 == "" {
+		return out
+	}
+	if full {
+		return append(out, words(" "), code("sha256:"+sha256))
+	}
+	return append(out, words(" "), code(shortDigest(sha256)))
+}
+
+// firstBaseline is the first runtime baseline of the candidate assessment; every baseline of a
+// bundle names the same saved schedule.
+func firstBaseline(c *model.CandidateOverview) *model.CandidateRuntimeSummary {
+	if c == nil || len(c.Runtimes) == 0 {
+		return nil
+	}
+	return &c.Runtimes[0]
+}
+
+// runtimeBlock is the first-screen block's lines, without the closing pointer each view adds:
+// the worst status per runtime, the assessment marker and the availability statements. It is
+// empty for a bundle without lifecycle evidence and without a recognized project.
+func runtimeBlock(f model.Findings) [][]segment {
+	var lines [][]segment
+	if f.Runtimes != nil {
+		lines = append(lines, runtimeTallyLine(f.Runtimes), assessmentMarker(f, false))
+	}
+	if statements := RuntimeAvailability(f); len(statements) > 0 {
+		lines = append(lines, []segment{words("Not available: " + strings.Join(statements, "; ") + ".")})
+	}
+	if f.Runtimes == nil && !lifecycleMissing(f) {
+		return nil
+	}
+	return lines
+}
+
+// summaryRuntime is summary.md's runtime block, full or collapsed to one line.
+func summaryRuntime(f model.Findings, collapsed bool) string {
+	lines := runtimeBlock(f)
+	if len(lines) == 0 {
+		return ""
+	}
+	pointer := "Full lifecycle: `report.html` (Runtime lifecycle) and `audit query runtime --bundle <this folder>`."
+	if collapsed {
+		parts := make([]string, 0, len(lines))
+		for _, line := range lines {
+			parts = append(parts, strings.TrimSuffix(markdownSegments(line), "."))
+		}
+		return "Runtime lifecycle, collapsed to fit 60,000 bytes: " + strings.Join(parts, "; ") + ". " + pointer + "\n\n"
+	}
+	var b strings.Builder
+	b.WriteString("## Runtime lifecycle\n\n")
+	for _, line := range lines {
+		b.WriteString("- " + markdownSegments(line) + "\n")
+	}
+	b.WriteString("- " + pointer + "\n\n")
+	return b.String()
+}
+
+// runtimeSection is the report's runtime lifecycle section.
+type runtimeSection struct {
+	Recorded     bool
+	Marker       []segment
+	Availability []string
+	Rows         capped[runtimeRowView]
+	Limits       []string
+}
+
+// runtimeRowView is one summary row as the section shows it: the key, the status with its
+// reasons, the governing lines' ends, the suggested line, the declarations collapsed to the
+// first, the project's evaluation runtime and blockers, and the row's limits.
+type runtimeRowView struct {
+	Project, Runtime, Environment, Context, Status string
+	Conflict                                       bool
+	Reasons, Ends, Limits                          []string
+	Suggested                                      string
+	Sources                                        capped[string]
+	Evaluation                                     string
+	Blockers                                       capped[string]
+}
+
+// blockersShown is how many blockers a row names before collapsing the rest.
+const blockersShown = 3
+
+func newRuntimeSection(f model.Findings) runtimeSection {
+	s := runtimeSection{Availability: RuntimeAvailability(f)}
+	r := f.Runtimes
+	if r == nil {
+		return s
+	}
+	s.Recorded, s.Marker, s.Limits = true, assessmentMarker(f, true), r.Limits
+	declarations := make(map[string]model.RuntimeDeclaration, len(r.Declarations))
+	for _, d := range r.Declarations {
+		declarations[d.ID] = d
+	}
+	baselines := map[string]*model.CandidateRuntimeSummary{}
+	if c := f.CandidateReport; c != nil {
+		for i := range c.Runtimes {
+			baselines[c.Runtimes[i].Project+"\x00"+c.Runtimes[i].Runtime] = &c.Runtimes[i]
+		}
+	}
+	rows := make([]runtimeRowView, 0, len(r.Summary))
+	for _, row := range r.Summary {
+		view := runtimeRowView{Project: row.Project, Runtime: row.Runtime, Environment: row.Environment, Context: row.Context,
+			Status: row.Status, Conflict: row.Conflict, Reasons: row.Reasons, Limits: row.Limits}
+		for _, line := range row.Lines {
+			view.Ends = append(view.Ends, lineEnd(line.Line, line.End, line.Precision, line.Provisional))
+		}
+		if row.Suggested != "" {
+			view.Suggested = row.Suggested
+			if row.SuggestedEnd != "" {
+				view.Suggested += " until " + row.SuggestedEnd
+			}
+		}
+		var sources []string
+		for _, id := range row.Declarations {
+			if d, ok := declarations[id]; ok {
+				sources = append(sources, declarationSource(d))
+			}
+		}
+		view.Sources = capFirst(sources)
+		view.Evaluation = "not evaluated"
+		if baseline := baselines[row.Project+"\x00"+row.Runtime]; baseline != nil {
+			view.Evaluation = evaluationRuntime(baseline)
+			var blockers []string
+			for _, b := range baseline.Blockers {
+				blockers = append(blockers, blockerText(b))
+			}
+			view.Blockers = capShown(blockers, blockersShown)
+		}
+		rows = append(rows, view)
+	}
+	s.Rows = capList(rows)
+	return s
+}
+
+// lineEnd is a governing line and its end with the end's precision when it is not a day.
+func lineEnd(line, end, precision string, provisional bool) string {
+	if end == "" {
+		return line + ": end not listed"
+	}
+	out := line + ": " + end
+	if precision != "" && precision != "day" {
+		out += " (" + precision + ")"
+	}
+	if provisional {
+		out += ", provisional"
+	}
+	return out
+}
+
+// declarationSource names a declaration's file and line, field and text, or the measured
+// release and the option that supplied it.
+func declarationSource(d model.RuntimeDeclaration) string {
+	if d.File == "" {
+		return fmt.Sprintf("%s %s (%s)", d.Source, d.Declaration, d.Binding)
+	}
+	at := d.File
+	if d.Line > 0 {
+		at += ":" + strconv.Itoa(d.Line)
+	}
+	out := strings.Join(slices.DeleteFunc([]string{at, d.Field, d.Declaration}, func(s string) bool { return s == "" }), " ") +
+		" (" + d.Source + ", " + d.Binding + ")"
+	if len(d.Limits) > 0 {
+		out += " · " + strings.Join(d.Limits, ", ")
+	}
+	return out
+}
+
+// evaluationRuntime is the runtime a project's recommendations were evaluated on and the
+// current release with its basis.
+func evaluationRuntime(b *model.CandidateRuntimeSummary) string {
+	evaluated := b.Evaluated
+	if evaluated == "" {
+		evaluated = "none"
+	}
+	current := b.Current
+	if current == "" {
+		current = "unbound"
+	}
+	out := b.Runtime + " " + evaluated + " (current " + current
+	if b.CurrentBasis != "" {
+		out += ", " + b.CurrentBasis
+	}
+	return out + ")"
+}
+
+func blockerText(b model.CandidateRuntimeImpact) string {
+	out := strings.TrimSpace(b.Package+" "+b.Version) + " requires " + b.Requires
+	if b.Reason != "" {
+		out += " (" + b.Reason + ")"
+	}
+	return out
+}
+
+// capFirst keeps the first item shown and collapses the rest.
+func capFirst(items []string) capped[string] { return capShown(items, 1) }
+
+func capShown(items []string, n int) capped[string] {
+	if len(items) <= n {
+		return capped[string]{Shown: items}
+	}
+	return capped[string]{Shown: items[:n], Rest: items[n:]}
+}

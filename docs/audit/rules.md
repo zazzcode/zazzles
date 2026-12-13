@@ -679,6 +679,19 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
   line, role or binding is refused too. A saved algorithm other than the build's
   is derived again only with `ingest --raw --reevaluate`. `lifecycle_replayed_by` records
   `ingest_raw` or `enrich`.
+- **Reporting.** The report's run conditions and `summary.md` end with a lifecycle block of at
+  most four lines: the most severe status of each runtime with its row counts; the assessment,
+  `fresh` or `replayed` by `ingest_raw` or `enrich` as `lifecycle_replayed_by` records it, never
+  inferred from timestamps, with `assessed_at`, the schedule `id`, the SHA-256 of its canonical
+  bytes and its age, and beside them the companion's `candidate_assessed_at` and schedule; the
+  evidence not available; and a pointer to the full rows. The four availability statements are
+  "recommendations not requested" (no `--remediation-facts`), "recommendation provider failed"
+  (a registry answer was `metadata_unavailable`), "package freshness not requested" (no
+  `--package-freshness`) and "lifecycle not recorded (older bundle)". The `Runtime lifecycle`
+  section shows 30 rows and folds the rest. A view only renders `findings.runtimes`, the
+  companion and `raw/run.json`; it computes no status of its own, and `evidence.json` and
+  `audit compare` hold no lifecycle field. Runtime maintenance, package deprecation, abandoned
+  packages and advisories keep separate labels and `data-category` values in the report.
 
 ### What we recommend
 

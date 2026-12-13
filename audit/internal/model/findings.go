@@ -38,6 +38,9 @@ type Findings struct {
 
 	CopyDetailsUnavailable bool               `json:"-"`
 	CandidateReport        *CandidateOverview `json:"-"`
+	// RuntimeContext is the lifecycle assessment's replay marker and candidate time from run.json,
+	// for the report; nil without run.json.
+	RuntimeContext *RuntimeContext `json:"-"`
 }
 
 // Project describes coverage and findings for one ecosystem at a directory.

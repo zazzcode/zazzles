@@ -231,9 +231,85 @@ Use `--runtime-evidence` with a `zazzles.audit.runtime-observation/v1` record to
 measured in an environment, such as `{"schema": "zazzles.audit.runtime-observation/v1",
 "project": "services/api", "environment": "production", "runtime": "python", "version":
 "3.11.9"}`. It gets an `observed:production` row of its own and never governs a declared row.
-A `--php-runtime-evidence` record's `php` version yields the same row.
+A `--php-runtime-evidence` record's `php` version yields the same row; the flag is an alias that
+also accepts the `ext_mongodb` fields above. A measured-release record is bound to the run by
+its `record_sha256`.
 [Runtime lifecycle rules](rules.md#runtime-lifecycle) and
 [fields](findings-schema.md#runtime-lifecycle)
+
+### Sources, environments and statuses
+
+A declaration's `source` names where it was read, for example `engines`, `nvmrc`,
+`requires_python`, `python_version_file`, `composer_require`, `composer_platform`,
+`lock_platform_override`, `setup_node`, `container_stage` or `runtime_evidence`. Its
+`environment` is `project`, `lock`, `platform`, `local`, `ci`, `build`, `runtime`,
+`audit_tool` or `observed:<name>`, and the `context` separates deployables: `<workflow>#<job>` in CI, the
+Dockerfile or `<compose file>#<service>` for images. A summary row
+holds the most severe status of the lines it admits: `eol`, then `ending` (support ends within a
+year of the assessment), `unknown`, `supported`. A row whose pins disagree is marked `conflict`;
+every declaration stays listed. The companion's runtime baseline names the kind of the bound
+Node.js or PHP value in `current_basis`: an exact pin is `exact`, a lower bound is a `floor`,
+and nothing bound is `unbound`. [Statuses and sources](rules.md#runtime-lifecycle)
+
+### Where it is shown
+
+The report's run conditions end with a runtime lifecycle block of at most four lines after the
+run evidence block, and `summary.md` holds the same block after its evidence block:
+
+- the worst status of each runtime, with the count of rows in each status;
+- the assessment: `fresh`, or `replayed` by `ingest_raw` or `enrich` when `raw/run.json`
+  records `lifecycle_replayed_by`, with `assessed_at`, the schedule identity and its age; when a
+  companion exists, its `candidate_assessed_at` and schedule are shown beside them;
+- the evidence not available, from four statements: "recommendations not requested",
+  "recommendation provider failed", "package freshness not requested" and "lifecycle not
+  recorded (older bundle)";
+- a pointer to the `Runtime lifecycle` section and `audit query runtime`.
+
+When `summary.md` would exceed 60,000 bytes, the block collapses to one line after the run
+evidence block does. The `Runtime lifecycle` section of the report lists one row per project,
+runtime, environment and context: affected root, environment, declaration source, status, end
+date with its precision, suggested line, evaluation runtime, blockers and missing evidence. A row
+lists its first declaration and folds the rest; 30 rows are shown and the rest fold below them.
+Runtime maintenance, package deprecation, abandoned packages and advisories keep separate
+labels. The digest's run conditions name a project's worst lifecycle status when its copies were
+computed and it has runtime declarations and no runtime baseline.
+
+The schedule identity is the snapshot `id` and the SHA-256 of its canonical bytes; its age is
+counted from the snapshot's retrieval date. An assessment more than 90 days after it has the
+limit `schedule_stale:<runtime>`, and the block says the schedule is stale.
+
+`audit query runtime` prints the same rows as JSON lines in summary order. Filter with
+`--project`, `--runtime node|python|php` and `--environment`; add `--declarations` to expand
+each row's declarations. [Query a saved audit](query.md#runtime)
+
+### Saved capture
+
+`raw/run.json` holds the lifecycle capture inline: `runtime_schedules` with the schedule snapshot
+and the SHA-256 of its canonical bytes, and `runtime_lifecycle` with the declarations read.
+`ingest --raw`, `enrich` and `report` derive `findings.runtimes` again from these two objects
+alone, and `audit query validate` fails with exit 3 when they do not reproduce it. No raw file
+is added for lifecycle, because the Agent copies only the bundle files it recognizes, and a new
+bound file would be dropped from a copied bundle.
+
+### Evaluator migration
+
+After an evaluator change, a saved bundle from the older evaluator is refused until it is
+migrated offline into a new folder:
+
+```bash
+./bin/audit ingest --raw ./audit-results/raw --reevaluate --out ./audit-results-migrated
+```
+
+The new folder holds the reevaluated companion and records `reevaluated_from`; the original
+folder is not changed. Reevaluation reads only the saved inputs and needs no network.
+
+### What the Agent consumes
+
+The remediation Agent reads `findings.runtimes` and the companion's runtime baseline and plan
+(`basis`, `prerequisite`, `observed[]` and `current_basis`), and copies only the bound files it
+recognizes. Audit never writes a `{path, sha256}` pair whose `path` starts with `raw/` outside
+bound file references, so the Agent's copier never mistakes a lifecycle field for a bundle
+file. [How the Agent works](../agent/how-it-works.md)
 
 ## Container OS packages
 
@@ -253,6 +329,12 @@ from an incomplete scan. The saved run contains normalized image evidence for of
 - `audit ingest` uses a saved run or supplied audit JSON and lockfiles.
 - `audit enrich` refreshes advisory evidence for a saved run.
 - `audit report` regenerates HTML and Markdown from saved findings.
+- `audit query` reads a saved run folder, and `audit query runtime` its runtime lifecycle.
+- `audit compare` compares two saved run folders. `--format evidence|html` prints the
+  comparison evidence, `--parent DIR` adds the intermediate folder of a chain, and
+  `--advisory ID` or `--library NAME[@ECOSYSTEM]` prints one advisory's or library's tracking.
+  Runtime lifecycle is not a finding, so a change in it alone clears and transitions nothing.
+  [Compare two saved audits](query.md#compare-two-saved-audits)
 
 [Usage and flags](README.md#first-steps)
 

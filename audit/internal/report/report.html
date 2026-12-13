@@ -93,7 +93,8 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{with .Conditions}}<dl class="conditions">{{range $i, $c := .}}{{if eq $i listCap}}</dl><details><summary>{{sub (len $.Screen.Conditions) listCap}} more conditions</summary><dl class="conditions">{{end}}<dt>{{$c.Term}}</dt><dd>{{if $c.Limits}}<span class="flag">limits trust</span> {{end}}{{$c.Text}}</dd>{{end}}</dl>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 {{with $.ReleaseAge}}<ul class="release-age">{{range $k, $line := .}}{{if eq $k listCap}}</ul><details><summary>{{sub (len $.ReleaseAge) listCap}} more</summary><ul class="release-age">{{end}}<li>{{range $i, $l := $line.Labels}}{{if $i}}, {{end}}<code>{{$l.Dir}}</code> ({{$l.Ecosystem}}){{end}}: {{$line.HTML}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 {{if not .Present}}<p>{{with $.RunOptionsNotice}}{{.}} {{end}}Limits: {{if $.Limits}}{{join $.Limits "; "}}{{else}}none{{end}}.</p>{{end}}
-{{- with $.Evidence}}<div class="evidence-block" data-block="evidence"><h3>Run evidence</h3><ul>{{range evidenceBlock .}}<li>{{template "segments" .}}</li>{{end}}<li>Full evidence: <a href="#evidence">Run evidence</a>, <code>evidence.json</code> and <code>audit query evidence</code>.</li></ul></div>{{else}}{{with $.EvidenceUnwritten}}<div class="evidence-block" data-block="evidence"><h3>Run evidence</h3><ul><li>Evidence not written: <code>{{.}}</code>.</li></ul></div>{{end}}{{end}}</section>
+{{- with $.Evidence}}<div class="evidence-block" data-block="evidence"><h3>Run evidence</h3><ul>{{range evidenceBlock .}}<li>{{template "segments" .}}</li>{{end}}<li>Full evidence: <a href="#evidence">Run evidence</a>, <code>evidence.json</code> and <code>audit query evidence</code>.</li></ul></div>{{else}}{{with $.EvidenceUnwritten}}<div class="evidence-block" data-block="evidence"><h3>Run evidence</h3><ul><li>Evidence not written: <code>{{.}}</code>.</li></ul></div>{{end}}{{end}}
+{{- with $.RuntimeBlock}}<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul>{{range .}}<li>{{template "segments" .}}</li>{{end}}<li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div>{{end}}</section>
 {{range .Members}}<section class="scope"><h2>Workspace members of <code>{{.Dir}}</code> ({{.Ecosystem}})</h2>
 <div class="scroll"><table><thead><tr><th>Member</th><th>Prod C/H/M/L/U</th><th>Dev C/H/M/L/U</th><th>Exclusive</th></tr></thead><tbody>
 {{range .Rows}}<tr><td><code>{{.Dir}}</code></td><td>{{.Prod}}</td><td>{{.Dev}}</td><td>{{.Exclusive}}</td></tr>{{end}}</tbody></table></div></section>
@@ -117,7 +118,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{with .Left.Rest}}<label class="more-label" for="left-more">{{len .}} more lines</label>{{end}}
 {{range .NotShown}}<p class="sub">Not shown: {{.}}</p>{{end}}{{else}}<p>Not stated without a digest.</p>{{end}}</section>{{end}}
 <nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
-<li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#maintenance">Maintenance and runtime lifecycle</a></li>
+<li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
 <section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
 {{with .CandidateReport}}{{$labels := recommendationLabels .}}{{range planningBlocks .}}{{$rt := .Runtime}}{{with .Plan}}<details><summary>Consolidated plan · {{.Project}} ({{.Ecosystem}})</summary><p>{{planSummaryLine .}}</p>
@@ -133,7 +134,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <tbody>{{range .Groups}}<tr><td>{{.Project}}</td><td>{{.Action}}{{if eq .Action "published-fix"}} <small>Parent and directness unknown</small>{{else if .Declared}} <small>Application-declared package</small>{{end}}</td><td><code>{{.Package}}</code></td><td><code>{{.Current}} → {{.Target}}</code></td><td>{{.ChangeSize}}</td><td>{{.Covered}} covered · {{.Uncovered}} uncovered</td></tr>{{end}}</tbody></table></div></details>{{end}}
 <p>{{if $.SelectedProjects}}Whole-lockfile candidate coverage · {{end}}{{pluralize .NoneAvailable "copy without an available candidate" "copies without an available candidate"}} · {{pluralize .Unknown "copy with unknown candidate coverage" "copies with unknown candidate coverage"}}</p>{{end}}
 </section>
-<section class="scope" id="advisories" data-section="advisories"><h2>Advisories</h2>
+<section class="scope" id="advisories" data-section="advisories" data-category="advisory"><h2>Advisories</h2>
 {{if eq .AdvisoryDetails "offline"}}<p>Advisory detail was not fetched (offline).</p>{{else if eq .AdvisoryDetails "enabled"}}<p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>{{end}}
 <h3>Repository overview</h3><p>Layout: {{.Layout}}{{if .Ecosystems}} · Ecosystems: {{join .Ecosystems ", "}}{{end}} · Scope: {{.Scope}}</p>
 {{$projects := capProjects .Projects}}{{if $projects.Rest}}<input type="checkbox" class="more-toggle" id="overview-more">{{end}}<div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
@@ -157,7 +158,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{else}}<p class="sub">{{if eq $p.Status "audited"}}No vulnerable dependencies found in this scope.{{else}}No findings from completed inputs in this scope.{{end}}</p>{{end}}
 </section>{{end}}
 {{with abandoned $p.Libraries}}
-<section class="dependency-group" aria-labelledby="abandoned-{{$i}}"><h4 class="dependency-heading" id="abandoned-{{$i}}">Abandoned packages</h4>
+<section class="dependency-group" aria-labelledby="abandoned-{{$i}}"><h4 class="dependency-heading" id="abandoned-{{$i}}" data-category="abandoned-package">Abandoned packages</h4>
 <div class="table-wrap"><table><thead><tr><th>Package</th><th>Version</th><th>Scope</th><th>Publisher status</th><th>Replacement</th></tr></thead>
 <tbody>{{range $k, $l := .}}{{if eq $k listCap}}</tbody></table></div><details><summary>{{sub (len (abandoned $p.Libraries)) listCap}} more abandoned packages</summary><div class="table-wrap"><table><tbody>{{end}}<tr><td><code>{{clean $l.Name}}</code></td><td>{{$l.Version}}</td><td>{{$l.Scope}}</td><td>Abandoned</td><td>{{with $l.Abandoned.Replacement}}{{.}}{{else}}—{{end}}</td></tr>{{end}}</tbody></table></div>{{if gt (len .) listCap}}</details>{{end}}</section>
 {{end}}{{end}}</section>{{end}}
@@ -172,7 +173,13 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <h3>Advisory detail</h3>
 {{range .Advisories}}{{template "advisory" .}}{{end}}
 </section>
-<section class="scope" id="maintenance" data-section="maintenance"><h2>Maintenance and runtime lifecycle</h2>
+{{with .Runtime}}<section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>
+<p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
+{{with .Marker}}<p>{{template "segments" .}}</p>{{end}}{{with .Availability}}<p>Not available: {{join . "; "}}.</p>{{end}}
+{{if .Recorded}}{{template "runtimeRows" .Rows.Shown}}{{with .Rows.Rest}}<details><summary>{{len .}} more runtime rows</summary>{{template "runtimeRows" .}}</details>{{end}}
+{{with .Limits}}<p>Limits: {{range $i, $l := .}}{{if $i}}, {{end}}<code>{{$l}}</code>{{end}}</p>{{end}}{{else}}<p class="sub">No runtime lifecycle was recorded for this bundle.</p>{{end}}
+</section>{{end}}
+<section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
 {{range $i, $p := .Projects}}{{with $p.Maintenance}}<h3>{{$p.Name}} <small>{{$p.Dir}} · {{$p.Ecosystem}}</small></h3>{{template "maintenance" .}}{{end}}{{end}}
 {{with .CandidateReport}}{{range planningBlocks .}}{{with .Runtime}}<h3>Runtime baseline · {{.Project}} ({{.Ecosystem}})</h3><ul>{{range runtimeLines .}}<li>{{.}}</li>{{end}}</ul>{{end}}{{end}}{{end}}
 {{if not (maintained .Projects .CandidateReport)}}<p class="sub">No maintenance or runtime evidence was collected.</p>{{end}}
@@ -378,6 +385,13 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{define "overviewRow"}}{{$p := .P}}<tr><td><a href="#project-{{.I}}-{{$p.Ecosystem}}">{{$p.Dir}}</a></td><td>{{$p.Name}}</td><td>{{$p.Language}}</td><td>{{$p.Tool.Name}} {{$p.Tool.Version}}</td><td>{{$p.Status}}</td><td>{{if or (eq $p.Status "audited") $p.Libraries}}{{template "counts" (projectCounts $p)}}{{else}}—{{end}}</td><td>{{if or (eq $p.Status "audited") $p.Libraries}}{{fixes $p.Libraries}}{{else}}—{{end}}</td></tr>{{end -}}
 {{define "unfixed"}}<li><strong>{{.Severity}}</strong> · {{.Project}} · <code>{{clean .Name}}</code>{{if .Version}} {{.Version}}{{end}}</li>{{end -}}
 
+{{define "runtimeRows"}}<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Suggested line</th><th>Evaluation runtime</th><th>Blockers</th><th>Missing evidence</th></tr></thead><tbody>
+{{range .}}<tr data-runtime-row data-project="{{.Project}}" data-runtime="{{.Runtime}}" data-environment="{{.Environment}}" data-context="{{.Context}}" data-status="{{.Status}}"><td><code>{{.Project}}</code></td><td>{{.Runtime}}</td><td>{{.Environment}}{{with .Context}} <code>{{.}}</code>{{end}}</td>
+<td>{{range .Sources.Shown}}<code>{{.}}</code>{{else}}none{{end}}{{with .Sources.Rest}}<details><summary>{{len .}} more</summary><ul>{{range .}}<li><code>{{.}}</code></li>{{end}}</ul></details>{{end}}</td>
+<td><code>{{.Status}}</code>{{if .Conflict}} · conflict{{end}}{{range .Reasons}} · <code>{{.}}</code>{{end}}</td><td>{{range $i, $e := .Ends}}{{if $i}}; {{end}}{{$e}}{{else}}—{{end}}</td><td>{{with .Suggested}}<code>{{.}}</code>{{else}}—{{end}}</td><td>{{.Evaluation}}</td>
+<td>{{range $i, $b := .Blockers.Shown}}{{if $i}}; {{end}}<code>{{$b}}</code>{{else}}none{{end}}{{with .Blockers.Rest}}<details><summary>{{len .}} more</summary><ul>{{range .}}<li><code>{{.}}</code></li>{{end}}</ul></details>{{end}}</td>
+<td>{{range $i, $l := .Limits}}{{if $i}}, {{end}}<code>{{$l}}</code>{{else}}none{{end}}</td></tr>
+{{end}}</tbody></table></div>{{end -}}
 {{define "maintenance"}}
 <section class="dependency-group">
 <h3 class="dependency-heading">Runtime and dependency maintenance</h3>
@@ -387,7 +401,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{if $totals.Unverified}}<p>Public npm metadata skipped for {{$totals.Unverified}} locked versions because the registry could not be verified. This is common with pnpm lockfiles that record integrity hashes without tarball URLs.</p>{{end}}
 {{if .Runtime}}<div class="scroll maintenance-scroll"><table class="maintenance-table runtime-table">
 <colgroup><col style="width:33%"><col style="width:20%"><col style="width:19%"><col></colgroup>
-<thead><tr><th scope="col">Node.js evidence</th><th scope="col">Declaration</th><th scope="col">Version checked</th><th scope="col">Lifecycle</th></tr></thead>
+<thead><tr><th scope="col" data-category="runtime-maintenance">Runtime evidence</th><th scope="col">Declaration</th><th scope="col">Version checked</th><th scope="col">Lifecycle</th></tr></thead>
 <tbody>{{range $k, $_ := .Runtime}}{{if eq $k listCap}}</tbody></table></div><details><summary>{{sub (len $.Runtime) listCap}} more runtime declarations</summary><div class="scroll maintenance-scroll"><table class="maintenance-table runtime-table"><tbody>{{end}}<tr><td class="maintenance-evidence"><code>{{.File}}</code></td><td class="maintenance-evidence">{{if .Declaration}}<code>{{.Declaration}}</code>{{else}}—{{end}}</td>
 <td class="compact-data">{{if .Version}}{{.Version}}{{else}}—{{end}}</td>
 <td class="maintenance-evidence">{{maintenanceLabel .Status}}{{if .EOL}}<span class="maintenance-note">EOL {{.EOL}}</span>{{end}} <a class="maintenance-note" href="{{.Source}}">Release schedule</a></td></tr>{{end}}</tbody>
@@ -406,7 +420,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{if .NoRecentRelease}}<strong class="maintenance-flag">No release in 365 days</strong>{{end}}
 {{if .LastPublished}}<span class="maintenance-note">Last published <time datetime="{{.LastPublished}}" title="{{.LastPublished}}">{{maintenanceDate .LastPublished}}</time> · <code>{{.LastPublishedVersion}}</code></span>{{end}}
 {{if .UpdateSince}}<span class="maintenance-note">Available since <time datetime="{{.UpdateSince}}" title="{{.UpdateSince}}">{{maintenanceDate .UpdateSince}}</time></span>{{end}}
-{{if .Deprecated}}<p><strong class="maintenance-flag">Deprecated</strong> {{.Deprecated}}</p>{{end}}
+{{if .Deprecated}}<p><strong class="maintenance-flag" data-category="package-deprecation">Deprecated</strong> {{.Deprecated}}</p>{{end}}
 {{if ne .Metadata "fetched"}}<span class="maintenance-note">{{maintenanceLabel .Metadata}}</span>{{end}}</td></tr>{{end}}</tbody>
 </table></div></details>{{end}}
 </section>

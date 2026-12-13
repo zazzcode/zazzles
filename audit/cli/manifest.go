@@ -478,6 +478,7 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 		if err != nil {
 			return err
 		}
+		findings.RuntimeContext = runtimeContext(b.Manifest)
 		if err := renderAt(stage, findings, "", built.view(), e); err != nil {
 			return err
 		}

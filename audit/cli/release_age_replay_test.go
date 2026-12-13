@@ -17,6 +17,7 @@ func runConditions(t *testing.T, out string) (string, string) {
 	summary, _, _ = strings.Cut(summary, "\n## ")
 	_, report, found := strings.Cut(string(get(t, filepath.Join(out, "report.html"))), `data-section="run-conditions"`)
 	report, _, _ = strings.Cut(report, "</section>")
+	report = string(withoutReplayMarker([]byte(report)))
 	if !ok || !found {
 		t.Fatalf("%s lacks a run-conditions section", out)
 	}

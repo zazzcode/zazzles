@@ -559,3 +559,14 @@ and delete the entity escaper. Do not change any JSON output.
   closing line. The cut order gains one step: after development rows collapse and before any row
   is cut, the block collapses to one line. The first-screen budget is unchanged; the vuln-nextjs
   golden ends `Left open` at 15,577 bytes against 19,400.
+- 2026-12-12, amendment by [Audit 19F](../19f-lifecycle-reporting.md#4-contract). Item 3 of the
+  document order: after the run evidence block, the run conditions end with a runtime lifecycle
+  block of at most 4 lines (worst status per runtime with counts, the assessment marker with its
+  schedule and age, the evidence not available, a link to the new `data-section="runtime"`
+  section, which the section index lists before "Package and runtime maintenance"). A project
+  with computed copies, runtime declarations and no runtime baseline gains a lifecycle run
+  condition. `summary.md`
+  gains the same block after the run evidence block, and the cut order collapses it to one line
+  together with the run evidence block. The first-screen budget is unchanged; the vuln-nextjs
+  golden ends `Left open` at 16,291 bytes against 19,400. A multi-project report with no action
+  row was already over the fixed allowance before 19F (see 19F's change log).

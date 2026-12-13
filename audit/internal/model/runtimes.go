@@ -1,5 +1,10 @@
 package model
 
+import (
+	"slices"
+	"strings"
+)
+
 // Runtimes is the lifecycle view of every recognized project's runtime declarations:
 // findings.runtimes. It is derived only from the bundle's saved declarations, its saved
 // schedule snapshot and the assessment instant, and never counts as a finding.
@@ -83,4 +88,59 @@ type RuntimeDeclaration struct {
 // version of a --php-runtime-evidence record. Flag names the option that supplied it.
 type RuntimeObservation struct {
 	Project, Environment, Runtime, Version, Flag, SHA256 string
+}
+
+// RuntimeStatusRank orders runtime statuses from the least to the most severe: a row reports its
+// most severe governing line, and every view states a runtime's most severe row.
+func RuntimeStatusRank(status string) int {
+	switch status {
+	case "unknown":
+		return 1
+	case "ending":
+		return 2
+	case "eol":
+		return 3
+	}
+	return 0
+}
+
+// RuntimeTally is one runtime's most severe status over the summary rows and the number of rows
+// per status.
+type RuntimeTally struct {
+	Runtime, Worst string
+	Rows           int
+	ByStatus       map[string]int
+}
+
+// Tallies lists each runtime's tally in runtime name order.
+func (r *Runtimes) Tallies() []RuntimeTally {
+	if r == nil {
+		return nil
+	}
+	var out []RuntimeTally
+	for _, row := range r.Summary {
+		i := slices.IndexFunc(out, func(t RuntimeTally) bool { return t.Runtime == row.Runtime })
+		if i < 0 {
+			out = append(out, RuntimeTally{Runtime: row.Runtime, Worst: row.Status, ByStatus: map[string]int{}})
+			i = len(out) - 1
+		}
+		t := &out[i]
+		t.Rows++
+		t.ByStatus[row.Status]++
+		if RuntimeStatusRank(row.Status) > RuntimeStatusRank(t.Worst) {
+			t.Worst = row.Status
+		}
+	}
+	slices.SortFunc(out, func(a, b RuntimeTally) int { return strings.Compare(a.Runtime, b.Runtime) })
+	return out
+}
+
+// RuntimeStatuses lists the runtime statuses from the most to the least severe.
+var RuntimeStatuses = []string{"eol", "ending", "unknown", "supported"}
+
+// RuntimeContext is what the report states about a bundle's lifecycle assessment beyond
+// findings.runtimes, read from run.json: the command that replayed it, if any, and the time of
+// the candidate assessment.
+type RuntimeContext struct {
+	ReplayedBy, CandidateAssessedAt string
 }

@@ -168,6 +168,15 @@ func (q *queryBundle) validate(o queryOptions) ([]outLine, error) {
 	if invalid {
 		return nil, &queryError{exit: exitNotClean, report: lines}
 	}
+	// The inline lifecycle object and schedule snapshot are re-derived; a line is added only when
+	// they do not reproduce findings.runtimes.
+	if f, err := q.loadFindings(); err == nil {
+		if err := q.lifecycleMismatch(f); err != nil {
+			lines = append(lines, outLine{obj: object{{"file", "raw/run.json"}, {"schema", schema.IdentifierFor(schema.Run)},
+				{"mode", q.mode.String()}, {"result", schema.ResultInvalid}, {"reason", "runtime_lifecycle_mismatch"}, {"error", err.Error()}}})
+			return nil, &queryError{exit: exitNotClean, report: lines}
+		}
+	}
 	line, failed, err := q.validateEvidence()
 	if err != nil {
 		return nil, err

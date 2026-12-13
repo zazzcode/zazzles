@@ -1,0 +1,633 @@
+package cli
+
+import (
+	"encoding/json"
+	"fmt"
+	"html"
+	"maps"
+	"net/http"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/report"
+)
+
+// reportRuntimeRow is one row of the report's runtime lifecycle section: its key and status
+// from the row's data attributes and its cells as text.
+type reportRuntimeRow struct {
+	Project, Runtime, Environment, Context, Status string
+	Cells                                          []string
+}
+
+var (
+	runtimeRowPattern  = regexp.MustCompile(`(?s)<tr data-runtime-row data-project="([^"]*)" data-runtime="([^"]*)" data-environment="([^"]*)" data-context="([^"]*)" data-status="([^"]*)">(.*?)</tr>`)
+	runtimeCellPattern = regexp.MustCompile(`(?s)<td[^>]*>(.*?)</td>`)
+	markupPattern      = regexp.MustCompile(`<[^>]+>`)
+)
+
+// htmlText is markup reduced to its text.
+func htmlText(s string) string {
+	return strings.Join(strings.Fields(html.UnescapeString(markupPattern.ReplaceAllString(s, " "))), " ")
+}
+
+// reportSection is the section of report.html with the data-section name.
+func reportSection(t *testing.T, doc, name string) string {
+	t.Helper()
+	start := strings.Index(doc, `data-section="`+name+`"`)
+	if start < 0 {
+		t.Fatalf("report has no %s section", name)
+	}
+	end := strings.Index(doc[start:], "</section>")
+	if end < 0 {
+		t.Fatalf("%s section is not closed", name)
+	}
+	return doc[start : start+end]
+}
+
+func reportRuntimeRows(t *testing.T, doc string) []reportRuntimeRow {
+	t.Helper()
+	var rows []reportRuntimeRow
+	for _, m := range runtimeRowPattern.FindAllStringSubmatch(reportSection(t, doc, "runtime"), -1) {
+		row := reportRuntimeRow{Project: html.UnescapeString(m[1]), Runtime: html.UnescapeString(m[2]),
+			Environment: html.UnescapeString(m[3]), Context: html.UnescapeString(m[4]), Status: html.UnescapeString(m[5])}
+		for _, cell := range runtimeCellPattern.FindAllStringSubmatch(m[6], -1) {
+			row.Cells = append(row.Cells, htmlText(cell[1]))
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+// reportRowFor is the report row of a findings.runtimes summary row.
+func reportRowFor(t *testing.T, rows []reportRuntimeRow, want model.RuntimeRow) reportRuntimeRow {
+	t.Helper()
+	for _, row := range rows {
+		if row.Project == want.Project && row.Runtime == want.Runtime && row.Environment == want.Environment && row.Context == want.Context {
+			return row
+		}
+	}
+	t.Fatalf("report has no row for %s %s %s %q", want.Project, want.Runtime, want.Environment, want.Context)
+	return reportRuntimeRow{}
+}
+
+// TestReportRuntimeZeroPackages: a project on an end-of-life runtime with no package finding
+// renders its end-of-life rows with their declaration source and end date, and no package row.
+func TestReportRuntimeZeroPackages(t *testing.T) {
+	check := func(t *testing.T, out string) {
+		t.Helper()
+		f := findings(t, out)
+		doc := reportDoc(t, out)
+		if strings.Contains(doc, `class="library-row"`) {
+			t.Error("report lists a package row")
+		}
+		rows := reportRuntimeRows(t, doc)
+		if len(rows) != len(f.Runtimes.Summary) {
+			t.Fatalf("%d report rows for %d summary rows", len(rows), len(f.Runtimes.Summary))
+		}
+		eol := 0
+		for _, want := range f.Runtimes.Summary {
+			if want.Status != "eol" {
+				continue
+			}
+			eol++
+			row := reportRowFor(t, rows, want)
+			text := strings.Join(row.Cells, " | ")
+			if row.Status != "eol" || !strings.Contains(text, "eol") {
+				t.Errorf("%s row: status %q, cells %s", want.Environment, row.Status, text)
+			}
+			for _, d := range rowDeclarations(f, want) {
+				if !strings.Contains(text, d.File) {
+					t.Errorf("%s row does not name its source %s: %s", want.Environment, d.File, text)
+				}
+			}
+			for _, line := range want.Lines {
+				if line.End != "" && !strings.Contains(text, line.End) {
+					t.Errorf("%s row does not show the end %s: %s", want.Environment, line.End, text)
+				}
+			}
+		}
+		if eol == 0 {
+			t.Fatal("fixture has no end-of-life row")
+		}
+	}
+	t.Run("php", func(t *testing.T) {
+		fakeTools(t)
+		dir := t.TempDir()
+		target := cloneFixture(t, dir, "runtime/eol-php")
+		out := filepath.Join(dir, "out")
+		clean := composerFakePass{stdout: composerClean}
+		installFakeComposer(t, target, "", target, clean, clean)
+		expect(t, 0, lifecycleEnv(), "run", "--target", target, "--out", out, "--no-input")
+		check(t, out)
+	})
+	t.Run("node", func(t *testing.T) {
+		_, out := lifecycleRun(t, "eol-node", 0)
+		check(t, out)
+	})
+	t.Run("python", func(t *testing.T) {
+		_, out := lifecycleRun(t, "eol-python", 0)
+		check(t, out)
+	})
+}
+
+// replayMarker matches the lifecycle assessment marker of a replayed bundle in report.html and
+// summary.md.
+var replayMarker = regexp.MustCompile("<code>replayed</code> by <code>[a-z_]+</code>|`replayed` by `[a-z_]+`")
+
+// withoutReplayMarker reads a report or summary as its fresh run shows it: a replay differs from
+// the fresh assessment only by the lifecycle assessment marker.
+func withoutReplayMarker(data []byte) []byte {
+	return replayMarker.ReplaceAllFunc(data, func(m []byte) []byte {
+		if m[0] == '<' {
+			return []byte("<code>fresh</code>")
+		}
+		return []byte("`fresh`")
+	})
+}
+
+// runtimeBlockText is the first-screen runtime block of report.html and summary.md's runtime
+// block, each as text.
+func runtimeBlockText(t *testing.T, out string) (string, string) {
+	t.Helper()
+	doc := reportDoc(t, out)
+	_, block, ok := strings.Cut(doc, `data-block="runtime"`)
+	block, _, _ = strings.Cut(block, "</div>")
+	if !ok {
+		t.Fatalf("%s has no runtime block", out)
+	}
+	_, md, ok := strings.Cut(string(get(t, filepath.Join(out, "summary.md"))), "\n## Runtime lifecycle\n")
+	if !ok {
+		t.Fatalf("%s summary.md has no runtime block", out)
+	}
+	md, _, _ = strings.Cut(md, "\nDetail: ")
+	return htmlText(block), md
+}
+
+// TestReportRuntimeAvailability: every view states what the lifecycle evidence lacks and why:
+// recommendations or package freshness not requested, a failed recommendation provider, a
+// bundle written before lifecycle capture, and a replayed assessment with both times.
+func TestReportRuntimeAvailability(t *testing.T) {
+	statements := []string{recommendationsNotRequestedText, providerFailedText, freshnessNotRequestedText, notRecordedText}
+	check := func(t *testing.T, out string, want ...string) (string, string) {
+		t.Helper()
+		block, md := runtimeBlockText(t, out)
+		section := htmlText(reportSection(t, reportDoc(t, out), "runtime"))
+		header := queryRuntimeLines(t, out)[0]
+		for _, s := range statements {
+			wanted := slices.Contains(want, s)
+			for view, text := range map[string]string{"block": block, "summary": md, "section": section, "query": header} {
+				if strings.Contains(text, s) != wanted {
+					t.Errorf("%s: %q present %v, want %v:\n%s", view, s, !wanted, wanted, text)
+				}
+			}
+		}
+		return block, md
+	}
+	t.Run("no flags", func(t *testing.T) {
+		_, out := lifecycleRun(t, "eol-node", 0)
+		block, _ := check(t, out, recommendationsNotRequestedText, freshnessNotRequestedText)
+		if !strings.Contains(block, "fresh") || strings.Contains(block, "replayed") {
+			t.Errorf("marker: %s", block)
+		}
+	})
+	t.Run("failing provider", func(t *testing.T) {
+		failing := adviceTransport(func(*http.Request) (*http.Response, error) {
+			return &http.Response{StatusCode: 500, Body: http.NoBody}, nil
+		})
+		out := nodeFixtureRunOn(t, "node-floor", failing, nil)
+		check(t, out, providerFailedText, freshnessNotRequestedText)
+	})
+	t.Run("package freshness requested", func(t *testing.T) {
+		_, out := lifecycleRun(t, "eol-python", 0, "--package-freshness")
+		check(t, out, recommendationsNotRequestedText)
+	})
+	t.Run("scope prod", func(t *testing.T) {
+		_, all := lifecycleRun(t, "eol-node", 0)
+		_, prod := lifecycleRun(t, "eol-node", 0, "--scope", "prod")
+		blockAll, _ := check(t, all, recommendationsNotRequestedText, freshnessNotRequestedText)
+		blockProd, _ := check(t, prod, recommendationsNotRequestedText, freshnessNotRequestedText)
+		if blockAll != blockProd {
+			t.Errorf("scope changed the block:\n%s\n%s", blockAll, blockProd)
+		}
+		if !slices.Equal(queryRuntimeLines(t, all)[1:], queryRuntimeLines(t, prod)[1:]) {
+			t.Error("scope changed the runtime rows")
+		}
+		if header := queryRuntimeLines(t, prod)[0]; !strings.Contains(header, `"scope":"prod"`) {
+			t.Errorf("header does not state the scope: %s", header)
+		}
+	})
+	t.Run("pre-19 bundle", func(t *testing.T) {
+		out := filepath.Join(t.TempDir(), "legacy10")
+		copyTree(t, "../testdata/recommendations/legacy10", out)
+		expect(t, 0, testEnv(), "report", "--out", out)
+		block, _ := check(t, out, notRecordedText, freshnessNotRequestedText)
+		if strings.Contains(block, "Runtime status") {
+			t.Errorf("a pre-19 bundle shows lifecycle rows: %s", block)
+		}
+		if strings.Contains(queryRuntimeLines(t, out)[0], `"lifecycle":"recorded"`) {
+			t.Error("query states a lifecycle for a pre-19 bundle")
+		}
+	})
+	t.Run("enriched raw bundle", func(t *testing.T) {
+		out := nodeFixtureRun(t, "node-floor", nil)
+		env := lifecycleEnv()
+		later := lifecycleTime.Add(48 * time.Hour)
+		env.Now = func() time.Time { return later }
+		env.advisoryTransport = adviceTransport(noAdvisoryLookup)
+		env.packageTransport = runtimeFixtureRegistry(t, "node-floor")
+		expect(t, 0, env, "enrich", "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0")
+		block, md := check(t, out, freshnessNotRequestedText)
+		for _, want := range []string{"replayed by enrich", "2026-12-12T00:00:00Z", "2026-12-14T00:00:00Z"} {
+			if !strings.Contains(block, want) || !strings.Contains(strings.ReplaceAll(md, "`", ""), want) {
+				t.Errorf("block lacks %q:\n%s\n%s", want, block, md)
+			}
+		}
+		header := queryRuntimeLines(t, out)[0]
+		if !strings.Contains(header, `"assessment":"replayed","replayed_by":"enrich"`) || !strings.Contains(header, `"candidate_assessed_at":"2026-12-14T00:00:00Z"`) {
+			t.Errorf("query header: %s", header)
+		}
+	})
+}
+
+const (
+	recommendationsNotRequestedText = "recommendations not requested"
+	providerFailedText              = "recommendation provider failed"
+	freshnessNotRequestedText       = "package freshness not requested"
+	notRecordedText                 = "lifecycle not recorded (older bundle)"
+)
+
+// queryRuntimeLines runs audit query runtime on a bundle and returns its lines.
+func queryRuntimeLines(t *testing.T, out string, extra ...string) []string {
+	t.Helper()
+	return strings.Split(strings.TrimSuffix(queryOK(t, append([]string{"runtime", "--bundle", out}, extra...)...), "\n"), "\n")
+}
+
+// runtimeQueryRow is the key and values of one runtime line of audit query runtime.
+type runtimeQueryRow struct {
+	Kind, Project, Runtime, Environment, Context, Status, Suggested string
+	Baseline                                                        *struct {
+		Evaluated string `json:"evaluated"`
+	} `json:"baseline"`
+}
+
+// parityFixtures audits each lifecycle fixture of 19B to 19E as its own test does.
+func parityFixtures(t *testing.T) map[string]string {
+	t.Helper()
+	outs := map[string]string{}
+	for fixture, code := range map[string]int{"eol-node": 0, "eol-python": 0, "multi": 0, "hostile": 3} {
+		_, outs[fixture] = lifecycleRun(t, fixture, code)
+	}
+	fakeTools(t)
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, "runtime/eol-php")
+	outs["eol-php"] = filepath.Join(dir, "out")
+	clean := composerFakePass{stdout: composerClean}
+	installFakeComposer(t, target, "", target, clean, clean)
+	expect(t, 0, lifecycleEnv(), "run", "--target", target, "--out", outs["eol-php"], "--no-input")
+	for _, fixture := range []string{"node-floor", "node-ordering"} {
+		outs[fixture] = nodeFixtureRun(t, fixture, nil)
+	}
+	outs["php-conflict"] = phpFixtureRun(t, "php-conflict", nil)
+	for _, fixture := range []string{"python-eol-plan", "python-markers"} {
+		outs[fixture] = pythonFixtureRun(t, fixture, pythonFixtureRegistry(t, fixture, nil), nil)
+	}
+	return outs
+}
+
+// TestRuntimeLifecycleParity: findings.runtimes, the report section, the first-screen block,
+// summary.md, the digest condition and audit query runtime state the same rows, statuses,
+// suggested lines and evaluation runtimes on every lifecycle fixture.
+func TestRuntimeLifecycleParity(t *testing.T) {
+	for fixture, out := range parityFixtures(t) {
+		t.Run(fixture, func(t *testing.T) {
+			f := findings(t, out)
+			r := f.Runtimes
+			baselines := map[string]string{}
+			if f.Remediation != nil && f.Remediation.Path != "" {
+				for _, entry := range companionCandidates(t, out) {
+					if entry.Runtime != nil {
+						baselines[entry.Dir] = entry.Runtime.Evaluated
+					}
+				}
+			}
+			doc := reportDoc(t, out)
+			rows := reportRuntimeRows(t, doc)
+			var queried []runtimeQueryRow
+			for _, line := range queryRuntimeLines(t, out)[1:] {
+				var row runtimeQueryRow
+				if err := json.Unmarshal([]byte(line), &row); err != nil {
+					t.Fatal(err)
+				}
+				queried = append(queried, row)
+			}
+			if len(rows) != len(r.Summary) || len(queried) != len(r.Summary) {
+				t.Fatalf("%d summary rows, %d report rows, %d query rows", len(r.Summary), len(rows), len(queried))
+			}
+			worst, counts := map[string]string{}, map[string]map[string]int{}
+			for i, want := range r.Summary {
+				row, q := rows[i], queried[i]
+				key := []string{want.Project, want.Runtime, want.Environment, want.Context, want.Status}
+				if !slices.Equal([]string{row.Project, row.Runtime, row.Environment, row.Context, row.Status}, key) ||
+					!slices.Equal([]string{q.Project, q.Runtime, q.Environment, q.Context, q.Status}, key) || q.Kind != "runtime" {
+					t.Errorf("row %d: summary %v, report %+v, query %+v", i, key, row, q)
+				}
+				if q.Suggested != want.Suggested || want.Suggested != "" && !strings.Contains(row.Cells[6], want.Suggested) {
+					t.Errorf("row %d suggested %q: report %q, query %q", i, want.Suggested, row.Cells[6], q.Suggested)
+				}
+				evaluated, evaluatedOK := baselines[want.Project]
+				switch {
+				case evaluatedOK && evaluated != "" && !strings.Contains(row.Cells[7], evaluated):
+					t.Errorf("row %d evaluation runtime %q, want %s", i, row.Cells[7], evaluated)
+				case evaluatedOK && (q.Baseline == nil || q.Baseline.Evaluated != evaluated):
+					t.Errorf("row %d query baseline %+v, want %s", i, q.Baseline, evaluated)
+				case !evaluatedOK && (row.Cells[7] != "not evaluated" || q.Baseline != nil):
+					t.Errorf("row %d without a baseline: report %q, query %+v", i, row.Cells[7], q.Baseline)
+				}
+				if counts[want.Runtime] == nil {
+					counts[want.Runtime], worst[want.Runtime] = map[string]int{}, want.Status
+				}
+				counts[want.Runtime][want.Status]++
+				if model.RuntimeStatusRank(want.Status) > model.RuntimeStatusRank(worst[want.Runtime]) {
+					worst[want.Runtime] = want.Status
+				}
+			}
+			block, md := runtimeBlockText(t, out)
+			plain := strings.ReplaceAll(md, "`", "")
+			for runtime, status := range worst {
+				n := 0
+				for _, c := range counts[runtime] {
+					n += c
+				}
+				clause := runtime + " " + status + " ("
+				if !strings.Contains(block, clause) || !strings.Contains(plain, clause) {
+					t.Errorf("block or summary lacks %q:\n%s\n%s", clause, block, md)
+				}
+				for s, c := range counts[runtime] {
+					if part := fmt.Sprintf("%d %s", c, s); !strings.Contains(block, part) || !strings.Contains(plain, part) {
+						t.Errorf("block or summary lacks %q for %s", part, runtime)
+					}
+				}
+				if of := fmt.Sprintf("of %d row", n); !strings.Contains(block, of) || !strings.Contains(plain, of) {
+					t.Errorf("block or summary lacks %q for %s", of, runtime)
+				}
+			}
+			digest := string(get(t, filepath.Join(out, digestName)))
+			for _, p := range f.Projects {
+				projectWorst, declared, runtime := "", false, ""
+				for _, want := range r.Summary {
+					if want.Project == p.Dir && want.Ecosystem == p.Ecosystem {
+						runtime, declared = want.Runtime, declared || len(want.Declarations) > 0
+						if projectWorst == "" || model.RuntimeStatusRank(want.Status) > model.RuntimeStatusRank(projectWorst) {
+							projectWorst = want.Status
+						}
+					}
+				}
+				_, hasBaseline := baselines[p.Dir]
+				condition := "`" + runtime + "` lifecycle `" + projectWorst + "`"
+				// A project whose copies were not computed gets no digest condition: adding one
+				// would move the comparison side IDs of the Composer compare fixtures (halt
+				// recorded in 19F's change log). The report and summary still state its rows.
+				_, line, _ := strings.Cut(digest, "- Project `"+p.Dir+"` (")
+				line, _, _ = strings.Cut(line, "\n")
+				if strings.Contains(line, "copies not computed") {
+					if strings.Contains(line, " lifecycle `") {
+						t.Errorf("digest states a lifecycle condition for %s, whose copies were not computed", p.Dir)
+					}
+					continue
+				}
+				if declared && !hasBaseline && !strings.Contains(digest, condition) {
+					t.Errorf("digest lacks %s for %s", condition, p.Dir)
+				}
+				if hasBaseline && strings.Contains(digest, condition) {
+					t.Errorf("digest states the lifecycle condition beside the baseline of %s", p.Dir)
+				}
+			}
+		})
+	}
+}
+
+// TestRuntimeReportDisclosureAndCaps: hostile declaration text is escaped and the local-path
+// sentinel never reaches a view; 31 runtime rows show 30 and collapse the rest; the first screen
+// with its runtime block stays within its budget.
+func TestRuntimeReportDisclosureAndCaps(t *testing.T) {
+	t.Run("hostile fixture", func(t *testing.T) {
+		_, out := lifecycleRun(t, "hostile", 3)
+		views := map[string]string{"report.html": reportDoc(t, out), "summary.md": string(get(t, filepath.Join(out, "summary.md"))),
+			"digest.md": string(get(t, filepath.Join(out, digestName))), "query": queryOK(t, "runtime", "--bundle", out, "--declarations")}
+		for name, view := range views {
+			for _, leak := range []string{"zz-sentinel", "<script>alert", "\x1b", "\a"} {
+				// The query prints JSON strings, which carry markup as text, as every query does.
+				if strings.Contains(view, leak) && !(name == "query" && leak == "<script>alert") {
+					t.Errorf("%s holds %q", name, leak)
+				}
+			}
+		}
+		if !strings.Contains(views["query"], `"declaration_oversized"`) {
+			t.Error("the query omits the oversized declaration's limit")
+		}
+	})
+	hostile := "<img src=x onerror=alert(1)> /Users/zz-sentinel/secret"
+	rows := make([]model.RuntimeRow, 31)
+	for i := range rows {
+		rows[i] = model.RuntimeRow{Project: fmt.Sprintf("app-%02d", i), Ecosystem: "npm", Runtime: "node", Environment: "project",
+			Status: "eol", Governing: "floor", Reasons: []string{}, Listed: []model.RuntimeListed{}, Declarations: []string{"rd:1"},
+			Limits: []string{}, Lines: []model.RuntimeLine{{Line: "16", Status: "eol", End: "2023-09-11", Precision: "day"}}}
+	}
+	f := model.Findings{Target: "caps", GeneratedAt: "2026-12-12T00:00:00Z", Scope: "all", Layout: "single",
+		Runtimes: &model.Runtimes{Algorithm: "audit-lifecycle-1", AssessedAt: "2026-12-12T00:00:00Z",
+			Schedule: model.RuntimeScheduleState{ID: "runtime-schedules", SHA256: strings.Repeat("a", 64)}, Summary: rows,
+			Declarations: []model.RuntimeDeclaration{{ID: "rd:1", Project: "app-00", Runtime: "node", Source: "engines", File: "package.json",
+				Line: 1, Field: "engines.node", Environment: "project", Binding: "direct", Declaration: hostile, Kind: "floor", Limits: []string{}}},
+			Limits: []string{}}}
+	var doc, md strings.Builder
+	if err := report.WriteHTML(&doc, f); err != nil {
+		t.Fatal(err)
+	}
+	if err := report.WriteSummary(&md, f); err != nil {
+		t.Fatal(err)
+	}
+	t.Run("escaping", func(t *testing.T) {
+		if strings.Contains(doc.String(), "<img") || !strings.Contains(doc.String(), "&lt;img src=x onerror=alert(1)&gt;") {
+			t.Error("the declaration text is not escaped")
+		}
+	})
+	t.Run("30-row rule", func(t *testing.T) {
+		section := reportSection(t, doc.String(), "runtime")
+		shown, rest, ok := strings.Cut(section, "<details><summary>1 more runtime rows</summary>")
+		if !ok || strings.Count(shown, "data-runtime-row") != 30 || strings.Count(rest, "data-runtime-row") != 1 {
+			t.Errorf("rows are not capped at 30: %d shown", strings.Count(shown, "data-runtime-row"))
+		}
+		if lines := strings.Count(md.String(), "\n- ") - strings.Count(md.String(), "\n- Limits"); !strings.Contains(md.String(), "`node` `eol` (31 `eol` of 31 rows)") {
+			t.Errorf("summary block does not count the rows (%d lines):\n%s", lines, md.String())
+		}
+	})
+	t.Run("first screen budget", func(t *testing.T) {
+		for _, out := range []string{lifecycleOut(t, "eol-node"), phpFixtureRun(t, "php-conflict", nil), queryTwoControllers(t)} {
+			doc := reportDoc(t, out)
+			s := screenOffsets(t, doc)
+			if s.leftEnd > s.budgetFor() {
+				t.Errorf("Left open ends at byte %d, over the budget %d", s.leftEnd, s.budgetFor())
+			}
+			block, _ := runtimeBlockText(t, out)
+			_, html, _ := strings.Cut(doc, `data-block="runtime"`)
+			html, _, _ = strings.Cut(html, "</div>")
+			if lines := strings.Count(html, "<li>"); lines > 4 {
+				t.Errorf("the runtime block has %d lines: %s", lines, block)
+			}
+		}
+	})
+}
+
+// lifecycleOut is the bundle of a lifecycle fixture audited at lifecycleTime.
+func lifecycleOut(t *testing.T, fixture string) string {
+	t.Helper()
+	_, out := lifecycleRun(t, fixture, 0)
+	return out
+}
+
+// swapRunObject replaces one inline object of a bundle's raw/run.json with another bundle's.
+func swapRunObject(t *testing.T, bundle, from, key string) {
+	t.Helper()
+	var source map[string]json.RawMessage
+	if err := json.Unmarshal(get(t, filepath.Join(from, "raw", "run.json")), &source); err != nil {
+		t.Fatal(err)
+	}
+	editJSON(t, filepath.Join(bundle, "raw", "run.json"), func(doc map[string]any) {
+		var value any
+		if err := json.Unmarshal(source[key], &value); err != nil {
+			t.Fatal(err)
+		}
+		doc[key] = value
+	})
+}
+
+// TestQueryRuntime: audit query runtime prints a header and the summary rows its filters key,
+// refuses an unknown project, runtime, --scope and a table format, prints the measured-release
+// schema, and a swapped inline lifecycle object or schedule fails validation with exit 3.
+func TestQueryRuntime(t *testing.T) {
+	out := lifecycleOut(t, "multi")
+	f := findings(t, out)
+	rowsOf := func(args ...string) []runtimeQueryRow {
+		t.Helper()
+		lines := queryRuntimeLines(t, out, args...)
+		if !strings.Contains(lines[0], `"kind":"header","scope":"all","lifecycle":"recorded"`) {
+			t.Fatalf("header: %s", lines[0])
+		}
+		var rows []runtimeQueryRow
+		for _, line := range lines[1:] {
+			var row runtimeQueryRow
+			if err := json.Unmarshal([]byte(line), &row); err != nil {
+				t.Fatal(err)
+			}
+			rows = append(rows, row)
+		}
+		return rows
+	}
+	for _, tc := range []struct {
+		name string
+		args []string
+		keep func(model.RuntimeRow) bool
+	}{
+		{"all", nil, func(model.RuntimeRow) bool { return true }},
+		{"project", []string{"--project", "services/api"}, func(r model.RuntimeRow) bool { return r.Project == "services/api" }},
+		{"runtime", []string{"--runtime", "node"}, func(r model.RuntimeRow) bool { return r.Runtime == "node" }},
+		{"environment", []string{"--environment", "ci"}, func(r model.RuntimeRow) bool { return r.Environment == "ci" }},
+		{"combined", []string{"--project", ".", "--environment", "runtime"}, func(r model.RuntimeRow) bool {
+			return r.Project == "." && r.Environment == "runtime"
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var want []string
+			for _, row := range f.Runtimes.Summary {
+				if tc.keep(row) {
+					want = append(want, row.Project+"|"+row.Environment+"|"+row.Context)
+				}
+			}
+			var got []string
+			for _, row := range rowsOf(tc.args...) {
+				got = append(got, row.Project+"|"+row.Environment+"|"+row.Context)
+			}
+			if len(want) == 0 || !slices.Equal(got, want) {
+				t.Errorf("rows %v, want %v", got, want)
+			}
+		})
+	}
+	t.Run("declarations", func(t *testing.T) {
+		line := queryRuntimeLines(t, out, "--project", "services/api", "--environment", "local", "--declarations")[1]
+		if !strings.Contains(line, `"file":"services/api/.python-version"`) || !strings.Contains(line, `"source":"python_version_file"`) {
+			t.Errorf("declarations not expanded: %s", line)
+		}
+	})
+	t.Run("usage", func(t *testing.T) {
+		for _, tc := range []struct {
+			args []string
+			want string
+		}{
+			{[]string{"--project", "nowhere"}, `"error":"unknown_project"`},
+			{[]string{"--runtime", "ruby"}, "--runtime must be node, python or php"},
+			{[]string{"--scope", "prod"}, "--scope does not apply to runtime"},
+			{[]string{"--format", "table"}, "--format must be jsonl for runtime"},
+		} {
+			r := queryRun(append([]string{"runtime", "--bundle", out}, tc.args...)...)
+			if r.code != 2 || !strings.Contains(r.stderr, tc.want) {
+				t.Errorf("%v: exit %d, stderr %s", tc.args, r.code, r.stderr)
+			}
+		}
+		if got := queryOK(t, "schema", "runtime-evidence"); !strings.Contains(got, "zazzles.audit.runtime-observation/v1") {
+			t.Errorf("schema runtime-evidence: %.200s", got)
+		}
+	})
+	t.Run("swapped objects", func(t *testing.T) {
+		other := lifecycleOut(t, "eol-node")
+		useSnapshot(t, freshness.Embedded())
+		otherSchedule := lifecycleOut(t, "multi")
+		for _, tc := range []struct{ key, from string }{{"runtime_lifecycle", other}, {"runtime_schedules", otherSchedule}} {
+			bundle := filepath.Join(t.TempDir(), "bundle")
+			copyTree(t, out, bundle)
+			queryOK(t, "validate", "--bundle", bundle)
+			swapRunObject(t, bundle, tc.from, tc.key)
+			for _, sub := range []string{"validate", "runtime"} {
+				if r := queryRun(sub, "--bundle", bundle); r.code != 3 || !strings.Contains(r.stdout+r.stderr, "runtime") {
+					t.Errorf("%s swapped, query %s: exit %d\n%s%s", tc.key, sub, r.code, r.stdout, r.stderr)
+				}
+			}
+		}
+	})
+}
+
+// TestReevaluateMigrationIntoNewFolder: the evaluator migration docs/audit documents,
+// `audit ingest --raw <bundle>/raw --reevaluate --out <new folder>`, run on a copy of the frozen
+// evaluator-10 bundle offline, writes an evaluator-11 bundle into the new folder and leaves every
+// byte of the source unchanged.
+func TestReevaluateMigrationIntoNewFolder(t *testing.T) {
+	dir := t.TempDir()
+	source := filepath.Join(dir, "legacy10")
+	copyTree(t, "../testdata/recommendations/legacy10", source)
+	before := treeDigests(t, source)
+	env := replayEnv(t, fixedTime.AddDate(1, 0, 0))
+	env.packageTransport, env.advisoryTransport = failingTransport(t), failingTransport(t)
+	migrated := filepath.Join(dir, "migrated")
+	expect(t, 0, env, "ingest", "--raw", filepath.Join(source, "raw"), "--reevaluate", "--out", migrated)
+	if after := treeDigests(t, source); !maps.Equal(before, after) {
+		t.Fatal("the migration changed the source bundle")
+	}
+	var m manifest
+	if err := json.Unmarshal(get(t, filepath.Join(migrated, "raw", "run.json")), &m); err != nil {
+		t.Fatal(err)
+	}
+	if m.CandidateEvaluationVersion == nil || *m.CandidateEvaluationVersion != recommendationEvaluator || recommendationEvaluator != 11 ||
+		m.ReevaluatedFrom == nil {
+		t.Fatalf("migrated run.json: evaluator %v, reevaluated from %+v", m.CandidateEvaluationVersion, m.ReevaluatedFrom)
+	}
+	companion := companionDocument(t, migrated)
+	if v, _ := companion["candidate_evaluation_version"].(float64); v != 11 {
+		t.Fatalf("migrated companion evaluator %v", companion["candidate_evaluation_version"])
+	}
+	queryOK(t, "validate", "--bundle", migrated)
+}

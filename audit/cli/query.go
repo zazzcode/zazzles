@@ -18,20 +18,21 @@ import (
 )
 
 // queryUsage is the command line of audit query.
-const queryUsage = "usage: audit query <summary|deps|dep|copy|why|residual|advisories|release|evidence|schema|validate> [arguments] --bundle <dir> [--format jsonl|table] [filters]; " +
-	"audit query evidence --bundle <dir> [--project <dir>] [--section <name>] [--link <dir>]... prints JSON"
+const queryUsage = "usage: audit query <summary|deps|dep|copy|why|residual|advisories|release|evidence|runtime|schema|validate> [arguments] --bundle <dir> [--format jsonl|table] [filters]; " +
+	"audit query evidence --bundle <dir> [--project <dir>] [--section <name>] [--link <dir>]... prints JSON; " +
+	"audit query runtime --bundle <dir> [--project <dir>] [--runtime node|python|php] [--environment <name>] [--declarations] prints JSON lines"
 
 // querySubcommands lists each subcommand with its positional argument count.
 var querySubcommands = map[string]int{
 	"summary": 0, "deps": 0, "dep": 1, "copy": 1, "why": 1, "residual": 0,
-	"advisories": 0, "release": 2, "evidence": 0, "schema": 1, "validate": 0,
+	"advisories": 0, "release": 2, "evidence": 0, "runtime": 0, "schema": 1, "validate": 0,
 }
 
 // queryFlagScope names the subcommands each filter flag applies to; a flag absent here
 // applies to every subcommand.
 var queryFlagScope = map[string][]string{
-	"bundle":   {"summary", "deps", "dep", "copy", "why", "residual", "advisories", "release", "evidence", "validate"},
-	"format":   {"summary", "deps", "dep", "copy", "why", "residual", "advisories", "release", "evidence", "validate"},
+	"bundle":   {"summary", "deps", "dep", "copy", "why", "residual", "advisories", "release", "evidence", "runtime", "validate"},
+	"format":   {"summary", "deps", "dep", "copy", "why", "residual", "advisories", "release", "evidence", "runtime", "validate"},
 	"scope":    {"deps", "residual", "advisories"},
 	"class":    {"deps"},
 	"decision": {"deps"},
@@ -44,12 +45,17 @@ var queryFlagScope = map[string][]string{
 	"limit":    {"deps", "dep", "why", "residual", "advisories", "release"},
 	"section":  {"evidence"},
 	"link":     {"evidence"},
+	// Runtime lifecycle does not depend on scope, so runtime takes no --scope.
+	"runtime":      {"runtime"},
+	"environment":  {"runtime"},
+	"declarations": {"runtime"},
 }
 
 // queryOptions holds the parsed command line of one query.
 type queryOptions struct {
 	sub, bundle, format, project, scope, by string
-	section                                 string
+	section, runtime, environment           string
+	declarations                            bool
 	links                                   []string
 	classes, kinds, ids, bands              []string
 	decision, units                         bool
@@ -134,6 +140,9 @@ func parseQuery(args []string) (queryOptions, error) {
 	fs.BoolVar(&o.units, "units", false, "add the other counting units")
 	fs.IntVar(&o.limit, "limit", 200, "most lines of a list output")
 	fs.StringVar(&o.section, "section", "", "one evidence section")
+	fs.StringVar(&o.runtime, "runtime", "", "node, python or php")
+	fs.StringVar(&o.environment, "environment", "", "one runtime environment")
+	fs.BoolVar(&o.declarations, "declarations", false, "each row's declarations in full")
 	fs.Func("link", "a separately audited member bundle; repeatable", func(dir string) error {
 		if dir == "" {
 			return errors.New("--link requires a directory")
@@ -174,6 +183,10 @@ func parseQuery(args []string) (queryOptions, error) {
 		return o, usageFailure("usage", "--format must be json for evidence")
 	case o.sub == "evidence" && o.section != "" && !slices.Contains(evidenceSectionNames(), o.section):
 		return o, usageFailure("usage", "--section must be one of "+strings.Join(evidenceSectionNames(), ", "))
+	case o.sub == "runtime" && o.format != "jsonl":
+		return o, usageFailure("usage", "--format must be jsonl for runtime")
+	case o.runtime != "" && !slices.Contains(runtimeNames, o.runtime):
+		return o, usageFailure("usage", "--runtime must be node, python or php")
 	case o.sub != "evidence" && o.format != "jsonl" && o.format != "table":
 		return o, usageFailure("usage", "--format must be jsonl or table")
 	case o.scope != "" && o.scope != "prod" && o.scope != "dev":
@@ -253,6 +266,8 @@ func runQuery(o queryOptions) ([]outLine, error) {
 		return q.release(o)
 	case "evidence":
 		return q.evidenceQuery(o)
+	case "runtime":
+		return q.runtimeQuery(o)
 	}
 	return q.validate(o)
 }
@@ -374,12 +389,12 @@ func querySchema(o queryOptions) ([]outLine, error) {
 		"findings": schema.Findings, "remediation": schema.Remediation, "run": schema.Run,
 		"candidate-inputs": schema.CandidateInputs, "dependency": schema.Dependency, "usage": schema.Usage,
 		"comparison": schema.Comparison, "comparison-objective": schema.ComparisonObjective, "comparison-context": schema.ComparisonContext,
-		"evidence": schema.Evidence, "comparison-evidence": schema.ComparisonEvidence,
+		"evidence": schema.Evidence, "comparison-evidence": schema.ComparisonEvidence, "runtime-evidence": schema.RuntimeObservation,
 	}
 	name, ok := names[o.args[0]]
 	if !ok {
 		return nil, &queryError{exit: exitUsage, object: object{{"error", "unknown_schema"}, {"schema", o.args[0]},
-			{"message", "schema is one of findings, remediation, run, candidate-inputs, dependency, usage, comparison, comparison-objective, comparison-context, evidence, comparison-evidence"}}}
+			{"message", "schema is one of findings, remediation, run, candidate-inputs, dependency, usage, comparison, comparison-objective, comparison-context, evidence, comparison-evidence, runtime-evidence"}}}
 	}
 	data, err := schema.Raw(name)
 	if err != nil {

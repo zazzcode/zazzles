@@ -7,11 +7,14 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/compare"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
@@ -531,4 +534,40 @@ func composerBundle(t *testing.T, side string, allExit, prodExit int, live bool)
 		context = frozenContext(t, t.TempDir(), "composer", "frozen", nil, all, prod)
 	}
 	return auditTarget(t, target, filepath.Join(dir, "bundle"), context, "--ecosystems", "php")
+}
+
+// TestCompareRuntimeOnlyChange: two bundles of one lock whose runtime lifecycle was assessed on
+// different schedules at different times compare as the same bundle does with itself: no clear,
+// no transition and no remediation status, because lifecycle is never a finding.
+func TestCompareRuntimeOnlyChange(t *testing.T) {
+	fakeTools(t, "npm", "pnpm")
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, filepath.Join("compare", "npm/base"))
+	put(t, filepath.Join(target, ".nvmrc"), []byte("16.20.2\n"))
+	audit := func(name string, at time.Time) string {
+		out := filepath.Join(dir, name)
+		env := testEnv()
+		env.Now = func() time.Time { return at }
+		expect(t, 0, env, "run", "--target", target, "--out", out, "--no-input")
+		return out
+	}
+	before := audit("before", lifecycleTime)
+	useSnapshot(t, freshness.Embedded())
+	after := audit("after", lifecycleTime.AddDate(1, 0, 0))
+	b, a := findings(t, before).Runtimes, findings(t, after).Runtimes
+	if b.Schedule.SHA256 == a.Schedule.SHA256 || b.AssessedAt == a.AssessedAt {
+		t.Fatalf("the sides share a schedule or an assessment time: %+v %+v", b.Schedule, a.Schedule)
+	}
+	self := compareSummary(t, before, before)
+	got := compareSummary(t, before, after)
+	if c := got.Counts.Copy.Whole; c == nil || c.Cleared != 0 || c.New != 0 || c.BeforeAffected == 0 {
+		t.Errorf("copy counts %+v", c)
+	}
+	if tr := got.Counts.Transitions.Whole; tr.Cleared != 0 || tr.New != 0 {
+		t.Errorf("advisory transitions %+v", tr)
+	}
+	if got.Status != self.Status || !reflect.DeepEqual(got.Counts, self.Counts) || !reflect.DeepEqual(got.MovementCounts, self.MovementCounts) ||
+		!reflect.DeepEqual(got.ObjectiveResult, self.ObjectiveResult) {
+		t.Errorf("a runtime-only change compares differently from the bundle itself:\n%+v\n%+v", got, self)
+	}
 }

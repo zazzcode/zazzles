@@ -41,6 +41,7 @@ func reportCommand(args []string, stdout, stderr io.Writer) int {
 	}
 	checkCompanionForReport(out, &f)
 	plan := planReportDigest(out, f)
+	f.RuntimeContext = plan.context
 	names := []string{evidenceName, "report.html", "summary.md"}
 	names = append(names, plan.names...)
 	if err := publish(out, names, true, func(stage string) error {
@@ -73,6 +74,9 @@ type reportDigest struct {
 	summary  digestSummary
 	// view is what the report renders: the records and the in-memory placement's copy states.
 	view *report.Digest
+	// context is the lifecycle replay marker and candidate time run.json records; nil without a
+	// readable run.json.
+	context *model.RuntimeContext
 }
 
 func (d reportDigest) write(stage string) error {
@@ -116,18 +120,20 @@ func planReportDigest(out string, f model.Findings) reportDigest {
 		// differ from the stored records, the report falls back to the records' capped lists.
 		view := &report.Digest{Header: result.Header, Records: records, Copies: result.Copies,
 			Mismatch: result.Unbalanced != "" || report.Mismatched(records, result.Records)}
-		return reportDigest{names: []string{digestName}, markdown: markdown, manifest: &m, view: view,
+		return reportDigest{names: []string{digestName}, markdown: markdown, manifest: &m, view: view, context: runtimeContext(m),
 			summary: digestSummary{verdict: result.Header.ConsoleLine(records, filepath.Join(out, digestName))}}
 	}
+	notice.context = runtimeContext(m)
 	if rawErr != nil {
 		return notice
 	}
 	built := b.buildDigest(f, companion, out)
 	if built.unbalanced {
-		return reportDigest{summary: built.summary}
+		return reportDigest{summary: built.summary, context: notice.context}
 	}
 	built.record(&b.Manifest)
-	return reportDigest{names: []string{digestName, dependenciesName}, built: &built, manifest: &b.Manifest, summary: built.summary, view: built.view()}
+	return reportDigest{names: []string{digestName, dependenciesName}, built: &built, manifest: &b.Manifest, summary: built.summary,
+		view: built.view(), context: notice.context}
 }
 
 // reportCompanion reads remediation.json when findings.json records it and its digest matches.

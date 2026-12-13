@@ -652,6 +652,12 @@ and ranges never conflict. `suggested` and
 `no_declaration`, `detector_interpreter` or `older_than_oldest_listed_eol`, and `limits` adds
 `deployment_unobserved` to a project without a `runtime` or `observed:*` row.
 
+The report's `Runtime lifecycle` section, the lifecycle block of the report and `summary.md`, the
+digest's run condition and `audit query runtime` render these rows, the companion's runtime
+baseline and the `lifecycle_replayed_by` and `candidate_assessed_at` fields of `raw/run.json`;
+they add no field to `findings.json`, `evidence.json` or a comparison.
+[Query lines](query.md#runtime)
+
 Each declaration has an `id` (`rd:` and a SHA-256), `project`, `runtime`, `source`, `file`,
 `line`, `field`, `environment`, `context` and `binding` (`direct`, `inherited`, `indirect`,
 `observed` or `detector`). `declaration` is the cleaned text, with nonprinting runes such as a

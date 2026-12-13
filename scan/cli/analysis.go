@@ -43,11 +43,13 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 		}
 	}
 	var inputs *analysis.InputRecorder
+	var accounting *judge.Accounting
 	var before targetObservation
 	var checksSHA string
 	var checksDigest *string
 	if inputOptions.enabled {
 		inputs = analysis.NewInputRecorder(root)
+		accounting = judge.NewAccounting(client, discovery.Enabled, discovery.Limit)
 		before = observeTarget(root)
 		checksDigest = &checksSHA
 	}
@@ -62,8 +64,10 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 		return exitError
 	}
 	var eligible []string
+	var coverageEvents []analysis.Observation
 	if inputs != nil {
 		eligible = recordEntryIDs(report)
+		coverageEvents = report.ObserveCoverageScope(checks)
 	}
 	if scope.Route != "" || scope.Kind != "" || scope.ID != "" {
 		if err := report.FilterEntries(scope); err != nil {
@@ -75,8 +79,9 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 	}
 	report.RecordCheckMatches(checks)
 	failed := false
+	ctx := judge.WithAccounting(analysis.WithInputRecorder(context.Background(), inputs), accounting)
 	if discovery.Enabled {
-		failed = runNodeDiscovery(root, entry, report, client, discovery.Limit, traceDir, stderr, inputs)
+		failed = runNodeDiscovery(ctx, root, entry, report, client, discovery.Limit, traceDir, stderr, inputs)
 	}
 	if client != nil {
 		opts := judge.ScheduleOptions{Limit: limit, SkippedFamilies: skipped, OnlyFamilies: only}
@@ -86,7 +91,7 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 		if traceDir != "" {
 			opts.SaveTrace = func(id string, trace judge.DecisionTrace) error { return writeTrace(traceDir, id, trace) }
 		}
-		if client.AssessScheduled(analysis.WithInputRecorder(context.Background(), inputs), report, opts) {
+		if client.AssessScheduled(ctx, report, opts) {
 			failed = true
 		}
 	}
@@ -102,6 +107,17 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 		if inputs != nil {
 			after := observeTarget(root)
 			manifest := buildInputsRunManifest(inputOptions, inputs, before, after, checks, checksSHA, scope, discovery, skipped, only, eligible, recordEntryIDs(report))
+			coverageEvents = append(coverageEvents, analysis.CoverageUnsupported(manifest.Scope.Applied.Exclusions)...)
+			coverage, coverageErr := analysis.BuildCoverage(report, analysis.SelectCoverageObservations(report, coverageEvents))
+			if coverageErr != nil {
+				fmt.Fprintf(stderr, "scan: could not record coverage: %v\n", coverageErr)
+				return exitError
+			}
+			claims := analysis.DescribeClaims(report, coverage.Rows)
+			coverage.Counts.BlockedClaims = analysis.CountBlockedRunClaims(claims)
+			judgment := accounting.Snapshot(report)
+			manifest.Profile, manifest.Coverage, manifest.Judgment, manifest.Claims = analysis.RunCoverageProfile, &coverage, &judgment, claims
+			manifest.Limits = slices.DeleteFunc(manifest.Limits, func(code string) bool { return code == "coverage_unrecorded" })
 			bundleDir, err = reportpkg.WriteRunBundle(outputDir, report, manifest)
 		} else {
 			bundleDir, err = reportpkg.WriteBundle(outputDir, report)

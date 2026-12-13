@@ -11,6 +11,8 @@ import (
 	"time"
 )
 
+var errTPMPreflight = errors.New("judge limit: request token reservation exceeds the configured TPM window")
+
 // Limits configures shared per-scan request and token pacing. Zero disables a limit.
 type Limits struct {
 	RPM int
@@ -113,7 +115,7 @@ func (l *requestLimiter) acquire(ctx context.Context, size int) (uint64, error) 
 			return 0, fmt.Errorf("judge limit: stopped after %s", l.halted)
 		}
 		if l.oversized(size) {
-			return 0, errors.New("judge limit: request token reservation exceeds the configured TPM window")
+			return 0, errTPMPreflight
 		}
 		if l.settings.RPM == 0 && l.settings.TPM == 0 {
 			l.attempts++

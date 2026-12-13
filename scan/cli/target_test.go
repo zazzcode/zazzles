@@ -17,8 +17,8 @@ func TestInputDrift(t *testing.T) {
 	root, git := targetTestRepository(t)
 	baselineIndex := targetTestRead(t, filepath.Join(root, ".git", "index"))
 	manifest := targetTestScan(t, root)
-	if manifest.Profile != "inputs" || manifest.Target.Worktree != "clean" {
-		t.Fatalf("tracked fixture: profile=%q worktree=%q, want inputs/clean", manifest.Profile, manifest.Target.Worktree)
+	if manifest.Profile != "coverage" || manifest.Target.Worktree != "clean" {
+		t.Fatalf("tracked fixture: profile=%q worktree=%q, want coverage/clean", manifest.Profile, manifest.Target.Worktree)
 	}
 	if manifest.Target.Revision != targetTestGit(t, root, git, "rev-parse", "HEAD") ||
 		manifest.Target.Tree != targetTestGit(t, root, git, "rev-parse", "HEAD^{tree}") {

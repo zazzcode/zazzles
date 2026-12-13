@@ -102,6 +102,11 @@ func validateRunBytes(manifestBytes, findings []byte) (RunSummary, error) {
 	if err := ValidateSavedGroups(saved); err != nil {
 		return summary, runProblem("invalid_reference", err)
 	}
+	if m.Profile == analysis.RunCoverageProfile {
+		if err := validateRunCoverage(m, saved); err != nil {
+			return summary, runProblem("invalid_reference", err)
+		}
+	}
 	return RunSummary{
 		Schema: m.Schema, Profile: m.Profile, Limits: m.Limits,
 		ManifestSHA256: fmt.Sprintf("%x", sha256.Sum256(manifestBytes)), FindingsSHA256: digest,
@@ -171,9 +176,7 @@ func validateRunManifest(m analysis.RunManifest) error {
 		return runFormat("invalid_schema", "producer metadata is invalid")
 	}
 	switch m.Profile {
-	case "coverage":
-		return runFormat("unsupported_profile", "run profile is reserved")
-	case analysis.RunInputsProfile:
+	case analysis.RunInputsProfile, analysis.RunCoverageProfile:
 		return validateInputsProfile(m, false)
 	case analysis.RunReportProfile:
 	default:
@@ -182,10 +185,8 @@ func validateRunManifest(m analysis.RunManifest) error {
 	if m.Target != nil || m.Scope != nil {
 		return runFormat("invalid_schema", "report profile requires unrecorded target and scope")
 	}
-	for _, section := range []json.RawMessage{m.Coverage, m.Judgment, m.Claims} {
-		if len(section) != 0 && string(section) != "null" {
-			return runFormat("invalid_schema", "report profile requires explicit unknown sections")
-		}
+	if m.Coverage != nil || m.Judgment != nil || m.Claims != nil {
+		return runFormat("invalid_schema", "report profile requires explicit unknown sections")
 	}
 	if !slices.Equal(m.Limits, reportRunLimits(m.Producer)) {
 		return runFormat("invalid_schema", "report profile limits must match recorded unknown sections")

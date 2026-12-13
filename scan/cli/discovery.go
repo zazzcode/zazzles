@@ -15,7 +15,7 @@ type discoveryOptions struct {
 	Limit   int
 }
 
-func runNodeDiscovery(root, entry string, r *analysis.AnalysisReport, c *judge.Client, limit int, traces string, stderr io.Writer, inputs *analysis.InputRecorder) bool {
+func runNodeDiscovery(ctx context.Context, root, entry string, r *analysis.AnalysisReport, c *judge.Client, limit int, traces string, stderr io.Writer, inputs *analysis.InputRecorder) bool {
 	proposals := r.Discovery
 	verifier, err := langjs.NewObservedDiscoveryVerifier(root, r, inputs)
 	if err != nil {
@@ -33,7 +33,7 @@ func runNodeDiscovery(root, entry string, r *analysis.AnalysisReport, c *judge.C
 			} else {
 				attempted++
 				var tr judge.DecisionTrace
-				p, tr = c.DiscoverTrace(context.Background(), p)
+				p, tr = c.DiscoverTrace(judge.WithDiscoveryAttempt(ctx, attempted-1), p)
 				if traces != "" {
 					if err := writeTrace(traces, p.ID, tr); err != nil {
 						fmt.Fprintf(stderr, "scan: discovery trace not saved: %v\n", err)

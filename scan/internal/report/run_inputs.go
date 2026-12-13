@@ -15,17 +15,19 @@ func validateInputsProfile(m analysis.RunManifest, references bool) error {
 	if m.Target == nil || m.Scope == nil {
 		return runFormat("invalid_schema", "inputs profile requires target and scope")
 	}
-	for _, section := range []json.RawMessage{m.Coverage, m.Judgment, m.Claims} {
-		if len(section) != 0 && string(section) != "null" {
-			return runFormat("invalid_schema", "inputs profile requires unrecorded coverage, judgment, and claims")
-		}
+	covered := m.Profile == analysis.RunCoverageProfile
+	if covered && (m.Coverage == nil || m.Judgment == nil || m.Claims == nil) {
+		return runFormat("invalid_schema", "coverage profile requires coverage, judgment, and claims")
+	}
+	if !covered && (m.Coverage != nil || m.Judgment != nil || m.Claims != nil) {
+		return runFormat("invalid_schema", "inputs profile requires unrecorded coverage, judgment, and claims")
 	}
 	if !safeRunSet(m.Limits, func(v string) bool { return analysis.SafeInputLabel(v, 128) }) ||
-		slices.Contains(m.Limits, "inputs_unrecorded") {
+		hasRunLimit(m.Limits, "inputs_unrecorded") || covered && hasRunLimit(m.Limits, "coverage_unrecorded") {
 		return runFormat("invalid_schema", "inputs profile limits invalid")
 	}
 	for _, code := range reportRunLimits(m.Producer) {
-		if code != "inputs_unrecorded" && !slices.Contains(m.Limits, code) {
+		if code != "inputs_unrecorded" && !(covered && code == "coverage_unrecorded") && !slices.Contains(m.Limits, code) {
 			return runFormat("invalid_schema", "required producer or coverage limit absent")
 		}
 	}
@@ -405,7 +407,7 @@ func safeRunSet(values []string, valid func(string) bool) bool {
 }
 
 func validateInputFindings(m analysis.RunManifest, saved *analysis.AnalysisReport) error {
-	if m.Profile != analysis.RunInputsProfile {
+	if m.Profile != analysis.RunInputsProfile && m.Profile != analysis.RunCoverageProfile {
 		return nil
 	}
 	if err := validateInputsProfile(m, true); err != nil {

@@ -367,6 +367,14 @@ func (s *moduleSet) queryBinding(use analysis.CandidateUse) []analysis.Evidence 
 // and persistence checks. Scope and helper limits cannot leak from sibling entries.
 func (s *moduleSet) buildChecks(report *analysis.AnalysisReport, checks []analysis.Check) {
 	selected := []analysis.CandidateUse{}
+	var recordedContexts map[string]*analysis.InvocationContext
+	if s.inputs != nil {
+		recordedContexts = make(map[string]*analysis.InvocationContext, len(report.InvocationContexts))
+		for i := range report.InvocationContexts {
+			ctx := &report.InvocationContexts[i]
+			recordedContexts[ctx.ID] = ctx
+		}
+	}
 	for _, check := range checks {
 		for _, entry := range report.Entries {
 			selector := check.NormalizedSelector()
@@ -423,6 +431,14 @@ func (s *moduleSet) buildChecks(report *analysis.AnalysisReport, checks []analys
 				for _, u := range scoped.Uses {
 					if u.Kind != "input_validation_candidate" {
 						selected = append(selected, u)
+					}
+				}
+				if recorded := recordedContexts[ctx.ID]; recorded != nil {
+					for _, gap := range scoped.Gaps {
+						if gap.Kind == "check_context_unresolved" || gap.Kind == "check_operation_missing" {
+							recorded.UnresolvedChecks = append(recorded.UnresolvedChecks, check.ID)
+							break
+						}
 					}
 				}
 				report.Gaps = append(report.Gaps, scoped.Gaps...)

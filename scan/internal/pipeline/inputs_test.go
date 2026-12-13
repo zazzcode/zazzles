@@ -69,7 +69,7 @@ func TestObservedInputSet(t *testing.T) {
 	if err := json.Unmarshal(data, &m); err != nil {
 		t.Fatal(err)
 	}
-	if m.Profile != "inputs" || m.Target == nil {
+	if m.Profile != analysis.RunCoverageProfile || m.Target == nil {
 		t.Fatalf("mixed acquisition did not produce an observed read set: profile %q, target present %t", m.Profile, m.Target != nil)
 	}
 	files := []string{"app.py", "helper.js", "index.php", "node_modules/skipped.js", "package.json", "server.js"}
@@ -237,7 +237,7 @@ func TestInputProfile(t *testing.T) {
 		t.Fatal("observation changed canonical findings")
 	}
 	m, original := readTypedObservedManifest(t, outdir)
-	if m.Profile != "inputs" || m.Target.RepositoryID != nil || !slices.Contains(m.Limits, "scope_value_redacted") {
+	if m.Profile != analysis.RunCoverageProfile || m.Target.RepositoryID != nil || !slices.Contains(m.Limits, "scope_value_redacted") {
 		t.Fatalf("redacted profile not retained: %s %v", m.Profile, m.Limits)
 	}
 	moved := filepath.Join(t.TempDir(), "offline-copy")

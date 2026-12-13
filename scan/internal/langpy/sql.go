@@ -257,6 +257,7 @@ func (s *pythonSet) attachChecks(out *analysis.AnalysisReport, checks []analysis
 		}
 	}
 	out.Uses = selected
+	var unresolved []analysis.Check
 	for _, check := range checks {
 		entryMatched := false
 		for _, e := range out.Entries {
@@ -264,7 +265,27 @@ func (s *pythonSet) attachChecks(out *analysis.AnalysisReport, checks []analysis
 		}
 		if entryMatched && !matched[check.ID] {
 			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "python_check_unresolved", Detail: "No supported operation matched check " + check.ID})
+			if s.acquisition != nil {
+				unresolved = append(unresolved, check)
+			}
 		}
+	}
+	if len(unresolved) > 0 {
+		entries := make(map[string]analysis.EntryPoint, len(out.Entries))
+		for _, entry := range out.Entries {
+			entries[entry.ID] = entry
+		}
+		for i := range out.InvocationContexts {
+			c := &out.InvocationContexts[i]
+			for _, check := range unresolved {
+				if check.NormalizedSelector().Matches(entries[c.EntryID]) {
+					c.UnresolvedChecks = append(c.UnresolvedChecks, check.ID)
+				}
+			}
+		}
+	}
+	if s.acquisition != nil {
+		out.RecordCompletedPythonChecks(checks)
 	}
 }
 

@@ -105,7 +105,7 @@ func TestValidateRun(t *testing.T) {
 		{"inputs profile with null evidence", "invalid_schema", func(t *testing.T, dir string) {
 			changeRunFile(t, dir, analysis.RunManifestName, `"profile":"report"`, `"profile":"inputs"`)
 		}},
-		{"reserved coverage profile", "unsupported_profile", func(t *testing.T, dir string) {
+		{"coverage requires recorded sections", "invalid_schema", func(t *testing.T, dir string) {
 			changeRunFile(t, dir, analysis.RunManifestName, `"profile":"report"`, `"profile":"coverage"`)
 		}},
 		{"forged totals", "invalid_schema", func(t *testing.T, dir string) {

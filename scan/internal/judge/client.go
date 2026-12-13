@@ -110,15 +110,16 @@ func (c *Client) assess(ctx context.Context, use analysis.CandidateUse, trace *D
 	}
 	if len(payload) > requestLimit {
 		if groups, ok := c.planPathGroups(use); ok {
-			out, traces := c.groupAssessment(use, groups, func(_ int, sub analysis.CandidateUse) (analysis.Assessment, DecisionTrace) {
+			out, traces := c.groupAssessment(use, groups, func(group int, sub analysis.CandidateUse) (analysis.Assessment, DecisionTrace) {
 				var t DecisionTrace
-				return c.assess(ctx, sub, &t), t
+				return c.assess(withAccountingPathGroup(ctx, group), sub, &t), t
 			})
 			if trace != nil {
 				*trace = previewOf(trace, out, traces)
 			}
 			return out
 		}
+		observeRequestSizeGate(ctx, use.ID, len(payload))
 		overLimit(&a, use, payload, omitted)
 		return a
 	}

@@ -289,8 +289,10 @@ each row's declarations. [Query a saved audit](query.md#runtime)
 
 `raw/run.json` holds the lifecycle capture inline: `runtime_schedules` with the schedule snapshot
 and the SHA-256 of its canonical bytes, and `runtime_lifecycle` with the declarations read.
-`ingest --raw`, `enrich` and `report` derive `findings.runtimes` again from these two objects
-alone, and `audit query validate` fails with exit 3 when they do not reproduce it. No raw file
+`ingest --raw`, `enrich`, `audit query validate` and `audit query runtime` derive
+`findings.runtimes` again from these two objects alone; the replay commands refuse, and the two
+queries exit 3, when they do not reproduce it. `audit report` checks the two objects against the
+bundle's projects and schedule and renders `findings.runtimes` as saved. No raw file
 is added for lifecycle, because the Agent copies only the bundle files it recognizes, and a new
 bound file would be dropped from a copied bundle.
 

@@ -468,11 +468,20 @@ func TestRuntimeReportDisclosureAndCaps(t *testing.T) {
 		}
 	})
 	t.Run("first screen budget", func(t *testing.T) {
-		for _, out := range []string{lifecycleOut(t, "eol-node"), phpFixtureRun(t, "php-conflict", nil), queryTwoControllers(t)} {
+		// A project beyond the first has its own allowance; one project keeps the fixed budget.
+		if got := report.FirstScreenBudget(0, 0, 3) - report.FirstScreenBudget(0, 0, 1); got != 2*report.FirstScreenPerProject ||
+			report.FirstScreenBudget(0, 0, 0) != report.FirstScreenFixed || report.FirstScreenBudget(0, 0, 1) != report.FirstScreenFixed {
+			t.Errorf("per-project allowance: two more projects add %d", got)
+		}
+		for name, out := range map[string]string{"eol-node": lifecycleOut(t, "eol-node"), "php-conflict": phpFixtureRun(t, "php-conflict", nil),
+			"two-controllers": queryTwoControllers(t), "multi": lifecycleOut(t, "multi")} {
 			doc := reportDoc(t, out)
 			s := screenOffsets(t, doc)
+			if want := map[string]int{"multi": 3}[name]; want != 0 && s.projects != want {
+				t.Errorf("%s: %d projects counted, want %d", name, s.projects, want)
+			}
 			if s.leftEnd > s.budgetFor() {
-				t.Errorf("Left open ends at byte %d, over the budget %d", s.leftEnd, s.budgetFor())
+				t.Errorf("%s: Left open ends at byte %d, over the budget %d", name, s.leftEnd, s.budgetFor())
 			}
 			block, _ := runtimeBlockText(t, out)
 			_, html, _ := strings.Cut(doc, `data-block="runtime"`)

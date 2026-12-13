@@ -218,6 +218,16 @@ merge.
     15,577). `TestRuntimeReportDisclosureAndCaps` checks those three bundles. Owner decision
     needed: a per-project allowance in `FirstScreenFixed` or an exemption for multi-project
     zero-row reports.
+- Lead, 2026-12-12. Decision on the first-screen halt (PR #148 review): a per-project
+  allowance. `report.FirstScreenBudget(rows, lines, projects)` adds `FirstScreenPerProject`
+  for each project beyond the first, set to the existing per-line allowance of 1,400 bytes. The
+  measured cost of a further project is 1,079 bytes on `runtime/multi` (its run conditions
+  entry, release age line, workspace member rows and lifecycle condition), so `runtime/multi`
+  ends `Left open` at 13,086 bytes against 13,800, and every single-project budget, including
+  the two-controller fixture's 20,800, is unchanged. The test helper counts projects from the
+  run conditions' `Project` entries. `TestRuntimeReportDisclosureAndCaps` checks `runtime/multi`
+  beside `eol-node`, `php-conflict` and the two-controller fixture (red with a zero allowance).
+  Recorded in the 13.09 change log and `audit/internal/report/budget.go`.
 
 ## Shared agent rules
 

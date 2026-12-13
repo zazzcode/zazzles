@@ -382,7 +382,8 @@ func savedIndexedList(path string, elem reflect.Type) bool {
 	field := path[strings.LastIndexByte(path, '.')+1:]
 	switch field {
 	case "grouped_use_ids", "linked_use_ids", "related_findings", "server_side_requests",
-		"related_entries", "citation", "cited_ids", "dependencies", "omitted", "controls", "context", "required":
+		"related_entries", "citation", "cited_ids", "dependencies", "omitted", "controls", "context", "required",
+		"eligible_entries", "selected_entries", "check_ids":
 		return true
 	default:
 		return false

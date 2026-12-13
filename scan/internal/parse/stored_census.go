@@ -3,7 +3,6 @@ package parse
 import (
 	"crypto/sha256"
 	"fmt"
-	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -21,7 +20,7 @@ import (
 // scanned source, and whether the store is closed. It is evidence only: no
 // dependency, identity or status changes. Files are read from the report root
 // and used only when their hash matches the scanned snapshot.
-func CensusStoredWrites(report *analysis.AnalysisReport) {
+func CensusStoredWrites(report *analysis.AnalysisReport, recorders ...*analysis.InputRecorder) {
 	var c *storeCensus
 	for i := range report.Uses {
 		u := &report.Uses[i]
@@ -29,7 +28,7 @@ func CensusStoredWrites(report *analysis.AnalysisReport) {
 			continue
 		}
 		if c == nil {
-			c = newStoreCensus(report)
+			c = newStoreCensus(report, recorders...)
 		}
 		var stores []analysis.StoredWriteSet
 		seen := map[string]bool{}
@@ -91,7 +90,11 @@ type storeCensus struct {
 	sets  map[string]analysis.StoredWriteSet
 }
 
-func newStoreCensus(report *analysis.AnalysisReport) *storeCensus {
+func newStoreCensus(report *analysis.AnalysisReport, recorders ...*analysis.InputRecorder) *storeCensus {
+	var inputs *analysis.InputRecorder
+	if len(recorders) > 0 {
+		inputs = recorders[0]
+	}
 	c := &storeCensus{sets: map[string]analysis.StoredWriteSet{}}
 	seen := map[string]bool{}
 	for _, f := range report.Files {
@@ -100,7 +103,7 @@ func newStoreCensus(report *analysis.AnalysisReport) *storeCensus {
 			continue
 		}
 		seen[path] = true
-		src, err := os.ReadFile(filepath.Join(report.Root, path))
+		src, err := inputs.ReadFile(filepath.Join(report.Root, path), "stored_census")
 		if err != nil || fmt.Sprintf("%x", sha256.Sum256(src)) != f.SHA256 {
 			continue // not the scanned snapshot
 		}

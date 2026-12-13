@@ -174,10 +174,11 @@ func (s *phpSet) projectInputs() *phpProjectInputs {
 	s.project = p
 	composerPath := filepath.Join(s.root, "composer.json")
 	if info, err := os.Lstat(composerPath); err == nil && !info.Mode().IsRegular() {
+		s.acquisition.ObserveFailure("composer.json", "project_manifest", "excluded", "nonregular_file")
 		p.invalid = "unsafe_composer"
 		return p
 	}
-	src, err := os.ReadFile(composerPath)
+	src, err := s.acquisition.ReadFile(composerPath, "project_manifest")
 	if err == nil {
 		p.composerSpan = analysis.Span{File: "composer.json", StartLine: 1, EndLine: strings.Count(string(src), "\n") + 1, EndByte: len(src)}
 		var composer struct {
@@ -214,8 +215,11 @@ func (s *phpSet) projectInputs() *phpProjectInputs {
 	// Service files are inventory inputs, never executed. Skip dependency/cache
 	// trees, and never follow symlinks outside the scan root.
 	var files []string
+	s.acquisition.Limit("directory_inventory_unrecorded")
 	filepath.WalkDir(s.root, func(file string, d os.DirEntry, err error) error {
 		if err != nil {
+			rel, _ := filepath.Rel(s.root, file)
+			s.acquisition.ObserveError(filepath.ToSlash(rel), "directory", err)
 			p.invalid = "unreadable_config"
 			return nil
 		}
@@ -236,10 +240,15 @@ func (s *phpSet) projectInputs() *phpProjectInputs {
 	for _, file := range files {
 		info, err := os.Lstat(filepath.Join(s.root, filepath.FromSlash(file)))
 		if err != nil || !info.Mode().IsRegular() {
+			if err != nil {
+				s.acquisition.ObserveError(file, "configuration", err)
+			} else {
+				s.acquisition.ObserveFailure(file, "configuration", "excluded", "nonregular_file")
+			}
 			p.invalid = "unsafe_config"
 			continue
 		}
-		src, err := os.ReadFile(filepath.Join(s.root, filepath.FromSlash(file)))
+		src, err := s.acquisition.ReadFile(filepath.Join(s.root, filepath.FromSlash(file)), "configuration")
 		if err != nil || len(src) > 1<<20 {
 			p.invalid = "unreadable_config"
 			continue

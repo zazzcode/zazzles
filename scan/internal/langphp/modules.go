@@ -8,7 +8,6 @@ package langphp
 import (
 	"crypto/sha256"
 	"fmt"
-	"os"
 	"path"
 	"path/filepath"
 	"sort"
@@ -43,6 +42,7 @@ type phpModule struct {
 
 // phpSet owns the parsed PHP modules of one scan root.
 type phpSet struct {
+	acquisition     *analysis.InputRecorder
 	witnessPrograms map[string]*phpWitnessProgram
 	resolutions     map[string]phpCallResolution
 	project         *phpProjectInputs
@@ -126,22 +126,27 @@ func openPHPSet(inv parse.Inventory) (*phpSet, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &phpSet{root: root, parser: p, modules: map[string]*phpModule{}, writes: map[string][]phpWrite{}, sessionWrites: map[string][]phpWrite{}, storedOnly: map[string][]string{}}
+	s := &phpSet{root: root, acquisition: inv.Inputs, parser: p, modules: map[string]*phpModule{}, writes: map[string][]phpWrite{}, sessionWrites: map[string][]phpWrite{}, storedOnly: map[string][]string{}}
 	s.configFiles = append([]string{}, inv.Config...)
 	s.deployFiles = append([]string{}, inv.Deploy...)
 	s.unreadFiles = append([]string{}, inv.Unread...)
 	s.truncatedLists = append([]string{}, inv.Truncated...)
 	s.loadSymfonyProjects(inv.Config)
-	s.twig = newTwigInventory(inv.Templates, root)
+	s.twig = newTwigInventory(inv.Templates, root, s.acquisition)
 	s.doctrine = newDoctrineStorage()
 	s.responses = map[int]symfonyResponseState{}
 	for _, f := range inv.Files {
-		if f.Language == lang.PHP && !s.symfonyCacheFile(f.Path) {
-			s.files = append(s.files, f.Path)
+		if f.Language != lang.PHP {
+			continue
 		}
+		if s.symfonyCacheFile(f.Path) {
+			s.acquisition.ObserveFailure(f.Path, "source", "excluded", "symfony_cache")
+			continue
+		}
+		s.files = append(s.files, f.Path)
 	}
 	for _, file := range s.files {
-		src, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(file)))
+		src, err := s.acquisition.ReadFile(filepath.Join(root, filepath.FromSlash(file)), "source")
 		if err != nil {
 			s.close()
 			return nil, err
@@ -390,8 +395,12 @@ func (s *phpSet) report(entry string, checks []analysis.Check) (*analysis.Analys
 		out.Limitations = append(out.Limitations, "Symfony route discovery covers source-backed attributes, annotations and YAML registrations")
 		for _, project := range s.symfony {
 			for _, route := range project.routes(s) {
-				if entry != "" && route.sourceFile() != entry {
-					continue
+				if entry != "" {
+					file := route.sourceFile()
+					if file != entry {
+						s.acquisition.RecordPathExclusion(file, "registration", "entry_not_selected")
+						continue
+					}
 				}
 				for _, method := range route.httpMethods() {
 					s.analyzeSymfonyEntry(out, project, route, method)
@@ -404,7 +413,11 @@ func (s *phpSet) report(entry string, checks []analysis.Check) (*analysis.Analys
 		if m == nil {
 			continue
 		}
-		if !s.fileMapped(file) || entry != "" && file != entry {
+		if !s.fileMapped(file) {
+			continue
+		}
+		if entry != "" && file != entry {
+			s.acquisition.RecordPathExclusion(file, "registration", "entry_not_selected")
 			continue
 		}
 		s.analyzeEntry(out, m)

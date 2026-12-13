@@ -2,7 +2,6 @@ package langjs
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -249,7 +248,7 @@ func (s *moduleSet) practiceMiddleware(ps *practiceSet, p *nextProject, out *ana
 func (s *moduleSet) practiceEnvFiles(ps *practiceSet, p *nextProject) {
 	for _, name := range []string{".env", ".env.local", ".env.development", ".env.production", ".env.example", ".env.sample"} {
 		file := joinDir(p.dir, name)
-		src, err := os.ReadFile(filepath.Join(s.root, filepath.FromSlash(file)))
+		src, err := s.inputs.ReadFile(filepath.Join(s.root, filepath.FromSlash(file)), "configuration")
 		if err != nil || len(src) > 1<<20 {
 			continue
 		}

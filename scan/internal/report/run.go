@@ -96,6 +96,9 @@ func validateRunBytes(manifestBytes, findings []byte) (RunSummary, error) {
 	if err := analysis.ValidateSaved(saved); err != nil {
 		return summary, runProblem("invalid_reference", err)
 	}
+	if err := validateInputFindings(m, saved); err != nil {
+		return summary, err
+	}
 	if err := ValidateSavedGroups(saved); err != nil {
 		return summary, runProblem("invalid_reference", err)
 	}
@@ -168,13 +171,18 @@ func validateRunManifest(m analysis.RunManifest) error {
 		return runFormat("invalid_schema", "producer metadata is invalid")
 	}
 	switch m.Profile {
-	case "inputs", "coverage":
+	case "coverage":
 		return runFormat("unsupported_profile", "run profile is reserved")
+	case analysis.RunInputsProfile:
+		return validateInputsProfile(m, false)
 	case analysis.RunReportProfile:
 	default:
 		return runFormat("invalid_schema", "unknown run profile")
 	}
-	for _, section := range []json.RawMessage{m.Target, m.Scope, m.Coverage, m.Judgment, m.Claims} {
+	if m.Target != nil || m.Scope != nil {
+		return runFormat("invalid_schema", "report profile requires unrecorded target and scope")
+	}
+	for _, section := range []json.RawMessage{m.Coverage, m.Judgment, m.Claims} {
 		if len(section) != 0 && string(section) != "null" {
 			return runFormat("invalid_schema", "report profile requires explicit unknown sections")
 		}
@@ -230,23 +238,7 @@ func runDigestValid(digest string) bool {
 // Encode through ordinary maps so nested object order uses UTF-8 keys even
 // when a typed struct declares them in a different order.
 func canonicalRunJSON(m analysis.RunManifest) ([]byte, error) {
-	var raw bytes.Buffer
-	writer := json.NewEncoder(&raw)
-	writer.SetEscapeHTML(false)
-	if err := writer.Encode(m); err != nil {
-		return nil, err
-	}
-	var value any
-	reader := json.NewDecoder(&raw)
-	reader.UseNumber()
-	if err := reader.Decode(&value); err != nil {
-		return nil, err
-	}
-	raw.Reset()
-	if err := writer.Encode(value); err != nil {
-		return nil, err
-	}
-	return raw.Bytes(), nil
+	return analysis.RunCanonicalJSON(m)
 }
 
 func runStatError(err error) error {

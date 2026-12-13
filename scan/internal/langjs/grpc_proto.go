@@ -277,21 +277,32 @@ func (s *moduleSet) grpcProto(path string, at analysis.Span) grpcProtoResult {
 	}
 	real, err := filepath.EvalSymlinks(filepath.Join(s.root, filepath.FromSlash(file)))
 	if err != nil {
+		s.inputs.ObserveError(file, "grpc_proto", err)
 		return fail("Local proto unavailable; generated stubs are unsupported")
 	}
 	root, err := filepath.EvalSymlinks(s.root)
 	if err != nil {
+		s.inputs.Limit("directory_inventory_unrecorded")
 		return fail("Selected root unavailable")
 	}
 	rel, err := filepath.Rel(root, real)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		s.inputs.ObserveFailure(file, "grpc_proto", "excluded", "outside_root")
 		return fail("Proto symlink escapes selected root")
+	}
+	if filepath.ToSlash(rel) != file {
+		s.inputs.Limit("input_path_alias_unverified")
 	}
 	info, err := os.Stat(real)
 	if err != nil || !info.Mode().IsRegular() || info.Size() > 2<<20 {
+		if err != nil {
+			s.inputs.ObserveError(file, "grpc_proto", err)
+		} else {
+			s.inputs.ObserveFailure(file, "grpc_proto", "excluded", "file_type_or_size")
+		}
 		return fail("Proto exceeds 2 MiB or is not regular")
 	}
-	src, err := os.ReadFile(real)
+	src, err := readResolvedInput(s.inputs, file, real, "grpc_proto", info)
 	if err != nil {
 		return fail("Proto read failed")
 	}

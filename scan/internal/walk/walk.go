@@ -11,12 +11,14 @@ package walk
 
 import (
 	"io/fs"
+	"os"
 	"path"
 	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
 
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/lang"
 )
 
@@ -44,6 +46,7 @@ var DefaultSkipDirs = []string{
 
 // Options controls a walk.
 type Options struct {
+	Inputs *analysis.InputRecorder
 	// SkipDirs are additional directory names to skip, on top of DefaultSkipDirs.
 	SkipDirs []string
 }
@@ -92,11 +95,18 @@ func Walk(root string, opts Options) (*Result, error) {
 	var artifacts []string
 	composers := map[string]bool{}
 
+	var observed *walkObservations
+	if opts.Inputs != nil {
+		observed = newWalkObservations(opts.Inputs, root, skip)
+	}
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 
+		if observed != nil {
+			observed.record(path, entry)
+		}
 		if entry.IsDir() {
 			if path == root {
 				return nil
@@ -118,6 +128,9 @@ func Walk(root string, opts Options) (*Result, error) {
 		}
 		if entry.Type()&fs.ModeSymlink != 0 && (deployPath(rel) || configFileName(filepath.Base(rel))) {
 			result.Unread = append(result.Unread, rel)
+			if observed != nil {
+				observed.excluded(rel, "symlink")
+			}
 			return nil
 		}
 		switch filepath.Ext(rel) {
@@ -128,6 +141,9 @@ func Walk(root string, opts Options) (*Result, error) {
 			artifacts = append(artifacts, rel)
 		}
 		if !entry.Type().IsRegular() {
+			if observed != nil {
+				observed.excluded(rel, "nonregular_file")
+			}
 			return nil
 		}
 		result.Examined++
@@ -137,10 +153,13 @@ func Walk(root string, opts Options) (*Result, error) {
 		}
 		if info.Size() > fileCap && (deployPath(rel) || configFileName(filepath.Base(rel))) {
 			result.Unread = append(result.Unread, rel)
+			if observed != nil {
+				observed.excluded(rel, "artifact_size_limit")
+			}
 			return nil
 		}
 		if deployPath(rel) {
-			result.noteDeploy(rel)
+			result.noteDeploy(rel, observed)
 		}
 
 		language, ok := lang.Detect(rel)
@@ -156,7 +175,13 @@ func Walk(root string, opts Options) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	result.projectArtifacts(artifacts, composers)
+	result.projectArtifacts(artifacts, composers, observed)
+	if observed != nil {
+		observed.finish()
+		for _, cut := range result.Truncated {
+			opts.Inputs.Limit("walk_" + cut + "_truncated")
+		}
+	}
 
 	sort.Slice(result.Files, func(i, j int) bool { return result.Files[i].Path < result.Files[j].Path })
 	sort.Strings(result.SkippedDirs)
@@ -165,7 +190,66 @@ func Walk(root string, opts Options) (*Result, error) {
 	return result, nil
 }
 
-func (r *Result) projectArtifacts(files []string, composers map[string]bool) {
+type walkObservations struct {
+	inputs   *analysis.InputRecorder
+	root     string
+	skip     map[string]struct{}
+	children map[string][]analysis.InputDirectoryEntry
+	metadata map[string]os.FileInfo
+}
+
+func newWalkObservations(inputs *analysis.InputRecorder, root string, skip map[string]struct{}) *walkObservations {
+	return &walkObservations{inputs: inputs, root: root, skip: skip, children: map[string][]analysis.InputDirectoryEntry{}, metadata: map[string]os.FileInfo{}}
+}
+
+func (o *walkObservations) record(path string, entry fs.DirEntry) {
+	rel, err := filepath.Rel(o.root, path)
+	if err != nil {
+		o.inputs.Limit("directory_inventory_unrecorded")
+		return
+	}
+	rel = filepath.ToSlash(rel)
+	kind := analysis.InputDirEntry(entry)
+	if rel != "." {
+		o.inputs.RecordWalkPath(rel, kind.Type)
+		parent := filepath.ToSlash(filepath.Dir(rel))
+		o.children[parent] = append(o.children[parent], kind)
+	}
+	if !entry.IsDir() {
+		return
+	}
+	if _, skip := o.skip[entry.Name()]; skip && rel != "." {
+		o.excluded(rel, "skipped_directory")
+		return
+	}
+	info, err := entry.Info()
+	if err != nil {
+		o.inputs.Limit("directory_inventory_unrecorded")
+		return
+	}
+	o.metadata[rel] = info
+}
+
+func (o *walkObservations) excluded(rel, reason string) {
+	if !analysis.SafeInputPath(rel) {
+		o.inputs.Limit("input_path_redacted")
+		return
+	}
+	o.inputs.ObserveFailure(rel, "walk", "excluded", reason)
+}
+
+func (o *walkObservations) finish() {
+	for rel, before := range o.metadata {
+		o.inputs.ObserveDirectory(rel, "walk", o.children[rel])
+		after, err := os.Lstat(filepath.Join(o.root, filepath.FromSlash(rel)))
+		if err != nil || !analysis.SameInputFile(before, after) {
+			o.inputs.Limit("input_changed")
+			o.inputs.Limit("directory_changed_during_walk")
+		}
+	}
+}
+
+func (r *Result) projectArtifacts(files []string, composers map[string]bool, observed *walkObservations) {
 	for _, file := range files {
 		for dir := path.Dir(file); ; dir = path.Dir(dir) {
 			if composers[dir] && !underComposerVar(dir, composers) {
@@ -188,6 +272,11 @@ func (r *Result) projectArtifacts(files []string, composers map[string]bool) {
 	}
 	sort.Strings(r.Config)
 	if len(r.Config) > listCap {
+		if observed != nil {
+			for _, file := range r.Config[listCap:] {
+				observed.excluded(file, "config_list_limit")
+			}
+		}
 		r.Truncated = append(r.Truncated, "config")
 		sort.Strings(r.Truncated)
 		r.Config = r.Config[:listCap]
@@ -198,10 +287,13 @@ func (r *Result) projectArtifacts(files []string, composers map[string]bool) {
 const listCap = 200
 const fileCap = 256 << 10
 
-func (r *Result) noteDeploy(rel string) {
+func (r *Result) noteDeploy(rel string, observed *walkObservations) {
 	if len(r.Deploy) < listCap {
 		r.Deploy = append(r.Deploy, rel)
 		return
+	}
+	if observed != nil {
+		observed.excluded(rel, "deploy_list_limit")
 	}
 	if !slices.Contains(r.Truncated, "deploy") {
 		r.Truncated = append(r.Truncated, "deploy")

@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -147,4 +148,38 @@ func TestFollowUpCap(t *testing.T) {
 	if strings.Join(status, ",") != "sent,follow_up_cap_reached,follow_up_cap_reached,follow_up_cap_reached" {
 		t.Fatalf("cap order: %v", status)
 	}
+}
+
+func TestFollowUpSnapshotRecordsRejectedLateRead(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "helper.py")
+	original := []byte("def helper(v): return v\n")
+	changed := []byte("def helper(v): return x\n")
+	if err := os.WriteFile(path, original, 0600); err != nil {
+		t.Fatal(err)
+	}
+	inputs := analysis.NewInputRecorder(root)
+	if _, err := inputs.ReadFile(path, "source"); err != nil {
+		t.Fatal(err)
+	}
+	report := &analysis.AnalysisReport{
+		Root: root, Files: []analysis.Evidence{{Span: analysis.Span{File: "helper.py"}, SHA256: fmt.Sprintf("%x", sha256.Sum256(original))}},
+	}
+	if err := os.WriteFile(path, changed, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if snapshot := newSnapshot(report, inputs); len(snapshot.files) != 0 {
+		t.Fatal("late bytes that differ from the finding snapshot became judge evidence")
+	}
+	got := inputs.Snapshot()
+	if len(got.Inputs) != 2 || !slices.Contains(got.Limits, "input_changed") {
+		t.Fatalf("late rejected read disappeared from run receipt: %+v", got)
+	}
+	for _, obs := range got.Inputs {
+		if obs.SHA256 != nil && *obs.SHA256 == fmt.Sprintf("%x", sha256.Sum256(changed)) &&
+			slices.Contains(obs.Roles, "judge_followup") {
+			return
+		}
+	}
+	t.Fatal("late follow-up role or exact consumed bytes were lost")
 }

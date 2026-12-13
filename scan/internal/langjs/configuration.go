@@ -249,10 +249,31 @@ func (s *moduleSet) directoryContents(m *sourceModule, arg *sitter.Node) (analys
 	e := m.evidence("directory_contents", arg)
 	root, err := os.OpenRoot(s.root)
 	if err != nil {
+		s.inputs.ObserveError(filepath.ToSlash(clean), "directory", err)
 		return analysis.Evidence{}, false
 	}
 	defer root.Close()
+	var before os.FileInfo
+	if s.inputs != nil {
+		before, _ = root.Lstat(filepath.ToSlash(clean))
+	}
 	entries, err := fs.ReadDir(root.FS(), filepath.ToSlash(clean))
+	if s.inputs != nil {
+		if err != nil {
+			s.inputs.ObserveError(filepath.ToSlash(clean), "directory", err)
+		} else {
+			children := make([]analysis.InputDirectoryEntry, 0, len(entries))
+			for _, entry := range entries {
+				children = append(children, analysis.InputDirEntry(entry))
+			}
+			s.inputs.ObserveDirectory(filepath.ToSlash(clean), "directory", children)
+			s.inputs.ObserveDirectoryAlias(filepath.ToSlash(clean))
+			after, _ := root.Lstat(filepath.ToSlash(clean))
+			if !analysis.SameInputFile(before, after) || !before.IsDir() {
+				s.inputs.ObserveFailure(filepath.ToSlash(clean), "directory", "changed", "directory_changed")
+			}
+		}
+	}
 	switch {
 	case os.IsNotExist(err):
 		e.ModelText = "The directory " + dir + " is not in the scanned tree. What it holds when the application runs is not known from the source."

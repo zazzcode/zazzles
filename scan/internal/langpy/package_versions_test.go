@@ -48,7 +48,7 @@ func TestPythonPackageVersion(t *testing.T) {
 		if err := os.Symlink("pin.txt", filepath.Join(root, "requirements.txt")); err != nil {
 			t.Fatal(err)
 		}
-		if version, found := pythonPackageVersion(root); version != "" || !found {
+		if version, found := pythonPackageVersion(root, nil); version != "" || !found {
 			t.Errorf("symlink produced %q, %v", version, found)
 		}
 	})

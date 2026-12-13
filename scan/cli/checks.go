@@ -1,8 +1,10 @@
 package cli
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"strings"
@@ -10,7 +12,7 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-func loadChecks(path string) ([]analysis.Check, error) {
+func loadChecks(path string, observed ...*string) ([]analysis.Check, error) {
 	if path == "" {
 		return nil, nil
 	}
@@ -61,6 +63,9 @@ func loadChecks(path string) ([]analysis.Check, error) {
 	}
 	if len(checks) == 0 || len(checks) > 20 {
 		return nil, errors.New("checks file must contain 1 to 20 checks")
+	}
+	if len(observed) != 0 && observed[0] != nil {
+		*observed[0] = fmt.Sprintf("%x", sha256.Sum256(data))
 	}
 	return checks, nil
 }

@@ -25,7 +25,7 @@ func (s *moduleSet) readBounded(file string, limit int64) (analysis.Evidence, bo
 // texts returns the set's text sources, created on first use.
 func (s *moduleSet) texts() *parse.TextSources {
 	if s.text == nil {
-		s.text = parse.NewTextSources(s.root)
+		s.text = parse.NewObservedTextSources(s.root, s.inputs, "auxiliary_text")
 	}
 	return s.text
 }

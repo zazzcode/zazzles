@@ -17,13 +17,19 @@ import (
 // file it reads or is given as a snapshot, so later reads return the same evidence and the runner
 // can list every snapshot in the report files.
 type TextSources struct {
-	root  string
-	files map[string]analysis.Evidence
+	root   string
+	inputs *analysis.InputRecorder
+	role   string
+	files  map[string]analysis.Evidence
 }
 
 // NewTextSources returns an empty text source set for root.
 func NewTextSources(root string) *TextSources {
-	return &TextSources{root: root, files: map[string]analysis.Evidence{}}
+	return NewObservedTextSources(root, nil, "template")
+}
+
+func NewObservedTextSources(root string, inputs *analysis.InputRecorder, role string) *TextSources {
+	return &TextSources{root: root, inputs: inputs, role: role, files: map[string]analysis.Evidence{}}
 }
 
 // Root is the scan root the set reads under.
@@ -55,17 +61,28 @@ func (t *TextSources) ReadBounded(file string, limit int64) (analysis.Evidence, 
 	real, err := filepath.EvalSymlinks(path)
 	root, rootErr := filepath.EvalSymlinks(t.root)
 	if err != nil || rootErr != nil {
+		t.inputs.ObserveError(file, t.role, err)
+		if rootErr != nil {
+			t.inputs.Limit("input_root_unreadable")
+		}
 		return analysis.Evidence{}, false
 	}
 	relative, err := filepath.Rel(root, real)
 	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+		t.inputs.ObserveFailure(file, t.role, "excluded", "input_path_outside_root")
+		t.inputs.Limit("input_path_alias_unverified")
 		return analysis.Evidence{}, false
 	}
 	info, err := os.Stat(path)
 	if err != nil || !info.Mode().IsRegular() || info.Size() > limit {
+		if err != nil {
+			t.inputs.ObserveError(file, t.role, err)
+		} else {
+			t.inputs.ObserveFailure(file, t.role, "excluded", "bounded_text_read")
+		}
 		return analysis.Evidence{}, false
 	}
-	data, err := os.ReadFile(path)
+	data, err := t.inputs.ReadFile(path, t.role)
 	if err != nil {
 		return analysis.Evidence{}, false
 	}

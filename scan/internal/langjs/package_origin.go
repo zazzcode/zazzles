@@ -3,8 +3,9 @@ package langjs
 import (
 	"bytes"
 	"fmt"
-	"os"
+	"maps"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -87,15 +88,34 @@ func namesStorePackage(src []byte) bool {
 // the target names a database package: the import may be in a file that is
 // loaded only when a handler reaches it.
 func (s *moduleSet) findStorePackages() {
-	for file := range s.allowed {
+	if s.inputs == nil {
+		// Preserve the ordinary scan's early-exit behavior.
+		for file := range s.allowed {
+			if s.storeActive {
+				return
+			}
+			s.probeStorePackage(file)
+		}
+		return
+	}
+	files := slices.Sorted(maps.Keys(s.allowed))
+	for i, file := range files {
 		if s.storeActive {
+			s.inputs.Limit("source_probe_truncated")
+			for _, skipped := range files[i:] {
+				s.inputs.RecordPathExclusion(skipped, "source_store_probe", "store_package_already_found")
+			}
 			return
 		}
-		if m := s.modules[file]; m != nil {
-			s.storeActive = namesStorePackage(m.src)
-		} else if src, err := os.ReadFile(filepath.Join(s.root, filepath.FromSlash(file))); err == nil {
-			s.storeActive = namesStorePackage(src)
-		}
+		s.probeStorePackage(file)
+	}
+}
+
+func (s *moduleSet) probeStorePackage(file string) {
+	if m := s.modules[file]; m != nil {
+		s.storeActive = namesStorePackage(m.src)
+	} else if src, err := s.inputs.ReadFile(filepath.Join(s.root, filepath.FromSlash(file)), "source_store_probe"); err == nil {
+		s.storeActive = namesStorePackage(src)
 	}
 }
 

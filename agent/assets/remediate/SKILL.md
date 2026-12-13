@@ -30,7 +30,10 @@ coverage and recover missing evidence before relying on a package plan.
 
 Implement and test authorized branch proposals without waiting for owner
 approval unless stricter instructions apply. For refactors, pin an independently
-reviewed [design](references/migration.md) first. Publish only authorized
+reviewed [design](references/migration.md) first. Plan small
+[review units](references/stack.md#choose-review-units) before implementing
+and re-plan at a green checkpoint when a unit grows. Slicing a finished branch
+is a last resort when planning went wrong. Publish only authorized
 [drafts](references/stack.md). Keep every PR in draft through independent
 agent review, fixes and passing re-review on the final head. Only the owner
 marks it ready when satisfied. Never merge or close. Preserve signed gates.

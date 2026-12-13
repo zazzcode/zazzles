@@ -10,8 +10,10 @@ a design even when the dependency version change looks small.
 Read `.zazzles/specs/README.md`. Add a specification and a row in
 `.zazzles/specs/specs-index.md`. Follow target conventions for any required
 alternative location and link the document from the index. Identify affected
-findings and the owner. When authorized, open a specification-only draft.
-Get independent review of the design. Pin the reviewed revision in the
+findings and the owner. Plan the implementation's review units in the
+specification before writing code, as described below. When authorized, open
+a specification-only draft. Get independent review of the design and its
+unit plan: boundaries, parents, estimates and planned exceptions. Pin the reviewed revision in the
 index and link each implementation draft. Repeat review if the design changes.
 The draft PR is the owner review gate. Implement and test authorized changes
 without waiting for owner approval unless explicit target rules require it.
@@ -26,8 +28,13 @@ they are satisfied. Follow [branch management](stack.md) for alternatives.
 
 ## Sequence the refactor
 
-Split implementation into [review units](stack.md#size-and-split-review-units)
-that each install and pass checks.
+Plan implementation as [review units](stack.md#choose-review-units) that
+each install and pass checks. Before implementation, list each layer in the
+specification with its parent, prerequisites, review areas, estimated
+counted files and checks. Keep each layer reviewable by one independent
+review agent in one pass. Estimate from the caller inventory: callers, tests, manifests and
+locks per group. A unit that outgrows its estimate means re-planning the
+remaining work, not cutting up a finished branch.
 
 1. Pin the reviewed design. Inventory callers, intended success and error
    behavior, controls and the rollback plan.
@@ -44,17 +51,18 @@ that each install and pass checks.
    distinct, with separate pairs for the original baseline and the immediate
    parent. Recheck the integrated final revision when available.
 
-Example: two caller modules use an API that changes in a dependency update
-that needs a newer runtime. Layer one adds a dual-compatible API or adapter,
-moves both caller groups and verifies their success and error behavior on
-the existing runtime. Layer two updates the runtime pin with the minimum resolver changes
-needed to install, kept together when separating them would break the
-install, and verifies the new runtime in its intended environments. Layer
-three applies the dependent package bump, removes the adapter and repeats
-the scope comparisons and behavior checks. An independent workspace cleanup
-is a sibling on the original base. If the callers need more slices, land
-the dual-compatible slices before opening the runtime-dependent stack or
-record a `depth` exception with its reason and checks.
+Example: two small caller modules use an API that changes in a dependency
+update that needs a newer runtime. Layer one adds a dual-compatible API or
+adapter, moves both caller groups and verifies their success and error
+behavior on the existing runtime. Layer two updates the runtime pin with
+the minimum resolver changes needed to install, kept together when
+separating them would break the install, and verifies the new runtime in
+its intended environments. Layer three applies the dependent package bump,
+removes the adapter and repeats the scope comparisons and behavior checks.
+An independent workspace cleanup is a sibling on the original base. With
+more callers, layer one holds only the adapter and its tests, and each
+caller group gets its own chained layer. Record a `depth` exception with
+its reason and checks rather than folding groups together.
 
 ## Verify the refactor
 

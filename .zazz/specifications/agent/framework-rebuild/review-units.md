@@ -1,18 +1,32 @@
-# Split target-app refactors into review units
+# Plan target-app refactors as review units
 
 Source: [Feature #157](https://github.com/zazzcode/zazzles/issues/157). The shared 70/100 pilot
 thresholds come from [Feature #150](https://github.com/zazzcode/zazzles/issues/150).
 
 ## Scope
 
-Teach the installed remediation guidance to split substantive target-application changes into
-installable, tested draft PRs that follow real prerequisites. Extend the existing
-[stack check](../../../../agent/assets/remediate/references/stack.md#verify-the-plan) with an
+Teach the installed remediation guidance to plan substantive target-application changes as small,
+installable, tested draft PRs that follow real prerequisites, before any code is written, so a large
+PR is never produced in the first place. Extend the existing
+[stack check](../../../../agent/assets/remediate/references/stack.md#check-the-layers-against-the-plan) with an
 advisory size and depth summary per layer. The target repository's own size, atomicity,
 workflow and owner rules take precedence over these defaults.
 
 Owner decisions (2026-12-13):
 
+- The purpose is prevention: the remediation framework must not generate huge drafts that
+  overload the independent review agent across review areas. Each unit is sized for one review
+  agent in one pass, with one review area where the prerequisites allow.
+- The agent plans review units and branch topology before
+  implementing. Slicing a finished branch is a last resort, kept as a recovery tool for when
+  refactor planning went wrong, and the planning miss is recorded.
+- Planning belongs in the refactor planning guidance (migration card and the target-owned
+  specification template). Before independent review, a draft with 100 or more counted files
+  makes the agent reflect on whether it can be sliced.
+- Zazzles' own `AGENTS.md` is unchanged. Development and agent-behavior rules for this repository
+  live in `.zazz/standards/`.
+- When small layers and the three-layer depth conflict, chain small layers and record a `depth`
+  exception. Never fold caller groups into one layer. No `estimate` field in the plan file.
 - At 70 counted files the agent starts considering a split into siblings or a stack. Staying
   under 100 files is desired, but not at the expense of overcomplicating the implementation.
   A split that adds adapters, throwaway intermediate states or fragile ordering only to meet the
@@ -41,9 +55,25 @@ Owner decisions (2026-12-13):
 3. Report `advisories` in plan order: `size_warn`, `size_exceeds` and `depth_exceeds` (depth over
    three). An advisory is `excepted` only when the layer's exception class matches (`depth` for
    depth, any other class for size). An exception never changes `state`, readback or other checks.
-4. The `stack` and `migration` cards describe review units, counting, sibling and stacked
-   choices, the four-step refactor sequence, per-head evidence, cross-area review and the
-   worked example. Installed copies match.
+4. The installed guidance makes planning come first:
+   - The skill entry, dependency loop, `stack` and `migration` cards and `.zazzles/SETUP.md` require
+     a unit table (branch, parent, prerequisites, estimated counted files, checks, planned
+     exception) before implementation. A refactor keeps it in its target specification, which
+     the design review checks. Routine work keeps it in the work record. Each draft PR body
+     repeats its row with the planned estimate and the actual count.
+   - A green checkpoint is a commit where the clean install and focused tests pass. When a unit
+     passes its estimate or nears 70 counted files, the agent re-plans the remaining work. The
+     70 signal starts consideration and is not a hard rule.
+   - The stack plan file is built from the unit table as layers get commits.
+   - Before independent review, a draft with 100 or more counted files triggers a slicing
+     reflection. Slicing an oversized layer is a last-resort section of the `stack` card, linked
+     from the recovery table. It records the planning miss, rebuilds slices on new branches,
+     leaves the original branch untouched and requires that the top slice's tree matches.
+   - The refactor sequence and worked example keep caller groups in their own layers.
+   - The target specification template and index ask for and pin the review-unit plan.
+5. User documentation: a `docs/agent` page explains planning, checkpoints, advisory limits,
+   counting, exceptions, the pre-review reflection, last-resort slicing and a worked example. The
+   remediation guide index and the draft-PR steps link it. Installed copies match.
 
 ## Verification
 
@@ -51,7 +81,8 @@ Start red with a fixture plan whose `generated` entry the current checker reject
 field. Offline Go fixtures cover 69/70 and 99/100 counted files, a declared generated file that
 moves a layer below 70, a lockfile that stays counted, a four-layer plan, a sibling at depth one,
 a matching and a mismatched exception, and each rejected declaration. An installed-guidance test
-checks the card phrases. Run `gofmt`, `go vet` and `go test -race` for `./agent/...`, Markdown lint
+checks the plan-first, checkpoint, pre-review and last-resort phrases in the skill, cards,
+`.zazzles/SETUP.md` and the specification template, and that no card states a hard 70-file rule. Run `gofmt`, `go vet` and `go test -race` for `./agent/...`, Markdown lint
 on the changed files and `go run ./tools/mdlint -all agent/assets`.
 
 Leave Audit, Code Scan and CI configuration unchanged.

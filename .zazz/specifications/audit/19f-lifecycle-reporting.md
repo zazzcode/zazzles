@@ -58,7 +58,11 @@ budget; [18A §4.8](18a-run-evidence.md); `audit/internal/report/*`;
   - the assessment marker;
   - availability statements: "recommendations not requested", "recommendation provider failed",
     "package freshness not requested", "lifecycle not recorded (older bundle)".
-- **`summary.md`.** The same block, collapsed to one line after the evidence block collapses.
+- **`summary.md`.** The same block, then the rows needing attention (`eol`, `ending` or
+  `unknown`) in summary order, at most 10: affected root, runtime, environment and context,
+  status with its reasons, end dates with precision and suggested line. The rest are counted
+  with a pointer to `audit query runtime`. Block and rows collapse to the block's one line, rows
+  dropped, after the evidence block collapses. The report's first screen is unchanged.
 - **Categories.** Separate labels for runtime maintenance, package deprecation, abandoned
   packages and advisories.
 - **Query.**

@@ -362,8 +362,10 @@ from the declarations in the repository and with no flag: `engines.node`, `requi
 and `summary.md` end with a block of at most four lines: the most severe status of each runtime
 with its row counts, whether the assessment is `fresh` or `replayed`, its schedule and that
 schedule's age, and the evidence not available (recommendations or package freshness not
-requested, a failed recommendation provider, or an older run folder without lifecycle). The
-`Runtime lifecycle` section lists every row with its declaration source, end date, suggested
+requested, a failed recommendation provider, or an older run folder without lifecycle). Below
+it, `summary.md` lists up to 10 rows needing attention (`eol`, `ending` or `unknown`) with their
+root, environment, status, end date and suggested line, and points to `audit query runtime` for
+the rest. The `Runtime lifecycle` section lists every row with its declaration source, end date, suggested
 line and, with `--remediation-facts`, the evaluation runtime and blockers. Lifecycle never
 changes a count, an exit code or `--fail-on`. Add a release measured in a deployment with
 `--runtime-evidence FILE`.
@@ -385,11 +387,12 @@ output directory.
 
 `summary.md` is the report's first screen in Markdown: the digest's verdict, run conditions,
 action tables and Left open table, the `--fail-on` result with the affected copies at or above
-the threshold by scope, the projects that were not audited or are incomplete, and the run
-evidence block. Every name,
+the threshold by scope, the projects that were not audited or are incomplete, the run
+evidence block and the runtime lifecycle block with its rows needing attention. Every name,
 version, path and command is in a code span, so it can be copied into a shell unchanged. It
 never exceeds 60,000 bytes, below the 65,536-character limit of a pull-request comment: when it
-would, development rows collapse first, then the run evidence block collapses to one line, then
+would, development rows collapse first, then the run evidence and runtime lifecycle blocks
+collapse to one line each, then
 rows are cut from the end of the action order,
 production rows last, and the closing line states how many rows of which kind were omitted;
 every omitted row is in `digest.md`. It no longer lists advisories, EPSS or known-exploited entries, or per-controller

@@ -58,3 +58,31 @@ func TestReportMaintenanceCategoriesDistinct(t *testing.T) {
 		t.Error("the runtime category names a package deprecation")
 	}
 }
+
+// TestSummaryRuntimeAttentionRows: summary.md lists the rows needing attention below the full
+// runtime block, skips supported rows, and drops the list when the block collapses to one line.
+func TestSummaryRuntimeAttentionRows(t *testing.T) {
+	row := func(status string, lines ...model.RuntimeLine) model.RuntimeRow {
+		return model.RuntimeRow{Project: "client", Ecosystem: "npm", Runtime: "node", Environment: "ci", Context: "ci.yml#" + status,
+			Status: status, Lines: lines, Reasons: []string{}, Listed: []model.RuntimeListed{}, Declarations: []string{}, Limits: []string{}}
+	}
+	eol := row("eol", model.RuntimeLine{Line: "16", Status: "eol", End: "2023-09-11", Precision: "day"})
+	eol.Suggested, eol.SuggestedEnd = "24", "2028-04-30"
+	unknown := row("unknown")
+	unknown.Reasons = []string{"floating_alias"}
+	f := fixture()
+	f.Runtimes = &model.Runtimes{Algorithm: "audit-lifecycle-1", AssessedAt: "2026-12-12T00:00:00Z",
+		Schedule: model.RuntimeScheduleState{ID: "runtime-schedules", SHA256: strings.Repeat("a", 64)},
+		Summary: []model.RuntimeRow{eol, row("supported", model.RuntimeLine{Line: "24", Status: "supported", End: "2028-04-30", Precision: "day"}),
+			unknown}, Declarations: []model.RuntimeDeclaration{}, Limits: []string{}}
+	full := summaryRuntime(f, false)
+	want := "Rows needing attention (`eol`, `ending` or `unknown`): 2 of 3 rows.\n\n" +
+		"- `client` `node` `ci` `ci.yml#eol`: `eol`; end `16: 2023-09-11`; suggested `24` until `2028-04-30`.\n" +
+		"- `client` `node` `ci` `ci.yml#unknown`: `unknown` (`floating_alias`); end not listed; no suggested line.\n\n"
+	if !strings.HasSuffix(full, want) {
+		t.Errorf("full block:\n%s", full)
+	}
+	if collapsed := summaryRuntime(f, true); strings.Contains(collapsed, "Rows needing attention") || strings.Count(collapsed, "\n") != 2 {
+		t.Errorf("collapsed block keeps the rows:\n%s", collapsed)
+	}
+}

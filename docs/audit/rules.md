@@ -689,7 +689,9 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
   (a registry lookup the recommendations needed failed or timed out: `metadata_unavailable` or
   `metadata_timeout`; a lookup an offline run or the run's limits did not make is not a provider
   failure), "package freshness not requested" (no
-  `--package-freshness`) and "lifecycle not recorded (older bundle)". The `Runtime lifecycle`
+  `--package-freshness`) and "lifecycle not recorded (older bundle)". Below the block,
+  `summary.md` lists up to 10 rows needing attention (`eol`, `ending` or `unknown`) in summary
+  order and counts the rest; they collapse with the block. The `Runtime lifecycle`
   section shows 30 rows and folds the rest. A view only renders `findings.runtimes`, the
   companion and `raw/run.json`; it computes no status of its own, and `evidence.json` and
   `audit compare` hold no lifecycle field. Runtime maintenance, package deprecation, abandoned

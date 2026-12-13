@@ -194,7 +194,75 @@ func summaryRuntime(f model.Findings, collapsed bool) string {
 		b.WriteString("- " + markdownSegments(line) + "\n")
 	}
 	b.WriteString("- " + pointer + "\n\n")
+	b.WriteString(summaryAttentionRows(f.Runtimes))
 	return b.String()
+}
+
+// summaryRowsShown is how many rows needing attention summary.md lists below its runtime block.
+const summaryRowsShown = 10
+
+// needsAttention reports a summary row whose status is not supported: eol, ending or unknown.
+func needsAttention(row model.RuntimeRow) bool { return row.Status != "supported" }
+
+// summaryAttentionRows lists, below summary.md's runtime block, the first rows needing attention
+// in summary order, as audit query runtime prints them: affected root, runtime, environment and
+// context, status with its reasons, the governing lines' ends with their precision and the
+// suggested line. The
+// rest are counted with a pointer to the query. It is empty when no row needs attention.
+func summaryAttentionRows(r *model.Runtimes) string {
+	if r == nil {
+		return ""
+	}
+	var rows []model.RuntimeRow
+	for _, row := range r.Summary {
+		if needsAttention(row) {
+			rows = append(rows, row)
+		}
+	}
+	if len(rows) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("Rows needing attention (`eol`, `ending` or `unknown`): " + strconv.Itoa(len(rows)) + " of " +
+		quantity(len(r.Summary), "row") + ".\n\n")
+	for _, row := range rows[:min(len(rows), summaryRowsShown)] {
+		b.WriteString("- " + markdownSegments(attentionRow(row)) + "\n")
+	}
+	if rest := len(rows) - summaryRowsShown; rest > 0 {
+		b.WriteString("- " + strconv.Itoa(rest) + " more: `audit query runtime --bundle <this folder>`.\n")
+	}
+	b.WriteString("\n")
+	return b.String()
+}
+
+// attentionRow is one summary row as summary.md lists it.
+func attentionRow(row model.RuntimeRow) []segment {
+	line := []segment{code(row.Project), words(" "), code(row.Runtime), words(" "), code(row.Environment)}
+	if row.Context != "" {
+		line = append(line, words(" "), code(row.Context))
+	}
+	line = append(line, words(": "), code(row.Status))
+	if len(row.Reasons) > 0 {
+		line = append(line, words(" ("), code(strings.Join(row.Reasons, ", ")), words(")"))
+	}
+	line = append(line, words("; end "))
+	if len(row.Lines) == 0 {
+		line = append(line, words("not listed"))
+	}
+	for i, l := range row.Lines {
+		if i > 0 {
+			line = append(line, words(", "))
+		}
+		line = append(line, code(lineEnd(l.Line, l.End, l.Precision, l.Provisional)))
+	}
+	if row.Suggested == "" {
+		return append(line, words("; no suggested line."))
+	}
+	line = append(line, words("; suggested "), code(row.Suggested))
+	if row.SuggestedEnd != "" {
+		line = append(line, words(" until "), code(row.SuggestedEnd))
+	}
+	return append(line, words("."))
 }
 
 // runtimeSection is the report's runtime lifecycle section.

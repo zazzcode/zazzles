@@ -167,7 +167,25 @@ func runtimeBlockText(t *testing.T, out string) (string, string) {
 		t.Fatalf("%s summary.md has no runtime block", out)
 	}
 	md, _, _ = strings.Cut(md, "\nDetail: ")
+	md, _, _ = strings.Cut(md, "\n"+attentionHeading)
 	return htmlText(block), md
+}
+
+// attentionHeading opens the rows needing attention that summary.md lists below its runtime
+// block.
+const attentionHeading = "Rows needing attention (`eol`, `ending` or `unknown`): "
+
+// summaryAttentionLines are the rows needing attention summary.md lists, with the line that
+// counts the rest when there is one.
+func summaryAttentionLines(t *testing.T, out string) []string {
+	t.Helper()
+	_, rows, ok := strings.Cut(string(get(t, filepath.Join(out, "summary.md"))), "\n"+attentionHeading)
+	if !ok {
+		return nil
+	}
+	_, rows, _ = strings.Cut(rows, "\n\n")
+	rows, _, _ = strings.Cut(rows, "\n\n")
+	return strings.Split(rows, "\n")
 }
 
 // TestReportRuntimeAvailability: every view states what the lifecycle evidence lacks and why:
@@ -328,7 +346,59 @@ func TestRuntimeLifecycleParity(t *testing.T) {
 			checkRowParity(t, out, f.Runtimes, baselines)
 			checkBlockTallies(t, out, f.Runtimes)
 			checkDigestCondition(t, out, f, baselines)
+			checkSummaryRows(t, out, f.Runtimes)
 		})
+	}
+}
+
+// checkSummaryRows: summary.md lists the rows needing attention in summary order with their
+// key, status, ends and suggested line, at most 10, and counts the rest.
+func checkSummaryRows(t *testing.T, out string, r *model.Runtimes) {
+	t.Helper()
+	var want []model.RuntimeRow
+	for _, row := range r.Summary {
+		if row.Status != "supported" {
+			want = append(want, row)
+		}
+	}
+	got := summaryAttentionLines(t, out)
+	if len(want) == 0 {
+		if got != nil {
+			t.Errorf("summary.md lists rows needing attention: %v", got)
+		}
+		return
+	}
+	shown := min(len(want), 10)
+	if rest := len(want) - shown; rest > 0 {
+		if len(got) != shown+1 || got[shown] != fmt.Sprintf("- %d more: `audit query runtime --bundle <this folder>`.", rest) {
+			t.Fatalf("summary.md shows %d lines for %d rows needing attention: %v", len(got), len(want), got)
+		}
+	} else if len(got) != shown {
+		t.Fatalf("summary.md shows %d lines for %d rows needing attention: %v", len(got), len(want), got)
+	}
+	for i, row := range want[:shown] {
+		line := strings.ReplaceAll(got[i], "`", "")
+		parts := []string{row.Project + " " + row.Runtime + " " + row.Environment, ": " + row.Status, "; end "}
+		if len(row.Reasons) > 0 {
+			parts = append(parts, ": "+row.Status+" ("+strings.Join(row.Reasons, ", ")+"); end ")
+		}
+		if row.Context != "" {
+			parts = append(parts, " "+row.Context+": ")
+		}
+		for _, l := range row.Lines {
+			parts = append(parts, l.Line+": ")
+			if l.End != "" {
+				parts = append(parts, l.End)
+			}
+		}
+		if row.Suggested != "" {
+			parts = append(parts, "; suggested "+row.Suggested)
+		}
+		for _, part := range parts {
+			if !strings.Contains(line, part) {
+				t.Errorf("summary row %d lacks %q: %s", i, part, got[i])
+			}
+		}
 	}
 }
 
@@ -489,6 +559,15 @@ func TestRuntimeReportDisclosureAndCaps(t *testing.T) {
 		}
 		if lines := strings.Count(md.String(), "\n- ") - strings.Count(md.String(), "\n- Limits"); !strings.Contains(md.String(), "`node` `eol` (31 `eol` of 31 rows)") {
 			t.Errorf("summary block does not count the rows (%d lines):\n%s", lines, md.String())
+		}
+	})
+	t.Run("summary rows needing attention", func(t *testing.T) {
+		_, rows, ok := strings.Cut(md.String(), "\n"+attentionHeading+"31 of 31 rows.\n\n")
+		rows, _, _ = strings.Cut(rows, "\n\n")
+		listed := strings.Split(rows, "\n")
+		if !ok || len(listed) != 11 || listed[0] != "- `app-00` `node` `project`: `eol`; end `16: 2023-09-11`; no suggested line." ||
+			listed[10] != "- 21 more: `audit query runtime --bundle <this folder>`." {
+			t.Errorf("rows needing attention are not capped at 10:\n%s", md.String())
 		}
 	})
 	t.Run("first screen budget", func(t *testing.T) {

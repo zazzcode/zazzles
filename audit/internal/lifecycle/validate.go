@@ -78,7 +78,7 @@ func Validate(raw Raw, projects []Project, s *freshness.Snapshot) error {
 		}
 		if n, known := normalizeText(d.Runtime, d.Source, d.Field, d.Declaration, s); known && !slices.Contains(d.Limits, "declaration_oversized") &&
 			(n.kind != d.Kind || !slices.Equal(n.lines, d.Normalized) && len(n.lines)+len(d.Normalized) > 0) {
-			return fmt.Errorf("saved runtime lifecycle declaration %s differs from its declared text %+v %+v", d.ID, d, n)
+			return fmt.Errorf("%w: declaration %s differs from its declared text", errInvalidLifecycle, d.ID)
 		}
 	}
 	sorted := slices.Clone(raw.Declarations)

@@ -198,6 +198,12 @@ func TestValidateRefusesTampering(t *testing.T) {
 	if err := Validate(raw, []Project{{Project: "other", Ecosystem: "npm", Status: "recognized"}}, s); err == nil {
 		t.Error("accepted an object of other projects")
 	}
+	// The refusal names the declaration in a stable sentence, without internal values.
+	changed := clone(func(r *Raw) { r.Declarations[1].Normalized = []string{"18"} })
+	want := "invalid saved runtime lifecycle: declaration " + raw.Declarations[1].ID + " differs from its declared text"
+	if err := Validate(changed, recognized, s); err == nil || err.Error() != want {
+		t.Errorf("refusal %v, want %q", err, want)
+	}
 }
 
 // TestReadLimits: an unreadable file is a limit, an absent one is silent, and an excluded

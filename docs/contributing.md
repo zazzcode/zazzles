@@ -81,32 +81,35 @@ go test ./audit/... -count=1
 CGO_ENABLED=0 go build ./audit/...
 ```
 
-CI checks new and edited Markdown lines before the Go format, vet, build, and test steps.
+CI checks new and edited Markdown lines on every pull request into `stage` and push to
+`stage` or `main`.
 See the [Markdown lint guide](markdown-linting.md) for the local command and the checks it runs.
 
-CI runs in three stages:
-
-1. `check` first chooses the test packages and checks with
-   [`tools/testselect`](../tools/testselect/main.go), whose log explains every choice. It then
-   lints new and edited Markdown lines, runs `gofmt` on the changed Go files and `go vet` on the
-   affected packages, including those without tests, lints the shipped `agent/assets` Markdown
-   and checks the installer's shell syntax when those files changed, and builds the whole module,
-   also without CGo for Dependency Audit. A push to `stage` or `main` runs every check on the
-   whole tree.
-2. `test (audit)`, `test (scan)`, `test (scan-judge)`, `test (agent)` and, when selected,
+1. `check` classifies the Git diff with [`tools/testselect`](../tools/testselect/main.go) and runs
+   Markdown lint. It also lints shipped `agent/assets` Markdown and checks installer shell syntax
+   when those paths are selected.
+2. `build` runs Go formatting, vet and the application builds, including the CGo-free Audit
+   build. It checks affected packages even when they have no tests.
+3. `test (audit)`, `test (scan)`, `test (scan-judge)`, `test (agent)` and, when selected,
    `test (tools)` run side by side, one job per area, each with `go test -race` on its selected
    packages. `scan/internal/judge` has a job of its own because it is the slowest package.
-3. `result` passes only when `check` passed and every test job passed, or was skipped because
-   nothing needed testing.
+4. `result` checks that every expected job passed and verifies any intentional skips.
 
-A pull request tests only the packages its changes can affect: the package that owns a changed
-file, the packages whose tests link it, and the packages whose tests read the changed path. Changes
-to `go.mod`, `go.sum`, `.github/` or `tools/`, and files the selector cannot place, test every
-package. Documentation that no test reads tests nothing. A push to `stage` or `main` tests every
-package, which catches anything a selection missed. Run
-`go run ./tools/testselect -base "$(git merge-base origin/stage HEAD)"` to preview the selection
-for committed changes, or `go run ./tools/testselect -reads` to list what tests read outside
-their own directory.
+A verified documentation-only diff runs Markdown lint and the result gate without Go format,
+vet, builds or tests. This covers ordinary Markdown in repository prose locations, including a
+top-level module README. Deleted paths and both paths of a rename count. Changes to runtime
+assets, fixtures, sample artifacts, schema mirrors, workflows, tools or file modes keep their
+usual checks.
+
+Other pull requests test the packages that own a changed file, link affected code, or read a
+changed path. Changes to `go.mod`, `go.sum`, `.github/` or `tools/`, and files the selector cannot
+place, test every package. On pushes to `stage` or `main`, any change outside the documentation
+lane or an unverifiable comparison triggers the full suite.
+
+Run `go run ./tools/testselect -base "$(git merge-base origin/stage HEAD)"` to preview selection
+for a committed pull-request diff. Add `-push` and use the previous pushed commit as the base to
+preview a push. Run `go run ./tools/testselect -reads` to list what tests read outside their own
+directory.
 
 A test that only builds and measures large data, with no goroutines of its own, may call its
 package's `skipUnderRace` helper as its first statement. The race-detector run skips it, and the

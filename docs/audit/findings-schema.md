@@ -41,6 +41,7 @@ Each JSON file of a bundle has a JSON Schema (draft 2020-12), published under
 | `remediation.json` | [`zazzles.audit.remediation.v1.schema.json`](schema/zazzles.audit.remediation.v1.schema.json) |
 | `raw/run.json` | [`zazzles.audit.run.v1.schema.json`](schema/zazzles.audit.run.v1.schema.json) |
 | `raw/remediation-inputs.json.gz`, decompressed | [`zazzles.audit.candidate-inputs.v1.schema.json`](schema/zazzles.audit.candidate-inputs.v1.schema.json) |
+| `runtime_schedules.snapshot` in `raw/run.json` | [`zazzles.audit.runtime-schedules.v1.schema.json`](schema/zazzles.audit.runtime-schedules.v1.schema.json) |
 | Each line of `dependencies.jsonl` | [`zazzles.audit.dependency.v1.schema.json`](schema/zazzles.audit.dependency.v1.schema.json) |
 | `raw/comparison-context.json`, and the `--comparison-context` declaration | [`zazzles.audit.comparison-context.v1.schema.json`](schema/zazzles.audit.comparison-context.v1.schema.json) |
 | Each line `audit compare` prints | [`zazzles.audit.comparison.v1.schema.json`](schema/zazzles.audit.comparison.v1.schema.json) |
@@ -212,7 +213,7 @@ onward and checks every target against every published advisory:
 | `evaluated[].blockers` | For a controller release held by `range_excludes`, the excluding selectors as `<declaring package> → <package> <range>`, at most five and a `+N more` entry |
 | `installed_deprecated` | The registry's deprecation flag for the controller's installed release, when known |
 | `covered[].reason: removed_by_target` | The copy leaves the install because no changed release declares its package |
-| `runtime` | The project's runtime baseline: the bound version and its source, support status and end date, the recommended supported line, the version the recommendations were evaluated on, the schedule source, and `impact`, the locked packages, manifest and platform pin whose runtime range excludes the recommended line; `impact_unavailable` marks a lockfile Audit could not read for it. `impact` is absent when the bound runtime is kept, and an absent or empty `impact` on a moved runtime means nothing excludes the recommended line |
+| `runtime` | The project's runtime baseline: the bound version and its source, support status and end date, the recommended supported line, the version the recommendations were evaluated on, the schedule source, and `impact`, the locked packages, manifest and platform pin whose runtime range excludes the recommended line; `impact_unavailable` marks a lockfile Audit could not read for it. `impact` is absent when the bound runtime is kept, and an absent or empty `impact` on a moved runtime means nothing excludes the recommended line. `current_eol` and `recommended_eol` are the first unsupported day (`YYYY-MM-DD`) or month (`YYYY-MM`), with `current_end_precision` and `recommended_end_precision` `day` or `month`. `schedule_id`, `schedule_sha256` and `schedule_retrieved` identify the schedule snapshot saved inline in `raw/run.json` as `runtime_schedules`; the legacy snapshot has no retrieval date. `limits` lists `schedule_assumed:<id>`, `schedule_stale:<runtime>` or `schedule_future` |
 
 A step names the highest compatible clearing release. A `refresh` keeps its target within what
 the current selectors admit. An `upgrade-blocked` step names the lowest clearing release that cannot be installed as the
@@ -224,7 +225,9 @@ runtime is end-of-life, ends within a year or is unbound, the recommendations ar
 the recommended runtime line, such as `24.x`, taken as its newest release, and the plan starts
 with a `runtime-upgrade` action. The recommended line is the oldest one with at least a year of support left at the assessment time, so the
 move is as small as possible. Schedules are pinned in the audit binary for Node.js, PHP and
-Python; Python reports status and a recommendation without rebinding.
+Python; Python reports status and a recommendation without rebinding. Evaluator version 11
+saves the schedule snapshot in the bundle and replays on it.
+[Schedule rules](rules.md#how-targets-are-chosen-on-real-graphs)
 
 Evaluator version 5 judges next steps on the graph each recommendation's plan produces and
 adds these fields. [Real-target rules](rules.md#how-targets-are-chosen-on-real-graphs)
@@ -780,7 +783,9 @@ from evidence during replay.
 
 A bundle holds each file once: `findings.json` and `remediation.json` at the top level, and
 under `raw/` the manifest, tool evidence, `remediation-inputs.json.gz` and, with
-`--evaluation-trace`, `evaluation-trace.jsonl.gz`. Bundles written before this layout also kept
+`--evaluation-trace`, `evaluation-trace.jsonl.gz`. When a runtime baseline was evaluated, the
+manifest holds the schedule snapshot inline as `runtime_schedules`: the `snapshot` object and
+the `sha256` of its canonical bytes. Bundles written before this layout also kept
 `raw/enrichment.json`, `raw/remediation.json` and an uncompressed `raw/remediation-inputs.json`;
 they are still read, and a bundle that shows both layouts is rejected. For such a bundle,
 replay verifies the saved companion against its digest and compares it with the re-derived one

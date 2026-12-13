@@ -91,11 +91,22 @@ func (b *projectBuilder) runtimeStatus(requirements map[string]string) string {
 		if matches, supported := b.policy.Match(rt.Current, requirement); supported && matches {
 			return runtimeMet
 		}
-	} else if lines := b.in.RuntimeLines[rt.Runtime]; len(lines) > 0 && b.everyLine(lines, requirement) {
-		// Unbound: a requirement every line the runtime schedule knows satisfies needs no move.
+	} else if lines := b.in.RuntimeLines[rt.Runtime]; len(lines) > 0 && b.everyLine(rt.Runtime, lines, requirement) {
+		// Unbound: a requirement every released line of the runtime schedule satisfies needs no move.
 		return runtimeMet
 	}
 	if rt.Recommended == "" {
+		return runtimeUnknown
+	}
+	if rt.Runtime == "python" {
+		// A Python line is an interval of releases: the move is needed when the recommended
+		// line admits the requirement in whole or in part.
+		switch model.PythonSpecifierOnLine(requirement, strings.TrimSuffix(rt.Recommended, ".x")) {
+		case "all", "some":
+			return runtimeNeeds
+		case "none":
+			return runtimeExceeds
+		}
 		return runtimeUnknown
 	}
 	line := lineVersion(rt.Recommended)
@@ -118,9 +129,16 @@ func lineVersion(line string) string {
 	return strings.Join(parts[:3], ".")
 }
 
-// everyLine reports whether the first release of every scheduled line satisfies a requirement.
-func (b *projectBuilder) everyLine(lines []string, requirement string) bool {
+// everyLine reports whether a requirement admits every listed line: for Python every release
+// of the line (model.PythonSpecifierOnLine), for Node and PHP the line's first release.
+func (b *projectBuilder) everyLine(runtime string, lines []string, requirement string) bool {
 	for _, line := range lines {
+		if runtime == "python" {
+			if model.PythonSpecifierOnLine(requirement, line) != "all" {
+				return false
+			}
+			continue
+		}
 		if matches, supported := b.policy.Match(lineVersion(line), requirement); !supported || !matches {
 			return false
 		}

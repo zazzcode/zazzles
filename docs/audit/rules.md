@@ -663,6 +663,20 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   packages, the project manifest and any `config.platform.php` pin whose runtime range excludes
   the new line, or says the lockfile could not be read. Python gets a status and a
   recommendation only.
+- **Runtime schedule boundary.** Every schedule end date is the first unsupported day, at
+  00:00 UTC. A line is end-of-life from that instant and ending when it falls within a year of
+  the assessment. When a source states only the month, the line is ending from the month's
+  first day and end-of-life from the next month's first day, and the status says
+  `end_month_precision`. A line not yet released, still in prerelease, or missing from the
+  schedule has unknown status. Prerelease and unreleased lines are never recommended; when no
+  released line has a year of support left, there is no recommendation.
+- **Schedule provenance.** A bundle whose runtime baseline was evaluated saves the schedule
+  snapshot inline in `raw/run.json`, and each baseline names its identity.
+  Replay reads the saved snapshot, never the one built into Audit, and refuses a snapshot whose
+  digest differs. A bundle saved before schedules were saved is re-evaluated on
+  `legacy-2026-12-07`, the conversion of the earlier built-in tables, with the limit
+  `schedule_assumed:legacy-2026-12-07`. An assessment more than 90 days after the snapshot's
+  retrieval date has the limit `schedule_stale:<runtime>`; one before it, `schedule_future`.
 - **Evidenced routes first.** Audit first looks for a plan whose every dependency route is in
   the lockfile. When none exists because a changed release declares dependencies the lockfile
   cannot route, or a refreshed child has dependencies of its own, Audit searches again and lets
@@ -1021,7 +1035,8 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   `refresh-in-range` when a set clears its
   copies, else `none`. Rows sort by class, then the copies each row clears alone, worst band,
   production first, name and ID. With an unbound runtime, a target whose runtime requirement
-  every line of the runtime schedule satisfies needs no runtime move.
+  every line of the runtime schedule released at the assessment time satisfies needs no runtime
+  move. A Python line counts only when the requirement admits all its releases.
   [Record fields](findings-schema.md#digest-and-dependency-records)
 
 Public registry requests require evidence of the locked dependency's origin. Private,

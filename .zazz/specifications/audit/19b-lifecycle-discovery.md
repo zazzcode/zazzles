@@ -6,12 +6,12 @@ Size: large. Depends on 19A. Golden regeneration waits until Audit 18 is complet
 
 On every `run` and external `ingest`, Audit inventories runtime declarations for recognized npm,
 pnpm, Python and PHP projects with bounded reads confined to the target root. It saves them in
-`raw/runtimes.json` and derives `findings.runtimes` with algorithm `audit-lifecycle-1`: each
+`raw/run.json` as the inline object `runtime_evidence` (plan decision 16) and derives `findings.runtimes` with algorithm `audit-lifecycle-1`: each
 declaration with its provenance, plus a summary per project, runtime, environment and context.
 
 ## 1. Required reading
 
-- Plan decisions 1, 5, 6, 9, 11, 12, 15; owner spec §1; 19A §4.4.
+- Plan decisions 1, 5, 6, 9, 11, 12, 15, 16; owner spec §1; 19A §4.4 and §4.6.
 - `audit/internal/run/detect.go`; `audit/internal/platform/discover*.go`; `audit/cli/platform.go`;
   `audit/cli/copy_evidence.go:69-94` (always-on capture precedent);
   `audit/cli/recommendation_node_platform.go`; `audit/internal/parse/python/copy_graph.go:54-73`;
@@ -26,8 +26,8 @@ declaration with its provenance, plus a summary per project, runtime, environmen
    skip list; no symlink followed; no write, tool invocation or network.
 3. A pre-19 bundle replays with no `runtimes` field.
 4. **Named byte changes**, for every bundle with a recognized project: `findings.json` gains
-   `runtimes`; `raw/run.json` gains `runtime_evidence` and `runtime_schedules`;
-   `raw/runtimes.json` and `raw/runtime-schedules.json` are written. Goldens:
+   `runtimes`; `raw/run.json` gains the inline objects `runtime_evidence` and
+   `runtime_schedules`; no raw file is added (plan decision 16). Goldens:
    `audit/testdata/golden/*.findings.json`, `vuln-nextjs.run.json`,
    `audit/testdata/enrich/vuln-nextjs.enriched.findings.json`,
    `audit/testdata/query/*/validate.{jsonl,table}`, and `audit/testdata/compare/golden/*.jsonl`
@@ -92,12 +92,14 @@ line older than the snapshot follows 19A §4.4.
 Different CI jobs, or different Dockerfiles, are separate rows and never a conflict. A
 `setup-node` step and a `container: node:20` in the same job share one context.
 
-### 4.2 `raw/runtimes.json` (`zazzles.audit.runtime-evidence/v1`)
+### 4.2 `runtime_evidence` in `raw/run.json` (`zazzles.audit.runtime-evidence/v1`)
+
+The object is inline in `raw/run.json`, like 19A's `runtime_schedules`; no raw file is added.
 
 ```json
 {"schema": "zazzles.audit.runtime-evidence/v1", "algorithm": "audit-lifecycle-1",
  "assessed_at": "2026-12-12T10:00:00Z", "captured_by": "run",
- "schedule": {"id": "...", "sha256": "...", "path": "raw/runtime-schedules.json"},
+ "schedule": {"id": "...", "sha256": "..."},
  "projects": [{"project": "services/api", "ecosystem": "python", "status": "recognized"}],
  "declarations": [{"id": "rd:<sha256 of project|runtime|source|file|line|column|occurrence>",
    "project": "services/api", "runtime": "python", "source": "container_stage",
@@ -172,6 +174,8 @@ The slice's first commit, before any `-update`, writes
 value, and each `run_sha256`/`manifest_sha256` value, with `<id-N>` in order of first
 appearance. `TestCompareGoldensModuloSideIDs` (`audit/cli/compare_sideid_test.go`) normalizes
 the regenerated goldens the same way and asserts equality with `pre19/`.
+19A already committed the `pre19/` copies and the test, because its evaluator bump moved the
+side IDs first (19A §8); 19B keeps them and regenerates the goldens once.
 
 ## 5. Acceptance criteria
 
@@ -206,7 +210,7 @@ the regenerated goldens the same way and asserts equality with `pre19/`.
    and `counts` are unchanged. Test: `TestLifecycleScopesAndCounts`.
 5. **Replay after change (A8).** `runtime/multi` captured at T1: with the clock at T2 and
    `embeddedSnapshot` replaced, `ingest --raw` reproduces `findings.runtimes` and sets
-   `lifecycle_replayed_by`; a fresh run at T2 differs. A tampered `raw/runtimes.json`, an unknown
+   `lifecycle_replayed_by`; a fresh run at T2 differs. A tampered `runtime_evidence` object, an unknown
    image `ref`, or a different saved `algorithm` without `--reevaluate` exits 3; `--reevaluate`
    on a lifecycle-only bundle succeeds; a pre-19 bundle replays with no `runtimes`; `enrich` of
    the raw bundle keeps `assessed_at`; a fresh run has `generated_at` = `assessed_at` = the

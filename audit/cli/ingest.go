@@ -418,6 +418,12 @@ func readBundleManifest(source string, m manifest, data []byte, reevaluate bool)
 			return bundle{}, err
 		}
 	}
+	if err := b.restoreRuntimeSchedules(); err != nil {
+		return bundle{}, err
+	}
+	if err := b.checkBaselineSchedules(); err != nil {
+		return bundle{}, err
+	}
 	if input := b.Manifest.PlatformEvidence; input != nil {
 		if err := readEvidence(input.Path, input.SHA256, platformEvidenceLimit); err != nil {
 			return bundle{}, err
@@ -527,6 +533,10 @@ func (b bundle) validateManifest() error {
 	}
 	if input := m.PlatformEvidence; input != nil &&
 		(input.Path != platformEvidencePath || !sha256Pattern.MatchString(input.SHA256)) {
+		return invalid
+	}
+	if input := m.RuntimeSchedules; input != nil &&
+		(!sha256Pattern.MatchString(input.SHA256) || len(input.Snapshot) == 0 || len(input.Snapshot) > runtimeSnapshotLimit) {
 		return invalid
 	}
 	if input := m.ComparisonContext; input != nil &&

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
@@ -52,8 +53,11 @@ type manifest struct {
 	CandidateInputs *model.File   `json:"candidate_inputs,omitempty"`
 	// EvaluationTrace is the candidate ledger written with --evaluation-trace; replay neither
 	// reads nor reproduces it.
-	EvaluationTrace  *model.File `json:"evaluation_trace,omitempty"`
-	PlatformEvidence *model.File `json:"platform_evidence,omitempty"`
+	EvaluationTrace *model.File `json:"evaluation_trace,omitempty"`
+	// RuntimeSchedules holds, inline, the schedule snapshot the runtime baselines were
+	// evaluated on; written only when a baseline was evaluated.
+	RuntimeSchedules *runtimeSchedules `json:"runtime_schedules,omitempty"`
+	PlatformEvidence *model.File       `json:"platform_evidence,omitempty"`
 	// ComparisonContext is the sanitized capture audit run --comparison-context saves.
 	ComparisonContext *model.File `json:"comparison_context,omitempty"`
 	// Digest and Dependencies are digest.md and dependencies.jsonl; both are absent when the
@@ -146,6 +150,9 @@ type bundle struct {
 	usageExclude []string
 	// memberLocks are the member lockfiles discovery excluded, captured by captureLockDrift.
 	memberLocks []run.MemberLock
+	// schedule is the saved runtime schedule snapshot, or the legacy one a pre-19 bundle is
+	// re-evaluated on; nil for a fresh assessment (runtimeSnapshot).
+	schedule *freshness.Snapshot
 }
 
 func newBundle(target string, options commonFlags, d run.Discovery, now time.Time, mode string) bundle {
@@ -351,7 +358,7 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 	for _, name := range []string{rawCompanion, legacyCandidateInputsPath, candidateInputsPath, enrichmentEvidencePath, evaluationTracePath} {
 		delete(b.Raw, name)
 	}
-	b.Manifest.CandidateInputs, b.Manifest.EvaluationTrace = nil, nil
+	b.Manifest.CandidateInputs, b.Manifest.EvaluationTrace, b.Manifest.RuntimeSchedules = nil, nil, nil
 	b.Manifest.CandidateEvaluationVersion = nil
 	b.Manifest.CandidateAssessedAt = ""
 	if b.candidates != nil && b.candidates.evaluator == recommendationEvaluator {
@@ -382,6 +389,7 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 			b.Raw[candidateInputsPath] = inputs
 			b.Manifest.CandidateInputs = &model.File{Path: candidateInputsPath, SHA256: digest(inputs)}
 		}
+		b.bindRuntimeSchedules()
 		if trace != nil {
 			data, err := trace.encode()
 			if err != nil {

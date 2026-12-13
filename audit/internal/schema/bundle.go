@@ -206,8 +206,8 @@ func ValidateBundle(dir string, evaluator int) (Mode, error) {
 }
 
 // CheckBundle checks raw/run.json, the findings, the remediation companion, the decompressed
-// candidate inputs, every usage.json and every dependencies.jsonl line in the mode run.json
-// selects. A file the bundle does not record and does not hold is absent. The error is set
+// candidate inputs, every usage.json, the runtime schedule snapshot run.json holds inline and
+// every dependencies.jsonl line in the mode run.json selects. A file the bundle does not record and does not hold is absent. The error is set
 // only when raw/run.json cannot be read.
 func CheckBundle(files Files, evaluator int) (Mode, []FileResult, error) {
 	run, err := files.Read("raw/run.json", RunLimit)
@@ -245,7 +245,18 @@ func CheckBundle(files Files, evaluator int) (Mode, []FileResult, error) {
 		}
 		results = append(results, check(name, file, data, 0))
 	}
-	results = append(results, check(Run, "raw/run.json", run, 0))
+	runResult := check(Run, "raw/run.json", run, 0)
+	if r := shape.RuntimeSchedules; r != nil && runResult.Result != ResultInvalid && len(r.Snapshot) > 0 {
+		// The inline runtime schedule snapshot follows its own schema, reported with run.json.
+		if err := Validate(RuntimeSchedules, r.Snapshot, mode); err != nil {
+			var at *Error
+			if errors.As(err, &at) {
+				err = &Error{"/runtime_schedules/snapshot" + at.Pointer, at.Message}
+			}
+			runResult.Result, runResult.Err = ResultInvalid, err
+		}
+	}
+	results = append(results, runResult)
 
 	findings := firstExisting(files, "findings.json", "raw/enrichment.json")
 	if shape.AdvisoryEvidence != nil {

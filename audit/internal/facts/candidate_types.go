@@ -104,19 +104,31 @@ type ReleaseAgeRecord struct {
 // the bound runtime is past or near the end of upstream support, or is unbound, Audit
 // recommends a supported release line, evaluates candidates on it, and lists the locked
 // packages whose declared runtime range excludes it.
+//
+// CurrentEOL and RecommendedEOL are the first unsupported day (YYYY-MM-DD) or month (YYYY-MM)
+// as the schedule states it; the precision fields name which. ScheduleID, ScheduleSHA256 and
+// ScheduleRetrieved identify the schedule snapshot the baseline was evaluated on, saved in
+// the bundle; ScheduleRetrieved is absent for the legacy snapshot. Limits names what limits
+// the schedule's conclusions: schedule_assumed:<id>, schedule_future, schedule_stale:<runtime>.
 type RuntimeBaseline struct {
-	Runtime        string          `json:"runtime"`
-	Current        string          `json:"current,omitempty"`
-	CurrentSource  string          `json:"current_source"`
-	CurrentStatus  string          `json:"current_status"`
-	CurrentEOL     string          `json:"current_eol,omitempty"`
-	Recommended    string          `json:"recommended,omitempty"`
-	RecommendedEOL string          `json:"recommended_eol,omitempty"`
-	Evaluated      string          `json:"evaluated,omitempty"`
-	Schedule       string          `json:"schedule"`
-	Impact         []RuntimeImpact `json:"impact,omitempty"`
+	Runtime                 string          `json:"runtime"`
+	Current                 string          `json:"current,omitempty"`
+	CurrentSource           string          `json:"current_source"`
+	CurrentStatus           string          `json:"current_status"`
+	CurrentEOL              string          `json:"current_eol,omitempty"`
+	CurrentEndPrecision     string          `json:"current_end_precision,omitempty"`
+	Recommended             string          `json:"recommended,omitempty"`
+	RecommendedEOL          string          `json:"recommended_eol,omitempty"`
+	RecommendedEndPrecision string          `json:"recommended_end_precision,omitempty"`
+	Evaluated               string          `json:"evaluated,omitempty"`
+	Schedule                string          `json:"schedule"`
+	ScheduleID              string          `json:"schedule_id,omitempty"`
+	ScheduleSHA256          string          `json:"schedule_sha256,omitempty"`
+	ScheduleRetrieved       string          `json:"schedule_retrieved,omitempty"`
+	Impact                  []RuntimeImpact `json:"impact,omitempty"`
 	// ImpactUnavailable marks a move whose lockfile could not be read, so an empty Impact is unknown.
-	ImpactUnavailable bool `json:"impact_unavailable,omitempty"`
+	ImpactUnavailable bool     `json:"impact_unavailable,omitempty"`
+	Limits            []string `json:"limits,omitempty"`
 }
 
 // RuntimeImpact is a locked package whose declared runtime range excludes the recommended

@@ -136,6 +136,33 @@ Check documentation links, commands, formatting, and setup defaults when changin
 repository's [doc-check workflow](../.agents/skills/doc-check/SKILL.md). Record the commands and
 outcomes in the review description.
 
+### Refresh the runtime schedules
+
+The Node.js, Python and PHP support schedules are built into Audit from pinned sources in
+`audit/internal/freshness/testdata/schedule-sources/`. Python's `python-releases.toml` and
+`pep-0790.rst` are committed as published; the Node.js schedule and the PHP pages are
+transcribed as facts in `node-schedule-facts.json` and `php-facts.json`. To refresh:
+
+1. Replace the pinned Python files from a newer commit, and update the Node.js and PHP
+   transcriptions from the sources' current state.
+2. Update `sources.json`: each file's SHA-256 and byte count, each source's commit and committer
+   date, and the retrieval date.
+3. Set a new snapshot `id` and `retrieved` date in `sources.json`, and the retrieval date in
+   `php-facts.json`.
+4. Regenerate the snapshot, then review the diff of `audit/internal/freshness/runtime-schedules.json` line by line:
+
+   ```bash
+   go test ./audit/internal/freshness -run TestRuntimeSnapshotGenerated -update -count=1
+   ```
+
+5. Copy the new snapshot to `audit/testdata/runtime/schedules/harness.json`, keeping its `id`
+   and `retrieved` values, and run `go test ./audit/... -count=1`.
+
+To check the transcriptions against local copies of the upstream files, set
+`AUDIT_SCHEDULE_SOURCES` to their folder and run `TestRuntimeScheduleUpstreamSources`. The
+check reads only that folder. A bundle saved before a refresh keeps replaying on its own saved
+snapshot.
+
 ## Samples and findings
 
 Treat pinned vulnerable applications as read-only references. Verify revision, local changes, and

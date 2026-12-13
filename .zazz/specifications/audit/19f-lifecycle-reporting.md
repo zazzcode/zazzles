@@ -96,8 +96,8 @@ budget; [18A §4.8](18a-run-evidence.md); `audit/internal/report/*`;
    Test: `TestRuntimeReportDisclosureAndCaps`.
 6. **Query, validation, comparison (A8).**
    - Filters return the keyed rows.
-   - A swapped `raw/runtimes.json` or `raw/runtime-schedules.json` fails `audit query validate`
-     with exit 3.
+   - A swapped inline `runtime_evidence` or `runtime_schedules` object in `raw/run.json` fails
+     `audit query validate` with exit 3.
    - Two bundles of one lock with different schedules and times compare with zero clears and
      zero transitions.
 

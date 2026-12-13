@@ -137,11 +137,14 @@ type CandidatePlanConflict struct {
 }
 
 // CandidateRuntimeSummary is the runtime baseline a project's recommendations were evaluated on.
+// The end values carry their precision; ScheduleID names the snapshot and Limits its limits.
 type CandidateRuntimeSummary struct {
 	Project, Ecosystem, Runtime, Current, CurrentSource, CurrentStatus, CurrentEOL string
 	Recommended, RecommendedEOL, Evaluated, Schedule                               string
+	CurrentEndPrecision, RecommendedEndPrecision, ScheduleID                       string
 	Impact                                                                         []CandidateRuntimeImpact
 	ImpactUnavailable                                                              bool
+	Limits                                                                         []string
 }
 
 type CandidateRuntimeImpact struct {

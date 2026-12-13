@@ -24,8 +24,8 @@ type Input struct {
 	// candidate inputs (facts.ExplainControllerTrial), returning the covered locations. It is
 	// nil, or returns false, when the candidate inputs are absent.
 	Trial func(project int, controller, target string) ([]string, bool)
-	// RuntimeLines lists, per runtime name, the release lines the runtime schedule knows
-	// (freshness.RuntimeLines), oldest first.
+	// RuntimeLines lists, per runtime name, the lines of the bundle's runtime schedule released
+	// at the assessment time (freshness.Snapshot.Lines), in line order.
 	RuntimeLines map[string][]string
 	// Commands overrides the confirmed-template table; tests set it.
 	Commands *Confirmations

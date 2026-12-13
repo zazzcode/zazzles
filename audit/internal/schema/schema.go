@@ -30,6 +30,8 @@ const (
 	Evidence = "zazzles.audit.evidence.v1.schema.json"
 	// ComparisonEvidence describes audit compare --format evidence.
 	ComparisonEvidence = "zazzles.audit.comparison-evidence.v1.schema.json"
+	// RuntimeSchedules describes the runtime schedule snapshot raw/run.json holds inline.
+	RuntimeSchedules = "zazzles.audit.runtime-schedules.v1.schema.json"
 )
 
 // identifiers maps each document's `schema` value to its schema file.
@@ -45,6 +47,7 @@ var identifiers = map[string]string{
 	"zazzles.audit.comparison-context/v1":   ComparisonContext,
 	"zazzles.audit.evidence/v1":             Evidence,
 	"zazzles.audit.comparison-evidence/v1":  ComparisonEvidence,
+	"zazzles.audit.runtime-schedules/v1":    RuntimeSchedules,
 }
 
 // ForIdentifier returns the schema file of a document's `schema` value.
@@ -125,6 +128,9 @@ type runShape struct {
 	ComparisonContext          *struct {
 		Path string `json:"path"`
 	} `json:"comparison_context"`
+	RuntimeSchedules *struct {
+		Snapshot json.RawMessage `json:"snapshot"`
+	} `json:"runtime_schedules"`
 	Dependencies *struct {
 		Path string `json:"path"`
 	} `json:"dependencies"`

@@ -1,0 +1,16 @@
+version = 1
+revision = 3
+
+[[package]]
+name = "zazzles-fixture-child"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "zazzles-fixture-unbound"
+version = "0.1.0"
+source = { virtual = "." }
+dependencies = [{ name = "zazzles-fixture-child" }]
+
+[package.metadata]
+requires-dist = [{ name = "zazzles-fixture-child", specifier = "==1.0.0" }]

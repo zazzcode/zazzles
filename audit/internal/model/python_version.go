@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -279,4 +280,65 @@ func matchPythonSpecifier(version, spec string) (bool, bool) {
 	default:
 		return false, false
 	}
+}
+
+// PythonSpecifierOnLine reports how much of a release line ("3.12") a requirement admits:
+// "all" when every final release of the line satisfies it, "none" when none does, "some"
+// otherwise, and "unknown" when the line or the specifier cannot be evaluated. It accepts a
+// single specifier or a comma set. A clause changes its answer only at a patch it names, so
+// the line's releases are sampled around each named patch and past the highest.
+func PythonSpecifierOnLine(specifier, line string) string {
+	major, minor, ok := strings.Cut(line, ".")
+	if !ok || !isDigits(major) || !isDigits(minor) {
+		return "unknown"
+	}
+	specifier = strings.TrimSpace(specifier)
+	if specifier == "" {
+		return "all"
+	}
+	if strings.Contains(specifier, "||") {
+		return "unknown"
+	}
+	patches, highest := []int{0}, 0
+	for part := range strings.SplitSeq(specifier, ",") {
+		value := strings.TrimLeft(strings.TrimSpace(part), "=!~<>")
+		p := pep440.FindStringSubmatch(strings.TrimSuffix(strings.TrimSpace(value), ".*"))
+		if p == nil || p[1] != "" && compareDecimal(p[1], "0") != 0 {
+			continue
+		}
+		release := strings.Split(p[2], ".")
+		if len(release) < 2 || compareDecimal(release[0], major) != 0 || compareDecimal(release[1], minor) != 0 {
+			continue
+		}
+		patch := 0
+		if len(release) > 2 {
+			n, err := strconv.Atoi(release[2])
+			if err != nil || n > 1<<30 {
+				return "unknown"
+			}
+			patch = n
+		}
+		patches = append(patches, max(patch-1, 0), patch, patch+1)
+		highest = max(highest, patch)
+	}
+	patches = append(patches, highest+2)
+	matched, missed := false, false
+	for _, patch := range patches {
+		match, known := MatchPythonSpecifier(major+"."+minor+"."+strconv.Itoa(patch), specifier)
+		if !known {
+			return "unknown"
+		}
+		matched, missed = matched || match, missed || !match
+	}
+	switch {
+	case matched && missed:
+		return "some"
+	case matched:
+		return "all"
+	}
+	return "none"
+}
+
+func isDigits(s string) bool {
+	return s != "" && strings.Trim(s, "0123456789") == ""
 }

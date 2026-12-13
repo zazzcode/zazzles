@@ -50,7 +50,7 @@ func (b *bundle) checkMaintenance(f *model.Findings, target string, detail enric
 		}
 		dir := filepath.Join(target, p.Dir)
 		m := &model.Maintenance{AsOf: now.Format(time.DateOnly), Packages: []model.PackageHealth{},
-			Runtime: freshness.NodeEvidence(dir, now)}
+			Runtime: freshness.NodeEvidence(dir, now, freshness.Legacy())}
 		p.Maintenance, reports[i] = m, m
 		e := b.Manifest.Projects[i].Lock
 		if e == nil {

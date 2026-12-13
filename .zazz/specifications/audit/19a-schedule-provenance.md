@@ -7,13 +7,13 @@ Size: medium. Depends on nothing.
 One versioned snapshot for Node.js, Python and PHP is generated offline from committed, pinned
 upstream files. It records each line's release, prerelease and end dates, with precision and a
 provisional flag, plus each source's identity. A test regenerates and validates it. Status and
-the recommended line follow one boundary rule. A bundle saves the exact snapshot bytes it used,
-and every replay path reads them: the baseline, the digest line listing, the Python line listing
+the recommended line follow one boundary rule. A bundle saves the snapshot it used inline in
+`raw/run.json`, and every replay path reads it: the baseline, the digest line listing, the Python line listing
 and `NodeEvidence`.
 
 ## 1. Required reading
 
-- Plan decisions 3, 4, 5, 7, 8, 10, 13, 14, 15; owner spec §3; Part 3.
+- Plan decisions 3, 4, 5, 7, 8, 10, 13, 14, 15, 16; owner spec §3; Part 3.
 - `audit/internal/freshness/{runtime_schedule,runtime}.go` and the schedule files;
   `audit/cli/{recommendation_runtime,digest_output,manifest,ingest,candidate_evidence,enrich,freshness,output}.go`;
   `audit/internal/digest/{input,targets}.go`; `audit/internal/schema/schema.go`.
@@ -32,16 +32,22 @@ and `NodeEvidence`.
      `schedule_retrieved` (omitted for legacy), `current_end_precision`,
      `recommended_end_precision` and `limits`. Python ends change: 3.8 to 2024-10-07, 3.10 to
      2026-10-01, `YYYY-MM` for scheduled ends. Node 23 keeps 2024-10-16, as in the pinned file.
-     Evaluator 10 → 11.
-   - When a baseline is evaluated, `raw/run.json` gains `runtime_schedules` `{path, sha256}`
-     and the bundle gains `raw/runtime-schedules.json`.
+     Evaluator 10 → 11, which also changes every `evaluator` that `audit query` prints.
+   - `findings.json` changes only through `remediation.sha256`, the digest of the changed
+     companion.
+   - When a baseline is evaluated, `raw/run.json` gains the inline object `runtime_schedules`
+     `{sha256, snapshot}`: the snapshot object and the SHA-256 of its canonical bytes. No raw
+     file is added (plan decision 16).
    - Digest `runtime_status` changes for unbound runtimes, because `everyLine` sees released
      lines only, Python 1.6 to 3.7 are listed, and Python lines are intervals (§4.6). For
      example, `runtime/python-unbound` moves from `met_by_current` to `needs_recommended`.
      `digest.md` and `dependencies.jsonl` change only for such rows and Python end dates.
    - Goldens: `audit/testdata/recommendations/bundle/**`, regenerated after the current copy is
-     frozen as `audit/testdata/recommendations/legacy10/`; `audit/testdata/query/*/validate.{jsonl,table}`
-     where the raw file list grows.
+     frozen as `audit/testdata/recommendations/legacy10/`;
+     `audit/testdata/query/two-controllers/{summary,summary-units,release}.{jsonl,table}` (the
+     evaluator only); `audit/testdata/compare/golden/*.jsonl` in side and comparison IDs only,
+     checked by `TestCompareGoldensModuloSideIDs` against `pre19/` copies written from the
+     slice base (19B §4.5, moved forward into this slice).
    - Unchanged: maintenance rows (`NodeEvidence` takes the legacy snapshot until 19C).
      `evidence.json` changes only through `remediation_sha256`.
 
@@ -56,11 +62,12 @@ and `NodeEvidence`.
 | `audit/internal/freshness/runtime_schedule.go`, new `runtime_snapshot.go`, `runtime_snapshot_generate.go`, tests | Modified, new | `Snapshot` and its rules, generator, validator |
 | `audit/internal/freshness/runtime.go` | Modified | `NodeEvidence(project, now, snapshot)` |
 | `audit/internal/model/python_version.go` and test | Modified | `PythonSpecifierOnLine` (single specifiers and comma sets; 19D extends it) |
-| `audit/cli/recommendation_runtime.go` (including `newestPythonMinor`), `digest_output.go`, `freshness.go`, `output.go`, new `runtime_schedules.go` | Modified, new | `var embeddedSnapshot = freshness.Embedded`; bundle snapshot selection; capture, bind, restore, validate; `NodeEvidence` called with `freshness.Legacy()`; bounded raw read |
+| `audit/cli/recommendation_runtime.go` (including `newestPythonMinor`), `digest_output.go`, `freshness.go`, new `runtime_schedules.go` | Modified, new | `var embeddedSnapshot = freshness.Embedded`; bundle snapshot selection; capture, bind, restore, validate; `NodeEvidence` called with `freshness.Legacy()`; bounded inline read |
 | `audit/internal/digest/{input,targets}.go` | Modified | `RuntimeLines` from the bundle snapshot, released lines only; Python lines by interval |
 | `audit/cli/{manifest,ingest,candidate_evidence,enrich,recommendation_inputs}.go`, `cli_test.go` | Modified | Manifest field, validation, reevaluate, rule B1, evaluator 11, harness hook |
 | `audit/internal/facts/candidate_types.go`, `audit/internal/model/remediation.go`, `audit/cli/recommendation_report.go` | Modified | Baseline fields |
-| `audit/schema/zazzles.audit.{run,remediation}.v1.schema.json`, new `zazzles.audit.runtime-schedules.v1.schema.json`, `schema.go`, `docs/audit/schema/` mirrors | Modified, new | Schemas |
+| `audit/schema/zazzles.audit.{run,remediation}.v1.schema.json`, new `zazzles.audit.runtime-schedules.v1.schema.json`, `audit/internal/schema/{schema,bundle}.go`, `docs/audit/schema/` mirrors | Modified, new | Schemas; `CheckBundle` validates the inline snapshot with `raw/run.json` |
+| `audit/internal/digest/review_test.go`, `audit/cli/{compare_sideid_test,runtime_schedules_test}.go`, `audit/testdata/compare/golden/pre19/*.normalized.jsonl` | Modified, new | Python interval rule; side-ID control; replay, swap, legacy and rule B1 tests |
 | `audit/testdata/runtime/schedules/{valid,replacement,harness,invalid-*}.json`, `audit/testdata/runtime/python-unbound/**`, `audit/testdata/recommendations/legacy10/**` | New | Synthetic, replacement and harness snapshots; Python replay fixture; frozen evaluator-10 bundle |
 | `docs/audit/{rules,findings-schema}.md`, `docs/contributing.md` | Modified | Rules, fields, refresh procedure |
 
@@ -139,6 +146,8 @@ duplicate lines; a gap (a missing minor between a major's lowest and highest lis
 Python and PHP; a missing major from 4 to the newest for Node, `0.x` exempt); `release`,
 `active_end` or `prerelease_start` out of order; a malformed date shape; null `retrieved` outside
 a `legacy-` id; non-canonical bytes (`Canonical(LoadSnapshot(b)) != b`). No clock is read.
+The implementation adds `schedule_malformed_line`, `schedule_unknown_runtime` and
+`schedule_too_large` (over 1 MiB), and requires `security_end` on every line.
 
 ### 4.4 Status at instant `at` (UTC)
 
@@ -166,10 +175,12 @@ from `testdata/legacy-source/` and asserts byte equality and the digest.
 ### 4.6 Bundle identity and the four call sites
 
 - `audit/cli` declares `var embeddedSnapshot = freshness.Embedded`; the test harness replaces it.
-- A run, an external ingest or a fresh candidate evaluation writes the snapshot bytes to
-  `raw/runtime-schedules.json` and binds `runtime_schedules`.
-- Replay loads the saved file, checks the manifest digest and every baseline's
-  `schedule_sha256`, and validates it. Any mismatch exits 3.
+- A run, an external ingest or a fresh candidate evaluation that evaluated a runtime baseline
+  writes `runtime_schedules` `{sha256, snapshot}` into `raw/run.json` (plan decision 16). The
+  digest covers the snapshot's canonical bytes, so an indented `run.json` keeps its identity.
+- Replay reads the inline snapshot (at most 1 MiB), re-encodes it canonically, validates it,
+  and checks its digest against `sha256` and every baseline's `schedule_sha256`. Any mismatch
+  exits 3.
 - The baseline, `digestInput`, `newestPythonMinor` and `NodeEvidence` take the bundle snapshot:
   the saved one; else the legacy one for a pre-19 bundle under `--reevaluate`; else
   `embeddedSnapshot()` for a fresh assessment. `NodeEvidence` receives `freshness.Legacy()`
@@ -178,12 +189,16 @@ from `testdata/legacy-source/` and asserts byte equality and the digest.
   it asks `model.PythonSpecifierOnLine(requirement, line)` whether the requirement admits the
   whole line; Node and PHP keep `lineVersion` (`.0`). For the recommended Python line:
   `all` or `some` → `needs_recommended`, `none` → `exceeds_recommended`, `unknown` → `unknown`.
+- Gap: no digest row reaches the Python rule today. Copies, and so dependency rows, are computed
+  only for npm and pnpm, and PyPI release engines are keyed `python_full_version`, not `python`.
+  The rule is unit-tested (`TestUnboundPythonRuntimeLines`) and becomes reachable once Python
+  copies exist; no key mapping is added before then.
 
 ### 4.7 Rule B1: `enrich` of a raw bundle
 
 `newCandidateEvidence` takes a new fetch time (`audit/cli/enrich.go:172`), so the companion
 records its own `candidate_assessed_at`. The baseline uses the saved snapshot when there is one,
-else `embeddedSnapshot()`, which it then writes and binds. Lifecycle (19B) keeps its saved
+else `embeddedSnapshot()`, which it then writes into `raw/run.json`. Lifecycle (19B) keeps its saved
 `assessed_at`. 19F shows both times.
 
 ### 4.8 Test clock
@@ -232,15 +247,17 @@ identity; real-snapshot tests use a clock on or after 2026-12-12.
    `8.4.x`. Test: `TestRuntimeScheduleSnapshotLines`.
 6. **Replay identity (A8).** Captured with `--remediation-facts` at T1: `vuln-symfony` (PHP) and
    `audit/testdata/runtime/python-unbound` (a uv project without `requires-python`, a candidate
-   requiring `>=3.8`, digest row `needs_recommended` because 1.6 to 3.7 are released lines).
+   requiring `>=3.8`; no digest row, see the §4.6 gap).
    `replacement.json` equals the real snapshot except `id` `runtime-schedules-replacement`,
    Python 3.12 `security_end` `2027-06` and PHP 8.3 `security_end` `2027-06-01`. With
    `embeddedSnapshot` set to it and the clock at T2, `ingest --raw` reproduces `remediation.json`,
-   `digest.md` and `dependencies.jsonl`; a fresh run at T2 differs in `schedule_id`, the
-   recommended line (Python `3.13.x`, PHP `8.4.x`) and that line's status; a tampered
-   `raw/runtime-schedules.json` exits 3. Test: `TestRuntimeScheduleReplayIdentity`.
-7. **Swapped companion or snapshot.** A valid different snapshot with the manifest digest
-   rewritten, or a companion whose `schedule_sha256` differs from the saved file, exits 3. Test:
+   `digest.md` (apart from its `generated` time, the replay's clock) and `dependencies.jsonl`; a
+   fresh run at T2 differs in `schedule_id`, the recommended line (Python `3.13.x`, PHP `8.4.x`)
+   and that line's end; a tampered inline snapshot exits 3. Test:
+   `TestRuntimeScheduleReplayIdentity`.
+7. **Swapped companion or snapshot.** A valid different inline snapshot with its digest
+   rewritten, or a companion whose `schedule_sha256` differs from the saved snapshot, exits 3.
+   Test:
    `TestRuntimeScheduleSwappedCompanionRejected`.
 8. **Legacy, enrich and offline.** `legacy10` validates in legacy mode; `ingest --raw
    --reevaluate` uses `legacy-2026-12-07` with its limit and no `schedule_retrieved`; the legacy
@@ -294,7 +311,30 @@ func NodeEvidence(project string, now time.Time, s *Snapshot) []model.RuntimeHea
 
 A generated value disagrees with Part 3; a pinned file's digest disagrees with `sources.json`; a
 byte change falls outside invariant 4; a golden regeneration is needed before Audit 18 is
-complete (stop the commit, continue the code).
+complete (stop the commit, continue the code); a change outside `audit/` and `docs/`, including
+`agent/`, is needed (plan decision 16).
+
+## 8. Change log
+
+### 2026-12-12 — Implementation findings
+
+- Plan decision 16: the snapshot is inline in `raw/run.json` as `runtime_schedules`
+  `{sha256, snapshot}`, not the bound file `raw/runtime-schedules.json`. The Agent copier
+  dropped the new file, and Agent changes are out of scope. `CheckBundle` validates the inline
+  snapshot with `raw/run.json`, so `audit query validate` output keeps its lines.
+- AC 6: the Python digest-row assertion is dropped (§4.6 gap). The Python case asserts baseline
+  identity, replay and the T2 move; the interval rule is unit-tested.
+- Named goldens added in invariant 4: the `query/two-controllers` evaluator outputs, the
+  `findings.json` companion digest, and compare goldens in IDs only, with the `pre19/` copies and
+  `TestCompareGoldensModuloSideIDs` moved forward from 19B.
+- Validator codes added: `schedule_malformed_line`, `schedule_unknown_runtime`,
+  `schedule_too_large`.
+- Contract gaps, decided in code: the schedule age is `Snapshot.AgeDays`, not a stored field;
+  `no_line_with_twelve_months` is returned by `Recommend` with no baseline field; a baseline's
+  `limits` hold only its own runtime's limits; the legacy Node `sha256` is that of the shipped
+  `node-schedule.json`; `newestPythonMinor` scans every snapshot line, including unreleased
+  ones; the PHP `schedule` URL stays `supported-versions.php`, and Python's becomes the pinned
+  `python-releases.toml` URL.
 
 ## Shared agent rules
 

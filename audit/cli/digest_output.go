@@ -66,8 +66,10 @@ func withoutDigestLimit(limits []string) []string {
 // saved raw evidence.
 func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input {
 	in := depdigest.Input{Findings: f, Selection: b.Manifest.Selection, Projects: make([]depdigest.ProjectInput, len(f.Projects)), RuntimeLines: map[string][]string{}}
+	// An unbound runtime is checked against every line released at the assessment time.
+	schedule, assessed := b.runtimeSnapshot(), b.runtimeAssessedTime()
 	for _, runtime := range []string{"node", "php", "python"} {
-		in.RuntimeLines[runtime] = freshness.RuntimeLines(runtime)
+		in.RuntimeLines[runtime] = schedule.Lines(runtime, assessed)
 	}
 	if companion != nil {
 		var c copyCompanion

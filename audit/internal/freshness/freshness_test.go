@@ -142,14 +142,14 @@ func TestNodeLifecycle(t *testing.T) {
 	put("Dockerfile", "FROM node:12-alpine\nFROM node:22-alpine\n")
 	put(".github/workflows/test.yml", "jobs:\n  test:\n    strategy:\n      matrix:\n        node-version: [14, '22.x']\n    steps:\n      - uses: actions/setup-node@v4\n        with:\n          node-version: ${{ matrix.node-version }}\n")
 	now := time.Date(2026, 11, 29, 0, 0, 0, 0, time.UTC)
-	results := NodeEvidence(root, now)
+	results := NodeEvidence(root, now, Legacy())
 	if len(results) != 5 || results[0].Status != "eol" || results[0].Version != "14.2.0" ||
 		results[1].Status != "eol" || results[2].Status != "supported" ||
 		results[3].Status != "eol" || results[3].Declaration != "14" || results[4].Status != "supported" {
 		t.Fatalf("runtime findings: %+v", results)
 	}
 	put("package.json", `{"engines":{"node":"*"}}`)
-	if next := NodeEvidence(root, now); next[0].Status != "missing_minimum" {
+	if next := NodeEvidence(root, now, Legacy()); next[0].Status != "missing_minimum" {
 		t.Fatalf("missing minimum was not flagged: %+v", next)
 	}
 	t.Setenv("npm_config_registry", "https://private.example.test")

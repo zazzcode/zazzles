@@ -1,0 +1,4 @@
+[project]
+name = "zazzles-fixture-unbound"
+version = "0.1.0"
+dependencies = ["zazzles-fixture-child==1.0.0"]

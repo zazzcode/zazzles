@@ -73,7 +73,7 @@ Node.js, Python and PHP alike, without package advisories:
 | Slice | Scope in one line | Covers |
 | --- | --- | --- |
 | 19A Schedule provenance | Snapshot generated from pinned sources; offline validation; one boundary rule; staleness; saved snapshot passed to every call site; legacy snapshot; evaluator 11 | A7, A8 (replay identity) |
-| 19B Lifecycle discovery | Bounded inventory for npm, pnpm, Python and PHP roots on every run; `raw/runtimes.json`; `findings.runtimes` (`audit-lifecycle-1`); replay marker; side-ID control | A1–A3, A8, A9, A10 |
+| 19B Lifecycle discovery | Bounded inventory for npm, pnpm, Python and PHP roots on every run; inline `runtime_evidence` in `raw/run.json`; `findings.runtimes` (`audit-lifecycle-1`); replay marker; side-ID control | A1–A3, A8, A9, A10 |
 | 19C Maintenance rows | `--package-freshness` runtime rows for Python and PHP; Node rows on the saved snapshot with `ending` | A1 (freshness), Node regression |
 | 19D Python projection | Bound current line, interval evaluation, second projected assessment, prerequisite-linked actions, digest terms | A4, A5, A9 (provider failure) |
 | 19E PHP visibility | Disabled and conflicting PHP baselines, server evidence, Node and Composer ordering controls | A3 (disabled), A6 |
@@ -149,13 +149,13 @@ Order: 19A, 19B, 19C, 19D, 19E, 19F. 19C and 19E depend on 19B. 19D depends on 1
    Because inventing a day would move a status boundary by up to a month on a date the source
    does not state.
 9. **Byte churn in named steps; amendment to 18B §7.**
-   - **What changes.** `raw/run.json` gains the bound entries `runtime_schedules` (19A, with a
-     baseline; 19B, every recognized project) and `runtime_evidence` (19B). Compare goldens
+   - **What changes.** `raw/run.json` gains the inline objects `runtime_schedules` (19A, with a
+     baseline; 19B, every recognized project) and `runtime_evidence` (19B) (decision 16). Compare goldens
      first move in 19B, because compare fixtures run without `--remediation-facts`.
    - **Proof.** `TestCompareGoldensModuloSideIDs` compares each compare golden with a committed
      normalized copy of its pre-19 bytes (19B §4.5).
    - **What this reverses.** 18A §5 left `evidence.json` unbound so that side IDs would not
-     change. Audit 19 binds the two runtime raw files anyway, because they are captured inputs,
+     change. Audit 19 records the two runtime captures in `raw/run.json` anyway, because they are captured inputs,
      not derived outputs. The declarations come from target files that are not saved, and the
      snapshot comes from the build, so neither can be validated by rebuilding. Exactly what
      changes:
@@ -195,6 +195,11 @@ Order: 19A, 19B, 19C, 19D, 19E, 19F. 19C and 19E depend on 19B. 19D depends on 1
     assessment time. That includes Python 1.6 to 3.7 and EOL lines. Because an unbound project
     may run any released line, and dropping EOL lines would report a requirement as met on lines
     the project may still use.
+16. **No new bound raw files** (lead, 2026-12-12). Lifecycle capture is inline in
+    `raw/run.json`: `runtime_schedules` holds the snapshot object and the SHA-256 of its
+    canonical bytes, and 19B's `runtime_evidence` holds the declarations. Because the Agent
+    copier allowlists bound files and the owner spec forbids Agent changes, a new bound file
+    would be dropped when the Agent copies a bundle.
 
 # Implementation and independent review
 

@@ -114,6 +114,10 @@
       "description": "Path and digest of raw/evaluation-trace.jsonl.gz, written with --evaluation-trace; replay neither reads nor reproduces it.",
       "$ref": "#/$defs/File"
     },
+    "runtime_schedules": {
+      "description": "The runtime schedule snapshot the runtime baselines were evaluated on, held inline; written only when a baseline was evaluated. Replay reads it, never the schedule built into the binary.",
+      "$ref": "#/$defs/RuntimeSchedules"
+    },
     "platform_evidence": {
       "description": "Path and digest of the saved platform evidence.",
       "$ref": "#/$defs/File"
@@ -179,6 +183,26 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "RuntimeSchedules": {
+      "description": "An inline runtime schedule snapshot and its identity.",
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "description": "SHA-256 of the snapshot's canonical bytes: compact JSON in the documented key order, without HTML escaping, with one trailing newline. Each runtime baseline's schedule_sha256 names it.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "snapshot": {
+          "description": "The snapshot object, as zazzles.audit.runtime-schedules.v1.schema.json describes it.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "sha256",
+        "snapshot"
+      ],
+      "additionalProperties": false
+    },
     "Abandoned": {
       "description": "Abandoned is publisher status reported by the audit tool.",
       "type": "object",

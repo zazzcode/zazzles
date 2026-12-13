@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/composer"
 )
@@ -97,20 +98,25 @@ func TestBuildBaselineMovePolicy(t *testing.T) {
 		{"php newer than recommended", "php", "8.5.0", "8.5.0", "supported", model.CompareComposerVersions},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			base := buildBaseline(tc.runtime, tc.current, "engines", at, tc.compare, true)
+			base := buildBaseline(freshness.Legacy(), tc.runtime, tc.current, "engines", at, tc.compare, true)
 			if base.Evaluated != tc.evaluated || base.CurrentStatus != tc.status || base.Schedule == "" || base.Recommended == "" {
 				t.Fatalf("unexpected baseline: %+v", base)
 			}
 		})
 	}
 	// Python reports status and recommendation but is never rebound.
-	py := buildBaseline("python", "3.10.0", "requires-python", at, nil, false)
+	py := buildBaseline(freshness.Legacy(), "python", "3.10.0", "requires-python", at, nil, false)
 	// A recommended line is evaluated as its newest release, so a minimum patch within it is admitted.
 	if got := lineCeiling("24.x"); got != "24.99999.0" || lineCeiling("8.3.x") != "8.3.99999" || lineCeiling("8.2.4") != "8.2.4" {
 		t.Fatalf("line ceiling: %s", got)
 	}
 	if py.Evaluated != "3.10.0" || py.CurrentStatus != "eol" || py.Recommended != "3.12.x" {
 		t.Fatalf("python baseline: %+v", py)
+	}
+	// The legacy snapshot carries its identity and its limit, and no retrieval date.
+	if py.ScheduleID != "legacy-2026-12-07" || py.ScheduleSHA256 != freshness.Legacy().SHA256() || py.ScheduleRetrieved != "" ||
+		!slices.Equal(py.Limits, []string{"schedule_assumed:legacy-2026-12-07"}) || py.CurrentEndPrecision != "day" {
+		t.Fatalf("python baseline identity: %+v", py)
 	}
 }
 

@@ -1,0 +1,1 @@
+{"results":[{"source":{"type":"lockfile"},"packages":[{"package":{"name":"zazzles-fixture-child","version":"1.0.0","ecosystem":"PyPI"},"vulnerabilities":[{"id":"FIXTURE-2026-1","affected":[{"package":{"name":"zazzles-fixture-child","ecosystem":"PyPI"},"ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"},{"fixed":"1.1.0"}]}]}]}]}]}]}

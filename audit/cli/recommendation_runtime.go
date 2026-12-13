@@ -28,16 +28,21 @@ func runtimeMove(base *facts.RuntimeBaseline) string {
 	return lineCeiling(base.Evaluated)
 }
 
-// recommendedLine writes a line's first release ("24.0.0", "8.3.0") as the line ("24.x", "8.3.x").
-func recommendedLine(runtime, first string) string {
-	if first == "" {
+// recommendedLine writes a schedule line ("24", "8.3") as the line ("24.x", "8.3.x").
+func recommendedLine(line string) string {
+	if line == "" {
 		return ""
 	}
-	if runtime == "node" {
-		major, _, _ := strings.Cut(first, ".")
-		return major + ".x"
+	return line + ".x"
+}
+
+// firstRelease is a line's first release ("24.0.0", "8.3.0"), which a move compares with the
+// bound version.
+func firstRelease(runtime, line string) string {
+	if runtime == "node" && !strings.Contains(line, ".") {
+		return line + ".0.0"
 	}
-	return strings.TrimSuffix(first, ".0") + ".x"
+	return line + ".0"
 }
 
 // lineCeiling turns a line ("24.x", "8.3.x") into a version above every release of that line,
@@ -65,25 +70,34 @@ func (b bundle) assessedTime() time.Time {
 // year, or unbound is evaluated on the recommended line when that line is newer. A bound runtime
 // that is itself past or near its end of support is moved to the oldest qualifying line at or
 // above its own, so a newer end-of-life runtime still moves and nothing is ever downgraded.
-func buildBaseline(runtime, current, source string, at time.Time, compare func(a, b string) int, rebind bool) *facts.RuntimeBaseline {
+// Status and the recommendation follow the snapshot's one boundary rule at the instant.
+func buildBaseline(schedule *freshness.Snapshot, runtime, current, source string, at time.Time, compare func(a, b string) int, rebind bool) *facts.RuntimeBaseline {
 	if current == "" {
 		source = "unbound"
 	}
 	base := &facts.RuntimeBaseline{Runtime: runtime, Current: current, CurrentSource: source,
-		Schedule: freshness.RuntimeSchedule(runtime), CurrentStatus: "unknown"}
-	if current != "" {
-		_, base.CurrentEOL, base.CurrentStatus = freshness.RuntimeLine(runtime, current, at)
+		Schedule: schedule.SourceURL(runtime), CurrentStatus: "unknown",
+		ScheduleID: schedule.ID, ScheduleSHA256: schedule.SHA256(), Limits: schedule.RuntimeLimits(runtime, at)}
+	if schedule.Retrieved != nil {
+		base.ScheduleRetrieved = *schedule.Retrieved
 	}
-	first, eol := freshness.RecommendedRuntime(runtime, at)
-	ending := base.CurrentStatus == "eol" || base.CurrentStatus == "ending"
-	if rebind && ending {
-		if from, fromEOL := freshness.RecommendedRuntimeFrom(runtime, at, current); from != "" {
-			first, eol = from, fromEOL
+	if current != "" {
+		status := schedule.Status(runtime, current, at)
+		base.CurrentStatus = status.Status
+		if status.Status != "unknown" && status.End != "" {
+			base.CurrentEOL, base.CurrentEndPrecision = status.End, status.Precision
 		}
 	}
-	base.Recommended, base.RecommendedEOL = recommendedLine(runtime, first), eol
+	line, end, _ := schedule.Recommend(runtime, "", at)
+	ending := base.CurrentStatus == "eol" || base.CurrentStatus == "ending"
+	if rebind && ending {
+		if from, fromEnd, _ := schedule.Recommend(runtime, current, at); from != "" {
+			line, end = from, fromEnd
+		}
+	}
+	base.Recommended, base.RecommendedEOL, base.RecommendedEndPrecision = recommendedLine(line), end, freshness.Precision(end)
 	base.Evaluated = current
-	if rebind && first != "" && (current == "" || ending && compare(first, current) > 0) {
+	if rebind && line != "" && (current == "" || ending && compare(firstRelease(runtime, line), current) > 0) {
 		base.Evaluated = base.Recommended
 	}
 	return base
@@ -127,7 +141,7 @@ func (b bundle) nodeBaseline(index int) *facts.RuntimeBaseline {
 	if current != "" && source == "" {
 		source = "declared"
 	}
-	base := buildBaseline("node", current, source, b.assessedTime(), model.CompareVersions, true)
+	base := buildBaseline(b.runtimeSnapshot(), "node", current, source, b.assessedTime(), model.CompareVersions, true)
 	if runtimeMove(base) != "" {
 		if lock := b.Manifest.Projects[index].Lock; lock != nil {
 			var ok bool
@@ -147,7 +161,7 @@ func (b bundle) phpBaseline(index int) *facts.RuntimeBaseline {
 	if current == "disabled" {
 		return nil
 	}
-	base := buildBaseline("php", current, source, b.assessedTime(), model.CompareComposerVersions, true)
+	base := buildBaseline(b.runtimeSnapshot(), "php", current, source, b.assessedTime(), model.CompareComposerVersions, true)
 	if runtimeMove(base) != "" {
 		var ok bool
 		base.Impact, ok = composerLockImpact(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], runtimeMove(base))
@@ -162,11 +176,16 @@ func (b bundle) phpBaseline(index int) *facts.RuntimeBaseline {
 	return base
 }
 
-// newestPythonMinor is the highest 3.x minor in the pinned Python schedule, which bounds the
+// newestPythonMinor is the highest 3.x minor in the bundle's Python schedule, which bounds the
 // search for the lowest release a requires-python specifier admits.
-func newestPythonMinor() int {
+func (b bundle) newestPythonMinor() int {
 	newest := 0
-	for _, line := range freshness.RuntimeLines("python") {
+	rt := b.runtimeSnapshot().Runtime("python")
+	if rt == nil {
+		return newest
+	}
+	for _, entry := range rt.Lines {
+		line := entry.Line
 		if minor, ok := strings.CutPrefix(line, "3."); ok {
 			if n, err := strconv.Atoi(minor); err == nil {
 				newest = max(newest, n)
@@ -187,7 +206,7 @@ func (b bundle) pythonBaseline(index int) *facts.RuntimeBaseline {
 			}
 		}
 		if toml.Unmarshal(declarations.Manifest, &manifest) == nil && manifest.Project.RequiresPython != "" {
-			for minor := 0; minor <= newestPythonMinor() && current == ""; minor++ {
+			for minor := 0; minor <= b.newestPythonMinor() && current == ""; minor++ {
 				version := "3." + strconv.Itoa(minor) + ".0"
 				if match, known := model.MatchPythonSpecifier(version, manifest.Project.RequiresPython); !known {
 					break
@@ -197,7 +216,7 @@ func (b bundle) pythonBaseline(index int) *facts.RuntimeBaseline {
 			}
 		}
 	}
-	return buildBaseline("python", current, source, b.assessedTime(), nil, false)
+	return buildBaseline(b.runtimeSnapshot(), "python", current, source, b.assessedTime(), nil, false)
 }
 
 // attachRuntime records the project's runtime baseline and, when the evaluation moved to a

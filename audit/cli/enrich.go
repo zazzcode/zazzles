@@ -169,6 +169,8 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		if options.remediationFacts && f.Remediation == nil {
 			f.Remediation = &model.Remediation{}
 		}
+		// Rule B1: the new assessment records its own fetch time. Its runtime baseline reads the
+		// saved schedule snapshot, else the embedded one, which publishWith then saves and binds.
 		b.candidates = newCandidateEvidence(options, env, rc)
 		if err := b.publishWith(out, f, true, rc, publishedNames()); err != nil {
 			return operational(stderr, err)

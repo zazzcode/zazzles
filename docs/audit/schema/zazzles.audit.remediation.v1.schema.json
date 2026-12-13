@@ -2084,23 +2084,52 @@
           "type": "string"
         },
         "current_eol": {
-          "description": "The current EOL of this runtime baseline.",
+          "description": "The first unsupported day (YYYY-MM-DD) or month (YYYY-MM) of the current line, as the schedule states it.",
           "type": "string"
+        },
+        "current_end_precision": {
+          "description": "Precision of current_eol: day or month. A month end is ending from the month's first day and end-of-life from the next month's first day.",
+          "type": "string",
+          "enum": [
+            "day",
+            "month"
+          ]
         },
         "recommended": {
           "description": "The recommended of this runtime baseline.",
           "type": "string"
         },
         "recommended_eol": {
-          "description": "The recommended EOL of this runtime baseline.",
+          "description": "The first unsupported day (YYYY-MM-DD) or month (YYYY-MM) of the recommended line, as the schedule states it.",
           "type": "string"
+        },
+        "recommended_end_precision": {
+          "description": "Precision of recommended_eol: day or month.",
+          "type": "string",
+          "enum": [
+            "day",
+            "month"
+          ]
         },
         "evaluated": {
           "description": "The evaluated of this runtime baseline.",
           "type": "string"
         },
         "schedule": {
-          "description": "The schedule of this runtime baseline.",
+          "description": "URL of the runtime's first schedule source.",
+          "type": "string"
+        },
+        "schedule_id": {
+          "description": "Identifier of the runtime schedule snapshot the baseline was evaluated on; legacy-2026-12-07 for a bundle saved without one.",
+          "type": "string"
+        },
+        "schedule_sha256": {
+          "description": "SHA-256 of the snapshot's canonical bytes, saved inline in raw/run.json as runtime_schedules; replay rejects a mismatch.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "schedule_retrieved": {
+          "description": "Retrieval date of the snapshot; absent for the legacy snapshot, whose dates were not retrieved.",
           "type": "string"
         },
         "impact": {
@@ -2113,6 +2142,13 @@
         "impact_unavailable": {
           "description": "`impact_unavailable` marks a move whose lockfile could not be read, so an empty Impact is unknown.",
           "type": "boolean"
+        },
+        "limits": {
+          "description": "What limits the schedule's conclusions: schedule_assumed:<id> (legacy snapshot), schedule_future (assessed before the retrieval date), schedule_stale:<runtime> (more than 90 days after it).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [

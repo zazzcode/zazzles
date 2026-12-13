@@ -38,7 +38,7 @@ before editing and MUST preserve unrelated user changes.
 | Implement, test, resume, or verify work | Assigned contract and local run log, [execution discipline](.zazz/docs/agent-execution-discipline.md), `spec-driven`, and matched [standards](.zazz/standards/index.yaml) |
 | Create or manage a worktree | [Worktree setup](.zazz/docs/worktree-setup.md); [Worktrunk cheat sheet](.zazz/docs/wt-cheat-sheet.md) only when using Worktrunk |
 | Set up or troubleshoot gopls for Claude Code or Codex | [gopls setup](.zazz/docs/gopls-setup.md) |
-| Start sessions or subagents with a tool's own worktree or session features | [Agent tool integrations](.zazz/docs/agent-tool-integrations.md) |
+| Use a coding tool that can create its own worktrees, branches, sessions or subagents | [Agent tool integrations](.zazz/docs/agent-tool-integrations.md) |
 | Refine SDLC or ownership/process rules | [Zazz methodology](.zazz/docs/zazz-methodology.md) |
 | Edit documentation or standards | Matched [standards](.zazz/standards/index.yaml) and `doc-check` |
 | Prepare, review, or resolve feedback on a PR | [PR process](.zazz/standards/pr-process.md) and matching `pr-builder`/`pr-review`/`pr-feedback-resolution` skill; [human-review guide](.zazz/docs/human-in-loop-pr-review-strategy.md) only for review policy |
@@ -68,7 +68,9 @@ the user-assigned sibling worktree. The container and `.bare/` are not source ch
 Agents MUST NOT create or use worktrees outside this structure, including `.claude/worktrees/`,
 other tool-specific nested checkouts, temporary clones or alternate repository copies. Any authorized
 new worktree MUST be registered with the existing `.bare/` repository and placed directly under the
-same container. Reuse the assigned checkout for the current deliverable.
+same container. Reuse the assigned checkout for the current deliverable. A session that finds itself
+in a tool-created checkout or on a tool-created branch MUST stop and ask the owner; it MUST NOT work
+around a guard that blocks edits there.
 
 Before editing, agents MUST verify `pwd`, `git branch --show-current`, `git status --short --branch`
 and `git worktree list`. The active user's assigned path takes precedence over paths in older
@@ -79,9 +81,10 @@ continuing; do not silently switch to the handoff's path. See [worktree setup](.
 
 These rules apply to every coding tool that starts subagents or separate sessions:
 
-- Subagents never use worktree isolation. They share the assigned checkout and own disjoint files.
-  Lower-cost models are acceptable for scoped implementation; the lead reviews their diffs and runs
-  the gates.
+- Subagents never use worktree isolation: no subagent gets its own worktree, clone or other copy of
+  the repository. They share the assigned checkout and own disjoint files.
+- Subagents on lower-cost models are acceptable for scoped implementation. The lead reviews their
+  diffs and runs the gates.
 - Every agent's model is visible. Pass an explicit model when starting a subagent or session, because
   an agent started without one can inherit the parent's model. Begin each agent's description with its
   model, for example `[opus] plan review r1` or `[sonnet] phase 03 implementer`. Show an agent, role and

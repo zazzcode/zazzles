@@ -17,7 +17,9 @@ The desktop app can create its own worktrees and start separate sessions. Keep b
 assigned sibling worktree:
 
 - Start desktop sessions on the assigned sibling worktree folder with the app's worktree option off.
-- Never use app-created `.claude/worktrees/` checkouts or `claude/*` branches. A session that finds
-  itself in one MUST stop and ask the owner instead of working around the edit guard.
+- Never use app-created `.claude/worktrees/` checkouts or `claude/*` branches. These are the
+  tool-created checkouts and branches of the
+  [worktree location](../../AGENTS.md#worktree-location) stop rule: a session that finds itself in
+  one MUST stop and ask the owner instead of working around the edit guard.
 - When starting another session with `start_session`, set `cwd` to the assigned worktree and
   `use_worktree: false`.

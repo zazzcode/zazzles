@@ -253,9 +253,10 @@ feed as fixed, and reports each clear with its precision and evidence:
 ```
 
 `--format evidence` prints the comparison evidence as one JSON object and `--format html`
-renders it as a page. `--parent <dir>` adds the intermediate run folder of a chain, and
-`--advisory ID` or `--library NAME[@ECOSYSTEM]` prints how one advisory or library was
-tracked. Runtime lifecycle is not a finding: two run folders of one lockfile whose lifecycle was
+renders it as a page. With `--format evidence` or `html`, `--parent <dir>` adds the
+intermediate run folder of a chain, and `--advisory ID` or `--library NAME[@ECOSYSTEM]` prints
+how one advisory or library was tracked; without one of those formats these flags are a usage
+error. Runtime lifecycle is not a finding: two run folders of one lockfile whose lifecycle was
 assessed on different schedules compare with nothing cleared and no transition.
 [Compare two saved audits](query.md#compare-two-saved-audits) explains binding, objectives,
 output fields and exit codes.

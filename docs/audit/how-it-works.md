@@ -334,8 +334,9 @@ from an incomplete scan. The saved run contains normalized image evidence for of
 - `audit report` regenerates HTML and Markdown from saved findings.
 - `audit query` reads a saved run folder, and `audit query runtime` its runtime lifecycle.
 - `audit compare` compares two saved run folders. `--format evidence|html` prints the
-  comparison evidence, `--parent DIR` adds the intermediate folder of a chain, and
-  `--advisory ID` or `--library NAME[@ECOSYSTEM]` prints one advisory's or library's tracking.
+  comparison evidence. With `--format evidence` or `html`, `--parent DIR` adds the
+  intermediate folder of a chain, and `--advisory ID` or `--library NAME[@ECOSYSTEM]` prints
+  one advisory's or library's tracking.
   Runtime lifecycle is not a finding, so a change in it alone clears and transitions nothing.
   [Compare two saved audits](query.md#compare-two-saved-audits)
 

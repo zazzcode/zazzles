@@ -20,7 +20,8 @@ utility independent of the product code and model providers.
   cover raw HTML comments and final newlines. Unchanged prose lines can provide
   paragraph and comment context for changed lines.
 - JSON checks decode each quoted key or value once, report its original physical line,
-  and retain raw checks on malformed fixture content. Escaped tabs and line endings
+  and retain raw checks on malformed fixture content. Raw tabs and unknown escapes do
+  not prevent decoding the remaining escapes. Escaped tabs and line endings
   are valid layout. JSON syntax and Markdown formatting are outside this check.
 - Prompt indicators in non-Markdown sample reports and recognized package fixtures are
   advisory. The narrow JSON fixture allowance for escaped bell and escape preserves

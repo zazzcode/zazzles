@@ -2,7 +2,9 @@ package main
 
 import (
 	"bytes"
-	"encoding/json"
+	"strings"
+	"unicode/utf16"
+	"unicode/utf8"
 )
 
 // JSON strings cannot cross a physical line. This also lets JSON Lines and
@@ -59,21 +61,95 @@ func lintJSONLine(raw []byte, role fileRole, report func(string, bool)) {
 		token := raw[:end+1]
 		value := string(token[1:end])
 		if bytes.IndexByte(token, '\\') >= 0 {
-			var decoded string
-			if json.Unmarshal(token, &decoded) == nil {
-				value = decoded
-				// Newline and carriage return are ordinary layout in decoded text.
-				lintHidden(value, func(r rune) {
-					if r != '\n' && r != '\r' {
-						// Version-query fixtures can preserve terminal bell and escape.
-						once(hiddenFinding(r), role == testFixture && (r == '\a' || r == '\x1b'))
-					}
-				})
-			}
+			value = decodeJSONString(token[1:end])
+			// Newline and carriage return are ordinary layout in decoded text.
+			lintHidden(value, func(r rune) {
+				if r != '\n' && r != '\r' {
+					// Version-query fixtures can preserve terminal bell and escape.
+					once(hiddenFinding(r), role == testFixture && (r == '\a' || r == '\x1b'))
+				}
+			})
 		}
 		lintPromptValue(value, prompt)
 		raw = raw[end+1:]
 	}
+}
+
+// decodeJSONString decodes JSON escapes once without requiring a valid string.
+// A strict decoder rejects the whole string for one raw tab or unknown escape,
+// which would leave every other escape in that string unchecked. Unknown
+// escapes keep their source text, and unpaired surrogates become U+FFFD.
+func decodeJSONString(body []byte) string {
+	var out strings.Builder
+	out.Grow(len(body))
+	for i := 0; i < len(body); i++ {
+		c := body[i]
+		if c != '\\' || i+1 == len(body) {
+			out.WriteByte(c)
+			continue
+		}
+		i++
+		switch body[i] {
+		case '"', '\\', '/':
+			out.WriteByte(body[i])
+		case 'b':
+			out.WriteByte('\b')
+		case 'f':
+			out.WriteByte('\f')
+		case 'n':
+			out.WriteByte('\n')
+		case 'r':
+			out.WriteByte('\r')
+		case 't':
+			out.WriteByte('\t')
+		case 'u':
+			r, ok := hexRune(body[i+1:])
+			if !ok {
+				out.WriteString(`\u`)
+				continue
+			}
+			i += 4
+			if utf16.IsSurrogate(r) {
+				rest := body[i+1:]
+				if bytes.HasPrefix(rest, []byte(`\u`)) {
+					if low, ok := hexRune(rest[2:]); ok {
+						if pair := utf16.DecodeRune(r, low); pair != utf8.RuneError {
+							out.WriteRune(pair)
+							i += 6
+							continue
+						}
+					}
+				}
+				r = utf8.RuneError
+			}
+			out.WriteRune(r)
+		default:
+			out.WriteByte('\\')
+			out.WriteByte(body[i])
+		}
+	}
+	return out.String()
+}
+
+func hexRune(digits []byte) (rune, bool) {
+	if len(digits) < 4 {
+		return 0, false
+	}
+	var r rune
+	for _, c := range digits[:4] {
+		switch {
+		case '0' <= c && c <= '9':
+			c -= '0'
+		case 'a' <= c && c <= 'f':
+			c -= 'a' - 10
+		case 'A' <= c && c <= 'F':
+			c -= 'A' - 10
+		default:
+			return 0, false
+		}
+		r = r<<4 | rune(c)
+	}
+	return r, true
 }
 
 func stringEnd(token []byte) int {

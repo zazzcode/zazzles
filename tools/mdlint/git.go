@@ -36,16 +36,36 @@ func (b *gitOutput) Write(data []byte) (int, error) {
 	return b.buf.Write(data)
 }
 
+const gitStderrLimit = 4 << 10
+
+// gitStderr keeps the start of Git's error output for diagnostics. It accepts
+// and discards the rest so a verbose failure cannot stall or fail the command.
+type gitStderr struct {
+	buf bytes.Buffer
+}
+
+func (b *gitStderr) Write(data []byte) (int, error) {
+	if room := gitStderrLimit - b.buf.Len(); room > 0 {
+		b.buf.Write(data[:min(len(data), room)])
+	}
+	return len(data), nil
+}
+
 func git(dir string, args ...string) ([]byte, error) {
 	cmd := exec.Command("git", args...)
 	cmd.Dir = dir
 	out := gitOutput{limit: gitOutputLimit}
+	var stderr gitStderr
 	cmd.Stdout = &out
+	cmd.Stderr = &stderr
 	err := cmd.Run()
 	if out.overflow {
 		return nil, fmt.Errorf("git %s output exceeds the %d MiB lint limit", args[0], gitOutputLimit>>20)
 	}
 	if err != nil {
+		if detail := bytes.TrimSpace(stderr.buf.Bytes()); len(detail) != 0 {
+			return nil, fmt.Errorf("git %s failed: %w (%+q)", args[0], err, detail)
+		}
 		return nil, fmt.Errorf("git %s failed: %w", args[0], err)
 	}
 	return out.buf.Bytes(), nil

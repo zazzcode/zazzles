@@ -46,7 +46,8 @@ Prose checks normalize HTML entities, Unicode spaces, fullwidth ASCII, and simpl
 formatting. A nearby unchanged line can supply paragraph or comment context for a changed
 line. JSON diagnostics use the physical line containing the quoted string. Decoded
 line breaks remain layout within that string. The checker handles incomplete JSON
-specimens without requiring valid JSON. HTML entities are interpreted in prose only.
+specimens without requiring valid JSON. A raw tab or unknown escape does not stop the
+checker from decoding the other escapes in that string. HTML entities are interpreted in prose only.
 YAML, HTML, and compressed report files are outside the current coverage.
 
 New files, including rename destinations, are checked in full. An in-limit replacement

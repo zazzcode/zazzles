@@ -146,3 +146,20 @@ func TestGitOutputLimit(t *testing.T) {
 		t.Fatal("Git output limit must apply to io.Copy")
 	}
 }
+
+func TestGitErrorsIncludeBoundedStderr(t *testing.T) {
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	_, err := git(t.TempDir(), "rev-parse", "--verify", "missing-ref^{commit}")
+	if err == nil || !strings.Contains(err.Error(), "fatal:") {
+		t.Fatalf("expected Git's error text, got %v", err)
+	}
+
+	var stderr gitStderr
+	if n, err := stderr.Write(bytes.Repeat([]byte("x"), gitStderrLimit+10)); err != nil || n != gitStderrLimit+10 {
+		t.Fatalf("Write = %d, %v; want every byte accepted", n, err)
+	}
+	if n, err := stderr.Write([]byte("more")); err != nil || n != 4 || stderr.buf.Len() != gitStderrLimit {
+		t.Fatalf("Write = %d, %v with %d bytes kept; want %d", n, err, stderr.buf.Len(), gitStderrLimit)
+	}
+}

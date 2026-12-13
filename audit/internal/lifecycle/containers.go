@@ -217,7 +217,11 @@ func (c *collector) owner(dir, runtime string) string {
 		if dir == "." || dir == "" {
 			return ""
 		}
-		dir = path.Dir(dir)
+		parent := path.Dir(dir)
+		if parent == dir {
+			return ""
+		}
+		dir = parent
 	}
 }
 

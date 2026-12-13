@@ -160,6 +160,9 @@ func validDeclaration(d model.RuntimeDeclaration, projects map[projectRuntime]bo
 func ValidateRefs(raw Raw, images []model.PlatformImage) error {
 	byID := map[string]model.PlatformImage{}
 	for _, image := range images {
+		if image.File == "." || !relative(image.File) {
+			return fmt.Errorf("%w: invalid platform image file", errInvalidLifecycle)
+		}
 		byID["img:"+image.ID] = image
 	}
 	for _, d := range raw.Declarations {

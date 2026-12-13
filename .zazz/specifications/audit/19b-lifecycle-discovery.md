@@ -352,7 +352,9 @@ fails, or the change would need a new comparison-context role or bound file.
   stable source occurrences and indexed runtime ownership. Docker aliases resolve in stage
   order. Finite matrices preserve floating alternatives and the declaration collector
   enforces the cap during capture. Tests in AC 2 and `TestSetupMatrixUncertaintyAndConflicts`
-  cover the corrected behavior.
+  cover the corrected behavior. Platform image file paths must be target-relative before
+  ownership lookup. `TestValidateRefsRejectsNonrelativeImageFiles` covers malformed paths, and
+  `TestAliasReplayAtDeclarationCap` checks both retained and capped final stages.
 
 - 2026-12-13. Sharded review SD-7. §4.2 applies the wire-format line bound during capture
   and measured-release intake. `TestNormalize` and `TestRuntimeEvidenceRecords` cover both paths.

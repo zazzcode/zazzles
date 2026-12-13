@@ -2,12 +2,66 @@ package lifecycle
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/platform"
 )
+
+func TestValidateRefsRejectsNonrelativeImageFiles(t *testing.T) {
+	for _, file := range []string{"/outside/Dockerfile", "../Dockerfile"} {
+		img := model.PlatformImage{ID: "image-example", File: file, Source: "dockerfile", Line: 1}
+		if err := ValidateRefs(Raw{}, []model.PlatformImage{img}); err == nil {
+			t.Errorf("%q: accepted a platform image outside the target", file)
+		}
+	}
+}
+
+func TestAliasReplayAtDeclarationCap(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		files map[string]string
+		final bool
+	}{
+		{"final retained", nil, true},
+		{"build rows before final", map[string]string{".nvmrc": "24.1.0"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			in := Input{Projects: []model.Project{{Dir: ".", Ecosystem: "npm"}}, Files: files(tc.files),
+				Schedule: harness(t), AssessedAt: assessed, CapturedBy: "run"}
+			var previous model.PlatformImage
+			for i := range declarationCap {
+				name := "step" + strconv.Itoa(i)
+				stage := model.PlatformImage{ID: "image-" + name, Name: name, File: "Dockerfile", Line: i + 1,
+					Source: "dockerfile", Role: "build", Repository: "library/node", Tag: "20"}
+				if i > 0 {
+					stage.State = "stage_alias"
+					in.Aliases = append(in.Aliases, platform.StageAlias{ImageID: stage.ID, Named: previous.ID, Text: previous.Name})
+				}
+				if i == declarationCap-1 {
+					stage.Role = "final"
+				}
+				in.Images = append(in.Images, stage)
+				previous = stage
+			}
+			raw, err := Discover(in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := ValidateRefs(raw, in.Images); err != nil {
+				t.Fatal(err)
+			}
+			final := slices.ContainsFunc(raw.Declarations, func(d model.RuntimeDeclaration) bool {
+				return d.Environment == "runtime" && slices.Equal(d.Normalized, []string{"20"})
+			})
+			if final != tc.final || len(raw.Declarations) != declarationCap {
+				t.Errorf("final retained = %t, want %t, declarations %d", final, tc.final, len(raw.Declarations))
+			}
+		})
+	}
+}
 
 func TestSetupMatrixUncertaintyAndConflicts(t *testing.T) {
 	s := harness(t)

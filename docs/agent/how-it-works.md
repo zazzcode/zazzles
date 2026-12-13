@@ -69,6 +69,11 @@ folder, re-pin it and read it again. A bundle from a newer evaluator than the
 installed Audit build reports `candidate_evaluator_newer:<version>` with
 recovery `recapture` instead: reevaluating it would downgrade the evaluation.
 
+Intake requires the replay to reproduce the findings and installed-copy evidence, including
+workspace member attribution. Missing or different copy evidence holds the capture. Both
+Inspect strategy and recommendation evidence omit candidate details while evaluator recovery
+is required.
+
 `recommendations_available` requires assessed projects without reported
 recommendation or intake gaps. `recommended_below_locked_minimum` alone keeps
 a row `partial` with `review_gaps` but does not hold it: choosing a higher

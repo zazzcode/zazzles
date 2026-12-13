@@ -2,40 +2,13 @@ package intake
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
-	"errors"
-	"maps"
-	"net"
-	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
-	"sync/atomic"
 	"testing"
-
-	audit "github.com/zazzcode/zazzles/audit/cli"
 )
-
-// pythonEOLPlan loads the python-eol-plan bundle, which the Audit module writes from its own
-// run, and returns the capture and its one project ID.
-func pythonEOLPlan(t *testing.T) (*capture, string) {
-	t.Helper()
-	bundle, err := diagnosticBundle(filepath.Join("..", "..", "..", "audit", "testdata", "agent-intake", "python-eol-plan"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	saved, err := loadCapture(bundle)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for id := range saved.reports {
-		return saved, id
-	}
-	t.Fatal("no project")
-	return nil, ""
-}
 
 // TestIntakePythonProjectionLayers: intake keeps the plan's basis and prerequisite, puts the
 // runtime-upgrade action first in the runtime layer, a current action in the independent layer
@@ -43,7 +16,7 @@ func pythonEOLPlan(t *testing.T) (*capture, string) {
 // the plan. A plan whose basis or
 // prerequisite it cannot read holds every non-runtime action as dependent.
 func TestIntakePythonProjectionLayers(t *testing.T) {
-	saved, id := pythonEOLPlan(t)
+	saved, id := agentIntakeBundle(t, "agent-intake", "python-eol-plan")
 	evidence := saved.recommendations(id, true)
 	if evidence.Plan == nil || len(evidence.Plan.Actions) == 0 {
 		t.Fatalf("no plan: %+v", evidence)
@@ -81,7 +54,7 @@ func TestIntakePythonProjectionLayers(t *testing.T) {
 		"projected alone":        func(a *recommendedAction) { a.Prerequisite = "" },
 	} {
 		t.Run(name, func(t *testing.T) {
-			saved, id := pythonEOLPlan(t)
+			saved, id := agentIntakeBundle(t, "agent-intake", "python-eol-plan")
 			c := saved.assessments[id]
 			plan := *c.Plan
 			plan.Actions = slices.Clone(plan.Actions)
@@ -626,168 +599,4 @@ func TestRuntimeEvidenceMissingNeedsBothAbsent(t *testing.T) {
 			t.Fatalf("changed findings runtimes accepted: %v", err)
 		}
 	})
-}
-
-// refuseNetwork replaces http.DefaultTransport, for the test, with a clone whose dialer refuses
-// and counts every connection. A clone keeps the *http.Transport type, so a client that clones
-// the default transport, as Audit's registry client does, inherits the refusing dialer instead
-// of failing its type assertion.
-func refuseNetwork(t *testing.T) *atomic.Int64 {
-	t.Helper()
-	var requests atomic.Int64
-	saved := http.DefaultTransport
-	refusing := saved.(*http.Transport).Clone()
-	refusing.Proxy = nil
-	refusing.DialContext = func(_ context.Context, network, address string) (net.Conn, error) {
-		requests.Add(1)
-		return nil, errors.New("network refused in test: " + network + " " + address)
-	}
-	http.DefaultTransport = refusing
-	t.Cleanup(func() { http.DefaultTransport = saved })
-	return &requests
-}
-
-// treeDigests maps every file under dir to its SHA-256.
-func treeDigests(t *testing.T, dir string) map[string]string {
-	t.Helper()
-	out := map[string]string{}
-	err := filepath.WalkDir(dir, func(name string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
-		}
-		out[name] = digest(fixtureFile(t, name))
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return out
-}
-
-// TestIntakeEvaluatorRecovery: a bundle from evaluator 10 passes intake through an offline
-// reevaluated replay, reports its recommendations as missing with reevaluate_copy, and after
-// the documented ingest --raw --reevaluate into a new folder reports evaluator 11 evidence.
-// The source copy never changes and no request leaves the process.
-func TestIntakeEvaluatorRecovery(t *testing.T) {
-	requests := refuseNetwork(t)
-
-	source := filepath.Join(t.TempDir(), "legacy10")
-	if err := os.CopyFS(source, os.DirFS(filepath.Join("..", "..", "..", "audit", "testdata", "recommendations", "legacy10"))); err != nil {
-		t.Fatal(err)
-	}
-	before := treeDigests(t, source)
-	bundle, err := diagnosticBundle(source)
-	if err != nil {
-		t.Fatal(err)
-	}
-	old, err := loadCapture(bundle)
-	if err != nil {
-		t.Fatalf("intake refused the evaluator-10 bundle: %v", err)
-	}
-	if len(old.reports) != 1 {
-		t.Fatalf("projects %d", len(old.reports))
-	}
-	for id := range old.reports {
-		r := old.recommendations(id, true)
-		if r.Status != "missing" || r.Recovery != "reevaluate_copy" || !slices.Equal(r.Reasons, []string{"candidate_evaluator_outdated:10"}) ||
-			r.Recommendations != nil || r.Plan != nil || r.Runtime != nil {
-			t.Errorf("outdated evidence %+v", r)
-		}
-		if associations, reasons := exactAssociations(id, old.reports[id], old.copies[id]); len(associations) == 0 && len(reasons) == 0 {
-			t.Errorf("copy evidence lost: %v", reasons)
-		}
-	}
-
-	// The documented recovery: reevaluate a private copy offline into a new folder, re-pin it
-	// and read it again.
-	migrated := filepath.Join(t.TempDir(), "migrated")
-	var log bytes.Buffer
-	if code := audit.Run([]string{"ingest", "--raw", filepath.Join(source, "raw"), "--reevaluate", "--out", migrated}, audit.Env{}, &log, &log); code != 0 && code != 1 {
-		t.Fatalf("ingest --raw --reevaluate exited %d: %s", code, log.String())
-	}
-	bundle, err = diagnosticBundle(migrated)
-	if err != nil {
-		t.Fatal(err)
-	}
-	recovered, err := loadCapture(bundle)
-	if err != nil {
-		t.Fatalf("intake refused the reevaluated bundle: %v", err)
-	}
-	for id := range recovered.reports {
-		r := recovered.recommendations(id, true)
-		if r.Evaluator != 11 || (r.Status != "available" && r.Status != "partial") || slices.ContainsFunc(r.Reasons, func(s string) bool {
-			return strings.HasPrefix(s, "candidate_evaluator_outdated")
-		}) {
-			t.Errorf("recovered evidence %+v", r)
-		}
-	}
-	if after := treeDigests(t, source); !maps.Equal(before, after) {
-		t.Error("intake or recovery changed the source copy")
-	}
-	if n := requests.Load(); n != 0 {
-		t.Errorf("%d network requests", n)
-	}
-}
-
-// nodeFloorCompanion copies the node-floor bundle and rewrites its companion and manifest through
-// edit. The companion digest in findings.json and raw/run.json, and the findings digest in
-// raw/run.json, follow the edit.
-func nodeFloorCompanion(t *testing.T, edit func(companion, manifest []byte) ([]byte, []byte)) Bundle {
-	t.Helper()
-	source := filepath.Join(t.TempDir(), "node-floor")
-	if err := os.CopyFS(source, os.DirFS(filepath.Join("..", "..", "..", "audit", "testdata", "agent-intake", "node-floor"))); err != nil {
-		t.Fatal(err)
-	}
-	companion, report, run := filepath.Join(source, companionPath), filepath.Join(source, findingsPath), filepath.Join(source, manifestPath)
-	before, original := fixtureFile(t, companion), fixtureFile(t, report)
-	after, manifest := edit(before, fixtureFile(t, run))
-	if bytes.Equal(before, after) {
-		t.Fatal("the edit left the companion unchanged")
-	}
-	edited := bytes.ReplaceAll(original, []byte(digest(before)), []byte(digest(after)))
-	manifest = bytes.ReplaceAll(manifest, []byte(digest(before)), []byte(digest(after)))
-	manifest = bytes.ReplaceAll(manifest, []byte(digest(original)), []byte(digest(edited)))
-	for name, data := range map[string][]byte{companion: after, report: edited, run: manifest} {
-		if err := os.WriteFile(name, data, 0600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	bundle, err := diagnosticBundle(source)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return bundle
-}
-
-// TestIntakeNewerEvaluator: a bundle from a newer candidate evaluator than this build's is never
-// sent down the reevaluate_copy path, which would downgrade its evaluation. Its projects report
-// candidate_evaluator_newer with recovery recapture, for a matching Audit build. A companion
-// changed under the same evaluator still fails intake: the reevaluated replay verifies only a
-// bundle from another evaluator.
-func TestIntakeNewerEvaluator(t *testing.T) {
-	bundle := nodeFloorCompanion(t, func(companion, manifest []byte) ([]byte, []byte) {
-		return bytes.Replace(companion, []byte(`"candidate_evaluation_version":11`), []byte(`"candidate_evaluation_version":12`), 1),
-			bytes.Replace(manifest, []byte(`"candidate_evaluation_version": 11`), []byte(`"candidate_evaluation_version": 12`), 1)
-	})
-	saved, err := loadCapture(bundle)
-	if err != nil {
-		t.Fatalf("intake refused the evaluator-12 bundle: %v", err)
-	}
-	if len(saved.reports) != 1 {
-		t.Fatalf("projects %d", len(saved.reports))
-	}
-	for id := range saved.reports {
-		r := saved.recommendations(id, true)
-		if r.Status != "missing" || r.Recovery != "recapture" || !slices.Equal(r.Reasons, []string{"candidate_evaluator_newer:12"}) ||
-			r.Recommendations != nil || r.Plan != nil || r.Runtime != nil {
-			t.Errorf("newer evidence %+v", r)
-		}
-	}
-
-	tampered := nodeFloorCompanion(t, func(companion, manifest []byte) ([]byte, []byte) {
-		return bytes.Replace(companion, []byte(`"target":"1.0.1"`), []byte(`"target":"1.0.2"`), 1), manifest
-	})
-	if _, err := loadCapture(tampered); err == nil {
-		t.Fatal("intake accepted a changed companion under the same evaluator")
-	}
 }

@@ -8,9 +8,17 @@ Requires 02.
 
 Declare expected project and scope pairs before consuming reports. Bind scope, source revision, tool evidence, raw inputs and lock identity. Preserve audited projects when peers fail. Preserve precision and advisory associations.
 
+When the saved candidate evaluator differs, require offline reproduction of the findings and
+detector-derived companion projects, including installed copies and member attribution.
+Withhold candidate assessments from both recommendation evidence and Inspect strategy until
+the evaluator matches.
+
 ## Acceptance
 
 An omitted project, duplicate scope, unknown schema and failed report all remain coverage holds. An independently complete project remains eligible.
+
+Evaluator recovery preserves exact association keys and independent coverage holds. Intake
+holds the capture when the companion's detector projects differ from the offline replay.
 
 ## Explain pnpm inventory holds
 
@@ -28,6 +36,9 @@ vet, Markdown, formatting and independent review on the exact stacked
 revision. Leave detectors and their documentation unchanged.
 
 ## Implementation and review change log
+
+- December 13, 2026. Sharded Audit 19 review tightened detector evidence checks on evaluator
+  fallback and withheld candidate assessments from Inspect strategy during recovery.
 
 - December 12, 2026. Runtime advice conflicted with a locked package
   minimum even on a plan with no actions. Check the evaluated line

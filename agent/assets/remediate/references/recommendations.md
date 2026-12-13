@@ -151,6 +151,10 @@ than the installed Audit build. Never reevaluate it, which would downgrade its
 evaluation. Its recovery is `recapture`: capture again with an Audit build
 whose evaluator matches, or install that build and read the bundle again.
 
+For either evaluator mismatch, Inspect strategy and recommendation evidence withhold
+the candidate assessment. Intake checks that an offline replay reproduces the findings
+and installed-copy evidence before qualifying the capture.
+
 If recovery is blocked, record the project, scope, reason and next action.
 Continue independent work and hold closure for affected work. Keep the gaps
 and any verified results visible in the draft for owner review.

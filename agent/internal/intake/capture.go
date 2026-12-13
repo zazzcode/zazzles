@@ -179,19 +179,18 @@ func loadCapture(b Bundle) (*capture, error) {
 		}
 		s.assessedAt = c.Observed.AssessedAt
 	}
-	if err := s.replay(snapshot, filepath.Join(private, "replayed")); err != nil {
-		return nil, err
-	}
+	var companion []byte
 	if ref := s.manifest.Remediation; ref != nil && ref.Path != "" {
-		name := companionPath
-		if _, err := os.Stat(filepath.Join(snapshot, "raw", companionPath)); err == nil {
-			name = path.Join("raw", companionPath)
-		}
-		data, err := os.ReadFile(filepath.Join(snapshot, filepath.FromSlash(name)))
+		companion, err = readRemediation(snapshot)
 		if err != nil {
 			return nil, fmt.Errorf("read validated remediation companion: %w", err)
 		}
-		if err := s.decodeCompanion(data); err != nil {
+	}
+	if err := s.replay(snapshot, filepath.Join(private, "replayed"), companion); err != nil {
+		return nil, err
+	}
+	if companion != nil {
+		if err := s.decodeCompanion(companion); err != nil {
 			return nil, err
 		}
 	}
@@ -231,7 +230,7 @@ func (s *capture) decode(run, report []byte) error {
 	return nil
 }
 
-func (s *capture) replay(snapshot, output string) error {
+func (s *capture) replay(snapshot, output string, companion []byte) error {
 	var stderr bytes.Buffer
 	if code := audit.Run([]string{"query", "validate", "--bundle", snapshot}, audit.Env{}, io.Discard, &stderr); code != 0 {
 		// Validation derives findings.runtimes again; name a difference as the replay check does.
@@ -270,14 +269,55 @@ func (s *capture) replay(snapshot, output string) error {
 	if !sameJSON(s.findings.Runtimes, replayed.Runtimes) {
 		return fmt.Errorf("lifecycle_replay_mismatch: findings runtimes differ from the independently replayed Audit evidence")
 	}
+	if s.outdated != 0 || s.newer != 0 {
+		savedProjects, err := detectorProjects(companion)
+		if err != nil {
+			return fmt.Errorf("saved remediation detector evidence: %w", err)
+		}
+		data, err := readRemediation(output)
+		if err != nil {
+			return fmt.Errorf("read replayed remediation companion: %w", err)
+		}
+		replayedProjects, err := detectorProjects(data)
+		if err != nil {
+			return fmt.Errorf("replayed remediation detector evidence: %w", err)
+		}
+		if !sameProjects(savedProjects, replayedProjects) {
+			return fmt.Errorf("remediation projects differ from the independently replayed Audit evidence")
+		}
+	}
 	return nil
+}
+
+func readRemediation(dir string) ([]byte, error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	name := companionPath
+	legacy := path.Join("raw", name)
+	if _, err := root.Lstat(filepath.FromSlash(legacy)); err == nil {
+		name = legacy
+	}
+	return readEvidence(root, name, largeLimit)
+}
+
+func detectorProjects(data []byte) ([]json.RawMessage, error) {
+	var doc struct {
+		Schema   string            `json:"schema"`
+		Projects []json.RawMessage `json:"projects"`
+	}
+	if err := json.Unmarshal(data, &doc); err != nil || doc.Schema != "zazzles.audit.remediation/v1" || doc.Projects == nil {
+		return nil, fmt.Errorf("missing or invalid remediation projects")
+	}
+	return doc.Projects, nil
 }
 
 // reevaluated replays a bundle from another candidate evaluator once more with --reevaluate into
 // intake's private folder. It succeeds only when the replay names the saved evaluator as its
-// origin and a different current one, so the detector evidence is verified as usual, and records
-// whether the saved evaluator is older or newer than this build's. The reevaluated companion is
-// never read.
+// origin and a different current one. It records whether the saved evaluator is older or newer
+// than this build's. The caller verifies the findings and detector-derived companion projects.
 func (s *capture) reevaluated(snapshot, output string, env audit.Env) (string, bool) {
 	saved := s.manifest.Evaluator
 	if saved == nil {

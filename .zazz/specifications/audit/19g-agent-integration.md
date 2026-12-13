@@ -149,6 +149,10 @@ planning hold (§2 item 5).
   `recapture` with a matching Audit build. Reevaluating would downgrade its evaluation, so
   `reevaluate_copy` never applies to it. A replay that names the saved evaluator as its own
   verifies nothing: the original error stands.
+- Both fallback paths verify the replayed companion's detector projects against the saved
+  projects, including installed copies, records and member attribution. Missing or differing
+  detector projects hold the capture. Until intake can reproduce the candidate evaluator,
+  `inspect.strategy` omits candidate assessments and keeps the verified detector evidence.
 - `reevaluate_copy` means: copy the bundle privately, run
   `audit ingest --raw <copy>/raw --reevaluate --out <new private folder>`, re-pin the new
   manifest and findings, and rerun `inspect` or `coverage` on the new folder. It needs no network
@@ -237,7 +241,11 @@ Audit 19 code, offline, with refusing transports.
    `reevaluate_copy`. After the test runs the documented `ingest --raw --reevaluate` into a new
    folder and re-pins it, intake reports `candidate_evaluation_version` 11 and status
    `available` or `partial`; the source copy's bytes are unchanged; no transport sees a request.
-   Test: `TestIntakeEvaluatorRecovery`.
+   The original legacy capture keeps its exact association keys and separate all-scope copy
+   holds before and after migration. A fully bound capture keeps its keys and qualifies under
+   either evaluator direction, with candidate details withheld from both Inspect outputs.
+   Missing copy evidence fails the fallback replay check. Tests: `TestIntakeEvaluatorRecovery`,
+   `TestInspectEvaluatorFallbackEvidence`, `TestInspectEvaluatorFallbackIncompleteDetectorEvidence`.
 7. **Evidence rules.** A table over companion runtime present or absent and lifecycle rows
    present or absent: `runtime_evidence_missing` only when both are absent. A findings file whose
    `runtimes` differ from the replay, re-pinned, fails intake with `lifecycle_replay_mismatch`.
@@ -284,6 +292,11 @@ would read a reevaluated companion as recommendation evidence; 19D's projected a
 pushed before part 1 is green.
 
 ## 8. Change log
+
+- 2026-12-13. Sharded review SA-1–SA-3 and SA-6. §4.4 checks saved and replayed detector
+  projects, and withholds candidate payloads in both Inspect views for a different evaluator.
+  AC 6 checks keys and both scope outcomes for qualified and incomplete captures; evaluator
+  recovery tests live in `evaluator_fallback_test.go`.
 
 - 2026-12-12. Created on the owner's direction to integrate Audit 19 into the `agent` module in
   this worktree (plan decision 18), with the lead's decisions 17 and 19–22 and the D9

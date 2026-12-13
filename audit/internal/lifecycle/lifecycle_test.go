@@ -45,6 +45,7 @@ func TestNormalize(t *testing.T) {
 		{"node", "nvmrc", "", "16.20.2", "exact", []string{"16"}},
 		{"node", "nvmrc", "", "v20", "line", []string{"20"}},
 		{"node", "nvmrc", "", "20.x", "line", []string{"20"}},
+		{"node", "nvmrc", "", "12345", "unsupported_syntax", nil},
 		{"node", "nvmrc", "", "lts/*", "floating", nil},
 		{"node", "node_version_file", "", "lts/iron", "floating", nil},
 		{"node", "engines", "", ">=16", "floor", []string{"16"}},

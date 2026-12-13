@@ -47,6 +47,9 @@ func readRuntimeObservations(paths []string, projects []model.Project, php []mod
 	var observed []model.RuntimeObservation
 	seen := map[[3]string]bool{}
 	add := func(o model.RuntimeObservation) error {
+		if lifecycle.VersionLine(o.Runtime, o.Version) == "" {
+			return errors.New("runtime evidence release has no supported line key")
+		}
 		key := [3]string{o.Project, o.Runtime, o.Environment}
 		if seen[key] {
 			return errors.New("duplicate runtime evidence for project, runtime and environment")

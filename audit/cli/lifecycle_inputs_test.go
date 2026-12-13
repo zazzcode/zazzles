@@ -221,6 +221,7 @@ func TestRuntimeEvidenceRecords(t *testing.T) {
 		for name, record := range map[string]string{
 			"mismatched runtime": observationRecord(t, dir, "mismatch.json", "apps/web", "python", "3.11.9"),
 			"non-exact version":  observationRecord(t, dir, "line.json", "apps/web", "node", "22"),
+			"oversized line":     observationRecord(t, dir, "large-line.json", "services/api", "python", "3.11234.0"),
 			"unknown project":    observationRecord(t, dir, "unknown.json", "apps/api", "node", "22.11.0"),
 			"33 KiB file":        big,
 		} {

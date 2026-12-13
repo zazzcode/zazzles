@@ -233,7 +233,7 @@ measured in an environment, such as `{"schema": "zazzles.audit.runtime-observati
 "3.11.9"}`. It gets an `observed:production` row of its own and never governs a declared row.
 A `--php-runtime-evidence` record's `php` version yields the same row; the flag is an alias that
 also accepts the `ext_mongodb` fields above. A measured-release record is bound to the run by
-its `record_sha256`.
+its `record_sha256`. The flag accepts release lines with up to four digits per component.
 [Runtime lifecycle rules](rules.md#runtime-lifecycle) and
 [fields](findings-schema.md#runtime-lifecycle)
 

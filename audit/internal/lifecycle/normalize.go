@@ -22,8 +22,17 @@ type norm struct {
 	limits []string
 }
 
-func lineOf(runtime, kind, version string) norm {
+// VersionLine returns the release line when it fits the lifecycle wire format.
+func VersionLine(runtime, version string) string {
 	key := freshness.LineKey(runtime, version)
+	if !linePattern.MatchString(key) {
+		return ""
+	}
+	return key
+}
+
+func lineOf(runtime, kind, version string) norm {
+	key := VersionLine(runtime, version)
 	if key == "" {
 		return norm{kind: "unsupported_syntax", limits: []string{"unsupported_syntax"}}
 	}

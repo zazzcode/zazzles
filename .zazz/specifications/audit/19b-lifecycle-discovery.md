@@ -130,7 +130,9 @@ The object is inline in `raw/run.json`, like 19A's `runtime_schedules`; no raw f
   release is passed, its declarations kept, and the nearest directory that binds one stops the
   walk; `.python-version` and `.php-version` stop at the nearest directory holding the file); `indirect` (repository-level CI, a container outside the project directory, or a file
   reference); `observed`; `detector`.
-- `normalized` holds line keys; a floor or range lists its lowest admitted line, a matrix each.
+- `normalized` holds line keys with up to four digits per component. A floor or range lists its
+  lowest admitted line, a matrix each. Values whose line keys exceed the bound are preserved
+  as unsupported declarations. Measured releases with oversized keys are refused at intake.
 - Declaration limits: `variable_unresolved`, `matrix_include_unsupported`, `floating_tag`,
   `marker_conflict`, `unsupported_syntax`, `unsupported_implementation`, `file_reference:<path>`,
   `platform_check_disabled`, `dockerfile_incomplete`, `declaration_oversized`. Text is cleaned
@@ -338,6 +340,9 @@ that invariant 4 does not list; a compare golden differs beyond normalized IDs; 
 fails, or the change would need a new comparison-context role or bound file.
 
 ## 8. Change log
+
+- 2026-12-13. Sharded review SD-7. §4.2 applies the wire-format line bound during capture
+  and measured-release intake. `TestNormalize` and `TestRuntimeEvidenceRecords` cover both paths.
 
 - 2026-12-12. Owner direction (plan decision 18): Audit 19 integrates with the Agent. Added the
   `--runtime-evidence` record for Node, Python and PHP with `--php-runtime-evidence` as an alias

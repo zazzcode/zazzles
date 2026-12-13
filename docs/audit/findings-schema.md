@@ -666,7 +666,8 @@ from that text. Text longer than 256 bytes after cleaning is cut to 256 bytes, w
 `unresolved` and the limit `declaration_oversized`. `kind` is
 `floor`, `range`, `missing_minimum`, `exact`, `line`, `floating`, `unsupported_syntax`,
 `unsupported_implementation`, `disabled`, `unresolved` or `file_reference`, and `normalized`
-lists the line keys it names. A container stage adds `stage_role` (`final`, `build` or
+lists the line keys it names, with up to four digits per component. A declaration outside that
+bound keeps its text with `unsupported_syntax` and no line. A container stage adds `stage_role` (`final`, `build` or
 `undetermined`), `server_role` (`server`, `cli` or `none`) and `ref`, `img:` and the
 `platform.images[].id` it was read from. A lock target adds its environment `marker`, and a
 measured release its `record_sha256`, the SHA-256 of the record file. No declaration holds both

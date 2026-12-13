@@ -7,6 +7,20 @@ the Composer adapter with extra application checks. Follow the
 [Audit Composer contract](../../../../docs/audit/how-it-works.md#php-audits).
 Start with a locked public Packagist project and a separate Symfony rehearsal.
 
+## Read-only preview
+
+The Agent CLI and intake package extend the [coverage diagnostic](python.md#read-only-preview)
+to Composer. Inventory committed manifest and lock pairs independently
+at each root. Compare both digests against replayed evidence. Require
+all and production passes in an all-scope bundle and the production pass
+in a production-only bundle. Retain separate advisory and abandonment
+observations. Hold missing or mismatched evidence and Symfony recipes.
+This diagnostic makes no signed decision.
+
+Exercise `TestReadOnlyComposerCoverage` locally and through the installed
+launcher. Check nested and mixed roots, partial results, changed bytes,
+missing passes and tampered evidence. Recheck the Python and signed journeys.
+
 ## Deterministic contract
 
 - Bind each composer.json and composer.lock pair, content hash, Composer and

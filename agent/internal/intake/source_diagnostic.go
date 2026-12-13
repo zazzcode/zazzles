@@ -1,6 +1,7 @@
 package intake
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -37,16 +38,17 @@ type diagnosticInput struct {
 }
 
 type diagnosticProject struct {
-	ID           string              `json:"id"`
-	Outcome      string              `json:"outcome"`
-	Reason       string              `json:"reason,omitempty"`
-	Expected     bool                `json:"expected"`
-	Tool         string              `json:"tool,omitempty"`
-	ToolVersion  string              `json:"tool_version,omitempty"`
-	ScopeRule    string              `json:"scope_rule,omitempty"`
-	Markers      *pythonMarkers      `json:"python_markers,omitempty"`
-	Passes       []diagnosticPass    `json:"passes"`
-	Observations []diagnosticLibrary `json:"observations"`
+	ID           string                  `json:"id"`
+	Outcome      string                  `json:"outcome"`
+	Reason       string                  `json:"reason,omitempty"`
+	Expected     bool                    `json:"expected"`
+	Tool         string                  `json:"tool,omitempty"`
+	ToolVersion  string                  `json:"tool_version,omitempty"`
+	ScopeRule    string                  `json:"scope_rule,omitempty"`
+	Markers      *pythonMarkers          `json:"python_markers,omitempty"`
+	Passes       []diagnosticPass        `json:"passes"`
+	Observations []diagnosticLibrary     `json:"observations"`
+	Abandoned    []diagnosticAbandonment `json:"abandoned,omitempty"`
 }
 
 type diagnosticPass struct {
@@ -70,6 +72,13 @@ type diagnosticLibrary struct {
 type diagnosticAssociation struct {
 	IDs    []string `json:"ids"`
 	Source string   `json:"source"`
+}
+
+type diagnosticAbandonment struct {
+	Name        string `json:"name"`
+	Version     string `json:"version"`
+	Scope       string `json:"scope"`
+	Replacement string `json:"replacement,omitempty"`
 }
 
 // ReadCoverage compares an independently inventoried Git revision with one replayed Audit bundle.
@@ -114,6 +123,14 @@ func ReadCoverage(repository, revision, directory string) (CoverageDiagnostic, e
 	if err := result.reconcilePython(snapshot, saved); err != nil {
 		return CoverageDiagnostic{}, err
 	}
+	if err := result.reconcileComposer(snapshot, saved); err != nil {
+		return CoverageDiagnostic{}, err
+	}
+	if len(result.Inputs) == 0 {
+		result.Reasons = append(result.Reasons, "no recognized committed Python or Composer inputs")
+	}
+	slices.SortStableFunc(result.Inputs, func(a, b diagnosticInput) int { return cmp.Compare(a.Path, b.Path) })
+	slices.SortFunc(result.Projects, func(a, b diagnosticProject) int { return cmp.Compare(a.ID, b.ID) })
 	return result, nil
 }
 
@@ -138,12 +155,22 @@ func diagnosticsForProject(p *projectReport) (diagnosticProject, error) {
 	out := diagnosticProject{ID: p.id(), Outcome: p.Status, Reason: p.Reason, ScopeRule: p.ScopeRule, Markers: p.Markers,
 		Tool: p.Tool.Name, ToolVersion: p.Tool.Version, Passes: []diagnosticPass{}, Observations: []diagnosticLibrary{}}
 	for _, raw := range p.Libraries {
-		var library diagnosticLibrary
-		if err := json.Unmarshal(raw, &library); err != nil {
+		var row struct {
+			diagnosticLibrary
+			Abandoned *struct {
+				Replacement string `json:"replacement"`
+			} `json:"abandoned"`
+		}
+		if err := json.Unmarshal(raw, &row); err != nil {
 			return out, fmt.Errorf("decode replayed observations for %s: %w", p.id(), err)
 		}
-		if len(library.Advisories) != 0 {
-			out.Observations = append(out.Observations, library)
+		if len(row.Advisories) != 0 {
+			out.Observations = append(out.Observations, row.diagnosticLibrary)
+		}
+		if row.Abandoned != nil {
+			out.Abandoned = append(out.Abandoned, diagnosticAbandonment{
+				Name: row.Name, Version: row.Version, Scope: row.Scope, Replacement: row.Abandoned.Replacement,
+			})
 		}
 	}
 	return out, nil
@@ -159,4 +186,36 @@ func orderedDiagnosticInputs(inputs map[string]*diagnosticInput) []diagnosticInp
 		out = append(out, *entry)
 	}
 	return out
+}
+
+func addDiagnosticInput(snapshot *committedSnapshot, inputs map[string]*diagnosticInput, id, name, kind string) error {
+	if inputs[name] != nil {
+		return nil
+	}
+	if len(inputs) == diagnosticInputLimit {
+		return fmt.Errorf("committed source inventory exceeds %d diagnostic inputs", diagnosticInputLimit)
+	}
+	entry := &diagnosticInput{Path: name, ProjectID: id, Kind: kind, Status: "held"}
+	inputs[name] = entry
+	object := snapshot.objects[name]
+	switch {
+	case object.id == "":
+		entry.Reasons = append(entry.Reasons, "Audit source is absent from the committed revision")
+	case !relativePath(name) || object.kind != "blob" || (object.mode != "100644" && object.mode != "100755"):
+		entry.Reasons = append(entry.Reasons, "committed source is unsafe or is not a regular blob")
+	default:
+		blob, err := snapshot.blob(object.id, findingsLimit)
+		if err != nil {
+			return fmt.Errorf("read committed source %q: %w", name, err)
+		}
+		entry.SHA256 = blob.sha256
+	}
+	return nil
+}
+
+func holdDiagnosticInput(entry *diagnosticInput, reason string) {
+	entry.Status = "held"
+	if reason != "" && !slices.Contains(entry.Reasons, reason) {
+		entry.Reasons = append(entry.Reasons, reason)
+	}
 }

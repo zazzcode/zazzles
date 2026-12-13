@@ -1,7 +1,6 @@
 package intake
 
 import (
-	"fmt"
 	"maps"
 	"path"
 	"regexp"
@@ -96,9 +95,6 @@ func (d *CoverageDiagnostic) reconcilePython(snapshot *committedSnapshot, saved 
 			input.ProjectID = ""
 		}
 	}
-	if len(projects) == 0 {
-		d.Reasons = append(d.Reasons, "no recognized committed Python inputs")
-	}
 	if hasTOMLLock {
 		d.Reasons = append(d.Reasons, "Audit labels TOML lock packages as production without identifying the deployed groups")
 	}
@@ -130,32 +126,7 @@ func (d *CoverageDiagnostic) reconcilePython(snapshot *committedSnapshot, saved 
 			entry.Reasons = append(entry.Reasons, "no matching raw Audit source in this scope; Audit may skip requirements when a lock is present")
 		}
 	}
-	d.Inputs = orderedDiagnosticInputs(inputs)
-	return nil
-}
-
-func addDiagnosticInput(snapshot *committedSnapshot, inputs map[string]*diagnosticInput, id, name, kind string) error {
-	if inputs[name] != nil {
-		return nil
-	}
-	if len(inputs) == diagnosticInputLimit {
-		return fmt.Errorf("committed source inventory exceeds %d diagnostic inputs", diagnosticInputLimit)
-	}
-	entry := &diagnosticInput{Path: name, ProjectID: id, Kind: kind, Status: "held"}
-	inputs[name] = entry
-	object := snapshot.objects[name]
-	switch {
-	case object.id == "":
-		entry.Reasons = append(entry.Reasons, "Audit source is absent from the committed revision")
-	case !relativePath(name) || object.kind != "blob" || (object.mode != "100644" && object.mode != "100755"):
-		entry.Reasons = append(entry.Reasons, "committed source is unsafe or is not a regular blob")
-	default:
-		blob, err := snapshot.blob(object.id, findingsLimit)
-		if err != nil {
-			return fmt.Errorf("read committed source %q: %w", name, err)
-		}
-		entry.SHA256 = blob.sha256
-	}
+	d.Inputs = append(d.Inputs, orderedDiagnosticInputs(inputs)...)
 	return nil
 }
 
@@ -210,13 +181,6 @@ func pythonPassDiagnostics(snapshot *committedSnapshot, inputs map[string]*diagn
 		passes = append(passes, pass)
 	}
 	return passes, nil
-}
-
-func holdDiagnosticInput(entry *diagnosticInput, reason string) {
-	entry.Status = "held"
-	if reason != "" && !slices.Contains(entry.Reasons, reason) {
-		entry.Reasons = append(entry.Reasons, reason)
-	}
 }
 
 func bindPythonPassSources(snapshot *committedSnapshot, inputs map[string]*diagnosticInput, report *projectReport, root string, sources []pythonSource) ([]string, bool, error) {

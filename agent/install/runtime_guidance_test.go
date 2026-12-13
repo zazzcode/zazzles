@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -83,13 +84,34 @@ func TestInstallRuntimeLifecycleGuidance(t *testing.T) {
 		for _, path := range paths {
 			body := strings.Join(strings.Fields(strings.ToLower(readFixture(t, target, path))), " ")
 			for sentence := range strings.SplitSeq(body, ". ") {
-				selects := strings.Contains(sentence, "select") || strings.Contains(sentence, "trials")
-				moved := slices.ContainsFunc([]string{"new runtime", "verified runtime", "verified line", "upgraded runtime", "new base"},
-					func(s string) bool { return strings.Contains(sentence, s) })
-				if selects && moved && !strings.Contains(sentence, "dependent") {
+				if unqualifiedMovedRuntimeSelection(sentence) {
 					t.Errorf("%s selects packages on the moved runtime without limiting it to dependent actions: %q", path, sentence)
 				}
 			}
+		}
+	}
+}
+
+var dependentAction = regexp.MustCompile(`\bdependent\b`)
+
+func unqualifiedMovedRuntimeSelection(sentence string) bool {
+	selects := strings.Contains(sentence, "select") || strings.Contains(sentence, "trials")
+	moved := slices.ContainsFunc([]string{"new runtime", "verified runtime", "verified line", "upgraded runtime", "new base"},
+		func(s string) bool { return strings.Contains(sentence, s) })
+	return selects && moved && !dependentAction.MatchString(sentence)
+}
+
+func TestMovedRuntimeSelectionScope(t *testing.T) {
+	for _, tc := range []struct {
+		sentence string
+		rejected bool
+	}{
+		{"use the same new base for both trials of independent strategies", true},
+		{"use the same new base for both trials of dependent strategies", false},
+		{"select independent actions on the original base", false},
+	} {
+		if got := unqualifiedMovedRuntimeSelection(tc.sentence); got != tc.rejected {
+			t.Errorf("%q: rejected = %t, want %t", tc.sentence, got, tc.rejected)
 		}
 	}
 }

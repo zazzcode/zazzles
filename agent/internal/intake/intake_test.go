@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	audit "github.com/zazzcode/zazzles/audit/cli"
 )
@@ -220,12 +221,26 @@ func auditCapture(t *testing.T, repo, out string, wantExit int, extra ...string)
 	t.Helper()
 	var stdout, stderr bytes.Buffer
 	args := append([]string{"run", "--target", repo, "--out", out, "--no-cache", "--offline", "--usage-scan=off"}, extra...)
-	if code := audit.Run(args, audit.Env{}, &stdout, &stderr); code != wantExit {
+	env := audit.Env{Now: func() time.Time { return time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC) }}
+	if code := audit.Run(args, env, &stdout, &stderr); code != wantExit {
 		t.Fatalf("Audit run exited %d: %s\n%s", code, stdout.String(), stderr.String())
 	}
 	manifest := fixtureFile(t, filepath.Join(out, "raw", "run.json"))
 	findings := fixtureFile(t, filepath.Join(out, "findings.json"))
 	return Bundle{Scope: "all", Directory: out, ManifestSHA256: digest(manifest), FindingsSHA256: digest(findings)}
+}
+
+func TestAuditCaptureUsesFixedClock(t *testing.T) {
+	request := eolNodeRequest(t, "")
+	var saved findings
+	file := filepath.Join(request.Bundles[0].Directory, findingsPath)
+	if err := json.Unmarshal(fixtureFile(t, file), &saved); err != nil {
+		t.Fatal(err)
+	}
+	want := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
+	if !saved.GeneratedAt.Equal(want) {
+		t.Fatalf("findings.generated_at = %s, want fixture time %s", saved.GeneratedAt, want)
+	}
 }
 
 func fixtureGit(t *testing.T, repo string, args ...string) string {

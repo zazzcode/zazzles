@@ -259,7 +259,8 @@ Audit 19 code, offline, with refusing transports.
    `reevaluate_copy` with `ingest --raw --reevaluate`, `audit compare --parent` with
    `--format evidence`, and `--advisory`; no reference advises `audit enrich` for an older
    evaluator. Tests: `TestInstallRuntimeLifecycleGuidance`,
-   `TestInstallRecommendationEvidenceGuidance`.
+   `TestInstallRecommendationEvidenceGuidance`. A scope guard rejects advice to run
+   independent strategies on the moved runtime. Test: `TestMovedRuntimeSelectionScope`.
 
 ## 6. Test strategy and TDD entry
 
@@ -269,6 +270,7 @@ Audit 19 code, offline, with refusing transports.
   regenerates them and asserts byte equality, so Agent tests always read current Audit output.
   `eol-node` is captured in the Agent test itself, as `recommendations_test.go` does today.
 - AC 5 and AC 7 are tables. Fail-closed cases are cases inside AC 3 rather than separate tests.
+- Agent fixture captures use a fixed UTC assessment time. Test: `TestAuditCaptureUsesFixedClock`.
 - First failing test: `TestIntakePythonProjectionLayers` (part 1), then
   `TestIntakeZeroFindingsEOLRuntime` (part 2).
 
@@ -292,6 +294,9 @@ would read a reevaluated companion as recommendation evidence; 19D's projected a
 pushed before part 1 is green.
 
 ## 8. Change log
+
+- 2026-12-13. Sharded review SA-4 and SA-5. The fixture clock is fixed in §6 and the
+  installed guidance check in AC 9 treats `dependent` as a whole word.
 
 - 2026-12-13. Sharded review SA-1–SA-3 and SA-6. §4.4 checks saved and replayed detector
   projects, and withholds candidate payloads in both Inspect views for a different evaluator.

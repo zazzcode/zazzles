@@ -110,8 +110,8 @@ locks and installs. Follow the [draft PR review checklist](stack.md#draft-pr-rev
   prerequisites.
 - After a runtime change or when the assessment used a different or unbound
   runtime, capture fresh Audit evidence for all and production scopes on the
-  selected, verified line before selecting actions that depend on it;
-  independent actions proceed on the base. Run the native resolver on that
+  selected, verified line before selecting dependent actions. Independent
+  actions proceed on the base. Run the native resolver on that
   line. Record the conflict, why the plan diverged and the resolver outcome
   in the review evidence.
 

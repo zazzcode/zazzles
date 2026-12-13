@@ -229,5 +229,11 @@ func TestRuntimeEvidenceRecords(t *testing.T) {
 				t.Errorf("%s: exit %d, %s", name, got.code, got.stderr)
 			}
 		}
+		// A project --ecosystems excludes is refused like an unknown one, not silently dropped.
+		if got := invoke(lifecycleEnv(), "run", "--target", target, "--out", filepath.Join(t.TempDir(), "out"), "--no-input",
+			"--ecosystems", "npm,pnpm", "--runtime-evidence", observationRecord(t, dir, "excluded.json", "services/api", "python", "3.11.9")); got.code != 2 ||
+			!strings.Contains(got.stderr, "runtime evidence") {
+			t.Errorf("excluded project: exit %d, %s", got.code, got.stderr)
+		}
 	})
 }

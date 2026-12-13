@@ -95,3 +95,12 @@ func readRuntimeObservations(paths []string, projects []model.Project, php []mod
 	})
 	return observed, nil
 }
+
+// projects lists the manifest's projects with the status --ecosystems gave them.
+func (m manifest) projects() []model.Project {
+	projects := make([]model.Project, 0, len(m.Projects))
+	for _, p := range m.Projects {
+		projects = append(projects, p.Project)
+	}
+	return projects
+}

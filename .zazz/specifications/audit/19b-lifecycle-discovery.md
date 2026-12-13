@@ -206,7 +206,7 @@ side IDs first (19A §8); 19B keeps them and regenerates the goldens once.
 ```
 
 - `runtime` is `node`, `python` or `php`; `project` must be a recognized project of a matching
-  ecosystem (`node` for npm or pnpm). `environment` follows the existing platform pattern.
+  ecosystem (`node` for npm or pnpm) that `--ecosystems` does not exclude. `environment` follows the existing platform pattern.
   `version` is an exact release. The path rules, size limit and errors match
   `readPHPRuntimes` (`audit/cli/platform.go:37-73`).
 - A duplicate (project, runtime, environment), across both flags, is rejected.
@@ -389,6 +389,10 @@ fails, or the change would need a new comparison-context role or bound file.
   - A matrix list that `matrix.include` entries extend for the same key keeps the listed lines
     and adds `matrix_include_unsupported`, so an included CI line no longer disappears without a
     trace (§4.1).
+  - `--runtime-evidence` records are checked after `--ecosystems` marks excluded projects, so a
+    record for an excluded project is refused with exit 2 instead of being dropped (§4.6).
+    `--php-runtime-evidence` keeps its former acceptance and `raw/platform.json` bytes; its
+    lifecycle row is dropped with the project's `runtime_project_excluded:<dir>` limit.
 
 ## Shared agent rules
 

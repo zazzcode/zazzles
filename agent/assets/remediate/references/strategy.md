@@ -69,6 +69,14 @@ targeted trial so both comparisons start from the same versions.
   paths and a reviewed diff. Distinguish residual advisories from a failed run.
   Native totals use different units from Audit. Never treat them as clearance.
 
+Check the installed graph after a clean install. For npm, run
+`npm ls --all --json` after `npm ci`. Repeat in a separate production install
+with `--omit=dev` on both commands. Investigate invalid edges, unmet peers
+and overrides outside parent ranges even if installation succeeded.
+Trace affected copies to every root. Test the affected callers and compare
+the resolved versions with the lock. Retain disagreements between sources
+until the versions, ranges and scope explain the difference.
+
 Record each trial commit and re-audit both scopes. Run
 [`trials REPO PLAN.json`](control.md#compare-trials) on the saved inventory
 requests. Check which original associations only one trial cleared.

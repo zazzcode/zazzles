@@ -49,9 +49,11 @@ type ciRunPin struct {
 type ciExpectedJob struct {
 	ciJobKey
 	ciRunPin
-	Kind     string   `json:"kind"`
-	Steps    []string `json:"steps"`
-	Profiles []string `json:"profiles,omitempty"`
+	Kind       string       `json:"kind"`
+	Steps      []string     `json:"steps"`
+	Profiles   []string     `json:"profiles,omitempty"`
+	MinPassed  ciCountBound `json:"min_passed,omitzero"`
+	MaxSkipped ciCountBound `json:"max_skipped,omitzero"`
 }
 
 type ciObservedJob struct {
@@ -66,16 +68,6 @@ type ciObservedJob struct {
 type ciStep struct {
 	Name       string `json:"name"`
 	Conclusion string `json:"conclusion"`
-}
-
-type ciCounts struct {
-	Passed *int64 `json:"passed"`
-	Failed *int64 `json:"failed"`
-}
-
-type ciObservedProfile struct {
-	Configuration string `json:"configuration"`
-	ciCounts
 }
 
 type ciIssue struct {
@@ -209,7 +201,7 @@ func (job ciExpectedJob) validate(head string) error {
 	if (job.Kind == "non_test" && len(job.Profiles) != 0) || !uniqueCILabels(job.Profiles) {
 		return errors.New("only test jobs may select profiles and each configuration must be distinct")
 	}
-	return nil
+	return job.validateCountBounds()
 }
 
 func uniqueCILabels(labels []string) bool {
@@ -277,69 +269,5 @@ func (r *CIReport) checkSteps(key ciJobKey, required []string, observed []ciStep
 		case list[0] != "success":
 			r.add("step_not_successful", key, name)
 		}
-	}
-}
-
-func (counts *ciCounts) passing() bool {
-	return counts != nil && counts.Passed != nil && *counts.Passed > 0 && counts.Failed != nil && *counts.Failed == 0
-}
-
-func (r *CIReport) checkTests(expected ciExpectedJob, observed ciObservedJob) {
-	key := expected.ciJobKey
-	if expected.Kind == "non_test" {
-		if observed.Tests != nil {
-			r.add("unexpected_tests", key, "")
-		}
-	} else if !observed.Tests.passing() {
-		r.add("tests_not_passing", key, "")
-	}
-	profiles := make(map[string][]ciCounts, len(observed.Profiles))
-	for _, profile := range observed.Profiles {
-		name := profile.Configuration
-		profiles[name] = append(profiles[name], profile.ciCounts)
-	}
-	required := make(map[string]bool, len(expected.Profiles))
-	for _, name := range expected.Profiles {
-		required[name] = true
-	}
-	for name, counts := range profiles {
-		if !required[name] {
-			r.add("unexpected_profile", key, name)
-		}
-		if len(counts) > 1 {
-			r.add("duplicate_profile", key, name)
-		}
-	}
-	if len(required) != 0 {
-		r.checkProfileTotals(key, expected.Profiles, profiles, observed.Tests)
-	}
-}
-
-func (r *CIReport) checkProfileTotals(key ciJobKey, required []string, observed map[string][]ciCounts, tests *ciCounts) {
-	complete := true
-	var remaining int64
-	if tests.passing() {
-		remaining = *tests.Passed
-	}
-	// Subtract from the aggregate so summed counts cannot overflow.
-	for _, name := range required {
-		counts := observed[name]
-		switch {
-		case len(counts) == 0:
-			r.add("missing_profile", key, name)
-			complete = false
-		case len(counts) > 1:
-			complete = false
-		case !counts[0].passing():
-			r.add("profile_not_passing", key, name)
-			complete = false
-		default:
-			if remaining >= 0 {
-				remaining -= *counts[0].Passed
-			}
-		}
-	}
-	if complete && tests.passing() && remaining != 0 {
-		r.add("profile_totals_mismatch", key, "")
 	}
 }

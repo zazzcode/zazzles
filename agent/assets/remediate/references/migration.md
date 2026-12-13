@@ -24,6 +24,38 @@ Keep every PR in draft through independent agent review, fixes and re-review
 of the final head. Only the owner marks it ready after review passes and
 they are satisfied. Follow [branch management](stack.md) for alternatives.
 
+## Sequence the refactor
+
+Split implementation into [review units](stack.md#size-and-split-review-units)
+that each install and pass checks.
+
+1. Pin the reviewed design. Inventory callers, intended success and error
+   behavior, controls and the rollback plan.
+2. Add a small compatibility slice on the existing runtime or dependency: an
+   API usable on both versions or a temporary adapter. Add behavior tests
+   before moving callers. Verify that the slice installs and runs on its
+   supported baseline.
+3. Migrate independently reviewable caller groups or modules with their
+   tests. Check ordinary success and error behavior and document deliberate
+   changes. Keep the adapter until every group that depends on it moves.
+4. Apply the final resolver bump or runtime change in its owning layer.
+   Remove the temporary adapter and prove every remaining caller works on
+   the chosen version. Keep dependency scope evidence and behavior evidence
+   distinct, with separate pairs for the original baseline and the immediate
+   parent. Recheck the integrated final revision when available.
+
+Example: two caller modules use an API that changes in a dependency update
+that needs a newer runtime. Layer one adds a dual-compatible API, moves both
+caller groups and verifies their success and error behavior on the existing
+runtime. Layer two updates the runtime pin with the minimum resolver changes
+needed to install, kept together when separating them would break the
+install, and verifies the new runtime in its intended environments. Layer
+three applies the dependent package bump, removes the adapter and repeats
+the scope comparisons and behavior checks. An independent workspace cleanup
+is a sibling on the original base. If the callers need more slices, land
+the dual-compatible slices before opening the runtime-dependent stack or
+record a `depth` exception with its reason and checks.
+
 ## Verify the refactor
 
 Open design work before changing callers, runtime, public behavior or ownership.

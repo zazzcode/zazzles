@@ -34,6 +34,45 @@ branch ownership. Preserve local changes and other contributors' work.
   `audit compare --before BASE --after HEAD --parent PARENT --format evidence`.
   Recheck the integrated result. Never add sibling clearance counts.
 
+## Size and split review units
+
+Count each changed path in a draft's own diff against its pinned parent,
+including deletions, manifests, callers, tests, runtime pins, configuration,
+CI and documentation. Count one file per lockfile. Review its intended
+installed versions, graph, Audit comparisons and clean resolver result
+together. List generated snapshots separately with the regeneration command,
+input evidence and a reproducibility or parity check. The target's own size
+and atomicity rules govern.
+
+At 70 counted files, consider siblings or a stack. Staying under 100 files
+is desired, but never at the expense of an overcomplicated implementation.
+Do not add adapters, throwaway intermediate states or fragile ordering only
+to meet the number. Keep at most three dependent layers by default. Record
+why a larger, atomic or deeper unit is needed as a plan `exception` and in
+the draft PR body. An exception leaves evidence, review and approval gates
+in force and cannot qualify an unmatched remote draft.
+
+- Group by prerequisites first. Split package work by independent project,
+  workspace lockfile or compatible parent group when each resulting head
+  resolves. Give a broad refresh its own unit only with an independent goal
+  and evidence.
+- Keep each manifest and its lock update together when separating them would
+  leave a head that cannot install. If no intermediate revision can install
+  and pass checks, use one atomic unit and record why.
+- Stack a runtime prerequisite first and put only dependent changes on it.
+  Land dual-runtime caller changes that stand on the original base as a
+  preceding slice when that makes the runtime layer smaller.
+- Check every head with a clean install using the pinned resolver, focused
+  behavior tests and the target's required build and checks. Check installed
+  versions and keep fresh Audit comparisons for each applicable scope. Verify
+  runtime changes in their expected environments. Recheck approvals and
+  review whenever affected evidence changes.
+- For a cross-area draft, assign review areas such as runtime pins and CI,
+  lock evidence, caller behavior, and documentation or configuration. Pin
+  every review to the same head and record the interfaces between areas.
+  Consolidate resolutions and rerun affected gates before a passing
+  final-head review.
+
 ## Compare mutually exclusive options
 
 When two solutions have meaningful tradeoffs, create sibling branches from
@@ -60,9 +99,27 @@ labels with full Git commit IDs available in the local repository.
 }
 ```
 
-List parents before children. Inspect the returned per-branch changed paths
-and review the complete diffs. The command uses committed objects and the
-supplied labels. A local result grants no permission and proves no remote state.
+List parents before children. A layer may also declare `generated` outputs
+and one `exception`. Use the class `atomic`, `mechanical`, `generated` or
+`depth`, and give a reason and the verification that supports it.
+
+```json
+{"base": "runtime", "base_sha": "<first>", "branch": "callers", "head": "<second>",
+ "generated": [{"path": "test/__snapshots__/api.snap", "command": "npm test -- -u",
+   "check": "rerun on a clean install shows no diff"}],
+ "exception": {"class": "atomic", "reason": "pin and lock must land together",
+   "verification": "clean install and caller tests on this head"}}
+```
+
+Inspect the returned per-branch changed paths and review the complete diffs.
+`sizes` gives each layer's `counted` files, `lockfiles`, `generated` paths,
+`depth` and `signal` (`small`, `normal`, `warn` or `exceeds`). `advisories`
+lists `size_warn` at 70, `size_exceeds` at 100 and `depth_exceeds` beyond
+three layers, and marks those covered by a matching exception. The summary is
+advisory and not rename-aware: a rename counts as a deletion and an addition.
+Undeclared generated output stays counted. The command uses committed objects
+and the supplied labels. A local result grants no permission and proves no
+remote state.
 
 ## Publish and maintain
 
@@ -83,6 +140,8 @@ Never mark ready, enable auto-merge, merge or close a PR.
   planning baseline and candidate, with a record for all and production scopes.
 - Record the adopted, rejected and deferred Audit actions, differences from
   native and targeted trials, and the evidence supporting those decisions.
+- Record the counted files, lockfiles, generated outputs, depth and any size
+  or depth advisory with its exception, reason and verification.
 - Record unresolved coverage gaps, attempted recovery and affected work.
   Hold closure for unresolved gaps. The draft PR is the owner review gate.
 

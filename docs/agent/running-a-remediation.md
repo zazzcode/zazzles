@@ -613,7 +613,14 @@ required artifacts and the reasons for each skip separately.
 ## Review a stack
 
 Follow the installed [branch management guide](../../agent/assets/remediate/references/stack.md)
-for the plan format, runtime ordering and draft readback. Check each
+for the plan format, runtime ordering and draft readback. The stack check also
+reports an advisory size and depth for each layer. At 70 counted files the agent
+considers a split. It prefers drafts under 100 files and at most three dependent
+layers, but does not split in ways that overcomplicate the implementation.
+A larger or deeper unit records its reason as an exception in the plan and the
+draft PR body. Lockfiles stay counted and declared generated output is listed
+separately. The [migration guide](../../agent/assets/remediate/references/migration.md#sequence-the-refactor)
+describes the compatibility, caller and final-bump layers for a refactor. Check each
 parent before changing its children. Use the target's branch conventions and
 record any necessary security exception. Review both the per-layer result
 and a fresh comparison of the integrated tip to the original baseline.

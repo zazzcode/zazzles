@@ -1,0 +1,221 @@
+package codescan
+
+type savedControlEdge struct {
+	From evidence `json:"from"`
+	To   evidence `json:"to"`
+	Kind string   `json:"kind"`
+}
+
+type savedInputValue struct {
+	Dependency int        `json:"dependency"`
+	Source     evidence   `json:"source"`
+	Transfers  []evidence `json:"transfers"`
+}
+
+type savedControlOperand struct {
+	Dependencies []int `json:"dependencies"`
+	Context      []int `json:"context"`
+}
+type savedPathGuard struct {
+	Kind    string `json:"kind"`
+	Context *int   `json:"context"`
+}
+type savedPathExtractor struct {
+	Context int `json:"context"`
+}
+type savedUploadControl struct {
+	Context          int  `json:"context"`
+	ClientControlled bool `json:"client_controlled"`
+}
+type savedDeserializationControl struct {
+	Context int `json:"context"`
+}
+type savedPathFacts struct {
+	controlFacts
+	Operands  []savedControlOperand `json:"operands"`
+	Guards    []savedPathGuard      `json:"guards"`
+	Extractor *savedPathExtractor   `json:"extractor"`
+}
+type savedCommandFacts struct {
+	controlFacts
+	Operands []savedControlOperand `json:"operands"`
+}
+type savedUploadFacts struct {
+	controlFacts
+	TypeControls []savedUploadControl `json:"type_controls"`
+}
+type savedDeserializationFacts struct {
+	controlFacts
+	Controls []savedDeserializationControl `json:"controls"`
+}
+type savedXSSPath struct {
+	Dependency    *int   `json:"dependency"`
+	Protection    string `json:"protection"`
+	OutputContext string `json:"output_context"`
+}
+type savedXSSFacts struct {
+	Type           string         `json:"type"`
+	OutputContext  string         `json:"output_context"`
+	Protection     string         `json:"protection"`
+	OriginResolved bool           `json:"origin_resolved"`
+	Paths          []savedXSSPath `json:"paths"`
+}
+type savedOutbound struct {
+	Origin     string        `json:"destination_origin"`
+	Operation  string        `json:"operation"`
+	Contract   string        `json:"contract_id"`
+	Transport  string        `json:"transport"`
+	Slot       string        `json:"operand"`
+	Paths      []controlPath `json:"paths"`
+	Provenance *struct {
+		Operand evidence       `json:"operand"`
+		Origins []outboundPath `json:"origins"`
+		Binding []evidence     `json:"binding"`
+		Gaps    []gap          `json:"gaps"`
+	} `json:"destination_provenance"`
+}
+
+// The descriptor consumes only these operation attributes and operand paths.
+// Keep native index fields on their owning payloads to leave opaque extensions inert.
+type controlPayload struct {
+	operation, contract string
+	paths               []controlPath
+	present             bool
+}
+
+func (f *controlFacts) payload() controlPayload {
+	if f == nil {
+		return controlPayload{}
+	}
+	return controlPayload{f.Operation, f.Contract, f.Paths, true}
+}
+func (u scanUse) pathPayload() controlPayload {
+	if u.Path == nil {
+		return controlPayload{}
+	}
+	return u.Path.controlFacts.payload()
+}
+func (u scanUse) commandPayload() controlPayload {
+	if u.Command == nil {
+		return controlPayload{}
+	}
+	return u.Command.controlFacts.payload()
+}
+func (u scanUse) uploadPayload() controlPayload {
+	if u.Upload == nil {
+		return controlPayload{}
+	}
+	return u.Upload.controlFacts.payload()
+}
+func (u scanUse) deserializationPayload() controlPayload {
+	if u.Deserialization == nil {
+		return controlPayload{}
+	}
+	return u.Deserialization.controlFacts.payload()
+}
+func (u scanUse) outboundPayload() controlPayload {
+	if u.Outbound == nil {
+		return controlPayload{}
+	}
+	f := u.Outbound
+	return controlPayload{f.Operation, f.Contract, f.Paths, true}
+}
+
+func validateNativeUseIndices(u scanUse) error {
+	dependencies, context := len(u.Dependencies), len(u.Context)
+	check := func(paths []controlPath, witnessCount int) bool {
+		for _, p := range paths {
+			if p.Dependency == nil || !validIndex(*p.Dependency, dependencies) || !validIndices(p.Controls, witnessCount) {
+				return false
+			}
+		}
+		return true
+	}
+	if f := u.InputFacts; f != nil {
+		for _, v := range f.Values {
+			if !validIndex(v.Dependency, dependencies) {
+				return referenceError("input fact dependency index out of bounds")
+			}
+		}
+	}
+	if f := u.XSS; f != nil {
+		for _, p := range f.Paths {
+			if p.Dependency == nil || !validIndex(*p.Dependency, dependencies) {
+				return referenceError("rendering dependency index out of bounds")
+			}
+		}
+	}
+	if f := u.Path; f != nil {
+		if !check(f.Paths, len(f.Guards)) || !validOperandIndices(f.Operands, dependencies, context) {
+			return referenceError("invalid path operand or guard reference")
+		}
+		for _, g := range f.Guards {
+			if g.Context == nil || !validIndex(*g.Context, context) {
+				return referenceError("path guard evidence index out of bounds")
+			}
+		}
+		if e := f.Extractor; e != nil && !validIndex(e.Context, context) {
+			return referenceError("path extractor evidence index out of bounds")
+		}
+	}
+	if f := u.Command; f != nil && !validOperandIndices(f.Operands, dependencies, context) {
+		return referenceError("command operand dependency or evidence index out of bounds")
+	}
+	if f := u.Upload; f != nil {
+		for _, c := range f.TypeControls {
+			if !validIndex(c.Context, context) {
+				return referenceError("upload control evidence index out of bounds")
+			}
+		}
+	}
+	if f := u.Deserialization; f != nil {
+		for _, c := range f.Controls {
+			if !validIndex(c.Context, context) {
+				return referenceError("deserialization control evidence index out of bounds")
+			}
+		}
+	}
+	for _, f := range []controlPayload{u.commandPayload(), u.Code.payload(), u.Redirect.payload(), u.Pollution.payload(), u.uploadPayload(), u.deserializationPayload()} {
+		if !check(f.paths, context) {
+			return referenceError("operation path dependency or control index out of bounds")
+		}
+	}
+	if f := u.Outbound; f != nil {
+		if !oneOf(f.Origin, "request", "external_data", "constant", "environment", "configuration", "mixed", "unestablished") || !check(f.Paths, context) {
+			return referenceError("invalid outbound origin or path reference")
+		}
+		for _, p := range f.Paths {
+			if p.Operand != "destination" || !oneOf(p.Protection, "raw", "guarded", "unknown") {
+				return referenceError("invalid outbound operand or protection")
+			}
+		}
+		if p := f.Provenance; p != nil {
+			if p.Operand.Span.File == "" {
+				return referenceError("outbound provenance lacks operand evidence")
+			}
+			for _, origin := range p.Origins {
+				if origin.Source.Span.File == "" || !oneOf(origin.Origin, "request", "external_data", "constant", "environment", "configuration") {
+					return referenceError("invalid outbound provenance source")
+				}
+			}
+		}
+	}
+	return nil
+}
+func validOperandIndices(operands []savedControlOperand, dependencies, context int) bool {
+	for _, operand := range operands {
+		if !validIndices(operand.Dependencies, dependencies) || !validIndices(operand.Context, context) {
+			return false
+		}
+	}
+	return true
+}
+func validIndex(index, limit int) bool { return index >= 0 && index < limit }
+func validIndices(indices []int, limit int) bool {
+	for _, i := range indices {
+		if !validIndex(i, limit) {
+			return false
+		}
+	}
+	return true
+}

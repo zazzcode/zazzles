@@ -1,0 +1,533 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Zazzles Agent Code Scan intake v1",
+  "description": "Inspect and bind requests and the structured intake response. The reader also validates exact JSON keys, byte limits, artifact bindings, Git observations, ordering and cross-references.",
+  "oneOf": [{"$ref": "#/$defs/inspectRequest"}, {"$ref": "#/$defs/bindRequest"}, {"$ref": "#/$defs/intake"}],
+  "$defs": {
+    "opaque256": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!.*[.][.])[A-Za-z0-9][A-Za-z0-9._:-]*$",
+      "maxLength": 256
+    },
+    "opaque512": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!.*[.][.])[A-Za-z0-9][A-Za-z0-9._:-]*$",
+      "maxLength": 512
+    },
+    "appliedInputScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entry",
+        "route",
+        "entry_kind",
+        "entry_id",
+        "checks_sha256",
+        "check_ids",
+        "only_families",
+        "skip_families",
+        "discover_routes",
+        "discovery_limit",
+        "runners",
+        "eligible_entries",
+        "selected_entries",
+        "exclusions"
+      ],
+      "properties": {
+        "entry": {"anyOf": [{"$ref": "#/$defs/inputPath"}, {"type": "null"}]},
+        "route": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^/(?!/)[^\\\\?#\\x00-\\x1f\\x7f]*$",
+              "maxLength": 256,
+              "description": "The reader checks the 256-byte route limit."
+            },
+            {"type": "null"}
+          ]
+        },
+        "entry_kind": {"enum": [null, "http", "graphql", "grpc", "browser"]},
+        "entry_id": {"anyOf": [{"$ref": "#/$defs/entryID"}, {"type": "null"}]},
+        "checks_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "check_ids": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/inputLabel"},
+          "uniqueItems": true,
+          "maxItems": 20
+        },
+        "only_families": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "uniqueItems": true},
+        "skip_families": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "uniqueItems": true},
+        "discover_routes": {"type": "boolean"},
+        "discovery_limit": {"anyOf": [{"type": "integer", "minimum": 1, "maximum": 1000}, {"type": "null"}]},
+        "runners": {"type": "array", "items": {"enum": ["javascript", "php", "python"]}, "uniqueItems": true},
+        "eligible_entries": {"type": "array", "items": {"$ref": "#/$defs/entryID"}, "uniqueItems": true},
+        "selected_entries": {"type": "array", "items": {"$ref": "#/$defs/entryID"}, "uniqueItems": true},
+        "exclusions": {"type": "array", "items": {"$ref": "#/$defs/inputExclusion"}, "uniqueItems": true}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"checks_sha256": {"type": "null"}}},
+          "then": {"properties": {"check_ids": {"maxItems": 0}}}
+        },
+        {
+          "not": {"properties": {"only_families": {"minItems": 1}, "skip_families": {"minItems": 1}}}
+        },
+        {
+          "if": {"properties": {"discover_routes": {"const": true}}},
+          "then": {
+            "properties": {
+              "discovery_limit": {"type": "integer"},
+              "route": {"type": "null"},
+              "entry_kind": {"type": "null"},
+              "entry_id": {"type": "null"},
+              "checks_sha256": {"type": "null"}
+            }
+          },
+          "else": {"properties": {"discovery_limit": {"type": "null"}}}
+        }
+      ]
+    },
+    "inputPath": {
+      "type": "string",
+      "pattern": "^(?!\\.{1,2}(?:/|$))[^/\\\\:\\x00-\\x1f\\x7f]+(?:/(?!\\.{1,2}(?:/|$))[^/\\\\:\\x00-\\x1f\\x7f]+)*$"
+    },
+    "entryID": {"type": "string", "pattern": "^(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$"},
+    "sha256": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9a-f]{64}$"},
+    "inputLabel": {"type": "string", "pattern": "^(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"},
+    "inputExclusion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "path", "entry_id", "reason"],
+      "properties": {
+        "stage": {"$ref": "#/$defs/inputLabel"},
+        "path": {"anyOf": [{"$ref": "#/$defs/inputPath"}, {"type": "null"}]},
+        "entry_id": {"anyOf": [{"$ref": "#/$defs/entryID"}, {"type": "null"}]},
+        "reason": {"$ref": "#/$defs/inputLabel"}
+      },
+      "oneOf": [
+        {
+          "properties": {"path": {"$ref": "#/$defs/inputPath"}, "entry_id": {"type": "null"}},
+          "oneOf": [
+            {"properties": {"stage": {"const": "walk"}, "reason": {"enum": ["symlink", "nonregular_file", "artifact_size_limit", "skipped_directory", "config_list_limit", "deploy_list_limit"]}}},
+            {"properties": {"stage": {"const": "registration"}, "reason": {"const": "entry_not_selected"}}},
+            {"properties": {"stage": {"const": "runner"}, "reason": {"enum": ["runner_unsupported", "runner_not_selected"]}}},
+            {"properties": {"stage": {"const": "source_store_probe"}, "reason": {"const": "store_package_already_found"}}},
+            {"properties": {"stage": {"const": "acquisition"}, "reason": {"enum": ["outside_root", "input_path_outside_root", "file_type_or_size", "bounded_text_read", "next_config_exclude", "tsconfig_depth_limit", "symfony_cache", "skipped_directory", "symlink", "nonregular_file"]}}}
+          ]
+        },
+        {"properties": {
+          "path": {"type": "null"},
+          "entry_id": {"$ref": "#/$defs/entryID"},
+          "stage": {"const": "entry_selection"},
+          "reason": {"const": "entry_not_selected"}
+        }}
+      ]
+    },
+    "pins": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "repository_id",
+        "revision",
+        "tree",
+        "findings_sha256",
+        "manifest_sha256",
+        "scanner_sha256",
+        "scope_sha256",
+        "inputs_sha256",
+        "objective_sha256"
+      ],
+      "properties": {
+        "run_id": {"anyOf": [{"$ref": "#/$defs/opaque256"}, {"type": "null"}]},
+        "repository_id": {"anyOf": [{"$ref": "#/$defs/opaque256"}, {"type": "null"}]},
+        "revision": {
+          "anyOf": [{"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"}, {"type": "null"}]
+        },
+        "tree": {
+          "anyOf": [{"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"}, {"type": "null"}]
+        },
+        "findings_sha256": {"$ref": "#/$defs/sha256"},
+        "manifest_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "scanner_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "scope_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "inputs_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "objective_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]}
+      }
+    },
+    "coordinate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file_id", "start_line", "end_line", "start_byte", "end_byte"],
+      "properties": {
+        "file_id": {"type": "string", "pattern": "^sf-[0-9a-f]{64}$"},
+        "start_line": {"type": "integer", "minimum": 0},
+        "end_line": {"type": "integer", "minimum": 0},
+        "start_byte": {"type": "integer", "minimum": 0},
+        "end_byte": {"type": "integer", "minimum": 0}
+      }
+    },
+    "workID": {"type": "string", "pattern": "^sc-[0-9a-f]{64}$"},
+    "status": {
+      "enum": [
+        "confirmed_vulnerability",
+        "poor_practice",
+        "needs_review",
+        "needs_evidence",
+        "supported_potential",
+        "protected_for_claim",
+        "not_applicable"
+      ]
+    },
+    "assessmentState": {"enum": ["completed", "failed", "not_run"]},
+    "carryOrigin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "repository_id",
+        "revision",
+        "tree",
+        "findings_sha256",
+        "manifest_sha256",
+        "scanner_sha256",
+        "scope_sha256",
+        "inputs_sha256",
+        "objective_sha256"
+      ],
+      "properties": {
+        "run_id": {"$ref": "#/$defs/opaque256"},
+        "repository_id": {"$ref": "#/$defs/opaque256"},
+        "revision": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+        "tree": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+        "findings_sha256": {"$ref": "#/$defs/sha256"},
+        "manifest_sha256": {"$ref": "#/$defs/sha256"},
+        "scanner_sha256": {"$ref": "#/$defs/sha256"},
+        "scope_sha256": {"$ref": "#/$defs/sha256"},
+        "inputs_sha256": {"$ref": "#/$defs/sha256"},
+        "objective_sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "carryRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin_bundle_dir",
+        "origin",
+        "work_id",
+        "finding_id",
+        "use_id",
+        "entry_id",
+        "invocation_context_id",
+        "dispatch_binding_id",
+        "claim_kind",
+        "ticket_ref"
+      ],
+      "properties": {
+        "origin_bundle_dir": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096,
+              "description": "The reader limits paths to 4096 UTF-8 bytes."
+            },
+            {"type": "null"}
+          ]
+        },
+        "origin": {"$ref": "#/$defs/carryOrigin"},
+        "work_id": {"$ref": "#/$defs/workID"},
+        "finding_id": {"$ref": "#/$defs/opaque512"},
+        "use_id": {"$ref": "#/$defs/opaque512"},
+        "entry_id": {"$ref": "#/$defs/opaque512"},
+        "invocation_context_id": {"$ref": "#/$defs/opaque512"},
+        "dispatch_binding_id": {"$ref": "#/$defs/opaque512"},
+        "claim_kind": {"$ref": "#/$defs/inputLabel"},
+        "ticket_ref": {"anyOf": [{"$ref": "#/$defs/opaque256"}, {"type": "null"}]}
+      }
+    },
+    "inspectRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "bundle_dir", "mode"],
+      "properties": {
+        "schema": {"const": "zazzles.agent.scan-intake/v1"},
+        "bundle_dir": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "description": "The reader limits paths to 4096 UTF-8 bytes."
+        },
+        "mode": {"const": "inspect"},
+        "carry_forward": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/carryRequest"},
+          "uniqueItems": true,
+          "maxItems": 1000000
+        },
+        "repository_id": {"$ref": "#/$defs/opaque256"}
+      },
+      "allOf": [
+        {
+          "if": {"required": ["carry_forward"], "properties": {"carry_forward": {"minItems": 1}}},
+          "then": {"required": ["repository_id"]}
+        }
+      ]
+    },
+    "bindRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "bundle_dir",
+        "mode",
+        "repository",
+        "repository_id",
+        "revision",
+        "tree",
+        "findings_sha256",
+        "manifest_sha256",
+        "scanner_sha256",
+        "scope_sha256",
+        "inputs_sha256",
+        "run_id",
+        "objective_sha256",
+        "expected_scope"
+      ],
+      "properties": {
+        "schema": {"const": "zazzles.agent.scan-intake/v1"},
+        "bundle_dir": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "description": "The reader limits paths to 4096 UTF-8 bytes."
+        },
+        "mode": {"const": "bind"},
+        "repository": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "description": "The reader limits paths to 4096 UTF-8 bytes."
+        },
+        "repository_id": {"$ref": "#/$defs/opaque256"},
+        "revision": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+        "tree": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+        "findings_sha256": {"$ref": "#/$defs/sha256"},
+        "manifest_sha256": {"$ref": "#/$defs/sha256"},
+        "scanner_sha256": {"$ref": "#/$defs/sha256"},
+        "scope_sha256": {"$ref": "#/$defs/sha256"},
+        "inputs_sha256": {"$ref": "#/$defs/sha256"},
+        "run_id": {"$ref": "#/$defs/opaque256"},
+        "objective_sha256": {"$ref": "#/$defs/sha256"},
+        "expected_scope": {"$ref": "#/$defs/appliedInputScope"},
+        "carry_forward": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/carryRequest"},
+          "uniqueItems": true,
+          "maxItems": 1000000
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "kind",
+        "check_id",
+        "component_sha256",
+        "operation_kind",
+        "operation_sha256",
+        "operand_roles",
+        "unknowns"
+      ],
+      "properties": {
+        "version": {"const": "claim/v1"},
+        "kind": {"anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]},
+        "check_id": {"anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]},
+        "component_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "operation_kind": {"anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]},
+        "operation_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "operand_roles": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "unknowns": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "blocker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ledger", "index", "kind"],
+      "properties": {
+        "ledger": {"type": "string", "minLength": 1},
+        "index": {"type": "integer", "minimum": 0},
+        "kind": {"type": "string", "minLength": 1}
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "work_id",
+        "finding_id",
+        "use_id",
+        "entry_id",
+        "invocation_context_id",
+        "dispatch_binding_id",
+        "caller_id",
+        "kind",
+        "status",
+        "action",
+        "assessment_state",
+        "grouped_into",
+        "linked_finding_ids",
+        "blockers",
+        "declaration",
+        "caller",
+        "operation",
+        "claim"
+      ],
+      "properties": {
+        "work_id": {"$ref": "#/$defs/workID"},
+        "finding_id": {"type": "string", "minLength": 1},
+        "use_id": {"type": "string", "minLength": 1},
+        "entry_id": {"type": "string", "minLength": 1},
+        "invocation_context_id": {"type": "string", "minLength": 1},
+        "dispatch_binding_id": {"type": "string"},
+        "caller_id": {"type": "string"},
+        "kind": {"type": "string", "minLength": 1},
+        "status": {"$ref": "#/$defs/status"},
+        "action": {"enum": ["repair", "investigate", "preserve", "context"]},
+        "assessment_state": {"$ref": "#/$defs/assessmentState"},
+        "grouped_into": {"anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]},
+        "linked_finding_ids": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "blockers": {"type": "array", "items": {"$ref": "#/$defs/blocker"}},
+        "declaration": {"anyOf": [{"$ref": "#/$defs/coordinate"}, {"type": "null"}]},
+        "caller": {"anyOf": [{"$ref": "#/$defs/coordinate"}, {"type": "null"}]},
+        "operation": {"anyOf": [{"$ref": "#/$defs/coordinate"}, {"type": "null"}]},
+        "claim": {"$ref": "#/$defs/claim"}
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contextual_uses",
+        "representatives",
+        "folded_members",
+        "practice_observations",
+        "selected_entries",
+        "report_gaps",
+        "uses_with_gaps",
+        "repair",
+        "investigate",
+        "preserve",
+        "context",
+        "findings_by_status"
+      ],
+      "properties": {
+        "contextual_uses": {"type": "integer", "minimum": 0},
+        "representatives": {"type": "integer", "minimum": 0},
+        "folded_members": {"type": "integer", "minimum": 0},
+        "practice_observations": {"type": "integer", "minimum": 0},
+        "selected_entries": {"type": "integer", "minimum": 0},
+        "report_gaps": {"type": "integer", "minimum": 0},
+        "uses_with_gaps": {"type": "integer", "minimum": 0},
+        "repair": {"type": "integer", "minimum": 0},
+        "investigate": {"type": "integer", "minimum": 0},
+        "preserve": {"type": "integer", "minimum": 0},
+        "context": {"type": "integer", "minimum": 0},
+        "findings_by_status": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "confirmed_vulnerability": {"type": "integer", "minimum": 0},
+            "poor_practice": {"type": "integer", "minimum": 0},
+            "needs_review": {"type": "integer", "minimum": 0},
+            "needs_evidence": {"type": "integer", "minimum": 0},
+            "supported_potential": {"type": "integer", "minimum": 0},
+            "protected_for_claim": {"type": "integer", "minimum": 0},
+            "not_applicable": {"type": "integer", "minimum": 0}
+          }
+        }
+      }
+    },
+    "hold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject", "reason"],
+      "properties": {
+        "subject": {"type": "string", "minLength": 1},
+        "reason": {
+          "enum": [
+            "pin_mismatch",
+            "unbound_tree",
+            "inputs_changed",
+            "scope_unknown",
+            "profile_incomplete",
+            "manifest_missing",
+            "caller_excluded",
+            "coverage_incomplete",
+            "origin_unavailable"
+          ]
+        }
+      }
+    },
+    "carryResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin", "work_id", "finding_id", "ticket_ref", "state", "item"],
+      "properties": {
+        "origin": {"$ref": "#/$defs/carryOrigin"},
+        "work_id": {"$ref": "#/$defs/workID"},
+        "finding_id": {"type": "string", "minLength": 1},
+        "ticket_ref": {"anyOf": [{"$ref": "#/$defs/opaque256"}, {"type": "null"}]},
+        "state": {"enum": ["pending", "retained"]},
+        "item": {"anyOf": [{"$ref": "#/$defs/item"}, {"type": "null"}]}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"state": {"const": "pending"}}},
+          "then": {"properties": {"item": {"type": "null"}}},
+          "else": {"properties": {"item": {"$ref": "#/$defs/item"}}}
+        }
+      ]
+    },
+    "intake": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "kind",
+        "binding",
+        "pins",
+        "items",
+        "counts",
+        "carry_forward",
+        "holds",
+        "next_steps"
+      ],
+      "properties": {
+        "schema": {"const": "zazzles.agent.scan-intake/v1"},
+        "kind": {"const": "intake"},
+        "binding": {"enum": ["inspection", "bound", "held"]},
+        "pins": {"$ref": "#/$defs/pins"},
+        "items": {"type": "array", "items": {"$ref": "#/$defs/item"}},
+        "counts": {"$ref": "#/$defs/counts"},
+        "carry_forward": {"type": "array", "items": {"$ref": "#/$defs/carryResult"}},
+        "holds": {"type": "array", "items": {"$ref": "#/$defs/hold"}},
+        "next_steps": {
+          "type": "array",
+          "items": {"enum": ["verify_binding", "retain_and_review_holds"]},
+          "uniqueItems": true
+        }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"binding": {"const": "held"}}},
+          "then": {"properties": {"holds": {"minItems": 1}}}
+        }
+      ]
+    }
+  }
+}

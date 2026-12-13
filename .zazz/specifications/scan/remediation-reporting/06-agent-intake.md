@@ -11,6 +11,25 @@ and [Agent input checks](../../../../agent/internal/input/json.go).
 
 One Agent PR. Add `agent/internal/codescan/{intake,wire,binding,ledger}.go`,
 `agent/internal/codescan/{intake,binding}_test.go` and `agent/cli/scan_test.go`.
+Keep bounded paired reads, the public Scan wire checks and passive Git
+access in private same-package `pair.go`, `wire_scan.go` and `git.go` helpers.
+Isolate platform-specific safe opens in `pair_open_unix.go` and
+`pair_open_other.go`.
+Split typed saved findings and manifest evidence semantics into
+`wire_report.go`, `wire_protection.go`, `wire_manifest.go` and
+`wire_judgment.go` in that package. Isolate the manifest object shape,
+applied scope and coverage checks in `wire_shape.go`, `wire_scope.go` and
+`wire_coverage.go`. Add `wire_shape_test.go`, `coverage_test.go` and
+`ledger_test.go` for those invariants and the current job namespace.
+Keep typed descriptors, nested witnesses, input observations and native
+field checks in `wire_descriptor.go`, `wire_evidence.go`, `wire_inputs.go`
+and `wire_native.go`.
+Cover the derived facts and public projection in `descriptor_test.go`,
+`evidence_test.go`, `inputs_test.go`, `judgment_test.go` and `projection_test.go`.
+Use `wire_indices.go` and `wire_assessment.go` for native references
+and assessment semantics. Add `indices_test.go`, `assessment_test.go` and
+`fold_test.go` for reference, judgment and shared-record regressions.
+Check the mode and applied selection in `request_test.go`.
 Modify `agent/cli/cli.go` for dispatch, `docs/agent/{README,how-it-works}.md` for discovery.
 Add `docs/agent/code-scan-evidence.md` and `docs/agent/schema/zazzles.agent.scan-intake.v1.schema.json`
 for the public interface. No changes to Scan or Audit, the controller, signed
@@ -169,3 +188,105 @@ Prepare the parent-relative draft PR and use the README independent review promp
 ## Implementation and review change log
 
 2026-12-13 · Specification review · [Revised requirements](#acceptance-criteria). Stable work requires an origin namespace and external expectations. Retest same-byte runs, holds, limits and 07 selection.
+
+2026-12-13 · Implementation review · [Intake](#intake-contract) and
+[limits](#shared-agent-limits-and-results). Split paired file I/O, saved wire
+validation and passive Git access into private adapter helpers. Keep typed
+findings and manifest semantics in separate same-package wire files. Keep the
+public schema closed and preserve prior dependency handoff documentation.
+Pin the full caller, check and component objective separately from
+`expected_scope` and `inputs_sha256`. Applied selection retains zero-use
+contexts, checks and exclusions. A targeted bound run carries objective
+holds. An explicitly unavailable carry-forward origin stays pending.
+The `retained` state records that a carried item resolved to its pinned
+origin. Independent acceptance stays separate.
+Preserve private originals and append later history outside the command.
+Retest historic refusal and the separate corrected 772-item corpus, the
+portable two-caller pair, malformed final joins, request and response
+bounds, scope and inventory contradictions, and same-byte origin isolation.
+
+2026-12-13 · Implementation · [Evidence validation](#intake-contract).
+Keep structural checks for recorded protection evidence separate from
+report indexing. Compare the two readers on positive records and on
+single-field contradictions with recomputed local digests. Preserve
+typed links and failure reasons. Do not reclassify saved evidence.
+Use ingress to locate work, including separately registered callers at the
+same logical entry. Neither an absent entry nor a different fingerprint
+establishes a repair. Retest both the complete and targeted fixture.
+
+2026-12-13 · Implementation · [Pair handling](#intake-contract).
+Use the same supported hosts as the Scan pair reader. Fail closed when
+the required file-open guarantees are unavailable. Retest ordinary Agent
+builds independently. An interrupted publication with only a temporary
+marker leaves the native report eligible for unbound inspection with
+`manifest_missing`. Scan pair validation still rejects it. A malformed
+final marker invalidates the pair. Check both outcomes explicitly.
+
+2026-12-13 · Implementation · [Binding and limits](#shared-agent-limits-and-results).
+Check group and job receipts against their recorded transport attempts
+and declared budgets. Keep this accounting separate from evidence status
+and origin binding. Require complete origin pins for pending items.
+Count captures separately from references to work within a capture.
+Retest transport omissions, invalid ordinals, pending carry, repeated
+origin references and the per-invocation limits.
+
+2026-12-13 · Independent review · [Evidence and origin checks](#intake-contract).
+Validate closed manifest objects separately from additive findings.
+Check producer grammar, repository identity and object IDs before
+projecting pins. Verify that coverage accounts for the saved callers,
+invocations and checks, including excluded callers. Compare the recorded
+claim links, completion witnesses, status and control evidence against
+the underlying records. A presentation label alone cannot remove repair
+work. Reserve the current job's repository and run identity when joining
+retained work, and require the requested and recorded repository to agree.
+Retest malformed and missing fields, altered statuses, removed coverage,
+unrelated callers, unsafe coordinates and conflicting prior pins. Preserve
+legitimate same-byte executions under distinct run identities.
+
+2026-12-13 · Implementation · [Native records and typed claims](#intake-contract).
+Reconstruct the descriptor from the saved caller, entry, operation, operands
+and component references. Compare absent values and derived unknowns as
+well as recorded values. Keep the candidate family in `kind` and the
+operation from the sink in `claim.operation_kind`. For example,
+`xss_candidate` can describe `html_output` or `template_output`.
+An unrecorded operation stays unknown. Check recorded file hashes and
+spans for nested evidence, including control witnesses. Validate the
+dispatch and both linked endpoints even for standalone inspection.
+Retest changed routes, missing fields, malformed Unicode, contradictory
+links, invalid support, and the optional empty findings collection.
+
+2026-12-13 · Implementation · [Execution records](#intake-contract).
+Validate distinct input observations and their ordering before computing
+the full-read digest. Treat a clean state with contrary limits as invalid.
+Keep question versions, analysis guidelines, limiting reasons and
+scheduler decisions consistent with the saved judgment evidence.
+Retest independent changes to gates, attempts, input states and provenance.
+Check every projected claim field against the retained manifest and
+repeat the indexed lookups on the four offline controls.
+
+2026-12-13 · Implementation · [Native references](#intake-contract).
+Apply native control and dependency checks to standalone files and all
+paired profiles. Validate each reference against its owning use, evidence
+list or guard list. Treat an omitted or null dispatch stage as zero and
+reject negative stages. Require supported discharges, consistent groups
+and evidence omissions. A saved reuse reference must agree with the
+judgment ledger for every outcome. Retest missing, null, malformed and
+out-of-range coordinates, skipped work and contradictory reuse records.
+
+2026-12-13 · Implementation · [Work list and limits](#shared-agent-limits-and-results).
+Derive `linked_finding_ids` only from reciprocal typed Use ID links.
+Directional related findings remain available in the original evidence.
+Preserve separate obligations even when several callers share a helper.
+Compute shared fold evidence and source coordinates once per record.
+Retest directional relationships, the original and corrected fixture
+accounting, large groups, and an incompatible last member.
+
+2026-12-13 · Implementation · [Requests and capture limits](#shared-agent-limits-and-results).
+Apply the closed request contract for the requested mode before reading
+a bundle. A binding field in an inspection is invalid even when empty.
+Reject unsupported runner names, invalid discovery limits and malformed
+exclusions as invalid requests. Preserve the binding hold for a valid
+selection that differs from the approved evidence. Apply the 64-capture
+limit to the current capture and distinct origin captures. Many work
+references may share a single origin. Retest the request schema and CLI
+with both shared references and a genuine overflow of distinct captures.

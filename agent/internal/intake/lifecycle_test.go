@@ -223,6 +223,26 @@ func TestIntakeAudit19RecommendationsBundle(t *testing.T) {
 // nvmrc replaces the pin when set; extra flags go to audit run.
 func eolNodeRequest(t *testing.T, nvmrc string, extra ...string) Request {
 	t.Helper()
+	return nodeRequest(t, nvmrc, nil, extra...)
+}
+
+// lockedMinimumRequest captures the eol-node fixture with remediation facts and one locked
+// package, zz-modern, whose engines need Node 26: the recommended line is below a locked
+// package's minimum.
+func lockedMinimumRequest(t *testing.T) Request {
+	t.Helper()
+	return nodeRequest(t, "", map[string]string{
+		"package.json": `{"name":"zz-eol-node","version":"1.0.0","engines":{"node":">=16"},"dependencies":{"zz-modern":"1.0.0"}}`,
+		"package-lock.json": `{"name":"zz-eol-node","version":"1.0.0","lockfileVersion":3,"requires":true,"packages":{` +
+			`"":{"name":"zz-eol-node","version":"1.0.0","dependencies":{"zz-modern":"1.0.0"},"engines":{"node":">=16"}},` +
+			`"node_modules/zz-modern":{"version":"1.0.0","engines":{"node":">=26"}}}}`,
+	}, "--remediation-facts")
+}
+
+// nodeRequest is eolNodeRequest with files replacing the fixture's package.json or
+// package-lock.json.
+func nodeRequest(t *testing.T, nvmrc string, files map[string]string, extra ...string) Request {
+	t.Helper()
 	base := t.TempDir()
 	repo := filepath.Join(base, "fixture")
 	source := filepath.Join("..", "..", "..", "audit", "testdata", "runtime", "eol-node")
@@ -230,6 +250,9 @@ func eolNodeRequest(t *testing.T, nvmrc string, extra ...string) Request {
 		data := fixtureFile(t, filepath.Join(source, name))
 		if name == ".nvmrc" && nvmrc != "" {
 			data = []byte(nvmrc + "\n")
+		}
+		if replaced, ok := files[name]; ok {
+			data = []byte(replaced)
 		}
 		if err := os.MkdirAll(repo, 0700); err != nil {
 			t.Fatal(err)
@@ -509,6 +532,25 @@ func TestRuntimeLayerBasis(t *testing.T) {
 				t.Errorf("reasons %v", evidence.Reasons)
 			}
 		})
+	}
+}
+
+// TestLockedMinimumIsAPlanningDecision: a recommended line below a locked package's minimum keeps
+// the rows partial with review_gaps and names the limit, yet recommendations stay available, so
+// the strict check does not hold on it alone.
+func TestLockedMinimumIsAPlanningDecision(t *testing.T) {
+	got, err := Inspect(lockedMinimumRequest(t))
+	if err != nil || !got.Qualified || len(got.Coverage) != 2 {
+		t.Fatalf("qualified=%t reasons=%v coverage=%d err=%v", got.Qualified, got.Reasons, len(got.Coverage), err)
+	}
+	for _, c := range got.Coverage {
+		r := c.RecommendationEvidence
+		if r.Status != "partial" || r.Recovery != "review_gaps" || !slices.Equal(r.Reasons, []string{limitBelowLockedMinimum}) {
+			t.Errorf("%s/%s: evidence %s %s %v", c.ProjectID, c.Scope, r.Status, r.Recovery, r.Reasons)
+		}
+	}
+	if !got.RecommendationsAvailable {
+		t.Error("recommended_below_locked_minimum alone held recommendations_available")
 	}
 }
 

@@ -21,6 +21,16 @@ type RecommendationEvidence struct {
 	// Lifecycle holds the project's findings.runtimes summary rows as saved, in summary order.
 	Lifecycle    []json.RawMessage `json:"lifecycle,omitempty"`
 	RuntimeLayer *runtimeLayer     `json:"runtime_layer,omitempty"`
+	// lineDecision marks a partial result whose only gap is recommended_below_locked_minimum.
+	lineDecision bool
+}
+
+// planningReady reports evidence a plan can start from: an available assessment, or a partial
+// one whose only reason is that the recommended runtime line is below a locked package's
+// minimum. Choosing a higher line is a planning decision, not missing evidence, so it never
+// holds recommendations_available.
+func (r RecommendationEvidence) planningReady() bool {
+	return r.Status == "available" || r.lineDecision
 }
 
 // Keep the action order and identities. The digest-bound companion owns
@@ -159,12 +169,14 @@ func (s *capture) recommendations(id string, bound bool) RecommendationEvidence 
 			if len(r.Reasons) == 0 {
 				r.Reasons = []string{"assessment_incomplete"}
 			}
+			r.lineDecision = c.Status == "computed" && slices.Equal(r.Reasons, []string{limitBelowLockedMinimum})
 		}
 	}
 	layer := readRuntimeLayer(r.Plan, base, rows)
 	r.RuntimeLayer = &layer
 	if !bound || p.Status != "audited" || s.projects[id].Outcome != "audited" {
 		r.Reasons = append(r.Reasons, "capture_or_inputs_incomplete")
+		r.lineDecision = false
 		if r.Status == "available" {
 			r.Status = "partial"
 		}

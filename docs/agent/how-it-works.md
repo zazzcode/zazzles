@@ -68,7 +68,9 @@ with recovery `reevaluate_copy`: reevaluate a private copy offline into a new
 folder, re-pin it and read it again.
 
 `recommendations_available` requires assessed projects without reported
-recommendation or intake gaps. A missing companion, a copy-only report or
+recommendation or intake gaps. `recommended_below_locked_minimum` alone keeps
+a row `partial` with `review_gaps` but does not hold it: choosing a higher
+maintained line is a planning decision, not missing evidence. A missing companion, a copy-only report or
 an outdated evaluator leaves a hold. A replayed
 empty list is a distinct observation. Neither presence nor absence changes
 the signed objective. The check reads local files and never contacts a

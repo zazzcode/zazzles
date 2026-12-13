@@ -152,7 +152,7 @@ func ReadCoverage(repository, revision, directory string) (CoverageDiagnostic, e
 			return !pass.SourcesBound || pass.Status != "audited" || pass.Exit == nil || (*pass.Exit != 0 && *pass.Exit != 1)
 		})
 		p.RecommendationEvidence = saved.recommendations(p.ID, bound)
-		if p.RecommendationEvidence.Status != "available" {
+		if !p.RecommendationEvidence.planningReady() {
 			result.RecommendationsAvailable = false
 		}
 	}

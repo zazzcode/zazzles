@@ -54,6 +54,8 @@ func TestInstallRecommendationEvidenceGuidance(t *testing.T) {
 			"`basis`", "`prerequisite`", "`layer`", "`eligibility`", "`runtime_option`", "`conflicts`", "`excluded`",
 			"`current_basis`", "`observed[]`", "recommended_below_locked_minimum", "`dependent`", "`independent`",
 			"reevaluate_copy", "candidate_evaluator_outdated", "audit ingest --raw", "--reevaluate", "lifecycle_replay_mismatch",
+			"other than `recommended_below_locked_minimum`, which is a planning decision", "the strict check does not hold on it",
+			"not by retrying the capture",
 		}},
 	}
 	for _, dir := range []string{skillDir, guidesDir} {

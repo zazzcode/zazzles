@@ -50,8 +50,10 @@ consumes Audit output (plan decision 18).
    `recommendations[]` `eligibility` and `runtime_option`, and inside `plan` `conflicts`,
    `excluded` and per-action `basis`, `prerequisite` and `layer`. Reasons gain
    `candidate_evaluator_outdated:<version>`, `plan_prerequisite_invalid` and
-   `lifecycle_replay_mismatch`; recovery gains `reevaluate_copy`. Nothing else in Agent output
-   moves.
+   `lifecycle_replay_mismatch`; recovery gains `reevaluate_copy`. A baseline limit
+   `recommended_below_locked_minimum` is copied into `reasons`, so the row reads `partial` with
+   `review_gaps`; it is a planning decision, so on its own it keeps `recommendations_available`
+   true and `--require-recommendations` exits 0. Nothing else in Agent output moves.
 
 ## 3. Scope
 
@@ -126,7 +128,9 @@ environment does not raise the state on its own; the `none` guidance covers it.
 The "newest maintained line" rule applies to `required` only, and the "raise a stale floor only"
 rule to `floor_only`, so the two never apply to one row. A `recommended_below_locked_minimum`
 limit (19E) is kept in `reasons` and tells the Agent to pick the smallest maintained line that
-meets the locked minimum.
+meets the locked minimum with at least 12 months of support left, test it and record the choice,
+without a recapture. It makes the row `partial` with `review_gaps` but never, on its own, a
+planning hold (§2 item 5).
 
 ### 4.4 Older evaluator recovery (part 2; plan decision 22)
 
@@ -345,6 +349,16 @@ pushed before part 1 is green.
   `none` guidance tells the Agent to act on it. The guides' and `docs/agent` `none` rows now
   say so. `TestRuntimeLayerBasis` gains the five AC 5 rows above; mutations that drop the
   evaluated-line move or the pinned-`eol` rule each fail it.
+- Lead, 2026-12-13. 19G review, 19G-P2: `recommended_below_locked_minimum` stays visible as
+  `partial` with `review_gaps`, but it is a planning decision, not missing evidence. A row whose
+  only reason is that limit on a computed assessment keeps `recommendations_available` true, so
+  `--require-recommendations` does not exit 2 on it alone; §2 item 5 names the change. The guides
+  tell the Agent to choose the smallest maintained line that meets the locked minimum with at
+  least 12 months of support, test it and record the choice, with no recapture.
+  `TestLockedMinimumIsAPlanningDecision` (intake) and `TestStrictCheckPassesLockedMinimum`
+  (`inspect --require-recommendations` exit code) capture `eol-node` with a locked package that
+  needs Node 26; both failed before the change (exit 2). The exit-code test runs the command
+  from the external test package `strict_check_test.go`, through `export_test.go`.
 
 ## Shared agent rules
 

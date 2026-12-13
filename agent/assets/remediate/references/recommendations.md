@@ -43,7 +43,8 @@ separately against the same full Git revision.
 ```
 
 Exit 0 means the assessed projects returned recommendation evidence
-without reported gaps. Exit 2 preserves the JSON and signals a planning
+without reported gaps, other than `recommended_below_locked_minimum`, which
+is a planning decision. Exit 2 preserves the JSON and signals a planning
 hold. Read the reasons, recover within authority and rerun the check.
 Exit 1 means the command failed. Only use results from a validated capture.
 The `recommendations_available` field answers the same question in ordinary
@@ -85,7 +86,10 @@ locks and installs. Follow the [draft PR review checklist](stack.md#draft-pr-rev
   and `observed[]` through `runtime_layer`, and follow the
   [runtime layer state](runtimes.md#start-from-audits-lifecycle-evidence).
   `recommended_below_locked_minimum` means the smallest maintained line that
-  meets a locked minimum lies above the recommended one.
+  meets a locked minimum lies above the recommended one. The row reads
+  `partial` with `review_gaps`, but the strict check does not hold on it.
+  Choose that line as the [runtime check](runtimes.md#start-from-audits-lifecycle-evidence)
+  says, test it and record the choice.
 - `lifecycle_replay_mismatch` means the saved lifecycle rows differ from the
   replay. Treat the capture as invalid and recapture.
 
@@ -115,7 +119,9 @@ locks and installs. Follow the [draft PR review checklist](stack.md#draft-pr-rev
 Use the reported recovery step to select and run the authorized Audit action
 automatically within the existing grant.
 For `review_gaps`, inspect the provider, runtime and graph limits and retry
-only with better inputs. For `review_capability`, identify an alternative
+only with better inputs. `recommended_below_locked_minimum` is resolved by
+choosing the smallest maintained line that meets the locked minimum, not by
+retrying the capture. For `review_capability`, identify an alternative
 source or record a capability hold. For `recapture`, fix the missing input
 or binding and rerun on the pinned revision. For Python, enrichment cannot
 restore a missing requirements file or collect omitted `pyproject.toml`

@@ -24,11 +24,16 @@ making changes, including both dependency scopes and their original advisory IDs
 
 | State | Next step |
 |---|---|
-| `required` | Upgrade to the maintained line first. With `recommended_below_locked_minimum` in the reasons, choose the smallest maintained line that meets the locked minimum. |
+| `required` | Upgrade to the maintained line first. |
 | `floor_only` | Raise the stale floor only. The measured supported release verifies it. |
 | `unverified` | Measure the running release before choosing between an upgrade and a floor edit. Dependent actions stay held. |
 | `none` | Audit planned no runtime move for this project and no exact or line pin is `eol`. Still act on any `eol` or `ending` lifecycle row for another environment or support promise, using the sections below. Plan package work on the base. |
 
+- `recommended_below_locked_minimum` in the reasons means the recommended
+  line is below a locked package's minimum runtime. Choose the smallest
+  maintained line that meets that minimum and has at least 12 months of
+  security support left, test it and record the choice. This is a planning
+  decision, not missing evidence: do not recapture for it.
 - Record a measured release as a `--runtime-evidence` record
   (`zazzles.audit.runtime-observation/v1`) for the next authorized capture.
 

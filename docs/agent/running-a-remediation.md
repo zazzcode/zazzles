@@ -23,10 +23,17 @@ line exists.
 
 | `runtime_layer.state` | Next step |
 |---|---|
-| `required` | Upgrade to a maintained line first and include changes required to run the application on it. With `recommended_below_locked_minimum`, choose the smallest maintained line that meets the locked minimum. |
+| `required` | Upgrade to a maintained line first and include changes required to run the application on it. |
 | `floor_only` | Raise the stale declared floor only. A measured supported release verifies it. |
 | `unverified` | Only a floor, a range, a floating image or an unrelated local tool is known. Measure the actual release, record it with `--runtime-evidence` and recapture before choosing. |
 | `none` | Audit planned no runtime move and no exact or line pin is `eol`. Still act on any `eol` or `ending` row for another environment, then keep the compatible maintained release and proceed with package trials. |
+
+With `recommended_below_locked_minimum` in the reasons, the recommended line
+is below a locked package's minimum runtime. Choose the smallest maintained
+line that meets that minimum and has at least 12 months of security support
+left, test it and record the choice. The row stays `partial` with
+`review_gaps`, but the strict check does not hold on this limit alone, and
+recapturing cannot clear it.
 
 Stack only `dependent` actions on the runtime layer. Plan `independent`
 actions on the original base.
@@ -56,8 +63,9 @@ Exit 2 returns diagnostic JSON with a planning hold. Preserve this evidence
 and follow each project's recovery step within the grant. An offline hold can
 leave affected work unresolved while independent supervised work continues.
 Exit 1 reports a command error. Correct it and rerun before using the output.
-Exit 0 means the assessment is available. Read its plan and verify runtime
-support, installed clearance and signed eligibility separately.
+Exit 0 means the assessment is available, or partial only because the
+recommended runtime line is below a locked minimum. Read its plan and verify
+runtime support, installed clearance and signed eligibility separately.
 
 Compare the recorded actions with the native preview and targeted trial.
 Record decisions and unresolved work in the draft. Preserve signed inputs.

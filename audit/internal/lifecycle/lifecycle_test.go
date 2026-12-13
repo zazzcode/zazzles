@@ -414,3 +414,52 @@ func TestMatrixIncludeExtendsList(t *testing.T) {
 		t.Errorf("declaration %+v", d)
 	}
 }
+
+// TestNodePinWalkFollowsBinding: like Node binding, the walk passes a directory whose pin files
+// bind no exact release (a floating alias, a line or two disagreeing pins) and stops at the
+// nearest directory that binds one. The passed declarations stay listed.
+func TestNodePinWalkFollowsBinding(t *testing.T) {
+	s := harness(t)
+	projects := []model.Project{{Dir: ".", Ecosystem: "npm"}, {Dir: "lts", Ecosystem: "npm"}, {Dir: "pins", Ecosystem: "npm"},
+		{Dir: "exact", Ecosystem: "npm"}}
+	raw := capture(t, projects, map[string]string{
+		"package.json":        `{}`,
+		".nvmrc":              "20.11.0\n",
+		"lts/package.json":    `{}`,
+		"lts/.nvmrc":          "lts/*\n",
+		"pins/package.json":   `{}`,
+		"pins/.nvmrc":         "18.20.0\n",
+		"pins/.node-version":  "22.1.0\n",
+		"exact/package.json":  `{}`,
+		"exact/.node-version": "24.1.0\n",
+	}, s)
+	derived, err := Derive(raw, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		project  string
+		bindings []string
+		lines    []string
+		conflict bool
+	}{
+		{"lts", []string{"direct", "inherited"}, []string{"20"}, false},
+		{"pins", []string{"direct", "direct", "inherited"}, []string{"18", "20", "22"}, true},
+		{"exact", []string{"direct"}, []string{"24"}, false},
+	} {
+		local := row(t, derived, tc.project, "local")
+		var bindings, lines []string
+		for _, d := range raw.Declarations {
+			if slices.Contains(local.Declarations, d.ID) {
+				bindings = append(bindings, d.Binding)
+			}
+		}
+		for _, line := range local.Lines {
+			lines = append(lines, line.Line)
+		}
+		slices.Sort(bindings)
+		if local.Governing != "exact" || !slices.Equal(bindings, tc.bindings) || !slices.Equal(lines, tc.lines) || local.Conflict != tc.conflict {
+			t.Errorf("%s local: bindings %v %+v", tc.project, bindings, local)
+		}
+	}
+}

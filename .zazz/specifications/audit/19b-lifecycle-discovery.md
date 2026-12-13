@@ -126,8 +126,9 @@ The object is inline in `raw/run.json`, like 19A's `runtime_schedules`; no raw f
 
 - `assessed_at` is the single clock read of decision 5. `captured_by` is `run` or `external`.
 - `binding`: `direct` (file in the project directory); `inherited` (ancestor inside the target;
-  Node follows `readNodeTarget`, `.python-version` and `.php-version` the same nearest-ancestor
-  walk); `indirect` (repository-level CI, a container outside the project directory, or a file
+  Node follows `readNodeTarget`: a directory whose `.nvmrc` and `.node-version` bind no exact
+  release is passed, its declarations kept, and the nearest directory that binds one stops the
+  walk; `.python-version` and `.php-version` stop at the nearest directory holding the file); `indirect` (repository-level CI, a container outside the project directory, or a file
   reference); `observed`; `detector`.
 - `normalized` holds line keys; a floor or range lists its lowest admitted line, a matrix each.
 - Declaration limits: `variable_unresolved`, `matrix_include_unsupported`, `floating_tag`,
@@ -393,6 +394,15 @@ fails, or the change would need a new comparison-context role or bound file.
     record for an excluded project is refused with exit 2 instead of being dropped (§4.6).
     `--php-runtime-evidence` keeps its former acceptance and `raw/platform.json` bytes; its
     lifecycle row is dropped with the project's `runtime_project_excluded:<dir>` limit.
+  - Review question 2, decided by the lead's rule (follow 19G and `readNodeTarget` unless the
+    owner spec says otherwise; the owner spec asks to "use existing discovery rules for nested
+    roots, inheritance and exclusions"): the Node pin walk now matches `readNodeTarget`. A
+    directory whose pins bind no exact release, by `readNodePin`'s rule (an alias, a line, or two
+    pins that disagree), is passed with its declarations kept, and the nearest exact pin binds
+    `inherited`. For project `.nvmrc lts/*` with root `.nvmrc 20.11.0`, the `local` row lists
+    the floating direct declaration and is governed by the inherited 20.11.0, the release
+    binding evaluates. An unreadable file still stops the walk. Python and PHP version files
+    keep the nearest-directory walk.
 
 ## Shared agent rules
 

@@ -12,16 +12,22 @@ import (
 
 // versionFiles reads the nearest directory, from the project up to the target root, that holds
 // any of the named version files: every line of that directory's files, direct in the project
-// and inherited from an ancestor, as nvm, pyenv and phpenv walk up.
+// and inherited from an ancestor, as pyenv and phpenv walk up. Node follows its binding
+// instead: the walk passes a directory whose files bind no exact release, keeping what it
+// read there, and stops at the nearest one that binds one. An unreadable file always stops it.
 func (c *collector) versionFiles(p model.Project, runtime string, files [][2]string) {
 	for depth, dir := range selfAndAncestors(p.Dir) {
-		found := false
+		found, unreadable, pin, pins := false, false, "", 0
 		for _, file := range files {
 			rel := path.Join(dir, file[0])
 			data, ok, present := c.lookup(rel)
 			found = found || present
+			unreadable = unreadable || present && !ok
 			if !ok {
 				continue
+			}
+			if version := strings.TrimSpace(string(data)); model.IsStableVersion(version) && version != pin {
+				pin, pins = version, pins+1
 			}
 			binding := "direct"
 			if depth > 0 {
@@ -40,7 +46,7 @@ func (c *collector) versionFiles(p model.Project, runtime string, files [][2]str
 				}
 			}
 		}
-		if found {
+		if found && (runtime != "node" || unreadable || pins == 1) {
 			return
 		}
 	}

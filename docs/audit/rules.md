@@ -644,7 +644,10 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
   8.2.0. Only exact releases and lines are single-valued: floors, ranges, a CI matrix and several
   lock targets are never a conflict, and no row picks the newest declaration.
 - **Bindings.** A file in the project directory binds `direct`; an ancestor's `.nvmrc`,
-  `.node-version`, `engines.node`, `.python-version` or `.php-version` binds `inherited`. A
+  `.node-version`, `engines.node`, `.python-version` or `.php-version` binds `inherited`. The
+  Node pin walk matches Node binding: a directory whose pins name no exact release, such as
+  `lts/*`, `20` or two pins that disagree, is kept and passed, and the nearest exact pin above
+  it is read too. A
   repository workflow, an image file above the project or a file reference binds `indirect`. A
   measured release binds `observed`, and the auditor's own interpreter `detector`, which never
   governs a row.

@@ -49,6 +49,13 @@ revision. Leave detectors and their documentation unchanged.
   `excluded_locks`. Qualification, coverage and the signed objective are
   unchanged.
 
+- December 13, 2026. 19G review: `runtime_layer.state` is `required` for
+  an end-of-life pin in any environment and for a baseline evaluated on
+  another line, even without a plan. A bundle from a newer candidate
+  evaluator reports `candidate_evaluator_newer:<version>` with recovery
+  `recapture`. `recommended_below_locked_minimum` alone keeps a row
+  `partial` but no longer clears `recommendations_available`.
+
 ## Consume Audit recommendations before planning
 
 At each [required checkpoint](../../../../agent/assets/remediate/references/recommendations.md),

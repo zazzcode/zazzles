@@ -379,3 +379,16 @@ None that block the work. Part 4 has one licensing check with a default.
   failed registry lookup, `metadata_unavailable` and `metadata_timeout`; (3) `summary.md` lists up
   to 10 lifecycle rows needing attention below its block and points to `audit query runtime` for
   the rest; (4) the `sca-design.md` section lands with the slice. Recorded in the 19F change log.
+- Lead, 2026-12-13. 19G review (PR #148): (1) the runtime layer state is `required` whenever the
+  plan holds a `runtime-upgrade` action, the baseline's `evaluated` differs from `current`, or a
+  lifecycle row of any environment bound by an exact or line declaration is `eol`, whether or not
+  Audit wrote a plan (A1, owner Decision 2: a runtime-only result stays visible with zero
+  affected packages); an `ending` pin raises it only on the rows-only path; (2)
+  `recommended_below_locked_minimum` stays `partial` with `review_gaps` but is a planning
+  decision: alone it never makes `--require-recommendations` exit 2, and the Agent chooses the
+  smallest maintained line that meets the locked minimum with at least 12 months of support,
+  tests it and records the choice; (3) a bundle from a newer evaluator reports
+  `candidate_evaluator_newer:<version>` with recovery `recapture`, never `reevaluate_copy`; (4)
+  package selection on the new runtime applies to dependent actions only, as decision 21
+  intends; (5) the AC 6 network check refuses at the dialer so it can fail. Recorded in the
+  19G change log.

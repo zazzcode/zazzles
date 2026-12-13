@@ -137,7 +137,7 @@ How it works:
 | `blockers[]` | `{kind, package, version, file, requires}`: `project_requires_python`, `lock_requires_python`, `locked_release_requires_python`, `candidate_requires_python` |
 | `edges[]` | `{from, to, marker, change, locked, affected, group}`; `change`: `activated`, `removed`, `unknown` |
 | `regeneration[]` | `{file, reason}`: `lock_requires_python_excludes`, `marker_edges_changed`, `new_dependency_unlocked` |
-| `limits[]` | `metadata_unavailable:<package>`, `marker_unbound:<variable>`, `patch_dependent`, `implementation_unknown`, `group_not_evaluated:<group>`, `project_requires_python_unknown`, `lock_requires_python_unknown:<file>`, `marker_change_unverified`, `extras_unbound:<package>`, `projected_action_unlinked:<package>` |
+| `limits[]` | `metadata_unavailable:<package>`, `marker_unbound:<variable>`, `patch_dependent`, `implementation_unknown`, `group_not_evaluated:<group>`, `project_requires_python_unknown`, `lock_requires_python_unknown:<file>`, `marker_change_unverified`, `extras_unbound:<package>`, `projected_action_unlinked:<package>`, `projected_graph_unavailable:<file>`, and the projected assessment's own non-runtime reasons and limits the current one lacks |
 
 A candidate's projected status depends on its `Requires-Python`:
 
@@ -356,6 +356,18 @@ Halt on any of these:
   assessment holds for a reason other than the open line (`runtime_selector_unknown`), is
   `unknown` with that hold; `patch_dependent` stays a limit. `lifecycle.ProjectedStatus` holds
   the rule. Test: `TestProjectedStatus` (red on the extracted former rule).
+- 2026-12-12. Review fixes 19D-S2 and 19D-P7.
+  - S2, fixed differently. A projection runs only for a project with a recommendation, and a
+    recommendation needs a built graph, while the projected graph reads the same bytes, so "no
+    projected graph could be built" never occurs (a variant whose only lock is unsupported gets
+    no recommendation and no projection). `unknown` now means that no recommendation could be
+    judged on the line: every outcome is `unknown` and nothing blocks. An input whose graph
+    cannot be built adds `projected_graph_unavailable:<file>`. Removing the status was not
+    chosen, because §4.3 names it.
+  - P7: the projected assessment's own reasons and run-wide limits that the current one lacks
+    (an evidence budget stop, a joint limit, an edge gap) are kept among the limits, runtime
+    reasons aside; its projection lookups count toward the project's `projection_lookups`.
+  Tests: `TestPythonProjectionGraphUnavailable`, `TestPythonProjectionPartialProvider`.
 
 ## Shared agent rules
 

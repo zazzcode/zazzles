@@ -820,7 +820,12 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   open. A copy only the line reaches has no current recommendation: its action names the
   projected recommendation, which `changes` records with current status `absent` and the
   copies' original `advisory_ids`. An action that names no advisory is not appended, with the
-  limit `projected_action_unlinked:<package>`. An appended action's target needs the
+  limit `projected_action_unlinked:<package>`. An input whose graph cannot be built adds
+  `projected_graph_unavailable:<file>`, and a reason or run-wide limit the projected assessment
+  reaches that the current one does not, such as an evidence budget stop or an edge gap, is kept
+  among the limits. The projection is `blocked` when the project's own `Requires-Python`
+  excludes the line, `unknown` when no recommendation could be judged on it, `compatible` when
+  nothing changes or limits it, else `conditional`. An appended action's target needs the
   recommended runtime in the digest (`needs_recommended`). Nothing is resolved: a case that needs a fresh resolution is
   `unknown`.
 - **Impact on both lines.** Impact is also computed on the current bound value, so a row for

@@ -49,15 +49,26 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 	plan := &facts.ConsolidatedPlan{Recommendations: []string{}, Actions: []facts.PlanAction{}, Covered: []string{},
 		Remaining: []facts.RecommendationCopy{}}
 	var appended []facts.PlanAction
+	judged := false
 	policy := lifecycle.ProjectedPolicy(versionPolicy("python"))
 	for _, pass := range passes {
 		mergePlan(plan, pass.assessment.Plan)
 		env := lifecycle.ProjectedEnvironment(graphEnvironment(pass.graph), line)
 		graph := python.CopyGraphIn(pass.source, pass.data, pass.declarations.Manifest, pass.declarations.Workspaces,
 			pass.defaults, env, pass.scope)
+		if gap := lifecycle.GraphUnavailable(graph); gap != "" {
+			p.Limits = append(p.Limits, "projected_graph_unavailable:"+model.CleanText(pass.source))
+		}
 		projected := b.recommendCandidateGraph(graph, pass.project, scope, policy)
+		result.ProjectionLookups += projected.ProjectionLookups
+		p.Limits = append(p.Limits, lifecycle.ProjectedOnly(pass.assessment, projected)...)
 		b.compareGraphs(&p, pass, graph, env)
-		appended = b.compareRecommendations(&p, pass, graph, projected, appended)
+		var any bool
+		appended, any = b.compareRecommendations(&p, pass, graph, projected, appended)
+		judged = judged || any
+	}
+	if !judged && len(p.Blockers) == 0 {
+		p.Status = "unknown"
 	}
 	lifecycle.FinishProjection(&p)
 	base.Projections = []facts.RuntimeProjection{p}
@@ -140,9 +151,11 @@ func (b bundle) compareGraphs(p *facts.RuntimeProjection, pass pythonPass, graph
 // compareRecommendations records each current recommendation whose outcome differs on the
 // projected line, judged by its target's Requires-Python, and returns the appended actions: the
 // projected plan's actions the current plan lacks, linked to the runtime action and to the
-// current recommendation of the same controller.
+// current recommendation of the same controller. It also reports whether any recommendation
+// had an outcome other than unknown on the line.
 func (b bundle) compareRecommendations(p *facts.RuntimeProjection, pass pythonPass, graph facts.Graph,
-	projected facts.ProjectCandidates, appended []facts.PlanAction) []facts.PlanAction {
+	projected facts.ProjectCandidates, appended []facts.PlanAction) ([]facts.PlanAction, bool) {
+	judged := false
 	current := []facts.Recommendation{}
 	if pass.assessment.Recommendations != nil {
 		current = *pass.assessment.Recommendations
@@ -155,6 +168,7 @@ func (b bundle) compareRecommendations(p *facts.RuntimeProjection, pass pythonPa
 			originals[proposed.ID] = r.ID
 		}
 		outcome := b.projectedOutcome(p, r, proposed, graph)
+		judged = judged || outcome.Status != "unknown"
 		if r.Status == "candidate-found" && r.Eligibility == "eligible" && len(r.Actions) > 0 &&
 			outcome.Status == "conditional" && outcome.Target == r.Actions[0].Target {
 			continue
@@ -163,7 +177,7 @@ func (b bundle) compareRecommendations(p *facts.RuntimeProjection, pass pythonPa
 			Current: facts.ProjectionOutcome{Status: r.Status, Reason: r.Reason}, Projected: outcome})
 	}
 	if projected.Plan == nil {
-		return appended
+		return appended, judged
 	}
 	key := func(a facts.PlanAction) string {
 		return strings.Join([]string{a.Action, a.Package, a.Location, a.Target}, "\x00")
@@ -201,7 +215,7 @@ func (b bundle) compareRecommendations(p *facts.RuntimeProjection, pass pythonPa
 		a.Basis, a.Prerequisite, a.PrerequisiteReason = "projected", "runtime-upgrade", ""
 		appended = append(appended, a)
 	}
-	return appended
+	return appended, judged
 }
 
 // firstReached records a projected recommendation that no current one matches, because only

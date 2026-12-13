@@ -153,8 +153,9 @@ type RuntimeBaseline struct {
 
 // RuntimeProjection is the projected assessment of one line. Status is compatible (nothing
 // changes), conditional (changes hold only after the runtime move, or need regeneration),
-// blocked (the project's own Requires-Python excludes the line) or unknown (no projected graph
-// could be built). Every list is in a stable order and never nil.
+// blocked (the project's own Requires-Python excludes the line) or unknown (no recommendation
+// could be judged on the line: every outcome is unknown and nothing blocks). Every list is in a
+// stable order and never nil.
 type RuntimeProjection struct {
 	Line         string                   `json:"line"`
 	Tested       ProjectionTested         `json:"tested"`

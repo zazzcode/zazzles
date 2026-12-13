@@ -317,7 +317,8 @@ func TestPythonProjectionPartialProvider(t *testing.T) {
 	if webChange.Projected != (facts.ProjectionOutcome{Status: "unknown", Target: "2.0.0", Reason: "metadata_unavailable"}) {
 		t.Errorf("zz-web change %+v", webChange)
 	}
-	if !slices.Equal(p.Limits, []string{"metadata_unavailable:zz-web"}) {
+	// The projected pass's own reason for the unread release is kept beside the limit.
+	if !slices.Equal(p.Limits, []string{"child_routes_unverified", "metadata_unavailable:zz-web"}) {
 		t.Errorf("limits %+v", p.Limits)
 	}
 	_, toolChange := changeFor(t, entry, p, "zz-tool")
@@ -516,4 +517,29 @@ func TestPythonProjectionActivatedKeepsAdvisory(t *testing.T) {
 	}) {
 		t.Errorf("no change %+v in %+v", want, p.Changes)
 	}
+}
+
+// TestPythonProjectionGraphUnavailable: an input whose graph cannot be built on the line is
+// named in the limits, and a projection that could judge no recommendation is unknown, never
+// conditional.
+func TestPythonProjectionGraphUnavailable(t *testing.T) {
+	t.Run("one input", func(t *testing.T) {
+		pipfile := `{"_meta":{"pipfile-spec":5,"requires":{"python_full_version":"3.9.18"}},"default":{},"develop":{}}`
+		out := pythonFixtureRun(t, "python-markers", pythonFixtureRegistry(t, "python-markers", nil),
+			withPythonFiles(t, map[string]string{"Pipfile.lock": pipfile}))
+		_, p := projectionOf(t, out)
+		if !slices.Contains(p.Limits, "projected_graph_unavailable:Pipfile.lock") || p.Status != "conditional" {
+			t.Errorf("status %s limits %v", p.Status, p.Limits)
+		}
+	})
+	t.Run("nothing judged", func(t *testing.T) {
+		registry := pythonFixtureRegistry(t, "python-eol-plan", map[string]int{"zz-web/2.0.0": 500, "zz-tool/3.0.0": 500, "zz-easy/1.0.1": 500})
+		out := pythonFixtureRun(t, "python-eol-plan", registry, nil)
+		_, p := projectionOf(t, out)
+		if p.Status != "unknown" || len(p.Changes) != 3 || slices.ContainsFunc(p.Changes, func(c facts.ProjectionChange) bool {
+			return c.Projected.Status != "unknown"
+		}) {
+			t.Errorf("status %s changes %+v", p.Status, p.Changes)
+		}
+	})
 }

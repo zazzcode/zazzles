@@ -2345,7 +2345,7 @@
           "$ref": "#/$defs/ProjectionTested"
         },
         "status": {
-          "description": "compatible (nothing changes), conditional (changes hold only after the runtime move, or need regeneration), blocked (the project's own Requires-Python excludes the line) or unknown.",
+          "description": "compatible (nothing changes), conditional (changes hold only after the runtime move, or need regeneration), blocked (the project's own Requires-Python excludes the line) or unknown (no recommendation could be judged on the line).",
           "type": "string",
           "enum": [
             "compatible",
@@ -2383,7 +2383,7 @@
           }
         },
         "limits": {
-          "description": "What limits the projection: metadata_unavailable:<package>, marker_unbound:<variable>, patch_dependent, implementation_unknown, group_not_evaluated:<group>, project_requires_python_unknown, lock_requires_python_unknown:<file>, marker_change_unverified (an edge whose marker the line leaves open), extras_unbound:<package> (a dependency requested with extras, which are not bound), projected_action_unlinked:<package> (a projected action that names no advisory, not appended).",
+          "description": "What limits the projection: metadata_unavailable:<package>, marker_unbound:<variable>, patch_dependent, implementation_unknown, group_not_evaluated:<group>, project_requires_python_unknown, lock_requires_python_unknown:<file>, marker_change_unverified (an edge whose marker the line leaves open), extras_unbound:<package> (a dependency requested with extras, which are not bound), projected_action_unlinked:<package> (a projected action that names no advisory, not appended), projected_graph_unavailable:<file> (an input whose graph cannot be built), and any non-runtime reason or limit the projected assessment reached that the current one did not.",
           "type": "array",
           "items": {
             "type": "string"

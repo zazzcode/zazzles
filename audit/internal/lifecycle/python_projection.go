@@ -270,9 +270,41 @@ func lockedByName(graph facts.Graph, name string) string {
 	return found
 }
 
+// GraphUnavailable names the graph-level gap that keeps a Python input's graph from being
+// built: an unreadable or unsupported lockfile, a missing manifest, an unbound PDM target or a
+// pylock.toml without dependency references. It is empty for a graph that was built.
+func GraphUnavailable(graph facts.Graph) string {
+	for _, edge := range graph.Edges {
+		if edge.From != "" || edge.To != "" || edge.Name != "" {
+			continue
+		}
+		switch edge.Reason {
+		case "lockfile_graph_unavailable", "lockfile_version", "manifest_missing", "target_unbound", "dependency_references_missing":
+			return edge.Reason
+		}
+	}
+	return ""
+}
+
+// ProjectedOnly lists the reasons and run-wide limits the projected assessment of an input
+// reached that its current assessment did not, such as an evidence budget stop, a joint limit
+// or an edge gap, so a partial projected result stays visible. Runtime reasons are left out:
+// the projection's changes and blockers state them.
+func ProjectedOnly(current, projected facts.ProjectCandidates) []string {
+	var out []string
+	for _, reason := range slices.Concat(projected.Reasons, projected.Limits) {
+		if !strings.HasPrefix(reason, "runtime_") && !slices.Contains(current.Reasons, reason) &&
+			!slices.Contains(current.Limits, reason) {
+			out = append(out, reason)
+		}
+	}
+	return out
+}
+
 // FinishProjection orders a projection's lists, removes duplicates and sets its status:
-// blocked when the project's own Requires-Python excludes the line, compatible when nothing
-// changes and nothing limits the result, conditional otherwise.
+// blocked when the project's own Requires-Python excludes the line, unknown when the caller
+// found that no recommendation could be judged on the line, compatible when nothing changes
+// and nothing limits the result, conditional otherwise.
 func FinishProjection(p *facts.RuntimeProjection) {
 	slices.SortStableFunc(p.Blockers, func(a, b facts.ProjectionBlocker) int {
 		return cmp.Or(strings.Compare(a.Kind, b.Kind), strings.Compare(a.File, b.File), strings.Compare(a.Package, b.Package),
@@ -290,9 +322,9 @@ func FinishProjection(p *facts.RuntimeProjection) {
 	slices.Sort(p.Limits)
 	p.Limits = slices.Compact(p.Limits)
 	switch {
-	case p.Status == "unknown":
 	case slices.ContainsFunc(p.Blockers, func(b facts.ProjectionBlocker) bool { return b.Kind == "project_requires_python" }):
 		p.Status = "blocked"
+	case p.Status == "unknown":
 	case len(p.Changes) == 0 && len(p.Blockers) == 0 && len(p.Edges) == 0 && len(p.Regeneration) == 0 && len(p.Limits) == 0:
 		p.Status = "compatible"
 	default:

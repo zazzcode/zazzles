@@ -90,18 +90,15 @@ type RuntimeObservation struct {
 	Project, Environment, Runtime, Version, Flag, SHA256 string
 }
 
-// RuntimeStatusRank orders runtime statuses from the least to the most severe: a row reports its
-// most severe governing line, and every view states a runtime's most severe row.
+// RuntimeStatusRank orders runtime statuses from the least to the most severe, by their place in
+// RuntimeStatuses: a row reports its most severe governing line, and every view states a
+// runtime's most severe row. A status outside the list ranks with supported.
 func RuntimeStatusRank(status string) int {
-	switch status {
-	case "unknown":
-		return 1
-	case "ending":
-		return 2
-	case "eol":
-		return 3
+	i := slices.Index(RuntimeStatuses, status)
+	if i < 0 {
+		return 0
 	}
-	return 0
+	return len(RuntimeStatuses) - 1 - i
 }
 
 // RuntimeTally is one runtime's most severe status over the summary rows and the number of rows

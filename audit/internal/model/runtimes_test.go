@@ -29,3 +29,13 @@ func TestRuntimeViewHelpers(t *testing.T) {
 		t.Errorf("baseline lookup: %+v", b)
 	}
 }
+
+// TestRuntimeStatusRank: statuses rank from supported to eol, and an unrecognized status ranks
+// with supported.
+func TestRuntimeStatusRank(t *testing.T) {
+	for status, want := range map[string]int{"supported": 0, "unknown": 1, "ending": 2, "eol": 3, "": 0, "retired": 0} {
+		if got := RuntimeStatusRank(status); got != want {
+			t.Errorf("rank of %q: %d, want %d", status, got, want)
+		}
+	}
+}

@@ -43,8 +43,9 @@ type queryBundle struct {
 	result        *depdigest.Result
 	raw           map[string][]byte
 	// schedule is the saved runtime schedule snapshot, or the legacy one, once scheduleRead.
-	schedule     *freshness.Snapshot
-	scheduleRead bool
+	schedule          *freshness.Snapshot
+	lifecycleSchedule *freshness.Snapshot
+	scheduleRead      bool
 }
 
 func openQuery(dir string) (*queryBundle, error) {
@@ -114,6 +115,12 @@ func (q *queryBundle) loadRecords() error {
 		return nil
 	}
 	if q.hasRun && q.m.Dependencies != nil {
+		if q.m.RuntimeSchedules != nil || q.m.RuntimeLifecycle != nil || q.m.CandidateEvaluationVersion != nil {
+			b := bundle{Manifest: q.m}
+			if err := q.restoreSchedule(&b); err != nil {
+				return runtimeScheduleFailure(err)
+			}
+		}
 		data, err := q.load(q.m.Dependencies.Path, q.m.Dependencies.SHA256, depdigest.FileLimit)
 		if err != nil {
 			return err
@@ -159,10 +166,7 @@ func (q *queryBundle) loadFindings() (model.Findings, error) {
 	if q.findings != nil {
 		return *q.findings, nil
 	}
-	name, sum := advisoryEvidencePath, ""
-	if q.hasRun && q.m.AdvisoryEvidence != nil {
-		name, sum = q.m.AdvisoryEvidence.Path, q.m.AdvisoryEvidence.SHA256
-	}
+	name, sum := q.findingsReference()
 	data, err := q.load(name, sum, schema.FindingsLimit)
 	if err != nil {
 		return model.Findings{}, err
@@ -176,6 +180,13 @@ func (q *queryBundle) loadFindings() (model.Findings, error) {
 	}
 	q.findings = &f
 	return f, nil
+}
+
+func (q *queryBundle) findingsReference() (path, sha256 string) {
+	if q.hasRun && q.m.AdvisoryEvidence != nil {
+		return q.m.AdvisoryEvidence.Path, q.m.AdvisoryEvidence.SHA256
+	}
+	return advisoryEvidencePath, ""
 }
 
 // loadCompanion reads remediation.json (raw/remediation.json before Audit 13.02), checked
@@ -299,7 +310,7 @@ func (q *queryBundle) rawBundle(inputs bool) (bundle, error) {
 		return b, nil
 	}
 	if err := q.restoreSchedule(&b); err != nil {
-		return b, err
+		return b, runtimeScheduleFailure(err)
 	}
 	read := func(input *model.Input, limit int64) error {
 		if input == nil || q.raw[input.Path] != nil {
@@ -374,12 +385,23 @@ func (q *queryBundle) restoreSchedule(b *bundle) error {
 			return err
 		}
 		if err := b.loadRuntimeSchedules(companion); err != nil {
-			return bundleFailure("invalid", entry{"file", "raw/run.json"}, entry{"message", err.Error()})
+			return err
 		}
-		q.schedule, q.scheduleRead = b.schedule, true
+		q.schedule, q.lifecycleSchedule = b.schedule, b.lifecycleSchedule
+		q.scheduleRead = true
 	}
-	b.schedule = q.schedule
+	b.schedule, b.lifecycleSchedule = q.schedule, q.lifecycleSchedule
 	return nil
+}
+
+// runtimeScheduleFailure preserves file errors, including a companion digest mismatch, and
+// attributes invalid inline evidence to the manifest.
+func runtimeScheduleFailure(err error) *queryError {
+	var failure *queryError
+	if errors.As(err, &failure) {
+		return failure
+	}
+	return invalidFile("raw/run.json", 0, err)
 }
 
 // build computes the records and every copy's disposition in memory: from the findings, the

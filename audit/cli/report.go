@@ -11,7 +11,7 @@ import (
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/report"
-	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
 func reportCommand(args []string, stdout, stderr io.Writer) int {
@@ -94,7 +94,7 @@ func (d reportDigest) write(stage string) error {
 // present and passes its digests; otherwise it writes neither and leaves one notice.
 func planReportDigest(out string, f model.Findings) reportDigest {
 	notice := reportDigest{summary: digestSummary{notice: "digest: not written (raw/ evidence is missing or fails its digests)"}}
-	data, err := run.ReadRegular(filepath.Join(out, "raw", "run.json"))
+	data, err := boundedRawFile(filepath.Join(out, "raw"), "run.json", schema.RunLimit)
 	if err != nil {
 		return notice
 	}
@@ -102,6 +102,7 @@ func planReportDigest(out string, f model.Findings) reportDigest {
 	if err != nil {
 		return notice
 	}
+	notice.context = runtimeContext(m)
 	companion := reportCompanion(out, f)
 	b, rawErr := readBundle(filepath.Join(out, "raw"))
 	if records, _, err := storedRecords(out, m); err == nil {
@@ -120,10 +121,9 @@ func planReportDigest(out string, f model.Findings) reportDigest {
 		// differ from the stored records, the report falls back to the records' capped lists.
 		view := &report.Digest{Header: result.Header, Records: records, Copies: result.Copies,
 			Mismatch: result.Unbalanced != "" || report.Mismatched(records, result.Records)}
-		return reportDigest{names: []string{digestName}, markdown: markdown, manifest: &m, view: view, context: runtimeContext(m),
+		return reportDigest{names: []string{digestName}, markdown: markdown, manifest: &m, view: view, context: notice.context,
 			summary: digestSummary{verdict: result.Header.ConsoleLine(records, filepath.Join(out, digestName))}}
 	}
-	notice.context = runtimeContext(m)
 	if rawErr != nil {
 		return notice
 	}

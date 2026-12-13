@@ -9,8 +9,8 @@ import (
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 )
 
-// summary states the verdict's totals. With stored records it reads dependencies.jsonl and
-// digest.md only; --units and --project read findings.json.
+// summary states the verdict's totals. With stored records it checks the saved schedule and
+// reads dependencies.jsonl and digest.md. --units and --project also read findings.json.
 func (q *queryBundle) summary(o queryOptions) ([]outLine, error) {
 	if o.memberView != nil {
 		return q.memberSummary(o)

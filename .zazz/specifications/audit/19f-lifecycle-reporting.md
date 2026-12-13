@@ -52,6 +52,7 @@ budget; [18A §4.8](18a-run-evidence.md); `audit/internal/report/*`;
 - **Assessment marker.**
   - It is `replayed` when manifest `lifecycle_replayed_by` is present (naming `ingest --raw` or
     `enrich`), else `fresh`. It is never inferred from timestamps.
+  - The marker remains visible when invalid digest inputs prevent regenerating the digest.
   - It is shown with `assessed_at`, the schedule identity and its age.
   - When a companion exists, its `candidate_assessed_at` and schedule are shown beside them
     (rule B1).
@@ -77,6 +78,10 @@ budget; [18A §4.8](18a-run-evidence.md); `audit/internal/report/*`;
   - `audit query schema runtime-evidence` prints the schema.
   - There is no `--scope`, because lifecycle does not depend on scope (19B AC 4). The bundle
     scope is printed in the header line instead.
+  - Validation reports one result per file, including semantic findings and schedule checks.
+    An older lifecycle
+    algorithm can keep its saved derivation when its raw and findings objects agree on the
+    algorithm, schedule identity and assessment instant.
 - **Comparison.** A runtime-only difference yields no clear, transition or remediation status.
 
 ### 4.1 Audit documentation
@@ -135,7 +140,9 @@ budget; [18A §4.8](18a-run-evidence.md); `audit/internal/report/*`;
    - Two bundles of one lock with different schedules and times compare with zero clears and
      zero transitions.
 
-   Tests: `TestQueryRuntime`, `TestCompareRuntimeOnlyChange`.
+   Tests: `TestQueryRuntime`, `TestCompareRuntimeOnlyChange`,
+   `TestQueryValidateReadsFindingsRuntimeReferences`, `TestOlderQueryLifecycleChecksIdentity`
+   and `TestReportPreservesReplayMarkerWhenScheduleFails`.
 7. **Inspection.** The rendered reports for `runtime/multi`, `python-eol-plan` and
    `php-conflict` are inspected, and excerpts are logged.
 8. **Documentation (§4.1).** Every item in §4.1 is present in `docs/audit` and checked at
@@ -170,6 +177,10 @@ merge.
 ```
 
 ## Change log
+
+- 2026-12-13. Sharded review SF-1, SF-2 and SF-5. §4 keeps semantic validation active
+  for saved findings and cross-checks the identity of older lifecycle evidence. The report
+  preserves its replay marker when digest regeneration fails. AC 6 covers these cases.
 
 - 2026-12-12. Owner direction (plan decision 18): §4.1 lists the Audit documentation the slice
   adds (comparison flags, runtime lifecycle, inline capture, measured releases, evaluator

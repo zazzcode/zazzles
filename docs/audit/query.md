@@ -211,12 +211,15 @@ there is something to say. A file from another evidence algorithm is valid with 
 folder. A file with the same algorithm and findings digest whose bytes differ from the rebuild is
 invalid with reason `evidence_mismatch`. An absent file is valid.
 
-`validate` also derives `findings.runtimes` again from the inline `runtime_lifecycle` and
-`runtime_schedules` objects of `raw/run.json`. When they do not reproduce it, such as after one
-of them was swapped for another bundle's, it adds an `invalid` line for `raw/run.json` with
-reason `runtime_lifecycle_mismatch` and exits 3. An object of an older lifecycle algorithm is not
-derived again; it is valid only when `findings.runtimes` names the same algorithm, and
-`audit ingest --raw --reevaluate` derives it with this build's rules.
+`validate` checks the inline schedule even when findings are absent. When findings exist, it
+checks their lifecycle references and derives `findings.runtimes` again from the inline
+`runtime_lifecycle` and `runtime_schedules` objects of `raw/run.json`. Invalid references mark
+the findings file invalid. Failed schedule checks or a lifecycle mismatch mark `raw/run.json`
+invalid with reason `runtime_lifecycle_mismatch`. Both failures exit 3.
+
+For an older lifecycle algorithm, validation requires the raw and findings objects to agree on
+the algorithm, schedule ID and digest, and assessment instant. `audit ingest --raw --reevaluate`
+derives the findings with this build's rules.
 
 ## Older run folders
 

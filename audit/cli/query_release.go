@@ -149,6 +149,16 @@ func (q *queryBundle) validate(o queryOptions) ([]outLine, error) {
 	if err != nil {
 		return nil, fileFailure("raw/run.json", err)
 	}
+	if !slices.ContainsFunc(results, func(r schema.FileResult) bool { return r.Err != nil }) {
+		if failure := q.validateSavedRuntime(); failure != nil {
+			i := slices.IndexFunc(results, func(r schema.FileResult) bool { return r.File == failure.File })
+			if i >= 0 {
+				results[i] = *failure
+			} else {
+				results = append(results, *failure)
+			}
+		}
+	}
 	var lines []outLine
 	invalid := false
 	for _, r := range results {
@@ -168,15 +178,6 @@ func (q *queryBundle) validate(o queryOptions) ([]outLine, error) {
 	if invalid {
 		return nil, &queryError{exit: exitNotClean, report: lines}
 	}
-	// The inline lifecycle object and schedule snapshot are re-derived; a line is added only when
-	// they do not reproduce findings.runtimes.
-	if f, err := q.loadFindings(); err == nil {
-		if err := q.lifecycleMismatch(f); err != nil {
-			lines = append(lines, outLine{obj: object{{"file", "raw/run.json"}, {"schema", schema.IdentifierFor(schema.Run)},
-				{"mode", q.mode.String()}, {"result", schema.ResultInvalid}, {"reason", "runtime_lifecycle_mismatch"}, {"error", err.Error()}}})
-			return nil, &queryError{exit: exitNotClean, report: lines}
-		}
-	}
 	line, failed, err := q.validateEvidence()
 	if err != nil {
 		return nil, err
@@ -188,6 +189,29 @@ func (q *queryBundle) validate(o queryOptions) ([]outLine, error) {
 		return nil, &queryError{exit: exitNotClean, report: lines}
 	}
 	return lines, nil
+}
+
+// validateSavedRuntime checks schedule identity even when optional findings are absent. Where
+// they are present, a failed semantic read or lifecycle derivation invalidates the bundle.
+func (q *queryBundle) validateSavedRuntime() *schema.FileResult {
+	runFailure := func(err error) *schema.FileResult {
+		return &schema.FileResult{File: "raw/run.json", Schema: schema.Run, Mode: q.mode,
+			Result: schema.ResultInvalid, Reason: "runtime_lifecycle_mismatch", Err: err}
+	}
+	if name, _ := q.findingsReference(); q.files.Exists(name) {
+		f, err := q.loadFindings()
+		if err != nil {
+			return &schema.FileResult{File: name, Schema: schema.Findings, Mode: q.mode, Result: schema.ResultInvalid, Err: err}
+		}
+		if err := q.lifecycleMismatch(f); err != nil {
+			return runFailure(err)
+		}
+	} else if q.hasRun {
+		if err := q.restoreSchedule(&bundle{Manifest: q.m}); err != nil {
+			return runFailure(err)
+		}
+	}
+	return nil
 }
 
 // validateEvidence checks a saved evidence.json by rebuilding it. Another algorithm's file and

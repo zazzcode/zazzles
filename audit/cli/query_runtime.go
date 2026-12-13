@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -112,7 +113,7 @@ func baselineObject(b model.CandidateRuntimeSummary) object {
 // schedule snapshot do not reproduce.
 func (q *queryBundle) checkLifecycle(f model.Findings) error {
 	if err := q.lifecycleMismatch(f); err != nil {
-		return bundleFailure("invalid", entry{"file", "raw/run.json"}, entry{"message", err.Error()})
+		return runtimeScheduleFailure(err)
 	}
 	return nil
 }
@@ -124,12 +125,8 @@ func (q *queryBundle) lifecycleMismatch(f model.Findings) error {
 	if !q.hasRun {
 		return nil
 	}
-	companion, _, err := q.readCompanion()
-	if err != nil {
-		return err
-	}
 	b := bundle{Manifest: q.m}
-	if err := b.loadRuntimeSchedules(companion); err != nil {
+	if err := q.restoreSchedule(&b); err != nil {
 		return err
 	}
 	// A saved object of another lifecycle algorithm is derived again only by ingest --raw
@@ -138,10 +135,16 @@ func (q *queryBundle) lifecycleMismatch(f model.Findings) error {
 	// refuses it.
 	if raw := q.m.RuntimeLifecycle; raw != nil && raw.Algorithm != lifecycle.Algorithm {
 		if f.Runtimes != nil && f.Runtimes.Algorithm == raw.Algorithm {
+			at, _ := time.Parse(time.RFC3339Nano, raw.AssessedAt) // Already validated by restoreSchedule.
+			findingsAt, err := time.Parse(time.RFC3339Nano, f.Runtimes.AssessedAt)
+			if err != nil || !at.Equal(findingsAt) || raw.Schedule.ID != f.Runtimes.Schedule.ID ||
+				raw.Schedule.SHA256 != f.Runtimes.Schedule.SHA256 {
+				return fmt.Errorf("saved runtime lifecycle findings differ in assessment time or schedule")
+			}
 			return nil
 		}
 		return fmt.Errorf("saved runtime lifecycle algorithm %q differs from this build's %q and from the findings'", raw.Algorithm, lifecycle.Algorithm)
 	}
-	_, err = b.replayRuntimes(f, f.Runtimes, true)
+	_, err := b.replayRuntimes(f, f.Runtimes, true)
 	return err
 }

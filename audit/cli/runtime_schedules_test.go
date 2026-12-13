@@ -155,7 +155,7 @@ func TestRuntimeScheduleReplayIdentity(t *testing.T) {
 	for _, bundle := range []string{php, python} {
 		replay := bundle + "-replay"
 		expect(t, 0, replayEnv(t, t2), "ingest", "--raw", filepath.Join(bundle, "raw"), "--out", replay)
-		if a, _ := savedSnapshot(t, bundle); a != real.SHA256() {
+		if a, snapshot := savedSnapshot(t, replay); a != real.SHA256() || !bytes.Equal(snapshot, real.Bytes()) {
 			t.Errorf("%s: replay at T2 saved another snapshot", filepath.Base(bundle))
 		}
 		for _, name := range []string{companionName, "digest.md", "dependencies.jsonl"} {

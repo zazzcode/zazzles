@@ -9,6 +9,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
+	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
 // runtimeSchedules is the runtime_schedules object of raw/run.json: the exact schedule
@@ -77,6 +78,10 @@ func (b *bundle) restoreRuntimeSchedules() error {
 		}
 		return nil
 	}
+	// Validate the wire shape before typed decoding can replace missing fields with zero values.
+	if err := schema.Validate(schema.RuntimeSchedules, saved.Snapshot, schema.Current); err != nil {
+		return errors.New("invalid saved runtime schedule snapshot: " + err.Error())
+	}
 	// run.json may be indented; the identity and size are those of the canonical bytes.
 	snapshot, err := freshness.CanonicalSnapshot(saved.Snapshot)
 	if err == nil {
@@ -106,11 +111,13 @@ func (b bundle) checkBaselineSchedules(companionData []byte) error {
 		Candidates []struct {
 			Runtime *struct {
 				ScheduleSHA256 string `json:"schedule_sha256"`
+				ScheduleID     string `json:"schedule_id"`
+				Retrieved      string `json:"schedule_retrieved"`
 			} `json:"runtime"`
 		} `json:"candidates"`
 	}
 	if json.Unmarshal(companionData, &companion) != nil {
-		return nil
+		return errors.New("invalid remediation companion runtime schedules")
 	}
 	saves := b.Manifest.CandidateEvaluationVersion != nil && *b.Manifest.CandidateEvaluationVersion >= runtimeScheduleEvaluator
 	for _, entry := range companion.Candidates {
@@ -121,6 +128,10 @@ func (b bundle) checkBaselineSchedules(companionData []byte) error {
 			return errors.New("remediation runtime baseline names a schedule snapshot the bundle does not hold")
 		case b.Manifest.RuntimeSchedules != nil && rt.ScheduleSHA256 != b.Manifest.RuntimeSchedules.SHA256:
 			return errors.New("remediation runtime baseline schedule digest " + strconv.Quote(rt.ScheduleSHA256) + " differs from the saved snapshot")
+		case b.Manifest.RuntimeSchedules != nil && rt.ScheduleID != b.schedule.ID:
+			return errors.New("remediation runtime baseline schedule ID " + strconv.Quote(rt.ScheduleID) + " differs from the saved snapshot")
+		case b.Manifest.RuntimeSchedules != nil && rt.Retrieved != "" && (b.schedule.Retrieved == nil || rt.Retrieved != *b.schedule.Retrieved):
+			return errors.New("remediation runtime baseline schedule retrieval date differs from the saved snapshot")
 		}
 	}
 	return nil

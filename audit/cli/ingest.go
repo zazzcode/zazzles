@@ -16,6 +16,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
 const externalExit = -2
@@ -103,7 +104,7 @@ func ingestRaw(fs *flag.FlagSet, raw string, reevaluate bool, options commonFlag
 	if err != nil {
 		return usage(stderr, err.Error())
 	}
-	data, err := run.ReadRegular(filepath.Join(source, "run.json"))
+	data, err := boundedRawFile(source, "run.json", schema.RunLimit)
 	if err != nil {
 		return operational(stderr, err)
 	}
@@ -306,7 +307,7 @@ func (b *bundle) ingestProject(index int, target string, inputs, versions map[st
 // readBundle reads a bundle through its raw/ directory: run.json and tool evidence under raw/,
 // and the top-level findings.json and remediation.json in the directory above it.
 func readBundle(source string) (bundle, error) {
-	data, err := run.ReadRegular(filepath.Join(source, "run.json"))
+	data, err := boundedRawFile(source, "run.json", schema.RunLimit)
 	if err != nil {
 		return bundle{}, err
 	}

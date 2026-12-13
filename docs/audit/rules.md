@@ -876,7 +876,9 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
 - **Schedule provenance.** A bundle whose runtime baseline was evaluated saves the schedule
   snapshot inline in `raw/run.json`, and each baseline names its identity.
   Replay, `audit query` and `audit report` read the saved snapshot, never the one built into
-  Audit, and refuse a snapshot whose digest differs or whose canonical bytes exceed 1 MiB. A
+  Audit. The snapshot must satisfy its schema, match its recorded digest and stay within 1 MiB
+  of canonical bytes in a manifest of at most 16 MiB. Each baseline's ID, digest and any
+  recorded retrieval date must match. A
   bundle saved before schedules were saved is read and re-evaluated on `legacy-2026-12-07`, the
   conversion of the earlier built-in tables, with the limit
   `schedule_assumed:legacy-2026-12-07`. An assessment more than 90 days after the snapshot's

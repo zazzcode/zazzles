@@ -178,9 +178,12 @@ from `testdata/legacy-source/` and asserts byte equality and the digest.
 - A run, an external ingest or a fresh candidate evaluation that evaluated a runtime baseline
   writes `runtime_schedules` `{sha256, snapshot}` into `raw/run.json` (plan decision 16). The
   digest covers the snapshot's canonical bytes, so an indented `run.json` keeps its identity.
-- Replay reads the inline snapshot (at most 1 MiB), re-encodes it canonically, validates it,
-  and checks its digest against `sha256` and every baseline's `schedule_sha256`. Any mismatch
-  exits 3.
+- Replay and enrich bound the containing `raw/run.json` to 16 MiB before decoding. The inline
+  snapshot follows its schema and has at most 1 MiB of canonical bytes. Its digest must match
+  `sha256`. Every runtime baseline must match the saved schedule ID, digest and any recorded
+  retrieval date. A malformed companion or identity mismatch exits 3.
+- Query uses the same checks for stored and rebuilt dependency records and during bundle
+  validation, including bundles with no findings file.
 - The baseline, `digestInput`, `newestPythonMinor` and `NodeEvidence` take the bundle snapshot:
   the saved one; else the legacy one for a pre-19 bundle under `--reevaluate`; else
   `embeddedSnapshot()` for a fresh assessment. `NodeEvidence` receives `freshness.Legacy()`
@@ -251,14 +254,17 @@ identity; real-snapshot tests use a clock on or after 2026-12-12.
    `replacement.json` equals the real snapshot except `id` `runtime-schedules-replacement`,
    Python 3.12 `security_end` `2027-06` and PHP 8.3 `security_end` `2027-06-01`. With
    `embeddedSnapshot` set to it and the clock at T2, `ingest --raw` reproduces `remediation.json`,
-   `digest.md` (apart from its `generated` time, the replay's clock) and `dependencies.jsonl`; a
+   `digest.md` (apart from its `generated` time, the replay's clock) and `dependencies.jsonl`,
+   and preserves the canonical snapshot bytes and digest in the replay manifest. A
    fresh run at T2 differs in `schedule_id`, the recommended line (Python `3.13.x`, PHP `8.4.x`)
    and that line's end; a tampered inline snapshot exits 3. Test:
    `TestRuntimeScheduleReplayIdentity`.
 7. **Swapped companion or snapshot.** A valid different inline snapshot with its digest
    rewritten, or a companion whose `schedule_sha256` differs from the saved snapshot, exits 3.
    Test:
-   `TestRuntimeScheduleSwappedCompanionRejected`.
+   `TestRuntimeScheduleSwappedCompanionRejected`, `TestQueryChecksSavedScheduleOnEveryRead`,
+   `TestRuntimeBaselineScheduleIdentity`, `TestReplayChecksCompleteScheduleShape` and
+   `TestRuntimeReplayManifestSize`.
 8. **Legacy, enrich and offline.** `legacy10` validates in legacy mode; `ingest --raw
    --reevaluate` uses `legacy-2026-12-07` with its limit and no `schedule_retrieved`; the legacy
    conversion test passes; legacy `Status` equals the shipped `RuntimeLine` on a date grid; rule
@@ -315,6 +321,12 @@ complete (stop the commit, continue the code); a change outside `audit/` and `do
 `agent/`, is needed (plan decision 16).
 
 ## 8. Change log
+
+### 2026-12-13 — Sharded replay review
+
+- SS-1–SS-6. §4.6 shares the limits, snapshot schema and companion identity checks across
+  replay and query. ACs 6 and 7 cover the replay's written snapshot and invalid saved evidence
+  with stored records, rebuilt records and absent findings.
 
 ### 2026-12-12 — Implementation findings
 

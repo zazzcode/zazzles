@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"html"
@@ -367,15 +368,17 @@ func TestRuntimeLifecycleParity(t *testing.T) {
 			checkRowParity(t, out, f.Runtimes, baselines)
 			checkBlockTallies(t, out, f.Runtimes)
 			checkDigestCondition(t, out, f, moves)
-			checkSummaryRows(t, out, f.Runtimes)
+			checkSummaryRows(t, out, f, moves)
 		})
 	}
 }
 
 // checkSummaryRows: summary.md lists the rows needing attention in summary order with their
-// key, status, ends and suggested line, at most 10, and counts the rest.
-func checkSummaryRows(t *testing.T, out string, r *model.Runtimes) {
+// key, status, conflict mark, ends, suggested line, first declaration source, evaluation runtime,
+// blockers and missing evidence, at most 10, and counts the rest.
+func checkSummaryRows(t *testing.T, out string, f model.Findings, baselines map[string]*facts.RuntimeBaseline) {
 	t.Helper()
+	r := f.Runtimes
 	var want []model.RuntimeRow
 	for _, row := range r.Summary {
 		if row.Status != "supported" {
@@ -414,6 +417,23 @@ func checkSummaryRows(t *testing.T, out string, r *model.Runtimes) {
 		}
 		if row.Suggested != "" {
 			parts = append(parts, "; suggested "+row.Suggested)
+		}
+		if row.Conflict {
+			parts = append(parts, ", conflict; end ")
+		}
+		if declarations := rowDeclarations(f, row); len(declarations) > 0 {
+			parts = append(parts, "; source "+declarations[0].File)
+		}
+		if base := baselines[row.Project]; base != nil && base.Runtime == row.Runtime {
+			parts = append(parts, "; evaluated "+row.Runtime+" "+cmp.Or(base.Evaluated, "none")+" (current ", "blockers")
+		} else {
+			parts = append(parts, "; not evaluated")
+		}
+		for _, limit := range row.Limits {
+			parts = append(parts, limit)
+		}
+		if len(row.Limits) > 0 {
+			parts = append(parts, "; missing ")
 		}
 		for _, part := range parts {
 			if !strings.Contains(line, part) {
@@ -605,7 +625,8 @@ func TestRuntimeReportDisclosureAndCaps(t *testing.T) {
 		_, rows, ok := strings.Cut(md.String(), "\n"+attentionHeading+"31 of 31 rows.\n\n")
 		rows, _, _ = strings.Cut(rows, "\n\n")
 		listed := strings.Split(rows, "\n")
-		if !ok || len(listed) != 11 || listed[0] != "- `app-00` `node` `project`: `eol`; end `16: 2023-09-11`; no suggested line." ||
+		if !ok || len(listed) != 11 || listed[0] != "- `app-00` `node` `project`: `eol`; end `16: 2023-09-11`; no suggested line; "+
+			"source `package.json:1 engines.node (engines, direct)`; not evaluated." ||
 			listed[10] != "- 21 more: `audit query runtime --bundle <this folder>`." {
 			t.Errorf("rows needing attention are not capped at 10:\n%s", md.String())
 		}

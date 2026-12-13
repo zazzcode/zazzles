@@ -207,7 +207,7 @@ func summaryRuntime(f model.Findings, collapsed bool) string {
 		b.WriteString("- " + markdownSegments(line) + "\n")
 	}
 	b.WriteString("- " + pointer + "\n\n")
-	b.WriteString(summaryAttentionRows(f.Runtimes))
+	b.WriteString(summaryAttentionRows(f))
 	return b.String()
 }
 
@@ -218,11 +218,14 @@ const summaryRowsShown = 10
 func needsAttention(row model.RuntimeRow) bool { return row.Status != "supported" }
 
 // summaryAttentionRows lists, below summary.md's runtime block, the first rows needing attention
-// in summary order, as audit query runtime prints them: affected root, runtime, environment and
-// context, status with its reasons, the governing lines' ends with their precision and the
-// suggested line. The
-// rest are counted with a pointer to the query. It is empty when no row needs attention.
-func summaryAttentionRows(r *model.Runtimes) string {
+// in summary order, in the terms of the report's runtime section: affected root, runtime,
+// environment and context, status with its reasons and the conflict mark, the governing lines'
+// ends with their precision, the suggested line, the first declaration source, the evaluation
+// runtime with the first blocker, and the missing evidence. A declaration is named by its
+// location alone: its text, which may be hostile markup, stays in the report and the query. The rest are counted with a pointer
+// to the query. It is empty when no row needs attention.
+func summaryAttentionRows(f model.Findings) string {
+	r := f.Runtimes
 	if r == nil {
 		return ""
 	}
@@ -235,11 +238,12 @@ func summaryAttentionRows(r *model.Runtimes) string {
 	if len(rows) == 0 {
 		return ""
 	}
+	declarations := r.DeclarationsByID()
 	var b strings.Builder
 	b.WriteString("Rows needing attention (`eol`, `ending` or `unknown`): " + strconv.Itoa(len(rows)) + " of " +
 		quantity(len(r.Summary), "row") + ".\n\n")
 	for _, row := range rows[:min(len(rows), summaryRowsShown)] {
-		b.WriteString("- " + markdownSegments(attentionRow(row)) + "\n")
+		b.WriteString("- " + markdownSegments(attentionRow(row, declarations, f.CandidateReport.RuntimeBaseline(row.Project, row.Runtime))) + "\n")
 	}
 	if rest := len(rows) - summaryRowsShown; rest > 0 {
 		b.WriteString("- " + strconv.Itoa(rest) + " more: `audit query runtime --bundle <this folder>`.\n")
@@ -248,8 +252,10 @@ func summaryAttentionRows(r *model.Runtimes) string {
 	return b.String()
 }
 
-// attentionRow is one summary row as summary.md lists it.
-func attentionRow(row model.RuntimeRow) []segment {
+// attentionRow is one summary row as summary.md lists it. A field the row lacks is left out,
+// except the evaluation runtime, which reads "not evaluated" without a baseline, and the
+// blockers, which read "no blockers" beside one.
+func attentionRow(row model.RuntimeRow, declarations map[string]model.RuntimeDeclaration, baseline *model.CandidateRuntimeSummary) []segment {
 	line := []segment{code(row.Project), words(" "), code(row.Runtime), words(" "), code(row.Environment)}
 	if row.Context != "" {
 		line = append(line, words(" "), code(row.Context))
@@ -257,6 +263,9 @@ func attentionRow(row model.RuntimeRow) []segment {
 	line = append(line, words(": "), code(row.Status))
 	if len(row.Reasons) > 0 {
 		line = append(line, words(" ("), code(strings.Join(row.Reasons, ", ")), words(")"))
+	}
+	if row.Conflict {
+		line = append(line, words(", conflict"))
 	}
 	line = append(line, words("; end "))
 	if len(row.Lines) == 0 {
@@ -269,13 +278,49 @@ func attentionRow(row model.RuntimeRow) []segment {
 		line = append(line, code(lineEnd(l.Line, l.End, l.Precision, l.Provisional)))
 	}
 	if row.Suggested == "" {
-		return append(line, words("; no suggested line."))
+		line = append(line, words("; no suggested line"))
+	} else {
+		line = append(line, words("; suggested "), code(row.Suggested))
+		if row.SuggestedEnd != "" {
+			line = append(line, words(" until "), code(row.SuggestedEnd))
+		}
 	}
-	line = append(line, words("; suggested "), code(row.Suggested))
-	if row.SuggestedEnd != "" {
-		line = append(line, words(" until "), code(row.SuggestedEnd))
+	var sources []string
+	for _, id := range row.Declarations {
+		if d, ok := declarations[id]; ok {
+			sources = append(sources, sourceLocation(d))
+		}
+	}
+	line = append(line, firstOf("; source ", sources)...)
+	if baseline == nil {
+		line = append(line, words("; not evaluated"))
+	} else {
+		line = append(line, words("; evaluated "), code(evaluationRuntime(baseline)))
+		var blockers []string
+		for _, b := range baseline.Blockers {
+			blockers = append(blockers, blockerText(b))
+		}
+		if len(blockers) == 0 {
+			line = append(line, words("; no blockers"))
+		}
+		line = append(line, firstOf("; blockers ", blockers)...)
+	}
+	if len(row.Limits) > 0 {
+		line = append(line, words("; missing "), code(strings.Join(row.Limits, ", ")))
 	}
 	return append(line, words("."))
+}
+
+// firstOf is a label, the first item and a count of the rest, or nothing for no item.
+func firstOf(label string, items []string) []segment {
+	if len(items) == 0 {
+		return nil
+	}
+	out := []segment{words(label), code(items[0])}
+	if len(items) > 1 {
+		out = append(out, words(" and "+strconv.Itoa(len(items)-1)+" more"))
+	}
+	return out
 }
 
 // runtimeSection is the report's runtime lifecycle section.
@@ -377,6 +422,21 @@ func declarationSource(d model.RuntimeDeclaration) string {
 		out += " · " + strings.Join(d.Limits, ", ")
 	}
 	return out
+}
+
+// sourceLocation names where a declaration is, its file and line and field, or the option that
+// supplied a measured release, with its source and binding, without the declared text, which
+// the report's section and audit query runtime --declarations carry.
+func sourceLocation(d model.RuntimeDeclaration) string {
+	if d.File == "" {
+		return fmt.Sprintf("%s (%s)", d.Source, d.Binding)
+	}
+	at := d.File
+	if d.Line > 0 {
+		at += ":" + strconv.Itoa(d.Line)
+	}
+	return strings.Join(slices.DeleteFunc([]string{at, d.Field}, func(s string) bool { return s == "" }), " ") +
+		" (" + d.Source + ", " + d.Binding + ")"
 }
 
 // evaluationRuntime is the runtime a project's recommendations were evaluated on and the

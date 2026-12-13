@@ -366,8 +366,9 @@ schedule's age, and the evidence not available (recommendations or package fresh
 requested, a failed or skipped recommendation provider, or an older run folder without
 lifecycle). Below
 it, `summary.md` lists up to 10 rows needing attention (`eol`, `ending` or `unknown`) with their
-root, environment, status, end date and suggested line, and points to `audit query runtime` for
-the rest. The `Runtime lifecycle` section lists every row with its declaration source, end date, suggested
+root, environment, status, conflict mark, end date, suggested line, first declaration source,
+evaluation runtime with the first blocker (or "not evaluated" without `--remediation-facts`) and
+missing evidence, and points to `audit query runtime` for the rest. The `Runtime lifecycle` section lists every row with its declaration source, end date, suggested
 line and, with `--remediation-facts`, the evaluation runtime and blockers. Lifecycle never
 changes a count, an exit code or `--fail-on`. Add a release measured in a deployment with
 `--runtime-evidence FILE`.

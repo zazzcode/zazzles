@@ -68,17 +68,28 @@ func TestSummaryRuntimeAttentionRows(t *testing.T) {
 	}
 	eol := row("eol", model.RuntimeLine{Line: "16", Status: "eol", End: "2023-09-11", Precision: "day"})
 	eol.Suggested, eol.SuggestedEnd = "24", "2028-04-30"
+	eol.Conflict, eol.Declarations, eol.Limits = true, []string{"rd:1", "rd:2"}, []string{"deployment_unobserved"}
 	unknown := row("unknown")
 	unknown.Reasons = []string{"floating_alias"}
+	unknown.Project = "server"
 	f := fixture()
 	f.Runtimes = &model.Runtimes{Algorithm: "audit-lifecycle-1", AssessedAt: "2026-12-12T00:00:00Z",
 		Schedule: model.RuntimeScheduleState{ID: "runtime-schedules", SHA256: strings.Repeat("a", 64)},
 		Summary: []model.RuntimeRow{eol, row("supported", model.RuntimeLine{Line: "24", Status: "supported", End: "2028-04-30", Precision: "day"}),
-			unknown}, Declarations: []model.RuntimeDeclaration{}, Limits: []string{}}
+			unknown}, Declarations: []model.RuntimeDeclaration{
+			{ID: "rd:1", Project: "client", Runtime: "node", Source: "workflow", File: "ci.yml", Line: 3, Field: "node-version", Binding: "direct", Declaration: "16"},
+			{ID: "rd:2", Project: "client", Runtime: "node", Source: "workflow", File: "ci.yml", Line: 9, Field: "node-version", Binding: "direct", Declaration: "18"},
+		}, Limits: []string{}}
+	f.CandidateReport = &model.CandidateOverview{Runtimes: []model.CandidateRuntimeSummary{{Project: "client", Runtime: "node",
+		Current: "16.20.2", CurrentBasis: "exact", Evaluated: "24.x", Blockers: []model.CandidateRuntimeImpact{
+			{Package: "zz-a", Version: "1.0.0", Requires: "<20", Reason: "excludes_line"},
+			{Package: "zz-b", Version: "2.0.0", Requires: ">=26", Reason: "requires_newer"}}}}}
 	full := summaryRuntime(f, false)
 	want := "Rows needing attention (`eol`, `ending` or `unknown`): 2 of 3 rows.\n\n" +
-		"- `client` `node` `ci` `ci.yml#eol`: `eol`; end `16: 2023-09-11`; suggested `24` until `2028-04-30`.\n" +
-		"- `client` `node` `ci` `ci.yml#unknown`: `unknown` (`floating_alias`); end not listed; no suggested line.\n\n"
+		"- `client` `node` `ci` `ci.yml#eol`: `eol`, conflict; end `16: 2023-09-11`; suggested `24` until `2028-04-30`; " +
+		"source `ci.yml:3 node-version (workflow, direct)` and 1 more; evaluated `node 24.x (current 16.20.2, exact)`; " +
+		"blockers `zz-a 1.0.0 requires <20 (excludes_line)` and 1 more; missing `deployment_unobserved`.\n" +
+		"- `server` `node` `ci` `ci.yml#unknown`: `unknown` (`floating_alias`); end not listed; no suggested line; not evaluated.\n\n"
 	if !strings.HasSuffix(full, want) {
 		t.Errorf("full block:\n%s", full)
 	}

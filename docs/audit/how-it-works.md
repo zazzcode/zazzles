@@ -273,8 +273,11 @@ run evidence block, and `summary.md` holds the same block after its evidence blo
 
 Below the block, `summary.md` lists the rows needing attention (`eol`, `ending` or `unknown`) in
 summary order, at most 10: affected root, runtime, environment and context, status with its
-reasons, end dates with their precision and the suggested line; a last line counts the rest and
-points to `audit query runtime`. When `summary.md` would exceed 60,000 bytes, the block and the
+reasons and `conflict` when the row's declarations disagree, end dates with their precision, the
+suggested line, the first declaration source by file, line and field (its text stays in the
+report section and the query), the evaluation runtime with the first blocker or "no blockers"
+when a runtime baseline exists, else "not evaluated", and the missing evidence (the row's
+limits); a last line counts the rest and points to `audit query runtime`. When `summary.md` would exceed 60,000 bytes, the block and the
 rows collapse to one line after the run evidence block does. The `Runtime lifecycle` section of the report lists one row per project,
 runtime, environment and context: affected root, environment, declaration source, status, end
 date with its precision, suggested line, evaluation runtime, blockers and missing evidence. A row

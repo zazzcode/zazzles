@@ -226,8 +226,8 @@ report and `summary.md` reuse the first-screen pipeline: a block of at most four
 run evidence block and a `Runtime lifecycle` section built in `audit/internal/report` from
 `findings.runtimes`, the companion's runtime baseline and the manifest's
 `lifecycle_replayed_by` and `candidate_assessed_at`. Below its block, `summary.md` lists up to
-10 rows needing attention (`eol`, `ending` or `unknown`) in summary order and points to the query
-for the rest; block and rows collapse to one line under the 60,000-byte cap. The digest states
+10 rows needing attention (`eol`, `ending` or `unknown`) in summary order, each with the
+section's fields in short form, and points to the query for the rest; block and rows collapse to one line under the 60,000-byte cap. The digest states
 every project's runtime baseline in its run conditions, and adds a lifecycle condition for every
 project with runtime declarations and no runtime baseline, in both cases including a Composer or
 pinned Python project whose copies were not computed. `audit query runtime` reads

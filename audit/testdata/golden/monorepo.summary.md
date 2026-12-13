@@ -75,8 +75,8 @@ Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, m
 
 Rows needing attention (`eol`, `ending` or `unknown`): 3 of 3 rows.
 
-- `clients/web` `node` `project`: `unknown` (`no_declaration`); end not listed; no suggested line.
-- `services/api` `node` `project`: `unknown` (`no_declaration`); end not listed; no suggested line.
-- `services/ml` `python` `project`: `unknown` (`no_declaration`); end not listed; no suggested line.
+- `clients/web` `node` `project`: `unknown` (`no_declaration`); end not listed; no suggested line; not evaluated; missing `deployment_unobserved`.
+- `services/api` `node` `project`: `unknown` (`no_declaration`); end not listed; no suggested line; not evaluated; missing `deployment_unobserved`.
+- `services/ml` `python` `project`: `unknown` (`no_declaration`); end not listed; no suggested line; not evaluated; missing `deployment_unobserved`.
 
 Detail: `digest.md` (commands and notes), `report.html` (evidence) and `audit query <subcommand> --bundle <this folder>`. Omitted to fit 60,000 bytes: none.

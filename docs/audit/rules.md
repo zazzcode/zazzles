@@ -694,7 +694,9 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
   answer, `metadata_incomplete`, is neither), "package freshness not requested" (no
   `--package-freshness`) and "lifecycle not recorded (older bundle)". Below the block,
   `summary.md` lists up to 10 rows needing attention (`eol`, `ending` or `unknown`) in summary
-  order and counts the rest; they collapse with the block. The `Runtime lifecycle`
+  order, each with the section's fields in short form (the first declaration source by location,
+  the evaluation runtime and first blocker, the missing evidence and the conflict mark), and
+  counts the rest; they collapse with the block. The `Runtime lifecycle`
   section shows 30 rows and folds the rest. A view only renders `findings.runtimes`, the
   companion and `raw/run.json`; it computes no status of its own, and `evidence.json` and
   `audit compare` hold no lifecycle field. Runtime maintenance, package deprecation, abandoned

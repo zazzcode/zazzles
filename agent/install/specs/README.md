@@ -21,13 +21,23 @@ The repository's own review and authorization rules still apply.
    alternatives, risks and explicit exclusions. State what must stay the same.
    Include acceptance tests for normal and error cases, a failing control,
    rollout and rollback. Identify decisions that require an owner.
-3. Obtain independent review of the design and pin the reviewed revision.
+   Plan the implementation as review units before writing code. List each
+   draft's branch, parent, prerequisites, review areas, estimated counted files
+   and checks. Keep each draft reviewable by one independent review agent in
+   one pass, with one review area where the prerequisites allow.
+   Estimate from the caller inventory. Aim for under 70 counted files per
+   draft where the prerequisites allow, without splits that overcomplicate
+   the implementation. Record planned size or depth exceptions with reasons.
+3. Obtain independent review of the design and its review-unit plan and pin
+   the reviewed revision.
    For an end-of-life runtime, plan the upgrade before package changes.
    The draft PR is the owner review gate. Implement and test authorized
    proposals without prior owner approval unless explicit target rules
    require it. Preserve required human reviews and signed decision gates.
    Reopen review and pin the new revision if the design changes materially.
-4. Open drafts only with publication authority. Keep each PR in draft through
+4. Implement one planned unit per branch. When a unit outgrows its estimate,
+   re-plan the remaining work and update the specification. Open drafts only
+   with publication authority. Keep each PR in draft through
    independent agent review, fixes and re-review until the final head passes
    review. Only the owner, once satisfied, can mark the PR ready. A draft
    remains a proposal until approved and merged. Record owner approval

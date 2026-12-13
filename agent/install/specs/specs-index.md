@@ -10,7 +10,8 @@ summarize the behavior or responsibility that needs to change. Read the
 Use **Proposed**, **Accepted**, **In progress**, **Verified**, **Deferred**
 or **Superseded**. For deferred work, record the owner and retry condition
 in the specification. Link a replacement when a design is superseded.
-Pin the independently reviewed revision and link each authorized draft to it.
+Pin the independently reviewed revision, including its review-unit plan, and
+link each authorized draft to it.
 A PR stays in draft through independent agent review, fixes and re-review.
 Link the passing review of the final head. Only the owner, once satisfied,
 can mark the PR ready.

@@ -7,6 +7,17 @@ branch ownership. Preserve local changes and other contributors' work.
 
 ## Choose review units
 
+Plan review units before writing code so each draft starts small. Size each
+unit for one independent review agent in one pass, not just for a file count.
+Give a unit one review area where the prerequisites allow: runtime pins and
+CI, lock evidence, caller behavior, or documentation and configuration. A
+draft that mixes areas overloads review. Record a unit table with branch,
+parent, prerequisites, review areas, estimated counted files and checks. A refactor keeps it in its [specification](migration.md). Routine
+work keeps it in the work record. Repeat each unit's row in
+its draft PR body. Estimate from Audit's runtime layer, `dependent` and
+`independent` actions, `relations` and the caller inventory. Aim for under
+70 counted files per unit where the prerequisites allow.
+
 - For an [end-of-life release](runtimes.md), upgrade the runtime first. Use the
   Audit target by default and the fallback only for a recorded reason.
   Include only the dependency and caller changes required to make that
@@ -34,6 +45,55 @@ branch ownership. Preserve local changes and other contributors' work.
   `audit compare --before BASE --after HEAD --parent PARENT --format evidence`.
   Recheck the integrated result. Never add sibling clearance counts.
 
+## Size review units
+
+A green checkpoint is a commit where the clean install and focused tests
+pass. Keep each checkpoint to one caller or package group. At each one,
+commit and run `remediate stack` on the layers that exist so far. When a
+unit passes its estimate or nears 70 counted files, stop at that checkpoint
+and re-plan the remaining work as a child or a sibling. A single checkpoint
+that cannot be smaller is `atomic` or `mechanical`: record the exception.
+
+Count each changed path in a draft's own diff against its pinned parent,
+including deletions, manifests, callers, tests, runtime pins, configuration,
+CI and documentation. Count one file per lockfile. Review its intended
+installed versions, graph, Audit comparisons and clean resolver result
+together. List generated snapshots separately with the regeneration command,
+input evidence and a reproducibility or parity check. The target's own size
+and atomicity rules govern.
+
+When a unit's estimate or checkpoint count reaches 70, consider siblings or
+a stack. Staying under 100 files is desired, but never at the expense of an
+overcomplicated implementation. Do not add adapters, throwaway intermediate
+states or fragile ordering only to meet the number. Keep at most three
+dependent layers by default. When small layers and depth conflict, prefer
+small layers: chain them and record a `depth` exception. Never fold caller
+groups into one layer to save depth. Record why a larger, atomic or deeper
+unit is needed in the unit table first, then as a plan `exception` and in
+the draft PR body. An exception leaves evidence, review and approval gates
+in force and cannot qualify an unmatched remote draft.
+
+- Group by prerequisites first. Split package work by independent project,
+  workspace lockfile or compatible parent group when each resulting head
+  resolves. Give a broad refresh its own unit only with an independent goal
+  and evidence.
+- Keep each manifest and its lock update together when separating them would
+  leave a head that cannot install. If no intermediate revision can install
+  and pass checks, use one atomic unit and record why.
+- Stack a runtime prerequisite first and put only dependent changes on it.
+  Land dual-runtime caller changes that stand on the original base as a
+  preceding slice when that makes the runtime layer smaller.
+- Check every head with a clean install using the pinned resolver, focused
+  behavior tests and the target's required build and checks. Check installed
+  versions and keep fresh Audit comparisons for each applicable scope. Verify
+  runtime changes in their expected environments. Recheck approvals and
+  review whenever affected evidence changes.
+- For a cross-area draft, assign review areas such as runtime pins and CI,
+  lock evidence, caller behavior, and documentation or configuration. Pin
+  every review to the same head and record the interfaces between areas.
+  Consolidate resolutions and rerun affected gates before a passing
+  final-head review.
+
 ## Compare mutually exclusive options
 
 When two solutions have meaningful tradeoffs, create sibling branches from
@@ -43,10 +103,12 @@ exclusive. Give the pros and cons of each, residual findings, compatibility,
 test results, rollback and a recommendation. Never stack one option on the
 other, combine their results or close the unselected PR.
 
-## Verify the plan
+## Check the layers against the plan
 
-Use `./.zazzles/bin/remediate stack REPO PLAN.json`. Replace the example
-labels with full Git commit IDs available in the local repository.
+Use `./.zazzles/bin/remediate stack REPO PLAN.json`. Build `PLAN.json` from
+the unit table as each layer gets its first commit, and run it with the
+layers that exist so far. Replace the example labels with full Git commit IDs
+available in the local repository.
 
 ```json
 {
@@ -60,9 +122,28 @@ labels with full Git commit IDs available in the local repository.
 }
 ```
 
-List parents before children. Inspect the returned per-branch changed paths
-and review the complete diffs. The command uses committed objects and the
-supplied labels. A local result grants no permission and proves no remote state.
+List parents before children. A layer may also declare `generated` outputs
+and one `exception` copied from the unit table. Use the class `atomic`, `mechanical`, `generated` or
+`depth`, and give a reason and the verification that supports it.
+
+```json
+{"base": "runtime", "base_sha": "<first>", "branch": "callers", "head": "<second>",
+ "generated": [{"path": "test/__snapshots__/api.snap", "command": "npm test -- -u",
+   "check": "rerun on a clean install shows no diff"}],
+ "exception": {"class": "atomic", "reason": "pin and lock must land together",
+   "verification": "clean install and caller tests on this head"}}
+```
+
+Inspect the returned per-branch changed paths and review the complete diffs.
+`sizes` gives each layer's `counted` files, `lockfiles`, `generated` paths,
+`depth` and `signal` (`small`, `normal`, `warn` or `exceeds`). `advisories`
+lists `size_warn` at 70, `size_exceeds` at 100 and `depth_exceeds` beyond
+three layers, and marks those covered by a matching exception: `depth`
+covers depth and the other classes cover size. The summary is
+advisory and not rename-aware: a rename counts as a deletion and an addition.
+Undeclared generated output stays counted. The command uses committed objects
+and the supplied labels. A local result grants no permission and proves no
+remote state.
 
 ## Publish and maintain
 
@@ -71,6 +152,11 @@ help and preview effects. With a shared branch lane, inspect `gh stack view --js
 With independent checkouts or no stack support, use explicit parent bases.
 Under separate publication authority, open drafts bottom up. Record parent
 links, remaining findings, commands and results. Keep every PR in draft.
+Before requesting independent review, rerun `remediate stack` on the final
+heads. If a draft has 100 or more counted files, reflect on whether it can
+be sliced into smaller installable heads. If it can, follow
+[slice an oversized layer](#slice-an-oversized-layer) before review. If not,
+confirm the exception and its reason in the PR body.
 Request independent agent review of the exact diff and evidence. Address
 findings, rerun affected checks and obtain passing re-review on the final
 head. Record unresolved checks and blockers. Only the owner marks a draft
@@ -83,6 +169,9 @@ Never mark ready, enable auto-merge, merge or close a PR.
   planning baseline and candidate, with a record for all and production scopes.
 - Record the adopted, rejected and deferred Audit actions, differences from
   native and targeted trials, and the evidence supporting those decisions.
+- Record the unit's planned estimate and actual counted files with the reason
+  for any difference, and its lockfiles, generated outputs, depth and any
+  size or depth advisory with its exception, reason and verification.
 - Record unresolved coverage gaps, attempted recovery and affected work.
   Hold closure for unresolved gaps. The draft PR is the owner review gate.
 
@@ -100,3 +189,21 @@ ownership and reassess each dependent diff. Rebuild affected layers in order,
 renew evidence and reviews and recheck remote bases. Stop on divergence.
 Sync can rewrite or publish history. Never force a shared update. After an
 interruption, inspect live state before retrying a write.
+
+## Slice an oversized layer
+
+Slicing a finished branch is a last resort when planning went wrong. It
+applies when a committed layer reports `exceeds`, or `warn` without a
+fitting exception, re-planning the remaining work cannot fix it and smaller
+installable heads exist. Otherwise record an `atomic` exception.
+
+Record the planning miss in the unit table and the PR body: the estimate
+and actual count, the cause, such as missed callers, undeclared generated
+output, added scope, a wrong boundary or skipped checkpoints, and the
+correction. Update the unit table first. Cut at existing green checkpoints
+where possible. Otherwise group the layer's `paths` by prerequisite:
+compatibility, then caller groups, then the final bump. Rebuild each slice
+on its parent on new branches and leave the original branch untouched.
+Verify every head with a clean install, tests and both Audit scopes.
+Require that the top slice's tree equals the original head's tree. Renew
+reviews. Never force-update a published branch.

@@ -394,6 +394,11 @@ fails, or the change would need a new comparison-context role or bound file.
     record for an excluded project is refused with exit 2 instead of being dropped (§4.6).
     `--php-runtime-evidence` keeps its former acceptance and `raw/platform.json` bytes; its
     lifecycle row is dropped with the project's `runtime_project_excluded:<dir>` limit.
+  - Review question 1, decided from the specs: 19G §4.1's "every status, including `missing` and
+    `unsupported`" names `recommendation_evidence.status` values, which intake sets in
+    `agent/internal/intake/recommendations.go`. Lifecycle rows are attached whatever that status
+    is, and row statuses stay closed to `supported`, `ending`, `eol` and `unknown`. 19G §4.1 is
+    reworded to say so.
   - Review question 2, decided by the lead's rule (follow 19G and `readNodeTarget` unless the
     owner spec says otherwise; the owner spec asks to "use existing discovery rules for nested
     roots, inheritance and exclusions"): the Node pin walk now matches `readNodeTarget`. A

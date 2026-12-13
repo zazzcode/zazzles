@@ -79,8 +79,9 @@ already copies); Scan; host workflows; target files; access grants; any Audit ev
   and replayed `runtimes` (compact JSON) as it compares `projects`; a difference fails intake
   with `lifecycle_replay_mismatch`.
 - `recommendation_evidence.lifecycle` holds the `findings.runtimes.summary` rows whose
-  `project` and `ecosystem` match the project, in summary order, for every status, including
-  `missing` and `unsupported`. A pre-19 bundle has none.
+  `project` and `ecosystem` match the project, in summary order, whatever the project's
+  recommendation evidence status, including `missing` and `unsupported`. The rows keep 19B's
+  closed row statuses (`supported`, `ending`, `eol`, `unknown`). A pre-19 bundle has none.
 - `runtime_evidence_missing` is added only when both the companion's `runtime` and the
   project's lifecycle rows are absent.
 
@@ -263,6 +264,10 @@ pushed before part 1 is green.
 - 2026-12-12. Created on the owner's direction to integrate Audit 19 into the `agent` module in
   this worktree (plan decision 18), with the lead's decisions 17 and 19–22 and the D9
   floor-versus-pin resolution.
+- 2026-12-12. 19B review question 1: §4.1's "every status, including `missing` and
+  `unsupported`" means every `recommendation_evidence.status` (`agent/internal/intake/recommendations.go`
+  sets `missing` and `unsupported` there), not a lifecycle row status. Lifecycle rows keep 19B's
+  closed statuses; the wording now says so. Recorded in 19B §8.
 
 ## Shared agent rules
 

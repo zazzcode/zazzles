@@ -64,14 +64,20 @@ type diagnosticProject struct {
 }
 
 type diagnosticPass struct {
-	Source         string `json:"source"`
-	Scope          string `json:"scope"`
-	Status         string `json:"status"`
-	Reason         string `json:"reason,omitempty"`
-	Exit           *int   `json:"exit,omitempty"`
-	SnapshotSHA256 string `json:"snapshot_sha256,omitempty"`
-	ResponseSHA256 string `json:"response_sha256,omitempty"`
-	SourcesBound   bool   `json:"sources_bound"`
+	Source         string                `json:"source"`
+	Scope          string                `json:"scope"`
+	Status         string                `json:"status"`
+	Reason         string                `json:"reason,omitempty"`
+	Exit           *int                  `json:"exit,omitempty"`
+	SnapshotSHA256 string                `json:"snapshot_sha256,omitempty"`
+	ResponseSHA256 string                `json:"response_sha256,omitempty"`
+	SourcesBound   bool                  `json:"sources_bound"`
+	RawSources     []diagnosticRawSource `json:"raw_sources,omitempty"`
+}
+
+type diagnosticRawSource struct {
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
 }
 
 type diagnosticLibrary struct {

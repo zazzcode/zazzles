@@ -41,6 +41,13 @@ func (t target) planLayout(action string) (targetLayoutPlan, error) {
 	case found == nil || equalFile(found, &legacyIgnore):
 		plan.replaceIgnore, plan.ignoreBefore = true, found
 	case !equalFile(found, &currentIgnore):
+		if found.Digest == currentIgnore.Digest || found.Digest == legacyIgnore.Digest {
+			mode := fmt.Sprintf("%04o", found.Mode.Perm())
+			if found.Mode != found.Mode.Perm() {
+				mode += " (" + found.Mode.String() + ")"
+			}
+			return plan, fmt.Errorf("%s has mode %s, expected %04o for managed ignore rules", ignore, mode, currentIgnore.Mode)
+		}
 		return plan, fmt.Errorf("%s conflicts with managed ignore rules", ignore)
 	}
 	if action == "install" {

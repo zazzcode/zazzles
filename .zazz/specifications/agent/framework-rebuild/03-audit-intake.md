@@ -29,6 +29,10 @@ revision. Leave detectors and their documentation unchanged.
 
 ## Implementation and review change log
 
+- December 12, 2026. Runtime advice conflicted with a locked package
+  minimum even on a plan with no actions. Check the evaluated line
+  against the actual target before adopting advice.
+
 - December 12, 2026. An application with complete workspace membership
   received a generic importer error because its manager wrote two YAML
   documents. Distinguish this condition while retaining the coverage hold.
@@ -64,3 +68,21 @@ the signed journey without changing its evidence contract. The agent
 handles authorized collection. Intake never issues a registry request
 or modifies captures. Missing evidence holds the planning assessment,
 while unrelated work and explicit signed decisions retain their own rules.
+
+## Reconcile runtime recommendations with the target
+
+The installed recommendation procedure must check the evaluated line
+even when the plan contains no actions. Compare the runtime source and
+evaluated version with the independently verified environments, support
+promises and requirements of locked and proposed packages. Separate a
+compatibility floor from a measured release. Keep incompatible actions
+held and preserve usable independent recommendations. Retain the evidence
+of conflicts and the resolver outcome. The Agent does not change the
+Audit evaluator or authorize a signed decision.
+
+Start with a
+failing installed guidance test in both reference trees. Verify the
+instructions against an unbound runtime below a package minimum and a
+minimum that differs from the measured version. Repeat with an empty
+plan. Recheck the installed diagnostics, signed journey and Agent gates
+before independent review.

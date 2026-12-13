@@ -28,8 +28,26 @@ the restrictive mask in place. Preserve refusal of a real legacy file with
 an unexpected mode. Limit this stacked correction to test setup and this
 contract. Apply the same verification and review gates as above.
 
+## Diagnose an ignore file mode conflict
+
+Keep the refusal when the managed ignore file has an unexpected mode.
+For install and rollback planning, report the observed and expected
+permissions when the bytes match the current or previous rules exactly.
+Keep the content conflict for changed rules. Never print the file or
+change its permissions. A restrictive checkout mask can produce identical
+Git content with different permissions.
+
+In one installer layer, start with failing tests for both known layouts
+at mode `0600`. Check that preview and application refuse without edits,
+unknown bytes stay protected and an independent correct checkout succeeds.
+Repeat under both masks, verify rollback and replay a real installation.
+Run the Agent gates and independent reviews on the final revision.
+
 ## Implementation and review change log
 
 - December 12, 2026. A private test run masked fixture permissions before
   collision and recovery checks. Make these controls independent of the
   caller's mask without changing installer behavior.
+- December 12, 2026. Two private checkouts reported a content conflict
+  for unchanged rules. Distinguish mode mismatches without relaxing the
+  exact layout check.

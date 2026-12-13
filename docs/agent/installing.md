@@ -109,8 +109,15 @@ expected managed version or choosing removal. Removal deletes matching managed f
 and lists preserved files. It retains locally edited files, user rules,
 specifications, run evidence, scratch work and `.zazzles/.gitignore`. The
 installer recognizes the previous unmodified three-rule ignore file and
-adds the scratch rule on refresh. A conflicting file is preserved and
-reported. Refresh before verifying an older installation.
+adds the scratch rule on refresh. Refresh before verifying an older installation.
+
+Both recognized versions of `.zazzles/.gitignore` require mode `0644`.
+A restrictive checkout mask can produce `0600` with identical content.
+Install and rollback planning report the observed and required modes
+in that case. Changed rules cause a content conflict. Both refusals
+preserve the file. Check the checkout policy before retrying. For a
+disposable rehearsal, use a fresh checkout with the expected file modes
+inside a private directory. Leave the original permissions intact.
 
 First publication requires an atomic rename that refuses an existing
 destination on macOS or Linux. Unsupported filesystems stop the installation.

@@ -8,6 +8,7 @@ Preserve unrelated edits and continue disjoint work.
 
 | Observation | Next action |
 |---|---|
+| Installer reports an ignore file mode mismatch | Preserve the original permissions. Check the checkout mask and use a fresh private copy with the expected file modes for a rehearsal. |
 | Rejected design or plan | Repair the named issue. Keep prior review counts. Escalate at the cap. |
 | Claim recorded | Independent verifier inspects the private ref with `observe`. Never repeat a write on a missing response. |
 | No ref after executor stopped | Verifier records `absent` with stopping evidence. Supply a new trial. |

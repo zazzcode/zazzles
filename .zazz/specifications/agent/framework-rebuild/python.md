@@ -60,3 +60,33 @@ nor partial coverage grants qualification. Recheck the signed journey.
    Compare native and targeted trials when available. Recheck on the integrated
    commit. Require installed launcher replay, recovery and independent review
    before enabling each supported combination.
+
+## Observed Python source digests
+
+Extend the read-only preview in one layer on the recommendation diagnostic.
+The Agent contributor owns intake and CLI tests. The lead owns guidance,
+installed replay and review. Use the existing replay validation and pass
+order. Report each captured raw input in `projects[].passes[].raw_sources`
+with its repository-relative `path` and `sha256`, including shared includes,
+constraints and captured lock bytes. Keep observations with their pass
+because a path can occur in several passes. Omit the field when there is
+no raw source. Never substitute a normalized requirements snapshot, a
+working file or the Git digest for a missing observation.
+
+Start with a failing CLI test. Compare raw bytes with a distinct normalized
+snapshot, a changed committed input and an untracked generated file.
+Replay after changing the working file. Retain each original digest, positive
+observation and hold. Reject altered or missing evidence. Verify strict
+exit 2 and unchanged diagnostic JSON for the held case through an installed
+launcher. Repeat both scopes, Composer and the signed journey before
+independent review. Preserve the qualification boundary throughout.
+
+A future compiler receipt needs an independently trusted issuer and a
+binding over the revision, included sources, compiler, options, environment,
+outputs and scopes. Hold generated pins until that contract is authenticated.
+
+## Implementation and review change log
+
+- December 12, 2026. A generated requirements file and its normalized
+  detector input had different hashes. Added per-pass observations and
+  replay checks so a reviewer can compare compiler output directly.

@@ -15,7 +15,7 @@ Preserve unrelated edits and continue disjoint work.
 | Verified group conflicts with another plan | Reviewer can use `reopen` before finish, starting with dependents. Reopening cancels pending dependent reviews and approvals. Regroup and repeat review. |
 | Failed candidate | Verifier records `failed` and evidence. Choose a different approach on the pinned base. |
 | Policy, environment, tool or base changed | Preserve the old run and reconcile claims. Start a new pinned run and repeat review and checks. |
-| A layer grew past its plan, or a draft has 100 or more counted files before review | Re-plan the remaining work first. As a last resort, [slice the oversized layer](stack.md#slice-an-oversized-layer) and record the planning miss. |
+| A layer grew past its plan, or a head has 100 or more counted files before its draft is opened or reviewed | Re-plan the remaining work first. As a last resort, [slice the oversized layer](stack.md#slice-an-oversized-layer) and record the planning miss. |
 | Alternatives exhausted | Record a technical blocker with failed trials, owner, next action and retry trigger. Preserve exposure. |
 | Human decision outstanding | Leave approval pending and continue independent work. |
 

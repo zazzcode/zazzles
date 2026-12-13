@@ -169,4 +169,5 @@ type CandidateRuntimeSummary struct {
 // impact reason or the projection blocker kind, empty in Impact.
 type CandidateRuntimeImpact struct {
 	Package, Version, Location, Requires, Reason string
+	ProjectionLine                               string
 }

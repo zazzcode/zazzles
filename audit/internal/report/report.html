@@ -103,9 +103,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{range .Copies}}<tr><td><code>{{.ID}}</code></td><td><code>{{.Name}} {{.Version}}</code></td><td>{{.Scope}}</td><td>{{.Disposition}}</td><td>{{join .OtherMembers ", "}}</td></tr>{{end}}</tbody></table></div></section>
 {{end}}<section class="scope" id="actions" data-section="actions"><h2>Actions</h2>
 {{if .Present}}<p>{{.Order}}</p>
-<div class="action-filter" data-filters><label>Scope <select data-filter="scope"><option value="">all</option><option>prod</option><option>dev</option><option>unknown</option></select></label>
+{{if .HasActions}}<div class="action-filter" data-filters><label>Scope <select data-filter="scope"><option value="">all</option><option>prod</option><option>dev</option><option>unknown</option></select></label>
 <label>Action <select data-filter="class"><option value="">all</option>{{range classes}}<option>{{.}}</option>{{end}}</select></label>
-<label>Text <input type="search" data-filter="text"></label></div>
+<label>Text <input type="search" data-filter="text"></label></div>{{end}}
 {{range $p, $project := .Projects}}<h3>{{.Heading}}</h3>
 {{if .Rows.Rest}}<input type="checkbox" class="more-toggle" id="actions-{{$p}}-more">{{end}}<div class="scroll"><table class="actions-table" data-actions><thead><tr><th>#</th><th>ID</th><th>Subject</th><th>Declared</th><th>Installed</th><th>Scope</th><th>Used</th><th>Affected C/H/M/L/U</th><th>Action</th><th>Target</th><th>Alone</th><th>Clears</th><th>Leaves</th><th>Open</th><th>Runtime</th><th>Flags</th></tr></thead>
 {{range .Rows.Shown}}{{template "actionRow" .}}{{end}}{{range .Rows.Rest}}{{template "actionRow" .}}{{end}}</table></div>
@@ -182,7 +182,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
 {{range $i, $p := .Projects}}{{with $p.Maintenance}}<h3>{{$p.Name}} <small>{{$p.Dir}} · {{$p.Ecosystem}}</small></h3>{{template "maintenance" .}}{{end}}{{end}}
 {{with .CandidateReport}}{{range planningBlocks .}}{{with .Runtime}}<h3>Runtime baseline · {{.Project}} ({{.Ecosystem}})</h3><ul>{{range runtimeLines .}}<li>{{.}}</li>{{end}}</ul>{{end}}{{end}}{{end}}
-{{if not (maintained .Projects .CandidateReport)}}<p class="sub">No maintenance or runtime evidence was collected.</p>{{end}}
+{{if not (maintained .Projects .CandidateReport)}}<p class="sub">{{if .Runtime.Recorded}}No optional package maintenance or runtime baseline was collected. See <a href="#runtime">Runtime lifecycle</a> for recorded declarations.{{else}}No maintenance or runtime evidence was collected.{{end}}</p>{{end}}
 </section>
 <section class="scope" id="services" data-section="services"><h2>Services and images</h2>
 {{with .Platform}}{{template "platform" .}}{{else}}<p class="sub">No database or image declarations were assessed.</p>{{end}}

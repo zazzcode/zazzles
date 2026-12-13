@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -112,13 +113,19 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 		}
 		for _, impact := range rt.MoveImpact() {
 			out.Impact = append(out.Impact, model.CandidateRuntimeImpact{Package: impact.Package, Version: impact.Version, Location: impact.Location, Requires: impact.Requires})
+		}
+		evaluatedLine := freshness.LineKey(rt.Runtime, rt.Evaluated)
+		for _, impact := range rt.Impact {
+			if impact.Line != "" && impact.Line != evaluatedLine {
+				continue
+			}
 			out.Blockers = append(out.Blockers, model.CandidateRuntimeImpact{Package: impact.Package, Version: impact.Version,
 				Location: impact.Location, Requires: impact.Requires, Reason: impact.Reason})
 		}
 		for _, projection := range rt.Projections {
 			for _, blocker := range projection.Blockers {
 				out.Blockers = append(out.Blockers, model.CandidateRuntimeImpact{Package: blocker.Package, Version: blocker.Version,
-					Location: blocker.File, Requires: blocker.Requires, Reason: blocker.Kind})
+					Location: blocker.File, Requires: blocker.Requires, Reason: blocker.Kind, ProjectionLine: projection.Line})
 			}
 		}
 		overview.Runtimes = append(overview.Runtimes, out)

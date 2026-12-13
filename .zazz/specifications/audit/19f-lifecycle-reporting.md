@@ -333,6 +333,19 @@ merge.
     Audit's recommended line clears locked minimums) are not implemented; the current
     fail-safe behavior is recorded in the plan change log.
 
+### PR #148 report follow-up
+
+- SR-3 and SF-8. Report and summary name blockers for the actual evaluated release and
+  identify the line for projected Python blockers. File-only blockers use their location.
+  Tests: `TestRuntimeReportExplainsEvaluatedBlockers`, `TestRuntimeReportLabelsProjectionBlockers`.
+- SR-5 and SF-7. The minimum-version label applies to every runtime. The optional maintenance
+  empty state links to the lifecycle evidence when the bundle records it. The pnpm HTML
+  goldens gain the empty-state lifecycle link. Tests:
+  `TestPythonMaintenanceMissingMinimumLabel`, `TestLifecycleOnlyMaintenanceDisclosure`.
+- SF-6. Actions filters are shown when there are action rows. The empty Actions view preserves
+  the first-screen runtime timestamps, schedule identity and byte budget for facts and hostile
+  captures. Test: `TestRuntimeFirstScreenWithoutActionsFitsBudget`.
+
 ## Shared agent rules
 
 Shared agent rules for every slice:

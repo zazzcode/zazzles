@@ -455,7 +455,14 @@ func evaluationRuntime(b *model.CandidateRuntimeSummary) string {
 }
 
 func blockerText(b model.CandidateRuntimeImpact) string {
-	out := strings.TrimSpace(b.Package+" "+b.Version) + " requires " + b.Requires
+	subject := strings.TrimSpace(b.Package + " " + b.Version)
+	if subject == "" {
+		subject = b.Location
+	}
+	out := subject + " requires " + b.Requires
+	if b.ProjectionLine != "" {
+		out = "projected Python " + b.ProjectionLine + ", " + out
+	}
 	if b.Reason != "" {
 		out += " (" + b.Reason + ")"
 	}

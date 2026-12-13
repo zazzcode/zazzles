@@ -51,7 +51,7 @@ func maintenanceLabel(status string) string {
 	case "eol":
 		return "End of life"
 	case "missing_minimum":
-		return "Node.js minimum missing"
+		return "Minimum version missing"
 	case "supported":
 		return "Supported release line"
 	case "ending":

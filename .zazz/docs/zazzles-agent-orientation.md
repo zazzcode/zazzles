@@ -124,4 +124,5 @@ For general startup, worktree, spec, and PR tasks, see the
 | Contracts, standards, and process | [Spec index](../specifications/README.md#specification-index), [standards index](../standards/index.yaml), [execution discipline](agent-execution-discipline.md) |
 | Learnings from research and experiments | [Learnings index](../learnings/README.md), by topic; start with a topic's `README.md` |
 | Go language-server tooling for agents | [gopls setup](gopls-setup.md) |
+| Per-tool session and worktree settings for coding agents | [Agent tool integrations](agent-tool-integrations.md) |
 | Sample pins and published reports | [Sample catalog](../project/vulnerable-sample-apps.md#applications), [published samples](../../docs/samples/README.md), [reference policy](../../docs/samples/reference-policy.md) |

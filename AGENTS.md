@@ -38,6 +38,7 @@ before editing and MUST preserve unrelated user changes.
 | Implement, test, resume, or verify work | Assigned contract and local run log, [execution discipline](.zazz/docs/agent-execution-discipline.md), `spec-driven`, and matched [standards](.zazz/standards/index.yaml) |
 | Create or manage a worktree | [Worktree setup](.zazz/docs/worktree-setup.md); [Worktrunk cheat sheet](.zazz/docs/wt-cheat-sheet.md) only when using Worktrunk |
 | Set up or troubleshoot gopls for Claude Code or Codex | [gopls setup](.zazz/docs/gopls-setup.md) |
+| Start sessions or subagents with a tool's own worktree or session features | [Agent tool integrations](.zazz/docs/agent-tool-integrations.md) |
 | Refine SDLC or ownership/process rules | [Zazz methodology](.zazz/docs/zazz-methodology.md) |
 | Edit documentation or standards | Matched [standards](.zazz/standards/index.yaml) and `doc-check` |
 | Prepare, review, or resolve feedback on a PR | [PR process](.zazz/standards/pr-process.md) and matching `pr-builder`/`pr-review`/`pr-feedback-resolution` skill; [human-review guide](.zazz/docs/human-in-loop-pr-review-strategy.md) only for review policy |
@@ -74,22 +75,20 @@ and `git worktree list`. The active user's assigned path takes precedence over p
 handoffs. If a handoff points at another checkout, resolve it against the assigned worktree before
 continuing; do not silently switch to the handoff's path. See [worktree setup](.zazz/docs/worktree-setup.md).
 
-## Claude Code
+## Delegated agents
 
-These rules apply to Claude Code desktop sessions and the agents they start:
+These rules apply to every coding tool that starts subagents or separate sessions:
 
-- Start desktop sessions on the assigned sibling worktree folder with the app's worktree option off.
-- Never use app-created `.claude/worktrees/` checkouts or `claude/*` branches. A session that finds
-  itself in one MUST stop and ask the owner instead of working around the edit guard.
 - Subagents never use worktree isolation. They share the assigned checkout and own disjoint files.
-- `start_session` uses `cwd` set to the assigned worktree and `use_worktree: false`.
-- Sonnet subagents are acceptable for scoped implementation. The lead reviews their diffs and runs
+  Lower-cost models are acceptable for scoped implementation; the lead reviews their diffs and runs
   the gates.
 - Every agent's model is visible. Pass an explicit model when starting a subagent or session, because
   an agent started without one can inherit the parent's model. Begin each agent's description with its
   model, for example `[opus] plan review r1` or `[sonnet] phase 03 implementer`. Show an agent, role and
   model table when starting agents and in every progress or final report. A brief for an agent that can
   start its own agents requires the same labeling and asks it to report the models it used.
+
+Tool-specific session and worktree settings live in [agent tool integrations](.zazz/docs/agent-tool-integrations.md).
 
 ## Branch model
 

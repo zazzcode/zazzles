@@ -32,8 +32,9 @@ and follow the references for your task. For refactors, start with the
 [specification guide](specs/README.md) and [index](specs/specs-index.md).
 Start with the [runtime check](docs/remediation/references/runtimes.md).
 Address end-of-life runtimes before selecting package upgrades.
-After independent review, pin the design in this repository and implement,
-test and publish within your grant. The draft PR is the owner review gate.
+Plan small review units before implementing; slicing a finished branch is a
+last resort. After independent review, pin the design in this repository and
+implement, test and publish within your grant. The draft PR is the owner review gate.
 No prior owner approval is needed for an authorized proposal unless explicit
 target rules require it. Preserve signed decision gates and required human
 reviews. Leave merging to authorized humans.

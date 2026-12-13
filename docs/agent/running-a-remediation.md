@@ -270,7 +270,9 @@ it is merged. Record approval and merge separately.
    review when it changes. The draft PR is the owner review gate. Continue
    through implementation and publication within the grant unless an
    explicit target rule requires earlier approval.
-2. Implement on isolated branches. Address end-of-life runtimes first,
+   Before writing code, [plan the review units](planning-review-units.md):
+   each draft's parent, prerequisites, estimated size and checks.
+2. Implement one planned unit per isolated branch. Address end-of-life runtimes first,
    then compatible packages. Stack dependent changes on their immediate
    parent. Run clean installs, behavior
    tests and both audit scopes. Compare each head with its parent and the
@@ -280,7 +282,8 @@ it is merged. Record approval and merge separately.
    Cross-link the drafts. Compare the pros and cons, compatibility, remaining
    findings, tests and rollback for each. Recommend one. Never combine them.
 4. Verify the remote base and head. Check hosted CI and request independent
-   agent review of the exact changes and evidence. Fix findings, rerun affected
+   agent review of the exact changes and evidence. Before that review,
+   reflect on whether any draft with 100 or more counted files can be sliced. Fix findings, rerun affected
    checks and obtain passing re-review on the final head. Repeat when the
    base or head changes. Report missing checks and unresolved findings.
 5. **Only the owner marks a PR ready** after reviewing the implementation,
@@ -613,7 +616,11 @@ required artifacts and the reasons for each skip separately.
 ## Review a stack
 
 Follow the installed [branch management guide](../../agent/assets/remediate/references/stack.md)
-for the plan format, runtime ordering and draft readback. Check each
+for the plan format, runtime ordering and draft readback. The stack check also
+reports an advisory size and depth for each layer. See
+[plan review units](planning-review-units.md) for how the agent plans small
+drafts before implementing, the advisory limits, exceptions and last-resort
+slicing. Check each
 parent before changing its children. Use the target's branch conventions and
 record any necessary security exception. Review both the per-layer result
 and a fresh comparison of the integrated tip to the original baseline.

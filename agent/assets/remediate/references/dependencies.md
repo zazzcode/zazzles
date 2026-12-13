@@ -22,15 +22,22 @@
    Check every association against the grant. Prioritize production exposure, severity,
    prerequisites unlocked and shared fixes. Explain exceptions and reserve disjoint work
    for independent workers. Preserve original advisory IDs and track runtime evidence
-   separately from signed package findings.
+   separately from signed package findings. Before implementing, plan the review units
+   and their parents from Audit's runtime layer, `dependent` and `independent` actions
+   and `relations`, and record the unit table described in
+   [branch management](stack.md#choose-review-units).
 3. Have an authorized worker prepare the smallest isolated trial commit on the appropriate
-   pinned base. Collect exact resolver, runtime, source and test evidence. Never run untrusted
+   pinned base. Refine each unit's estimate from the trial's changed paths. A trial
+   larger than its unit is a signal to re-plan and re-trial smaller groups, not a
+   branch to cut up. Collect exact resolver, runtime, source and test evidence. Never run untrusted
    lifecycle scripts in a privileged workspace. If callers change, open
    [migration work](migration.md). Keep the original IDs.
 4. Implement and test authorized branch proposals without waiting for owner
    approval unless stricter instructions apply. Preserve signed gates. Keep all PRs
    in draft through fixes and passing independent agent review of the final
-   head. Only the owner marks a PR ready when satisfied.
+   head. Only the owner marks a PR ready when satisfied. Before requesting
+   review, reflect on whether a draft with 100 or more counted files can be
+   sliced ([branch management](stack.md#publish-and-maintain)).
    The draft PR is the owner review gate. Obtain independent review of the exact group,
    changes and assertions. For signed dispatch, use the controller and collect any
    approvals it requires. Have the verifier

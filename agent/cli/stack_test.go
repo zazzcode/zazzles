@@ -35,6 +35,15 @@ func TestStackChecksParentsAndReadback(t *testing.T) {
 		}
 	}
 	check(true)
+	// Review-unit declarations decode on plan layers; unknown fields and
+	// declarations on observed drafts stay rejected.
+	top := plan["layers"].([]any)[1].(map[string]any)
+	top["exception"] = map[string]any{"class": "atomic", "reason": "lock and manifest", "verification": "clean install"}
+	check(true)
+	top["size"] = 1
+	check(false)
+	delete(top, "size")
+	delete(top, "exception")
 	observed := func(id int, edge map[string]any) map[string]any {
 		edge["number"] = id
 		edge["repository"] = "owner/app"
@@ -46,6 +55,16 @@ func TestStackChecksParentsAndReadback(t *testing.T) {
 	a, b := observed(1, layer("main", "bumps", base, first)), observed(2, layer("bumps", "migration", first, last))
 	plan["observed"] = []any{b, a}
 	check(true)
+	// An exception changes neither readback nor what an observed draft may carry.
+	top["exception"] = map[string]any{"class": "atomic", "reason": "lock and manifest", "verification": "clean install"}
+	check(true)
+	b["exception"] = top["exception"]
+	check(false)
+	delete(b, "exception")
+	plan["observed"] = []any{a}
+	check(false)
+	plan["observed"] = []any{b, a}
+	delete(top, "exception")
 	for key, value := range map[string]any{"number": 1, "repository": "wrong/app", "head_repository": "fork/app", "draft": false, "state": "closed", "base": "main", "head": first, "base_sha": base} {
 		keep := b[key]
 		b[key] = value
@@ -87,14 +106,14 @@ func TestStackRejectsHiddenPrerequisiteAndTag(t *testing.T) {
 	sibling := git("commit-tree", git("rev-parse", last+"^{tree}"), "-p", base, "-m", "independent change")
 	git("tag", "-a", "candidate", "-m", "annotated", first)
 	tag := git("rev-parse", "refs/tags/candidate")
-	edge := func(branch, head string) intake.Layer {
-		return intake.Layer{Base: "main", BaseSHA: base, Branch: branch, Head: head}
+	edge := func(branch, head string) intake.PlanLayer {
+		return intake.PlanLayer{Layer: intake.Layer{Base: "main", BaseSHA: base, Branch: branch, Head: head}}
 	}
 	for _, tc := range []struct {
 		a, b  string
 		valid bool
 	}{{first, sibling, true}, {first, last, false}, {last, first, false}, {first, tag, false}} {
-		p := intake.StackPlan{Repository: "owner/app", Base: "main", BaseSHA: base, Layers: []intake.Layer{edge("a", tc.a), edge("b", tc.b)}}
+		p := intake.StackPlan{Repository: "owner/app", Base: "main", BaseSHA: base, Layers: []intake.PlanLayer{edge("a", tc.a), edge("b", tc.b)}}
 		if _, err := intake.CheckStack(repo, p); (err == nil) != tc.valid {
 			t.Errorf("heads %s %s: %v", tc.a, tc.b, err)
 		}

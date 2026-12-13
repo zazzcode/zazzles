@@ -1,6 +1,7 @@
 # Testing
 
-Testing conventions for `zazzles`. Applies to `cmd/`, `scan/`, `testdata/`, and CI workflow changes.
+Testing conventions for `zazzles`. Applies to `cmd/`, `scan/`, `audit/`, `agent/`, `tools/`, their
+package `testdata/` directories, and CI workflow changes. Sections 4, 5, and 7 are written for Code Scan.
 
 ## 1. Principles
 

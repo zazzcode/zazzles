@@ -1,10 +1,11 @@
 ---
-last_updated_at: 2026-10-11
+last_updated_at: 2026-12-13
 ---
 
-# Scan Standards
+# Standards
 
-Engineering standards for this repository. Agents route through
+Engineering standards for the whole repository: Code Scan, Dependency Audit, Remediation Skills, user
+documentation, and repository tools. Agents route through
 [`index.yaml`](index.yaml): match the task's paths and activities, then load only the matched documents.
 
 ## Curation policy
@@ -14,9 +15,9 @@ Two tiers exist (see [`contextual-split.md`](contextual-split.md) for the model)
 1. **Vendored methodology standards** — stack-agnostic, adapted from
    [zazz-skills](https://github.com/zazzcode/zazz-skills) `docs/standards/`. Divergence is deliberate and
    recorded below.
-2. **Scan stack standards** — authored **for this repo** with the `standard-builder` skill against real
-   code. `code-structure.md` and `testing.md` landed with the bootstrap; the rest of the backlog is listed
-   at the bottom of `index.yaml`.
+2. **Repository stack standards** — authored **for this repo** with the `standard-builder` skill against
+   real code. `code-structure.md` and `testing.md` landed with the bootstrap and apply to every module; the
+   Code Scan backlog is listed at the bottom of `index.yaml`.
 
 The upstream stack-specific baselines (Python/Flask, SQL Server stored procedures, React/Next, AWS Lambda,
 Drizzle/Neon) are deliberately **not** vendored — they describe a stack this repository does not use. This

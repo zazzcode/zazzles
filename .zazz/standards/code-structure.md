@@ -1,7 +1,8 @@
 # Code Structure
 
 Structure rules for authored Go source and for the durable documents and skills in this repo. Applies
-to `cmd/`, `scan/`, `.zazz/`, and `.agents/skills/`.
+to `cmd/`, `scan/`, `audit/`, `agent/`, `tools/`, `docs/`, `.zazz/`, and `.agents/skills/`. Sections 1,
+5, and 6 are written for Code Scan.
 
 ## 1. Package layout
 

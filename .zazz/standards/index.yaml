@@ -9,20 +9,20 @@
 # Fields:
 #   file        - document filename in this directory
 #   applies_to  - situations where the standard applies
-#     paths       - repository-relative path prefixes; a changed file under any
-#                   listed prefix matches the standard
+#     paths       - repository-relative path prefixes, each a directory or a single
+#                   file; a changed file under any listed prefix matches the standard
 #     activities  - task descriptions that match regardless of path
 #   purpose     - concise description of decisions governed by the file, naming
-#                 sections written only for Code Scan where a standard has them
+#                 sections written for only one area where a standard has them
 #
 # Curation policy: only stack-agnostic methodology standards are vendored from
 # zazz-skills/docs/standards, and the two that described the upstream repo's own
 # stack (contextual-split, pr-process) were rewritten for zazzles. zazzles is one Go
 # module; Code Scan adds Tree-sitter, bounded flow, Jev Assessment and Findings
-# Review. It deliberately does NOT vendor the upstream stack-specific baselines
-# (Python/Flask, SQL Server sprocs, React/Next, Lambda, Drizzle/Neon). Stack
-# standards are authored for this repo with the standard-builder skill and appended
-# here as they land.
+# Review. This directory deliberately does NOT vendor the upstream stack-specific
+# baselines (Python/Flask, SQL Server sprocs, React/Next, Lambda, Drizzle/Neon).
+# Stack standards are authored for this repo with the standard-builder skill and
+# appended here as they land.
 standards:
   - file: code-structure.md
     applies_to:
@@ -53,7 +53,6 @@ standards:
         - audit/
         - agent/
         - tools/
-        - testdata/
         - .github/workflows/
       activities:
         - writing or reviewing Go unit, golden-file, graph-fixture, or end-to-end tests
@@ -101,7 +100,7 @@ standards:
         - organizing standards tiers (repo-specific vs generic methodology)
         - adding a standard or reviewing the standards set
     purpose: >-
-      Contextual splitting model and the map of scan's standards: load the smallest relevant document set
+      Contextual splitting model and the map of the repository's standards: load the smallest relevant document set
       per task, tier precedence for repo-specific standards over generic methodology baselines, and the
       backlog of stack standards still to be authored.
 
@@ -112,6 +111,11 @@ standards:
         - .agents/skills/
         - agent/assets/
         - docs/
+        - README.md
+        - AGENTS.md
+        - scan/README.md
+        - audit/README.md
+        - agent/README.md
       activities:
         - creating or editing durable project, architecture, standards, or guide documents
         - creating or editing user guides, module READMEs, or shipped agent guidance
@@ -119,7 +123,11 @@ standards:
         - writing or reviewing cross-document links
     purpose: >-
       Durable-document hygiene: voice, Desired/Not-desired examples, cross-document links, cleanup clauses,
-      banned transient identifiers, and single-home rules.
+      banned transient identifiers, and single-home rules. Cross-document linking, cleanup discipline,
+      and the working-doc identifier ban apply to every listed path. The RFC-2119 voice, paired
+      Desired/Not-desired examples, and MCP and database-table reference sections are written for
+      standards documents and agent guides under .zazz/ and .agents/skills/, not for user guides,
+      READMEs, or the shipped skill.
 
   - file: docs-hygiene-reference-structure.md
     applies_to:

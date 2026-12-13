@@ -322,9 +322,15 @@ func parityFixtures(t *testing.T) map[string]string {
 		outs[fixture] = nodeFixtureRun(t, fixture, nil)
 	}
 	outs["php-conflict"] = phpFixtureRun(t, "php-conflict", nil)
-	for _, fixture := range []string{"python-eol-plan", "python-markers"} {
+	for _, fixture := range []string{"python-eol-plan", "python-markers", "python-unbound"} {
 		outs[fixture] = pythonFixtureRun(t, fixture, pythonFixtureRegistry(t, fixture, nil), nil)
 	}
+	// Floating, file-reference, disabled, undeclared and conflicting bindings, audited as
+	// TestLifecycleBindings does.
+	pythonTool(t, "pip-audit", "2.10.1", "", get(t, "../testdata/pip-audit/outputs/clean.json"), 0)
+	target = cloneFixture(t, dir, "runtime/bindings")
+	outs["bindings"] = filepath.Join(dir, "bindings-out")
+	expect(t, 3, lifecycleEnv(), "run", "--target", target, "--out", outs["bindings"], "--no-input", "--ecosystems", "npm,python,php")
 	return outs
 }
 

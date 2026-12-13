@@ -41,3 +41,29 @@ contract, guidance, field rehearsal, final checks and delivery. Obtain
 independent review against the exact parent before publishing a stacked
 draft above ecosystem qualification. Record red and green runs and held
 observations in the private execution log.
+
+## Diagnose held runs
+
+Keep the [count limits](ci-counts.md) and all existing acceptance decisions.
+For a unique selected step with a non-success result, retain the step name
+in `step_not_successful.detail` and include the supplied `conclusion` when
+nonempty. Missing or duplicate steps cannot supply a unique result. A missing
+job cannot establish whether an event fired.
+
+Keep `tests_not_passing` and `profile_not_passing` for incomplete or failing
+counts. Add `tests_failed` for a positive job failure count and `profile_failed`
+for a positive count on a uniquely identified required profile. Report the
+profile name in `detail`. Missing, zero or negative counts cannot establish
+a failure. Apply these diagnostics only to uniquely matched test jobs.
+
+Start with a CLI control varying only the selected step conclusion. Check
+skips, cancellations, failures, unknown results, missing and duplicate rows,
+explicit and absent counts, deterministic sorting and a passing control.
+Replay a saved job and altered controls through a fresh installation. Use
+the same review and verification gates as the original comparison.
+
+## Implementation and review change log
+
+- December 12, 2026. Field verification required distinguishing cancelled
+  or skipped work from failed assertions. Extend the held report in a
+  separate draft without changing the input or relaxing any gate.

@@ -8,6 +8,10 @@ and [trial comparison](trial-comparison.md) for measuring competing repairs.
 Use [CI evidence](ci-evidence.md) to reconcile planned jobs with saved execution results
 and [count limits](ci-counts.md) to check test coverage.
 
+See [target-owned specifications](target-specs.md) for the installer and
+refactor review contract. Check the [target layout](target-layout.md) for
+Git visibility and private working directories.
+
 Use the [ecosystem plan](ecosystem-plan.md) for future [Python](python.md)
 and [PHP, Composer and Symfony](php.md) implementation and field acceptance.
 

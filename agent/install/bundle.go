@@ -23,14 +23,15 @@ const (
 	guidesDir         = ".zazzles/docs/remediation"
 	setupPath         = ".zazzles/SETUP.md"
 	separateSetupPath = ".zazzles/REMEDIATION.md"
-	ignore            = ".zazzles/.gitignore"
-	ignores           = "/bin/\n/install-state/\n/runs/\n"
 )
 
 const setupGuide = `# Remediation setup
 
 From the repository root, open the [local remediation guide](docs/remediation/SKILL.md)
-and follow the references for your task.
+and follow the references for your task. For refactors, start with the
+[specification guide](specs/README.md) and [index](specs/specs-index.md).
+These documents belong to this repository. Obtain owner acceptance of the
+exact specification revision before implementation.
 
 Run the target-local tools from the repository root.
 

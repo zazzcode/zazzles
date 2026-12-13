@@ -450,7 +450,9 @@ total when applying a cap. Recheck the base after the last job.
   jq -e '.status == "match" and (.issues | length == 0)' "$work/ci-result.json"
 ```
 
-For example, if a push ran the server tests and the PR skipped them, keep
+For a held job, [read the step conclusion and failure counts](../../agent/assets/remediate/references/ci.md#read-a-hold)
+before diagnosing a regression. Compare test identities across configurations
+even when totals agree. For example, if a push ran the server tests and the PR skipped them, keep
 both jobs in the plan. Inspect the PR step condition and restore execution.
 A matching subset leaves the rest of the matrix open. Check startup failures,
 required artifacts and the reasons for each skip separately.

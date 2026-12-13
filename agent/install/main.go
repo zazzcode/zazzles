@@ -5,7 +5,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -101,6 +100,9 @@ func run(args []string, source, caller string, compile buildFunc, out io.Writer)
 }
 
 func (t target) execute(opt options, source string, compile buildFunc, out io.Writer) error {
+	if _, err := t.planLayout(opt.action); err != nil {
+		return err
+	}
 	pending, err := t.pending()
 	if err != nil {
 		return err
@@ -126,11 +128,6 @@ func (t target) execute(opt options, source string, compile buildFunc, out io.Wr
 	if opt.action == "verify" {
 		return t.verify(m, out)
 	}
-	if opt.action != "remove" {
-		if err := t.protectIgnores(false); err != nil {
-			return err
-		}
-	}
 	var b bundle
 	if opt.action == "install" {
 		if source == "" {
@@ -145,18 +142,24 @@ func (t target) execute(opt options, source string, compile buildFunc, out io.Wr
 	if err != nil {
 		return err
 	}
+	layout, err := t.planLayout(opt.action)
+	if err != nil {
+		return err
+	}
 	if opt.dryRun {
 		fmt.Fprintf(out, "Dry run for %s\n", opt.dir)
+		layout.say(out, "would ")
 		tx.say(out, "would ")
 		return nil
 	}
-	if opt.action != "remove" {
-		if err := t.protectIgnores(true); err != nil {
-			return err
-		}
+	if err := layout.apply(t); err != nil {
+		return err
 	}
+	layout.say(out, "")
 	if reflect.DeepEqual(tx.Before, tx.After) {
-		fmt.Fprintf(out, "No changes to %s\n", opt.dir)
+		if !layout.changed() {
+			fmt.Fprintf(out, "No changes to %s\n", opt.dir)
+		}
 		return nil
 	}
 	unlock, err := t.acquire()
@@ -187,30 +190,11 @@ func (t target) recover(out io.Writer) error {
 	return nil
 }
 
-func (t target) protectIgnores(write bool) error {
-	found, err := t.fingerprint(ignore)
-	if err != nil {
-		return err
-	}
-	expected := &fingerprint{Digest: digest([]byte(ignores)), Mode: 0o644}
-	if found != nil {
-		if !equalFile(found, expected) {
-			return fmt.Errorf("%s conflicts with managed runtime and run ignore rules", ignore)
-		}
-		return nil
-	}
-	if write {
-		return t.replace(ignore, nil, []byte(ignores), expected.Mode)
-	}
-	return nil
-}
-
 func (t target) verify(m manifest, out io.Writer) error {
 	if m.Current == nil {
 		return fmt.Errorf("no installed bundle")
 	}
-	expected := &fingerprint{Digest: digest([]byte(ignores)), Mode: fs.FileMode(0o644)}
-	if err := t.require(ignore, expected); err != nil {
+	if err := t.verifyLayout(); err != nil {
 		return err
 	}
 	tx := transaction{Before: m, After: m}

@@ -45,6 +45,10 @@ func (counts *ciCounts) passing() bool {
 	return counts != nil && counts.Passed != nil && *counts.Passed > 0 && counts.Failed != nil && *counts.Failed == 0
 }
 
+func (counts *ciCounts) hasFailures() bool {
+	return counts != nil && counts.Failed != nil && *counts.Failed > 0
+}
+
 func (r *CIReport) checkTests(expected ciExpectedJob, observed ciObservedJob) {
 	key := expected.ciJobKey
 	if expected.Kind == "test" {
@@ -84,6 +88,9 @@ func (r *CIReport) checkJobCounts(job ciExpectedJob, tests *ciCounts) {
 	if !tests.passing() {
 		r.add("tests_not_passing", key, "")
 	}
+	if tests.hasFailures() {
+		r.add("tests_failed", key, "")
+	}
 	if job.MinPassed.set && tests != nil && tests.Passed != nil && *tests.Passed < job.MinPassed.value {
 		r.add("min_passed_not_met", key, "")
 	}
@@ -116,6 +123,9 @@ func (r *CIReport) checkProfileTotals(key ciJobKey, required []string, observed 
 			complete = false
 		case !counts[0].passing():
 			r.add("profile_not_passing", key, name)
+			if counts[0].hasFailures() {
+				r.add("profile_failed", key, name)
+			}
 			complete = false
 		default:
 			if remaining >= 0 {

@@ -89,6 +89,18 @@ credentials out of both files. See the [input example](#input-example).
   `status` even on exit zero. Resolve every `hold` issue and recheck both
   inputs. A `match` covers only the supplied jobs and claims.
 
+### Read a hold
+
+For `step_not_successful`, `detail` names the selected step. Check its
+`conclusion` to distinguish a skip, cancellation or failure. An omitted
+conclusion means the result is unknown. Inspect the event history for a
+missing job and the checkout log for a stale run.
+
+A positive failed count adds `tests_failed` for the job or `profile_failed`
+for the named profile. The broader `tests_not_passing` and
+`profile_not_passing` issues also cover incomplete counts. A failed step
+alone cannot establish that any assertion ran.
+
 ### Input example
 
 For one PR job, the plan is a JSON object like this one. Replace all example

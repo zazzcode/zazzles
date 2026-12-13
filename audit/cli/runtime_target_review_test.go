@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
@@ -123,6 +124,30 @@ func TestRuntimeTargetNodeManifestImpact(t *testing.T) {
 				t.Error("plain replay changed manifest impact")
 			}
 		})
+	}
+}
+
+func TestRuntimeTargetPythonSameLine(t *testing.T) {
+	savedTime := lifecycleTime
+	t.Cleanup(func() { lifecycleTime = savedTime })
+	lifecycleTime = time.Date(2032, 6, 1, 0, 0, 0, 0, time.UTC)
+	out := pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", nil),
+		withPythonFiles(t, map[string]string{".python-version": "3.16\n"}))
+	entry, projection := projectionOf(t, out)
+	b := entry.Runtime
+	if b.Current != "3.16" || b.CurrentStatus != "ending" || b.Recommended != "3.16.x" || projection.Line != "3.16" {
+		t.Fatalf("want a diagnostic projection of the ending, bound line: %+v", b)
+	}
+	if !slices.Contains(b.Limits, "no_forward_runtime_target") {
+		t.Errorf("no explanation for the missing forward target in %v", b.Limits)
+	}
+	if entry.Plan == nil {
+		t.Fatal("missing current plan")
+	}
+	if got := entry.Plan.Actions; len(got) != 1 || got[0].Package != "zz-easy" || slices.ContainsFunc(got, func(action facts.PlanAction) bool {
+		return action.Action == "runtime-upgrade" || action.Basis == "projected" || action.Prerequisite != ""
+	}) {
+		t.Errorf("want only the independent current action, got %+v", got)
 	}
 }
 

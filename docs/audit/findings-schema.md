@@ -237,8 +237,10 @@ and lifecycle limits identify assumed, future, stale or unavailable sources.
 A Python projection records `line`, `tested`, `status`, recommendation `changes`,
 `blockers`, marker `edges`, `regeneration` and `limits`. Baseline limits
 `projection_blocked:<line>` and `projection_lines_bounded` describe blocked lines
-and the three-line bound. The fallback projection carries its own results. The
-current package assessment stays on its recorded environment. See the
+and the three-line bound. `no_forward_runtime_target` means bound Python's selected
+projection is on the current line. Audit records that projection and keeps the current plan
+actions. The fallback projection carries its own results. The current package assessment
+stays on its recorded environment. See the
 [selection and impact rules](rules.md#how-targets-are-chosen-on-real-graphs).
 
 A step names the highest compatible clearing release. A `refresh` keeps its target within what

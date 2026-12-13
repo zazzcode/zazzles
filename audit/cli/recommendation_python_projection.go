@@ -29,8 +29,8 @@ type pythonPass struct {
 // baseline's projection. The target is the newest maintained line; when its
 // projection has blockers, the next lower maintained line and then the fallback line are
 // projected, at most three lines, and the newest of them without blockers becomes the target
-// (stepped_down:projection_blockers). The fallback keeps its own projection. When a target
-// projection runs, the plan starts with the runtime-upgrade action to the
+// (stepped_down:projection_blockers). The fallback keeps its own projection. For an unbound
+// runtime or a forward target, the plan starts with the runtime-upgrade action to the
 // target, keeps the current actions in order and appends the actions only the target's
 // projection finds, each with basis projected and the runtime-upgrade prerequisite. The current
 // assessment, its copies, counts and coverage are unchanged.
@@ -110,10 +110,14 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 		base.Fallback.Projection = &run.projection
 	}
 	base.Projections = []facts.RuntimeProjection{p}
+	result.Plan = plan
+	if !b.legacyRuntimeTargets && target == freshness.LineKey("python", base.Current) {
+		base.Limits = append(base.Limits, "no_forward_runtime_target")
+		return
+	}
 	upgrade := facts.PlanAction{RecommendationAction: facts.RecommendationAction{Action: "runtime-upgrade", Package: "python",
 		Current: base.Current, Target: base.Recommended}, Recommendations: []string{}}
 	plan.Actions = append(append([]facts.PlanAction{upgrade}, plan.Actions...), chosen.appended...)
-	result.Plan = plan
 }
 
 // maxProjectedLines bounds the Python lines projected per project: the newest

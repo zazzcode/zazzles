@@ -809,8 +809,10 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   line. If it has blockers, Audit tries the next maintained line and the fallback. The newest
   tried line without blockers becomes the target. If every tried line has blockers, Audit
   retains the newest with its blockers. Audit projects at most three lines. A projected
-  fallback keeps its own assessment, including any blockers. Only the selected target supplies
-  projected plan actions. The current assessment, its copies, counts and coverage stay bound
+  fallback keeps its own assessment, including any blockers and uncertainty. A forward
+  target or an unbound scenario can add projected plan actions. A same-line target for bound
+  Python reports `no_forward_runtime_target` and keeps the current plan actions. The current
+  assessment, its copies, counts and coverage stay bound
   to the original environment. The projection evaluates `Requires-Python` and
   `python_version` or `python_full_version` markers over every final release of the line
   (`3.12.0` up to `3.13`), never one invented patch: admitted on the whole line is

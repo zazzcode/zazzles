@@ -81,6 +81,8 @@ making changes, including both dependency scopes and their original advisory IDs
   blockers is diagnostic evidence. Hold dependent work while resolving blockers on
   the proposed line. A diagnostic target with `every_maintained_line_excluded`
   or `no_compatible_maintained_line` needs its runtime constraints resolved first.
+  With `no_forward_runtime_target`, Audit retains the current Python actions and
+  reports its same-line projection as diagnostic evidence.
   If `current_source` is `platform-disabled`, keep Composer work that depends on the
   disabled PHP platform held while verifying the actual runtime.
   Record why before choosing a line Audit did not name.

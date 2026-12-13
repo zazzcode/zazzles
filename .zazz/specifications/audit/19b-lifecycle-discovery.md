@@ -160,8 +160,8 @@ limits[]}`, derived only from the raw file, the saved snapshot and `assessed_at`
   (`governing: exact`), and floors appear only in `listed`; otherwise floors and ranges govern
   (`governing: floor`). `status` is the most severe line status (`eol` > `ending` > `unknown` >
   `supported`); every governing line stays listed.
-- `conflict` is true when two single-valued governing declarations in one row normalize to
-  different lines: `.nvmrc` 18 vs `.node-version` 20; `config.platform.php` 8.1.27 vs lock
+- `conflict` is true when two single-valued governing declarations (kind `exact` or `line`) in
+  one row normalize to different lines: `.nvmrc` 18 vs `.node-version` 20; `config.platform.php` 8.1.27 vs lock
   override 8.2.0; `setup-node` 22 vs `container: node:20` in one job. A finite matrix is never a
   conflict. No row picks the newest declaration.
 - `suggested` is `Recommend` with floor = max(the `project` row's lowest line, the row's highest
@@ -376,6 +376,9 @@ fails, or the change would need a new comparison-context role or bound file.
     rune no longer hides a pin or makes the bundle refuse to replay. The 256-byte cap is the only
     cut; `declaration_oversized` marks text over it after cleaning, and validation refuses that
     limit on text that was not cut (§4.2).
+  - Only `exact` and `line` declarations count toward `conflict`. A floor or range stores one
+    line, its lowest admitted line, but is not single-valued, so `requires-python` with Poetry's
+    `python`, or two `pdm.lock` targets, no longer conflict (§4.3).
 
 ## Shared agent rules
 

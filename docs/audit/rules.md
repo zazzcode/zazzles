@@ -641,7 +641,8 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
   governing line and the most severe status: `eol`, then `ending`, `unknown`, `supported`.
   `conflict` marks two single-valued declarations that name different lines in one row, such as
   `.nvmrc` 18 and `.node-version` 20, or a `config.platform.php` 8.1.27 and a lock override
-  8.2.0. A CI matrix is never a conflict, and no row picks the newest declaration.
+  8.2.0. Only exact releases and lines are single-valued: floors, ranges, a CI matrix and several
+  lock targets are never a conflict, and no row picks the newest declaration.
 - **Bindings.** A file in the project directory binds `direct`; an ancestor's `.nvmrc`,
   `.node-version`, `engines.node`, `.python-version` or `.php-version` binds `inherited`. A
   repository workflow, an image file above the project or a file reference binds `indirect`. A

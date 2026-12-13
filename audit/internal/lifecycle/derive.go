@@ -127,7 +127,9 @@ func deriveRow(ecosystem string, key rowKey, declarations []model.RuntimeDeclara
 	single := map[string]bool{}
 	for _, d := range governing {
 		lines = append(lines, d.Normalized...)
-		if len(d.Normalized) == 1 {
+		// Only single-valued pins conflict: a floor or range names its lowest admitted line, and a
+		// matrix or several lock targets are a finite set.
+		if (d.Kind == "exact" || d.Kind == "line") && len(d.Normalized) == 1 {
 			single[d.Normalized[0]] = true
 		}
 	}

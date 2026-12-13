@@ -275,3 +275,23 @@ func TestCleanedDeclarations(t *testing.T) {
 		t.Error("accepted an oversized mark on text that was not cut")
 	}
 }
+
+// TestFloorsNeverConflict: only single-valued exact or line declarations conflict. Two floors or
+// ranges in one row, such as requires-python and Poetry's python, or two pdm.lock targets, are
+// listed together without a conflict.
+func TestFloorsNeverConflict(t *testing.T) {
+	s := harness(t)
+	raw := capture(t, []model.Project{{Dir: ".", Ecosystem: "python"}}, map[string]string{
+		"pyproject.toml": "[project]\nrequires-python = \">=3.8\"\n\n[tool.poetry.dependencies]\npython = \"^3.10\"\n",
+		"pdm.lock":       "[metadata]\n[[metadata.targets]]\nrequires_python = \">=3.9\"\n[[metadata.targets]]\nrequires_python = \">=3.11\"\n",
+	}, s)
+	derived, err := Derive(raw, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, environment := range []string{"project", "lock"} {
+		if r := row(t, derived, ".", environment); r.Governing != "floor" || len(r.Lines) != 2 || r.Conflict {
+			t.Errorf("%s row: %+v", environment, r)
+		}
+	}
+}

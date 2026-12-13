@@ -1,0 +1,262 @@
+# Audit 19D — Python projection
+
+Size: large. Depends on 19A and 19B.
+
+## 0. Capability
+
+For a Python project on an EOL, ending or unbound line, Audit runs a second, projected candidate
+assessment on a proposed environment for the recommended line. It reports:
+
+- which candidates become conditionally eligible;
+- which stay blocked;
+- which edges activate or drop;
+- which files need regeneration.
+
+All of this sits behind a `runtime-upgrade` prerequisite. The current assessment and the detector
+environment are unchanged.
+
+## 1. Required reading
+
+- Plan decisions 1, 5, 10; owner spec §2; 19A §4.4 and §4.6; 19B §4.3.
+- `audit/cli/{recommendation_runtime,recommendation_inputs}.go`.
+- `audit/internal/parse/python/{copy_graph,lock_edges}.go`.
+- `audit/internal/model/{python_version,python_requirement}.go`.
+- `audit/internal/freshness/candidate_registries.go:197-234`.
+- `audit/internal/facts/{recommendations,recommendation_routes,recommendation_plan,recommendation_types}.go`.
+- `audit/internal/digest/{targets,records,classes,ids}.go`.
+- [Audit 09 AC-5](09-candidate-recommendations.md); [Audit 10](10-real-target-recommendations.md).
+
+## 2. Invariants
+
+1. The current assessment uses the original detector environment. Its bytes stay as they are
+   apart from the fields below. Projection results never change copy status, counts or
+   `covered`.
+2. Python never reaches `runtimeMove` or `lineCeiling`. A line is an interval, never `X.99999` or
+   `X.Y.0`.
+3. Missing, uncertain or unavailable metadata never clears a finding or proves success.
+4. An affected edge removed by a changed marker is reported, never dropped.
+5. **Named byte changes (evaluator 11).**
+   - Python `runtime`: `current` and `current_basis` (§4.1), and `projections[]`.
+   - Plan: `runtime-upgrade` first, then the appended projected actions.
+   - Digest: `runtime_status` for Python rows.
+
+   Node and Composer are unchanged.
+
+## 3. Scope
+
+| Files | New or modified | Change |
+| --- | --- | --- |
+| `audit/internal/model/python_version.go` and tests | Modified | `PythonSpecifierOnLine` extended to unions, `~=`, `===` |
+| `audit/internal/model/python_requirement.go` and tests | Modified | Marker comparison against a `line:X.Y` value of `python_full_version` |
+| `audit/internal/parse/python/copy_graph.go` and tests | Modified | `CopyGraphIn`: prebuilt environment applied after lock binding |
+| `audit/internal/lifecycle/python_projection.go` and tests | New | `ProjectedEnvironment` and the line-aware policy |
+| `audit/cli/recommendation_runtime.go`, `recommendation_inputs.go` | Modified | Current line, projected assessment, prerequisite |
+| `audit/internal/facts/{candidate_types,recommendation_types,recommendation_plan}.go` | Modified | Projection fields, `prerequisite`, `basis` |
+| `audit/internal/digest/{targets,records,place}.go` | Modified | Line-basis current; `needs_recommended` for projected actions |
+| `audit/internal/model/remediation.go`; remediation and dependency schemas and mirrors | Modified | Fields |
+| `audit/testdata/runtime/{python-eol-plan,python-markers}/**` with local PyPI responses | New | Fixtures and keys |
+| `docs/audit/{rules,findings-schema}.md`; Audit 10 change-log note | Modified | Amendment |
+
+Out of scope: resolvers, installs, fresh graphs, new endpoints, and Node or Composer projection.
+
+## 4. Contract
+
+### 4.1 Current Python line
+
+Binding reads the 19B `local` and `lock` rows:
+
+1. **`local` exact or line governs** (`.python-version`). An exact value binds `current` to the
+   full version (`current_basis: exact`). A line value binds `current` to the line
+   (`current_basis: line`).
+2. **Otherwise, `lock` exact or line governs** (for example `Pipfile.lock`
+   `python_full_version`), the same way.
+3. **Local and lock both present.** When they normalize to different lines, `current` is unbound
+   (`current_basis: unbound`) with limit `python_current_conflict:<local>|<lock>`. When they
+   share a line, `local` wins.
+4. **Otherwise the `project` floor binds** (`current_basis: floor`). `current` is the
+   specifier's inclusive lower bound as written, when the specifier is a single `>=`, `~=` or
+   `==` bound (`>=3.9.2` → `3.9.2`, `>=3.9` → `3.9`). Otherwise it is the key of the lowest
+   admitted line.
+
+`current` is never padded with `.0`. `current_status` is the status of that line. The detector
+interpreter never binds.
+
+**Digest `runtime_status`.**
+
+- For a 3-part `current` it uses `Match`.
+- Otherwise it uses `PythonSpecifierOnLine` on the current line:
+  - `all` → `met_by_current`;
+  - any other result checks the recommended line, as in 19A §4.6.
+
+### 4.2 `PythonSpecifierOnLine(spec, line)`
+
+It returns `all`, `none`, `some` (with the admitted sub-range, such as `>=3.12.4,<3.13`) or
+`unknown`. It covers the stable releases from `X.Y.0` up to `X.(Y+1).0`, over `==`, `!=`, `<`,
+`<=`, `>`, `>=`, `~=`, `===`, `.*` forms and unions.
+
+### 4.3 Mechanism: a second, projected assessment
+
+This mechanism is chosen over extending `RecommendationRuntimeOption`, which:
+
+- records one controller release only;
+- applies only when the controller is itself affected and a root member;
+- cannot re-evaluate marker edges, newly activated dependencies or blockers, which the spec
+  requires.
+
+How it works:
+
+- **Environment.** `lifecycle.ProjectedEnvironment(env, line)` clones the current environment
+  and sets `python_version` to the target line and `python_full_version` to the token
+  `line:3.12`. The other bindings (`sys_platform`, `platform_machine`, `implementation_name`)
+  stay as they are.
+- **Graph.** `python.CopyGraphIn(input, data, declaration, workspace, publicDefaults, env,
+  inputScope)` builds the graph with that prebuilt environment.
+  - It overwrites the keys of any lock-level binding. Today `readPipenv` calls
+    `BindPythonVersion` at `copy_graph.go:191`, which would otherwise replace the projected
+    line.
+  - `CopyGraph` becomes a wrapper that builds its environment from the markers, as now.
+- **Markers.** `model.PythonMarker` evaluates `python_full_version` comparisons against a `line:`
+  value through `PythonSpecifierOnLine`: `all` → true, `none` → false, `some` → unknown.
+- **Eligibility.** The engine runs with a Python version policy whose `Match` handles a line
+  token. It reads each candidate's `Requires-Python` from `Engines["python_full_version"]`
+  (`candidate_registries.go:214`) and evaluates it on the line: `all` → match, `none` → no
+  match, `some` or `unknown` → unknown. Every other version is delegated to the base policy.
+- **When it runs.** Only when the current line is `eol`, `ending` or unbound and a recommended
+  line exists, within the existing per-project budgets.
+
+`runtime.projections[]` holds one entry for the recommended line:
+
+| Field | Content |
+| --- | --- |
+| `line`, `tested` | The line and `{kind: "range", admitted}` |
+| `status` | `compatible`, `conditional`, `blocked` or `unknown` |
+| `changes[]` | `{recommendation, current: {status, reason}, projected: {status, target, reason}}` for each recommendation whose outcome differs |
+| `blockers[]` | `{kind, package, version, file, requires}`: `project_requires_python`, `lock_requires_python`, `locked_release_requires_python`, `candidate_requires_python` |
+| `edges[]` | `{from, to, marker, change, locked, affected, group}`; `change`: `activated`, `removed`, `unknown` |
+| `regeneration[]` | `{file, reason}`: `lock_requires_python_excludes`, `marker_edges_changed`, `new_dependency_unlocked` |
+| `limits[]` | `metadata_unavailable:<package>`, `marker_unbound:<variable>`, `patch_dependent`, `implementation_unknown`, `group_not_evaluated:<group>` |
+
+A candidate's projected status depends on its `Requires-Python`:
+
+| `Requires-Python` on the line | Status |
+| --- | --- |
+| Admits the whole line | `conditional` |
+| `some` | `conditional` with `patch_dependent` |
+| `none` | `blocked` with `requires_newer_than_recommended:<line>` or `excludes_recommended:<spec>` |
+| Metadata absent | `unknown` |
+
+### 4.4 Prerequisite and plan
+
+When a projection exists:
+
+- The plan's first action is `runtime-upgrade` (`package: python`, `target: 3.12.x`).
+- The current actions follow, unchanged.
+- Actions that exist only in the projected plan are appended with `basis: projected` and
+  `prerequisite: runtime-upgrade`. They keep their original advisory IDs and map to digest
+  `runtime_status: needs_recommended`.
+
+## 5. Acceptance criteria
+
+1. **Line evaluation.**
+
+   | Specifier (on 3.12) | Result |
+   | --- | --- |
+   | `>=3.12.4` | `some` |
+   | `!=3.12.*` | `none` |
+   | `<3.12` | `none` |
+   | `~=3.11` | `all` |
+   | `>=3.9,!=3.12.1` | `some` |
+   | `===3.12.0` | `some` |
+   | garbage | `unknown` |
+
+   - `current` for `>=3.9.2` is `3.9.2`; for `>=3.9` it is `3.9`.
+   - `.python-version` 3.12 with `Pipfile.lock` 3.12.7 binds `3.12` (`line`).
+   - `.python-version` 3.11.9 with `Pipfile.lock` 3.12.7 is unbound with
+     `python_current_conflict`.
+
+   Tests: `TestPythonSpecifierOnLine`, `TestPythonCurrentBinding`.
+2. **EOL plan (A4).** The `runtime/python-eol-plan` fixture:
+   - a uv project with `requires-python >=3.9` and `.python-version` 3.9.18;
+   - the fake pip-audit reports `python_markers.version` 3.9.18, so the detector environment is
+     fixed;
+   - affected `zz-web` 1.0.0, with fix 2.0.0 requiring `>=3.10`;
+   - affected `zz-tool` 1.0.0, with fix 3.0.0 requiring `>=3.13`.
+
+   At 2026-12-12:
+   - `runtime-upgrade` to `3.12.x` comes first.
+   - `zz-web` 2.0.0 is projected `conditional`, appended with the prerequisite, and
+     `needs_recommended`.
+   - `zz-tool` is `blocked` with `requires_newer_than_recommended:3.13`.
+   - The current assessment bytes equal the slice base apart from the §2.5 fields.
+
+   Test: `TestPythonProjectionPlan`.
+3. **Markers, groups, metadata (A5).** `runtime/python-markers`, with one key row for each case:
+   - a patch-only minimum;
+   - an excluded minor;
+   - a locked release capped `<3.12` (a blocker, and `uv.lock` regeneration);
+   - affected `zz-backport` behind `python_version < "3.11"`, removed (affected flag kept,
+     counts unchanged);
+   - `zz-fast[speed]` with `extra == "speed" and python_version >= "3.12"`, activating a locked
+     `zz-accel` (assessed) and an unlocked one (`new_dependency_unlocked`);
+   - a `[dependency-groups] lint` edge `python_version < "3.12"`, removed with `group: lint`;
+   - an unselected group, reported `group_not_evaluated`;
+   - missing PyPI metadata (`unknown`; the finding stays);
+   - `platform_python_implementation == "PyPy"` (`implementation_unknown`);
+   - an unbound `sys_platform` (`unknown`);
+   - a `Pipfile.lock` with `python_full_version` 3.9.18, whose projected graph still evaluates
+     on 3.12 (`CopyGraphIn` overrides the lock binding).
+
+   Test: `TestPythonProjectionMarkers`.
+4. **Replay.** `ingest --raw` reproduces the projection, with refusing transports. Asserted in
+   AC 2–3.
+5. **No invented patch.** No Python baseline or projection field holds `.99999` or a padded
+   `.0`. Test: `TestPythonNoInventedPatch`.
+6. **Partial provider failure (A9).** A local PyPI stub returning 500 for one candidate gives
+   `metadata_unavailable` on that change only; the others are kept. Test:
+   `TestPythonProjectionPartialProvider`.
+
+TDD entry: `TestPythonSpecifierOnLine/patch-only minimum is some`.
+
+Sequence:
+
+1. AC 1 and the current-line binding.
+2. `CopyGraphIn` and the marker line token.
+3. Fixtures and keys.
+4. The projected assessment.
+5. The prerequisite and the digest.
+6. Docs and the amendment.
+
+```go
+package model
+type LineMatch int // LineAll, LineNone, LineSome, LineUnknown
+func PythonSpecifierOnLine(spec, line string) (LineMatch, string)
+
+package python
+func CopyGraphIn(input string, data, declaration []byte, workspace map[string][]byte,
+	publicDefaults bool, env map[string]string, inputScope string) facts.Graph
+
+package lifecycle
+func ProjectedPolicy(base facts.VersionPolicy) facts.VersionPolicy // line-token aware Match
+func ProjectedEnvironment(env map[string]string, line string) map[string]string
+```
+
+Halt on either of these:
+
+- A case needs fresh resolution to decide. Report `unknown`; never resolve.
+- A Node or Composer byte changes.
+
+## Shared agent rules
+
+Shared agent rules for every slice:
+
+- Work on the assigned stacked branch and commit at green checkpoints.
+- Keep `git diff <slice base> --stat` inside the slice's scope.
+- Pass an explicit model to every subagent and begin its description with that model.
+- Halt on any of these:
+  - three consecutive failures of one test;
+  - a file outside the scope;
+  - an unprescribed standard;
+  - a byte change the slice does not name.
+
+A slice is done when its ACs are recorded, its golden diffs are logged, the gates are green and
+the docs are updated.

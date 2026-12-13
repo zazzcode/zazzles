@@ -1,0 +1,274 @@
+# Audit 19B — Lifecycle discovery and capture
+
+Size: large. Depends on 19A. Golden regeneration waits until Audit 18 is complete.
+
+## 0. Capability
+
+On every `run` and external `ingest`, Audit inventories runtime declarations for recognized npm,
+pnpm, Python and PHP projects with bounded reads confined to the target root. It saves them in
+`raw/runtimes.json` and derives `findings.runtimes` with algorithm `audit-lifecycle-1`: each
+declaration with its provenance, plus a summary per project, runtime, environment and context.
+
+## 1. Required reading
+
+- Plan decisions 1, 5, 6, 9, 11, 12, 15; owner spec §1; 19A §4.4.
+- `audit/internal/run/detect.go`; `audit/internal/platform/discover*.go`; `audit/cli/platform.go`;
+  `audit/cli/copy_evidence.go:69-94` (always-on capture precedent);
+  `audit/cli/recommendation_node_platform.go`; `audit/internal/parse/python/copy_graph.go:54-73`;
+  `audit/internal/parse/composer/copy_graph.go:275-299`; `audit/cli/{replay,ingest}.go`;
+  `audit/internal/report/json.go`; `audit/cli/compare_integrity_test.go:166-187`.
+- [18A §5](18a-run-evidence.md) and [18B §7](18b-comparison-evidence.md).
+
+## 2. Invariants
+
+1. Lifecycle never changes `libraries`, `counts`, `totals`, copies, exit codes or `--fail-on`.
+2. Regular files only (`Lstat` plus `SameFile`), 1 MiB per file, the platform walk's caps and
+   skip list; no symlink followed; no write, tool invocation or network.
+3. A pre-19 bundle replays with no `runtimes` field.
+4. **Named byte changes**, for every bundle with a recognized project: `findings.json` gains
+   `runtimes`; `raw/run.json` gains `runtime_evidence` and `runtime_schedules`;
+   `raw/runtimes.json` and `raw/runtime-schedules.json` are written. Goldens:
+   `audit/testdata/golden/*.findings.json`, `vuln-nextjs.run.json`,
+   `audit/testdata/enrich/vuln-nextjs.enriched.findings.json`,
+   `audit/testdata/query/*/validate.{jsonl,table}`, and `audit/testdata/compare/golden/*.jsonl`
+   in side IDs only (decision 9). Any `report.html` or `summary.md` change waits until Audit 18
+   is complete and is listed in the run log. `raw/platform.json` keeps its bytes.
+
+## 3. Scope
+
+| Files | New or modified | Change |
+| --- | --- | --- |
+| `audit/internal/lifecycle/*.go` and tests | New | Types, normalization, environments, contexts, binding, summary, caps, order |
+| `audit/internal/platform/discover.go`, `discover_yaml.go`, `discover_docker.go` | Modified | During the existing walk, also return workflow `setup-*` steps with job IDs and the stage each `stage_alias` names, outside `model.Platform` |
+| `audit/cli/runtimes.go` (new), `audit/cli/{run,ingest,manifest,replay,output,enrich}.go` | New, modified | Capture, bind, restore, validate, algorithm gate, one clock read, `lifecycle_replayed_by`, relaxed `--reevaluate` |
+| `audit/internal/model/findings.go`, new `audit/internal/model/runtimes.go` | Modified, new | `Findings.Runtimes` |
+| `audit/internal/report/json.go` | Modified | Validation |
+| Schemas: `zazzles.audit.{v1,run.v1}.schema.json`, new `zazzles.audit.runtime-evidence.v1.schema.json`, mirrors, `schema.go` | Modified, new | Schemas |
+| `audit/testdata/runtime/{eol-node,eol-python,eol-php,multi,bindings,hostile}/**`, `audit/testdata/runtime/README.md` | New | Fixtures and hand-written keys |
+| `audit/cli/compare_sideid_test.go`, `audit/testdata/compare/golden/pre19/*.normalized.jsonl` | New | Side-ID control (§4.5) |
+| Goldens in invariant 4 | Modified | One regeneration |
+| `.zazz/specifications/audit/18b-comparison-evidence.md` | Modified | §7 amendment and change-log entry (decision 9) |
+| `docs/audit/{rules,findings-schema,how-it-works}.md` | Modified | Sources, terms, backport statement, `setup-node` sentence |
+
+Out of scope: maintenance rows (19C), `.tool-versions`, `runtime.txt`, Kubernetes manifests,
+vendor backport tables, binding-policy changes, rendering (19F).
+
+## 4. Contract
+
+### 4.1 Sources and environments (closed codes)
+
+| Runtime | `source` | File and field | Environment | Kinds |
+| --- | --- | --- | --- | --- |
+| Node | `engines` | `package.json` `engines.node` | `project` | `floor`, `range`, `missing_minimum` |
+| Node | `nvmrc`, `node_version_file` | `.nvmrc`, `.node-version` | `local` | `exact`; `line` for a major (`20`, `v20`, `20.x`); `floating` for `lts/*`, `lts/<name>`, `node`, `stable`, `current`, `latest` |
+| Python | `requires_python` | `pyproject.toml` `project.requires-python` | `project` | `floor`, `range`, `missing_minimum` |
+| Python | `poetry_python` | `pyproject.toml` `tool.poetry.dependencies.python` | `project` | as above, or `unsupported_syntax` |
+| Python | `python_version_file` | `.python-version`, each non-comment line | `local` | `exact`, `line`; `pypy3.10` and other non-CPython → `unsupported_implementation` |
+| Python | `lock_requires_python` | `uv.lock` `requires-python`; `poetry.lock` `metadata.python-versions`; `pdm.lock` `metadata.targets[].requires_python`; `pylock.toml` `requires-python`; `Pipfile.lock` `_meta.requires.python_version`/`python_full_version` | `lock` | `floor`, `range`, `exact`, `line` |
+| Python | `environment_marker` | `tool.uv.environments`, PDM targets | `lock` | `range` with `marker`; contradictions → `marker_conflict` |
+| Python | `detector_interpreter` | the pass's `python_markers.version` | `audit_tool` | `exact`; never governs a summary |
+| PHP | `composer_require` | `composer.json` `require.php` | `project` | `floor`, `range` |
+| PHP | `composer_platform` | `composer.json` `config.platform.php` | `platform` | `exact`; `disabled` for `false`; `config.platform-check: false` or `"php-only"` adds `platform_check_disabled` |
+| PHP | `lock_platform_override` | `composer.lock` `platform-overrides.php` | `platform` | `exact` |
+| PHP | `php_version_file` | `.php-version` | `local` | `exact`, `line` |
+| PHP | `php_runtime_evidence` | `--php-runtime-evidence` record | `observed:<environment>` | `exact`, binding `observed` |
+| All | `setup_node`, `setup_python`, `setup_php` | workflow `with.*-version` literal, finite `matrix.<key>` list, or `*-version-file` | `ci` | as for version files; other `${{ }}` → `unresolved`; include-only matrix → `unresolved` with `matrix_include_unsupported`; a file input → `file_reference` |
+| All | `container_stage` | `platform.images[]` whose repository's last element is `node`, `python` or `php` | `build` (non-final stage, or any stage of an incomplete Dockerfile), `runtime` (final stage, Compose service), `ci` (workflow container) | tag rules below |
+
+Container tags: a Node major (`node:24`, `24-slim`, `24-alpine`), `3.11-slim` or `8.3-fpm` →
+`line`; `24.11.1` or `3.11.4` → `exact`; `lts`, `current`, `latest`, `python:3`, `php:8` or no
+tag → `floating`; an unresolved image → `unresolved`.
+
+Container rows carry `stage_role` (`final`, `build`, or `undetermined` for an incomplete
+Dockerfile with limit `dockerfile_incomplete`) and `server_role` (`server` for PHP `-fpm` and
+`-apache`, `cli` for `-cli`, else `none`). A `stage_alias` stage (`FROM base AS runtime`,
+`discover_docker.go:147`) takes the line of the stage it names in the same file, transitively; an
+unknown alias gives `unresolved`. A distribution suffix (`python:3.9-slim-bookworm`) never
+changes the upstream line's status; a distribution image (`ubuntu:24.04`) never yields a line. A
+line older than the snapshot follows 19A §4.4.
+
+**Context** separates deployables inside one environment: `ci` → `<workflow path>#<job id>`;
+`build` and `runtime` → `<Dockerfile path>` or `<compose file>#<service>`; others empty.
+Different CI jobs, or different Dockerfiles, are separate rows and never a conflict. A
+`setup-node` step and a `container: node:20` in the same job share one context.
+
+### 4.2 `raw/runtimes.json` (`zazzles.audit.runtime-evidence/v1`)
+
+```json
+{"schema": "zazzles.audit.runtime-evidence/v1", "algorithm": "audit-lifecycle-1",
+ "assessed_at": "2026-12-12T10:00:00Z", "captured_by": "run",
+ "schedule": {"id": "...", "sha256": "...", "path": "raw/runtime-schedules.json"},
+ "projects": [{"project": "services/api", "ecosystem": "python", "status": "recognized"}],
+ "declarations": [{"id": "rd:<sha256 of project|runtime|source|file|line|column|occurrence>",
+   "project": "services/api", "runtime": "python", "source": "container_stage",
+   "file": "services/api/Dockerfile", "line": 3, "field": "FROM", "environment": "runtime",
+   "context": "services/api/Dockerfile", "stage_role": "final", "server_role": "none",
+   "binding": "direct", "declaration": "python:3.11-slim", "kind": "line",
+   "normalized": ["3.11"], "ref": "img:<platform image id>", "limits": []}],
+ "limits": []}
+```
+
+- `assessed_at` is the single clock read of decision 5. `captured_by` is `run` or `external`.
+- `binding`: `direct` (file in the project directory); `inherited` (ancestor inside the target;
+  Node follows `readNodeTarget`, `.python-version` and `.php-version` the same nearest-ancestor
+  walk); `indirect` (repository-level CI, a container outside the project directory, or a file
+  reference); `observed`; `detector`.
+- `normalized` holds line keys; a floor or range lists its lowest admitted line, a matrix each.
+- Declaration limits: `variable_unresolved`, `matrix_include_unsupported`, `floating_tag`,
+  `marker_conflict`, `unsupported_syntax`, `unsupported_implementation`, `file_reference:<path>`,
+  `platform_check_disabled`, `dockerfile_incomplete`, `declaration_oversized`. Text is cleaned
+  with the existing sanitizers and capped at 256 bytes.
+- Top-level limits: `runtime_declaration_cap` (2,000), `runtime_declaration_unreadable:<file>`,
+  `runtime_discovery_limit`, `runtime_project_excluded:<dir>` (`--ecosystems`; no rows). Failed,
+  `no_lockfile` and `unsupported` recognized projects still get rows.
+
+### 4.3 `findings.runtimes`
+
+`{algorithm, assessed_at, schedule: {id, sha256, retrieved, age_days}, summary[], declarations[],
+limits[]}`, derived only from the raw file, the saved snapshot and `assessed_at`. Summary row:
+
+```json
+{"project": ".", "ecosystem": "php", "runtime": "php", "environment": "platform",
+ "context": "", "status": "eol", "reasons": [], "governing": "exact",
+ "lines": [{"line": "8.1", "status": "eol", "end": "2025-12-31", "precision": "day",
+            "provisional": false}],
+ "listed": [{"line": "8.1", "kind": "floor"}], "conflict": false,
+ "suggested": "8.3", "suggested_end": "2027-12-31", "declarations": ["rd:..."], "limits": []}
+```
+
+- One row per (project, runtime, environment, context) with declarations, plus a `project` row
+  for every recognized project and runtime (`unknown`/`no_declaration` when empty).
+- **Within one row an exact pin governs.** Exact or line declarations set `lines` and `status`
+  (`governing: exact`), and floors appear only in `listed`; otherwise floors and ranges govern
+  (`governing: floor`). `status` is the most severe line status (`eol` > `ending` > `unknown` >
+  `supported`); every governing line stays listed.
+- `conflict` is true when two single-valued governing declarations in one row normalize to
+  different lines: `.nvmrc` 18 vs `.node-version` 20; `config.platform.php` 8.1.27 vs lock
+  override 8.2.0; `setup-node` 22 vs `container: node:20` in one job. A finite matrix is never a
+  conflict. No row picks the newest declaration.
+- `suggested` is `Recommend` with floor = max(the `project` row's lowest line, the row's highest
+  governing line), so it never suggests a line below what the row already uses.
+- Row limit `deployment_unobserved` when a project has no `runtime` or `observed:*` row.
+
+### 4.4 Replay, algorithm gate and replay marker
+
+- Replay re-derives `findings.runtimes`, which must match.
+- A saved `algorithm` other than the build's is refused unless `ingest --raw --reevaluate`,
+  which re-derives with the current algorithm from the saved declarations, snapshot and
+  `assessed_at`. The requirement at `audit/cli/ingest.go:117` is relaxed: `--reevaluate` is
+  accepted when the bundle has a saved candidate assessment **or** a saved lifecycle `algorithm`
+  that differs from the build's; otherwise the error is "--reevaluate needs a saved candidate
+  assessment or an older lifecycle algorithm".
+- Replay marker: `ingest --raw` sets manifest field `lifecycle_replayed_by: "ingest_raw"`, and
+  `enrich` of a raw bundle sets `"enrich"`. Fresh runs and external ingests omit it. 19F reads
+  only this field.
+- A pre-19 bundle gets no `runtimes`; `query` and the report say so (19F).
+
+### 4.5 Side-ID control (decision 9)
+
+The slice's first commit, before any `-update`, writes
+`audit/testdata/compare/golden/pre19/<name>.normalized.jsonl` for the three goldens of
+`TestCompareReviewerGoldens`. Normalization replaces each distinct `s-<64 hex>` and `x-<64 hex>`
+value, and each `run_sha256`/`manifest_sha256` value, with `<id-N>` in order of first
+appearance. `TestCompareGoldensModuloSideIDs` (`audit/cli/compare_sideid_test.go`) normalizes
+the regenerated goldens the same way and asserts equality with `pre19/`.
+
+## 5. Acceptance criteria
+
+1. **EOL with zero findings (A1).** At 2026-12-12, no flags, zero advisories, exit 0:
+   `runtime/eol-node` (npm, engines `>=16`, `.nvmrc` 16.20.2) has `project` and `local` rows
+   `eol`; `runtime/eol-python` (requirements, `requires-python >=3.7`, `.python-version` 3.9.18)
+   has `project` (3.7) and `local` rows `eol`; `runtime/eol-php` (`require.php ^7.3 || ^8.1`,
+   `config.platform.php` 8.1.27) has a `project` row (lowest admitted line 7.3) `eol` with
+   `older_than_oldest_listed_eol`, a `platform` row (exact) `eol`, and no `local` row. Test:
+   `TestLifecycleEOLZeroFindings`.
+2. **Separate provenance (A2).** `runtime/multi` holds a root pnpm workspace (`packages/*`) with
+   engines `>=18`; root CI with job `test` (`setup-node` matrix `[20, 22, 24]`) and job `e2e`
+   (`container: node:20` plus `setup-node` 22); a root Dockerfile `FROM node:24 AS build` then
+   final `FROM node:22-slim`; `services/api`, a Python project with `.python-version` 3.12.7 and
+   stages `python:3.12-slim AS base`, `FROM base AS runtime` (alias, final); and `apps/web`, an
+   npm project with its own `package-lock.json` outside the workspace globs, without engines.
+   Expected: floor, the two jobs and the final image are separate rows; `e2e` has
+   `conflict: true` and `test` does not; the `services/api` final row is 3.12 through the alias;
+   `apps/web` inherits root engines (`inherited`) and sees root CI as `indirect`; job `test`'s
+   `suggested` is `24`. Test: `TestLifecycleProvenance`.
+3. **Conditional bindings (A3).** One table on `runtime/bindings`, one row each: no declaration;
+   `python-version-file`; `lts/*`, `python:3`, `php:8`, `latest`; `config.platform.php: false`;
+   `config.platform-check: false`; `.nvmrc` vs `.node-version`; `config.platform` vs lock
+   override; `${{ matrix.py }}` include-only; `ARG PHP_VERSION` without default; incomplete
+   Dockerfile (`undetermined`, `build`); `pypy3.10`; `python:3.9-slim-bookworm` (3.9 `eol`, no
+   extension); `ubuntu:24.04` (no line); `node:0.6` (`older_than_oldest_listed_eol`); the
+   detector interpreter; `deployment_unobserved`; a project excluded by `--ecosystems`. None
+   yields a guessed line. Test: `TestLifecycleBindings`.
+4. **Scopes, mixed, counts (A9).** `--scope all` and `--scope prod` give identical
+   `findings.runtimes`. A target with npm, Python and PHP projects gives each its rows. For every
+   golden fixture, `findings.json` without `runtimes` equals the slice base bytes, and `totals`
+   and `counts` are unchanged. Test: `TestLifecycleScopesAndCounts`.
+5. **Replay after change (A8).** `runtime/multi` captured at T1: with the clock at T2 and
+   `embeddedSnapshot` replaced, `ingest --raw` reproduces `findings.runtimes` and sets
+   `lifecycle_replayed_by`; a fresh run at T2 differs. A tampered `raw/runtimes.json`, an unknown
+   image `ref`, or a different saved `algorithm` without `--reevaluate` exits 3; `--reevaluate`
+   on a lifecycle-only bundle succeeds; a pre-19 bundle replays with no `runtimes`; `enrich` of
+   the raw bundle keeps `assessed_at`; a fresh run has `generated_at` = `assessed_at` = the
+   candidate fetch time. Tests: `TestLifecycleReplay`, `TestEnrichRawLifecycleReplay` (lifecycle
+   part), `TestFreshAssessmentOneClockRead`.
+6. **Legacy bundles (A9).** Every saved bundle under `audit/testdata` validates, replays and
+   queries as at the slice base. Test: `TestLifecycleLegacyBundles`.
+7. **Hostile and bounded (A10).** Control characters, HTML and a local-path sentinel are
+   cleaned; a 2 MiB `.python-version` and a symlinked `.php-version` give
+   `runtime_declaration_unreadable`; a 300-byte declaration gives `declaration_oversized`; 2,001
+   declarations give `runtime_declaration_cap`; the target tree digest is unchanged; refusing
+   transports see no request; fake-tool invocation counts equal the slice base. Test:
+   `TestLifecycleHostileInputs`.
+8. **Audit 18 coexistence.** `TestCompareGoldensModuloSideIDs` passes; the 18B §7 amendment and
+   change-log entry are added.
+
+## 6. Test strategy and TDD entry
+
+Keys come first in `audit/testdata/runtime/README.md`; AC 3 is one table; synthetic `zz-`
+fixtures run through the fake-tool harness; the `pre19/` copies are committed before one
+regeneration with `-update`. First failing test: `TestLifecycleEOLZeroFindings/python`.
+
+1. Fixtures and keys; `pre19/` copies; AC 1–3 red.
+2. `lifecycle` normalization, contexts and summary; platform steps and aliases.
+3. Capture, bind, restore, gate, clock, marker; AC 4–8.
+4. Goldens (after Audit 18 if report or summary bytes move); docs; 18B amendment.
+
+```go
+package lifecycle
+
+const Algorithm = "audit-lifecycle-1"
+
+type Input struct {
+	Projects []model.Project
+	Images   []model.PlatformImage
+	Steps    []platform.RuntimeStep // setup-* steps with workflow and job
+	Aliases  []platform.StageAlias  // stage_alias → named stage, same file
+	Observed []model.PHPRuntimeEvidence
+	Markers  map[int]*model.PythonMarkers
+	Files    func(rel string) ([]byte, error) // bounded, root-confined, regular only
+}
+func Discover(in Input) (Raw, error)
+func Derive(raw Raw, s *freshness.Snapshot) (model.Runtimes, error)
+```
+
+## 7. Halt conditions
+
+A needed fact requires execution (record and skip); a package count changes; a golden changes
+that invariant 4 does not list; a compare golden differs beyond normalized IDs.
+
+## Shared agent rules
+
+Shared agent rules for every slice:
+
+- Work on the assigned stacked branch and commit at green checkpoints.
+- Keep `git diff <slice base> --stat` inside the slice's scope.
+- Pass an explicit model to every subagent and begin its description with that model.
+- Halt on any of these:
+  - three consecutive failures of one test;
+  - a file outside the scope;
+  - an unprescribed standard;
+  - a byte change the slice does not name.
+
+A slice is done when its ACs are recorded, its golden diffs are logged, the gates are green and
+the docs are updated.

@@ -13,8 +13,10 @@ alternative location and link the document from the index. Identify affected
 findings and the owner. When authorized, open a specification-only draft.
 Get independent review of the design. Pin the reviewed revision in the
 index and link each implementation draft. Repeat review if the design changes.
-Within authorized scope, implement and test on an isolated branch without
-waiting for owner approval unless the owner or target requires prior approval.
+The draft PR is the owner review gate. Implement and test authorized changes
+without waiting for owner approval unless explicit target rules require it.
+Treat an [end-of-life runtime](runtimes.md) as early migration work. Carry
+the design through to a tested draft even if no package advisory is open.
 A proposal stays a proposal until approved and merged. Record these events
 separately. Preserve signed review, dispatch and delivery requirements.
 

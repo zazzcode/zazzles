@@ -61,8 +61,9 @@ explains when to open a refactor specification. The
 [index](../../agent/install/specs/specs-index.md) tracks the purpose, finding
 references, reviewed revision, implementation drafts and owner decisions.
 Follow the [draft workflow](running-a-remediation.md#work-in-draft-prs).
-Check existing guides for earlier approval rules and respect explicit target
-requirements. Propose any needed guide changes separately.
+Reconcile older starter text with current instructions. For authorized
+work, the draft PR is the owner review gate. A preserved template does
+not create a new approval requirement. Respect explicit target rules.
 Commit these files with the target repository. Keep run artifacts private.
 
 The installer preserves existing regular files, including customized guides

@@ -11,12 +11,33 @@ Audit capture and comparison with a synthetic detector, feed, and behavior
 observations. The operator steps below use your own authorized artifacts
 and `jq` to pass JSON between commands.
 
+## Check runtime support before selecting packages
+
+Start every dependency run with the [runtime lifecycle check](../../agent/assets/remediate/references/runtimes.md).
+Check Node.js, Python and PHP even with zero package findings.
+Record the original runtime, lock, audit and behavior before changing them.
+
+| Evidence at intake | Next step |
+|---|---|
+| End-of-life runtime or support promise | Upgrade first. Include changes required to run the application on a maintained release. |
+| Compatible release receiving active or security fixes | Keep it and proceed with package trials. |
+| Only a range, a floating image or an unrelated local tool is known | Resolve the actual target. Report remaining uncertainty for that environment. |
+
+For example, a current local interpreter cannot establish which runtime
+a container uses. Inspect the image and run the checks under the selected
+runtime. Repeat both audit scopes, package resolution and behavior checks
+on the new baseline and compare the final head to the original.
+For a runtime-only change, follow the [draft workflow](#work-in-draft-prs)
+without inventing a package finding or starting an empty signed objective.
+Keep runtime evidence separate from advisory counts and signed decisions.
+
 ## Prepare both captures
 
 Use a trusted installation. From the application repository, set `repo`
 to its physical Git root, `work` to a private directory outside the project,
 and `tool` and `audit` to the absolute paths of the installed launchers.
-Set `base` and `trial` to full commit IDs. Prepare the trial as one commit
+After the [runtime check](#check-runtime-support-before-selecting-packages),
+set `base` and `trial` to full commit IDs. Prepare the trial as one commit
 directly on the base in an isolated environment and make its Git object
 available in the repository. Preserve the trial's resolver, runtime and test
 artifacts with their SHA-256 digests in a private evidence directory.
@@ -145,9 +166,12 @@ it is merged. Record approval and merge separately.
 1. Check the target rules and permissions for changes, registry access and
    publication. For refactors, write a specification, obtain independent
    design review and pin the reviewed revision in the target index. Revisit
-   review when it changes. Wait for prior owner approval only where required.
-2. Implement on isolated branches. Start with compatible updates, then stack
-   dependent changes on their immediate parent. Run clean installs, behavior
+   review when it changes. The draft PR is the owner review gate. Continue
+   through implementation and publication within the grant unless an
+   explicit target rule requires earlier approval.
+2. Implement on isolated branches. Address end-of-life runtimes first,
+   then compatible packages. Stack dependent changes on their immediate
+   parent. Run clean installs, behavior
    tests and both audit scopes. Compare each head with its parent and the
    original baseline. Keep failures and remaining findings visible.
 3. With publication authority, open **draft PRs only**, including design PRs.
@@ -492,7 +516,7 @@ required artifacts and the reasons for each skip separately.
 ## Review a stack
 
 Follow the installed [branch management guide](../../agent/assets/remediate/references/stack.md)
-for the plan format, compatible first layer and draft readback. Check each
+for the plan format, runtime ordering and draft readback. Check each
 parent before changing its children. Use the target's branch conventions and
 record any necessary security exception. Review both the per-layer result
 and a fresh comparison of the integrated tip to the original baseline.

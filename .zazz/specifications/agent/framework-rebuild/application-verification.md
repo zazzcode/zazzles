@@ -24,7 +24,8 @@ application before proceeding to the next set.
    operator guides, and rerun tests after corrections. Inspect the exact diff
    and require fresh independent findings and dispositions on the draft.
 4. Follow the target's applicable conventions and explain safety exceptions.
-   Prefer compatible changes first. Keep breaking upgrades with their callers
+   Address end-of-life runtimes before selecting compatible package updates.
+   Keep breaking upgrades with their callers
    and tests. Support sibling or sequential drafts. Reject stale parents,
    duplicate branches, unrelated commits and incomplete or conflicting host
    observations. Keep the check read-only and independent of publication.

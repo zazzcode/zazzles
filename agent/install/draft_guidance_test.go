@@ -32,12 +32,16 @@ func TestInstallDraftImplementationGuidance(t *testing.T) {
 			[]string{"independent review", "proposal", "owner approval", "signed", "draft"}})
 		for _, card := range []string{"stack", "strategy"} {
 			checks = append(checks, guidanceCheck{dir + "/references/" + card + ".md",
-				[]string{"mutually exclusive", "same parent", "pros and cons", "draft"}})
+				[]string{"mutually exclusive", "same parent", "pros and cons", "draft", "runtimes.md", "runtime first"}})
 		}
 	}
 	for _, check := range checks {
 		t.Run(check.path, func(t *testing.T) {
 			body := strings.Join(strings.Fields(strings.ToLower(readFixture(t, target, check.path))), " ")
+			switch check.path {
+			case setupPath, targetSpecPath + "/README.md", skillDir + "/references/migration.md", guidesDir + "/references/migration.md":
+				check.want = append(check.want, "draft pr is the owner review gate", "runtime", "end-of-life")
+			}
 			for _, phrase := range append(check.want, "only the owner", "ready") {
 				if !strings.Contains(body, phrase) {
 					t.Errorf("installed guidance omits %q", phrase)

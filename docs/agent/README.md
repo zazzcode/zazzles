@@ -7,6 +7,8 @@ qualifies evidence, enforces the signed workflow, and records what is ready,
 blocked, or verified.
 
 - [Install Remediation Skills](installing.md) in the application repository.
+- [Check runtime support](running-a-remediation.md#check-runtime-support-before-selecting-packages)
+  for Node.js, Python and PHP before planning package updates.
 - [Run a remediation](running-a-remediation.md) from saved captures through
   local verification and draft publication preflight.
 - [Work in draft PRs](running-a-remediation.md#work-in-draft-prs) during

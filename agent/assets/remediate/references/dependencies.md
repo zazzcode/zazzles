@@ -2,30 +2,42 @@
 
 1. Read the repository rules and grant. Identify the exact Git base, expected projects,
    lockfiles, workspaces, deployment environments and available independent reviewers.
-   Capture Audit at that clean revision in isolation. Require both native detector passes.
+   Check [runtime lifecycle](runtimes.md) against that revision even with zero package findings.
+   Capture Audit at that clean revision in isolation. Retain the original runtime
+   evidence and the dependency baselines for all and production scopes. Require both
+   native detector passes for package coverage.
    For npm and pnpm, use the [control interface](control.md) to run inventory and inspect.
    A missing project, unsupported source or failed detector is an open coverage gap.
-2. Check every association against the grant. Prioritize production exposure, severity,
-   prerequisites unlocked and shared fixes. Explain exceptions. Choose a
-   [strategy](strategy.md) and reserve disjoint work for independent workers.
-3. Have an authorized worker prepare the smallest isolated trial commit on the pinned
-   base. Collect exact resolver, runtime, source and test evidence. Never run untrusted
+2. For confirmed end of life, make the runtime upgrade the first implementation layer
+   for affected work. Verify the upgrade, then select and resolve package changes on
+   the new runtime. Use the [strategy](strategy.md) and [branch management](stack.md)
+   guides for subsequent package choices and dependent layers.
+   Check every association against the grant. Prioritize production exposure, severity,
+   prerequisites unlocked and shared fixes. Explain exceptions and reserve disjoint work
+   for independent workers. Preserve original advisory IDs and track runtime evidence
+   separately from signed package findings.
+3. Have an authorized worker prepare the smallest isolated trial commit on the appropriate
+   pinned base. Collect exact resolver, runtime, source and test evidence. Never run untrusted
    lifecycle scripts in a privileged workspace. If callers change, open
    [migration work](migration.md). Keep the original IDs.
 4. Implement and test authorized branch proposals without waiting for owner
    approval unless stricter instructions apply. Preserve signed gates. Keep all PRs
    in draft through fixes and passing independent agent review of the final
    head. Only the owner marks a PR ready when satisfied.
-   Obtain independent review of the exact group, changes and assertions. Request human
-   approval when required. Dispatch only through the controller. Have the verifier
+   The draft PR is the owner review gate. Obtain independent review of the exact group,
+   changes and assertions. For signed dispatch, use the controller and collect any
+   approvals it requires. Have the verifier
    observe the result and run fresh checks. Recheck every affected copy and advisory.
 5. Run `outcome REPO BEFORE.json AFTER.json` on both inventory requests. Check
    changed lock versions, distinct affected instances, all original associations,
    new findings and source holds. A control or a missing advisory cannot prove
-   replacement. A zero registry result remains an observation.
+   replacement. Compare both scopes to the original baseline and to the immediate parent
+   for stacked layers. A zero registry result remains an observation. Verify the runtime
+   pins and lifecycle evidence at the final candidate revision.
 6. Repeat on the exact integrated commit. Report the original total, verified IDs,
-   regressions, residuals, unknowns and pending decisions. A partial result cannot
-   establish closure. Follow [recovery](recovery.md) for interrupted or blocked work.
+   regressions, residuals, unknowns, unresolved runtime work and pending decisions.
+   Package-only clearance or a partial result cannot establish closure. Follow
+   [recovery](recovery.md) for interrupted or blocked work.
 
 A Composer lock needs platform, plugin and advisory matcher proof. A Python environment
 needs exact resolved groups and immutable origins. Keep these projects held for

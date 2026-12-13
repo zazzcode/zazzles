@@ -64,9 +64,9 @@ func Validate(raw Raw, projects []Project, s *freshness.Snapshot) error {
 			return errInvalidLifecycle
 		}
 	}
-	ecosystems := map[string]string{}
+	ecosystems := map[projectRuntime]bool{}
 	for _, p := range raw.Projects {
-		ecosystems[p.Project] = p.Ecosystem
+		ecosystems[projectRuntime{p.Project, RuntimeOf(p.Ecosystem)}] = true
 	}
 	seen := map[string]bool{}
 	for i, d := range raw.Declarations {
@@ -108,10 +108,10 @@ func relative(p string) bool {
 	return p == "." || p != "" && fs.ValidPath(p) && !strings.ContainsAny(p, "\\:")
 }
 
-func validDeclaration(d model.RuntimeDeclaration, ecosystems map[string]string) bool {
-	ecosystem, known := ecosystems[d.Project]
+func validDeclaration(d model.RuntimeDeclaration, projects map[projectRuntime]bool) bool {
+	known := projects[projectRuntime{d.Project, d.Runtime}]
 	environments, source := sourceEnvironments[d.Source]
-	if !known || RuntimeOf(ecosystem) != d.Runtime || !source || !idPattern.MatchString(d.ID) ||
+	if !known || !source || !idPattern.MatchString(d.ID) ||
 		!slices.Contains(kinds, d.Kind) || !slices.Contains(bindings, d.Binding) || d.Normalized == nil || d.Limits == nil ||
 		!slices.Contains([]string{"", "final", "build", "undetermined"}, d.StageRole) ||
 		!slices.Contains([]string{"", "server", "cli", "none"}, d.ServerRole) || d.Line < 0 ||
@@ -194,34 +194,39 @@ func ValidateRefs(raw Raw, images []model.PlatformImage) error {
 // still has to name an earlier stage of the same Dockerfile.
 func containerDeclarations(raw Raw, images []model.PlatformImage, byID map[string]model.PlatformImage) map[string]model.RuntimeDeclaration {
 	in := Input{Images: images}
-	seen := map[string]bool{}
+	texts := map[string]string{}
 	for _, d := range raw.Declarations {
 		image, known := byID[d.Ref]
-		if !known || seen[image.ID] {
-			continue
+		if known {
+			texts[image.ID] = d.Declaration
 		}
-		seen[image.ID] = true
-		switch image.State {
-		case "stage_alias":
-			named := ""
-			for _, stage := range images {
-				if stage.Source == "dockerfile" && stage.File == image.File && stage.Line < image.Line && strings.EqualFold(stage.Name, d.Declaration) {
-					named = stage.ID
+	}
+	type stageName struct{ file, name string }
+	stages := map[stageName]model.PlatformImage{}
+	for _, image := range images {
+		if text, ok := texts[image.ID]; ok {
+			switch image.State {
+			case "stage_alias":
+				if named, found := stages[stageName{image.File, strings.ToLower(text)}]; found && named.Line < image.Line {
+					in.Aliases = append(in.Aliases, platform.StageAlias{ImageID: image.ID, Named: named.ID, Text: text})
 				}
+			case "unresolved":
+				in.Bases = append(in.Bases, platform.ImageText{ImageID: image.ID, Text: text})
 			}
-			in.Aliases = append(in.Aliases, platform.StageAlias{ImageID: image.ID, Named: named, Text: d.Declaration})
-		case "unresolved":
-			in.Bases = append(in.Bases, platform.ImageText{ImageID: image.ID, Text: d.Declaration})
+		}
+		if image.Source == "dockerfile" && image.Name != "" {
+			stages[stageName{image.File, strings.ToLower(image.Name)}] = image
 		}
 	}
 	for _, p := range raw.Projects {
 		in.Projects = append(in.Projects, model.Project{Dir: p.Project, Ecosystem: p.Ecosystem})
 	}
-	c := collector{in: in}
+	c := newCollector(in)
 	sites := c.containerSites()
 	for _, p := range in.Projects {
 		c.attachContainers(p, RuntimeOf(p.Ecosystem), sites)
 	}
+	c.trimDeclarations()
 	derived := map[string]model.RuntimeDeclaration{}
 	for _, d := range c.declarations {
 		derived[d.ID] = d

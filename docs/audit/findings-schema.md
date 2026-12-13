@@ -646,8 +646,9 @@ lines govern, `floor` when floors or ranges govern and `none` without a governin
 lists every governing line with its `status` (`supported`, `ending`, `eol` or `unknown`),
 `end`, `precision` (`day` or `month`) and `provisional`; the row's `status` is the most severe.
 `listed` holds declared lines that do not govern, each with its `kind`. `conflict` is true when
-two single-valued governing declarations, exact releases or lines, name different lines; floors
-and ranges never conflict. `suggested` and
+two single-valued governing pins name different lines. Setup matrices retain all known lines
+as a set and expose floating alternatives with `floating_tag`. A floating alternative makes
+an otherwise supported row unknown. `suggested` and
 `suggested_end` name the supported line suggested. `reasons` explains the status, such as
 `no_declaration`, `detector_interpreter` or `older_than_oldest_listed_eol`, and `limits` adds
 `deployment_unobserved` to a project without a `runtime` or `observed:*` row.

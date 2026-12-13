@@ -99,8 +99,26 @@ type site struct {
 
 type collector struct {
 	in           Input
+	projects     map[projectRuntime]bool
 	declarations []model.RuntimeDeclaration
 	limits       []string
+	truncated    bool
+}
+
+type projectRuntime struct{ dir, runtime string }
+type sourceLine struct {
+	file string
+	line int
+}
+
+func newCollector(in Input) collector {
+	c := collector{in: in, projects: map[projectRuntime]bool{}}
+	for _, project := range in.Projects {
+		if runtime := RuntimeOf(project.Ecosystem); runtime != "" && project.Status != "excluded" {
+			c.projects[projectRuntime{project.Dir, runtime}] = true
+		}
+	}
+	return c
 }
 
 // Discover inventories the runtime declarations of every recognized project. It reads only the
@@ -109,7 +127,7 @@ func Discover(in Input) (Raw, error) {
 	if in.Schedule == nil || in.Files == nil {
 		return Raw{}, errors.New("lifecycle discovery needs a schedule and a file reader")
 	}
-	c := collector{in: in}
+	c := newCollector(in)
 	raw := Raw{Schema: Schema, Algorithm: Algorithm, AssessedAt: in.AssessedAt.UTC().Format(time.RFC3339Nano),
 		CapturedBy: in.CapturedBy, Schedule: ScheduleRef{ID: in.Schedule.ID, SHA256: in.Schedule.SHA256()},
 		Projects: []Project{}}
@@ -141,9 +159,8 @@ func Discover(in Input) (Raw, error) {
 	}) {
 		c.limits = append(c.limits, "runtime_discovery_limit")
 	}
-	sortDeclarations(c.declarations)
-	if len(c.declarations) > declarationCap {
-		c.declarations = c.declarations[:declarationCap]
+	c.trimDeclarations()
+	if c.truncated {
 		c.limits = append(c.limits, "runtime_declaration_cap")
 	}
 	raw.Declarations = append([]model.RuntimeDeclaration{}, c.declarations...)
@@ -188,6 +205,20 @@ func (c *collector) add(s site, text string, normalize func(cleaned string) norm
 		Limits: sortedSet(n.limits),
 	}
 	c.declarations = append(c.declarations, d)
+	// Keep the first declarations in canonical order without retaining the whole inventory.
+	// Sorting a batch at twice the cap amortizes the work across new declarations.
+	if len(c.declarations) == 2*declarationCap {
+		c.trimDeclarations()
+	}
+}
+
+func (c *collector) trimDeclarations() {
+	sortDeclarations(c.declarations)
+	if len(c.declarations) > declarationCap {
+		clear(c.declarations[declarationCap:])
+		c.declarations = c.declarations[:declarationCap]
+		c.truncated = true
+	}
 }
 
 func declarationID(s site) string {

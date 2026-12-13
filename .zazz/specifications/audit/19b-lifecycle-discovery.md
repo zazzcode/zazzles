@@ -105,6 +105,8 @@ line older than the snapshot follows 19A §4.4.
 `build` and `runtime` → `<Dockerfile path>` or `<compose file>#<service>`; others empty.
 Different CI jobs, or different Dockerfiles, are separate rows and never a conflict. A
 `setup-node` step and a `container: node:20` in the same job share one context.
+Flow-style YAML siblings on one line use stable occurrences. A finite setup matrix keeps its
+known lines and records uncertainty for floating members. It cannot conflict as a single pin.
 
 ### 4.2 `runtime_lifecycle` in `raw/run.json` (`zazzles.audit.runtime-lifecycle/v1`)
 
@@ -142,6 +144,8 @@ The object is inline in `raw/run.json`, like 19A's `runtime_schedules`; no raw f
 - Top-level limits: `runtime_declaration_cap` (2,000), `runtime_declaration_unreadable:<file>`,
   `runtime_discovery_limit`, `runtime_project_excluded:<dir>` (`--ecosystems`; no rows). Failed,
   `no_lockfile` and `unsupported` recognized projects still get rows.
+  Discovery retains the first 2,000 declarations in canonical order using bounded batches.
+  Declaration ownership distinguishes each recognized runtime in a shared project directory.
 
 ### 4.3 `findings.runtimes`
 
@@ -254,6 +258,9 @@ side IDs first (19A §8); 19B keeps them and regenerates the goldens once.
    `conflict: true` and `test` does not; the `services/api` final row is 3.12 through the alias;
    `apps/web` inherits root engines (`inherited`) and sees root CI as `indirect`; job `test`'s
    `suggested` is `24`. Test: `TestLifecycleProvenance`.
+   Shared directories, single-line YAML and long alias chains replay through
+   `TestLifecycleDiscoverySharedLocations`. `TestDiscoveryBoundsCollectedDeclarations`
+   checks that the collector stays bounded and retains the first records in canonical order.
 3. **Conditional bindings (A3).** One table on `runtime/bindings`, one row each: no declaration;
    `python-version-file`; `lts/*`, `python:3`, `php:8`, `latest`; `config.platform.php: false`;
    `config.platform-check: false`; `.nvmrc` vs `.node-version`; `config.platform` vs lock
@@ -340,6 +347,12 @@ that invariant 4 does not list; a compare golden differs beyond normalized IDs; 
 fails, or the change would need a new comparison-context role or bound file.
 
 ## 8. Change log
+
+- 2026-12-13. Sharded review SD-1, SD-2, SD-6, SD-10 and SD-11. Capture and replay use
+  stable source occurrences and indexed runtime ownership. Docker aliases resolve in stage
+  order. Finite matrices preserve floating alternatives and the declaration collector
+  enforces the cap during capture. Tests in AC 2 and `TestSetupMatrixUncertaintyAndConflicts`
+  cover the corrected behavior.
 
 - 2026-12-13. Sharded review SD-7. §4.2 applies the wire-format line bound during capture
   and measured-release intake. `TestNormalize` and `TestRuntimeEvidenceRecords` cover both paths.

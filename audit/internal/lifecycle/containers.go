@@ -18,6 +18,8 @@ type container struct {
 	environment, stageRole string
 	serverRole             string
 	n                      norm
+	occurrence             int
+	dir, owner             string
 }
 
 var runtimeRepositories = map[string]string{"node": "node", "python": "python", "php": "php"}
@@ -25,10 +27,8 @@ var runtimeRepositories = map[string]string{"node": "node", "python": "python", 
 // containerSites lists every Dockerfile stage, Compose service and workflow job container whose
 // image is a node, python or php image, in platform order.
 func (c *collector) containerSites() []container {
-	byID := map[string]model.PlatformImage{}
 	incomplete := map[string]bool{}
 	for _, image := range c.in.Images {
-		byID[image.ID] = image
 		if image.Source == "dockerfile" {
 			if _, seen := incomplete[image.File]; !seen {
 				incomplete[image.File] = true
@@ -48,8 +48,13 @@ func (c *collector) containerSites() []container {
 		bases[base.ImageID] = base.Text
 	}
 	var sites []container
+	stages := map[string]stageLine{}
+	occurrences := map[sourceLine]int{}
+	owners := map[projectRuntime]string{}
 	for _, image := range c.in.Images {
-		site := container{image: image}
+		location := sourceLine{image.File, image.Line}
+		site := container{image: image, occurrence: occurrences[location]}
+		occurrences[location]++
 		switch {
 		case image.Source == "dockerfile":
 			site.environment, site.stageRole = "build", "build"
@@ -66,11 +71,22 @@ func (c *collector) containerSites() []container {
 		default:
 			continue
 		}
-		resolved, text, ok := resolveStage(image, byID, aliases, aliasText, bases)
-		if !ok {
+		resolved, text := resolveStage(image, stages, aliases, aliasText, bases)
+		if resolved.runtime == "" {
 			continue
 		}
+		stages[image.ID] = resolved
 		site.runtime, site.text = resolved.runtime, text
+		if site.environment != "ci" {
+			site.dir = path.Dir(image.File)
+			key := projectRuntime{site.dir, site.runtime}
+			owner, cached := owners[key]
+			if !cached {
+				owner = c.owner(site.dir, site.runtime)
+				owners[key] = owner
+			}
+			site.owner = owner
+		}
 		site.n, site.serverRole = resolved.n, resolved.serverRole
 		if site.stageRole == "undetermined" {
 			site.n.limits = append(slices.Clone(site.n.limits), "dockerfile_incomplete")
@@ -85,47 +101,25 @@ type stageLine struct {
 	n                   norm
 }
 
-// resolveStage reads the runtime and line of an image, following stage aliases to the stage
-// they name. It reports false for an image that names no node, python or php repository.
-func resolveStage(image model.PlatformImage, byID map[string]model.PlatformImage, aliases, aliasText, bases map[string]string) (stageLine, string, bool) {
-	text := displayReference(image)
-	if image.State == "stage_alias" {
-		text = aliasText[image.ID]
-	}
-	current := image
-	for range 64 {
-		switch current.State {
-		case "stage_alias":
-			named, known := byID[aliases[current.ID]]
-			if !known {
-				return stageLine{}, text, false
-			}
-			current = named
-			continue
-		case "unresolved":
-			declared := bases[current.ID]
-			runtime := repositoryRuntime(declared)
-			if runtime == "" {
-				return stageLine{}, text, false
-			}
-			if image.State != "stage_alias" {
-				text = declared
-			}
-			n := norm{kind: "unresolved"}
-			if strings.ContainsAny(declared, "${") {
-				n.limits = []string{"variable_unresolved"}
-			}
-			return stageLine{runtime: runtime, serverRole: serverRole(runtime, declared), n: n}, text, true
-		case "scratch":
-			return stageLine{}, text, false
+// resolveStage reads the runtime and line of an image. Platform order puts an alias after
+// the earlier stage it uses, so a previously resolved stage also carries transitive aliases.
+func resolveStage(image model.PlatformImage, stages map[string]stageLine, aliases, aliasText, bases map[string]string) (stageLine, string) {
+	switch image.State {
+	case "stage_alias":
+		return stages[aliases[image.ID]], aliasText[image.ID]
+	case "unresolved":
+		declared := bases[image.ID]
+		runtime := repositoryRuntime(declared)
+		n := norm{kind: "unresolved"}
+		if strings.ContainsAny(declared, "${") {
+			n.limits = []string{"variable_unresolved"}
 		}
-		runtime := runtimeRepositories[path.Base(current.Repository)]
-		if runtime == "" {
-			return stageLine{}, text, false
-		}
-		return stageLine{runtime: runtime, serverRole: serverRole(runtime, current.Tag), n: containerTag(runtime, current.Tag)}, text, true
+		return stageLine{runtime: runtime, serverRole: serverRole(runtime, declared), n: n}, declared
+	case "scratch":
+		return stageLine{}, ""
 	}
-	return stageLine{}, text, false
+	runtime := runtimeRepositories[path.Base(image.Repository)]
+	return stageLine{runtime: runtime, serverRole: serverRole(runtime, image.Tag), n: containerTag(runtime, image.Tag)}, displayReference(image)
 }
 
 // displayReference is an image reference without Docker Hub's implied registry and namespace.
@@ -193,11 +187,11 @@ func (c *collector) attachContainers(p model.Project, runtime string, sites []co
 		}
 		image := s.image
 		binding := "indirect"
-		if dir := path.Dir(image.File); s.environment != "ci" {
+		if s.environment != "ci" {
 			switch {
-			case c.owner(dir, runtime) == p.Dir:
+			case s.owner == p.Dir:
 				binding = "direct"
-			case dir == p.Dir || !within(dir, p.Dir):
+			case s.dir == p.Dir || !within(s.dir, p.Dir):
 				continue
 			}
 		}
@@ -208,7 +202,7 @@ func (c *collector) attachContainers(p model.Project, runtime string, sites []co
 		field := map[string]string{"dockerfile": "FROM", "compose": "image", "github_actions": "container"}[image.Source]
 		d := site{project: p, runtime: runtime, source: "container_stage", file: image.File, line: image.Line, field: field,
 			environment: s.environment, context: context, stageRole: s.stageRole, serverRole: s.serverRole,
-			binding: binding, ref: "img:" + image.ID}
+			binding: binding, occurrence: s.occurrence, ref: "img:" + image.ID}
 		n := s.n
 		c.add(d, s.text, func(string) norm { return n })
 	}
@@ -216,14 +210,15 @@ func (c *collector) attachContainers(p model.Project, runtime string, sites []co
 
 // owner is the nearest recognized project of the runtime whose directory contains dir.
 func (c *collector) owner(dir, runtime string) string {
-	best := ""
-	for _, p := range c.in.Projects {
-		if RuntimeOf(p.Ecosystem) == runtime && p.Status != "excluded" && within(p.Dir, dir) &&
-			(best == "" || len(p.Dir) > len(best)) {
-			best = p.Dir
+	for {
+		if c.projects[projectRuntime{dir, runtime}] {
+			return dir
 		}
+		if dir == "." || dir == "" {
+			return ""
+		}
+		dir = path.Dir(dir)
 	}
-	return best
 }
 
 // within reports whether child is dir or inside it; "." contains every path.
@@ -236,12 +231,15 @@ var expression = regexp.MustCompile(`\$\{\{`)
 // setupSteps records each workflow setup step of the project's runtime. Repository workflows
 // bind every project of that runtime indirectly.
 func (c *collector) setupSteps(p model.Project, runtime string) {
+	occurrences := map[sourceLine]int{}
 	for _, step := range c.in.Steps {
 		if step.Runtime != runtime {
 			continue
 		}
-		s := site{project: p, runtime: runtime, source: "setup_" + runtime, file: step.File, line: step.Line,
+		location := sourceLine{step.File, step.Line}
+		s := site{project: p, runtime: runtime, source: "setup_" + runtime, file: step.File, line: step.Line, occurrence: occurrences[location],
 			field: "with." + step.Input, environment: "ci", context: step.File + "#" + step.Job, binding: "indirect"}
+		occurrences[location]++
 		c.add(s, step.Value, func(text string) norm {
 			switch {
 			case strings.HasSuffix(step.Input, "-file"):
@@ -268,6 +266,9 @@ func matrixNorm(runtime string, values []string) norm {
 	n := norm{kind: "exact"}
 	for _, value := range values {
 		item := versionText(runtime, value)
+		if item.kind == "floating" {
+			item.limits = append(item.limits, "floating_tag")
+		}
 		n.lines = append(n.lines, item.lines...)
 		n.limits = append(n.limits, item.limits...)
 		if item.kind != "exact" {

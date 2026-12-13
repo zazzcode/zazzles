@@ -34,11 +34,12 @@ func Derive(raw Raw, s *freshness.Snapshot) (model.Runtimes, error) {
 		out.Schedule.AgeDays = &days
 	}
 	groups := map[rowKey][]model.RuntimeDeclaration{}
-	var keys []rowKey
+	keys := map[projectRuntime][]rowKey{}
 	for _, d := range raw.Declarations {
 		key := rowKey{d.Project, d.Runtime, d.Environment, d.Context}
 		if _, seen := groups[key]; !seen {
-			keys = append(keys, key)
+			project := projectRuntime{d.Project, d.Runtime}
+			keys[project] = append(keys[project], key)
 		}
 		groups[key] = append(groups[key], d)
 	}
@@ -50,8 +51,8 @@ func Derive(raw Raw, s *freshness.Snapshot) (model.Runtimes, error) {
 		projectRow := deriveRow(p.Ecosystem, project, groups[project], s, at, "")
 		var rows []model.RuntimeRow
 		deployed := false
-		for _, key := range keys {
-			if key.project != p.Project || key.runtime != runtime || key == project {
+		for _, key := range keys[projectRuntime{p.Project, runtime}] {
+			if key == project {
 				continue
 			}
 			rows = append(rows, deriveRow(p.Ecosystem, key, groups[key], s, at, lowest(projectRow)))
@@ -122,11 +123,24 @@ func deriveRow(ecosystem string, key rowKey, declarations []model.RuntimeDeclara
 	}
 	var lines []string
 	single := map[string]bool{}
+	matrixUnknown := false
 	for _, d := range governing {
 		lines = append(lines, d.Normalized...)
 		// Only single-valued pins conflict: a floor or range names its lowest admitted line, and a
 		// matrix or several lock targets are a finite set.
-		if (d.Kind == "exact" || d.Kind == "line") && len(d.Normalized) == 1 {
+		matrix := strings.HasPrefix(d.Source, "setup_") && expression.MatchString(d.Declaration)
+		if matrix {
+			for _, limit := range d.Limits {
+				switch limit {
+				case "floating_tag":
+					row.Reasons = append(row.Reasons, "floating")
+					matrixUnknown = true
+				case "unsupported_syntax", "unsupported_implementation":
+					row.Reasons = append(row.Reasons, limit)
+					matrixUnknown = true
+				}
+			}
+		} else if (d.Kind == "exact" || d.Kind == "line") && len(d.Normalized) == 1 {
 			single[d.Normalized[0]] = true
 		}
 	}
@@ -140,6 +154,9 @@ func deriveRow(ecosystem string, key rowKey, declarations []model.RuntimeDeclara
 		if len(row.Lines) == 1 || model.RuntimeStatusRank(status.Status) > model.RuntimeStatusRank(row.Status) {
 			row.Status = status.Status
 		}
+	}
+	if matrixUnknown && row.Status == "supported" {
+		row.Status = "unknown"
 	}
 	if len(row.Lines) > 0 {
 		floor := row.Lines[len(row.Lines)-1].Line

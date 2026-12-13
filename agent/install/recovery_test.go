@@ -207,6 +207,7 @@ func TestRecoverAfterNewManagedFilePublication(t *testing.T) {
 	const dest = skillDir + "/SKILL.md"
 	const staged = skillDir + "/.install-fixture"
 	writeFixture(t, dir, staged, "# Remediation\n", 0o644)
+	chmodFixture(t, dir, staged, 0o644)
 	if err := target.publishNew(staged, dest); err != nil {
 		t.Fatal(err)
 	}

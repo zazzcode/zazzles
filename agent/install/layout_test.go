@@ -185,6 +185,7 @@ func TestTargetLayoutRefusesLegacyIgnoreWithDifferentMode(t *testing.T) {
 func TestTargetLayoutRechecksIgnoreBeforeWriting(t *testing.T) {
 	dir, source := t.TempDir(), fixtureSource(t)
 	writeFixture(t, dir, ignore, oldIgnoreRules, 0o644)
+	chmodFixture(t, dir, ignore, 0o644)
 	const modified = oldIgnoreRules + "# edit during compilation\n"
 	builder := func(source, tool string) ([]byte, error) {
 		if tool == "audit" {

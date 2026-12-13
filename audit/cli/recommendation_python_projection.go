@@ -1,12 +1,10 @@
 package cli
 
 import (
-	"encoding/json"
 	"maps"
 	"slices"
 	"strings"
 
-	"github.com/pelletier/go-toml/v2"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -47,17 +45,7 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 	p := facts.RuntimeProjection{Line: line, Tested: facts.ProjectionTested{Kind: "range"},
 		Changes: []facts.ProjectionChange{}, Blockers: []facts.ProjectionBlocker{}, Edges: []facts.ProjectionEdge{},
 		Regeneration: []facts.ProjectionRegeneration{}, Limits: []string{}}
-	spec := requiresPython(passes[0].declarations.Manifest)
-	on, admitted := model.PythonSpecifierOnLine(spec, line)
-	p.Tested.Admitted = admitted
-	switch on {
-	case model.LineNone:
-		p.Blockers = append(p.Blockers, facts.ProjectionBlocker{Kind: "project_requires_python", File: "pyproject.toml", Requires: model.CleanText(spec)})
-	case model.LineSome:
-		p.Limits = append(p.Limits, "patch_dependent")
-	case model.LineUnknown:
-		p.Limits = append(p.Limits, "project_requires_python_unknown")
-	}
+	b.projectRequiresPython(&p, b.Manifest.Projects[index].Project.Dir)
 	plan := &facts.ConsolidatedPlan{Recommendations: []string{}, Actions: []facts.PlanAction{}, Covered: []string{},
 		Remaining: []facts.RecommendationCopy{}}
 	var appended []facts.PlanAction
@@ -119,12 +107,6 @@ func (b bundle) compareGraphs(p *facts.RuntimeProjection, pass pythonPass, graph
 		}
 	}
 	line := strings.TrimPrefix(env["python_full_version"], model.LinePrefix)
-	if spec := lockRequiresPython(pass.source, pass.data); spec != "" {
-		if on, _ := model.PythonSpecifierOnLine(spec, line); on == model.LineNone {
-			p.Blockers = append(p.Blockers, facts.ProjectionBlocker{Kind: "lock_requires_python", File: pass.source, Requires: model.CleanText(spec)})
-			regenerate("lock_requires_python_excludes")
-		}
-	}
 	for _, location := range slices.Sorted(maps.Keys(graph.Nodes)) {
 		node := graph.Nodes[location]
 		if node.ExcludedBy != "" || !node.Public {
@@ -302,48 +284,87 @@ func graphEnvironment(graph facts.Graph) map[string]string {
 	return map[string]string{}
 }
 
-// requiresPython reads the project's own Requires-Python from its captured pyproject.toml.
-func requiresPython(manifest []byte) string {
-	var document struct {
-		Project struct {
-			RequiresPython string `toml:"requires-python"`
+// requiresRow is one Requires-Python declaration of a project or lock, from the lifecycle
+// capture: its project-relative file and its PEP 440 specifier.
+type requiresRow struct{ file, spec string }
+
+// pythonRequires lists the project's own and its locks' Requires-Python declarations from the
+// lifecycle capture, in declaration order: pyproject.toml requires-python and Poetry python,
+// and the requires-python, python-versions, PDM target or recorded interpreter of each lock.
+func (b bundle) pythonRequires(dir string) (project, locks []requiresRow) {
+	derived, _ := b.derivedLifecycle()
+	if derived == nil {
+		return nil, nil
+	}
+	for _, d := range derived.Declarations {
+		spec, ok := lifecycle.PythonRequires(d)
+		if d.Project != dir || !ok {
+			continue
+		}
+		row := requiresRow{file: d.File, spec: spec}
+		if dir != "." {
+			row.file = strings.TrimPrefix(d.File, dir+"/")
+		}
+		switch d.Environment {
+		case "project":
+			project = append(project, row)
+		case "lock":
+			locks = append(locks, row)
 		}
 	}
-	if toml.Unmarshal(manifest, &document) != nil {
-		return ""
-	}
-	return strings.TrimSpace(document.Project.RequiresPython)
+	return project, locks
 }
 
-// lockRequiresPython reads the Python range a lock was resolved for: requires-python of uv.lock
-// and pylock.toml, or the exact interpreter Pipfile.lock records.
-func lockRequiresPython(source string, data []byte) string {
-	switch source {
-	case "uv.lock", "pylock.toml":
-		var document struct {
-			RequiresPython string `toml:"requires-python"`
-		}
-		if toml.Unmarshal(data, &document) == nil {
-			return strings.TrimSpace(document.RequiresPython)
-		}
-	case "Pipfile.lock":
-		var document struct {
-			Meta struct {
-				Requires struct {
-					Version     string `json:"python_version"`
-					FullVersion string `json:"python_full_version"`
-				} `json:"requires"`
-			} `json:"_meta"`
-		}
-		if json.Unmarshal(data, &document) != nil {
-			return ""
-		}
-		if v := strings.TrimSpace(document.Meta.Requires.FullVersion); model.StablePythonVersion(v) {
-			return "==" + v
-		}
-		if v := strings.TrimSpace(document.Meta.Requires.Version); model.StablePythonVersion(v) {
-			return "==" + v + ".*"
+// projectRequiresPython evaluates the project's own and its locks' Requires-Python on the
+// projected line. A project constraint that admits none of the line blocks it, and one that
+// admits part of it is patch dependent. A lock whose every recorded range excludes the line
+// blocks it and must be regenerated. A constraint that cannot be read is a limit.
+func (b bundle) projectRequiresPython(p *facts.RuntimeProjection, dir string) {
+	project, locks := b.pythonRequires(dir)
+	var specs []string
+	for _, row := range project {
+		specs = append(specs, row.spec)
+		switch on, _ := model.PythonSpecifierOnLine(row.spec, p.Line); on {
+		case model.LineNone:
+			p.Blockers = append(p.Blockers, facts.ProjectionBlocker{Kind: "project_requires_python", File: model.CleanText(row.file),
+				Requires: model.CleanText(row.spec)})
+		case model.LineSome:
+			p.Limits = append(p.Limits, "patch_dependent")
+		case model.LineUnknown:
+			p.Limits = append(p.Limits, "project_requires_python_unknown")
 		}
 	}
-	return ""
+	// The tested range is what every project constraint admits; a union cannot be joined, so
+	// the first constraint stands for them.
+	joined := strings.Join(specs, ",")
+	if slices.ContainsFunc(specs, func(spec string) bool { return strings.Contains(spec, "||") }) {
+		joined = specs[0]
+	}
+	_, p.Tested.Admitted = model.PythonSpecifierOnLine(joined, p.Line)
+	byFile := map[string][]string{}
+	for _, row := range locks {
+		byFile[row.file] = append(byFile[row.file], row.spec)
+	}
+	for _, file := range slices.Sorted(maps.Keys(byFile)) {
+		excluded, unknown := true, false
+		for _, spec := range byFile[file] {
+			switch on, _ := model.PythonSpecifierOnLine(spec, p.Line); on {
+			case model.LineAll, model.LineSome:
+				excluded = false
+			case model.LineUnknown:
+				excluded, unknown = false, true
+			}
+		}
+		if unknown {
+			p.Limits = append(p.Limits, "lock_requires_python_unknown:"+model.CleanText(file))
+		}
+		if !excluded {
+			continue
+		}
+		for _, spec := range byFile[file] {
+			p.Blockers = append(p.Blockers, facts.ProjectionBlocker{Kind: "lock_requires_python", File: model.CleanText(file),
+				Requires: model.CleanText(spec)})
+		}
+		p.Regeneration = append(p.Regeneration, facts.ProjectionRegeneration{File: model.CleanText(file), Reason: "lock_requires_python_excludes"})
+	}
 }

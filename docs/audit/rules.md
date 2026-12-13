@@ -799,7 +799,13 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   files to regenerate, and its limits: `metadata_unavailable:<package>` when registry
   metadata could not be read (that change is `unknown`; the finding stays),
   `marker_unbound:<variable>`, `implementation_unknown`, `patch_dependent` and
-  `group_not_evaluated:<group>` for an optional-dependency group. The plan then starts with
+  `group_not_evaluated:<group>` for an optional-dependency group. The project's and the
+  locks' `Requires-Python` come from the [runtime lifecycle](#runtime-lifecycle) capture:
+  `requires-python` and Poetry `python` for the project; `uv.lock` and `pylock.toml`
+  `requires-python`, `poetry.lock` `python-versions`, `pdm.lock` target `requires_python` and
+  the `Pipfile.lock` interpreter for the locks. A lock blocks the line when every range it
+  records excludes it; a constraint that cannot be read adds
+  `project_requires_python_unknown` or `lock_requires_python_unknown:<file>`. The plan then starts with
   `runtime-upgrade`, keeps the current actions in order and appends each action only the
   projection finds with `basis: projected` and `prerequisite: runtime-upgrade`, keeping its
   recommendation's original advisories. Its target needs the recommended runtime in the digest

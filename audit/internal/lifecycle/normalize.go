@@ -158,6 +158,11 @@ var poetryClause = regexp.MustCompile(`^\s*([\^~])\s*([0-9]+(?:\.[0-9]+){0,2})\s
 
 // poetrySpecifier rewrites Poetry's caret and tilde forms as PEP 440 before normalizing.
 func poetrySpecifier(text string, schedule *freshness.Snapshot) norm {
+	return pythonSpecifier(poetryPEP440(text), schedule)
+}
+
+// poetryPEP440 rewrites Poetry's caret, tilde and bare release forms as PEP 440 clauses.
+func poetryPEP440(text string) string {
 	var clauses []string
 	for clause := range strings.SplitSeq(strings.TrimSpace(text), ",") {
 		if parts := poetryClause.FindStringSubmatch(clause); parts != nil {
@@ -172,7 +177,7 @@ func poetrySpecifier(text string, schedule *freshness.Snapshot) norm {
 		}
 		clauses = append(clauses, clause)
 	}
-	return pythonSpecifier(strings.Join(clauses, ","), schedule)
+	return strings.Join(clauses, ",")
 }
 
 // lockSpecifier normalizes a lock's Python metadata: a bare release (Pipfile.lock) is exact or a
@@ -182,6 +187,31 @@ func lockSpecifier(text string, schedule *freshness.Snapshot) norm {
 		return versionText("python", text)
 	}
 	return pythonSpecifier(text, schedule)
+}
+
+// PythonRequires is the PEP 440 Requires-Python of a project or lock declaration: a project's
+// requires-python or Poetry python, a lock's requires-python, Poetry python-versions or PDM
+// target requires_python, or a lock's recorded interpreter. Poetry's forms are rewritten, and a
+// bare release is ==X.Y.Z, or ==X.Y.* for a line. It reports false for any other declaration.
+func PythonRequires(d model.RuntimeDeclaration) (string, bool) {
+	if d.Runtime != "python" {
+		return "", false
+	}
+	text := strings.TrimSpace(d.Declaration)
+	switch {
+	case d.Source == "requires_python" || d.Field == "metadata.targets.requires_python":
+		return text, true
+	case d.Source == "poetry_python" || d.Source == "lock_requires_python" && d.Field == "metadata.python-versions":
+		return poetryPEP440(text), true
+	case d.Source == "lock_requires_python" && dottedVersion.MatchString(text):
+		if strings.Count(text, ".") < 2 {
+			return "==" + text + ".*", true
+		}
+		return "==" + text, true
+	case d.Source == "lock_requires_python":
+		return text, true
+	}
+	return "", false
 }
 
 // poetryUpper is the exclusive upper bound of a caret or tilde requirement.

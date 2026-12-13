@@ -2383,7 +2383,7 @@
           }
         },
         "limits": {
-          "description": "What limits the projection: metadata_unavailable:<package>, marker_unbound:<variable>, patch_dependent, implementation_unknown, group_not_evaluated:<group>, project_requires_python_unknown.",
+          "description": "What limits the projection: metadata_unavailable:<package>, marker_unbound:<variable>, patch_dependent, implementation_unknown, group_not_evaluated:<group>, project_requires_python_unknown, lock_requires_python_unknown:<file>.",
           "type": "array",
           "items": {
             "type": "string"
@@ -2497,7 +2497,7 @@
           "type": "string"
         },
         "requires": {
-          "description": "The Requires-Python as written.",
+          "description": "The Requires-Python as PEP 440: Poetry caret and tilde forms are rewritten, and a lock's recorded interpreter is ==X.Y.Z, or ==X.Y.* for a line.",
           "type": "string"
         }
       },

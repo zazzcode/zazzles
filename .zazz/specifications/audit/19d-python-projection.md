@@ -137,7 +137,7 @@ How it works:
 | `blockers[]` | `{kind, package, version, file, requires}`: `project_requires_python`, `lock_requires_python`, `locked_release_requires_python`, `candidate_requires_python` |
 | `edges[]` | `{from, to, marker, change, locked, affected, group}`; `change`: `activated`, `removed`, `unknown` |
 | `regeneration[]` | `{file, reason}`: `lock_requires_python_excludes`, `marker_edges_changed`, `new_dependency_unlocked` |
-| `limits[]` | `metadata_unavailable:<package>`, `marker_unbound:<variable>`, `patch_dependent`, `implementation_unknown`, `group_not_evaluated:<group>` |
+| `limits[]` | `metadata_unavailable:<package>`, `marker_unbound:<variable>`, `patch_dependent`, `implementation_unknown`, `group_not_evaluated:<group>`, `project_requires_python_unknown`, `lock_requires_python_unknown:<file>` |
 
 A candidate's projected status depends on its `Requires-Python`:
 
@@ -299,6 +299,14 @@ Halt on any of these:
     `audit/internal/digest/python_runtime_test.go`, the schema mirrors under
     `docs/audit/schema/`, `audit/testdata/runtime/README.md` and
     `audit/testdata/runtime/ordering/python-eol-plan.base.json`.
+- Lead, 2026-12-12. 19D and 19G part 1 review (PR #148), decision 2 (19D-P3, 19D-S1): the
+  project's and the locks' `Requires-Python` are read from the 19B declarations, not from the
+  captured files again. Poetry `python` and `poetry.lock` `python-versions` (Poetry syntax
+  rewritten as PEP 440) and `pdm.lock` target `requires_python` now block a line they exclude,
+  like `requires-python` and the `uv.lock`, `pylock.toml` and `Pipfile.lock` rows. A lock blocks
+  when every range it records excludes the line; an unreadable one adds
+  `lock_requires_python_unknown:<file>`. Blocker `requires` is the evaluated PEP 440 text. Test:
+  `TestPythonProjectionPoetryRequiresPython`, `TestPythonRequires`.
 
 ## Shared agent rules
 

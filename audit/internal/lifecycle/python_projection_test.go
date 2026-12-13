@@ -52,3 +52,26 @@ func TestProjectedPolicyAndLimits(t *testing.T) {
 		t.Errorf("limits %v", got)
 	}
 }
+
+// TestPythonRequires: project and lock Requires-Python declarations read as PEP 440, with
+// Poetry's forms rewritten and a lock's bare interpreter as an exact release or a line.
+func TestPythonRequires(t *testing.T) {
+	for _, tc := range []struct {
+		source, field, text, want string
+		ok                        bool
+	}{
+		{"requires_python", "project.requires-python", ">=3.9", ">=3.9", true},
+		{"poetry_python", "tool.poetry.dependencies.python", "^3.9", ">=3.9,<4", true},
+		{"lock_requires_python", "metadata.python-versions", "~3.9", ">=3.9,<3.10", true},
+		{"lock_requires_python", "requires-python", ">=3.10", ">=3.10", true},
+		{"lock_requires_python", "_meta.requires.python_full_version", "3.9.18", "==3.9.18", true},
+		{"lock_requires_python", "_meta.requires.python_version", "3.9", "==3.9.*", true},
+		{"environment_marker", "metadata.targets.requires_python", ">=3.11", ">=3.11", true},
+		{"python_version_file", "", "3.9.18", "", false},
+	} {
+		got, ok := PythonRequires(model.RuntimeDeclaration{Runtime: "python", Source: tc.source, Field: tc.field, Declaration: tc.text})
+		if got != tc.want || ok != tc.ok {
+			t.Errorf("%s %s %q: %q %t, want %q %t", tc.source, tc.field, tc.text, got, ok, tc.want, tc.ok)
+		}
+	}
+}

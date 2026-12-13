@@ -39,9 +39,9 @@ func pythonFixtureRegistry(t *testing.T, fixture string, status map[string]int) 
 	}
 }
 
-// pythonFixtureRun ingests a Python runtime fixture's uv.lock with its saved OSV results, and a
-// Pipfile.lock beside it with none, with remediation facts at lifecycleTime, after edit changes
-// the clone.
+// pythonFixtureRun ingests a Python runtime fixture's uv.lock (or, when the edited clone has
+// none, its poetry.lock) with its saved OSV results, and a Pipfile.lock beside it with none,
+// with remediation facts at lifecycleTime, after edit changes the clone.
 func pythonFixtureRun(t *testing.T, fixture string, registry adviceTransport, edit func(target string)) string {
 	t.Helper()
 	fakeTools(t)
@@ -55,8 +55,12 @@ func pythonFixtureRun(t *testing.T, fixture string, registry adviceTransport, ed
 	env := lifecycleEnv()
 	env.publicPyPIDefaults = func(string) bool { return true }
 	env.advisoryTransport, env.packageTransport = adviceTransport(noAdvisoryLookup), registry
+	lock := "uv.lock"
+	if _, err := os.Stat(filepath.Join(target, lock)); err != nil {
+		lock = "poetry.lock"
+	}
 	args := []string{"ingest", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts",
-		"--osv-python", ".::uv.lock=" + osv}
+		"--osv-python", ".::" + lock + "=" + osv}
 	if _, err := os.Stat(filepath.Join(target, "Pipfile.lock")); err == nil {
 		// A Pipfile.lock beside the uv.lock is audited too; its saved results report nothing.
 		empty := filepath.Join(t.TempDir(), "pipfile.json")
@@ -392,5 +396,34 @@ func TestPythonProjectionMarkers(t *testing.T) {
 	expect(t, 0, replayEnv(t, lifecycleTime), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
 	if !bytes.Equal(get(t, filepath.Join(out, companionName)), get(t, filepath.Join(replay, companionName))) {
 		t.Error("raw replay changed the companion")
+	}
+}
+
+// TestPythonProjectionPoetryRequiresPython: a Poetry project's own python constraint and its
+// lock's python-versions, read from the lifecycle capture in Poetry's syntax, block a line
+// they exclude, and the lock must be regenerated.
+func TestPythonProjectionPoetryRequiresPython(t *testing.T) {
+	manifest := "[tool.poetry]\nname = \"zz-app\"\nversion = \"0.1.0\"\n\n[tool.poetry.dependencies]\n" +
+		"python = \"~3.9\"\nzz-tool = \">=1.0.0\"\nzz-web = \">=1.0.0\"\n"
+	lock := "[[package]]\nname = \"zz-tool\"\nversion = \"1.0.0\"\noptional = false\npython-versions = \"*\"\n" +
+		"groups = [\"main\"]\nfiles = []\n\n[[package]]\nname = \"zz-web\"\nversion = \"1.0.0\"\noptional = false\n" +
+		"python-versions = \"*\"\ngroups = [\"main\"]\nfiles = []\n\n[metadata]\nlock-version = \"2.1\"\n" +
+		"python-versions = \"~3.9\"\ncontent-hash = \"0\"\n"
+	edit := withPythonFiles(t, map[string]string{"uv.lock": "", "pyproject.toml": manifest, "poetry.lock": lock})
+	out := pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", nil), edit)
+	_, p := projectionOf(t, out)
+	for _, blocker := range []facts.ProjectionBlocker{
+		{Kind: "project_requires_python", File: "pyproject.toml", Requires: ">=3.9,<3.10"},
+		{Kind: "lock_requires_python", File: "poetry.lock", Requires: ">=3.9,<3.10"},
+	} {
+		if !slices.Contains(p.Blockers, blocker) {
+			t.Errorf("missing blocker %+v in %+v", blocker, p.Blockers)
+		}
+	}
+	if !slices.Contains(p.Regeneration, facts.ProjectionRegeneration{File: "poetry.lock", Reason: "lock_requires_python_excludes"}) {
+		t.Errorf("regeneration %+v", p.Regeneration)
+	}
+	if p.Status != "blocked" || p.Tested.Admitted != "" {
+		t.Errorf("status %s, admitted %q", p.Status, p.Tested.Admitted)
 	}
 }

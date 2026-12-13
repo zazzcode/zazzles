@@ -363,7 +363,8 @@ from the declarations in the repository and with no flag: `engines.node`, `requi
 and `summary.md` end with a block of at most four lines: the most severe status of each runtime
 with its row counts, whether the assessment is `fresh` or `replayed`, its schedule and that
 schedule's age, and the evidence not available (recommendations or package freshness not
-requested, a failed recommendation provider, or an older run folder without lifecycle). Below
+requested, a failed or skipped recommendation provider, or an older run folder without
+lifecycle). Below
 it, `summary.md` lists up to 10 rows needing attention (`eol`, `ending` or `unknown`) with their
 root, environment, status, end date and suggested line, and points to `audit query runtime` for
 the rest. The `Runtime lifecycle` section lists every row with its declaration source, end date, suggested

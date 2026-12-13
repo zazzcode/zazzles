@@ -47,6 +47,14 @@ even when the production detector pass is qualified. An absent report, missing
 project, changed inputs, unsupported source, or unknown coverage leaves a hold.
 Readable strategy or coverage data can still inform investigation.
 
+### Identify the Audit build
+
+The read-only coverage diagnostic reports `audit_build` from the saved
+manifest. A null build or modification flag means the producer did not
+record that information. Check the version, source revision and local
+modification state alongside independently retained executable digests.
+A shared version label alone cannot establish a matched comparison.
+
 ### Diagnose Python coverage
 
 Use [the ecosystem guide](../../agent/assets/remediate/references/ecosystems.md)

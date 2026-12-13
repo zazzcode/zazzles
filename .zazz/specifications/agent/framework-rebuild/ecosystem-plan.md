@@ -41,6 +41,17 @@ interpret an unsupported detector as an empty result.
    installed skill and signed journey checks, then independent exact revision
    review. Update capability documentation and the gap log in the same stack.
 
+## Diagnostic evidence contract
+
+For both adapters, preserve the recorded Audit build from the manifest,
+including unknown revision and modification state. Keep executable identity
+unverified. A matching target revision cannot bind an observed source
+absent from Git. Keep the input held and retain readable observations.
+Exercise distinct development builds, missing metadata and an untracked
+requirements file through the installed `TestReadOnlyPythonCoverage` path.
+Repeat both ecosystem regressions and the signed journey. This diagnostic
+does not authorize resolver execution or certify generated inputs.
+
 ## Acceptance and recovery
 
 Mixed projects must keep unaffected work eligible when one environment fails.

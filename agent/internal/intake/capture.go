@@ -46,6 +46,9 @@ type manifest struct {
 	Context     *evidence       `json:"comparison_context"`
 	Projects    []projectRun    `json:"projects"`
 	Limits      []string        `json:"limits"`
+	Run         struct {
+		Build *recordedAuditBuild `json:"build"`
+	} `json:"run"`
 }
 
 type findings struct {

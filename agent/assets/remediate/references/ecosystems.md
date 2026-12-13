@@ -7,6 +7,17 @@ a disposable checkout, isolated configuration and no inherited credentials.
 Inspect local help first. Require authority for resolution, installs and code
 execution. Builds, plugins, scripts and even test collection can run code.
 
+## Compare the same producer
+
+Before each run, record the trusted installer's bundle digest and the
+SHA-256 of the Audit executable. Keep them outside the target. Inspect
+`audit_build` in each coverage result. Two builds can both report `dev`
+while using different revisions. A missing revision or modification
+flag is unknown. Recorded metadata cannot prove executable identity.
+If the binary changed, retain the original reports and recapture both
+sides and both scopes with one verified binary. Check the interpreter
+and platform again after switching tools.
+
 ## Python
 
 From the target root, save fresh all and production Audit runs in separate

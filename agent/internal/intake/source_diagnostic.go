@@ -17,6 +17,7 @@ type CoverageDiagnostic struct {
 	Tree                string              `json:"tree"`
 	Scope               string              `json:"scope"`
 	CaptureMode         string              `json:"capture_mode"`
+	AuditBuild          *recordedAuditBuild `json:"audit_build"`
 	ManifestSHA256      string              `json:"manifest_sha256"`
 	FindingsSHA256      string              `json:"findings_sha256"`
 	Qualified           bool                `json:"qualified"`
@@ -26,6 +27,12 @@ type CoverageDiagnostic struct {
 	Limits              []string            `json:"limits"`
 	Inputs              []diagnosticInput   `json:"inputs"`
 	Projects            []diagnosticProject `json:"projects"`
+}
+
+type recordedAuditBuild struct {
+	AuditVersion string `json:"audit_version"`
+	VCSRevision  string `json:"vcs_revision,omitempty"`
+	VCSModified  *bool  `json:"vcs_modified"`
 }
 
 type diagnosticInput struct {
@@ -108,9 +115,10 @@ func ReadCoverage(repository, revision, directory string) (CoverageDiagnostic, e
 	}
 	result := CoverageDiagnostic{
 		Revision: revision, Tree: tree, Scope: scope, CaptureMode: saved.manifest.Mode,
+		AuditBuild:     saved.manifest.Run.Build,
 		ManifestSHA256: bundle.ManifestSHA256, FindingsSHA256: bundle.FindingsSHA256,
 		DiscoveryIncomplete: saved.manifest.Incomplete || saved.findings.Incomplete || len(saved.manifest.Selection) != 0,
-		Reasons:             []string{"installed dependency graph and deployed groups are unverified"},
+		Reasons:             []string{"installed dependency graph and deployed groups are unverified", "Audit executable identity is unverified"},
 		Limits:              slices.Compact(slices.Sorted(slices.Values(append(slices.Clone(saved.manifest.Limits), saved.findings.Limits...)))),
 		Inputs:              []diagnosticInput{}, Projects: []diagnosticProject{},
 	}
@@ -200,7 +208,7 @@ func addDiagnosticInput(snapshot *committedSnapshot, inputs map[string]*diagnost
 	object := snapshot.objects[name]
 	switch {
 	case object.id == "":
-		entry.Reasons = append(entry.Reasons, "Audit source is absent from the committed revision")
+		entry.Reasons = append(entry.Reasons, "input is absent from the committed tree, so matching revision labels cannot bind any observed bytes")
 	case !relativePath(name) || object.kind != "blob" || (object.mode != "100644" && object.mode != "100755"):
 		entry.Reasons = append(entry.Reasons, "committed source is unsafe or is not a regular blob")
 	default:

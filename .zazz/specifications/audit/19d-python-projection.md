@@ -133,7 +133,7 @@ How it works:
 | --- | --- |
 | `line`, `tested` | The line and `{kind: "range", admitted}` |
 | `status` | `compatible`, `conditional`, `blocked` or `unknown` |
-| `changes[]` | `{recommendation, current: {status, reason}, projected: {status, target, reason}, advisory_ids}` for each recommendation whose outcome differs; `advisory_ids` only for a copy the line first reaches (current `absent`) |
+| `changes[]` | `{recommendation, current: {status, reason}, projected: {status, target, reason}, advisory_ids}` for each changed outcome and newly reached copy, including blocked or unknown outcomes |
 | `blockers[]` | `{kind, package, version, file, requires}`: `project_requires_python`, `lock_requires_python`, `locked_release_requires_python`, `candidate_requires_python` |
 | `edges[]` | `{from, to, marker, change, locked, affected, group}`; `change`: `activated`, `removed`, `unknown` |
 | `regeneration[]` | `{file, reason}`: `lock_requires_python_excludes`, `marker_edges_changed`, `new_dependency_unlocked` |
@@ -164,6 +164,10 @@ When a projection exists:
 - Actions that exist only in the projected plan are appended with `basis: projected` and
   `prerequisite: runtime-upgrade`. They keep their original advisory IDs and map to digest
   `runtime_status: needs_recommended`.
+- Evaluate each projected recommendation once. Compare copy locations and original advisory IDs
+  before reusing a current recommendation. Newly reached copy evidence gets a separate change
+  with current status `absent` and its own advisory IDs, even when the controller is unchanged.
+  Actions use the resulting links.
 - Both fields are optional on `plan.actions[]` (`PlanAction`). `basis` is absent for an action
   judged on the current environment; `prerequisite` names the `action` of the runtime action in
   the same plan. Current actions, and the `runtime-upgrade` action itself, carry neither.
@@ -239,6 +243,8 @@ commit that appends projected actions is pushed.
 6. **Partial provider failure (A9).** A local PyPI stub returning 500 for one candidate gives
    `metadata_unavailable` on that change only; the others are kept. Test:
    `TestPythonProjectionPartialProvider`.
+   `TestPythonProjectionRecordsNewlyReachedEvidence` covers a controller reaching another
+   affected copy, a new blocker, a provider failure and the only known projected outcome.
    `TestPythonProjectionConstraintEvidence` covers partial locks and locked releases, missing
    artifacts, unreadable selectors, oversized declarations and intersecting project clauses.
    `TestPythonLockSpecifierBindsRelease` covers exact and wildcard locked interpreters.
@@ -278,6 +284,10 @@ Halt on any of these:
 - The commit that appends projected actions would be pushed before 19G part 1 is green.
 
 ## Change log
+
+- 2026-12-13. Sharded review SP-1 and SP-2. §4.4 separates newly reached copy evidence
+  from current recommendations and records every projected outcome before linking actions.
+  AC 6 tests blocked, unknown and conditional outcomes.
 
 - 2026-12-13. Sharded review SR-2 and SP-3–SP-6. §4 reads the release operand and binding
   kind from the lock declaration, intersects project constraints and unions lock alternatives.

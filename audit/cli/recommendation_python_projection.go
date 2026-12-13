@@ -157,27 +157,65 @@ func (b bundle) compareGraphs(p *facts.RuntimeProjection, pass pythonPass, graph
 	}
 }
 
-// compareRecommendations records each current recommendation whose outcome differs on the
-// projected line, judged by its target's Requires-Python, and returns the appended actions: the
-// projected plan's actions the current plan lacks, linked to the runtime action and to the
-// current recommendation of the same controller. It also reports whether any recommendation
-// had an outcome other than unknown on the line.
+// compareRecommendations evaluates each projected recommendation once. Current
+// recommendations retain their coverage, and newly reached evidence receives a separate link.
 func (b bundle) compareRecommendations(p *facts.RuntimeProjection, pass pythonPass, graph facts.Graph,
 	projected facts.ProjectCandidates, appended []facts.PlanAction) ([]facts.PlanAction, bool) {
 	judged := false
-	current := []facts.Recommendation{}
+	var current []facts.Recommendation
 	if pass.assessment.Recommendations != nil {
 		current = *pass.assessment.Recommendations
 	}
 	match := projectedMatch(projected.Recommendations)
-	originals := map[string]string{}
-	for _, r := range current {
-		proposed := match(r)
-		if proposed != nil && originals[proposed.ID] == "" {
-			originals[proposed.ID] = r.ID
+	pairs := make([]*facts.Recommendation, len(current))
+	originals := map[*facts.Recommendation][]facts.Recommendation{}
+	currentIDs := map[string]bool{}
+	for i, r := range current {
+		currentIDs[r.ID] = true
+		pairs[i] = match(r)
+		if proposed := pairs[i]; proposed != nil {
+			originals[proposed] = append(originals[proposed], r)
 		}
-		outcome := b.projectedOutcome(p, r, proposed, graph)
-		judged = judged || outcome.Status != "unknown"
+	}
+	outcomes := map[*facts.Recommendation]facts.ProjectionOutcome{}
+	links := map[string][]string{}
+	var newChanges []facts.ProjectionChange
+	if projected.Recommendations != nil {
+		for i := range *projected.Recommendations {
+			r := &(*projected.Recommendations)[i]
+			matched := originals[r]
+			prior := *r
+			if len(matched) > 0 {
+				prior = matched[0]
+			}
+			outcome := b.projectedOutcome(p, prior, r, graph)
+			outcomes[r] = outcome
+			judged = judged || outcome.Status != "unknown"
+			for _, original := range matched {
+				links[r.ID] = append(links[r.ID], original.ID)
+			}
+			advisories := newlyReachedAdvisories(*r, matched)
+			if len(matched) > 0 && len(advisories) == 0 {
+				continue
+			}
+			id := r.ID
+			if currentIDs[id] {
+				id = digest([]byte("python projection\x00" + p.Line + "\x00" + id))
+			}
+			newChanges = append(newChanges, facts.ProjectionChange{Recommendation: id,
+				Current: facts.ProjectionOutcome{Status: "absent"}, Projected: outcome, AdvisoryIDs: advisories})
+			if len(advisories) > 0 {
+				links[r.ID] = append(links[r.ID], id)
+			}
+		}
+	}
+	for i, r := range current {
+		proposed := pairs[i]
+		outcome, evaluated := outcomes[proposed]
+		if !evaluated {
+			outcome = b.projectedOutcome(p, r, nil, graph)
+			judged = judged || outcome.Status != "unknown"
+		}
 		if r.Status == "candidate-found" && r.Eligibility == "eligible" && len(r.Actions) > 0 &&
 			outcome.Status == "conditional" && outcome.Target == r.Actions[0].Target {
 			continue
@@ -185,6 +223,7 @@ func (b bundle) compareRecommendations(p *facts.RuntimeProjection, pass pythonPa
 		p.Changes = append(p.Changes, facts.ProjectionChange{Recommendation: r.ID,
 			Current: facts.ProjectionOutcome{Status: r.Status, Reason: r.Reason}, Projected: outcome})
 	}
+	p.Changes = append(p.Changes, newChanges...)
 	if projected.Plan == nil {
 		return appended, judged
 	}
@@ -207,12 +246,10 @@ func (b bundle) compareRecommendations(p *facts.RuntimeProjection, pass pythonPa
 		seen[key(a)] = true
 		ids := []string{}
 		for _, id := range a.Recommendations {
-			original := originals[id]
-			if original == "" {
-				original = b.firstReached(p, id, projected, graph)
-			}
-			if original != "" && !slices.Contains(ids, original) {
-				ids = append(ids, original)
+			for _, link := range links[id] {
+				if !slices.Contains(ids, link) {
+					ids = append(ids, link)
+				}
 			}
 		}
 		if len(ids) == 0 {
@@ -227,32 +264,28 @@ func (b bundle) compareRecommendations(p *facts.RuntimeProjection, pass pythonPa
 	return appended, judged
 }
 
-// firstReached records a projected recommendation that no current one matches, because only
-// the projected line reaches its controller, as a change from absent that lists the original
-// advisory IDs of its copies, and returns its ID. It returns "" when the recommendation names
-// no advisory, so the action it explains is not appended.
-func (b bundle) firstReached(p *facts.RuntimeProjection, id string, projected facts.ProjectCandidates, graph facts.Graph) string {
-	if projected.Recommendations == nil {
-		return ""
+// newlyReachedAdvisories returns the original advisories of projected copy evidence that
+// none of the current recommendations linked to this one already contains.
+func newlyReachedAdvisories(projected facts.Recommendation, current []facts.Recommendation) []string {
+	type copyAdvisory struct{ location, advisory string }
+	known := map[copyAdvisory]bool{}
+	for _, recommendation := range current {
+		for _, copy := range slices.Concat(recommendation.Covered, recommendation.Remaining) {
+			for _, id := range copy.AdvisoryIDs {
+				known[copyAdvisory{copy.Location, id}] = true
+			}
+		}
 	}
-	i := slices.IndexFunc(*projected.Recommendations, func(r facts.Recommendation) bool { return r.ID == id })
-	if i < 0 {
-		return ""
+	var ids []string
+	for _, copy := range slices.Concat(projected.Covered, projected.Remaining) {
+		for _, id := range copy.AdvisoryIDs {
+			if !known[copyAdvisory{copy.Location, id}] {
+				ids = append(ids, id)
+			}
+		}
 	}
-	r := (*projected.Recommendations)[i]
-	var advisories []string
-	for _, copy := range slices.Concat(r.Covered, r.Remaining) {
-		advisories = append(advisories, copy.AdvisoryIDs...)
-	}
-	slices.Sort(advisories)
-	if advisories = slices.Compact(advisories); len(advisories) == 0 {
-		return ""
-	}
-	if !slices.ContainsFunc(p.Changes, func(c facts.ProjectionChange) bool { return c.Recommendation == id }) {
-		p.Changes = append(p.Changes, facts.ProjectionChange{Recommendation: id, Current: facts.ProjectionOutcome{Status: "absent"},
-			Projected: b.projectedOutcome(p, r, &r, graph), AdvisoryIDs: advisories})
-	}
-	return id
+	slices.Sort(ids)
+	return slices.Compact(ids)
 }
 
 // projectedOutcome judges one recommendation on the projected line by the Requires-Python of the

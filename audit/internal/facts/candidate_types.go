@@ -176,9 +176,8 @@ type ProjectionTested struct {
 
 // ProjectionChange is a recommendation whose outcome on the projected line differs from its
 // current outcome. Recommendation is the current recommendation's ID, so its advisory IDs stay
-// the original ones. For a copy only the projected line reaches, no current recommendation
-// exists: Recommendation is the projected one's ID, Current is absent and AdvisoryIDs lists
-// the original advisories of the copies it clears.
+// the original ones. Newly reached copy evidence has its own ID and an absent current status.
+// AdvisoryIDs holds those copies' original advisories, including for blocked or unknown outcomes.
 type ProjectionChange struct {
 	Recommendation string            `json:"recommendation"`
 	Current        ProjectionOutcome `json:"current"`

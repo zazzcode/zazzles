@@ -836,9 +836,10 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   projection finds with `basis: projected` and `prerequisite: runtime-upgrade`, keeping its
   recommendation's original advisories. A current recommendation is matched by its
   controller, or by an affected copy when the line links a controller the current graph left
-  open. A copy only the line reaches has no current recommendation: its action names the
-  projected recommendation, which `changes` records with current status `absent` and the
-  copies' original `advisory_ids`. An action that names no advisory is not appended, with the
+  open. A copy only the line reaches gets a separate `changes` entry with current status
+  `absent` and its original `advisory_ids`, including when the controller already appears in
+  the current evidence. Blocked and unknown projected outcomes are recorded even without an
+  action. Projected actions link to the evidence for newly reached copies. An action that names no advisory is not appended, with the
   limit `projected_action_unlinked:<package>`. An input whose graph cannot be built adds
   `projected_graph_unavailable:<file>`, and a reason or run-wide limit the projected assessment
   reaches that the current one does not, such as an evidence budget stop or an edge gap, is kept

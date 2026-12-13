@@ -2451,7 +2451,7 @@
       "type": "object",
       "properties": {
         "recommendation": {
-          "description": "The current recommendation's ID, whose advisory IDs stay the original ones; for a copy only the projected line reaches, the projected recommendation's ID.",
+          "description": "The current recommendation ID or the separate evidence ID for newly reached copies.",
           "type": "string"
         },
         "current": {
@@ -2463,7 +2463,7 @@
           "$ref": "#/$defs/ProjectionOutcome"
         },
         "advisory_ids": {
-          "description": "For a copy only the projected line reaches (current status absent): the original advisory IDs of the copies the projected recommendation clears.",
+          "description": "Original advisory IDs of newly reached copies with current status absent, including blocked or unknown projected outcomes.",
           "type": "array",
           "items": {
             "type": "string"

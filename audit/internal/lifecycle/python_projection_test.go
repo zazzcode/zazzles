@@ -6,6 +6,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	python "github.com/zazzcode/zazzles/audit/internal/parse/python"
 )
 
 // TestCandidateOnLine: a release's Requires-Python is judged over the whole projected line, and
@@ -73,5 +74,32 @@ func TestPythonRequires(t *testing.T) {
 		if got != tc.want || ok != tc.ok {
 			t.Errorf("%s %s %q: %q %t, want %q %t", tc.source, tc.field, tc.text, got, ok, tc.want, tc.ok)
 		}
+	}
+}
+
+// TestFlatEdgeChanges: a requirements file keeps no graph edge for an entry its marker
+// excludes or leaves open, so its entries are compared directly. An affected pin the line
+// deselects is removed with its flag, a pin it selects is activated, a pin a patch-only marker
+// leaves open is unknown and patch dependent, and a pin that requests extras is unknown with
+// extras_unbound.
+func TestFlatEdgeChanges(t *testing.T) {
+	data := []byte("zz-web==1.0.0\nzz-backport==1.0.0; python_version < \"3.11\"\nzz-new==1.0.0; python_version >= \"3.12\"\n" +
+		"zz-patch==1.0.0; python_full_version >= \"3.12.4\"\nzz-fast[speed]==1.0.0\n")
+	current := map[string]string{"python_version": "3.9", "python_full_version": "3.9.18"}
+	affected := map[string]bool{"requirements.txt#zz-backport@1.0.0": true}
+	edges, limits := FlatEdgeChanges("requirements.txt", python.FlatEntries("requirements.txt", data), current,
+		ProjectedEnvironment(current, "3.12"), affected)
+	want := []facts.ProjectionEdge{
+		{From: "requirements.txt", To: "requirements.txt#zz-backport@1.0.0", Marker: `python_version < "3.11"`, Change: "removed", Locked: true, Affected: true},
+		{From: "requirements.txt", To: "requirements.txt#zz-new@1.0.0", Marker: `python_version >= "3.12"`, Change: "activated", Locked: true},
+		{From: "requirements.txt", To: "requirements.txt#zz-patch@1.0.0", Marker: `python_full_version >= "3.12.4"`, Change: "unknown", Locked: true},
+		{From: "requirements.txt", To: "requirements.txt#zz-fast@1.0.0", Change: "unknown", Locked: true},
+	}
+	if !slices.Equal(edges, want) {
+		t.Errorf("edges %+v", edges)
+	}
+	slices.Sort(limits)
+	if !slices.Equal(limits, []string{"extras_unbound:zz-fast", "marker_change_unverified", "patch_dependent"}) {
+		t.Errorf("limits %v", limits)
 	}
 }

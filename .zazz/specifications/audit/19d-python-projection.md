@@ -137,7 +137,7 @@ How it works:
 | `blockers[]` | `{kind, package, version, file, requires}`: `project_requires_python`, `lock_requires_python`, `locked_release_requires_python`, `candidate_requires_python` |
 | `edges[]` | `{from, to, marker, change, locked, affected, group}`; `change`: `activated`, `removed`, `unknown` |
 | `regeneration[]` | `{file, reason}`: `lock_requires_python_excludes`, `marker_edges_changed`, `new_dependency_unlocked` |
-| `limits[]` | `metadata_unavailable:<package>`, `marker_unbound:<variable>`, `patch_dependent`, `implementation_unknown`, `group_not_evaluated:<group>`, `project_requires_python_unknown`, `lock_requires_python_unknown:<file>` |
+| `limits[]` | `metadata_unavailable:<package>`, `marker_unbound:<variable>`, `patch_dependent`, `implementation_unknown`, `group_not_evaluated:<group>`, `project_requires_python_unknown`, `lock_requires_python_unknown:<file>`, `marker_change_unverified`, `extras_unbound:<package>` |
 
 A candidate's projected status depends on its `Requires-Python`:
 
@@ -307,6 +307,25 @@ Halt on any of these:
   when every range it records excludes the line; an unreadable one adds
   `lock_requires_python_unknown:<file>`. Blocker `requires` is the evaluated PEP 440 text. Test:
   `TestPythonProjectionPoetryRequiresPython`, `TestPythonRequires`.
+- Lead, 2026-12-12. Review decision 1 (19D-P1, 19D-P2): a marker change in a flat input or an
+  extra never makes an affected copy vanish silently.
+  - A flat graph (`requirements`, `Pipfile.lock`) keeps no edge for an entry its marker
+    deselects or leaves open, so `python.FlatEntries` lists the input's pinned entries and
+    `lifecycle.FlatEdgeChanges` compares each marker in the current and the projected
+    environment: `removed`, `activated` (`marker_edges_changed`) or `unknown`, from the input
+    file, locked at the entry's own location, with its affected flag. The current graph and its
+    bytes are unchanged.
+  - An edge whose marker the line leaves open adds `marker_change_unverified`; a flat entry left
+    open also adds the marker's own limits (`patch_dependent`, `marker_unbound:<variable>`).
+  - A dependency requested with extras, in a rooted lock or a flat input, is an `unknown` edge
+    with `extras_unbound:<package>`, so the projection is never `compatible` behind it. A root
+    optional-dependency group stays `group_not_evaluated:<group>`.
+  - A requirements-only project gets no projection: a flat graph yields no recommendation
+    (`flat_directness_unknown`, `inconclusive_search`), and the projection runs only for a
+    project with one. The flat comparison is reached by a `Pipfile.lock` beside a rooted lock
+    (AC 3 row, now an edge and `Pipfile.lock` regeneration at command level) and asserted for
+    `requirements.txt` by `TestFlatEdgeChanges`. Tests: `TestPythonProjectionMarkers`,
+    `TestPythonProjectionExtraNeverClears`, `TestFlatEdgeChanges`.
 
 ## Shared agent rules
 

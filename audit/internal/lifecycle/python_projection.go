@@ -10,6 +10,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	python "github.com/zazzcode/zazzles/audit/internal/parse/python"
 )
 
 // ProjectedEnvironment clones a Python marker environment and moves it to a release line:
@@ -114,11 +115,21 @@ type edgeState struct {
 	state string // active, excluded or unknown
 }
 
-// markerEdges indexes a graph's marker-conditioned dependency edges by their declaration.
+// edgeChange names the projected change of an edge by its state on the line.
+var edgeChange = map[string]string{"active": "activated", "excluded": "removed", "unknown": "unknown"}
+
+// requestsExtra reports an edge that requests extras of its dependency, other than a root
+// optional-dependency group, which is reported as group_not_evaluated.
+func requestsExtra(edge facts.Edge) bool {
+	return edge.Reason == "extra_unbound" && !(edge.From == "" && edge.Kind == "optional")
+}
+
+// markerEdges indexes a graph's marker-conditioned dependency edges, and those that request
+// extras, by their declaration.
 func markerEdges(graph facts.Graph) map[string]edgeState {
 	out := map[string]edgeState{}
 	for _, edge := range graph.Edges {
-		if edge.Marker == "" || edge.Name == "" {
+		if edge.Name == "" || edge.Marker == "" && !requestsExtra(edge) {
 			continue
 		}
 		state := "active"
@@ -133,20 +144,24 @@ func markerEdges(graph facts.Graph) map[string]edgeState {
 	return out
 }
 
-// EdgeChanges compares the marker-conditioned edges of the current and projected graphs. An
-// edge the projected line excludes is removed, one it selects that the current graph does not
-// is activated, and one its marker leaves open there is unknown. An edge the marker kept from
-// linking points at the one locked release of its name. Affected names the affected copies by
-// location; a removed affected edge keeps its flag, and its finding stays.
-func EdgeChanges(current, projected facts.Graph, affected map[string]bool) []facts.ProjectionEdge {
+// EdgeChanges compares the marker-conditioned edges of the current and projected graphs and
+// returns the changes with the limits they carry. An edge the projected line excludes is
+// removed, one it selects that the current graph does not is activated, and one its marker
+// leaves open there is unknown, with marker_change_unverified. An edge that requests extras is
+// never decided, since extras are not bound: it is unknown with extras_unbound:<name>, so the
+// line is never compatible behind it. An edge the marker kept from linking points at the one
+// locked release of its name. Affected names the affected copies by location; a removed
+// affected edge keeps its flag, and its finding stays.
+func EdgeChanges(current, projected facts.Graph, affected map[string]bool) ([]facts.ProjectionEdge, []string) {
 	before, after := markerEdges(current), markerEdges(projected)
 	var out []facts.ProjectionEdge
+	var limits []string
 	for _, key := range slices.Sorted(maps.Keys(after)) {
 		now, was := after[key], before[key]
-		if was.state == now.state {
+		extra := requestsExtra(now.edge)
+		if was.state == now.state && !extra {
 			continue
 		}
-		change := map[string]string{"active": "activated", "excluded": "removed", "unknown": "unknown"}[now.state]
 		to := now.edge.To
 		if to == "" {
 			to = was.edge.To
@@ -162,10 +177,62 @@ func EdgeChanges(current, projected facts.Graph, affected map[string]bool) []fac
 		if !locked {
 			to = now.edge.Name
 		}
-		out = append(out, facts.ProjectionEdge{From: from, To: to, Marker: model.CleanText(now.edge.Marker), Change: change,
+		switch {
+		case extra:
+			limits = append(limits, "extras_unbound:"+model.CleanText(now.edge.Name))
+		case now.state == "unknown":
+			limits = append(limits, "marker_change_unverified")
+		}
+		out = append(out, facts.ProjectionEdge{From: from, To: to, Marker: model.CleanText(now.edge.Marker), Change: edgeChange[now.state],
 			Locked: locked, Affected: affected[to], Group: now.edge.Group})
 	}
-	return out
+	return out, limits
+}
+
+// markerState is a marker's state in an environment: active, excluded or unknown.
+func markerState(marker string, env map[string]string) string {
+	switch active, known := model.PythonMarker(marker, env); {
+	case !known:
+		return "unknown"
+	case active:
+		return "active"
+	}
+	return "excluded"
+}
+
+// FlatEdgeChanges compares the marker-conditioned entries of a flat input, a requirements file
+// or Pipfile.lock, in the current and the projected environment, as EdgeChanges compares a
+// rooted graph's edges, and returns the changes with their limits. A flat graph keeps no edge
+// for an entry its marker excludes or leaves open, so the entries are read from the input. Each
+// entry is pinned, so its edge is locked at its own location, from the input file. An entry that
+// requests extras is unknown with extras_unbound:<name>, and one whose marker the line leaves
+// open adds the limits that keep it open.
+func FlatEdgeChanges(input string, entries []python.FlatEntry, current, projected map[string]string,
+	affected map[string]bool) ([]facts.ProjectionEdge, []string) {
+	var out []facts.ProjectionEdge
+	var limits []string
+	for _, entry := range entries {
+		if entry.Marker == "" && !entry.Extras {
+			continue
+		}
+		was, now := markerState(entry.Marker, current), markerState(entry.Marker, projected)
+		switch {
+		case entry.Extras:
+			now = "unknown"
+			limits = append(limits, "extras_unbound:"+model.CleanText(entry.Name))
+		case now == "unknown":
+			limits = append(limits, MarkerLimits(entry.Marker, projected)...)
+			if was != now {
+				limits = append(limits, "marker_change_unverified")
+			}
+		}
+		if was == now && !entry.Extras {
+			continue
+		}
+		out = append(out, facts.ProjectionEdge{From: input, To: entry.Location, Marker: model.CleanText(entry.Marker),
+			Change: edgeChange[now], Locked: true, Affected: affected[entry.Location], Group: entry.Group})
+	}
+	return out, limits
 }
 
 // lockedByName is the location of the one locked release of a package, or empty when none or

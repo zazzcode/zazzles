@@ -167,17 +167,24 @@ func (g *graphReader) addNode(entry lockEntry, public, inventory bool, scope, va
 	g.byName[name] = append(g.byName[name], location)
 }
 
-func (g *graphReader) readPins(data []byte, public bool, scope string) {
-	g.gap("flat_directness_unknown")
+// pinnedRequirements lists a requirements file's exact (==) pins in file order.
+func pinnedRequirements(data []byte) []model.PythonRequirement {
+	var pins []model.PythonRequirement
 	for _, line := range strings.Split(string(data), "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
-		r, ok := model.ParsePythonRequirement(line)
-		if !ok || !strings.HasPrefix(r.Specifier, "==") {
-			continue
+		if r, ok := model.ParsePythonRequirement(line); ok && strings.HasPrefix(r.Specifier, "==") {
+			pins = append(pins, r)
 		}
+	}
+	return pins
+}
+
+func (g *graphReader) readPins(data []byte, public bool, scope string) {
+	g.gap("flat_directness_unknown")
+	for _, r := range pinnedRequirements(data) {
 		active, known := model.PythonMarker(r.Marker, g.environment)
 		if !known || r.Extras {
 			g.gap("marker_unbound")
@@ -195,31 +202,42 @@ type pipenvEntry struct {
 	Extras                    []string
 }
 
-func (g *graphReader) readPipenv(data []byte) {
-	var lock struct {
-		Meta struct {
-			Version  int               `json:"pipfile-spec"`
-			Requires map[string]string `json:"requires"`
-			Sources  []struct {
-				Name, URL string
-				Verify    bool `json:"verify_ssl"`
-			}
-		} `json:"_meta"`
-		Default, Develop map[string]pipenvEntry
-	}
+type pipenvLock struct {
+	Meta struct {
+		Version  int               `json:"pipfile-spec"`
+		Requires map[string]string `json:"requires"`
+		Sources  []struct {
+			Name, URL string
+			Verify    bool `json:"verify_ssl"`
+		}
+	} `json:"_meta"`
+	Default, Develop map[string]pipenvEntry
+}
+
+type pipenvGroup struct {
+	name, scope string
+	packages    map[string]pipenvEntry
+}
+
+// decodePipenv reads a Pipfile.lock of the supported specification and its groups in order.
+func decodePipenv(data []byte) (pipenvLock, []pipenvGroup, bool) {
+	var lock pipenvLock
 	if json.Unmarshal(data, &lock) != nil || lock.Meta.Version != 6 {
+		return lock, nil, false
+	}
+	return lock, []pipenvGroup{{"default", "prod", lock.Default}, {"develop", "dev", lock.Develop}}, true
+}
+
+func (g *graphReader) readPipenv(data []byte) {
+	lock, groups, ok := decodePipenv(data)
+	if !ok {
 		g.gap("lockfile_version")
 		return
 	}
 	model.BindPythonVersion(g.environment, lock.Meta.Requires["python_full_version"])
 	g.bound()
 	g.gap("flat_directness_unknown")
-	for _, group := range []struct {
-		name, scope string
-		packages    map[string]pipenvEntry
-	}{
-		{"default", "prod", lock.Default}, {"develop", "dev", lock.Develop},
-	} {
+	for _, group := range groups {
 		for _, name := range slices.Sorted(maps.Keys(group.packages)) {
 			entry := group.packages[name]
 			active, known := model.PythonMarker(entry.Markers, g.environment)
@@ -241,6 +259,45 @@ func (g *graphReader) readPipenv(data []byte) {
 			g.addNode(lockEntry{Name: name, Version: strings.TrimPrefix(entry.Version, "==")}, public && count == 1 && sourcePublic, true, group.scope, ":"+group.name)
 		}
 	}
+}
+
+// FlatEntry is one pinned entry of a flat Python input, a requirements file or Pipfile.lock:
+// the location its copy has when selected, its name and release, the marker that selects it,
+// its Pipfile group, and whether it requests extras.
+type FlatEntry struct {
+	Location, Name, Version, Marker, Group string
+	Extras                                 bool
+}
+
+// FlatEntries lists a flat input's pinned entries in the order the graph reader reads them,
+// whatever their markers select. A rooted lock input has none.
+func FlatEntries(input string, data []byte) []FlatEntry {
+	var out []FlatEntry
+	add := func(name, version, marker, group, variant string, extras bool) {
+		name = model.PythonPackage(name)
+		if name != "" && model.IsPythonVersion(version) {
+			out = append(out, FlatEntry{Location: input + "#" + name + "@" + version + variant, Name: name, Version: version,
+				Marker: marker, Group: group, Extras: extras})
+		}
+	}
+	switch input {
+	case "uv.lock", "poetry.lock", "pdm.lock", "pylock.toml":
+	case "Pipfile.lock":
+		_, groups, _ := decodePipenv(data)
+		for _, group := range groups {
+			for _, name := range slices.Sorted(maps.Keys(group.packages)) {
+				entry := group.packages[name]
+				if version, ok := strings.CutPrefix(entry.Version, "=="); ok {
+					add(name, version, entry.Markers, group.name, ":"+group.name, len(entry.Extras) > 0)
+				}
+			}
+		}
+	default:
+		for _, r := range pinnedRequirements(data) {
+			add(r.Name, strings.TrimPrefix(r.Specifier, "=="), r.Marker, "", "", r.Extras)
+		}
+	}
+	return out
 }
 
 func publicIndex(value string) bool {

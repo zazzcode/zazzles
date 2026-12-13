@@ -2369,7 +2369,7 @@
           }
         },
         "edges": {
-          "description": "Marker-conditioned dependency edges whose state changes on the projected line.",
+          "description": "Marker-conditioned dependency edges whose state changes on the projected line, and edges that request extras, which stay unknown.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/ProjectionEdge"
@@ -2383,7 +2383,7 @@
           }
         },
         "limits": {
-          "description": "What limits the projection: metadata_unavailable:<package>, marker_unbound:<variable>, patch_dependent, implementation_unknown, group_not_evaluated:<group>, project_requires_python_unknown, lock_requires_python_unknown:<file>.",
+          "description": "What limits the projection: metadata_unavailable:<package>, marker_unbound:<variable>, patch_dependent, implementation_unknown, group_not_evaluated:<group>, project_requires_python_unknown, lock_requires_python_unknown:<file>, marker_change_unverified (an edge whose marker the line leaves open), extras_unbound:<package> (a dependency requested with extras, which are not bound).",
           "type": "array",
           "items": {
             "type": "string"
@@ -2513,7 +2513,7 @@
       "type": "object",
       "properties": {
         "from": {
-          "description": "The depending locked release's location, or the manifest for a root declaration.",
+          "description": "The depending locked release's location, the manifest for a root declaration, or the input file for a requirements or Pipfile.lock entry.",
           "type": "string"
         },
         "to": {

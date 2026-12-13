@@ -82,15 +82,26 @@ func (b bundle) compareGraphs(p *facts.RuntimeProjection, pass pythonPass, graph
 			vulnerable[library.Name+"@"+library.Version] = true
 		}
 	}
-	for location, node := range pass.graph.Nodes {
-		if vulnerable[node.Name+"@"+node.Version] {
-			affected[location] = true
+	flat := python.FlatEntries(pass.source, pass.data)
+	for _, nodes := range []map[string]facts.Node{pass.graph.Nodes, graph.Nodes} {
+		for location, node := range nodes {
+			if vulnerable[node.Name+"@"+node.Version] {
+				affected[location] = true
+			}
+		}
+	}
+	for _, entry := range flat {
+		if vulnerable[entry.Name+"@"+entry.Version] {
+			affected[entry.Location] = true
 		}
 	}
 	regenerate := func(reason string) {
 		p.Regeneration = append(p.Regeneration, facts.ProjectionRegeneration{File: pass.source, Reason: reason})
 	}
-	for _, edge := range lifecycle.EdgeChanges(pass.graph, graph, affected) {
+	edges, limits := lifecycle.EdgeChanges(pass.graph, graph, affected)
+	flatEdges, flatLimits := lifecycle.FlatEdgeChanges(pass.source, flat, graphEnvironment(pass.graph), env, affected)
+	p.Limits = append(append(p.Limits, limits...), flatLimits...)
+	for _, edge := range append(edges, flatEdges...) {
 		p.Edges = append(p.Edges, edge)
 		if edge.Change == "activated" && !edge.Locked {
 			regenerate("new_dependency_unlocked")

@@ -795,11 +795,15 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   `excludes_recommended:<specifier>`), and an unreadable specifier `unknown`. It records in
   `runtime.projections` the recommendations whose outcome differs, the project, lock, locked
   release and candidate `Requires-Python` that exclude the line, the marker edges the line
-  activates or removes (an affected copy behind a removed edge keeps its finding), the input
-  files to regenerate, and its limits: `metadata_unavailable:<package>` when registry
+  activates or removes (an affected copy behind a removed edge keeps its finding; a
+  `requirements` or `Pipfile.lock` entry is compared by its own marker, since a flat graph keeps
+  no edge for an entry its marker deselects), the input files to regenerate, and its limits: `metadata_unavailable:<package>` when registry
   metadata could not be read (that change is `unknown`; the finding stays),
   `marker_unbound:<variable>`, `implementation_unknown`, `patch_dependent` and
-  `group_not_evaluated:<group>` for an optional-dependency group. The project's and the
+  `group_not_evaluated:<group>` for an optional-dependency group, `marker_change_unverified`
+  for an edge whose marker the line leaves open (`unknown`), and `extras_unbound:<package>` for
+  a dependency requested with extras: extras are not bound, so that edge is `unknown` and the
+  projection is never `compatible` behind it. The project's and the
   locks' `Requires-Python` come from the [runtime lifecycle](#runtime-lifecycle) capture:
   `requires-python` and Poetry `python` for the project; `uv.lock` and `pylock.toml`
   `requires-python`, `poetry.lock` `python-versions`, `pdm.lock` target `requires_python` and

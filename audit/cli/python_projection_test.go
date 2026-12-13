@@ -370,7 +370,13 @@ func TestPythonProjectionMarkers(t *testing.T) {
 		Change: "removed", Locked: true, Affected: true, Group: "default"}
 	lint := facts.ProjectionEdge{From: "pyproject.toml", To: "uv.lock#zz-lint@1.0.0:6", Marker: "python_version < '3.12'",
 		Change: "removed", Locked: true, Affected: false, Group: "lint"}
-	for _, edge := range []facts.ProjectionEdge{backport, lint} {
+	// The Pipfile.lock entry its interpreter selects is removed on the line, from the lock itself.
+	pipold := facts.ProjectionEdge{From: "Pipfile.lock", To: "Pipfile.lock#zz-pipold@1.0.0:default", Marker: "python_version < '3.10'",
+		Change: "removed", Locked: true, Group: "default"}
+	if !slices.Contains(p.Regeneration, facts.ProjectionRegeneration{File: "Pipfile.lock", Reason: "marker_edges_changed"}) {
+		t.Errorf("Pipfile.lock regeneration missing in %+v", p.Regeneration)
+	}
+	for _, edge := range []facts.ProjectionEdge{backport, lint, pipold} {
 		if !slices.Contains(p.Edges, edge) {
 			t.Errorf("missing edge %+v in %+v", edge, p.Edges)
 		}
@@ -425,5 +431,35 @@ func TestPythonProjectionPoetryRequiresPython(t *testing.T) {
 	}
 	if p.Status != "blocked" || p.Tested.Admitted != "" {
 		t.Errorf("status %s, admitted %q", p.Status, p.Tested.Admitted)
+	}
+}
+
+// TestPythonProjectionExtraNeverClears: a dependency requested with an extra stays undecided,
+// because extras are not bound, so the projection lists it as unknown with extras_unbound and
+// is never compatible behind it, even when the extra's own dependency is affected and unreached.
+func TestPythonProjectionExtraNeverClears(t *testing.T) {
+	manifest := "[project]\nname = \"zz-app\"\nversion = \"0.1.0\"\nrequires-python = \">=3.9\"\n" +
+		"dependencies = [\"zz-fast[speed]>=1.0.0\", \"zz-web>=1.0.0\"]\n"
+	lock := "version = 1\nrevision = 3\nrequires-python = \">=3.9\"\n\n[[package]]\nname = \"zz-app\"\nversion = \"0.1.0\"\n" +
+		"source = { virtual = \".\" }\ndependencies = [{ name = \"zz-fast\", extra = [\"speed\"] }, { name = \"zz-web\" }]\n\n" +
+		"[package.metadata]\nrequires-dist = [{ name = \"zz-fast\", extras = [\"speed\"], specifier = \">=1.0.0\" }, " +
+		"{ name = \"zz-web\", specifier = \">=1.0.0\" }]\n\n[[package]]\nname = \"zz-fast\"\nversion = \"1.0.0\"\n" +
+		"source = { registry = \"https://pypi.org/simple\" }\n\n[package.optional-dependencies]\n" +
+		"speed = [{ name = \"zz-tool\", marker = \"python_full_version >= '3.12'\" }]\n\n[[package]]\nname = \"zz-tool\"\n" +
+		"version = \"1.0.0\"\nsource = { registry = \"https://pypi.org/simple\" }\n\n[[package]]\nname = \"zz-web\"\n" +
+		"version = \"1.0.0\"\nsource = { registry = \"https://pypi.org/simple\" }\n"
+	edit := withPythonFiles(t, map[string]string{"pyproject.toml": manifest, "uv.lock": lock})
+	out := pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", nil), edit)
+	_, p := projectionOf(t, out)
+	if !slices.Contains(p.Limits, "extras_unbound:zz-fast") {
+		t.Errorf("limits %v", p.Limits)
+	}
+	if !slices.ContainsFunc(p.Edges, func(e facts.ProjectionEdge) bool {
+		return e.From == "pyproject.toml" && strings.HasPrefix(e.To, "uv.lock#zz-fast@1.0.0") && e.Change == "unknown" && e.Locked
+	}) {
+		t.Errorf("edges %+v", p.Edges)
+	}
+	if p.Status == "compatible" {
+		t.Errorf("status %s", p.Status)
 	}
 }

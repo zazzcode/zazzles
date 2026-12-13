@@ -252,7 +252,8 @@ kind of its bound value in `current_basis`: an exact pin or release is `exact`, 
 minor line is `line`, a declared lower bound is a `floor` (never the running release), and
 nothing bound is `unbound`. Node.js binds an `.nvmrc` or `.node-version` pin, then an
 `engines.node` floor; PHP a `config.platform.php` or lock `platform-overrides.php` pin, then a
-`require.php` floor; Python an exact or line `.python-version`, then an exact or line lock record,
+`require.php` floor. A disabled Composer platform check remains visible without a PHP manifest
+requirement or pin. Python binds an exact or line `.python-version`, then an exact or line lock record,
 then its `Requires-Python` floor as written, so only Python yields `line`.
 [Statuses and sources](rules.md#runtime-lifecycle) and
 [baseline fields](findings-schema.md#candidate-evidence)

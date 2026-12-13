@@ -100,6 +100,9 @@ type site struct {
 type collector struct {
 	in           Input
 	projects     map[projectRuntime]bool
+	ancestorUses map[projectRuntime]int
+	versionCache map[string]versionFileFacts
+	engineCache  map[string]engineFacts
 	declarations []model.RuntimeDeclaration
 	limits       []string
 	truncated    bool
@@ -112,10 +115,14 @@ type sourceLine struct {
 }
 
 func newCollector(in Input) collector {
-	c := collector{in: in, projects: map[projectRuntime]bool{}}
+	c := collector{in: in, projects: map[projectRuntime]bool{}, ancestorUses: map[projectRuntime]int{},
+		versionCache: map[string]versionFileFacts{}, engineCache: map[string]engineFacts{}}
 	for _, project := range in.Projects {
 		if runtime := RuntimeOf(project.Ecosystem); runtime != "" && project.Status != "excluded" {
 			c.projects[projectRuntime{project.Dir, runtime}] = true
+			for _, dir := range selfAndAncestors(project.Dir) {
+				c.ancestorUses[projectRuntime{dir, runtime}]++
+			}
 		}
 	}
 	return c
@@ -192,15 +199,23 @@ func (c *collector) lookup(rel string) (data []byte, ok, present bool) {
 // reads the cleaned text, so the saved text always normalizes to the saved form; text cut to
 // the size limit is oversized and states no line.
 func (c *collector) add(s site, text string, normalize func(cleaned string) norm) {
+	text, n := normalizeDeclaration(text, normalize)
+	c.addNormalized(s, text, n)
+}
+
+func normalizeDeclaration(text string, normalize func(cleaned string) norm) (string, norm) {
 	cleaned, oversized := cleanText(text)
-	n := norm{kind: "unresolved", limits: []string{"declaration_oversized"}}
-	if !oversized {
-		n = normalize(cleaned)
+	if oversized {
+		return cleaned, norm{kind: "unresolved", limits: []string{"declaration_oversized"}}
 	}
+	return cleaned, normalize(cleaned)
+}
+
+func (c *collector) addNormalized(s site, text string, n norm) {
 	d := model.RuntimeDeclaration{
 		ID: declarationID(s), Project: s.project.Dir, Runtime: s.runtime, Source: s.source, File: s.file,
 		Line: s.line, Field: s.field, Environment: s.environment, Context: s.context, StageRole: s.stageRole,
-		ServerRole: s.serverRole, Binding: s.binding, Declaration: cleaned, Kind: n.kind,
+		ServerRole: s.serverRole, Binding: s.binding, Declaration: text, Kind: n.kind,
 		Normalized: append([]string{}, n.lines...), Marker: n.marker, Ref: s.ref, RecordSHA256: s.recordSHA256,
 		Limits: sortedSet(n.limits),
 	}
@@ -246,7 +261,11 @@ func cleanText(text string) (string, bool) {
 func selfAndAncestors(dir string) []string {
 	dirs := []string{dir}
 	for dir != "." && dir != "" {
-		dir = path.Dir(dir)
+		parent := path.Dir(dir)
+		if parent == dir {
+			break
+		}
+		dir = parent
 		dirs = append(dirs, dir)
 	}
 	return dirs

@@ -82,7 +82,7 @@ vendor backport tables, binding-policy changes, rendering (19F).
 | Python | `environment_marker` | `tool.uv.environments`, PDM targets | `lock` | `range` with `marker`; contradictions → `marker_conflict` |
 | Python | `detector_interpreter` | the pass's `python_markers.version` | `audit_tool` | `exact`; never governs a summary |
 | PHP | `composer_require` | `composer.json` `require.php` | `project` | `floor`, `range` |
-| PHP | `composer_platform` | `composer.json` `config.platform.php` | `platform` | `exact`; `disabled` for `false`; `config.platform-check: false` or `"php-only"` adds `platform_check_disabled` |
+| PHP | `composer_platform` | `composer.json` `config.platform.php` or `config.platform-check` | `platform` | `exact` for a version; `disabled` for `false`; `config.platform-check: false` or `"php-only"` adds `platform_check_disabled` even without a PHP manifest requirement or pin |
 | PHP | `lock_platform_override` | `composer.lock` `platform-overrides.php` | `platform` | `exact` |
 | PHP | `php_version_file` | `.php-version` | `local` | `exact`, `line` |
 | All | `runtime_evidence` | `--runtime-evidence` record (§4.6); `--php-runtime-evidence` record with `php` | `observed:<environment>` | `exact`, binding `observed` |
@@ -132,6 +132,8 @@ The object is inline in `raw/run.json`, like 19A's `runtime_schedules`; no raw f
   release is passed, its declarations kept, and the nearest directory that binds one stops the
   walk; `.python-version` and `.php-version` stop at the nearest directory holding the file); `indirect` (repository-level CI, a container outside the project directory, or a file
   reference); `observed`; `detector`.
+  Shared ancestors reuse normalized declaration facts and lookup results. Each project keeps
+  its own declaration IDs and binding.
 - `normalized` holds line keys with up to four digits per component. A floor or range lists its
   lowest admitted line, a matrix each. Values whose line keys exceed the bound are preserved
   as unsupported declarations. Measured releases with oversized keys are refused at intake.
@@ -347,6 +349,12 @@ that invariant 4 does not list; a compare golden differs beyond normalized IDs; 
 fails, or the change would need a new comparison-context role or bound file.
 
 ## 8. Change log
+
+- 2026-12-13. Sharded review SD-8, SD-9 and SD-12. Capture records a disabled Composer
+  platform check without a manifest pin, reports the actual TOML source line for lock
+  metadata and individual PDM targets, and reuses inherited declarations. Tests:
+  `TestPlatformCheckWithoutPHPDeclaration`, `TestPythonLockConstraintLocations` and
+  `TestDiscoveryReadsInheritedFilesOnce`.
 
 - 2026-12-13. Sharded review SD-1, SD-2, SD-6, SD-10 and SD-11. Capture and replay use
   stable source occurrences and indexed runtime ownership. Docker aliases resolve in stage

@@ -2,6 +2,7 @@ package lifecycle
 
 import (
 	"encoding/json"
+	"fmt"
 	"path"
 	"strings"
 
@@ -20,30 +21,20 @@ func (c *collector) versionFiles(p model.Project, runtime string, files [][2]str
 		found, unreadable, pin, pins := false, false, "", 0
 		for _, file := range files {
 			rel := path.Join(dir, file[0])
-			data, ok, present := c.lookup(rel)
-			found = found || present
-			unreadable = unreadable || present && !ok
-			if !ok {
-				continue
-			}
-			if version := strings.TrimSpace(string(data)); model.IsStableVersion(version) && version != pin {
-				pin, pins = version, pins+1
+			facts := c.versionFile(rel, runtime, c.ancestorUses[projectRuntime{dir, runtime}] > 1)
+			found = found || facts.present
+			unreadable = unreadable || facts.present && !facts.readable
+			if facts.pin != "" && facts.pin != pin {
+				pin, pins = facts.pin, pins+1
 			}
 			binding := "direct"
 			if depth > 0 {
 				binding = "inherited"
 			}
-			for number, text := range strings.Split(string(data), "\n") {
-				text, _, _ = strings.Cut(text, "#")
-				if text = strings.TrimSpace(text); text == "" {
-					continue
-				}
-				s := site{project: p, runtime: runtime, source: file[1], file: rel, line: number + 1,
+			for _, value := range facts.values {
+				s := site{project: p, runtime: runtime, source: file[1], file: rel, line: value.line,
 					environment: "local", binding: binding}
-				c.add(s, text, func(text string) norm { return versionText(runtime, text) })
-				if runtime == "node" {
-					break
-				}
+				c.addNormalized(s, value.text, value.n)
 			}
 		}
 		if found && (runtime != "node" || unreadable || pins == 1) {
@@ -52,22 +43,89 @@ func (c *collector) versionFiles(p model.Project, runtime string, files [][2]str
 	}
 }
 
+type pinDeclaration struct {
+	line int
+	text string
+	n    norm
+}
+
+type versionFileFacts struct {
+	present, readable bool
+	pin               string
+	values            []pinDeclaration
+}
+
+func (c *collector) versionFile(rel, runtime string, shared bool) versionFileFacts {
+	if facts, cached := c.versionCache[rel]; cached {
+		return facts
+	}
+	data, readable, present := c.lookup(rel)
+	facts := versionFileFacts{present: present, readable: readable}
+	if readable {
+		content := string(data)
+		if version := strings.TrimSpace(content); model.IsStableVersion(version) {
+			facts.pin = version
+		}
+		line := 0
+		for text := range strings.SplitSeq(content, "\n") {
+			line++
+			text, _, _ = strings.Cut(text, "#")
+			if text = strings.TrimSpace(text); text == "" {
+				continue
+			}
+			// Later lines of the same file cannot survive the global cap ahead of these.
+			if len(facts.values) == declarationCap {
+				c.truncated = true
+				break
+			}
+			text, n := normalizeDeclaration(text, func(text string) norm { return versionText(runtime, text) })
+			facts.values = append(facts.values, pinDeclaration{line: line, text: text, n: n})
+			if runtime == "node" {
+				break
+			}
+		}
+	}
+	if shared {
+		c.versionCache[rel] = facts
+	}
+	return facts
+}
+
+type engineFacts struct {
+	pinDeclaration
+	declared bool
+}
+
+func (c *collector) nodeEngine(rel string, shared bool) engineFacts {
+	if facts, cached := c.engineCache[rel]; cached {
+		return facts
+	}
+	var facts engineFacts
+	if data, ok := c.read(rel); ok {
+		var manifest struct {
+			Engines map[string]json.RawMessage `json:"engines"`
+		}
+		var engine string
+		if json.Unmarshal(data, &manifest) == nil && json.Unmarshal(manifest.Engines["node"], &engine) == nil &&
+			strings.TrimSpace(engine) != "" {
+			text, n := normalizeDeclaration(engine, enginesNorm)
+			facts = engineFacts{pinDeclaration{line: lineAfter(data, `"engines"`, `"node"`), text: text, n: n}, true}
+		}
+	}
+	if shared {
+		c.engineCache[rel] = facts
+	}
+	return facts
+}
+
 // node reads .nvmrc and .node-version, and engines.node from the project's package.json or,
 // when it declares none, the nearest ancestor's, as Node binding reads them.
 func (c *collector) node(p model.Project) {
 	c.versionFiles(p, "node", [][2]string{{".nvmrc", "nvmrc"}, {".node-version", "node_version_file"}})
 	for depth, dir := range selfAndAncestors(p.Dir) {
 		rel := path.Join(dir, "package.json")
-		data, ok := c.read(rel)
-		if !ok {
-			continue
-		}
-		var manifest struct {
-			Engines map[string]json.RawMessage `json:"engines"`
-		}
-		var engine string
-		if json.Unmarshal(data, &manifest) != nil || json.Unmarshal(manifest.Engines["node"], &engine) != nil ||
-			strings.TrimSpace(engine) == "" {
+		engine := c.nodeEngine(rel, c.ancestorUses[projectRuntime{dir, "node"}] > 1)
+		if !engine.declared {
 			continue
 		}
 		binding := "direct"
@@ -75,8 +133,8 @@ func (c *collector) node(p model.Project) {
 			binding = "inherited"
 		}
 		s := site{project: p, runtime: "node", source: "engines", file: rel, field: "engines.node",
-			line: lineAfter(data, `"engines"`, `"node"`), environment: "project", binding: binding}
-		c.add(s, engine, enginesNorm)
+			line: engine.line, environment: "project", binding: binding}
+		c.addNormalized(s, engine.text, engine.n)
 		return
 	}
 }
@@ -175,14 +233,15 @@ func (c *collector) pythonLocks(p model.Project) {
 			c.limits = append(c.limits, "runtime_declaration_unreadable:"+rel)
 			continue
 		}
+		locations := pythonLockLocations(data)
 		switch name {
 		case "uv.lock", "pylock.toml":
 			if spec := document.RequiresPython; spec != "" {
-				lock("lock_requires_python", rel, "requires-python", spec, lineAfter(data, "requires-python"), c.withSchedule(lockSpecifier))
+				lock("lock_requires_python", rel, "requires-python", spec, locations.root, c.withSchedule(lockSpecifier))
 			}
 		case "poetry.lock":
 			if spec := document.Metadata.Python; spec != "" {
-				lock("lock_requires_python", rel, "metadata.python-versions", spec, lineAfter(data, "python-versions"), c.withSchedule(poetrySpecifier))
+				lock("lock_requires_python", rel, "metadata.python-versions", spec, locations.poetry, c.withSchedule(poetrySpecifier))
 			}
 		case "pdm.lock":
 			for i, target := range document.Metadata.Targets {
@@ -194,7 +253,7 @@ func (c *collector) pythonLocks(p model.Project) {
 					source, marker = "environment_marker", model.CleanText(strings.Join([]string{target.Platform, target.Implementation}, " "))
 				}
 				s := site{project: p, runtime: "python", source: source, file: rel, field: "metadata.targets.requires_python",
-					line: lineAfter(data, "requires_python"), occurrence: i, environment: "lock", binding: "direct"}
+					line: locations.targetLine(i), occurrence: i, environment: "lock", binding: "direct"}
 				c.add(s, target.Python, func(text string) norm {
 					n := lockSpecifier(text, c.in.Schedule)
 					n.marker = marker
@@ -248,17 +307,23 @@ func (c *collector) php(p model.Project) {
 			if check := manifest.Config.PlatformCheck; check == false || check == "php-only" {
 				limits = []string{"platform_check_disabled"}
 			}
-			if constraint, ok := manifest.Require["php"].(string); ok {
+			constraint, hasRequirement := manifest.Require["php"].(string)
+			if hasRequirement {
 				c.add(direct("composer_require", rel, "require.php", "project", lineAfter(data, `"require"`, `"php"`)), constraint,
 					withLimits(composerRequire, limits))
 			}
-			if value, present := manifest.Config.Platform["php"]; present {
+			value, hasPlatform := manifest.Config.Platform["php"]
+			if hasPlatform {
 				text, _ := value.(string)
 				if value == false {
 					text = "false"
 				}
 				c.add(direct("composer_platform", rel, "config.platform.php", "platform", lineAfter(data, `"platform"`, `"php"`)), text,
 					withLimits(composerPlatform, limits))
+			}
+			if len(limits) > 0 && !hasRequirement && !hasPlatform {
+				c.add(direct("composer_platform", rel, "config.platform-check", "platform",
+					lineAfter(data, `"config"`, `"platform-check"`)), fmt.Sprint(manifest.Config.PlatformCheck), composerPlatformCheck)
 			}
 		}
 	}

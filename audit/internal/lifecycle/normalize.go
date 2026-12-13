@@ -272,6 +272,13 @@ func composerPlatform(text string) norm {
 	return n
 }
 
+func composerPlatformCheck(text string) norm {
+	if text == "false" || text == "php-only" {
+		return norm{kind: "disabled", limits: []string{"platform_check_disabled"}}
+	}
+	return norm{kind: "unsupported_syntax", limits: []string{"unsupported_syntax"}}
+}
+
 // normalizeText normalizes a declaration whose text alone decides its form, given its source
 // and field; it reports false for any other declaration.
 func normalizeText(runtime, source, field, text string, schedule *freshness.Snapshot) (norm, bool) {
@@ -293,6 +300,9 @@ func normalizeText(runtime, source, field, text string, schedule *freshness.Snap
 	case "composer_require":
 		return composerRequire(text), true
 	case "composer_platform", "lock_platform_override":
+		if field == "config.platform-check" {
+			return composerPlatformCheck(text), true
+		}
 		return composerPlatform(text), true
 	case "runtime_evidence":
 		return lineOf(runtime, "exact", text), true

@@ -20,8 +20,10 @@ Owner decisions (2026-12-13):
 - Size and depth signals are advisory. Nothing is held and the stack check still succeeds.
   The agent records the reason for each signal in the plan and the draft PR body.
 - Exceptions are an optional structured `exception` field on a plan layer, repeated in the PR body.
-- Lockfiles are detected by name. Generated output is declared per layer with its regeneration
-  command and parity check. Anything undeclared stays in the main count.
+- Lockfiles are detected by name, limited to the stacks the [project README](../../../../README.md)
+  lists as supported: npm, pnpm, Python lockfiles and Composer. Other locks count as ordinary
+  files. Generated output is declared per layer with its regeneration command and parity check.
+  Anything undeclared stays in the main count.
 - The summary is not rename-aware. A rename counts as a deletion and an addition. A rename-aware
   report waits for the pilot evaluation.
 

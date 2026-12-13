@@ -88,13 +88,14 @@ func TestSizeSignalBoundaries(t *testing.T) {
 }
 
 func TestLockfilesAreDetectedByName(t *testing.T) {
-	for _, name := range []string{"package-lock.json", "composer.lock", "symfony.lock", "go.sum", "web/yarn.lock",
-		"ios/Podfile.lock", "mix.lock", "pubspec.lock", "packages.lock.json", "gradle.lockfile", "deno.lock", "Package.resolved"} {
+	for _, name := range []string{"package-lock.json", "web/pnpm-lock.yaml", "uv.lock", "poetry.lock",
+		"Pipfile.lock", "pdm.lock", "pylock.toml", "composer.lock"} {
 		if !isLockfile(name) {
 			t.Errorf("%s is not detected as a lockfile", name)
 		}
 	}
-	for _, name := range []string{"package.json", "go.mod", "docs/yarn.lock.md", "lock"} {
+	// Unsupported ecosystems stay ordinary counted files.
+	for _, name := range []string{"package.json", "go.mod", "docs/yarn.lock.md", "lock", "yarn.lock", "symfony.lock", "go.sum", "Gemfile.lock"} {
 		if isLockfile(name) {
 			t.Errorf("%s is detected as a lockfile", name)
 		}
@@ -113,7 +114,7 @@ func TestStackReportsAdvisorySizeAndDepth(t *testing.T) {
 	d1 := r.commit(base, "d1", 1, false)
 	d2 := r.commit(d1, "d2", 1, false)
 	d3 := r.commit(d2, "d3", 1, false)
-	d4 := r.commit(d3, "d4", 1, false, "web/yarn.lock")
+	d4 := r.commit(d3, "d4", 1, false, "web/pnpm-lock.yaml")
 	sib := r.commit(base, "sib", 1, false)
 
 	plan := func(layers ...PlanLayer) StackPlan {
@@ -170,7 +171,7 @@ func TestStackReportsAdvisorySizeAndDepth(t *testing.T) {
 				t.Errorf("%s depth %d, want %d", branch, got, depth)
 			}
 		}
-		if got := report.Sizes["d4"]; got.Counted != 2 || !reflect.DeepEqual(got.Lockfiles, []string{"web/yarn.lock"}) {
+		if got := report.Sizes["d4"]; got.Counted != 2 || !reflect.DeepEqual(got.Lockfiles, []string{"web/pnpm-lock.yaml"}) {
 			t.Errorf("d4 %+v", got)
 		}
 		depthAdvisory := Advisory{Branch: "d4", Kind: "depth_exceeds", Value: 4, Limit: 3}
@@ -240,7 +241,7 @@ func TestStackReportsAdvisorySizeAndDepth(t *testing.T) {
 
 func TestStackRejectsInvalidSizeDeclarations(t *testing.T) {
 	r, base := newSizeRepo(t)
-	head := r.commit(base, "x", 2, true, "snap/out.json", "pnpm-lock.yaml", "symfony.lock")
+	head := r.commit(base, "x", 2, true, "snap/out.json", "pnpm-lock.yaml", "composer.lock")
 	good := Generated{Path: "snap/out.json", Command: "make snapshots", Check: "parity test"}
 	exception := Exception{Class: "mechanical", Reason: "codemod", Verification: "rerun codemod"}
 	cases := map[string]func(*PlanLayer){
@@ -248,7 +249,7 @@ func TestStackRejectsInvalidSizeDeclarations(t *testing.T) {
 		"generated unknown path":   func(l *PlanLayer) { l.Generated = []Generated{{Path: "missing.json", Command: "c", Check: "k"}} },
 		"duplicate generated":      func(l *PlanLayer) { l.Generated = []Generated{good, good} },
 		"generated lockfile":       func(l *PlanLayer) { l.Generated = []Generated{{Path: "pnpm-lock.yaml", Command: "c", Check: "k"}} },
-		"generated symfony lock":   func(l *PlanLayer) { l.Generated = []Generated{{Path: "symfony.lock", Command: "c", Check: "k"}} },
+		"generated composer lock":  func(l *PlanLayer) { l.Generated = []Generated{{Path: "composer.lock", Command: "c", Check: "k"}} },
 		"empty command":            func(l *PlanLayer) { l.Generated = []Generated{{Path: good.Path, Command: " ", Check: "k"}} },
 		"empty check":              func(l *PlanLayer) { l.Generated = []Generated{{Path: good.Path, Command: "c"}} },
 		"unknown exception class":  func(l *PlanLayer) { e := exception; e.Class = "large"; l.Exception = &e },

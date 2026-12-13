@@ -62,12 +62,12 @@ type Advisory struct {
 
 var exceptionClasses = map[string]bool{"atomic": true, "mechanical": true, "generated": true, "depth": true}
 
+// lockfiles names the lockfiles of the stacks the project README lists as
+// supported: npm, pnpm, Python lockfiles and Composer. Other names count as
+// ordinary files.
 var lockfiles = map[string]bool{
-	"package-lock.json": true, "npm-shrinkwrap.json": true, "pnpm-lock.yaml": true, "yarn.lock": true,
-	"bun.lock": true, "bun.lockb": true, "composer.lock": true, "poetry.lock": true, "uv.lock": true,
-	"Pipfile.lock": true, "pdm.lock": true, "Gemfile.lock": true, "Cargo.lock": true,
-	"symfony.lock": true, "go.sum": true, "Podfile.lock": true, "mix.lock": true, "pubspec.lock": true,
-	"packages.lock.json": true, "gradle.lockfile": true, "deno.lock": true, "Package.resolved": true,
+	"package-lock.json": true, "pnpm-lock.yaml": true, "uv.lock": true, "poetry.lock": true,
+	"Pipfile.lock": true, "pdm.lock": true, "pylock.toml": true, "composer.lock": true,
 }
 
 func isLockfile(p string) bool { return lockfiles[path.Base(p)] }

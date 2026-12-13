@@ -306,6 +306,9 @@ func conditions(h Header, views []view) []Condition {
 		switch {
 		case p.State == stateNoCopies:
 			before = head + "; copies not computed (" + codeText(p.Reason) + ")."
+			if p.Runtime != "" {
+				after = " Runtime: " + p.Runtime
+			}
 		default:
 			before = head + ". Candidate evaluation: " + p.Candidates + "."
 			if len(p.Partial) > 0 {

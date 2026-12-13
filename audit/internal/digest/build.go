@@ -58,6 +58,11 @@ func Build(in Input) Result {
 		}
 		if state == stateNoCopies {
 			ph.Affected, ph.AffectedKnown = libraryCopies(p)
+			// A project without copies and without a runtime baseline (or with one the digest
+			// leaves out) still gets its lifecycle condition.
+			if c := digestCandidates(candidates); c == nil || c.Runtime == nil {
+				ph.Runtime = lifecycleCondition(in.Findings.Runtimes, p)
+			}
 			continue
 		}
 		b := newProjectBuilder(in, i, p, copies, candidates, state == stateCandidates)

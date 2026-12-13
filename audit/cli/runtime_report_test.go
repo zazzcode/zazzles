@@ -390,19 +390,12 @@ func TestRuntimeLifecycleParity(t *testing.T) {
 				}
 				_, hasBaseline := baselines[p.Dir]
 				condition := "`" + runtime + "` lifecycle `" + projectWorst + "`"
-				// A project whose copies were not computed gets no digest condition: adding one
-				// would move the comparison side IDs of the Composer compare fixtures (halt
-				// recorded in 19F's change log). The report and summary still state its rows.
+				// A project whose copies were not computed (Composer, pinned Python) gets the
+				// condition too, on its own line (lead decision on the 19F halt).
 				_, line, _ := strings.Cut(digest, "- Project `"+p.Dir+"` (")
 				line, _, _ = strings.Cut(line, "\n")
-				if strings.Contains(line, "copies not computed") {
-					if strings.Contains(line, " lifecycle `") {
-						t.Errorf("digest states a lifecycle condition for %s, whose copies were not computed", p.Dir)
-					}
-					continue
-				}
-				if declared && !hasBaseline && !strings.Contains(digest, condition) {
-					t.Errorf("digest lacks %s for %s", condition, p.Dir)
+				if declared && !hasBaseline && !strings.Contains(line, condition) {
+					t.Errorf("digest lacks %s for %s: %s", condition, p.Dir, line)
 				}
 				if hasBaseline && strings.Contains(digest, condition) {
 					t.Errorf("digest states the lifecycle condition beside the baseline of %s", p.Dir)

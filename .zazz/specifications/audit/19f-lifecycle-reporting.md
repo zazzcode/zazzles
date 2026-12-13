@@ -228,6 +228,14 @@ merge.
   run conditions' `Project` entries. `TestRuntimeReportDisclosureAndCaps` checks `runtime/multi`
   beside `eol-node`, `php-conflict` and the two-controller fixture (red with a zero allowance).
   Recorded in the 13.09 change log and `audit/internal/report/budget.go`.
+- Lead, 2026-12-12. Decision on the halt "digest condition for projects without copies" (PR
+  #148 review): the compare golden move is accepted. A project whose copies were not computed
+  (Composer, pinned Python) and that has runtime declarations and no runtime baseline gets the
+  digest condition after its "copies not computed" clause; a project with a baseline gets none,
+  as before. `audit/testdata/compare/golden/composer-record-clear.jsonl` was regenerated: only
+  `before_id`, `after_id` and `comparison_id` moved, and `TestCompareGoldensModuloSideIDs`
+  passes against the pre-19 copy. `TestRuntimeLifecycleParity` now requires the condition on
+  `eol-php`, `eol-python` and `multi`'s `services/api` (red before the change).
 
 ## Shared agent rules
 

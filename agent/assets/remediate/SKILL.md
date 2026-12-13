@@ -20,8 +20,9 @@ Never expose credentials, bypass a control or weaken a test to satisfy a rule.
 
 Check Node.js, Python and PHP support on every remediation pass before package
 selection or resolution, including when Audit reports zero package findings.
-Use the [runtime lifecycle card](references/runtimes.md) to verify target pins
-and make a required end-of-life upgrade the first implementation layer.
+Use the [runtime lifecycle card](references/runtimes.md) to start from
+`audit query runtime` and Audit's runtime layer, verify target pins and make a
+required end-of-life upgrade the first implementation layer.
 Capture and read Audit recommendation evidence where supported and authorized.
 Use the [recommendation evidence card](references/recommendations.md) to check
 coverage and recover missing evidence before relying on a package plan.

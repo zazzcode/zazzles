@@ -3,6 +3,7 @@ package intake
 import (
 	"encoding/json"
 	"slices"
+	"strconv"
 )
 
 // RecommendationEvidence describes planning inputs only. It never authorizes an
@@ -17,6 +18,9 @@ type RecommendationEvidence struct {
 	Runtime         json.RawMessage  `json:"runtime,omitempty"`
 	Recommendations []recommendation `json:"recommendations"`
 	Plan            *recommendedPlan `json:"plan,omitempty"`
+	// Lifecycle holds the project's findings.runtimes summary rows as saved, in summary order.
+	Lifecycle    []json.RawMessage `json:"lifecycle,omitempty"`
+	RuntimeLayer *runtimeLayer     `json:"runtime_layer,omitempty"`
 }
 
 // Keep the action order and identities. The digest-bound companion owns
@@ -116,8 +120,16 @@ func (s *capture) recommendations(id string, bound bool) RecommendationEvidence 
 	if ref := s.manifest.Remediation; ref != nil {
 		r.CompanionSHA256 = ref.SHA256
 	}
-	c := s.assessments[id]
+	c, assessed := s.assessments[id]
+	rows := s.lifecycle[id]
+	r.Lifecycle = rows
+	layer := layerFromRows(rows)
 	switch {
+	case assessed && s.outdated != 0:
+		// The companion's evaluator is older than this build's. Its assessment is never read as
+		// recommendation evidence; an offline reevaluation of a private copy replaces it.
+		r.Status, r.Recovery = "missing", "reevaluate_copy"
+		r.Reasons = []string{"candidate_evaluator_outdated:" + strconv.Itoa(s.outdated)}
 	case !slices.Contains([]string{"npm", "pnpm", "php", "python"}, p.Ecosystem) || c.Status == "unsupported":
 		r.Status, r.Recovery = "unsupported", "review_capability"
 		r.Reasons = append([]string{"unsupported_assessment"}, c.Reasons...)
@@ -131,8 +143,18 @@ func (s *capture) recommendations(id string, bound bool) RecommendationEvidence 
 		if !valid {
 			r.Reasons = append(r.Reasons, "plan_prerequisite_invalid")
 		}
-		if len(c.Runtime) == 0 || string(c.Runtime) == "null" {
+		runtime := len(c.Runtime) != 0 && string(c.Runtime) != "null"
+		if !runtime && len(rows) == 0 {
 			r.Reasons = append(r.Reasons, "runtime_evidence_missing")
+		}
+		if runtime {
+			layer = layerFromPlan(plan, c.Runtime)
+			// The recommended line is below a locked package's minimum: plan the smallest
+			// maintained line that meets it.
+			var base runtimeBaseline
+			if json.Unmarshal(c.Runtime, &base) == nil && slices.Contains(base.Limits, limitBelowLockedMinimum) && !slices.Contains(r.Reasons, limitBelowLockedMinimum) {
+				r.Reasons = append(r.Reasons, limitBelowLockedMinimum)
+			}
 		}
 		r.Status, r.Recovery = "available", "none"
 		if c.Status != "computed" || len(r.Reasons) > 0 {
@@ -142,6 +164,7 @@ func (s *capture) recommendations(id string, bound bool) RecommendationEvidence 
 			}
 		}
 	}
+	r.RuntimeLayer = &layer
 	if !bound || p.Status != "audited" || s.projects[id].Outcome != "audited" {
 		r.Reasons = append(r.Reasons, "capture_or_inputs_incomplete")
 		if r.Status == "available" {

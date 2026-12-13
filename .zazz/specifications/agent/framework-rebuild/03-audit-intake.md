@@ -37,6 +37,18 @@ revision. Leave detectors and their documentation unchanged.
   received a generic importer error because its manager wrote two YAML
   documents. Distinguish this condition while retaining the coverage hold.
 
+- December 13, 2026. Audit 19 ([19G](../../audit/19g-agent-integration.md)):
+  recommendation evidence gains the project's `findings.runtimes` rows as
+  `lifecycle`, a `runtime_layer` state, plan action layers and the kept
+  companion fields. `runtime_evidence_missing` needs both the companion
+  runtime and the lifecycle rows absent. A differing lifecycle replay fails
+  intake with `lifecycle_replay_mismatch`. A bundle from an older candidate
+  evaluator is verified through an offline reevaluated replay and reports
+  `candidate_evaluator_outdated:<version>` with recovery `reevaluate_copy`.
+  The copier skips a project's target-relative `lockfile` and the top-level
+  `excluded_locks`. Qualification, coverage and the signed objective are
+  unchanged.
+
 ## Consume Audit recommendations before planning
 
 At each [required checkpoint](../../../../agent/assets/remediate/references/recommendations.md),

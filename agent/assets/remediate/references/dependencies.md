@@ -11,10 +11,13 @@
    Record any gaps for the affected project and scope.
    A missing project, unsupported source or failed detector is an open coverage gap.
 2. For confirmed end of life, make the runtime upgrade the first implementation layer
-   for affected work. After a runtime change, verify the upgrade and capture and read
-   recommendation evidence before package selection. Then select and resolve package
-   changes on the new runtime. Use the [strategy](strategy.md) and [branch management](stack.md)
-   guides for subsequent package choices and dependent layers.
+   for affected work. Follow `runtime_layer.state`: put the `runtime` layer first for
+   `required` or `floor_only`, and measure the release first for `unverified`. Stack
+   only `dependent` actions on that layer and hold them until it is verified. Plan
+   `independent` actions on the base revision. After a runtime change, verify the upgrade
+   and capture and read recommendation evidence before package selection. Then select and
+   resolve package changes on the new runtime. Use the [strategy](strategy.md) and
+   [branch management](stack.md) guides for subsequent package choices and dependent layers.
    Check every association against the grant. Prioritize production exposure, severity,
    prerequisites unlocked and shared fixes. Explain exceptions and reserve disjoint work
    for independent workers. Preserve original advisory IDs and track runtime evidence
@@ -35,8 +38,11 @@
    changed lock versions, distinct affected instances, all original associations,
    new findings and source holds. A control or a missing advisory cannot prove
    replacement. Compare both scopes to the original baseline and to the immediate parent
-   for stacked layers. A zero registry result remains an observation. Verify the runtime
-   pins and lifecycle evidence at the final candidate revision. Capture and read its
+   for stacked layers. Reconcile a stacked layer with
+   `audit compare --before BASE --after HEAD --parent PARENT --format evidence` and one
+   original advisory with `--advisory ID`, or one library with `--library NAME`.
+   A zero registry result remains an observation. Verify the runtime pins and lifecycle
+   evidence at the final candidate revision. Capture and read its
    recommendation evidence and record any remaining recommendation gaps.
 6. Repeat on each exact published head and the exact integrated commit. Report the
    original total, verified IDs, regressions, residuals, unknowns, unresolved runtime

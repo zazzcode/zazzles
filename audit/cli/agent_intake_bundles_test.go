@@ -19,6 +19,15 @@ func TestAgentIntakeBundlesCurrent(t *testing.T) {
 		"python-eol-plan": func(t *testing.T) string {
 			return pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", nil), nil)
 		},
+		// .nvmrc 18.19.0 and a fix that needs Node 20: the action links to the runtime move.
+		"node-ordering": func(t *testing.T) string { return nodeFixtureRun(t, "node-ordering", nil) },
+		// An engines floor with no pin and no measured release.
+		"node-floor": func(t *testing.T) string { return nodeFixtureRun(t, "node-floor", nil) },
+		// The same floor with a measured production release on a supported line.
+		"node-floor-observed": func(t *testing.T) string {
+			record := observationRecord(t, t.TempDir(), "node.json", ".", "node", "24.11.1")
+			return nodeFixtureRun(t, "node-floor", nil, "--runtime-evidence", record)
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			out := run(t)

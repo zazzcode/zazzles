@@ -87,7 +87,10 @@ already copies); Scan; host workflows; target files; access grants; any Audit ev
 
 ### 4.2 Plan fields and layers (part 1; ships with 19D)
 
-The moved-evaluation rule below lands in part 2 with AC 4, because its fixture comes from 19E.
+The moved-evaluation rule lands in part 2 with AC 4, because its fixture comes from 19E: when
+`evaluated` differs from `current`, layers still follow Audit's `prerequisite` links only (plan
+decision 21). An action Audit admits on the current line stays `independent` even though its
+baseline was evaluated on the moved runtime.
 
 
 - Kept from the companion, never recomputed: plan action `basis` and `prerequisite`;
@@ -279,6 +282,48 @@ pushed before part 1 is green.
   `independent` with no `basis` or `prerequisite`; the former loop over `actions[1:]` saw only
   the projected action. Mutation check: classing an action without a prerequisite `dependent`
   fails the test.
+- 2026-12-13. Part 2 implementation (opus). Halt and deviations, with evidence:
+  - **Halt, moved-evaluation rule.** §4.2 announces a moved-evaluation rule for AC 4 but states
+    none, and a rule that makes every action `dependent` when `evaluated` differs from `current`
+    contradicts 19E §4.4 and plan decision 21: on `node-floor` the evaluation moves to `24.x`,
+    yet `zz-easy` is admitted on the current floor and has no `prerequisite`. No such rule is
+    implemented; layers follow Audit's `prerequisite` only. `TestIntakeMovedEvaluationLayers`
+    checks `node-ordering` (its one action links, so it is `dependent`), the copy without
+    `evaluated` and the runtime action, whose links are removed too because a `prerequisite`
+    naming no action fails closed (§2 item 3), and `node-floor` (`zz-easy` `independent`,
+    `zz-hard` `dependent`). Lead, 2026-12-13: no blanket rule; §4.2 now states that layers follow `prerequisite` only.
+  - Runtime layer cases the §4.3 table leaves to "otherwise" while a `runtime-upgrade` action
+    exists (a floor whose measured releases include `unknown`; `unbound` with only supported
+    measurements) are `unverified`, not `none`, because the plan still holds a runtime move.
+  - "Without a companion plan" means no companion assessment was read (recommendations not
+    collected, unsupported, or an outdated evaluator) or the assessment has no runtime baseline.
+    A baseline without a move gives `none`. Rows of the `audit_tool` environment (the detector's
+    interpreter) are never read for the state.
+  - The baseline limit `recommended_below_locked_minimum` is copied from `runtime.limits` into
+    `reasons`, so such a project reads `partial` with `review_gaps`.
+  - AC 7 replay check. Since 19F, `audit query validate` derives the rows again and refuses a
+    changed `findings.runtimes` first (`runtime_lifecycle_mismatch`, exit 3); intake names that
+    refusal `lifecycle_replay_mismatch`. The comparison after `ingest --raw` stays as a second
+    check; no test reaches it past validation.
+  - AC 6 trigger. The evaluator refusal exits 3 and writes no findings, so the fallback runs when
+    the plain replay exits outside 0, 1 and 3 or writes no `findings.json`. It is accepted only
+    when `reevaluated_from.candidate_evaluation_version` equals the saved version and the
+    replay's own evaluator differs.
+  - AC 5. "`node-floor-observed` with a record 18.x `eol`" edits the loaded companion's
+    `observed[]` in memory rather than adding a fourth bundle. "A project on a supported line
+    with no move" is captured in the test with the Agent harness: `eol-node` with `.nvmrc`
+    24.11.1 and `--remediation-facts --offline`.
+  - AC 2 pre-19 case. No saved pre-19 bundle with a current-evaluator companion exists. The test
+    removes `runtime_lifecycle`, `runtime_schedules` and `findings.runtimes` from the captured
+    bundle and re-pins it: Audit replays it with no rows and intake reports none and state
+    `none`. `runtime_evidence_missing` belongs to collected assessments, so its
+    companion-runtime-absent case is in AC 7's table.
+  - AC 8. The target's excluded member lock leaves project coverage incomplete, so the capture
+    exits 3; intake still loads it.
+  - Files outside §3's table: `agent/internal/intake/intake_test.go` (the fake npm and capture
+    helpers move out of `fixtureRequest` for reuse), `agent/assets/remediate/SKILL.md` and
+    `references/{stack,strategy}.md` (the runtime layer and compare flags where the skill orders
+    work).
 
 ## Shared agent rules
 

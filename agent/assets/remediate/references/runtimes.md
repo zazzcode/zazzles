@@ -6,6 +6,31 @@ the exact target revision and cover every project and environment it uses or
 explicitly supports. Retain the original runtime and dependency baselines before
 making changes, including both dependency scopes and their original advisory IDs.
 
+## Start from Audit's lifecycle evidence
+
+- Run `audit query runtime --bundle DIR` on the baseline capture and read
+  `recommendation_evidence.lifecycle` and `runtime_layer` in `inspect` or
+  `coverage`. Each row names the project, runtime, environment and context,
+  its status (`supported`, `ending`, `eol` or `unknown`), end dates and the
+  suggested line from the schedule saved in the bundle.
+- Reread the live upstream sources only when the schedule is stale (limit
+  `schedule_stale:<runtime>` or more than 90 days old), a row is `unknown`,
+  or a newer line exists than the schedule lists. Otherwise cite the saved
+  schedule's identity and age.
+- Act on `runtime_layer.state`. It reads the baseline's `current_basis` and
+  measured releases (`observed`), so a declared floor never passes for the
+  running release.
+
+| State | Next step |
+|---|---|
+| `required` | Upgrade to the maintained line first. With `recommended_below_locked_minimum` in the reasons, choose the smallest maintained line that meets the locked minimum. |
+| `floor_only` | Raise the stale floor only. The measured supported release verifies it. |
+| `unverified` | Measure the running release before choosing between an upgrade and a floor edit. Dependent actions stay held. |
+| `none` | No runtime layer. Plan package work on the base. |
+
+- Record a measured release as a `--runtime-evidence` record
+  (`zazzles.audit.runtime-observation/v1`) for the next authorized capture.
+
 ## Establish which releases are in use or supported
 
 - Inspect development, test, CI, build and deployment configuration. Follow
@@ -23,9 +48,10 @@ making changes, including both dependency scopes and their original advisory IDs
   local interpreter, broad range or engine declaration cannot establish which
   version a target uses. A range that permits end-of-life releases is also
   distinct from a documented promise to support them.
-- For each release line or explicit support promise, read the live upstream
-  sources. Record the source URL, observation date, support phase and relevant
-  support end dates. Resolve ambiguous or conflicting evidence before relying on it.
+- When the saved schedule needs a reread, read the live upstream sources for
+  each affected release line or explicit support promise. Record the source URL,
+  observation date, support phase and relevant support end dates. Resolve
+  ambiguous or conflicting evidence before relying on it.
   - Node.js uses the [release status](https://nodejs.org/en/about/previous-releases)
     and [Release Working Group schedule](https://github.com/nodejs/Release#release-schedule).
   - Python uses the [Developer's Guide version status](https://devguide.python.org/versions/).
@@ -38,14 +64,16 @@ making changes, including both dependency scopes and their original advisory IDs
   on vendor support beyond upstream end of life, require dated vendor evidence
   for the exact distribution, release, update channel and security coverage.
   Record the upstream end-of-life status and the vendor support end date separately.
-- For a confirmed end-of-life runtime or explicit support promise, drive the
-  upgrade to the current maintained stable release, choosing the latest
-  Node.js LTS for Node.js. Prefer a supported line that fits the target
-  when the newest release would require unrelated platform changes.
+- For a `required` layer, a confirmed end-of-life runtime or explicit support
+  promise, drive the upgrade to the current maintained stable release, choosing
+  the latest Node.js LTS for Node.js. For `floor_only`, edit only the stale
+  floor. Prefer a supported line that fits the target when the newest release
+  would require unrelated platform changes.
   Document the constraint and test the selected line. Follow upstream migration guidance and reconcile
   actual pins, image and platform settings, compatibility floors, supported
   matrices and documentation. Make the runtime upgrade the first implementation
-  layer for affected work. Include the minimum dependency or caller changes
+  layer for affected work. Stack only Audit's `dependent` actions on it and plan
+  `independent` actions on the base. Include the minimum dependency or caller changes
   needed to build and run that layer. If compatibility requires intermediate
   steps, identify the blockers and keep the path to the maintained release explicit.
 - Investigate unknown versions, environments or support. If a dependency on

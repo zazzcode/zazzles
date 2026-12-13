@@ -70,6 +70,25 @@ targeted proposals on the same pinned base. Record decisions to adopt, reject
 or defer actions, explain divergence and verify what resolved in the actual
 locks and installs. Follow the [draft PR review checklist](stack.md#draft-pr-review-checklist).
 
+### Read plan layers and runtime fields
+
+- Keep each recommendation's `eligibility` and `runtime_option`, and the plan's
+  `conflicts` and `excluded`, as Audit wrote them. Read each action's `basis`,
+  `prerequisite` and `prerequisite_reason`.
+- Intake adds each action's `layer`. The `runtime-upgrade` action is `runtime`
+  and comes first. An action with a `prerequisite`, including a `basis: projected`
+  Python action, is `dependent`: it holds until the runtime layer is verified and
+  is never eligible now. Every other action is `independent` and is planned on
+  the base revision. `plan_prerequisite_invalid` marks a plan intake could not
+  read, so every non-runtime action is `dependent`.
+- Read the baseline's `current_basis` (`exact`, `line`, `floor` or `unbound`)
+  and `observed[]` through `runtime_layer`, and follow the
+  [runtime layer state](runtimes.md#start-from-audits-lifecycle-evidence).
+  `recommended_below_locked_minimum` means the smallest maintained line that
+  meets a locked minimum lies above the recommended one.
+- `lifecycle_replay_mismatch` means the saved lifecycle rows differ from the
+  replay. Treat the capture as invalid and recapture.
+
 ### Check the evaluated runtime
 
 - Check the runtime assessment for each project and scope even when the plan
@@ -112,6 +131,13 @@ evidence and read the status and plan again. Preserve both evidence versions.
 If required inputs or bindings are missing, make a fresh pinned capture for
 the same revision and scope. Never replace the signed baseline or substitute
 an enriched or separately captured bundle for a signed receipt.
+
+Use `reevaluate_copy` for `candidate_evaluator_outdated:<version>`, a bundle
+from an older candidate evaluator. Make a private copy and run
+`audit ingest --raw COPY/raw --reevaluate --out NEW` into a new private
+folder. It reads only saved inputs and needs no network or registry access.
+Re-pin the new manifest and findings and rerun `inspect` or `coverage` on the
+new folder. The original bundle stays unchanged.
 
 If recovery is blocked, record the project, scope, reason and next action.
 Continue independent work and hold closure for affected work. Keep the gaps

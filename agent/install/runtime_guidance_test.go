@@ -21,6 +21,8 @@ func TestInstallRuntimeLifecycleGuidance(t *testing.T) {
 		}, nil},
 		{"references/dependencies.md", []string{
 			"runtimes.md", "zero package findings", "exact integrated commit", "unresolved runtime",
+			"`runtime` layer first", "only `dependent` actions", "`independent` actions on the base",
+			"audit compare --before", "--parent", "--format evidence", "--advisory", "--library",
 		}, []string{
 			"check [runtime lifecycle](runtimes.md)", "capture audit at that clean revision",
 			"make the runtime upgrade the first implementation layer", "select and resolve package changes on the new runtime",
@@ -35,9 +37,12 @@ func TestInstallRuntimeLifecycleGuidance(t *testing.T) {
 			"upgrade to the current maintained stable", "node.js lts", "without waiting for owner approval",
 			"independently reviewed design", "authorized draft", "signed gates", "original advisory ids",
 			"actual runtime", "lockfiles", "all and production scopes", "final head", "report unresolved",
+			"audit query runtime --bundle", "recommendation_evidence.lifecycle", "runtime_layer", "schedule_stale:<runtime>",
+			"90 days", "`unknown`", "newer line", "`required`", "`floor_only`", "`unverified`", "`none`",
+			"recommended_below_locked_minimum", "--runtime-evidence",
 		}, []string{
 			"before package selection or resolution", "retain the original runtime and dependency baselines",
-			"first implementation layer", "select package changes and regenerate lockfiles on the new runtime",
+			"audit query runtime", "reread the live upstream sources only", "first implementation layer", "select package changes and regenerate lockfiles on the new runtime",
 			"compare both scopes against the original baselines",
 		}},
 	}

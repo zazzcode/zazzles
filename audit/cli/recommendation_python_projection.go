@@ -1,0 +1,349 @@
+package cli
+
+import (
+	"encoding/json"
+	"maps"
+	"slices"
+	"strings"
+
+	"github.com/pelletier/go-toml/v2"
+	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	python "github.com/zazzcode/zazzles/audit/internal/parse/python"
+)
+
+// pythonPass is one Python lock or input as the current assessment read it: what rebuilding its
+// graph needs, the current graph and the current result.
+type pythonPass struct {
+	source, scope string
+	data          []byte
+	declarations  pythonDeclarations
+	defaults      bool
+	project       model.Project
+	graph         facts.Graph
+	assessment    facts.ProjectCandidates
+}
+
+// projectPython runs, for a project whose Python line is end-of-life, ending or unbound, a second
+// assessment of each input on a proposed environment for the recommended line, and records it
+// as the baseline's projection. When it runs, the plan starts with the runtime-upgrade action,
+// keeps the current actions in order and appends the actions only the projection finds, each
+// with basis projected and the runtime-upgrade prerequisite. The current assessment, its copies,
+// counts and coverage are unchanged.
+func (b bundle) projectPython(index int, scope string, passes []pythonPass, result *facts.ProjectCandidates) {
+	base := b.runtimeBaseline(index, "python")
+	if base == nil || base.Recommended == "" || len(passes) == 0 || b.candidates == nil ||
+		base.CurrentStatus != "eol" && base.CurrentStatus != "ending" && base.CurrentBasis != "unbound" {
+		return
+	}
+	// Only a project with a recommendation has something to project.
+	if !slices.ContainsFunc(passes, func(pass pythonPass) bool {
+		return pass.assessment.Recommendations != nil && len(*pass.assessment.Recommendations) > 0
+	}) {
+		return
+	}
+	line := strings.TrimSuffix(base.Recommended, ".x")
+	p := facts.RuntimeProjection{Line: line, Tested: facts.ProjectionTested{Kind: "range"},
+		Changes: []facts.ProjectionChange{}, Blockers: []facts.ProjectionBlocker{}, Edges: []facts.ProjectionEdge{},
+		Regeneration: []facts.ProjectionRegeneration{}, Limits: []string{}}
+	spec := requiresPython(passes[0].declarations.Manifest)
+	on, admitted := model.PythonSpecifierOnLine(spec, line)
+	p.Tested.Admitted = admitted
+	switch on {
+	case model.LineNone:
+		p.Blockers = append(p.Blockers, facts.ProjectionBlocker{Kind: "project_requires_python", File: "pyproject.toml", Requires: model.CleanText(spec)})
+	case model.LineSome:
+		p.Limits = append(p.Limits, "patch_dependent")
+	case model.LineUnknown:
+		p.Limits = append(p.Limits, "project_requires_python_unknown")
+	}
+	plan := &facts.ConsolidatedPlan{Recommendations: []string{}, Actions: []facts.PlanAction{}, Covered: []string{},
+		Remaining: []facts.RecommendationCopy{}}
+	var appended []facts.PlanAction
+	policy := lifecycle.ProjectedPolicy(versionPolicy("python"))
+	for _, pass := range passes {
+		mergePlan(plan, pass.assessment.Plan)
+		env := lifecycle.ProjectedEnvironment(graphEnvironment(pass.graph), line)
+		graph := python.CopyGraphIn(pass.source, pass.data, pass.declarations.Manifest, pass.declarations.Workspaces,
+			pass.defaults, env, pass.scope)
+		projected := b.recommendCandidateGraph(graph, pass.project, scope, policy)
+		b.compareGraphs(&p, pass, graph, env)
+		appended = b.compareRecommendations(&p, pass, graph, projected, appended)
+	}
+	lifecycle.FinishProjection(&p)
+	base.Projections = []facts.RuntimeProjection{p}
+	upgrade := facts.PlanAction{RecommendationAction: facts.RecommendationAction{Action: "runtime-upgrade", Package: "python",
+		Current: base.Current, Target: base.Recommended}, Recommendations: []string{}}
+	plan.Actions = append(append([]facts.PlanAction{upgrade}, plan.Actions...), appended...)
+	result.Plan = plan
+}
+
+// compareGraphs records the marker edges the projected line changes, the input files to
+// regenerate, the lock's and the locked releases' Requires-Python that exclude the line, and why
+// a marker stays undecided there.
+func (b bundle) compareGraphs(p *facts.RuntimeProjection, pass pythonPass, graph facts.Graph, env map[string]string) {
+	affected := map[string]bool{}
+	for _, assessment := range pass.assessment.Assessments {
+		affected[assessment.Location] = true
+	}
+	// An affected copy the current graph does not reach has no assessment; its record does.
+	vulnerable := map[string]bool{}
+	for _, library := range pass.project.Libraries {
+		if len(library.Advisories) > 0 {
+			vulnerable[library.Name+"@"+library.Version] = true
+		}
+	}
+	for location, node := range pass.graph.Nodes {
+		if vulnerable[node.Name+"@"+node.Version] {
+			affected[location] = true
+		}
+	}
+	regenerate := func(reason string) {
+		p.Regeneration = append(p.Regeneration, facts.ProjectionRegeneration{File: pass.source, Reason: reason})
+	}
+	for _, edge := range lifecycle.EdgeChanges(pass.graph, graph, affected) {
+		p.Edges = append(p.Edges, edge)
+		if edge.Change == "activated" && !edge.Locked {
+			regenerate("new_dependency_unlocked")
+		} else if edge.Change != "unknown" {
+			regenerate("marker_edges_changed")
+		}
+	}
+	for _, edge := range graph.Edges {
+		if edge.Marker != "" && edge.Reason == "marker_unbound" {
+			p.Limits = append(p.Limits, lifecycle.MarkerLimits(edge.Marker, env)...)
+		}
+		if edge.Kind == "optional" && edge.Group != "" && edge.From == "" {
+			p.Limits = append(p.Limits, "group_not_evaluated:"+model.CleanText(edge.Group))
+		}
+	}
+	line := strings.TrimPrefix(env["python_full_version"], model.LinePrefix)
+	if spec := lockRequiresPython(pass.source, pass.data); spec != "" {
+		if on, _ := model.PythonSpecifierOnLine(spec, line); on == model.LineNone {
+			p.Blockers = append(p.Blockers, facts.ProjectionBlocker{Kind: "lock_requires_python", File: pass.source, Requires: model.CleanText(spec)})
+			regenerate("lock_requires_python_excludes")
+		}
+	}
+	for _, location := range slices.Sorted(maps.Keys(graph.Nodes)) {
+		node := graph.Nodes[location]
+		if node.ExcludedBy != "" || !node.Public {
+			continue
+		}
+		release, ok := b.candidates.Releases(node).Releases[node.Version]
+		if !ok || release.EligibilityUnknown != "" {
+			p.Limits = append(p.Limits, "metadata_unavailable:"+node.Name)
+			continue
+		}
+		requires := release.Engines["python_full_version"]
+		if on, _ := model.PythonSpecifierOnLine(requires, line); on == model.LineNone {
+			p.Blockers = append(p.Blockers, facts.ProjectionBlocker{Kind: "locked_release_requires_python", Package: node.Name,
+				Version: node.Version, File: pass.source, Requires: model.CleanText(requires)})
+			regenerate("lock_requires_python_excludes")
+		}
+	}
+}
+
+// compareRecommendations records each current recommendation whose outcome differs on the
+// projected line, judged by its target's Requires-Python, and returns the appended actions: the
+// projected plan's actions the current plan lacks, linked to the runtime action and to the
+// current recommendation of the same controller.
+func (b bundle) compareRecommendations(p *facts.RuntimeProjection, pass pythonPass, graph facts.Graph,
+	projected facts.ProjectCandidates, appended []facts.PlanAction) []facts.PlanAction {
+	current := []facts.Recommendation{}
+	if pass.assessment.Recommendations != nil {
+		current = *pass.assessment.Recommendations
+	}
+	byController := map[string]*facts.Recommendation{}
+	if projected.Recommendations != nil {
+		for i := range *projected.Recommendations {
+			r := &(*projected.Recommendations)[i]
+			byController[controllerKey(r.Controller)] = r
+		}
+	}
+	originals := map[string]string{}
+	for _, r := range current {
+		if proposed := byController[controllerKey(r.Controller)]; proposed != nil {
+			originals[proposed.ID] = r.ID
+		}
+		outcome := b.projectedOutcome(p, r, byController[controllerKey(r.Controller)], graph)
+		if r.Status == "candidate-found" && r.Eligibility == "eligible" && len(r.Actions) > 0 &&
+			outcome.Status == "conditional" && outcome.Target == r.Actions[0].Target {
+			continue
+		}
+		p.Changes = append(p.Changes, facts.ProjectionChange{Recommendation: r.ID,
+			Current: facts.ProjectionOutcome{Status: r.Status, Reason: r.Reason}, Projected: outcome})
+	}
+	if projected.Plan == nil {
+		return appended
+	}
+	key := func(a facts.PlanAction) string {
+		return strings.Join([]string{a.Action, a.Package, a.Location, a.Target}, "\x00")
+	}
+	seen := map[string]bool{}
+	if pass.assessment.Plan != nil {
+		for _, a := range pass.assessment.Plan.Actions {
+			seen[key(a)] = true
+		}
+	}
+	for _, a := range appended {
+		seen[key(a)] = true
+	}
+	for _, a := range projected.Plan.Actions {
+		if seen[key(a)] {
+			continue
+		}
+		seen[key(a)] = true
+		ids := []string{}
+		for _, id := range a.Recommendations {
+			if original := originals[id]; original != "" && !slices.Contains(ids, original) {
+				ids = append(ids, original)
+			}
+		}
+		a.Recommendations, a.Joint = ids, ""
+		a.Basis, a.Prerequisite, a.PrerequisiteReason = "projected", "runtime-upgrade", ""
+		appended = append(appended, a)
+	}
+	return appended
+}
+
+// projectedOutcome judges one recommendation on the projected line by the Requires-Python of the
+// release its controller would move to. Missing or unverified release metadata is unknown and
+// never clears the finding.
+func (b bundle) projectedOutcome(p *facts.RuntimeProjection, current facts.Recommendation, proposed *facts.Recommendation,
+	graph facts.Graph) facts.ProjectionOutcome {
+	found := proposed != nil && proposed.Status == "candidate-found" && proposed.Eligibility == "eligible" && len(proposed.Actions) > 0
+	target := ""
+	if found {
+		target = proposed.Actions[0].Target
+	} else if target = blockedTarget(proposed); target == "" {
+		target = blockedTarget(&current)
+	}
+	reason := current.Reason
+	if proposed != nil && proposed.Reason != "" {
+		reason = proposed.Reason
+	}
+	if target == "" {
+		return facts.ProjectionOutcome{Status: "unknown", Reason: reason}
+	}
+	node, ok := graph.Nodes[current.Controller.To]
+	if !ok {
+		return facts.ProjectionOutcome{Status: "unknown", Target: target, Reason: "controller_not_projected"}
+	}
+	release, ok := b.candidates.Releases(node).Releases[target]
+	// A release whose dependency metadata could not be read is unknown here too; one whose
+	// markers stay undecided on the line keeps the projected assessment's own reason.
+	if !ok || release.EligibilityUnknown != "" || release.Dependencies == nil && release.DependencyReason != "marker_or_extra_unbound" {
+		p.Limits = append(p.Limits, "metadata_unavailable:"+node.Name)
+		return facts.ProjectionOutcome{Status: "unknown", Target: target, Reason: "metadata_unavailable"}
+	}
+	requires := release.Engines["python_full_version"]
+	status, why := lifecycle.CandidateOnLine(requires, p.Line, b.runtimeSnapshot())
+	switch {
+	case status == "blocked":
+		p.Blockers = append(p.Blockers, facts.ProjectionBlocker{Kind: "candidate_requires_python", Package: node.Name,
+			Version: target, File: current.Controller.Manifest, Requires: model.CleanText(requires)})
+	case why == "patch_dependent":
+		p.Limits = append(p.Limits, why)
+	case status == "conditional" && !found:
+		// The line admits the release, but something other than the runtime holds it.
+		status, why = "unknown", reason
+	}
+	return facts.ProjectionOutcome{Status: status, Target: target, Reason: why}
+}
+
+// blockedTarget is the release a recommendation's controller copy would need, from its
+// remaining next steps.
+func blockedTarget(r *facts.Recommendation) string {
+	if r == nil {
+		return ""
+	}
+	for _, copy := range r.Remaining {
+		if copy.Location != r.Controller.To {
+			continue
+		}
+		for _, step := range copy.NextSteps {
+			if step.Target != "" && step.Package == copy.Name {
+				return step.Target
+			}
+		}
+	}
+	return ""
+}
+
+func controllerKey(e facts.Edge) string {
+	return strings.Join([]string{e.Manifest, e.Name, e.To, e.Group}, "\x00")
+}
+
+// mergePlan appends one input's current plan to the project's.
+func mergePlan(dst, src *facts.ConsolidatedPlan) {
+	if src == nil {
+		return
+	}
+	dst.Recommendations = append(dst.Recommendations, src.Recommendations...)
+	dst.Actions = append(dst.Actions, src.Actions...)
+	dst.Conflicts = append(dst.Conflicts, src.Conflicts...)
+	dst.Covered = append(dst.Covered, src.Covered...)
+	dst.CoveredCopies = append(dst.CoveredCopies, src.CoveredCopies...)
+	dst.Remaining = append(dst.Remaining, src.Remaining...)
+	dst.Excluded = append(dst.Excluded, src.Excluded...)
+	dst.Reconciled = append(dst.Reconciled, src.Reconciled...)
+	dst.Joint = append(dst.Joint, src.Joint...)
+}
+
+// graphEnvironment is the marker environment the current graph was built in, lock binding
+// included; every node of one graph shares it.
+func graphEnvironment(graph facts.Graph) map[string]string {
+	for _, location := range slices.Sorted(maps.Keys(graph.Nodes)) {
+		if env := graph.Nodes[location].Environment; env != nil {
+			return maps.Clone(env)
+		}
+	}
+	return map[string]string{}
+}
+
+// requiresPython reads the project's own Requires-Python from its captured pyproject.toml.
+func requiresPython(manifest []byte) string {
+	var document struct {
+		Project struct {
+			RequiresPython string `toml:"requires-python"`
+		}
+	}
+	if toml.Unmarshal(manifest, &document) != nil {
+		return ""
+	}
+	return strings.TrimSpace(document.Project.RequiresPython)
+}
+
+// lockRequiresPython reads the Python range a lock was resolved for: requires-python of uv.lock
+// and pylock.toml, or the exact interpreter Pipfile.lock records.
+func lockRequiresPython(source string, data []byte) string {
+	switch source {
+	case "uv.lock", "pylock.toml":
+		var document struct {
+			RequiresPython string `toml:"requires-python"`
+		}
+		if toml.Unmarshal(data, &document) == nil {
+			return strings.TrimSpace(document.RequiresPython)
+		}
+	case "Pipfile.lock":
+		var document struct {
+			Meta struct {
+				Requires struct {
+					Version     string `json:"python_version"`
+					FullVersion string `json:"python_full_version"`
+				} `json:"requires"`
+			} `json:"_meta"`
+		}
+		if json.Unmarshal(data, &document) != nil {
+			return ""
+		}
+		if v := strings.TrimSpace(document.Meta.Requires.FullVersion); model.StablePythonVersion(v) {
+			return "==" + v
+		}
+		if v := strings.TrimSpace(document.Meta.Requires.Version); model.StablePythonVersion(v) {
+			return "==" + v + ".*"
+		}
+	}
+	return ""
+}

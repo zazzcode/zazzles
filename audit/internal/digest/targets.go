@@ -71,7 +71,7 @@ func (b *projectBuilder) targetFacts(r *row) *Target {
 }
 
 // runtimeStatus compares the target's runtime requirement with the project's current runtime
-// and the recommended line.
+// and the recommended line. A Python current that is a line ("3.9") is checked over the line.
 func (b *projectBuilder) runtimeStatus(requirements map[string]string) string {
 	if b.cand == nil || b.cand.Runtime == nil {
 		if len(requirements) == 0 {
@@ -87,7 +87,12 @@ func (b *projectBuilder) runtimeStatus(requirements map[string]string) string {
 	if b.policy.Match == nil {
 		return runtimeUnknown
 	}
-	if rt.Current != "" {
+	if rt.Runtime == "python" && rt.Current != "" && strings.Count(rt.Current, ".") < 2 {
+		// A Python current bound to a line is met only when the requirement admits the whole line.
+		if on, _ := model.PythonSpecifierOnLine(requirement, rt.Current); on == model.LineAll {
+			return runtimeMet
+		}
+	} else if rt.Current != "" {
 		if matches, supported := b.policy.Match(rt.Current, requirement); supported && matches {
 			return runtimeMet
 		}
@@ -101,10 +106,10 @@ func (b *projectBuilder) runtimeStatus(requirements map[string]string) string {
 	if rt.Runtime == "python" {
 		// A Python line is an interval of releases: the move is needed when the recommended
 		// line admits the requirement in whole or in part.
-		switch model.PythonSpecifierOnLine(requirement, strings.TrimSuffix(rt.Recommended, ".x")) {
-		case "all", "some":
+		switch on, _ := model.PythonSpecifierOnLine(requirement, strings.TrimSuffix(rt.Recommended, ".x")); on {
+		case model.LineAll, model.LineSome:
 			return runtimeNeeds
-		case "none":
+		case model.LineNone:
 			return runtimeExceeds
 		}
 		return runtimeUnknown
@@ -134,7 +139,7 @@ func lineVersion(line string) string {
 func (b *projectBuilder) everyLine(runtime string, lines []string, requirement string) bool {
 	for _, line := range lines {
 		if runtime == "python" {
-			if model.PythonSpecifierOnLine(requirement, line) != "all" {
+			if on, _ := model.PythonSpecifierOnLine(requirement, line); on != model.LineAll {
 				return false
 			}
 			continue

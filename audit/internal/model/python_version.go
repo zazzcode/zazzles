@@ -282,61 +282,133 @@ func matchPythonSpecifier(version, spec string) (bool, bool) {
 	}
 }
 
-// PythonSpecifierOnLine reports how much of a release line ("3.12") a requirement admits:
-// "all" when every final release of the line satisfies it, "none" when none does, "some"
-// otherwise, and "unknown" when the line or the specifier cannot be evaluated. It accepts a
-// single specifier or a comma set. A clause changes its answer only at a patch it names, so
-// the line's releases are sampled around each named patch and past the highest.
-func PythonSpecifierOnLine(specifier, line string) string {
+// LineMatch is how much of a release line a requirement admits.
+type LineMatch int
+
+const (
+	// LineUnknown means the line or the requirement cannot be evaluated.
+	LineUnknown LineMatch = iota
+	// LineNone means no final release of the line satisfies the requirement.
+	LineNone
+	// LineSome means some, but not every, final release of the line satisfies it.
+	LineSome
+	// LineAll means every final release of the line satisfies it.
+	LineAll
+)
+
+func (m LineMatch) String() string {
+	return [...]string{"unknown", "none", "some", "all"}[m]
+}
+
+// PythonSpecifierOnLine reports how much of a release line ("3.12") a requirement admits, over
+// the line's final releases from X.Y.0 up to X.(Y+1).0, and the admitted sub-range for LineAll
+// and LineSome (">=3.12.4,<3.13"). It accepts a single specifier, a comma set and the
+// double-pipe union. A clause changes its answer only at a patch it names or the next one, so
+// the line is evaluated at those patches and is constant between them; no patch is invented.
+func PythonSpecifierOnLine(specifier, line string) (LineMatch, string) {
 	major, minor, ok := strings.Cut(line, ".")
 	if !ok || !isDigits(major) || !isDigits(minor) {
-		return "unknown"
+		return LineUnknown, ""
 	}
 	specifier = strings.TrimSpace(specifier)
 	if specifier == "" {
-		return "all"
+		specifier = "*"
 	}
-	if strings.Contains(specifier, "||") {
-		return "unknown"
-	}
-	patches, highest := []int{0}, 0
-	for part := range strings.SplitSeq(specifier, ",") {
-		value := strings.TrimLeft(strings.TrimSpace(part), "=!~<>")
-		p := pep440.FindStringSubmatch(strings.TrimSuffix(strings.TrimSpace(value), ".*"))
-		if p == nil || p[1] != "" && compareDecimal(p[1], "0") != 0 {
-			continue
-		}
-		release := strings.Split(p[2], ".")
-		if len(release) < 2 || compareDecimal(release[0], major) != 0 || compareDecimal(release[1], minor) != 0 {
-			continue
-		}
-		patch := 0
-		if len(release) > 2 {
-			n, err := strconv.Atoi(release[2])
-			if err != nil || n > 1<<30 {
-				return "unknown"
+	members := strings.Split(specifier, "||")
+	breaks := []int{0}
+	for _, member := range members {
+		for part := range strings.SplitSeq(member, ",") {
+			value := strings.TrimLeft(strings.TrimSpace(part), "=!~<>")
+			p := pep440.FindStringSubmatch(strings.TrimSuffix(strings.TrimSpace(value), ".*"))
+			if p == nil || p[1] != "" && compareDecimal(p[1], "0") != 0 {
+				continue
 			}
-			patch = n
+			release := strings.Split(p[2], ".")
+			if len(release) < 2 || compareDecimal(release[0], major) != 0 || compareDecimal(release[1], minor) != 0 {
+				continue
+			}
+			n := 0
+			if len(release) > 2 {
+				var err error
+				if n, err = strconv.Atoi(release[2]); err != nil || n > 1<<30 {
+					return LineUnknown, ""
+				}
+			}
+			breaks = append(breaks, n, n+1)
 		}
-		patches = append(patches, max(patch-1, 0), patch, patch+1)
-		highest = max(highest, patch)
 	}
-	patches = append(patches, highest+2)
-	matched, missed := false, false
-	for _, patch := range patches {
-		match, known := MatchPythonSpecifier(major+"."+minor+"."+strconv.Itoa(patch), specifier)
-		if !known {
-			return "unknown"
+	slices.Sort(breaks)
+	breaks = slices.Compact(breaks)
+	admitted := make([]bool, len(breaks))
+	for i, patch := range breaks {
+		version := major + "." + minor + "." + strconv.Itoa(patch)
+		for _, member := range members {
+			match, known := MatchPythonSpecifier(version, member)
+			if !known {
+				return LineUnknown, ""
+			}
+			admitted[i] = admitted[i] || match
 		}
-		matched, missed = matched || match, missed || !match
 	}
 	switch {
-	case matched && missed:
-		return "some"
-	case matched:
-		return "all"
+	case !slices.Contains(admitted, true):
+		return LineNone, ""
+	case !slices.Contains(admitted, false):
+		return LineAll, lineRange(major, minor, breaks, admitted)
 	}
-	return "none"
+	return LineSome, lineRange(major, minor, breaks, admitted)
+}
+
+// lineRange writes the admitted patches of a line as a specifier: one interval, an interval
+// with single excluded patches, or a union of intervals. The open end is the next line.
+func lineRange(major, minor string, breaks []int, admitted []bool) string {
+	type interval struct{ lo, hi int } // hi < 0: up to the next line
+	var spans []interval
+	for i, ok := range admitted {
+		if !ok {
+			continue
+		}
+		hi := -1
+		if i+1 < len(breaks) {
+			hi = breaks[i+1]
+		}
+		if n := len(spans); n > 0 && spans[n-1].hi == breaks[i] {
+			spans[n-1].hi = hi
+			continue
+		}
+		spans = append(spans, interval{breaks[i], hi})
+	}
+	patch := func(n int) string { return major + "." + minor + "." + strconv.Itoa(n) }
+	next, _ := strconv.Atoi(minor)
+	write := func(s interval) string {
+		if s.hi == s.lo+1 {
+			return "==" + patch(s.lo)
+		}
+		lower := ">=" + major + "." + minor
+		if s.lo > 0 {
+			lower = ">=" + patch(s.lo)
+		}
+		if s.hi < 0 {
+			return lower + ",<" + major + "." + strconv.Itoa(next+1)
+		}
+		return lower + ",<" + patch(s.hi)
+	}
+	single := true
+	for i := 1; i < len(spans); i++ {
+		single = single && spans[i].lo == spans[i-1].hi+1
+	}
+	if len(spans) > 1 && single {
+		text := write(interval{spans[0].lo, spans[len(spans)-1].hi})
+		for i := 1; i < len(spans); i++ {
+			text += ",!=" + patch(spans[i-1].hi)
+		}
+		return text
+	}
+	parts := make([]string, len(spans))
+	for i, s := range spans {
+		parts[i] = write(s)
+	}
+	return strings.Join(parts, " || ")
 }
 
 func isDigits(s string) bool {

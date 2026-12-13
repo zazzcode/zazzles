@@ -1,0 +1,17 @@
+{
+ "info": {
+  "name": "zz-web",
+  "requires_dist": [],
+  "version": "1.0.0"
+ },
+ "urls": [
+  {
+   "digests": {
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "filename": "zz_web-1.0.0-py3-none-any.whl",
+   "requires_python": "",
+   "yanked": false
+  }
+ ]
+}

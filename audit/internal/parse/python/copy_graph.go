@@ -83,25 +83,43 @@ type graphReader struct {
 	facts.Graph
 	input       string
 	environment map[string]string
-	entries     map[string]lockEntry
-	byName      map[string][]string
+	// fixed is a prebuilt environment applied after any lock-level binding.
+	fixed   map[string]string
+	entries map[string]lockEntry
+	byName  map[string][]string
 }
 
 // CopyGraph separates flat evidence from rooted lock inputs. A gap includes the
-// file that establishes its provenance, including when a declaration is missing.
+// file that establishes its provenance, including when a declaration is missing. The marker
+// environment is the detector interpreter's, which a lock's own Python binding replaces.
 func CopyGraph(input string, data, declaration []byte, workspace map[string][]byte, publicDefaults bool, markers *model.PythonMarkers, inputScope string) facts.Graph {
-	reader := graphReader{
-		Graph: facts.Graph{Nodes: make(map[string]facts.Node)}, input: input, entries: make(map[string]lockEntry),
-		byName: make(map[string][]string), environment: make(map[string]string),
-	}
+	environment := make(map[string]string)
 	if markers != nil {
-		model.BindPythonVersion(reader.environment, markers.Version)
+		model.BindPythonVersion(environment, markers.Version)
 		if markers.Platform != "" && markers.Platform != "unknown" {
-			reader.environment["sys_platform"] = markers.Platform
+			environment["sys_platform"] = markers.Platform
 		}
 		if markers.Machine != "" && markers.Machine != "unknown" {
-			reader.environment["platform_machine"] = markers.Machine
+			environment["platform_machine"] = markers.Machine
 		}
+	}
+	return readGraph(input, data, declaration, workspace, publicDefaults, environment, nil, inputScope)
+}
+
+// CopyGraphIn builds the graph in a prebuilt marker environment, such as a projected one. The
+// environment is applied after the lock's own binding, so a lock's recorded interpreter never
+// replaces it. The caller's map is not changed.
+func CopyGraphIn(input string, data, declaration []byte, workspace map[string][]byte, publicDefaults bool, env map[string]string, inputScope string) facts.Graph {
+	return readGraph(input, data, declaration, workspace, publicDefaults, maps.Clone(env), maps.Clone(env), inputScope)
+}
+
+func readGraph(input string, data, declaration []byte, workspace map[string][]byte, publicDefaults bool, environment, fixed map[string]string, inputScope string) facts.Graph {
+	if environment == nil {
+		environment = make(map[string]string)
+	}
+	reader := graphReader{
+		Graph: facts.Graph{Nodes: make(map[string]facts.Node)}, input: input, entries: make(map[string]lockEntry),
+		byName: make(map[string][]string), environment: environment, fixed: fixed,
 	}
 	switch input {
 	case "Pipfile.lock":
@@ -112,6 +130,11 @@ func CopyGraph(input string, data, declaration []byte, workspace map[string][]by
 		reader.readPins(data, publicDefaults, inputScope)
 	}
 	return reader.Graph
+}
+
+// bound applies the prebuilt environment over the lock-level binding.
+func (g *graphReader) bound() {
+	maps.Copy(g.environment, g.fixed)
 }
 
 func (g *graphReader) gap(reason string) {
@@ -189,6 +212,7 @@ func (g *graphReader) readPipenv(data []byte) {
 		return
 	}
 	model.BindPythonVersion(g.environment, lock.Meta.Requires["python_full_version"])
+	g.bound()
 	g.gap("flat_directness_unknown")
 	for _, group := range []struct {
 		name, scope string
@@ -264,6 +288,7 @@ func (g *graphReader) readTOML(data, declaration []byte, workspace map[string][]
 			}
 		}
 	}
+	g.bound()
 	supported := false
 	switch g.input {
 	case "uv.lock":

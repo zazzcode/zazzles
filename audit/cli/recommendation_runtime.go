@@ -3,8 +3,9 @@ package cli
 import (
 	"encoding/json"
 	"maps"
+	"path"
+	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -200,47 +201,106 @@ func phpCurrentBasis(current, source string) string {
 	return ""
 }
 
-// newestPythonMinor is the highest 3.x minor in the bundle's Python schedule, which bounds the
-// search for the lowest release a requires-python specifier admits.
-func (b bundle) newestPythonMinor() int {
-	newest := 0
-	rt := b.runtimeSnapshot().Runtime("python")
-	if rt == nil {
-		return newest
+// pythonBaseline binds the current Python release or line from the project's lifecycle
+// declarations: an exact or line .python-version governs, then an exact or line lock record,
+// then the project's Requires-Python floor. A local and a lock value on different lines leave
+// the runtime unbound with the limit python_current_conflict. The detector interpreter never
+// binds, the value is never padded, and Python is never rebound to the recommended line: the
+// projection evaluates it.
+func (b bundle) pythonBaseline(index int) *facts.RuntimeBaseline {
+	current, source, basis, limit := b.pythonBinding(index)
+	base := buildBaseline(b.runtimeSnapshot(), "python", current, source, b.assessedTime(), nil, false)
+	base.CurrentBasis = basis
+	if limit != "" {
+		base.Limits = append(base.Limits, limit)
 	}
-	for _, entry := range rt.Lines {
-		line := entry.Line
-		if minor, ok := strings.CutPrefix(line, "3."); ok {
-			if n, err := strconv.Atoi(minor); err == nil {
-				newest = max(newest, n)
-			}
-		}
-	}
-	return newest
+	return base
 }
 
-// pythonBaseline reports status and the recommended line only; Python is never rebound.
-func (b bundle) pythonBaseline(index int) *facts.RuntimeBaseline {
-	current, source := "", ""
-	if ref := b.Manifest.Projects[index].PythonDeclarations; ref != nil {
-		declarations, _ := loadPythonDeclarations(b.Raw[ref.Path])
-		var manifest struct {
-			Project struct {
-				RequiresPython string `toml:"requires-python"`
+// pythonBinding returns the bound value, its source, its basis and a conflict limit.
+func (b bundle) pythonBinding(index int) (current, source, basis, limit string) {
+	dir := b.Manifest.Projects[index].Project.Dir
+	type bound struct{ value, line, file string }
+	var local, lock *bound
+	if derived, _ := b.derivedLifecycle(); derived != nil {
+		for _, d := range derived.Declarations {
+			if d.Project != dir || d.Runtime != "python" || len(d.Normalized) != 1 || d.Kind != "exact" && d.Kind != "line" {
+				continue
 			}
-		}
-		if toml.Unmarshal(declarations.Manifest, &manifest) == nil && manifest.Project.RequiresPython != "" {
-			for minor := 0; minor <= b.newestPythonMinor() && current == ""; minor++ {
-				version := "3." + strconv.Itoa(minor) + ".0"
-				if match, known := model.MatchPythonSpecifier(version, manifest.Project.RequiresPython); !known {
-					break
-				} else if match {
-					current, source = version, "requires-python"
-				}
+			value := d.Normalized[0]
+			if d.Kind == "exact" {
+				value = strings.TrimSpace(d.Declaration)
+			}
+			entry := &bound{value: value, line: d.Normalized[0], file: path.Base(d.File)}
+			switch {
+			case d.Environment == "local" && local == nil:
+				local = entry
+			case d.Environment == "lock" && d.Source == "lock_requires_python" && lock == nil:
+				lock = entry
 			}
 		}
 	}
-	return buildBaseline(b.runtimeSnapshot(), "python", current, source, b.assessedTime(), nil, false)
+	kind := func(value string) string {
+		if strings.Count(value, ".") >= 2 {
+			return "exact"
+		}
+		return "line"
+	}
+	switch {
+	case local != nil && lock != nil && local.line != lock.line:
+		return "", "", "unbound", "python_current_conflict:" + model.CleanText(local.value) + "|" + model.CleanText(lock.value)
+	case local != nil:
+		return model.CleanText(local.value), local.file, kind(local.value), ""
+	case lock != nil:
+		return model.CleanText(lock.value), lock.file, kind(lock.value), ""
+	}
+	if floor := b.pythonFloor(index); floor != "" {
+		return floor, "requires-python", "floor", ""
+	}
+	return "", "", "unbound", ""
+}
+
+// pythonFloorClause is a single inclusive lower bound as written.
+var pythonFloorClause = regexp.MustCompile(`^\s*(?:>=|~=|==)\s*([0-9]+(?:\.[0-9]+){1,2})\s*$`)
+
+// pythonFloor is the project's Requires-Python floor: a single >=, ~= or == bound as written,
+// otherwise the key of the lowest schedule line the specifier admits.
+func (b bundle) pythonFloor(index int) string {
+	ref := b.Manifest.Projects[index].PythonDeclarations
+	if ref == nil {
+		return ""
+	}
+	declarations, _ := loadPythonDeclarations(b.Raw[ref.Path])
+	var manifest struct {
+		Project struct {
+			RequiresPython string `toml:"requires-python"`
+		}
+	}
+	if toml.Unmarshal(declarations.Manifest, &manifest) != nil || strings.TrimSpace(manifest.Project.RequiresPython) == "" {
+		return ""
+	}
+	spec := manifest.Project.RequiresPython
+	if parts := pythonFloorClause.FindStringSubmatch(spec); parts != nil {
+		return parts[1]
+	}
+	rt := b.runtimeSnapshot().Runtime("python")
+	if rt == nil {
+		return ""
+	}
+	lines := make([]string, 0, len(rt.Lines))
+	for _, entry := range rt.Lines {
+		lines = append(lines, entry.Line)
+	}
+	slices.SortFunc(lines, freshness.CompareLineKeys)
+	for _, line := range lines {
+		switch on, _ := model.PythonSpecifierOnLine(spec, line); on {
+		case model.LineAll, model.LineSome:
+			return line
+		case model.LineUnknown:
+			return ""
+		}
+	}
+	return ""
 }
 
 // attachRuntime records the project's runtime baseline with its lifecycle conflicts and measured

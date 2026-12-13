@@ -26,21 +26,72 @@ type recommendation struct {
 	Status             string              `json:"status"`
 	Reason             string              `json:"reason,omitempty"`
 	RequiresResolution bool                `json:"requires_resolution"`
+	Eligibility        string              `json:"eligibility,omitempty"`
+	RuntimeOption      json.RawMessage     `json:"runtime_option,omitempty"`
 	Actions            []recommendedAction `json:"actions"`
 }
 
+// The plan keeps the companion's conflicts and exclusions as written.
 type recommendedPlan struct {
 	Actions         []recommendedAction `json:"actions"`
 	Recommendations []string            `json:"recommendations"`
+	Conflicts       json.RawMessage     `json:"conflicts,omitempty"`
+	Excluded        json.RawMessage     `json:"excluded,omitempty"`
 }
 
+// A plan action keeps the companion's basis and prerequisite. Layer is intake's own: runtime
+// for the runtime move, dependent for an action that holds until that move is verified, and
+// independent for one planned on the base revision.
 type recommendedAction struct {
-	Action          string   `json:"action"`
-	Package         string   `json:"package"`
-	Location        string   `json:"location,omitempty"`
-	Current         string   `json:"current,omitempty"`
-	Target          string   `json:"target,omitempty"`
-	Recommendations []string `json:"recommendations,omitempty"`
+	Action             string   `json:"action"`
+	Package            string   `json:"package"`
+	Location           string   `json:"location,omitempty"`
+	Current            string   `json:"current,omitempty"`
+	Target             string   `json:"target,omitempty"`
+	Recommendations    []string `json:"recommendations,omitempty"`
+	Basis              string   `json:"basis,omitempty"`
+	Prerequisite       string   `json:"prerequisite,omitempty"`
+	PrerequisiteReason string   `json:"prerequisite_reason,omitempty"`
+	Layer              string   `json:"layer,omitempty"`
+}
+
+// Plan action layers.
+const (
+	layerRuntime     = "runtime"
+	layerDependent   = "dependent"
+	layerIndependent = "independent"
+)
+
+// layered returns a copy of the plan with each action's layer. A basis intake does not know, a
+// prerequisite naming no action of the plan, or a projected action without a prerequisite makes
+// the plan unreadable: every non-runtime action is then dependent, and valid is false.
+func layered(plan *recommendedPlan) (out *recommendedPlan, valid bool) {
+	if plan == nil {
+		return nil, true
+	}
+	copied := *plan
+	copied.Actions = slices.Clone(plan.Actions)
+	valid = true
+	for _, a := range copied.Actions {
+		named := a.Prerequisite == "" || slices.ContainsFunc(copied.Actions, func(b recommendedAction) bool {
+			return b.Action == a.Prerequisite && b.Prerequisite == ""
+		})
+		if !slices.Contains([]string{"", "runtime", "projected"}, a.Basis) || !named || a.Basis == "projected" && a.Prerequisite == "" {
+			valid = false
+		}
+	}
+	for i := range copied.Actions {
+		a := &copied.Actions[i]
+		switch {
+		case a.Action == "runtime-upgrade":
+			a.Layer = layerRuntime
+		case a.Prerequisite != "" || !valid:
+			a.Layer = layerDependent
+		default:
+			a.Layer = layerIndependent
+		}
+	}
+	return &copied, valid
 }
 
 type candidateAssessment struct {
@@ -74,8 +125,12 @@ func (s *capture) recommendations(id string, bound bool) RecommendationEvidence 
 		r.Status, r.Recovery = "missing", "enrich_copy"
 		r.Reasons = []string{"recommendations_not_collected"}
 	default:
-		r.Runtime, r.Recommendations, r.Plan = c.Runtime, c.Recommendations, c.Plan
+		plan, valid := layered(c.Plan)
+		r.Runtime, r.Recommendations, r.Plan = c.Runtime, c.Recommendations, plan
 		r.Reasons = append(slices.Clone(c.Reasons), c.Limits...)
+		if !valid {
+			r.Reasons = append(r.Reasons, "plan_prerequisite_invalid")
+		}
 		if len(c.Runtime) == 0 || string(c.Runtime) == "null" {
 			r.Reasons = append(r.Reasons, "runtime_evidence_missing")
 		}

@@ -1,0 +1,54 @@
+package lifecycle
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+// TestCandidateOnLine: a release's Requires-Python is judged over the whole projected line, and
+// one that admits none of it names the newer line it needs only when it admits no older line.
+func TestCandidateOnLine(t *testing.T) {
+	schedule := harness(t)
+	for _, tc := range []struct{ requires, status, reason string }{
+		{">=3.8", "conditional", ""},
+		{">=3.12.4", "conditional", "patch_dependent"},
+		{">=3.13", "blocked", "requires_newer_than_recommended:3.13"},
+		{"!=3.12.*", "blocked", "excludes_recommended:!=3.12.*"},
+		{"<3.12", "blocked", "excludes_recommended:<3.12"},
+		{"~=banana", "unknown", "runtime_selector_unknown"},
+	} {
+		if status, reason := CandidateOnLine(tc.requires, "3.12", schedule); status != tc.status || reason != tc.reason {
+			t.Errorf("%s: %s %s, want %s %s", tc.requires, status, reason, tc.status, tc.reason)
+		}
+	}
+}
+
+// TestProjectedPolicyAndLimits: the projected policy matches a line token over the whole line
+// and leaves the base policy for a release; marker limits name what keeps a marker open.
+func TestProjectedPolicyAndLimits(t *testing.T) {
+	policy := ProjectedPolicy(facts.VersionPolicy{Match: model.MatchPythonSpecifier})
+	for _, tc := range []struct {
+		version, specifier string
+		match, known       bool
+	}{
+		{"line:3.12", ">=3.10", true, true},
+		{"line:3.12", ">=3.13", false, true},
+		{"line:3.12", ">=3.12.4", false, false},
+		{"3.12.7", ">=3.12.4", true, true},
+	} {
+		if match, known := policy.Match(tc.version, tc.specifier); match != tc.match || known != tc.known {
+			t.Errorf("%s %s: %t %t", tc.version, tc.specifier, match, known)
+		}
+	}
+	env := ProjectedEnvironment(map[string]string{"sys_platform": "linux"}, "3.12")
+	if env["python_version"] != "3.12" || env["python_full_version"] != "line:3.12" || env["sys_platform"] != "linux" {
+		t.Errorf("environment %v", env)
+	}
+	got := MarkerLimits("platform_python_implementation == 'PyPy' and platform_machine == 'arm64' and python_full_version >= '3.12.4'", env)
+	if !slices.Equal(got, []string{"implementation_unknown", "marker_unbound:platform_machine", "patch_dependent"}) {
+		t.Errorf("limits %v", got)
+	}
+}

@@ -1,0 +1,19 @@
+[project]
+name = "zz-app"
+version = "0.1.0"
+requires-python = ">=3.9"
+dependencies = [
+  "zz-patch>=1.0.0",
+  "zz-minor>=1.0.0",
+  "zz-capped>=1.0.0",
+  "zz-backport>=1.0.0; python_version < '3.11'",
+  "zz-gone>=1.0.0",
+  "zz-pypy>=1.0.0; platform_python_implementation == 'PyPy'",
+  "zz-win>=1.0.0; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+docs = ["zz-docs>=1.0.0"]
+
+[dependency-groups]
+lint = ["zz-lint>=1.0.0; python_version < '3.12'"]

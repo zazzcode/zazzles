@@ -268,6 +268,10 @@ pushed before part 1 is green.
   `unsupported`" means every `recommendation_evidence.status` (`agent/internal/intake/recommendations.go`
   sets `missing` and `unsupported` there), not a lifecycle row status. Lifecycle rows keep 19B's
   closed statuses; the wording now says so. Recorded in 19B §8.
+- 2026-12-12. Part 1 landed with 19D. Intake also keeps a plan action's
+  `prerequisite_reason`, which 19E writes beside `prerequisite`; §2 item 5 did not list it.
+  `TestIntakePythonProjectionLayers` is in `lifecycle_test.go`, and the fail-closed cases (unknown
+  `basis`, a `prerequisite` naming no action, a projected action without one) are its subtests.
 
 ## Shared agent rules
 

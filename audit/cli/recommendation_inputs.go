@@ -179,6 +179,7 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 			declarations, _ = loadPythonDeclarations(b.Raw[ref.Path])
 		}
 		// Each lock or input keeps its own roots and copy locations.
+		var passes []pythonPass
 		for _, entry := range pr.Python {
 			if entry.Snapshot == nil || entry.Pass == nil || entry.Pass.Reason != "" {
 				continue
@@ -206,7 +207,10 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 			result.Limits = append(result.Limits, assessment.Limits...)
 			result.ProjectionLookups += assessment.ProjectionLookups
 			result.Status = "computed"
+			passes = append(passes, pythonPass{source: entry.Source, scope: entry.Scope, data: b.Raw[entry.Snapshot.Path],
+				declarations: declarations, defaults: defaults, project: project, graph: graph, assessment: assessment})
 		}
+		b.projectPython(index, scope, passes, &result)
 		if result.Status != "computed" {
 			result.Reasons = append(result.Reasons, "lockfile_graph_unavailable")
 		}

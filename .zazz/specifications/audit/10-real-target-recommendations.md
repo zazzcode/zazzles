@@ -233,3 +233,10 @@ regenerated sample reproduces its companion byte for byte.
 `minimatch` keeps its override because every newer `@typescript-eslint/typescript-estree`
 release is peer-incompatible with the installed TypeScript 7.0.2, so no ancestor route exists.
 
+## Change log
+
+- 2026-12-12. Audit 19D amends evaluator 11 for Python. The current Python value binds from
+  `.python-version`, a lock record or the `requires-python` floor as written. A project on an
+  end-of-life, ending or unbound line gets `runtime.projections`, and its plan starts with
+  `runtime-upgrade`, with actions only the projection finds appended as `basis: projected`.
+  The current assessment is unchanged.

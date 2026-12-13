@@ -1,0 +1,17 @@
+{
+ "info": {
+  "name": "zz-capped"
+ },
+ "releases": {
+  "1.0.0": [
+   {
+    "digests": {
+     "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "filename": "zz_capped-1.0.0-py3-none-any.whl",
+    "requires_python": "<3.12",
+    "yanked": false
+   }
+  ]
+ }
+}

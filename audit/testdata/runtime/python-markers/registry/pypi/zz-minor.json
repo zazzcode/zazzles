@@ -1,0 +1,27 @@
+{
+ "info": {
+  "name": "zz-minor"
+ },
+ "releases": {
+  "1.0.0": [
+   {
+    "digests": {
+     "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "filename": "zz_minor-1.0.0-py3-none-any.whl",
+    "requires_python": "",
+    "yanked": false
+   }
+  ],
+  "2.0.0": [
+   {
+    "digests": {
+     "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "filename": "zz_minor-2.0.0-py3-none-any.whl",
+    "requires_python": "!=3.12.*",
+    "yanked": false
+   }
+  ]
+ }
+}

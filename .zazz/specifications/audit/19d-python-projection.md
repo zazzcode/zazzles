@@ -271,6 +271,34 @@ Halt on any of these:
   `prerequisite` are specified as optional `plan.actions[]` fields, projected actions stay in
   `plan.actions`, and 19D ships with 19G part 1 (§4.5, AC 7). The gate is the plan's full
   `go test ./agent/... -count=1`.
+- 2026-12-12. Implementation deviations and halts, with evidence:
+  - AC 2 premise unreachable. Only a pip-audit project captures `python_markers`
+    (`audit/internal/run/python.go:124`, `python_tool.go:61`, `audit/cli/python.go:101`); a uv
+    project is audited by osv-scanner, so a fake pip-audit cannot fix its detector environment.
+    The fixture is ingested with `--osv-python`. The current assessment stays `unknown`
+    (`runtime_unbound`), and `zz-web` is projected `conditional` from there.
+  - AC 3 extras row halted. A requirement with extras is `extra_unbound` in both graphs
+    (`audit/internal/parse/python/lock_edges.go`, `addEdge`), and a locked release's own
+    optional dependencies are not read as edges, so `zz-fast[speed]` cannot activate
+    `zz-accel` without a new extras binding. The unselected-group row uses the project's
+    `docs` optional-dependency group, because every dependency group is evaluated.
+  - AC 3 removed edges. The current uv graph leaves a Python marker `marker_unbound`, so
+    `zz-backport` and `zz-lint` are reported `removed` from an open state. The `Pipfile.lock`
+    row's projected graph is asserted by `TestCopyGraphIn`; at the command level the row gives
+    the `lock_requires_python` blocker and regeneration, because a Pipfile graph has no edges.
+  - The digest does not compute copies for an osv-ingested Python project, so
+    `needs_recommended` for a projected action is asserted in `TestPythonLineRuntimeStatus`.
+  - The projection runs only for a project with at least one recommendation. A clean project
+    makes no registry lookup for it (`TestRuntimeCurrentBasis`, refusing transports).
+  - A `none` candidate is `requires_newer_than_recommended:<line>` only when it admits no
+    older line; `!=3.12.*` is `excludes_recommended`.
+  - `TestRuntimeCurrentBasis`'s Python row moves from `3.7.0` with no basis to `3.9.18`
+    `exact`, the binding of AC 1.
+  - Files outside §3: `audit/cli/recommendation_python_projection.go` (the projection, kept
+    apart by the 700-line rule), `audit/cli/python_projection_test.go`,
+    `audit/internal/digest/python_runtime_test.go`, the schema mirrors under
+    `docs/audit/schema/`, `audit/testdata/runtime/README.md` and
+    `audit/testdata/runtime/ordering/python-eol-plan.base.json`.
 
 ## Shared agent rules
 

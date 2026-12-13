@@ -753,8 +753,9 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   one, such as Node `24.x` or PHP `8.3.x`. It evaluates the package recommendations on that
   line's newest release and puts the runtime upgrade first in the plan. It lists the locked
   packages, the project manifest and any `config.platform.php` pin whose runtime range excludes
-  the new line, or says the lockfile could not be read. Python gets a status and a
-  recommendation only.
+  the new line, or says the lockfile could not be read. Python is never rebound: its current
+  assessment stays on the current value, and a projection (below) judges the
+  recommended line separately.
 - **Baseline evidence.** `current_basis` names the kind of the bound Node.js or PHP value: an
   `.nvmrc`, `.node-version`, `config.platform.php` or lock `platform-overrides.php` pin is
   `exact`; an `engines.node` or `require.php` lower bound is a `floor`, never the running
@@ -764,7 +765,33 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   [runtime lifecycle](#runtime-lifecycle) rows whose pins disagree, and `observed` the releases
   measured with `--runtime-evidence` or `--php-runtime-evidence`, each with its line's status.
   Neither changes the binding, so a server and a CLI release are both listed and never
-  conflict.
+  conflict. Python binds an exact or line `.python-version` first, then an exact or line lock
+  record (`Pipfile.lock` `python_full_version` or `python_version`), then the project's
+  `requires-python` floor as written: `>=3.9.2` is `3.9.2`, `>=3.9` is the line `3.9`, never a
+  padded patch. A `.python-version` and a lock record on different lines leave Python
+  `unbound` with the limit `python_current_conflict:<local>|<lock>`. A Python current that is a
+  line is met by a target's `Requires-Python` only when it admits the whole line.
+- **Python projection.** When the bound Python line is end-of-life, ending or unbound and a
+  recommended line exists, and the project has a recommendation, Audit assesses each Python
+  input a second time on a proposed environment for that line. The current assessment, its
+  copies, counts and coverage do not change. The projection evaluates `Requires-Python` and
+  `python_version` or `python_full_version` markers over every final release of the line
+  (`3.12.0` up to `3.13`), never one invented patch: admitted on the whole line is
+  `conditional`, on part of it `conditional` with `patch_dependent`, on none `blocked` (with
+  `requires_newer_than_recommended:<line>` when only newer lines are admitted, else
+  `excludes_recommended:<specifier>`), and an unreadable specifier `unknown`. It records in
+  `runtime.projections` the recommendations whose outcome differs, the project, lock, locked
+  release and candidate `Requires-Python` that exclude the line, the marker edges the line
+  activates or removes (an affected copy behind a removed edge keeps its finding), the input
+  files to regenerate, and its limits: `metadata_unavailable:<package>` when registry
+  metadata could not be read (that change is `unknown`; the finding stays),
+  `marker_unbound:<variable>`, `implementation_unknown`, `patch_dependent` and
+  `group_not_evaluated:<group>` for an optional-dependency group. The plan then starts with
+  `runtime-upgrade`, keeps the current actions in order and appends each action only the
+  projection finds with `basis: projected` and `prerequisite: runtime-upgrade`, keeping its
+  recommendation's original advisories. Its target needs the recommended runtime in the digest
+  (`needs_recommended`). Nothing is resolved: a case that needs a fresh resolution is
+  `unknown`.
 - **Impact on both lines.** Impact is also computed on the current bound value, so a row for
   the current line appears even when nothing moves. Each row names its `line` and `reason`:
   `requires_newer` when every release the range admits is newer than that line;

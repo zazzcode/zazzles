@@ -437,7 +437,7 @@ func TestRuntimeCurrentBasis(t *testing.T) {
 				return nodeFixtureRun(t, "node-floor", nil, "--runtime-evidence", observationRecord(t, t.TempDir(), "node.json", ".", "node", "22.11.0"))
 			},
 			observed: []facts.RuntimeObserved{{Environment: "production", Version: "22.11.0", Line: "22", Status: "ending", End: "2027-04-30", EndPrecision: "day"}}},
-		{name: "python observed", basis: "", current: "3.7.0",
+		{name: "python observed", basis: "exact", current: "3.9.18",
 			run: func(t *testing.T) string {
 				fakeTools(t)
 				pythonTool(t, "pip-audit", "2.10.1", "", get(t, "../testdata/pip-audit/outputs/clean.json"), 0)

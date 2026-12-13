@@ -121,3 +121,16 @@ compare 19E's output with them without the fields 19E adds.
 
 `vuln-nextjs` (`pnpm/`) and `vuln-symfony` (`composer/`, with a generic Packagist stub that
 answers the locked release and 99.0.0) are the real-application ordering controls.
+
+## Python projection (19D)
+
+Each fixture is a uv project audited with `ingest --osv-python` from its saved
+`osv-python.json`, with its PyPI responses under `registry/pypi/` (`<name>.json` and
+`<name>/<version>.json`). `ordering/python-eol-plan.base.json` holds the slice base's companion
+without the schema identifier, the plan and the Python current fields 19D sets.
+
+| Fixture | Inputs | Expected at 2026-12-12 | Test |
+| --- | --- | --- | --- |
+| `python-eol-plan` | `requires-python >=3.9`, `.python-version` 3.9.18; affected `zz-web` 1.0.0, fix 2.0.0 needs `>=3.10`; affected `zz-tool` 1.0.0, fix 3.0.0 needs `>=3.13` | 3.9.18 `exact` `eol`, recommended `3.12.x`; projection 3.12 `conditional`, tested `>=3.12,<3.13`; plan `runtime-upgrade` then `zz-web` 2.0.0 (`projected`, prerequisite `runtime-upgrade`); `zz-tool` `blocked` `requires_newer_than_recommended:3.13`; a 500 for `zz-web` 2.0.0 gives `metadata_unavailable` on that change only | `TestPythonProjectionPlan`, `TestPythonProjectionPartialProvider`, `TestPythonNoInventedPatch`, `TestAgentIntakeBundlesCurrent` |
+| `python-eol-plan` variants | `.python-version` removed with `requires-python` `>=3.9.2`, `>=3.9` or `>3.9,<4`; `.python-version` 3.12 or 3.11.9 with a `Pipfile.lock` on 3.12.7 | `floor` 3.9.2, `3.9`, `3.9`; `line` 3.12; `python_current_conflict:3.11.9\|3.12.7` | `TestPythonCurrentBinding` |
+| `python-markers` | affected `zz-patch` (fix needs `>=3.12.4`), `zz-minor` (`!=3.12.*`), `zz-gone` (no release document), `zz-backport` behind `python_version < '3.11'`; locked `zz-capped` `<3.12`; `lint` group `zz-lint` behind `python_version < '3.12'`; `docs` extra; PyPy and `win32` markers; a `Pipfile.lock` on 3.9.18 | `patch_dependent`; `excludes_recommended:!=3.12.*`; `metadata_unavailable`; `zz-backport` and `zz-lint` edges `removed` (`affected` kept, counts unchanged); `zz-capped` blocker and `uv.lock` regeneration; `group_not_evaluated:docs`, `implementation_unknown`, `marker_unbound:sys_platform`; `Pipfile.lock` `lock_requires_python` | `TestPythonProjectionMarkers` |

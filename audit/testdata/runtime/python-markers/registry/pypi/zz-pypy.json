@@ -1,0 +1,17 @@
+{
+ "info": {
+  "name": "zz-pypy"
+ },
+ "releases": {
+  "1.0.0": [
+   {
+    "digests": {
+     "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "filename": "zz_pypy-1.0.0-py3-none-any.whl",
+    "requires_python": "",
+    "yanked": false
+   }
+  ]
+ }
+}

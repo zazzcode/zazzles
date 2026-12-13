@@ -59,9 +59,12 @@ type row struct {
 
 // ownAction is the action a dependency row takes on its own declaration.
 type ownAction struct {
-	target, change  string
-	breaking        bool
-	fromPlan        bool
+	target, change string
+	breaking       bool
+	fromPlan       bool
+	// projected marks a plan action that exists only on a projected Python line, so its target
+	// needs the recommended runtime.
+	projected       bool
 	recommendations []string
 	peers           []string
 	// lower holds the step targets below the chosen one, which become minimum alternatives.
@@ -331,7 +334,7 @@ func (b *projectBuilder) planOwnAction(r *row, a facts.PlanAction) {
 		r.own.recommendations = appendUnique(r.own.recommendations, a.Recommendations...)
 		return
 	}
-	r.own = &ownAction{target: a.Target, change: change, breaking: breaking, fromPlan: true,
+	r.own = &ownAction{target: a.Target, change: change, breaking: breaking, fromPlan: true, projected: a.Basis == "projected",
 		recommendations: appendUnique(nil, a.Recommendations...), peers: a.UnmetPeers}
 	r.plan = true
 }

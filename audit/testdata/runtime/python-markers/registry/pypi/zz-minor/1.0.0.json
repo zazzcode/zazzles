@@ -1,0 +1,18 @@
+{
+ "info": {
+  "name": "zz-minor",
+  "requires_dist": [],
+  "requires_python": "",
+  "version": "1.0.0"
+ },
+ "urls": [
+  {
+   "digests": {
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+   },
+   "filename": "zz_minor-1.0.0-py3-none-any.whl",
+   "requires_python": "",
+   "yanked": false
+  }
+ ]
+}

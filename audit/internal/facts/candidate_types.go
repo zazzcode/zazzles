@@ -145,6 +145,81 @@ type RuntimeBaseline struct {
 	Conflicts         []RuntimeConflict `json:"conflicts"`
 	Observed          []RuntimeObserved `json:"observed"`
 	Limits            []string          `json:"limits,omitempty"`
+	// Projections holds, for a Python project on an end-of-life, ending or unbound line, the
+	// second assessment on a proposed environment for the recommended line. It never changes
+	// the current assessment.
+	Projections []RuntimeProjection `json:"projections,omitempty"`
+}
+
+// RuntimeProjection is the projected assessment of one line. Status is compatible (nothing
+// changes), conditional (changes hold only after the runtime move, or need regeneration),
+// blocked (the project's own Requires-Python excludes the line) or unknown (no projected graph
+// could be built). Every list is in a stable order and never nil.
+type RuntimeProjection struct {
+	Line         string                   `json:"line"`
+	Tested       ProjectionTested         `json:"tested"`
+	Status       string                   `json:"status"`
+	Changes      []ProjectionChange       `json:"changes"`
+	Blockers     []ProjectionBlocker      `json:"blockers"`
+	Edges        []ProjectionEdge         `json:"edges"`
+	Regeneration []ProjectionRegeneration `json:"regeneration"`
+	Limits       []string                 `json:"limits"`
+}
+
+// ProjectionTested is the tested range: kind range and the releases of the line the project's
+// Requires-Python admits, as a PEP 440 specifier with no invented patch.
+type ProjectionTested struct {
+	Kind     string `json:"kind"`
+	Admitted string `json:"admitted"`
+}
+
+// ProjectionChange is a recommendation whose outcome on the projected line differs from its
+// current outcome. Recommendation is the current recommendation's ID, so its advisory IDs stay
+// the original ones.
+type ProjectionChange struct {
+	Recommendation string            `json:"recommendation"`
+	Current        ProjectionOutcome `json:"current"`
+	Projected      ProjectionOutcome `json:"projected"`
+}
+
+// ProjectionOutcome is a status, the target release and a reason. A projected status is
+// conditional, blocked or unknown.
+type ProjectionOutcome struct {
+	Status string `json:"status"`
+	Target string `json:"target,omitempty"`
+	Reason string `json:"reason,omitempty"`
+}
+
+// ProjectionBlocker is a Requires-Python that excludes the projected line: the project's
+// (project_requires_python), the lock's (lock_requires_python), a locked release's
+// (locked_release_requires_python) or a candidate target's (candidate_requires_python).
+type ProjectionBlocker struct {
+	Kind     string `json:"kind"`
+	Package  string `json:"package,omitempty"`
+	Version  string `json:"version,omitempty"`
+	File     string `json:"file"`
+	Requires string `json:"requires"`
+}
+
+// ProjectionEdge is a marker-conditioned dependency edge whose state changes on the projected
+// line: activated, removed, or unknown when its marker cannot be decided there. Locked says
+// whether the dependency has a locked release; Affected whether that release is an affected
+// copy, whose finding stays.
+type ProjectionEdge struct {
+	From     string `json:"from"`
+	To       string `json:"to"`
+	Marker   string `json:"marker"`
+	Change   string `json:"change"`
+	Locked   bool   `json:"locked"`
+	Affected bool   `json:"affected"`
+	Group    string `json:"group,omitempty"`
+}
+
+// ProjectionRegeneration is an input file the projected line requires regenerating, and why:
+// lock_requires_python_excludes, marker_edges_changed or new_dependency_unlocked.
+type ProjectionRegeneration struct {
+	File   string `json:"file"`
+	Reason string `json:"reason"`
 }
 
 // RuntimeImpact is a locked package, the project manifest or its platform pin whose declared

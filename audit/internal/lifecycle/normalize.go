@@ -142,10 +142,10 @@ func pythonSpecifier(text string, schedule *freshness.Snapshot) norm {
 	}
 	if rt := schedule.Runtime("python"); rt != nil {
 		for _, line := range rt.Lines {
-			switch model.PythonSpecifierOnLine(text, line.Line) {
-			case "all", "some":
+			switch on, _ := model.PythonSpecifierOnLine(text, line.Line); on {
+			case model.LineAll, model.LineSome:
 				return norm{kind: kind, lines: []string{line.Line}}
-			case "unknown":
+			case model.LineUnknown:
 				return norm{kind: "unsupported_syntax", limits: []string{"unsupported_syntax"}}
 			}
 		}
@@ -299,8 +299,8 @@ func environmentMarker(marker string, schedule *freshness.Snapshot) norm {
 	}
 	spec := strings.Join(clauses, ",")
 	if rt := schedule.Runtime("python"); rt != nil && !slices.ContainsFunc(rt.Lines, func(line freshness.ScheduleLine) bool {
-		on := model.PythonSpecifierOnLine(spec, line.Line)
-		return on == "all" || on == "some" || on == "unknown"
+		on, _ := model.PythonSpecifierOnLine(spec, line.Line)
+		return on != model.LineNone
 	}) {
 		return norm{kind: "range", marker: cleaned, limits: []string{"marker_conflict"}}
 	}

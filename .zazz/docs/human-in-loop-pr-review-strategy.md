@@ -736,7 +736,7 @@ risky rubber-stamps, and better signal for where human attention is needed.
   `pr-review` pass?
 - What is the normal maximum stack size before a deliverable should be split? The
   [PR slices standard](../standards/pr-slices.md) answers this for Zazzles: about five open
-  layers, with a warning limit and a cap on counted files set in `.zazz/settings.json`.
+  layers, with a warning limit and a cap on counted files set in `.zazz/settings.yaml`.
 - Which advisory labels should be automated first: risk, evidence, generated artifacts,
   review shape, size, churn, or complexity?
 - Which stack merge procedure should be the default when a lower branch changes after

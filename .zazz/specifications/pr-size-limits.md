@@ -19,7 +19,7 @@ the boundaries between slices. Target-application remediation has its own guidan
 
 ## Scope
 
-- `.zazz/settings.json`, whose `pull_request_size` section is the one place the limits, fixture
+- `.zazz/settings.yaml`, whose `pull_request_size` section is the one place the limits, fixture
   directories, excluded files and schema mirrors are set.
 - `tools/prsize`, a read-only counter that classifies every changed path between a pinned base
   and a head once under those settings, reports the classes and paths, and exits 1 for a pull
@@ -43,8 +43,8 @@ guidance for target applications, splitting any open pull request, and a counter
 - **Warn at 50 counted files and cap at 75.** The issue proposed 70 and 100. Why: 34 of the last
   40 merged pull requests are under 50, so the lower limits cost little and catch the pull
   request that reached 99. The fixture warning stays at 150.
-- **The numbers are a setting, written once.** They live in `.zazz/settings.json` and no
-  standard, guide, workflow or tool source repeats them. Why: a limit copied into many documents
+- **The numbers are a setting, written once, in a YAML file.** They live in
+  `.zazz/settings.yaml` and no standard, guide, workflow or tool source repeats them. Why: a limit copied into many documents
   drifts when it changes, and another repository can adopt the counter with its own values.
 - **Stacks are updated by merging, never by rebasing.** After a lower fix, the parent is merged
   into each dependent layer.
@@ -63,10 +63,13 @@ guidance for target applications, splitting any open pull request, and a counter
 - **Settings are read from the base commit.** A pull request that introduces the file is
   measured by its own copy. Why: a pull request must not be able to raise the cap it is measured
   against; a changed limit is reviewed like any change and applies from the next pull request.
-- **The settings file is JSON with one section per tool.** The counter reads only
-  `pull_request_size` and rejects unknown fields inside it. Why: the tools use only the Go
-  standard library, the format carries to a repository in any language, and other tools can add
-  sections without breaking this one.
+- **The settings file is YAML with one section per tool.** The counter reads only
+  `pull_request_size`, rejects unknown and repeated keys inside it, and accepts a limit only as
+  a whole number. Why: the file is edited by hand and is the one place the numbers live, so the
+  reason for each value sits in a comment beside it; the standards index and CI are already
+  YAML; and other tools can add sections without breaking this one. JSON was weighed and lost:
+  it keeps the tool free of dependencies and inside Markdown lint's coverage, but allows no
+  comments. `gopkg.in/yaml.v3` is already a dependency of the module.
 - **A setting in the CI workflow was rejected.** Why: only CI would see it, while the author's
   count and the draft review, the main controls, would need the number written again.
 - **Three size bands, not four.** The issue's `small` band had no action of its own, so the
@@ -111,8 +114,9 @@ guidance for target applications, splitting any open pull request, and a counter
    Each is `excepted` when the body declares an exception. `over_cap` is true only for
    `size_exceeds` without an exception.
 3. Settings come from the base commit, or from the head when the base has none. They are
-   rejected when the section is missing or has an unknown field, the limits are not
-   `0 < warn_files_per_pr < max_files_per_pr` with a positive fixture warning, a fixture
+   rejected when the section is missing or has an unknown or repeated key, a limit is not a
+   whole number, the limits are not `0 < warn_files_per_pr < max_files_per_pr` with a positive
+   fixture warning, a fixture
    directory is not a single name, an excluded file is not a clean repository path, or a mirror
    is not two different directories ending in `/`.
 4. A declaration is rejected when it has an unknown field, more than one `pr-size` block, a
@@ -139,8 +143,9 @@ Offline Go tests in `tools/prsize` build throwaway repositories:
 - `TestSettingsComeFromTheBase` shows that a head cannot raise its own cap, that the raised cap
   applies to the next pull request, that a head introducing the file is measured by it, and
   that settings absent from both commits are an error.
-- `TestRejectedSettings` is one table of the rejected settings in item 3, and
-  `TestRepositorySettings` loads the repository's own file.
+- `TestRejectedSettings` is one table of the rejected settings in item 3, including a limit
+  written as text, a fraction or a truth value, and `TestRepositorySettings` loads the
+  repository's own file.
 - `TestClassifyEachPathOnce` covers the class overlaps: a declared golden under a fixture
   directory, an excluded and a nested `go.sum`, an identical and a differing mirror, a deleted
   mirror, a pure rename among fixtures, a renamed and edited file, a rename with a mode change
@@ -175,8 +180,10 @@ Recorded 2026-12-13 on the implementation branch, Go 1.27.3.
 | Relative links and anchors in the 16 changed Markdown files | All resolve |
 | `git diff` of `.github/workflows/ci.yml` | Additions only: the `size` job. The `result` job is unchanged. |
 | `go run ./tools/prsize` on this change | 27 counted, `normal`, with the settings read from the head |
-| Limit values outside `.zazz/settings.json` | None in the standards, guides, skills, workflow or tool source; tests use their own |
+| Limit values outside `.zazz/settings.yaml` | None in the standards, guides, skills, workflow or tool source; tests use their own |
 | `go run ./tools/prsize` on 40 merged pull requests | Classes sum to GitHub's changed-file count; see the [results](../evaluation/pr-size-results.md) |
 
-`go run ./tools/testselect -reads` lists no test that reads a changed document. The full Go
+`go run ./tools/testselect -reads` lists no test that reads a changed document, and lists
+`.zazz/settings.yaml` as read by the `tools/prsize` tests. Markdown lint does not cover YAML, so
+the settings file is checked by those tests and by review. The full Go
 suite was not run locally. The `size` job first runs on the pull request.

@@ -17,17 +17,20 @@ type repo struct {
 }
 
 // testSettings mirrors the shape of the repository's settings file.
-const testSettings = `{
-  "other_tool": {"ignored": true},
-  "pull_request_size": {
-    "max_files_per_pr": 75,
-    "warn_files_per_pr": 50,
-    "warn_fixtures_per_pr": 150,
-    "fixture_dirs": ["testdata"],
-    "excluded_files": ["go.sum"],
-    "mirrors": [{"copies": "docs/audit/schema/", "sources": "audit/schema/"}]
-  }
-}
+const testSettings = `# Each top-level key belongs to one tool.
+other_tool:
+  ignored: true
+pull_request_size:
+  max_files_per_pr: 75
+  warn_files_per_pr: 50
+  warn_fixtures_per_pr: 150
+  fixture_dirs:
+    - testdata
+  excluded_files:
+    - go.sum
+  mirrors:
+    - copies: docs/audit/schema/
+      sources: audit/schema/
 `
 
 // newRepo commits a base that holds the given settings file, or none.

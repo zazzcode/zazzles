@@ -5,8 +5,8 @@ It compares a head commit with its pinned base and puts every changed path in
 exactly one class: counted, fixtures, generated, mirrors, renames or excluded.
 Declared generated output and a declared exception come from a fenced pr-size
 block in the pull request body. The limits, fixture directories, excluded
-files and mirrors come from the pull_request_size section of the settings
-file at the base commit, so a pull request cannot change the limits it is
+files and mirrors come from the pull_request_size section of the YAML
+settings file at the base commit, so a pull request cannot change the limits it is
 measured against. The command only reads the repository.
 
 Exit status is 0 for a pull request within the cap or with a declared

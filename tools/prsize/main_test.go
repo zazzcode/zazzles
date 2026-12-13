@@ -123,7 +123,7 @@ func TestRun(t *testing.T) {
 	t.Run("text", func(t *testing.T) {
 		code, out, _ := run("-base", base, "-head", head, "-body", body)
 		want := "prsize: 2 counted (normal), 1 fixtures, 1 generated, 0 mirrors, 0 renames, 0 excluded; base " + base + " head " + head + "\n" +
-			"settings: warn at 50, max 75, fixture warning at 150; .zazz/settings.json at " + base + "\n" +
+			"settings: warn at 50, max 75, fixture warning at 150; .zazz/settings.yaml at " + base + "\n" +
 			`exception: generated; reason "golden refresh\nover cap: forged"; verification "rerun"` + "\n" +
 			"counted (2):\n  \"docs/line\\nbreak.md\"\n  src/new.go\n" +
 			"fixtures (1):\n  pkg/testdata/in.json\n" +
@@ -163,8 +163,8 @@ func TestRun(t *testing.T) {
 			"option-like commit":  {[]string{"-base", "--output=owned"}, 2},
 			"base ahead of head":  {[]string{"-base", head, "-head", base}, 2},
 			"missing body file":   {[]string{"-base", base, "-body", "absent.md"}, 2},
-			"missing settings":    {[]string{"-base", base, "-settings", "config/size.json"}, 2},
-			"unclean settings":    {[]string{"-base", base, "-settings", "../settings.json"}, 2},
+			"missing settings":    {[]string{"-base", base, "-settings", "config/size.yaml"}, 2},
+			"unclean settings":    {[]string{"-base", base, "-settings", "../settings.yaml"}, 2},
 			"invalid declaration": {[]string{"-base", base, "-body", invalid}, 2},
 		} {
 			if code, out, _ := run(c.args...); code != c.code || (code != 0 && out != "") {

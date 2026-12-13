@@ -15,7 +15,7 @@ Planning and the review of each draft are what keep pull requests under the cap;
 check in CI is the backstop that flags one that got through.
 
 The numbers live in one place: the `pull_request_size` section of
-[`.zazz/settings.json`](../settings.json). This standard and every guide name the limits by
+[`.zazz/settings.yaml`](../settings.yaml). This standard and every guide name the limits by
 their setting and MUST NOT repeat their values. The
 [contract](../specifications/pr-size-limits.md#owner-decisions-2026-12-13) records the owner's
 decisions behind them.

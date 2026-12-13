@@ -104,7 +104,7 @@ a multi-PR deliverable before implementation and MUST count each draft against i
 with `go run ./tools/prsize`. At the warning limit the author plans a split at the next green
 checkpoint. At the cap the pull request MUST be split or declare an exception; the review of
 the draft reports it as a blocking finding and the CI `size` check is red until then. The
-limits are settings in `.zazz/settings.json`. [PR slices and file counts](pr-slices.md) owns the slice table, the
+limits are settings in `.zazz/settings.yaml`. [PR slices and file counts](pr-slices.md) owns the slice table, the
 file classes, the limits, the exception format and the stack rules.
 
 ## No transitional cruft on merge

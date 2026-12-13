@@ -80,9 +80,9 @@ func resolve(dir, ref string) (string, error) {
 
 func sizeBand(counted int, s Settings) string {
 	switch {
-	case counted >= s.MaxFiles:
+	case counted >= int(s.MaxFiles):
 		return "exceeds"
-	case counted >= s.WarnFiles:
+	case counted >= int(s.WarnFiles):
 		return "warn"
 	}
 	return "normal"
@@ -121,13 +121,13 @@ func count(dir, baseRef, headRef, settingsFile string, declared declaration) (Re
 	excepted := declared.Exception != nil
 	switch report.Size {
 	case "warn":
-		report.Signals = append(report.Signals, Signal{"size_warn", report.Counted, settings.WarnFiles, excepted})
+		report.Signals = append(report.Signals, Signal{"size_warn", report.Counted, int(settings.WarnFiles), excepted})
 	case "exceeds":
-		report.Signals = append(report.Signals, Signal{"size_exceeds", report.Counted, settings.MaxFiles, excepted})
+		report.Signals = append(report.Signals, Signal{"size_exceeds", report.Counted, int(settings.MaxFiles), excepted})
 		report.OverCap = !excepted
 	}
-	if report.Fixtures >= settings.WarnFixtures {
-		report.Signals = append(report.Signals, Signal{"fixture_warn", report.Fixtures, settings.WarnFixtures, excepted})
+	if report.Fixtures >= int(settings.WarnFixtures) {
+		report.Signals = append(report.Signals, Signal{"fixture_warn", report.Fixtures, int(settings.WarnFixtures), excepted})
 	}
 	return report, nil
 }

@@ -8,8 +8,9 @@ import (
 	"testing"
 )
 
+// sizeSettings wraps a flow-style mapping as the tool's section.
 func sizeSettings(body string) string {
-	return `{"pull_request_size": ` + body + `}`
+	return "pull_request_size: " + body + "\n"
 }
 
 const smallLimits = `{"max_files_per_pr": 5, "warn_files_per_pr": 3, "warn_fixtures_per_pr": 2, "fixture_dirs": ["fixtures"]}`
@@ -79,8 +80,15 @@ func TestSettingsComeFromTheBase(t *testing.T) {
 func TestRejectedSettings(t *testing.T) {
 	limits := `"max_files_per_pr": 75, "warn_files_per_pr": 50, "warn_fixtures_per_pr": 150`
 	rejected := map[string]string{
-		"not JSON":               `limits`,
-		"no section":             `{"other_tool": {}}`,
+		"not a mapping":          `limits`,
+		"unreadable YAML":        "pull_request_size: [",
+		"empty file":             ``,
+		"no section":             "other_tool: {}\n",
+		"repeated key":           sizeSettings(`{` + limits + `, "max_files_per_pr": 900}`),
+		"limit as text":          sizeSettings(`{"max_files_per_pr": "75", "warn_files_per_pr": 50, "warn_fixtures_per_pr": 150}`),
+		"limit as a fraction":    sizeSettings(`{"max_files_per_pr": 75.5, "warn_files_per_pr": 50, "warn_fixtures_per_pr": 150}`),
+		"limit as a truth value": sizeSettings(`{"max_files_per_pr": 75, "warn_files_per_pr": yes, "warn_fixtures_per_pr": 150}`),
+		"limit as a list":        sizeSettings(`{"max_files_per_pr": [75], "warn_files_per_pr": 50, "warn_fixtures_per_pr": 150}`),
 		"unknown field":          sizeSettings(`{` + limits + `, "small_files_per_pr": 30}`),
 		"no limits":              sizeSettings(`{}`),
 		"warning at the cap":     sizeSettings(`{"max_files_per_pr": 50, "warn_files_per_pr": 50, "warn_fixtures_per_pr": 150}`),
@@ -108,11 +116,15 @@ func TestRejectedSettings(t *testing.T) {
 // The repository's own settings file must load, or the size check fails for
 // every pull request.
 func TestRepositorySettings(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", ".zazz", "settings.json"))
+	data, err := os.ReadFile(filepath.Join("..", "..", ".zazz", "settings.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := parseSettings(data); err != nil {
-		t.Errorf("%s: %v", defaultSettings, err)
+	settings, err := parseSettings(data)
+	if err != nil {
+		t.Fatalf("%s: %v", defaultSettings, err)
+	}
+	if len(settings.FixtureDirs) == 0 || len(settings.Excluded) == 0 || len(settings.Mirrors) == 0 {
+		t.Errorf("%s lost a class: %+v", defaultSettings, settings)
 	}
 }

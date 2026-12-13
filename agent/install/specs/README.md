@@ -9,8 +9,8 @@ starter documents and preserves existing documents and local edits.
 
 Write one when a repair changes callers, runtime behavior, data ownership,
 trust boundaries or a public contract. A routine compatible dependency update
-or CI repair that preserves those contracts can use its work record and PR
-description.
+or CI repair that preserves those contracts can use the agent's work record,
+its plan for the run, and the PR description.
 The repository's own review and authorization rules still apply.
 
 ## How to propose a refactor

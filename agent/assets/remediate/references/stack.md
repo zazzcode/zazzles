@@ -200,9 +200,10 @@ Slicing a finished branch is a last resort when planning went wrong. It
 applies when a committed layer has 100 or more counted files without a
 fitting exception, re-planning the remaining work cannot fix it and smaller
 installable heads exist without added adapters, throwaway states or fragile
-ordering. Otherwise keep the layer and record an `atomic` exception: no
-smaller head installs and passes checks, or a split would only overcomplicate
-the change. A `warn` layer is not sliced. Record its reason.
+ordering. When no such heads exist, keep the layer and record an `atomic`
+exception: no smaller head installs and passes checks, or a split would only
+overcomplicate the change. A layer with a fitting exception keeps it. A
+`warn` layer is not sliced. Record its reason.
 
 Record the planning miss in the unit table and the PR body: the estimate
 and actual count, the cause, such as missed callers, undeclared generated

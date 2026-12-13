@@ -247,9 +247,15 @@ A declaration's `source` names where it was read, for example `engines`, `nvmrc`
 Dockerfile or `<compose file>#<service>` for images. A summary row
 holds the most severe status of the lines it admits: `eol`, then `ending` (support ends within a
 year of the assessment), `unknown`, `supported`. A row whose pins disagree is marked `conflict`;
-every declaration stays listed. The companion's runtime baseline names the kind of the bound
-Node.js or PHP value in `current_basis`: an exact pin is `exact`, a lower bound is a `floor`,
-and nothing bound is `unbound`. [Statuses and sources](rules.md#runtime-lifecycle)
+every declaration stays listed. The companion's runtime baseline of every runtime names the
+kind of its bound value in `current_basis`: an exact pin or release is `exact`, a bound major or
+minor line is `line`, a declared lower bound is a `floor` (never the running release), and
+nothing bound is `unbound`. Node.js binds an `.nvmrc` or `.node-version` pin, then an
+`engines.node` floor; PHP a `config.platform.php` or lock `platform-overrides.php` pin, then a
+`require.php` floor; Python an exact or line `.python-version`, then an exact or line lock record,
+then its `Requires-Python` floor as written, so only Python yields `line`.
+[Statuses and sources](rules.md#runtime-lifecycle) and
+[baseline fields](findings-schema.md#candidate-evidence)
 
 ### Where it is shown
 

@@ -785,7 +785,8 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   conflict. Python binds an exact or line `.python-version` first, then an exact or line lock
   record (`Pipfile.lock` `python_full_version` or `python_version`), then the project's
   `requires-python` floor as written: `>=3.9.2` is `3.9.2`, `>=3.9` is the line `3.9`, never a
-  padded patch. A `.python-version` and a lock record on different lines leave Python
+  padded patch; its `current_basis` is `exact` for a release, `line` for a major or minor
+  line and `floor` for the floor. A `.python-version` and a lock record on different lines leave Python
   `unbound` with the limit `python_current_conflict:<local>|<lock>`. A Python current that is a
   line is met by a target's `Requires-Python` only when it admits the whole line.
 - **Python projection.** When the bound Python line is end-of-life, ending or unbound and a

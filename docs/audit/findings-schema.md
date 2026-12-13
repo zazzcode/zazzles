@@ -227,7 +227,11 @@ the recommended runtime line, such as `24.x`, taken as its newest release, and t
 with a `runtime-upgrade` action. The recommended line is the oldest one with at least a year of support left at the assessment time, so the
 move is as small as possible. Schedules are pinned in the audit binary for Node.js, PHP and
 Python; Python reports status and a recommendation without rebinding. Evaluator version 11
-saves the schedule snapshot in the bundle and replays on it.
+saves the schedule snapshot in the bundle and replays on it. Evaluator 11 also adds the baseline
+fields `current_basis`, `conflicts` and `observed`, `line` and `reason` on `impact` rows with
+rows for the current line, the limits `recommended_below_locked_minimum` and
+`runtime_lifecycle_unavailable`, a visible baseline for a disabled PHP platform, and the plan
+action fields `basis`, `prerequisite` and `prerequisite_reason`.
 [Schedule rules](rules.md#how-targets-are-chosen-on-real-graphs)
 
 Evaluator version 5 judges next steps on the graph each recommendation's plan produces and

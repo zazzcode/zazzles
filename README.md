@@ -1,272 +1,53 @@
 # Zazzles
 
-**Find security problems. Fix them with confidence.**
-
-Zazzles checks your code and dependencies and reports the evidence behind its findings.
-The [Remediation Framework](#remediation-framework) guides your coding agent
-through tested dependency fixes and independent review.
-
-Zazzles is a modular security system of four modules. Use one on its own, or combine them.
+Zazzles helps you review and fix security problems in an application repository.
 
 <a id="modules"></a>
 
-[Code Scan](#code-scan) · [Dependency Audit](#dependency-audit) · [Remediation Framework](#remediation-framework) (in work) · [Endpoint Probe](#endpoint-probe) (in work)
-
-Code Scan and Dependency Audit are available today, and releases from `main` will include
-prebuilt binaries for both. The Remediation Framework and Endpoint Probe are in work.
-
 ## How the modules fit together
 
-| Module | What it checks | What you get | Status |
-| --- | --- | --- | --- |
-| [**Code Scan**](#code-scan) | Your application source: how untrusted input reaches databases, shells, files, templates and other sensitive operations, and whether the checks along the way protect them | Vulnerabilities, poor practices, open questions and protected code, each with its evidence | Available for JavaScript, TypeScript, Python and PHP |
-| [**Dependency Audit**](#dependency-audit) | The packages your application installs | Known-vulnerable versions with advisory detail, dependency paths and fix targets | Available for npm, pnpm, Python and Composer |
-| [**Remediation Framework**](#remediation-framework) | Zazzles Dependency Audit findings for npm and pnpm | Agent-led planning and signed Go workflows for dependency fixes | In work |
-| [**Endpoint Probe**](#endpoint-probe) | Endpoints you own or are authorized to test | TLS and certificate issues with evidence and steps to fix and verify them | In work |
+1. [Dependency Audit](#dependency-audit). Audit the repository and save a complete evidence bundle.
+2. [Remediation Framework](#remediation-framework). Install the local preview for your coding agent, then verify runtime prerequisites and dependency fixes.
+3. [Code Scan](#code-scan). Scan source and review the saved findings with the owner to prioritize issues.
+4. [Recurring security maintenance](#recurring-security-maintenance). Schedule audits and use fresh evidence to review and refresh remediation drafts.
 
-```mermaid
-flowchart LR
-    scan["Code Scan<br/>your source code"] --> findings
-    audit["Dependency Audit<br/>your packages"] --> findings
-    probe["Endpoint Probe, in work<br/>your live endpoints"] --> findings
-    findings["Zazzles findings<br/>JSON, SARIF and HTML"] --> skills
-    other["Other security tools<br/>SARIF files or SAST APIs"] --> skills
-    skills["Your coding agent with<br/>Remediation Skills<br/>in work"] --> prs["Tests and<br/>draft pull requests"]
-    prs --> you["You review<br/>and merge"]
-```
+Dependency Audit and Code Scan also run independently. [Endpoint Probe](#endpoint-probe) is a future module.
 
-Run any module on its own, in any order. The proposed remediation workflow starts
-from saved Zazzles Audit evidence. Code Scan findings use a separate handoff.
-
-## What makes Zazzles different
-
-- **Evidence behind every result.** Code Scan shows the input, the path, the operation and the
-  controls behind each result. Dependency Audit names the tool and advisory source behind every
-  fact and the dependency path that brings each package in. Endpoint Probe will record what it
-  observed on the endpoint.
-- **Judgment, not only pattern matching.** In Code Scan, static analysis gathers the facts and a
-  decision model judges whether the checks on each path protect the operation. Zazzles verifies
-  every answer against the source. [How Code Scan differs from traditional SAST](#how-code-scan-differs-from-traditional-sast)
-- **It reports what holds, not only what fails.** Protected results name the control to keep.
-  Review results name the fact that is missing. A failed run, a missing tool or an unassessed
-  candidate is reported as such, never as a clean result, and an empty report is not a safety
-  verdict.
-- **Findings lead to fixes.** The framework will guide your coding agent to fix every
-  finding with tested changes that preserve intended behavior and existing protection. [Remediation philosophy](docs/philosophy.md)
-- **Output for people, agents and pipelines.** Code Scan and Dependency Audit write HTML for
-  people, JSON for coding agents, and SARIF or a Markdown summary for security platforms and CI.
-
-## Code Scan
-
-Code Scan traces how application inputs reach sensitive operations and records the security
-checks along the way. A [decision model](#why-a-decision-model) answers focused questions about
-that evidence, and Zazzles checks each answer against the source before reporting a result.
-
-On four intentionally vulnerable applications, Code Scan with OpenAI `gpt-6-luna` found
-**99 of 129** known vulnerabilities. Semgrep CE found 40 and Bearer found 33.
-[See the comparison](#scanner-comparison) · [Open a real report](https://zazzcode.github.io/zazzles/)
-
-<a id="how-the-decision-model-judges-a-result"></a>
-<a id="how-it-works"></a>
-<a id="how-scan-works"></a>
-
-### How Code Scan differs from traditional SAST
-
-Code Scan is not another rule-based SAST scanner. A traditional scanner decides with rules: a
-pattern matches a source and a sink, and a sanitizer counts only if a rule names it. Code Scan
-splits the work. Static analysis establishes the facts: where input enters, how it flows through
-helper calls and transformations, and which checks sit on each path. A decision model then judges
-whether those checks are enough. For example, it decides whether validation rejects untrusted
-input before the application uses it in a database query.
-
-| | Traditional rule-based SAST | Zazzles Code Scan |
-| --- | --- | --- |
-| **How a verdict is reached** | A rule matches a source-to-sink pattern | The scanner gathers evidence, a decision model judges it, and evidence validation checks the answer |
-| **Custom validation** | An unrecognized helper usually counts as no protection, which produces false positives, unless someone writes a rule for it | The model reads the helper's actual code on the path and decides whether it rejects bad input before the operation |
-| **New libraries and drivers** | Needs a rule or model for each driver, ORM, framework and version | Records an operation by what it does, so one SQL question covers any SQL driver |
-| **Uncertain cases** | Reported as an alert or silently dropped | Kept in Review with the missing fact named |
-| **Outcomes** | Alert or nothing | Confirmed vulnerability, poor practice, Review, or Protected, with the control to preserve |
-| **Cost** | Runs offline at no per-scan cost | Model requests can incur provider charges; offline mode inspects evidence without them |
-
-Static analysis still matters. Entry points, data flow and library argument roles are engineered,
-and anything the scanner cannot trace never reaches the model.
-[Technical approach](docs/technical-approach.md) · [Generalized detection](docs/technical-approach.md#generalize-detection)
-
-### Why a decision model
-
-Code Scan uses a decision model, not a general chat model. A chat model writes an open-ended
-answer token by token. A decision model reads the input and picks one answer, from a list the
-caller supplies, for each question it is asked. It writes no prose.
-
-| | Chat model | Decision model |
-| --- | --- | --- |
-| **Input** | A prompt asking for an analysis | Evidence plus closed questions, each with its allowed answers |
-| **Output** | Generated text that has to be parsed and interpreted | One listed choice per question |
-| **Speed** | Waits for the full written answer | Returns as soon as it has chosen |
-| **Cost** | Pays for the input and every generated token | Cost comes almost entirely from the input evidence |
-| **Checking** | Wording can be vague or off-topic | An answer outside the list is rejected and recorded as a failed assessment |
-
-Speed and cost are what let Code Scan judge every candidate in an application rather than a sample.
-The trade-off is that a decision model can only answer the questions it is given. Zazzles has to
-break each security concern into yes-or-no questions, or a short fixed set of answers such as
-sufficient, insufficient, uncertain or not applicable, and supply the evidence each one needs. The
-scanner does the tracing. The model makes narrow judgments, for example "can a request change
-this SQL statement beyond the choices the code lists?". A confident answer never fills a gap in
-the evidence. [How questions and answers work](docs/scan/decision-models.md#what-a-decision-model-does)
-
-<a id="what-exists-today"></a>
-<a id="scan-current-implementation"></a>
-<a id="entry-use-cases-and-delivery-status"></a>
-
-### Current coverage
-
-| Languages | Application entry points |
-| --- | --- |
-| **JavaScript and TypeScript** | Node.js HTTP handlers, Next.js routes and Server Actions, browser entry points, Apollo GraphQL resolvers, and unary gRPC |
-| **Python** | HTTP handlers in Flask, FastAPI, Django, and other supported Python frameworks |
-| **PHP** | Server-mapped PHP files plus Symfony routes, controllers, Twig and Doctrine |
-
-**Vulnerabilities Code Scan can identify**
-
-- **Injection:** SQL, NoSQL, OS command, argument, code and server-side template injection.
-- **Web and file operations:** cross-site scripting (XSS), server-side request forgery (SSRF),
-  open redirect, path traversal and unrestricted file upload.
-- **Data handling:** unsafe deserialization, prototype pollution and sensitive data in logs.
-- **Application security:** information leaks through diagnostic output, mass assignment of
-  properties chosen by a request, missing authorization for writes to stored data or files and
-  reads of security-sensitive fields, account enumeration, weak password recovery and hashing,
-  and insecure settings in supported configuration files and PHP session cookies.
-
-**Code smells and poor practices** include building queries from untrusted strings, failing to
-enforce declared input rules on the server, returning stack traces from Next.js API handlers,
-and omitting security flags on cookies.
-
-Coverage varies by language, framework and library. [Full detection coverage](docs/scan/detection-capabilities.md)
-
-<a id="how-fast-is-a-scan"></a>
-<a id="setup"></a>
-
-### Quick start
-
-<a id="1-build-the-scanner"></a>
-
-#### 1. Get Code Scan
-
-Put the `scan` executable on your PATH. Releases from `main` will include the prebuilt executable.
-[User setup](docs/scan/getting-started.md) · [Contributor builds](docs/contributing.md#development-setup)
-
-<a id="2-configure-openai-luna-decisions"></a>
-<a id="optional-use-google-gemini-decisions-instead"></a>
-
-#### 2. Configure a decision model
-
-Choose a provider and use an account with access to its decision model. Set the provider's API
-key and `JUDGE_DECISION_MODEL` in the shell. If you work from a checkout, you can keep these
-settings in its Git-ignored `.env`, using [.env.sample](.env.sample) as a template.
-
-```bash
-test -e .env || cp .env.sample .env
-```
-
-| Provider | API key variable | `JUDGE_DECISION_MODEL` | Scan flag |
-| --- | --- | --- | --- |
-| [OpenAI Decisions](https://platform.openai.com/api-keys) | `OPENAI_API_KEY` | `gpt-6-luna` | `--judge openai` |
-| [Google Gemini Decisions](https://aistudio.google.com/api-keys) | `GEMINI_API_KEY` | `gemini-decision-1` | `--judge gemini` |
-| [TypeSafe Jev](https://console.typesafe.ai/) | `TYPESAFE_API_KEY` | Explicit catalog ID, for example `jev-1.14.0` | `--judge jev` |
-
-Tests for the Jev adapter use a local stub. [Jev models](https://docs.typesafe.ai/models) ·
-[Provider setup](docs/scan/decision-models.md#credentials-and-local-environment)
-
-If you keep settings in a trusted `.env`, load them in the shell that will run Code Scan.
-
-```bash
-set -a
-. ./.env
-set +a
-```
-
-<a id="run"></a>
-<a id="3-scan-and-open-the-report"></a>
-
-#### 3. Run a scan with your model
-
-Replace `/path/to/app` with your application directory and use the flag for your provider.
-
-```bash
-scan --analyze --judge openai --output-dir "$HOME/zazzles-findings" /path/to/app
-```
-
-Use `--judge gemini` or `--judge jev` for the other providers. Open the printed `findings.html`
-path; the same folder contains JSON and SARIF. Provider requests may incur charges, and scan time
-depends on the target and the number of assessment requests.
-[Scan options](docs/scan/running-scans.md) · [Scan speed](docs/scan/running-scans.md#scan-speed)
-
-#### Offline development and troubleshooting
-
-Omit `--judge` to inspect source traces without calling a model provider. The report shows
-the static evidence and leaves model assessments pending. [Offline evidence inspection](docs/scan/running-scans.md#offline-development-and-troubleshooting)
-
-<a id="interpret-results"></a>
-<a id="saved-results"></a>
-<a id="explore-sample-findings"></a>
-<a id="verify-a-sample-finding-yourself"></a>
-
-### Read the results
-
-Reports separate Confirmed vulnerabilities, poor-practice findings, unresolved Review records and
-Protected claims. Protection applies to the specific operation and paths shown. Each entry opens
-to the source code and the evidence behind the result. Published sample scans include HTML, JSON
-and SARIF.
-[Read report outcomes](docs/scan/interpreting-results.md) · [Hosted reports](https://zazzcode.github.io/zazzles/) ·
-[Sample index](docs/samples/README.md) · [Verify a sample finding](docs/samples/README.md#verify-a-sample-finding)
-
-### Scanner comparison
-
-Each application has a reviewed answer key of known vulnerabilities. The table counts how many each
-tool found.
-
-| Application | In answer key | Code Scan, Gemini | Code Scan, gpt-6-luna | Semgrep CE | Bearer |
-|---|---:|---:|---:|---:|---:|
-| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) | 75 | 45 | 45 | 19 | 15 |
-| [vuln-nextjs](https://github.com/zazzcode/vuln-nextjs) | 13 | Not rerun | 13 | 7 | 7 |
-| [DVWA](https://github.com/digininja/DVWA) | 11 | 11 | 11 | 6 | 6 |
-| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | 30 | 30 | 30 | 8 | 5 |
-| [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store) | 13 | 13 | 13 | Not scored | Not scored |
-| [ThreatByte](https://github.com/anotherik/ThreatByte) (Python) | 5 | 5 | 5 | Not scored | Not scored |
-
-Across the four applications scored by all three tools, reviewers found 13 false positives for
-Code Scan with `gpt-6-luna`, 93 for Semgrep CE, and 73 plus two groups of results for Bearer. The
-Gemini runs on three of those applications had seven. These counts are lower bounds.
-
-Code Scan missed the same 30 Juice Shop cases with both models. For `gpt-6-luna`, 18 of them were
-in categories without an analyzer. The two Code Scan columns use different scanner revisions. Semgrep CE and Bearer ran
-offline without a paid model. These applications were also used to develop Code Scan, so the
-numbers describe these samples, not general accuracy.
-[Full comparison, misses and false positives by application](docs/scan/scanner-comparison.md)
+<a id="what-makes-zazzles-different"></a>
 
 ## Dependency Audit
 
-Dependency Audit finds known-vulnerable dependencies in Node.js, Python and PHP projects. It runs
-the audit tool your ecosystem already uses (npm, pnpm, pip-audit, OSV-Scanner or Composer) and
-never installs or upgrades packages. Then it adds what those tools leave out:
-
-- **Advisory detail** from OSV, NVD, CISA's Known Exploited Vulnerabilities catalog and FIRST's
-  EPSS, ordered by CVSS severity with critical and high first, including known exploitation and
-  exploitation likelihood.
-- **Where each package comes from:** production or development scope, direct or transitive, and
-  the dependency paths that bring each vulnerable version in.
-- **Fix targets** and the size of the change when the evidence supports one.
-- **Package maintenance** for npm and pnpm, on request: publication dates, stable updates,
-  deprecation and Node.js support status.
-- **A CI gate** such as `--fail-on high`, with a Markdown job summary. A missing tool, missing
-  lockfile or tool error is reported and exits with code 3, never as a clean pass.
-
-Each run writes `findings.json` for coding agents and other tools, `report.html` for people and
-`summary.md` for CI. [Dependency Audit guide](docs/audit/README.md) · [Audit rules](docs/audit/rules.md)
+Audit a repository with npm, pnpm, pinned Python inputs or Composer lockfiles.
+Dependency Audit reports affected versions, advisory sources, dependency paths,
+production and development scope, and possible fix targets. It also reports
+Node.js, Python and PHP runtime lifecycle evidence from repository declarations
+and supplied observations. Check project coverage and unresolved evidence before
+acting on the totals. [Dependency Audit guide](docs/audit/README.md) · [Audit rules](docs/audit/rules.md)
 
 ### Run Dependency Audit
 
-Put the `audit` executable on your PATH.
+Put the `audit` executable and the target's package-manager audit tools on your
+PATH. Set `TARGET` to the trusted application repository, and choose a new or
+empty run directory outside both the target and the Zazzles checkout.
+
+```bash
+TARGET=/path/to/application
+EVIDENCE="$HOME/zazzles-evidence/my-app"
+AUDIT_RUN="$EVIDENCE/audit-baseline"
+audit run --target "$TARGET" --out "$AUDIT_RUN" --no-input --remediation-facts
+```
+
+Open `$AUDIT_RUN/report.html` in your browser and start with the run conditions,
+coverage and runtime lifecycle. Keep the **complete run directory** as the
+baseline. It includes `findings.json`, `summary.md`, `digest.md`, `raw/` and any
+companion files, including `remediation.json` when available. Keep a separate
+directory for each new audit. Retain the baseline revision and restrict access
+to raw evidence, which may contain private paths or registry data. CI can keep
+the full directory as an artifact even when a threshold is met or coverage is incomplete.
+[Run folder contents](docs/audit/how-it-works.md#files-in-a-run) · [Replay and storage rules](docs/audit/rules.md#run-folders)
+
+Use the following examples from a directory outside the target if you want to
+limit the audit to one ecosystem.
 [Audit setup](docs/audit/install-tools.md) · [Contributor builds](docs/contributing.md#development-setup)
 
 #### Audit a Node.js app with npm or pnpm
@@ -280,11 +61,9 @@ audit run --target "$TARGET" --ecosystems npm,pnpm --no-input --out ./audit-resu
 ```
 
 Open `audit-results/report.html` to review advisories for direct and transitive dependencies.
-Add `--remediation-facts` on npm, pnpm, Python or Composer to see which declared dependency
-could clear known affected copies, which child versions the change requires, and which
-locations still need evidence. [Read candidate recommendations](docs/audit/README.md#read-candidate-recommendations)
-Add `--package-freshness` to check when your direct dependencies were published and whether
-updates are available.
+Add `--remediation-facts` for candidate recommendations and `--package-freshness` for
+npm and pnpm publication and update evidence.
+[Read candidate recommendations](docs/audit/README.md#read-candidate-recommendations)
 
 #### Audit a Python app
 
@@ -309,61 +88,190 @@ audit run --target "$TARGET" --ecosystems php --no-input --out ./audit-php
 ```
 
 Open `audit-php/report.html` to review advisory findings and abandoned packages. The audit covers
-direct and transitive Composer packages in production and development. PHP runtime support,
-components installed outside Composer and source-level reachability are outside this audit.
+direct and transitive Composer packages in production and development. It reports PHP runtime
+lifecycle separately from its assessment of locked packages.
 [PHP setup](docs/audit/install-tools.md#php-and-composer) ·
-[How PHP audits work](docs/audit/how-it-works.md#php-audits)
+[How PHP audits work](docs/audit/how-it-works.md#php-audits) ·
+[Runtime lifecycle](docs/audit/how-it-works.md#runtime-lifecycle)
 
 ### Dependency Audit sample reports
 
-See Dependency Audit and Code Scan side by side on OWASP Juice Shop (Node.js), ThreatByte (Python)
-and VulnerableSymfony (PHP). The gallery links each report to its upstream revision and explains
-coverage. [Dependency Audit sample reports](docs/samples/dependency-audit/README.md)
+Compare Dependency Audit and Code Scan on the same sample application revisions.
+[Dependency Audit sample reports](docs/samples/dependency-audit/README.md)
 
 <a id="zazzles-agent"></a>
-
 <a id="remediation-skills"></a>
 
 ## Remediation Framework
 
-**Local preview.** [Install the tools](docs/agent/installing.md) and follow the
-[remediation walkthrough](docs/agent/running-a-remediation.md). Your coding
-agent chooses the strategy. Go verifies signed actions and reconciles Audit
-evidence on reviewed Git commits. Trials run in an authorized environment.
-[Architecture and coverage limits](docs/agent/how-it-works.md)
+Install the local preview from a trusted Zazzles checkout into an authorized
+application checkout. The installer supplies the `remediate` skill and target-local
+Go tools. Open the installed `.zazzles/SETUP.md` guide, select the `remediate`
+skill in your coding agent, and give it the full Audit baseline path.
+[Installer and supported platforms](docs/agent/installing.md)
 
-## Endpoint Probe
+```bash
+installer=/path/to/trusted/zazzles/agent/install/install.sh
+"$installer" install --target "$TARGET"
+"$installer" verify --target "$TARGET"
+```
 
-**In work.** Endpoint Probe will check the externally visible security settings
-of endpoints you own or are authorized to test, so you can verify issues of the kind security rating
-services report.
+Check runtime support before selecting package updates. Verify any required
+runtime move first and keep dependent package actions behind it. Trial changes
+in an authorized environment, run clean installs and behavior tests, and verify
+both production and all-dependency outcomes with fresh Audit evidence for the
+exact revision. The quick-start bundle above supports planning. Signed
+promotion for locked npm and pnpm requires qualified evidence for both scopes,
+a comparison context and a pinned frozen advisory source. Python and Composer
+evidence can inform planning and requires separate qualification.
+[Runtime prerequisites](docs/agent/running-a-remediation.md#check-runtime-support-before-selecting-packages) ·
+[Qualify the baseline](docs/agent/running-a-remediation.md#capture-and-inspect-the-baseline) ·
+[Coverage limits](docs/agent/how-it-works.md#coverage-limits)
 
-- **Read-only, authorized checks** against endpoints you name.
-- **TLS first:** supported TLS versions and configuration, expired certificates and certificate
-  trust-chain problems.
-- **Evidence and next steps:** each finding names the endpoint, what was observed, how to fix it
-  and how to verify the fix.
-- **More settings later,** such as HTTP security configuration.
+An authorized agent can prepare, test and publish draft PRs. Independent review,
+the workflow's signed checks and the owner's approval apply to the exact changes.
+[Draft PR workflow](docs/agent/running-a-remediation.md#work-in-draft-prs) ·
+[From audit to fixed dependencies](docs/dependency-remediation-flow.md) · [Remediation philosophy](docs/philosophy.md)
 
-Remediation support for probe findings is planned. [Endpoint Probe plans](docs/probe/README.md)
+## Code Scan
+
+Code Scan reviews application source in JavaScript, TypeScript, Python and PHP.
+Once the runtime and dependency foundation is stable, scan the revision you plan
+to review. Preserve the report with that revision and the scope that was scanned.
+[Coverage by language and framework](docs/scan/detection-capabilities.md)
+
+<a id="setup"></a>
+<a id="1-build-the-scanner"></a>
+<a id="2-configure-openai-luna-decisions"></a>
+<a id="optional-use-google-gemini-decisions-instead"></a>
+<a id="run"></a>
+<a id="3-scan-and-open-the-report"></a>
+
+### Quick start
+
+Put `scan` on your PATH and configure an authorized decision model. This
+example uses OpenAI. Use the matching flag for Gemini or Jev. A judged run sends
+bounded source evidence to the selected provider and has no default candidate cap.
+[Code Scan setup](docs/scan/getting-started.md) ·
+[Provider and credential setup](docs/scan/decision-models.md#credentials-and-local-environment) ·
+[Request and spending controls](docs/scan/running-scans.md#judge-rate-and-spending-controls)
+
+```bash
+scan --analyze --judge openai --output-dir "$EVIDENCE/scan" "$TARGET"
+```
+
+Open the printed `findings.html` path. The same
+`<repository>/run-<id>/` folder also contains `findings.json` and
+`findings.sarif`. Keep all three together. Omit `--judge` for offline evidence
+inspection and expect model-dependent results to remain unassessed.
+[Output paths and scan options](docs/scan/running-scans.md#run) ·
+[Offline inspection](docs/scan/running-scans.md#offline-development-and-troubleshooting)
+
+<a id="interpret-results"></a>
+<a id="saved-results"></a>
+<a id="explore-sample-findings"></a>
+<a id="verify-a-sample-finding-yourself"></a>
+<a id="read-the-results"></a>
+
+### Review findings and prioritize issues
+
+Work through the saved report with the owner or reviewer. Prioritize confirmed
+security findings by impact, exposure and existing controls, then schedule
+established poor practices. Bring forward a small preventive change, such as
+server-side input validation on an exposed entry, when it materially reduces
+risk. Keep unresolved Review records explicit and preserve supported controls.
+
+Create approved work items in your issue tracker, such as GitHub Issues. Include
+the target revision, scan scope, report reference, finding or use ID, affected
+entry and source locations, the evidence behind the priority, and a verification
+check. Keep sensitive report contents in appropriate storage and link only what
+the tracker audience can access. Carry the original evidence into the separately
+authorized source fix and verify the result with behavior tests and a rescan.
+The owner and coding agent review and record this handoff manually. Automated
+Code Scan intake and comparison in the remediation controller are future work.
+[Read report outcomes](docs/scan/interpreting-results.md) ·
+[Code Scan handoff](docs/agent/how-it-works.md#code-scan-handoff) ·
+[Hosted samples](https://zazzcode.github.io/zazzles/) ·
+[Verify a sample finding](docs/samples/README.md#verify-a-sample-finding)
+
+<a id="how-the-decision-model-judges-a-result"></a>
+<a id="how-it-works"></a>
+<a id="how-scan-works"></a>
+<a id="why-a-decision-model"></a>
+<a id="what-exists-today"></a>
+<a id="scan-current-implementation"></a>
+<a id="entry-use-cases-and-delivery-status"></a>
+<a id="current-coverage"></a>
+
+### How Code Scan differs from traditional SAST
+
+Static analysis traces inputs, operations and controls. A decision model answers
+focused questions about that evidence, and Zazzles checks the answers against the
+source. The report distinguishes confirmed vulnerabilities, established poor
+practices, unresolved questions and supported protection.
+[Technical approach](docs/technical-approach.md) ·
+[How decision models work](docs/scan/decision-models.md#what-a-decision-model-does) ·
+[Analysis rules](docs/scan/analysis/README.md)
+
+<a id="how-fast-is-a-scan"></a>
+<a id="offline-development-and-troubleshooting"></a>
+<a id="1-get-code-scan"></a>
+<a id="2-configure-a-decision-model"></a>
+<a id="3-run-a-scan-with-your-model"></a>
+
+### Scanner comparison
+
+On four intentionally vulnerable applications, Code Scan with OpenAI
+`gpt-6-luna` found 99 of 129 known vulnerabilities. Semgrep CE found 40 and Bearer
+found 33 on the same application set.
+[Results, misses, false positives and evaluation limits](docs/scan/scanner-comparison.md) ·
+[Scan speed and provider costs](docs/scan/running-scans.md#scan-speed)
+
+## Recurring security maintenance
+
+Run Dependency Audit nightly or weekly using your own CI or scheduler. Audit the
+intended revision, write a new bundle per run, and retain it even when the
+configured advisory gate fails or coverage is incomplete. Review new advisories
+and runtime changes against the previous baseline. Revisit tracked Code Scan
+issues and rescan changed source on an authorized cadence.
+[Audit in CI](docs/audit/README.md#ci-and-exit-codes) · [Code Scan in CI](docs/scan/ci.md)
+
+An operator or separately authorized automation can use fresh evidence to
+refresh an existing remediation draft. Recheck the current base, rerun the
+affected installs, tests and comparisons, then verify CI and obtain independent
+review for the new head. Only the owner marks the PR ready and decides whether
+to merge. Built-in scheduling and automatic draft refresh are future capabilities.
+[Work in draft PRs](docs/agent/running-a-remediation.md#work-in-draft-prs)
 
 <a id="project-direction"></a>
 <a id="project-goals-scan-inspect-audit-and-fix"></a>
 <a id="project-goals-scan-audit-and-fix"></a>
 <a id="project-goals-scan-quality-audit-and-fix"></a>
 <a id="the-vision-scan-inspect-audit-and-fix"></a>
+
+## Endpoint Probe
+
+**Future Zazzles Pro module.** The first planned checks cover TLS settings and
+certificate issues on endpoints you own or are authorized to assess.
+[Endpoint Probe scope](docs/probe/README.md)
+
+## Editions
+
+**Zazzles** is the free, open-source edition in this repository. **Zazzles Pro**
+names the planned paid, licensed edition and its repository and releases.
+Future Pro capabilities include Endpoint Probe, Java and Go ecosystem support, and enterprise
+remediation skills to replatform unmaintained web applications and services
+with modern Go or Rust backends and single-page application frontends.
+
 <a id="documentation"></a>
+<a id="contributing"></a>
 
 ## Documentation and contributing
 
-The [user documentation](docs/README.md) indexes the guides for every module. The
-[analysis rules](docs/scan/analysis/README.md) describe how Code Scan evaluates source evidence,
-and the [implementation plan](.zazz/project/implementation-plan.md) tracks upcoming work.
-
-<a id="contributing"></a>
-
-To contribute, build and test on a feature branch, then open a draft pull request against `stage`,
-the integration branch. [Contributor guide](docs/contributing.md) · [Markdown lint guide](docs/markdown-linting.md)
+Use the [user documentation](docs/README.md) for task guides and the
+[implementation plan](.zazz/project/implementation-plan.md) for delivery status.
+Contributors open draft pull requests against `stage`.
+[Contributor guide](docs/contributing.md) · [Markdown lint guide](docs/markdown-linting.md)
 
 ## License
 

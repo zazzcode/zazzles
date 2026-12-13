@@ -324,8 +324,10 @@ decompressed inputs are described by
 [`zazzles.audit.candidate-inputs.v1.schema.json`](schema/zazzles.audit.candidate-inputs.v1.schema.json).
 With OSV selected, each package entry in those inputs also carries `advisories`, every
 non-withdrawn OSV advisory published for the package, with `advisories_checked` or an
-`advisory_reason` such as `advisories_offline`, `advisories_unavailable` or `advisories_limit`. An
-npm release records its registry `published` time, and `publish_times_read` marks a package
+`advisory_reason` such as `advisories_offline`, `advisories_unavailable` or `advisories_limit`.
+The checked flag requires a valid OSV response for every page, including valid empty results.
+If a page is invalid, the package records `advisories_unavailable` and omits partial advisory
+results. An npm release records its registry `published` time, and `publish_times_read` marks a package
 entry read by a build that captures them; a cached entry without it is fetched again, or
 expires when offline. A package entry records `repository`, the packument's `repository` (npm),
 `project_urls` (PyPI) or `source.url` (Packagist), only when it is an `https` URL with a host

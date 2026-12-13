@@ -83,21 +83,57 @@ type osvPage struct {
 		ID        string        `json:"id"`
 		Withdrawn string        `json:"withdrawn"`
 		Affected  []osvAffected `json:"affected"`
-	} `json:"vulns"`
-	NextPageToken string `json:"next_page_token"`
+	}
+	NextPageToken string
+}
+
+// decodeAdvisoryPage requires evidence of a query result before accepting an empty page.
+func decodeAdvisoryPage(body []byte) (osvPage, bool) {
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(body, &fields) != nil || fields == nil || fields["error"] != nil || fields["code"] != nil {
+		return osvPage{}, false
+	}
+	vulns, next := fields["vulns"], fields["next_page_token"]
+	if len(fields) > 0 && vulns == nil && next == nil {
+		return osvPage{}, false
+	}
+	var page osvPage
+	if vulns != nil && (json.Unmarshal(vulns, &page.Vulns) != nil || page.Vulns == nil) {
+		return osvPage{}, false
+	}
+	for _, vuln := range page.Vulns {
+		if strings.TrimSpace(vuln.ID) == "" {
+			return osvPage{}, false
+		}
+		if vuln.Withdrawn != "" {
+			continue
+		}
+		if len(vuln.Affected) == 0 {
+			return osvPage{}, false
+		}
+		for _, entry := range vuln.Affected {
+			if (entry.Package.Name == "" || entry.Package.Ecosystem == "") && len(entry.Ranges) == 0 {
+				return osvPage{}, false
+			}
+		}
+	}
+	if next != nil {
+		var token *string
+		if json.Unmarshal(next, &token) != nil || token == nil {
+			return osvPage{}, false
+		}
+		page.NextPageToken = *token
+	}
+	return page, true
 }
 
 func (c *CandidateClient) fetchAdvisories(ctx context.Context, ecosystem, name string) ([]CandidateAdvisory, string) {
 	var found []CandidateAdvisory
 	token := ""
 	for range advisoryMaxPages {
-		body, reason := c.post(ctx, osvQuery, advisoryPayload(ecosystem, name, token))
+		page, reason := c.readAdvisoryPage(ctx, advisoryPayload(ecosystem, name, token))
 		if reason != "" {
 			return nil, reason
-		}
-		var page osvPage
-		if json.Unmarshal(body, &page) != nil {
-			return nil, "advisories_unavailable"
 		}
 		for _, vuln := range page.Vulns {
 			if vuln.Withdrawn != "" {
@@ -143,31 +179,36 @@ func advisoryName(ecosystem, name string) string {
 	}
 }
 
-// post sends one bounded OSV query. Pages share a total byte budget, charged on the stored
-// size whether the page is fetched or read from the shared cache.
-func (c *CandidateClient) post(ctx context.Context, address string, payload []byte) ([]byte, string) {
+// readAdvisoryPage reads one valid OSV page within the shared byte budget, charging both
+// shared-cache reads and responses.
+func (c *CandidateClient) readAdvisoryPage(ctx context.Context, payload []byte) (osvPage, string) {
 	limit := min(advisoryPageBytes, c.limits.advisories)
 	if limit < 1 {
-		return nil, "advisories_limit"
+		return osvPage{}, "advisories_limit"
 	}
 	start := c.clock()
 	defer func() { c.capture += c.clock().Sub(start) }()
 	store := c.registry.store
-	origin, request := cachedir.Origin(address), string(payload)
+	origin, request := cachedir.Origin(osvQuery), string(payload)
 	rel := "advisories/osv/" + cachedir.Key("query", request) + ".json"
 	if e, ok := store.Get(cachedir.OSV, rel, request, origin, nil); ok && e.Status == http.StatusOK && !e.FetchedAt.After(c.registry.now) {
-		body := []byte(e.Body)
-		read := min(int64(len(body)), limit+1)
+		read := min(int64(len(e.Body)), limit+1)
 		c.limits.advisories -= read
 		if read > limit {
-			return nil, "advisories_limit"
+			return osvPage{}, "advisories_limit"
 		}
-		store.Hit(cachedir.OSV, e.FetchedAt)
-		return body, ""
+		if page, valid := decodeAdvisoryPage(e.Body); valid {
+			store.Hit(cachedir.OSV, e.FetchedAt)
+			return page, ""
+		}
+		limit = min(advisoryPageBytes, c.limits.advisories)
+		if limit < 1 {
+			return osvPage{}, "advisories_limit"
+		}
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, address, bytes.NewReader(payload))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, osvQuery, bytes.NewReader(payload))
 	if err != nil {
-		return nil, "advisories_unavailable"
+		return osvPage{}, "advisories_unavailable"
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Content-Type", "application/json")
@@ -175,28 +216,30 @@ func (c *CandidateClient) post(ctx context.Context, address string, payload []by
 	store.Request(cachedir.OSV)
 	response, err := c.osvClient.Do(req)
 	if err != nil {
-		return nil, "advisories_unavailable"
+		return osvPage{}, "advisories_unavailable"
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return nil, "advisories_unavailable"
+		return osvPage{}, "advisories_unavailable"
 	}
 	if response.ContentLength > limit {
-		return nil, "advisories_limit"
+		return osvPage{}, "advisories_limit"
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, limit+1))
 	c.limits.advisories -= int64(len(body))
 	if int64(len(body)) > limit {
-		return nil, "advisories_limit"
+		return osvPage{}, "advisories_limit"
 	}
 	if err != nil {
-		return nil, "advisories_unavailable"
+		return osvPage{}, "advisories_unavailable"
 	}
-	if json.Valid(body) {
-		store.Put(rel, cachedir.Entry{Source: cachedir.OSV, Request: request, Origin: origin,
-			FetchedAt: c.registry.now, Status: http.StatusOK, Body: body})
+	page, valid := decodeAdvisoryPage(body)
+	if !valid {
+		return osvPage{}, "advisories_unavailable"
 	}
-	return body, ""
+	store.Put(rel, cachedir.Entry{Source: cachedir.OSV, Request: request, Origin: origin,
+		FetchedAt: c.registry.now, Status: http.StatusOK, Body: body})
+	return page, ""
 }
 
 // validCandidateAdvisories checks the advisory fields of a decoded package record.
@@ -242,8 +285,11 @@ func (c *CandidateClient) WarmAdvisories(ctx context.Context, ecosystem, name st
 	payload := advisoryPayload(osvEcosystem(ecosystem), name, "")
 	origin, request := cachedir.Origin(osvQuery), string(payload)
 	rel := "advisories/osv/" + cachedir.Key("query", request) + ".json"
-	if e, ok := store.Get(cachedir.OSV, rel, request, origin, nil); ok && e.Status == http.StatusOK && !e.FetchedAt.After(c.registry.now) {
-		return
+	if e, ok := store.Get(cachedir.OSV, rel, request, origin, nil); ok && e.Status == http.StatusOK &&
+		!e.FetchedAt.After(c.registry.now) && len(e.Body) <= advisoryPageBytes {
+		if _, valid := decodeAdvisoryPage(e.Body); valid {
+			return
+		}
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, osvQuery, bytes.NewReader(payload))
 	if err != nil {
@@ -262,7 +308,10 @@ func (c *CandidateClient) WarmAdvisories(ctx context.Context, ecosystem, name st
 		return
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, advisoryPageBytes+1))
-	if err == nil && int64(len(body)) <= advisoryPageBytes && json.Valid(body) {
+	if err != nil || int64(len(body)) > advisoryPageBytes {
+		return
+	}
+	if _, valid := decodeAdvisoryPage(body); valid {
 		store.Put(rel, cachedir.Entry{Source: cachedir.OSV, Request: request, Origin: origin,
 			FetchedAt: c.registry.now, Status: http.StatusOK, Body: body})
 	}

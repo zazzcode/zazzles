@@ -17,10 +17,10 @@ import (
 )
 
 func runAnalysis(root, entry, checksFile, provider, model string, limit int, asJSON, asSARIF bool, outputDir, traceDir string, skipped []string, stdout, stderr io.Writer, scope analysis.EntrySelection) int {
-	return runAnalysisConfigured(root, entry, checksFile, provider, model, limit, asJSON, asSARIF, outputDir, traceDir, skipped, nil, stdout, stderr, scope, discoveryOptions{})
+	return runAnalysisConfigured(root, entry, checksFile, provider, model, limit, asJSON, asSARIF, outputDir, traceDir, skipped, nil, stdout, stderr, scope, discoveryOptions{}, false)
 }
 
-func runAnalysisConfigured(root, entry, checksFile, provider, model string, limit int, asJSON, asSARIF bool, outputDir, traceDir string, skipped, only []string, stdout, stderr io.Writer, scope analysis.EntrySelection, discovery discoveryOptions, runtime ...judgeRuntime) int {
+func runAnalysisConfigured(root, entry, checksFile, provider, model string, limit int, asJSON, asSARIF bool, outputDir, traceDir string, skipped, only []string, stdout, stderr io.Writer, scope analysis.EntrySelection, discovery discoveryOptions, runManifest bool, runtime ...judgeRuntime) int {
 	var client *judge.Client
 	if provider != "" {
 		var err error
@@ -85,7 +85,11 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 	reportpkg.Enrich(report)
 	bundleDir := ""
 	if outputDir != "" {
-		bundleDir, err = reportpkg.WriteBundle(outputDir, report)
+		if runManifest {
+			bundleDir, err = reportpkg.WriteRunBundle(outputDir, report, reportpkg.NewReportRunManifest())
+		} else {
+			bundleDir, err = reportpkg.WriteBundle(outputDir, report)
+		}
 		if err != nil {
 			fmt.Fprintf(stderr, "scan: output bundle incomplete at %s: %v\n", bundleDir, err)
 			return exitError
@@ -106,7 +110,11 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 			return exitError
 		}
 	} else if bundleDir != "" {
-		fmt.Fprintf(stdout, "Findings saved to %s\nJSON: findings.json\nHTML: findings.html\nSARIF: findings.sarif\n", bundleDir)
+		_, err := fmt.Fprintf(stdout, "Findings saved to %s\nJSON: findings.json\nHTML: findings.html\nSARIF: findings.sarif\n", bundleDir)
+		if runManifest && err != nil {
+			fmt.Fprintf(stderr, "scan: %v\n", err)
+			return exitError
+		}
 	} else {
 		reportpkg.Text(stdout, report)
 	}

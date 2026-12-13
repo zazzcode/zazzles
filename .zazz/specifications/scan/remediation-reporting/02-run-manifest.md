@@ -10,10 +10,17 @@ and [WriteBundle](../../../../scan/internal/report/bundle.go).
 
 One producer PR. Modify `scan/cli/{main,analysis}.go` for options and dispatch,
 `scan/internal/report/bundle.go` for exact-byte publishing and `docs/scan/{running-scans,findings-schema}.md`
-for usage. Add `scan/internal/analysis/run.go` for types, `scan/internal/report/run.go`
-for validation and output, `scan/cli/run_test.go`, `scan/internal/report/run_test.go`
-and `docs/scan/schema/zazzles.scan.run.v1.schema.json`. No source acquisition or
-judgment changes. No new file in ordinary runs.
+for usage. Add `scan/internal/analysis/run.go` for types, `scan/cli/run_test.go`
+for CLI coverage, and `docs/scan/schema/zazzles.scan.run.v1.schema.json`. Under
+the shared helper rule, use `scan/internal/report/run*.go` for validation, exact
+file reading, publication and same-package tests. The split includes `run.go`,
+`run_files.go`, `run_publication.go` and OS-specific exclusive rename helpers
+following the [installer publication pattern](../../../../agent/install/publish.go).
+Add a minimal unexported option in `scan/internal/analysis/saved_wire.go` for
+pair validation to retain diagnostic priority using the existing token walker.
+Preserve the default 01 reader behavior and the `saved.go` protection boundary.
+See [compute once](../../../standards/code-structure.md#5-compute-once).
+No source acquisition or judgment changes. No new file in ordinary runs.
 
 ## Public contract
 
@@ -27,26 +34,29 @@ The existing `--strings` alias follows the same analysis path.
 `scan-run.json` and `findings.json` under that root with no links or traversal.
 Validate original JSON before rendering. Reject duplicate object keys, trailing
 values, wrong types, unknown core versions, inconsistent references or totals and
-oversize input. Use the existing 512 MiB findings ceiling and a 16 MiB
-manifest limit. Never cut required rows. On success emit one JSON object with
+oversize input. Use the owner-approved initial ceilings of 512 MiB for findings and 16 MiB for
+the manifest. Retain the native reader ceilings of depth 80 and 1,000,000
+indexed records or references per file. Measure actual size and peak memory
+against these defaults. Reject excess atomically and retain all required rows
+on success. On success emit one JSON object with
 `schema`, `manifest_sha256`, `findings_sha256`, `profile`, `limits` and exit 0.
 This checks integrity only. Invalid pairs exit 1 with a stable code on stderr and
 empty stdout. Wrong usage exits 2.
 
 | Required v1 key | Type and semantics |
 | --- | --- |
-| `schema`, `profile` | `zazzles.scan.run/v1` and one of `report`, `inputs`, `coverage`. A profile describes recorded sections, never a verdict |
-| `producer` | Object with scanner version, build revision and binary SHA-256, each a string or null with a limit. Record renderer identity separately on export |
+| `schema`, `profile` | `zazzles.scan.run/v1` and one of `report`, `inputs`, `coverage`. A profile describes recorded sections, and confers no judgment |
+| `producer` | `scanner_version`, `build_revision` and `binary_sha256` from the producer. Each is null when unknown. The version and revision use `[A-Za-z0-9][A-Za-z0-9._+-]{0,127}`. The binary digest uses lowercase SHA-256. Record renderer identity separately on export |
 | `artifact` | Object with `path` fixed to `findings.json`, `bytes` a nonnegative integer, `sha256`, `schema_version` 4 and `presentation_version` 7 |
 | `target`, `scope` | Both null for `report`, required objects for the other profiles per [03](03-inputs-and-scope.md#observations) |
 | `coverage`, `judgment`, `claims` | Null before `coverage` profile. Then two objects and one array per [04](04-coverage-and-claims.md#evidence-contract) |
-| `limits` | Sorted unique reason codes, including `inputs_unrecorded` and `coverage_unrecorded` until captured |
+| `limits` | A sorted set containing `coverage_unrecorded` and `inputs_unrecorded` for `report`. Add `binary_sha256_unknown`, `build_revision_unknown`, or `scanner_version_unknown` exactly when the corresponding producer value is null. |
 
 Publish a closed `report` schema branch now. Reserve `inputs` and `coverage`.
 03 and 04 each append a discriminated branch to the same schema and add
 semantic checks without changing earlier valid shapes. Test each old vector
 against every later reader. `report` requires both unrecorded reasons, `inputs`
-only `coverage_unrecorded` of those two, `coverage` neither. Facts may be
+only `coverage_unrecorded` of those two, `coverage` neither. All profiles retain the reason tied to each null producer value. Facts may be
 explicitly unknown with a reason. Missing required keys always fail.
 Until the richer profiles have semantic checks, return `unsupported_profile` for
 them. Readers must reject unknown mandatory semantics. Version incompatible changes.
@@ -65,23 +75,51 @@ bytes as final tie-break. Reject duplicate identities before sorting. Use
 `invalid_json`, `invalid_schema`, `invalid_reference`, `digest_mismatch`,
 `size_limit`, `unsafe_file` or `incomplete_pair` as applicable. Check files,
 wire, schema, binding then semantics. Return the first failure in that order.
-Require exact sibling names under one opened trusted directory. Refuse links,
-nonregular files and identity changes across open/read, bound actual streamed
-bytes with a one-byte excess probe and hash the same buffer that is decoded.
+In either sibling, the paired wire pass retains the earliest shape diagnostic
+while continuing far enough to give a later case alias or structural ceiling
+its wire diagnostic. Reuse the existing token walker for this priority.
+Ordinary saved reports retain the 01 wire behavior.
+
+Require exact sibling names under one opened trusted directory. Check the
+directory entry spelling even on a case-insensitive volume. Refuse links,
+nonregular files and identity changes across open/read. Detect a same-size
+rewrite even when its modification time is restored. Allocate one bounded
+buffer from the checked file size, fill it through the opened handle and
+probe one extra byte. Hash the same buffer that is decoded.
 Use a private immutable copy where stability cannot be assured. No reopens by
 report path. Keep unexpected files inert, including temporary markers.
 
 ## Decisions and invariants
 
+The owner approved opt-in publication and offline pair validation. Ordinary
+three-file bundles, standalone exports, and judgment invocation retain their
+existing behavior.
+
+The producer's binary SHA-256 is a best-effort observation of the file at the
+path returned by `os.Executable` while the scanner records its build facts.
+If the file cannot be read reliably, use null and `binary_sha256_unknown`.
+The recorded path observation carries no proof of the identity the operating
+system loaded. The operator retains private original pairs and independent
+execution records. A valid pair establishes integrity with respect to its saved
+manifest. It cannot supply its own authorization or identify the exact observed
+inputs.
+Later [Agent binding](06-agent-intake.md#intake-contract) uses independently
+retained pins, and later [verification](08-rescan-verification.md#evidence-references)
+records accepted repairs in an append-only history. Keep the output compact so
+an Agent can validate a pair once and use typed finding and use references
+without reading rendered views. Narrow projections and eligibility decisions
+are downstream of this layer.
+
 Stream the findings hash and byte count as encoded. A second serialization can
 differ from the bytes consumed. Close all three existing files successfully before
-publishing the manifest by private same-directory temporary file and atomic rename.
-No self-digest or HTML dependency. On error exit 1 and identify an incomplete
-directory. Keep the manifest absent on prepublication failure.
-Allocate a fresh private
-run directory as [today](../../../../scan/internal/report/bundle.go) even under
-a reused output root. Never reuse an old run or overwrite a marker. Interrupted
-temporary files do not count. Prevalidate the pair before rename. Rename commits
+publishing the manifest by private same-directory temporary file and an atomic
+rename that fails when the destination already exists. No self-digest or HTML
+dependency. On error exit 1 and identify an incomplete directory. The writer
+leaves an existing destination intact and creates no completion marker on failure.
+Allocate a fresh private run directory as
+[today](../../../../scan/internal/report/bundle.go) even under a reused output
+root. Never reuse an old run. Interrupted temporary files do not count.
+Prevalidate the pair before rename. A successful exclusive rename commits
 the bundle. A later stdout error or judge exit leaves that publication intact. A stopped judge can leave a valid bundle
 whose coverage is incomplete. A missing manifest permits investigation only.
 
@@ -96,11 +134,30 @@ whose coverage is incomplete. A missing manifest permits investigation only.
    byte, swaps versions, duplicates a key, breaks a join or adds a link. Each bad
    case fails before output with the diagnostic class named in the guide.
    Include noncanonical encoding, omitted versus null, unsupported profiles,
-   forged totals, traversal, replacement during read and both size boundaries.
+   forged totals, traversal, wrong-case sibling names on case-insensitive lookup,
+   replacement during read, and same-size mutation with restored modification
+   time. In each sibling put a field-shape violation before and after a case
+   alias or structural excess, and verify the same wire diagnostic priority.
+   Retest the original 01 vectors with default behavior. Use private manual
+   exact-limit and one-byte-over checks for both artifact ceilings. Exercise
+   the native Darwin and Linux file identity, name and publication safeguards
+   on their respective platforms and check fail-closed behavior where a
+   safeguard is unavailable.
+   Recompute manifest size and digest for semantically invalid reports so the
+   intended defect reaches the strict reader. Preserve all nine pinned originals
+   and their recorded census of 772 uses, 589 representatives and 183 folded
+   members. Reject the original OSS OopsSec Store before summary output. Use the
+   separately named and digest-pinned test-only derivative from [01](01-saved-reports.md#acceptance-criteria)
+   for positive parity. It removes only two unproved folds and gives 128 uses,
+   97 representatives and 31 folded members for that report. The positive set
+   with the eight unchanged originals has 772 uses, 591 representatives and
+   181 folded members. Only the offline test fixture carries the correction.
 4. **AC4** — `TestRunPublicationFailure` injects write, flush, close, size and rename
-   failures before commit, interruption, concurrent runs and a stale prior run.
-   Only the failed run lacks a marker. Check post-rename stdout failure. A complete but unjudged report validates
-   as `report` with explicit limits.
+   failures before commit, interruption, concurrent runs, a marker destination
+   collision and a stale prior run. The failed run publishes no marker and
+   any existing destination retains its original bytes. Check post-rename
+   stdout failure. A complete but unjudged report validates as `report`
+   with explicit limits.
 5. **AC5 — Parent diff.** Only the scope above may change. Run
    `git diff --exit-code scan-saved-reports...HEAD -- scan/cli/export.go scan/internal/analysis/saved.go scan/internal/report/saved.go audit agent` and inspect
    `git diff --name-status scan-saved-reports...HEAD` against the allowlist.
@@ -125,6 +182,8 @@ and [log protocol](README.md#agent-implementation-rules) before editing. The AC 
 Build `scan-run-manifest` on `scan-saved-reports` in the assigned checkout.
 Follow the [shared rules and halt conditions](README.md#agent-implementation-rules).
 Treat a change to default output or provider invocation as a contract change.
+Count deliberate red results separately from unexpected failures. Halt on
+three consecutive unexpected failures of the same test.
 
 ## Definition of done
 
@@ -147,3 +206,51 @@ Prepare the parent-relative draft PR and use the README independent review promp
 ## Implementation and review change log
 
 2026-12-13 · Specification review · [Revised requirements](#acceptance-criteria). Freeze only shipped shapes and publish last to avoid stale success. Retest interruption, earlier profiles and 06 parity.
+
+2026-12-13 · Owner launch · [Public contract](#public-contract) and
+[decisions](#decisions-and-invariants). Approved opt-in flags, progressive
+profiles, measured initial limits, and private operator retention of original
+pairs and independent execution records. Later verification retains append-only
+repair history. Retest compatibility, profile and limit boundaries, and
+publication before handoff to Agent.
+
+2026-12-13 · Owner corpus and verification decisions ·
+[Acceptance criteria](#acceptance-criteria) and [execution](#agent-implementation-rules).
+Retain the original census and refusal because two outbound folds lack
+destination proof. Exercise a distinct digest-pinned positive derivative and
+rehashed malformed vectors in pair validation and Agent intake. Treat deliberate
+red checks separately so the unexpected-failure gate reflects regressions.
+
+2026-12-13 · Implementation review · [Public contract](#public-contract).
+The approved nullable producer fields each have a reason in `limits` when unknown. This makes
+absent build or executable evidence explicit for operators and Agents.
+Retest all eight producer presence combinations, missing or extraneous
+reason codes, canonical ordering, and validation of emitted manifests.
+
+2026-12-13 · Preview review · [Scope](#scope-and-review-shape),
+[validation](#public-contract) and [publication](#decisions-and-invariants).
+Split file handling and OS-specific publication helpers within the report
+package. Check literal sibling spelling on case-insensitive volumes and use
+exclusive atomic rename so an existing directory entry survives publication
+failure. Document the executable-path digest as a best-effort observation
+and require independent job pins for later qualification. Retest both
+sibling spellings, link and replacement cases, destination collision and
+concurrent successful publication, emitted manifest limits, and downstream
+pair and Agent parity.
+
+
+2026-12-13 · Independent r1 review · [Scope](#scope-and-review-shape),
+[diagnostic order](#public-contract) and [acceptance](#acceptance-criteria).
+Reuse the token walker with a private paired-diagnostic option so a recognizable
+field-shape error cannot mask a later alias or structural cap. Retest both
+orders in both siblings and the original 01 vectors. Detect same-size
+rewrites with restored modification time and read through a single bounded
+allocation plus excess probe. Repeat the private manual byte-limit tests and
+native Darwin and Linux safeguards.
+
+2026-12-13 · Rebase qualification · [Scope](#scope-and-review-shape).
+Adjust the existing same-package saved schema test to read the schema by
+its exact filename and keep dynamically selected fixtures under
+`docs/samples`. The broad documentation directory previously selected
+analysis tests for unrelated documentation edits. Retest the saved schema
+and repository read selection with the same assertions and fixture files.

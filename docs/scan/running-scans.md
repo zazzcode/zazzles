@@ -80,6 +80,35 @@ or external assets are required; without JavaScript the default findings-first v
 the standard interchange format for security-tool integrations. Generated reports contain source
 excerpts, so keep them with the same access controls as that source.
 
+## Save and verify a run bundle
+
+Add `--run-manifest` to an analysis run to save a manifest alongside the
+report. This works with an explicit output directory or `SCAN_FINDINGS_DIR`.
+An empty or unset effective output root, an incompatible mode, or an extra
+target is a usage error and exits 2 before analysis. The `--strings` analysis
+alias also accepts the opt-in. Other analysis options keep their usual
+behavior, including judge selection and machine-readable stdout.
+
+```bash
+./bin/scan --analyze --run-manifest --output-dir "$HOME/zazzles-findings" /path/to/app
+./bin/scan --validate-run /path/to/saved/run-directory
+```
+
+`--run-manifest` creates `scan-run.json` only after all three existing report
+files finish successfully. The manifest binds the exact saved `findings.json`
+bytes. Its absence marks a directory as incomplete for paired validation, even
+when standalone reports are present. A completed publication can still have
+unassessed findings, including an offline or stopped-judge run.
+
+Retain the bundle privately outside the target checkout. You can move the
+manifest and JSON together and validate the pair offline without the target,
+credentials, HTML or SARIF. The command prints one compact JSON summary on
+success. Rejected pairs exit 1 with a diagnostic code and no stdout. Keep the
+original pair and an independent execution record if you intend to use it for
+remediation. Validation checks saved evidence and byte integrity. Qualification
+requires observed scope, coverage and independently retained run pins. See
+[run manifest fields and diagnostic codes](findings-schema.md#run-manifest).
+
 ## Offline development and troubleshooting
 
 Omit `--judge` to inspect evidence while developing or troubleshooting without paid requests.

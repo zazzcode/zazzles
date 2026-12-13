@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Zazzles Code Scan run manifest v1",
+  "description": "The report profile binds exact findings.json bytes. It records no target, input scope, coverage or judgment provenance.",
+  "oneOf": [
+    {"$ref": "#/$defs/report"}
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scanner_version", "build_revision", "binary_sha256"],
+      "properties": {
+        "scanner_version": {
+          "description": "Scanner build version when known.",
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$"
+        },
+        "build_revision": {
+          "description": "Build revision when known.",
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$"
+        },
+        "binary_sha256": {
+          "anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]
+        }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "bytes", "sha256", "schema_version", "presentation_version"],
+      "properties": {
+        "path": {"const": "findings.json"},
+        "bytes": {"type": "integer", "minimum": 0, "maximum": 536870912},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "schema_version": {"const": 4},
+        "presentation_version": {"const": 7}
+      }
+    },
+    "report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema", "profile", "producer", "artifact", "target", "scope",
+        "coverage", "judgment", "claims", "limits"
+      ],
+      "properties": {
+        "schema": {"const": "zazzles.scan.run/v1"},
+        "profile": {"const": "report"},
+        "producer": {"$ref": "#/$defs/producer"},
+        "artifact": {"$ref": "#/$defs/artifact"},
+        "target": {"type": "null"},
+        "scope": {"type": "null"},
+        "coverage": {"type": "null"},
+        "judgment": {"type": "null"},
+        "claims": {"type": "null"},
+        "limits": {"description": "Sorted reasons for unrecorded sections and each null producer field."}
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "producer": {"properties": {"binary_sha256": {"type": "string"}, "build_revision": {"type": "string"}, "scanner_version": {"type": "string"}}},
+            "limits": {"const": ["coverage_unrecorded", "inputs_unrecorded"]}
+          }
+        },
+        {
+          "properties": {
+            "producer": {"properties": {"binary_sha256": {"type": "string"}, "build_revision": {"type": "string"}, "scanner_version": {"type": "null"}}},
+            "limits": {"const": ["coverage_unrecorded", "inputs_unrecorded", "scanner_version_unknown"]}
+          }
+        },
+        {
+          "properties": {
+            "producer": {"properties": {"binary_sha256": {"type": "string"}, "build_revision": {"type": "null"}, "scanner_version": {"type": "string"}}},
+            "limits": {"const": ["build_revision_unknown", "coverage_unrecorded", "inputs_unrecorded"]}
+          }
+        },
+        {
+          "properties": {
+            "producer": {"properties": {"binary_sha256": {"type": "string"}, "build_revision": {"type": "null"}, "scanner_version": {"type": "null"}}},
+            "limits": {"const": ["build_revision_unknown", "coverage_unrecorded", "inputs_unrecorded", "scanner_version_unknown"]}
+          }
+        },
+        {
+          "properties": {
+            "producer": {"properties": {"binary_sha256": {"type": "null"}, "build_revision": {"type": "string"}, "scanner_version": {"type": "string"}}},
+            "limits": {"const": ["binary_sha256_unknown", "coverage_unrecorded", "inputs_unrecorded"]}
+          }
+        },
+        {
+          "properties": {
+            "producer": {"properties": {"binary_sha256": {"type": "null"}, "build_revision": {"type": "string"}, "scanner_version": {"type": "null"}}},
+            "limits": {"const": ["binary_sha256_unknown", "coverage_unrecorded", "inputs_unrecorded", "scanner_version_unknown"]}
+          }
+        },
+        {
+          "properties": {
+            "producer": {"properties": {"binary_sha256": {"type": "null"}, "build_revision": {"type": "null"}, "scanner_version": {"type": "string"}}},
+            "limits": {"const": ["binary_sha256_unknown", "build_revision_unknown", "coverage_unrecorded", "inputs_unrecorded"]}
+          }
+        },
+        {
+          "properties": {
+            "producer": {"properties": {"binary_sha256": {"type": "null"}, "build_revision": {"type": "null"}, "scanner_version": {"type": "null"}}},
+            "limits": {"const": ["binary_sha256_unknown", "build_revision_unknown", "coverage_unrecorded", "inputs_unrecorded", "scanner_version_unknown"]}
+          }
+        }
+      ]
+    }
+  }
+}

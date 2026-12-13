@@ -16,8 +16,9 @@ import (
 )
 
 func TestSavedReportSchema(t *testing.T) {
-	const docs = "../../../docs"
-	schema := readSchemaJSON(t, docs+"/scan/schema/zazzles.scan.findings.v4.schema.json").(map[string]any)
+	const samples = "../../../docs/samples"
+	const pythonSample = "../../../docs/samples/python-insecure-app/findings.json"
+	schema := readSchemaJSON(t, "../../../docs/scan/schema/zazzles.scan.findings.v4.schema.json").(map[string]any)
 	defs := schema["$defs"].(map[string]any)
 	checkSchemaKeywords(t, schema, defs)
 
@@ -79,7 +80,7 @@ func TestSavedReportSchema(t *testing.T) {
 	}
 
 	t.Run("path group status parity", func(t *testing.T) {
-		baseline, err := os.ReadFile(filepath.Join(docs, "samples", "python-insecure-app", "findings.json"))
+		baseline, err := os.ReadFile(pythonSample)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -149,7 +150,7 @@ func TestSavedReportSchema(t *testing.T) {
 	})
 
 	t.Run("optional nullability agreement", func(t *testing.T) {
-		path := filepath.Join(docs, "samples", "python-insecure-app", "findings.json")
+		path := pythonSample
 		original, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
@@ -201,7 +202,7 @@ func TestSavedReportSchema(t *testing.T) {
 	for _, sample := range []string{"ThreatByte", "juice-shop", "nodejs-goof", "oss-oopssec-store",
 		"python-insecure-app", "vuln-nextjs", "vuln-symfony", "vulnerable-flask-app", "vulnerable-typescript-app"} {
 		t.Run(sample, func(t *testing.T) {
-			value := readSchemaJSON(t, filepath.Join(docs, "samples", sample, "findings.json"))
+			value := readSchemaJSON(t, filepath.Join(samples, sample, "findings.json"))
 			if err := checkSchemaValue(schema, value, defs, "$"); err != nil {
 				t.Fatal(err)
 			}

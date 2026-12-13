@@ -16,6 +16,10 @@ import (
 // WriteBundle creates a fresh private run folder under base, never replacing an earlier run.
 // The directory name is operational metadata; artifact contents remain deterministic.
 func WriteBundle(base string, r *analysis.AnalysisReport) (string, error) {
+	return writeBundle(base, r, nil)
+}
+
+func writeBundle(base string, r *analysis.AnalysisReport, publication *runPublication) (string, error) {
 	base, err := filepath.Abs(base)
 	if err != nil {
 		return "", err
@@ -61,17 +65,38 @@ func WriteBundle(base string, r *analysis.AnalysisReport) (string, error) {
 		}
 		// Renderers emit many small writes; buffer them so each is not a syscall.
 		w := bufio.NewWriterSize(f, 1<<20)
-		err = output.write(w)
-		if err == nil {
-			err = w.Flush()
+		var writer io.Writer = w
+		if publication != nil && output.name == analysis.RunFindingsName {
+			writer = publication.findingsWriter(w)
 		}
-		closeErr := f.Close()
+		err = writeBundleFile(output.name, output.write, writer, w, f, publication)
 		if err != nil {
 			return dir, fmt.Errorf("write %s: %w", path, err)
 		}
-		if closeErr != nil {
-			return dir, closeErr
-		}
+	}
+	if publication != nil {
+		return dir, publication.commit(dir)
 	}
 	return dir, nil
+}
+
+func writeBundleFile(name string, render func(io.Writer) error, writer io.Writer, buffer *bufio.Writer, file *os.File, publication *runPublication) error {
+	err := publication.check("write", name)
+	if err == nil {
+		err = render(writer)
+	}
+	if err == nil {
+		err = publication.check("flush", name)
+	}
+	if err == nil {
+		err = buffer.Flush()
+	}
+	closeErr := file.Close()
+	if err != nil {
+		return err
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	return publication.check("close", name)
 }

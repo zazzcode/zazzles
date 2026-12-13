@@ -1,0 +1,194 @@
+package report
+
+import (
+	"bufio"
+	"bytes"
+	"crypto/rand"
+	"crypto/sha256"
+	"fmt"
+	"hash"
+	"io"
+	"os"
+	"runtime/debug"
+	"sync"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+// NewReportRunManifest records only build-provided producer identity. Missing
+// build facts are explicit nulls; the binary hash is optional if unavailable.
+func NewReportRunManifest() analysis.RunManifest {
+	identity := currentRunProducer()
+	p := analysis.RunProducer{
+		ScannerVersion: cloneRunIdentity(identity.ScannerVersion),
+		BuildRevision:  cloneRunIdentity(identity.BuildRevision),
+		BinarySHA256:   cloneRunIdentity(identity.BinarySHA256),
+	}
+	return analysis.RunManifest{
+		Schema: analysis.RunSchemaV1, Profile: analysis.RunReportProfile,
+		Producer: p, Limits: reportRunLimits(p),
+	}
+}
+
+func cloneRunIdentity(value *string) *string {
+	if value == nil {
+		return nil
+	}
+	copy := *value
+	return &copy
+}
+
+var currentRunProducer = sync.OnceValue(func() analysis.RunProducer {
+	var p analysis.RunProducer
+	if info, ok := debug.ReadBuildInfo(); ok {
+		if v := info.Main.Version; v != "(devel)" && runIdentityValid(&v) {
+			p.ScannerVersion = &v
+		}
+		for _, setting := range info.Settings {
+			if setting.Key == "vcs.revision" && runIdentityValid(&setting.Value) {
+				p.BuildRevision = &setting.Value
+				break
+			}
+		}
+	}
+	p.BinarySHA256 = runExecutableDigest()
+	return p
+})
+
+func runExecutableDigest() *string {
+	path, err := os.Executable()
+	if err != nil {
+		return nil
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return nil
+	}
+	defer file.Close()
+	before, err := file.Stat()
+	if err != nil || !before.Mode().IsRegular() {
+		return nil
+	}
+	digest := sha256.New()
+	size, err := io.Copy(digest, file)
+	after, statErr := os.Stat(path)
+	if err != nil || statErr != nil || !os.SameFile(before, after) || size != before.Size() ||
+		before.Size() != after.Size() || !before.ModTime().Equal(after.ModTime()) {
+		return nil
+	}
+	value := fmt.Sprintf("%x", digest.Sum(nil))
+	return &value
+}
+
+// WriteRunBundle writes a fresh report run and publishes its marker only
+// after all existing artifacts are closed and their exact bytes verified.
+func WriteRunBundle(base string, r *analysis.AnalysisReport, m analysis.RunManifest) (string, error) {
+	return writeBundle(base, r, newRunPublication(m))
+}
+
+type runPublication struct {
+	manifest analysis.RunManifest
+	findings hash.Hash
+	count    int64
+	limit    int64
+	before   func(stage, name string) error
+}
+
+func newRunPublication(m analysis.RunManifest) *runPublication {
+	return &runPublication{manifest: m, findings: sha256.New(), limit: analysis.RunFindingsMaxBytes}
+}
+
+func (p *runPublication) check(stage, name string) error {
+	if p != nil && p.before != nil {
+		return p.before(stage, name)
+	}
+	return nil
+}
+
+func (p *runPublication) findingsWriter(w io.Writer) io.Writer {
+	return runFindingsWriter{publication: p, destination: w}
+}
+
+type runFindingsWriter struct {
+	publication *runPublication
+	destination io.Writer
+}
+
+func (w runFindingsWriter) Write(b []byte) (int, error) {
+	p := w.publication
+	if int64(len(b)) > p.limit-p.count {
+		return 0, runFormat("size_limit", "encoded findings exceeds byte limit")
+	}
+	n, err := w.destination.Write(b)
+	p.count += int64(n)
+	p.findings.Write(b[:n])
+	return n, err
+}
+
+func (p *runPublication) commit(dir string) error {
+	p.manifest.Artifact = analysis.RunArtifact{
+		Path: analysis.RunFindingsName, Bytes: p.count, SHA256: fmt.Sprintf("%x", p.findings.Sum(nil)),
+		SchemaVersion: analysis.ReportSchemaVersion, PresentationVersion: 7,
+	}
+	manifest, err := canonicalRunJSON(p.manifest)
+	if err != nil {
+		return err
+	}
+	if len(manifest) > analysis.RunManifestMaxBytes {
+		return runFormat("size_limit", "encoded manifest exceeds byte limit")
+	}
+	f, err := openRunFiles(dir)
+	if err != nil {
+		return err
+	}
+	defer f.root.Close()
+	findings, err := f.read(analysis.RunFindingsName, p.limit, nil)
+	if err != nil {
+		return err
+	}
+	if _, err := validateRunBytes(manifest, findings.data); err != nil {
+		return err
+	}
+	return p.publishMarker(f, manifest, findings)
+}
+
+func (p *runPublication) publishMarker(f runFiles, manifest []byte, findings runFile) error {
+	name := analysis.RunManifestName
+	tempName := ".scan-run-" + rand.Text() + ".tmp"
+	temp, err := f.root.OpenFile(tempName, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return err
+	}
+	defer f.root.Remove(tempName)
+	created, err := temp.Stat()
+	if err != nil || !runRegularFile(created) {
+		temp.Close()
+		return runFormat("unsafe_file", "cannot verify private publication file")
+	}
+	buffer := bufio.NewWriter(temp)
+	if err := writeBundleFile(name, func(w io.Writer) error {
+		_, err := w.Write(manifest)
+		return err
+	}, buffer, buffer, temp, p); err != nil {
+		return err
+	}
+	written, err := f.read(tempName, analysis.RunManifestMaxBytes, nil)
+	if err != nil || !os.SameFile(created, written.info) || !bytes.Equal(manifest, written.data) {
+		return runFormat("unsafe_file", "publication file content or identity changed")
+	}
+	if err := p.check("rename", name); err != nil {
+		return err
+	}
+	if err := f.checkSnapshots(written, findings); err != nil {
+		return err
+	}
+	// The private fresh directory has one publisher. Check the marker last
+	// so an already published sibling is preserved.
+	if _, err := f.root.Lstat(name); !os.IsNotExist(err) {
+		return runFormat("unsafe_file", "publication marker must be absent before commit")
+	}
+	if err := runRenameExclusive(f.root, tempName, name); err != nil {
+		return runFormat("unsafe_file", "publication marker could not be committed without replacement")
+	}
+	return nil
+}

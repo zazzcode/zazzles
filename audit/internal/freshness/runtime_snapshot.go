@@ -297,7 +297,7 @@ func checkLines(rt RuntimeSchedule) error {
 			return invalid("schedule_malformed_line", "%s %q", rt.Runtime, line.Line)
 		}
 		if i > 0 {
-			switch c := compareLineKeys(rt.Lines[i-1].Line, line.Line); {
+			switch c := CompareLineKeys(rt.Lines[i-1].Line, line.Line); {
 			case c == 0:
 				return invalid("schedule_duplicate_line", "%s %s", rt.Runtime, line.Line)
 			case c > 0:
@@ -392,8 +392,8 @@ func lineNumbers(line string) []int {
 	return out
 }
 
-// compareLineKeys orders line keys numerically; a key that is a prefix of another sorts first,
+// CompareLineKeys orders line keys numerically; a key that is a prefix of another sorts first,
 // so Node "0" precedes "0.8".
-func compareLineKeys(a, b string) int {
+func CompareLineKeys(a, b string) int {
 	return slices.Compare(lineNumbers(a), lineNumbers(b))
 }

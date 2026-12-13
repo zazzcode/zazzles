@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zazzles.dev/schema/zazzles.audit.runtime-observation.v1.schema.json",
+  "description": "A --runtime-evidence record: one measured Node, Python or PHP release of one project in one environment. Audit saves its digest, not the file.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "description": "File format identifier.",
+      "type": "string",
+      "const": "zazzles.audit.runtime-observation/v1"
+    },
+    "project": {
+      "description": "Directory of a recognized project of the runtime's ecosystem, relative to the target.",
+      "type": "string"
+    },
+    "environment": {
+      "description": "The environment the release was measured in.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+    },
+    "runtime": {
+      "description": "The runtime: node, python or php.",
+      "type": "string",
+      "enum": [
+        "node",
+        "python",
+        "php"
+      ]
+    },
+    "version": {
+      "description": "The exact release measured, such as 3.11.9.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "project",
+    "environment",
+    "runtime",
+    "version"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,280 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zazzles.dev/schema/zazzles.audit.runtime-lifecycle.v1.schema.json",
+  "description": "The runtime declarations of every recognized project, held inline as runtime_lifecycle in raw/run.json with the instant and schedule snapshot they were assessed at. Replay derives findings.runtimes from it alone.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "description": "File format identifier.",
+      "type": "string",
+      "const": "zazzles.audit.runtime-lifecycle/v1"
+    },
+    "algorithm": {
+      "description": "The derivation rules the object was captured for; another build's algorithm is derived again only with ingest --raw --reevaluate.",
+      "type": "string"
+    },
+    "assessed_at": {
+      "description": "The single clock read of the assessment, in RFC 3339 UTC.",
+      "type": "string"
+    },
+    "captured_by": {
+      "description": "run, or external for an ingest of saved outputs.",
+      "type": "string",
+      "enum": [
+        "run",
+        "external"
+      ]
+    },
+    "schedule": {
+      "description": "The schedule snapshot the declarations are read against; runtime_schedules holds it.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The snapshot id.",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "SHA-256 of the snapshot's canonical bytes.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "projects": {
+      "description": "Every recognized project whose declarations were inventoried.",
+      "type": "array",
+      "items": {
+        "description": "A recognized project.",
+        "type": "object",
+        "properties": {
+          "project": {
+            "description": "Directory of the project, relative to the target.",
+            "type": "string"
+          },
+          "ecosystem": {
+            "description": "The project's ecosystem: npm, pnpm, python or php.",
+            "type": "string",
+            "enum": [
+              "npm",
+              "pnpm",
+              "python",
+              "php"
+            ]
+          },
+          "status": {
+            "description": "Always recognized.",
+            "type": "string",
+            "const": "recognized"
+          }
+        },
+        "required": [
+          "project",
+          "ecosystem",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "declarations": {
+      "description": "The declarations, in project, runtime, environment, context, file and line order; at most 2,000.",
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "$ref": "#/$defs/RuntimeDeclaration"
+      }
+    },
+    "limits": {
+      "description": "runtime_declaration_cap, runtime_declaration_unreadable:<file>, runtime_discovery_limit and runtime_project_excluded:<dir>.",
+      "type": "array",
+      "items": {
+        "description": "A discovery limit.",
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "algorithm",
+    "assessed_at",
+    "captured_by",
+    "schedule",
+    "projects",
+    "declarations",
+    "limits"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "RuntimeDeclaration": {
+      "description": "One runtime declaration: where it was read, how it binds the project, its text and the lines it names.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Stable identifier: rd: and the SHA-256 of project, runtime, source, file, line, column and occurrence.",
+          "type": "string",
+          "pattern": "^rd:[0-9a-f]{64}$"
+        },
+        "project": {
+          "description": "Directory of the recognized project, relative to the target.",
+          "type": "string"
+        },
+        "runtime": {
+          "description": "The runtime: node, python or php.",
+          "type": "string",
+          "enum": [
+            "node",
+            "python",
+            "php"
+          ]
+        },
+        "source": {
+          "description": "Where the declaration comes from, a closed code.",
+          "type": "string",
+          "enum": [
+            "engines",
+            "nvmrc",
+            "node_version_file",
+            "requires_python",
+            "poetry_python",
+            "python_version_file",
+            "lock_requires_python",
+            "environment_marker",
+            "detector_interpreter",
+            "composer_require",
+            "composer_platform",
+            "lock_platform_override",
+            "php_version_file",
+            "runtime_evidence",
+            "setup_node",
+            "setup_python",
+            "setup_php",
+            "container_stage"
+          ]
+        },
+        "file": {
+          "description": "Target-relative file the declaration was read from; empty for a measured release and the detector's interpreter.",
+          "type": "string"
+        },
+        "line": {
+          "description": "One-based line of the declaration in its file, when known.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "field": {
+          "description": "The field, key, instruction or flag that holds the declaration.",
+          "type": "string"
+        },
+        "environment": {
+          "description": "project, platform, local, lock, ci, build, runtime, audit_tool, or observed:<environment> for a measured release.",
+          "type": "string",
+          "pattern": "^(?:project|platform|local|lock|ci|build|runtime|audit_tool|observed:[a-z][a-z0-9_-]{0,39})$"
+        },
+        "context": {
+          "description": "The deployable inside the environment: <workflow>#<job> for ci, the Dockerfile or <compose file>#<service> for build and runtime, else empty.",
+          "type": "string"
+        },
+        "stage_role": {
+          "description": "For a container stage: final, build, or undetermined for an incomplete Dockerfile.",
+          "type": "string",
+          "enum": [
+            "final",
+            "build",
+            "undetermined"
+          ]
+        },
+        "server_role": {
+          "description": "For a container stage: server for a PHP -fpm or -apache image, cli for -cli, else none.",
+          "type": "string",
+          "enum": [
+            "server",
+            "cli",
+            "none"
+          ]
+        },
+        "binding": {
+          "description": "How the declaration applies to the project: direct, inherited, indirect, observed or detector.",
+          "type": "string",
+          "enum": [
+            "direct",
+            "inherited",
+            "indirect",
+            "observed",
+            "detector"
+          ]
+        },
+        "declaration": {
+          "description": "The declared text, cleaned and capped at 256 bytes.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "The declaration's form, a closed code.",
+          "type": "string",
+          "enum": [
+            "floor",
+            "range",
+            "missing_minimum",
+            "exact",
+            "line",
+            "floating",
+            "unsupported_syntax",
+            "unsupported_implementation",
+            "disabled",
+            "unresolved",
+            "file_reference"
+          ]
+        },
+        "normalized": {
+          "description": "Line keys the declaration names: the lowest admitted line of a floor or range, each line of a matrix.",
+          "type": "array",
+          "items": {
+            "description": "A runtime line key.",
+            "type": "string",
+            "pattern": "^[0-9]{1,4}(?:\\.[0-9]{1,4})?$"
+          }
+        },
+        "marker": {
+          "description": "The Python environment marker of a lock target or uv environment.",
+          "type": "string"
+        },
+        "ref": {
+          "description": "For a container stage: img: and the platform image id it was read from.",
+          "type": "string",
+          "pattern": "^img:image-[0-9a-f]{16}$"
+        },
+        "record_sha256": {
+          "description": "For a measured release: SHA-256 of the record file's bytes.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "limits": {
+          "description": "Declaration limits, closed codes.",
+          "type": "array",
+          "items": {
+            "description": "A declaration limit.",
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "project",
+        "runtime",
+        "source",
+        "file",
+        "field",
+        "environment",
+        "context",
+        "binding",
+        "declaration",
+        "kind",
+        "normalized",
+        "limits"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

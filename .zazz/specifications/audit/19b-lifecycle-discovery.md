@@ -40,8 +40,10 @@ from declared floors and pins; `--php-runtime-evidence` stays as an alias (plan 
    `runtime_schedules`; no raw file is added (plan decision 16). Goldens:
    `audit/testdata/golden/*.findings.json`, `vuln-nextjs.run.json`,
    `audit/testdata/enrich/vuln-nextjs.enriched.findings.json`,
-   `audit/testdata/query/*/validate.{jsonl,table}`, and `audit/testdata/compare/golden/*.jsonl`
-   in side IDs only (decision 9). Any `report.html` or `summary.md` change waits until Audit 18
+   `audit/testdata/query/*/validate.{jsonl,table}`, the fixture bundle
+   `audit/testdata/recommendations/bundle` (`findings.json` and `raw/run.json`), and
+   `audit/testdata/compare/golden/*.jsonl` in side and comparison IDs and `findings.json`
+   digests only (decision 9). `legacy08` and `legacy10` keep their bytes. Any `report.html` or `summary.md` change waits until Audit 18
    is complete and is listed in the run log. `raw/platform.json` keeps its bytes.
 
 ## 3. Scope
@@ -185,7 +187,10 @@ The slice's first commit, before any `-update`, writes
 `TestCompareReviewerGoldens`. Normalization replaces each distinct `s-<64 hex>` and `x-<64 hex>`
 value, and each `run_sha256`/`manifest_sha256` value, with `<id-N>` in order of first
 appearance. `TestCompareGoldensModuloSideIDs` (`audit/cli/compare_sideid_test.go`) normalizes
-the regenerated goldens the same way and asserts equality with `pre19/`.
+the regenerated goldens the same way and asserts equality with `pre19/`, after masking in both
+each row's `findings.json` ref digest and the summary `detail_sha256` as `<digest-N>`. It also
+decodes each side's `findings.json`, deletes `runtimes`, and requires the re-encoded bytes to
+have the digest the `pre19/` copy cites.
 19A already committed the `pre19/` copies and the test, because its evaluator bump moved the
 side IDs first (19A §8); 19B keeps them and regenerates the goldens once.
 
@@ -331,6 +336,39 @@ fails, or the change would need a new comparison-context role or bound file.
   `--runtime-evidence` record for Node, Python and PHP with `--php-runtime-evidence` as an alias
   (§4.6, AC 9), the copier and comparison-context controls (§4.7, AC 10), and the Agent consumers
   to required reading. The gate is the plan's full `go test ./agent/... -count=1`.
+- 2026-12-12. Implementation (opus). Small deviations:
+  - The lifecycle schema file is `zazzles.audit.runtime-lifecycle.v1.schema.json`, after the
+    rename to `runtime_lifecycle`; §3's `runtime-evidence` name predates it.
+  - `freshness` exports `LineKey`, `CompareLineKeys` and `AgeDays` so the lifecycle package uses
+    the schedule's own line keys and age.
+  - The platform walk also returns the declared text of unresolved images (`Bases`) and each
+    alias's text, so `FROM php:${PHP_VERSION}-fpm` is attributed to PHP as `unresolved`.
+  - Validation re-normalizes every declaration whose text alone decides its form, reading a
+    `poetry.lock` `python-versions` in Poetry's syntax. Container and CI declarations are checked
+    by their image `ref`, closed codes and order.
+  - An unreadable nearest `.nvmrc`, `.node-version`, `.python-version` or `.php-version` stops
+    the ancestor walk, so an ancestor's file never replaces it.
+  - A bundle that lost `runtime_schedules` is re-derived under `--reevaluate` only when the
+    build's snapshot has the identical id and digest the lifecycle object names.
+  - Query and report validate the saved object; the older-algorithm gate applies to replay
+    (`ingest --raw`, `enrich`, report's raw path). Report refuses a tampered object by writing no
+    digest, as it does for a tampered schedule, rather than exiting 3.
+  - The test helper `withoutRunRecord` also drops `lifecycle_replayed_by`, which describes the
+    replaying command, like timings.
+  - Files outside §3's table, each a direct consequence of it: `audit/internal/freshness`
+    (exports above), `audit/internal/schema/{bundle.go,schema_test.go}` (inline lifecycle
+    validation, schema list), `audit/cli/run_record.go` (the single clock read),
+    `audit/cli/runtime_schedules.go` (restore hook), `audit/cli/{cache_test.go,runtime_schedules_test.go}`
+    (helpers above) and `audit/internal/lifecycle` unit tests.
+  - 19A's `TestEnrichRawLifecycleReplay` assertion that a bundle without a baseline holds no
+    snapshot was replaced: invariant 4 binds the snapshot for every recognized project.
+- 2026-12-12. Lead decisions on the two implementation halts:
+  - Compare goldens: comparison rows cite `findings.json` by digest and the summary's
+    `detail_sha256` hashes those rows, so both move when `findings.json` gains `runtimes`. §4.5's
+    control now masks them too and proves each side's `findings.json` differs only by `runtimes`;
+    plan decision 9 and the 18B §7 amendment say so.
+  - `audit/testdata/recommendations/bundle` joins invariant 4's golden list and is regenerated
+    once: `findings.json` gains `runtimes`, and `raw/run.json` gains the two inline objects.
 
 ## Shared agent rules
 

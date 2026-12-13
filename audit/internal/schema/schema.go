@@ -32,6 +32,10 @@ const (
 	ComparisonEvidence = "zazzles.audit.comparison-evidence.v1.schema.json"
 	// RuntimeSchedules describes the runtime schedule snapshot raw/run.json holds inline.
 	RuntimeSchedules = "zazzles.audit.runtime-schedules.v1.schema.json"
+	// RuntimeLifecycle describes the runtime_lifecycle object raw/run.json holds inline, and
+	// RuntimeObservation a --runtime-evidence record.
+	RuntimeLifecycle   = "zazzles.audit.runtime-lifecycle.v1.schema.json"
+	RuntimeObservation = "zazzles.audit.runtime-observation.v1.schema.json"
 )
 
 // identifiers maps each document's `schema` value to its schema file.
@@ -48,6 +52,8 @@ var identifiers = map[string]string{
 	"zazzles.audit.evidence/v1":             Evidence,
 	"zazzles.audit.comparison-evidence/v1":  ComparisonEvidence,
 	"zazzles.audit.runtime-schedules/v1":    RuntimeSchedules,
+	"zazzles.audit.runtime-lifecycle/v1":    RuntimeLifecycle,
+	"zazzles.audit.runtime-observation/v1":  RuntimeObservation,
 }
 
 // ForIdentifier returns the schema file of a document's `schema` value.
@@ -131,7 +137,8 @@ type runShape struct {
 	RuntimeSchedules *struct {
 		Snapshot json.RawMessage `json:"snapshot"`
 	} `json:"runtime_schedules"`
-	Dependencies *struct {
+	RuntimeLifecycle json.RawMessage `json:"runtime_lifecycle"`
+	Dependencies     *struct {
 		Path string `json:"path"`
 	} `json:"dependencies"`
 	Projects []struct {

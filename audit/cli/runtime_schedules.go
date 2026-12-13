@@ -60,7 +60,10 @@ func (b *bundle) loadRuntimeSchedules(companion []byte) error {
 	if err := b.restoreRuntimeSchedules(); err != nil {
 		return err
 	}
-	return b.checkBaselineSchedules(companion)
+	if err := b.checkBaselineSchedules(companion); err != nil {
+		return err
+	}
+	return b.restoreLifecycle()
 }
 
 // restoreRuntimeSchedules reads and validates the saved snapshot: its canonical bytes, at most

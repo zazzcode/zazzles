@@ -171,7 +171,8 @@ on 19A and 19B. 19G part 1 (plan fields and layers, 19G §4.2) lands in the same
      baseline; 19B, every recognized project) and `runtime_lifecycle` (19B) (decision 16). Compare goldens
      first move in 19B, because compare fixtures run without `--remediation-facts`.
    - **Proof.** `TestCompareGoldensModuloSideIDs` compares each compare golden with a committed
-     normalized copy of its pre-19 bytes (19B §4.5).
+     normalized copy of its pre-19 bytes (19B §4.5). It also proves that each side's
+     `findings.json`, without `runtimes`, is the pre-19 file.
    - **What this reverses.** 18A §5 left `evidence.json` unbound so that side IDs would not
      change. Audit 19 records the two runtime captures in `raw/run.json` anyway, because they are captured inputs,
      not derived outputs. The declarations come from target files that are not saved, and the
@@ -180,7 +181,8 @@ on 19A and 19B. 19G part 1 (plan fields and layers, 19G §4.2) lands in the same
      - New bundles with a recognized project, or with a baseline, get new side IDs.
      - The side IDs of saved and pre-19 bundles keep their bytes.
      - `evidence.json` stays unbound.
-     - Comparison results are unchanged apart from the IDs.
+     - Comparison results are unchanged apart from side and comparison IDs and digests of
+       `findings.json`, which gains `runtimes`.
    - **Record.** The 18B change log records the amendment.
 10. **One evaluator bump.** Evaluator 11 covers the companion changes of 19A, 19D and 19E. It
     lands in 19A and is extended before the PR leaves draft. Because each bump forces
@@ -345,3 +347,6 @@ None that block the work. Part 4 has one licensing check with a default.
   (decision 18, slice 19G). Added decisions 17 and 19–22, the purpose paragraph, conflicts 12
   and 13, the A11 row, the full Agent test gate and the Deferred list. Decision 16's rationale
   no longer rests on the former "No changes to Agent" rule.
+- 2026-12-12. Lead decision on the 19B halt: compare rows cite `findings.json` by digest, and
+  invariant 4 adds `runtimes` to it. Decision 9 now allows those digests and `detail_sha256` to
+  move with the IDs, and the control proves the side's `findings.json` differs only by `runtimes`.

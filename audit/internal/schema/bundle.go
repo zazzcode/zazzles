@@ -256,6 +256,16 @@ func CheckBundle(files Files, evaluator int) (Mode, []FileResult, error) {
 			runResult.Result, runResult.Err = ResultInvalid, err
 		}
 	}
+	if r := shape.RuntimeLifecycle; len(r) > 0 && runResult.Result != ResultInvalid {
+		// The inline runtime lifecycle object follows its own schema, reported with run.json.
+		if err := Validate(RuntimeLifecycle, r, mode); err != nil {
+			var at *Error
+			if errors.As(err, &at) {
+				err = &Error{"/runtime_lifecycle" + at.Pointer, at.Message}
+			}
+			runResult.Result, runResult.Err = ResultInvalid, err
+		}
+	}
 	results = append(results, runResult)
 
 	findings := firstExisting(files, "findings.json", "raw/enrichment.json")

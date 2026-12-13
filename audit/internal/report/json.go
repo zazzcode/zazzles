@@ -110,7 +110,52 @@ func validFindings(f model.Findings) bool {
 		}
 	}
 	return f.Run.MatchesProjectTools(f.Projects) && validRemediation(f) && validPlatform(f.Platform) &&
-		(f.Totals == nil || reflect.DeepEqual(*f.Totals, model.ComputeTotals(f)))
+		validRuntimes(f) && (f.Totals == nil || reflect.DeepEqual(*f.Totals, model.ComputeTotals(f)))
+}
+
+// validRuntimes checks the runtime lifecycle view: closed statuses, rows of the bundle's
+// projects that name its declarations, and no local path or control character in its text.
+func validRuntimes(f model.Findings) bool {
+	r := f.Runtimes
+	if r == nil {
+		return true
+	}
+	if r.Summary == nil || r.Declarations == nil || r.Limits == nil || !digestPattern.MatchString(r.Schedule.SHA256) ||
+		slices.ContainsFunc(r.Limits, unsafeRuntimeText) {
+		return false
+	}
+	if _, err := time.Parse(time.RFC3339Nano, r.AssessedAt); err != nil {
+		return false
+	}
+	ecosystems := map[string]string{}
+	for _, p := range f.Projects {
+		ecosystems[p.Dir+"|"+p.Ecosystem] = p.Ecosystem
+	}
+	ids := map[string]bool{}
+	for _, d := range r.Declarations {
+		if ids[d.ID] || d.Normalized == nil || d.Limits == nil ||
+			slices.ContainsFunc([]string{d.Declaration, d.Field, d.Context, d.Marker, d.Environment}, unsafeRuntimeText) ||
+			slices.ContainsFunc(d.Limits, unsafeRuntimeText) {
+			return false
+		}
+		ids[d.ID] = true
+	}
+	statuses := []string{"supported", "ending", "eol", "unknown"}
+	for _, row := range r.Summary {
+		if ecosystems[row.Project+"|"+row.Ecosystem] == "" || !slices.Contains(statuses, row.Status) ||
+			!slices.Contains([]string{"exact", "floor", "none"}, row.Governing) || row.Reasons == nil || row.Lines == nil ||
+			row.Listed == nil || row.Declarations == nil || row.Limits == nil ||
+			slices.ContainsFunc(row.Lines, func(l model.RuntimeLine) bool { return !slices.Contains(statuses, l.Status) }) ||
+			slices.ContainsFunc(row.Declarations, func(id string) bool { return !ids[id] }) ||
+			slices.ContainsFunc(row.Limits, unsafeRuntimeText) || slices.ContainsFunc(row.Reasons, unsafeRuntimeText) {
+			return false
+		}
+	}
+	return true
+}
+
+func unsafeRuntimeText(s string) bool {
+	return model.HasFilePath(s) || strings.ContainsFunc(s, func(r rune) bool { return r < 0x20 || r == 0x7f })
 }
 
 func validRemediation(f model.Findings) bool {

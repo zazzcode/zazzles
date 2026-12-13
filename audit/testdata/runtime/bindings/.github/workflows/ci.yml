@@ -1,0 +1,19 @@
+name: ci
+on: push
+jobs:
+  file:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+  include:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - py: "3.9"
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.py }}

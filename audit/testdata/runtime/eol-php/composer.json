@@ -1,0 +1,1 @@
+{"name":"zz/eol-php","require":{"php":"^7.3 || ^8.1","zz/dep":"1.0.0"},"config":{"platform":{"php":"8.1.27"}}}

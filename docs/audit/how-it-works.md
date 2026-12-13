@@ -216,6 +216,25 @@ environment. A Composer platform override is a declared input to dependency reso
 The audit retains that declaration separately from native extension evidence.
 [Database and image declaration fields](findings-schema.md#database-and-image-declarations)
 
+## Runtime lifecycle
+
+Every run also reads each recognized project's Node, Python and PHP declarations, without
+executing anything: `engines.node`, `.nvmrc`, `.node-version`, `requires-python`, Python
+lockfile metadata, `.python-version`, `require.php`, `config.platform.php`, `.php-version`,
+GitHub Actions setup steps and the `node`, `python` and `php` images the platform inventory
+finds. `findings.runtimes` states the support status of every line in use, one row per
+project, environment and deployable, on the schedule snapshot saved in the bundle. A floating
+alias or an unresolved variable stays `unknown`. Lifecycle evidence changes no count, exit code
+or `--fail-on`.
+
+Use `--runtime-evidence` with a `zazzles.audit.runtime-observation/v1` record to add a release
+measured in an environment, such as `{"schema": "zazzles.audit.runtime-observation/v1",
+"project": "services/api", "environment": "production", "runtime": "python", "version":
+"3.11.9"}`. It gets an `observed:production` row of its own and never governs a declared row.
+A `--php-runtime-evidence` record's `php` version yields the same row.
+[Runtime lifecycle rules](rules.md#runtime-lifecycle) and
+[fields](findings-schema.md#runtime-lifecycle)
+
 ## Container OS packages
 
 Supply a Trivy v2 image report for a discovered image with `audit run --image-report`. Audit

@@ -7,7 +7,7 @@
   "advisory_details": "enabled",
   "advisory_evidence": {
     "path": "findings.json",
-    "sha256": "a14d8176234e63015059661f99a04426e99f2aa4d006371a948b6d2cfb706386"
+    "sha256": "80863b1976a464ef360ffeafff309fffabaf56c8dc8d17266b1ef960e29e7c80"
   },
   "scope": "all",
   "layout": "single",
@@ -640,6 +640,25 @@
         }
       ]
     }
+  },
+  "runtime_lifecycle": {
+    "schema": "zazzles.audit.runtime-lifecycle/v1",
+    "algorithm": "audit-lifecycle-1",
+    "assessed_at": "2026-11-29T12:00:00Z",
+    "captured_by": "run",
+    "schedule": {
+      "id": "runtime-schedules-harness",
+      "sha256": "c63ea0adf3e95df40f85ce1bafe077305c339b0c5dc9a0c5c0e2d669d445a2da"
+    },
+    "projects": [
+      {
+        "project": ".",
+        "ecosystem": "npm",
+        "status": "recognized"
+      }
+    ],
+    "declarations": [],
+    "limits": []
   },
   "digest": {
     "path": "digest.md",

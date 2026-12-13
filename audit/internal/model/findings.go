@@ -32,6 +32,9 @@ type Findings struct {
 	Totals              *Totals      `json:"totals,omitempty"`
 	Remediation         *Remediation `json:"remediation,omitempty"`
 	Platform            *Platform    `json:"platform,omitempty"`
+	// Runtimes is the runtime lifecycle view of every recognized project; absent from bundles
+	// written before lifecycle capture.
+	Runtimes *Runtimes `json:"runtimes,omitempty"`
 
 	CopyDetailsUnavailable bool               `json:"-"`
 	CandidateReport        *CandidateOverview `json:"-"`

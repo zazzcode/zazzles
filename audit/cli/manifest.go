@@ -17,6 +17,7 @@ import (
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
+	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
@@ -57,7 +58,13 @@ type manifest struct {
 	// RuntimeSchedules holds, inline, the schedule snapshot the runtime baselines were
 	// evaluated on; written only when a baseline was evaluated.
 	RuntimeSchedules *runtimeSchedules `json:"runtime_schedules,omitempty"`
-	PlatformEvidence *model.File       `json:"platform_evidence,omitempty"`
+	// RuntimeLifecycle holds, inline, the runtime declarations of every recognized project and
+	// the instant and schedule they were assessed at; absent without a recognized project.
+	RuntimeLifecycle *lifecycle.Raw `json:"runtime_lifecycle,omitempty"`
+	// LifecycleReplayedBy names the command that re-derived a saved runtime lifecycle object:
+	// ingest_raw or enrich. Fresh runs and external ingests omit it.
+	LifecycleReplayedBy string      `json:"lifecycle_replayed_by,omitempty"`
+	PlatformEvidence    *model.File `json:"platform_evidence,omitempty"`
 	// ComparisonContext is the sanitized capture audit run --comparison-context saves.
 	ComparisonContext *model.File `json:"comparison_context,omitempty"`
 	// Digest and Dependencies are digest.md and dependencies.jsonl; both are absent when the
@@ -114,8 +121,11 @@ type manifestDrift struct {
 }
 
 type reevaluation struct {
-	CandidateEvaluationVersion int    `json:"candidate_evaluation_version"`
-	RunSHA256                  string `json:"run_sha256"`
+	// CandidateEvaluationVersion is absent when only the lifecycle algorithm was re-evaluated.
+	CandidateEvaluationVersion int `json:"candidate_evaluation_version,omitempty"`
+	// LifecycleAlgorithm is the saved lifecycle algorithm derived again, when it differed.
+	LifecycleAlgorithm string `json:"lifecycle_algorithm,omitempty"`
+	RunSHA256          string `json:"run_sha256"`
 }
 
 type passRun struct {
@@ -150,6 +160,10 @@ type bundle struct {
 	usageExclude []string
 	// memberLocks are the member lockfiles discovery excluded, captured by captureLockDrift.
 	memberLocks []run.MemberLock
+	// lifecycleSchedule is the snapshot the runtime lifecycle object is read against;
+	// lifecycleFrom is a saved lifecycle algorithm --reevaluate derived again.
+	lifecycleSchedule *freshness.Snapshot
+	lifecycleFrom     string
 	// schedule is the saved runtime schedule snapshot, or the legacy one a pre-19 bundle is
 	// re-evaluated on; nil for a fresh assessment (runtimeSnapshot).
 	schedule *freshness.Snapshot
@@ -398,6 +412,9 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 			b.Raw[evaluationTracePath] = data
 			b.Manifest.EvaluationTrace = &model.File{Path: evaluationTracePath, SHA256: digest(data)}
 		}
+	}
+	if err := b.bindLifecycle(&findings); err != nil {
+		return err
 	}
 	var usageTime time.Duration
 	if b.usageTarget != "" {

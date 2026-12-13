@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -286,9 +287,10 @@ func TestRuntimeScheduleLegacyBundle(t *testing.T) {
 	}
 }
 
-// TestEnrichRawLifecycleReplay (baseline part): enrich of a raw bundle records its own candidate
-// assessment time; without a saved snapshot it evaluates on the embedded snapshot and binds it,
-// and with one it keeps it.
+// TestEnrichRawLifecycleReplay: enrich of a raw bundle records its own candidate assessment time
+// and evaluates the baseline on the snapshot the capture bound, keeping it under another
+// embedded snapshot. Lifecycle part (19B AC 5): the runtime lifecycle keeps its assessed_at and
+// rows, and run.json records lifecycle_replayed_by enrich.
 func TestEnrichRawLifecycleReplay(t *testing.T) {
 	fakeTools(t)
 	t.Setenv("XDG_CONFIG_DIRS", t.TempDir())
@@ -299,8 +301,23 @@ func TestEnrichRawLifecycleReplay(t *testing.T) {
 	env.packageTransport = refusingTransport(t)
 	expect(t, 0, env, "ingest", "--target", target, "--out", plain, "--composer-all", filepath.Join(target, "all.json"),
 		"--composer-prod", filepath.Join(target, "prod.json"))
-	if digest, _ := savedSnapshot(t, plain); digest != "" {
-		t.Fatal("a bundle without a runtime baseline holds a snapshot")
+	// Without a runtime baseline the lifecycle capture binds the embedded snapshot.
+	if digest, _ := savedSnapshot(t, plain); digest != embeddedSnapshot().SHA256() {
+		t.Fatal("the lifecycle capture did not bind the embedded snapshot")
+	}
+	captured := findings(t, plain).Runtimes
+	if captured == nil || captured.AssessedAt != fixedTime.Format(time.RFC3339Nano) || runManifest(t, plain).LifecycleReplayedBy != "" {
+		t.Fatalf("captured lifecycle: %+v", captured)
+	}
+	keepsLifecycle := func(step string) {
+		t.Helper()
+		m := runManifest(t, plain)
+		if m.LifecycleReplayedBy != lifecycleReplayEnrich || m.RuntimeLifecycle == nil || m.RuntimeLifecycle.AssessedAt != captured.AssessedAt {
+			t.Fatalf("%s: lifecycle marker %q, object %+v", step, m.LifecycleReplayedBy, m.RuntimeLifecycle)
+		}
+		if got := findings(t, plain).Runtimes; !reflect.DeepEqual(got, captured) {
+			t.Fatalf("%s changed findings.runtimes:\n%+v\nwant\n%+v", step, got, captured)
+		}
 	}
 	// Enrich runs on a later clock than the capture.
 	enrichAt := fixedTime.Add(3 * time.Hour)
@@ -313,6 +330,7 @@ func TestEnrichRawLifecycleReplay(t *testing.T) {
 	if _, snapshot := savedSnapshot(t, plain); base.ScheduleID != "runtime-schedules-harness" || !bytes.Equal(snapshot, embeddedSnapshot().Bytes()) {
 		t.Fatalf("enriched baseline: %+v", base)
 	}
+	keepsLifecycle("enrich")
 	// A second enrich, with another embedded snapshot, keeps the saved one.
 	useSnapshot(t, loadSnapshotFile(t, "../testdata/runtime/schedules/replacement.json"))
 	againAt := enrichAt.Add(24 * time.Hour)
@@ -324,4 +342,5 @@ func TestEnrichRawLifecycleReplay(t *testing.T) {
 	if got := runManifest(t, plain).CandidateAssessedAt; got != againAt.Format(time.RFC3339Nano) {
 		t.Fatalf("second enrich recorded candidate_assessed_at %q, want %s", got, againAt.Format(time.RFC3339Nano))
 	}
+	keepsLifecycle("second enrich")
 }

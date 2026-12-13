@@ -17,9 +17,9 @@ var (
 	majorOnly  = regexp.MustCompile(`^v?([0-9]+)(?:\.([0-9]+|[xX*]))?(?:\.([0-9]+|[xX*]))?$`)
 )
 
-// lineKey is the release line of a version: "22" or "0.10" for Node, "3.12" or "8.3" for
+// LineKey is the release line of a version: "22" or "0.10" for Node, "3.12" or "8.3" for
 // Python and PHP, "" when the version names no line.
-func lineKey(runtime, version string) string {
+func LineKey(runtime, version string) string {
 	version = strings.TrimSpace(version)
 	if runtime == "node" {
 		parts := majorOnly.FindStringSubmatch(version)
@@ -83,7 +83,7 @@ func Precision(end string) string {
 // within twelve months when its earliest unsupported instant is before at plus one year.
 func (s *Snapshot) Status(runtime, version string, at time.Time) LineStatus {
 	at = at.UTC()
-	key := lineKey(runtime, version)
+	key := LineKey(runtime, version)
 	rt := s.Runtime(runtime)
 	if key == "" || rt == nil {
 		return LineStatus{Line: key, Status: "unknown", Reasons: []string{"unparsable_version"}}
@@ -132,9 +132,9 @@ func unlistedStatus(rt *RuntimeSchedule, key string, at time.Time) LineStatus {
 	result := LineStatus{Line: key, Status: "unknown"}
 	oldest, newest := rt.Lines[0], rt.Lines[len(rt.Lines)-1]
 	switch {
-	case compareLineKeys(key, newest.Line) > 0:
+	case CompareLineKeys(key, newest.Line) > 0:
 		result.Reasons = []string{"line_newer_than_schedule"}
-	case compareLineKeys(key, oldest.Line) < 0:
+	case CompareLineKeys(key, oldest.Line) < 0:
 		if lineStatus(oldest, at).Status == "eol" {
 			result.Status, result.Reasons = "eol", []string{"older_than_oldest_listed_eol"}
 		} else {
@@ -159,7 +159,7 @@ func (s *Snapshot) Recommend(runtime, floor string, at time.Time) (line, end, re
 	}
 	floorKey := ""
 	if floor != "" {
-		floorKey = lineKey(runtime, floor)
+		floorKey = LineKey(runtime, floor)
 	}
 	horizon := at.AddDate(1, 0, 0)
 	var best *ScheduleLine
@@ -167,10 +167,10 @@ func (s *Snapshot) Recommend(runtime, floor string, at time.Time) (line, end, re
 		candidate := &rt.Lines[i]
 		release, _ := parseDay(candidate.Release)
 		ends, _ := parseEnd(candidate.SecurityEnd)
-		if release.After(at) || ends.earliest.Before(horizon) || floorKey != "" && compareLineKeys(candidate.Line, floorKey) < 0 {
+		if release.After(at) || ends.earliest.Before(horizon) || floorKey != "" && CompareLineKeys(candidate.Line, floorKey) < 0 {
 			continue
 		}
-		if best == nil || candidate.Release < best.Release || candidate.Release == best.Release && compareLineKeys(candidate.Line, best.Line) < 0 {
+		if best == nil || candidate.Release < best.Release || candidate.Release == best.Release && CompareLineKeys(candidate.Line, best.Line) < 0 {
 			best = candidate
 		}
 	}
@@ -195,9 +195,9 @@ func (s *Snapshot) Lines(runtime string, releasedAt time.Time) []string {
 	return lines
 }
 
-// ageDays is the number of whole days from the snapshot's retrieval date to the instant,
+// AgeDays is the number of whole days from the snapshot's retrieval date to the instant,
 // negative before it; false for a snapshot without a retrieval date.
-func (s *Snapshot) ageDays(at time.Time) (int, bool) {
+func (s *Snapshot) AgeDays(at time.Time) (int, bool) {
 	if s.Retrieved == nil {
 		return 0, false
 	}
@@ -216,7 +216,7 @@ func (s *Snapshot) limits(at time.Time) []string {
 	if s.isLegacy() {
 		limits = append(limits, "schedule_assumed:"+s.ID)
 	}
-	if days, ok := s.ageDays(at); ok {
+	if days, ok := s.AgeDays(at); ok {
 		switch {
 		case days < 0:
 			limits = append(limits, "schedule_future")

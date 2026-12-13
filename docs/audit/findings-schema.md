@@ -26,6 +26,7 @@ project status and discovery coverage before interpreting counts.
 | `totals` | Repository counts with each unit identified |
 | `remediation` | Installed copy assessment states and the optional companion reference |
 | `platform` | Database driver, server, container declarations and bound image OS evidence when present |
+| `runtimes` | The runtime lifecycle of every recognized project, derived from the saved declarations; absent from bundles written before lifecycle capture |
 
 The `run` and `totals` fields are optional for older bundles. Older audit binaries that
 strictly validate fields may reject newer bundles.
@@ -616,6 +617,45 @@ The image assessment is part of the digest-bound `platform_evidence` replay snap
 Trivy inputs and their image configuration are excluded from the run bundle. The repository
 `totals` and CI gate still measure application dependencies. [Image report binding](image-os-evidence.md)
 
+### Runtime lifecycle
+
+`runtimes` is derived only from the `runtime_lifecycle` object in `raw/run.json`, the schedule
+snapshot saved beside it and its `assessed_at`, so replay with a later clock or binary
+reproduces it. It is never a finding. [Rules](rules.md#runtime-lifecycle)
+
+| Key | Meaning |
+|---|---|
+| `algorithm` | Derivation rules, `audit-lifecycle-1` |
+| `assessed_at` | The assessment's single clock read, RFC 3339 UTC; equal to `generated_at` of the run that captured it |
+| `schedule` | The snapshot's `id`, `sha256`, `retrieved` date and `age_days` at `assessed_at` |
+| `summary` | One row per project, runtime, environment and context, plus a `project` row for every recognized project |
+| `declarations` | The saved declarations the rows are derived from |
+| `limits` | Discovery limits and the snapshot's runtime limits |
+
+A `summary` row records `project`, `ecosystem`, `runtime`, `environment` (`project`,
+`platform`, `local`, `lock`, `ci`, `build`, `runtime`, `audit_tool` or
+`observed:<environment>`) and `context` (`<workflow>#<job>`, a Dockerfile, or
+`<compose file>#<service>`; empty otherwise). `governing` is `exact` when exact releases or
+lines govern, `floor` when floors or ranges govern and `none` without a governing line. `lines`
+lists every governing line with its `status` (`supported`, `ending`, `eol` or `unknown`),
+`end`, `precision` (`day` or `month`) and `provisional`; the row's `status` is the most severe.
+`listed` holds declared lines that do not govern, each with its `kind`. `conflict` is true when
+two single-valued governing declarations name different lines. `suggested` and
+`suggested_end` name the supported line suggested. `reasons` explains the status, such as
+`no_declaration`, `detector_interpreter` or `older_than_oldest_listed_eol`, and `limits` adds
+`deployment_unobserved` to a project without a `runtime` or `observed:*` row.
+
+Each declaration has an `id` (`rd:` and a SHA-256), `project`, `runtime`, `source`, `file`,
+`line`, `field`, `environment`, `context` and `binding` (`direct`, `inherited`, `indirect`,
+`observed` or `detector`). `declaration` is the cleaned text, at most 256 bytes. `kind` is
+`floor`, `range`, `missing_minimum`, `exact`, `line`, `floating`, `unsupported_syntax`,
+`unsupported_implementation`, `disabled`, `unresolved` or `file_reference`, and `normalized`
+lists the line keys it names. A container stage adds `stage_role` (`final`, `build` or
+`undetermined`), `server_role` (`server`, `cli` or `none`) and `ref`, `img:` and the
+`platform.images[].id` it was read from. A lock target adds its environment `marker`, and a
+measured release its `record_sha256`, the SHA-256 of the record file. No declaration holds both
+a `path` and a `sha256`, so tools that copy a bundle's bound files find no new reference.
+
 ### Projects
 
 - `dir` is target-relative. The root is `.`. `name` is the package name or directory, and
@@ -783,9 +823,14 @@ from evidence during replay.
 
 A bundle holds each file once: `findings.json` and `remediation.json` at the top level, and
 under `raw/` the manifest, tool evidence, `remediation-inputs.json.gz` and, with
-`--evaluation-trace`, `evaluation-trace.jsonl.gz`. When a runtime baseline was evaluated, the
-manifest holds the schedule snapshot inline as `runtime_schedules`: the `snapshot` object and
-the `sha256` of its canonical bytes. Bundles written before this layout also kept
+`--evaluation-trace`, `evaluation-trace.jsonl.gz`. When a runtime baseline was evaluated or a
+project was recognized, the manifest holds the schedule snapshot inline as `runtime_schedules`:
+the `snapshot` object and the `sha256` of its canonical bytes. The snapshot
+([`zazzles.audit.runtime-schedules.v1.schema.json`](schema/zazzles.audit.runtime-schedules.v1.schema.json))
+lists each runtime's `boundary` rule, the `interpretation` of its source's end dates, its
+`sources` (`url`, `revision`, `sha256`, `retrieved`) and its `lines`: each `line` with its
+`release`, `prerelease_start`, `active_end`, `security_end` (the first unsupported day or
+month) and `provisional`. Bundles written before this layout also kept
 `raw/enrichment.json`, `raw/remediation.json` and an uncompressed `raw/remediation-inputs.json`;
 they are still read, and a bundle that shows both layouts is rejected. For such a bundle,
 replay verifies the saved companion against its digest and compares it with the re-derived one
@@ -797,6 +842,19 @@ fields the newer build adds and the `ledger` it no longer writes.
 copied alone replays only when its manifest names neither file; otherwise ingest fails naming
 the missing file. `reevaluated_from` and `evaluation_trace` appear only on bundles that
 `--reevaluate` and `--evaluation-trace` wrote.
+
+For every recognized project the manifest holds `runtime_lifecycle` inline
+([`zazzles.audit.runtime-lifecycle.v1.schema.json`](schema/zazzles.audit.runtime-lifecycle.v1.schema.json)):
+its `schema`, `algorithm`, `assessed_at`, `captured_by` (`run` or `external`), the `schedule`
+`id` and `sha256` it is read against, the recognized `projects`, the `declarations` and the
+discovery `limits` (`runtime_declaration_cap`, `runtime_declaration_unreadable:<file>`,
+`runtime_discovery_limit`, `runtime_project_excluded:<dir>`). `lifecycle_replayed_by` is
+`ingest_raw` or `enrich` when that command derived the rows again from a saved object; fresh
+runs and external ingests omit it. A `reevaluated_from` written for an older lifecycle algorithm
+records it as `lifecycle_algorithm`, and omits `candidate_evaluation_version` when the bundle
+has no saved candidate assessment. A `--runtime-evidence` record follows
+[`zazzles.audit.runtime-observation.v1.schema.json`](schema/zazzles.audit.runtime-observation.v1.schema.json);
+the bundle keeps its digest, not the file.
 
 `digest` records `digest.md` as `path` and `sha256`, with `over_cap` when the file still
 exceeds 32 KB after the overflow rules and was written whole, and `dependencies` records

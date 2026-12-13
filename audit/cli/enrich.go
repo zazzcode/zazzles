@@ -172,6 +172,9 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		// The new assessment records its own fetch time. Its runtime baseline reads the
 		// saved schedule snapshot, else the embedded one, which publishWith then saves and binds.
 		b.candidates = newCandidateEvidence(options, env, rc)
+		if b.Manifest.RuntimeLifecycle != nil {
+			b.Manifest.LifecycleReplayedBy = lifecycleReplayEnrich
+		}
 		if err := b.publishWith(out, f, true, rc, publishedNames()); err != nil {
 			return operational(stderr, err)
 		}

@@ -34,15 +34,48 @@ type discovery struct {
 	images      []model.PlatformImage
 	connections []pendingConnection
 	limits      []string
+	sites       RuntimeSites
 }
+
+// RuntimeSites are the runtime facts the platform walk reads for lifecycle discovery. They stay
+// outside model.Platform, so platform evidence keeps its bytes.
+type RuntimeSites struct {
+	Steps   []RuntimeStep
+	Aliases []StageAlias
+	Bases   []ImageText
+}
+
+// RuntimeStep is a GitHub Actions setup-node, setup-python or setup-php step. Input names the
+// `with` key read (node-version or node-version-file, for example) and Value its scalar text.
+// Matrix holds the finite list of the matrix key Value names; IncludeOnly marks a key that
+// only matrix.include defines.
+type RuntimeStep struct {
+	File, Job, Runtime, Input, Value string
+	Line                             int
+	Matrix                           []string
+	IncludeOnly                      bool
+}
+
+// StageAlias names the image of the stage a Dockerfile stage_alias stage builds from, and the
+// stage name the FROM instruction declares.
+type StageAlias struct{ ImageID, Named, Text string }
+
+// ImageText is the declared text of an image reference that could not be resolved.
+type ImageText struct{ ImageID, Text string }
 
 // Discover reads supported declarations without running target commands or resolving
 // environment variables, Docker contexts, or remote image references.
 func Discover(target string) ([]model.PlatformImage, []model.PlatformConnection, []string) {
+	images, connections, limits, _ := DiscoverRuntimes(target)
+	return images, connections, limits
+}
+
+// DiscoverRuntimes is Discover that also returns the runtime sites read during the same walk.
+func DiscoverRuntimes(target string) ([]model.PlatformImage, []model.PlatformConnection, []string, RuntimeSites) {
 	d := discovery{images: []model.PlatformImage{}}
 	root, err := os.OpenRoot(target)
 	if err != nil {
-		return d.images, nil, []string{"platform_target_unavailable"}
+		return d.images, nil, []string{"platform_target_unavailable"}, d.sites
 	}
 	defer root.Close()
 	remaining, visited := discoveryBytes, 0
@@ -81,7 +114,7 @@ func Discover(target string) ([]model.PlatformImage, []model.PlatformConnection,
 		return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), cmp.Compare(a.ID, b.ID))
 	})
 	slices.Sort(d.limits)
-	return d.images, matchPlatformConnections(d.images, d.connections), slices.Compact(d.limits)
+	return d.images, matchPlatformConnections(d.images, d.connections), slices.Compact(d.limits), d.sites
 }
 
 func safeSourcePath(relative string) bool {

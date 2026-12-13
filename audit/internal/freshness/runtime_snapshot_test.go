@@ -340,7 +340,7 @@ func TestRuntimeScheduleAge(t *testing.T) {
 		{"2027-01-01T00:00:00Z", 0, nil},
 		{"2026-12-31T23:59:59Z", -1, []string{"schedule_future"}},
 	} {
-		days, ok := s.ageDays(at(tc.at))
+		days, ok := s.AgeDays(at(tc.at))
 		if !ok || days != tc.days || !slices.Equal(s.limits(at(tc.at)), tc.limits) {
 			t.Errorf("at %s: age %d %v limits %v, want %d %v", tc.at, days, ok, s.limits(at(tc.at)), tc.days, tc.limits)
 		}
@@ -349,7 +349,7 @@ func TestRuntimeScheduleAge(t *testing.T) {
 		t.Errorf("python limits %v", got)
 	}
 	l := Legacy()
-	if _, ok := l.ageDays(at("2026-12-12")); ok || !slices.Equal(l.limits(at("2030-01-01")), []string{"schedule_assumed:legacy-2026-12-07"}) {
+	if _, ok := l.AgeDays(at("2026-12-12")); ok || !slices.Equal(l.limits(at("2030-01-01")), []string{"schedule_assumed:legacy-2026-12-07"}) {
 		t.Errorf("legacy limits %v", l.limits(at("2030-01-01")))
 	}
 }

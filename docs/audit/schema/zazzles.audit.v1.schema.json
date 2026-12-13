@@ -92,6 +92,10 @@
     "platform": {
       "description": "Runtime platform and image findings, when they were assessed.",
       "$ref": "#/$defs/Platform"
+    },
+    "runtimes": {
+      "description": "The runtime lifecycle of every recognized project; absent from bundles written before lifecycle capture.",
+      "$ref": "#/$defs/Runtimes"
     }
   },
   "required": [
@@ -2618,6 +2622,444 @@
         "occurrences",
         "project_advisory_sum",
         "band_source"
+      ],
+      "additionalProperties": false
+    },
+    "Runtimes": {
+      "description": "The runtime lifecycle view of every recognized project, derived from runtime_lifecycle in raw/run.json, its saved schedule snapshot and assessed_at only. It is never a finding: it changes no library, count or exit code.",
+      "type": "object",
+      "properties": {
+        "algorithm": {
+          "description": "The derivation rules.",
+          "type": "string"
+        },
+        "assessed_at": {
+          "description": "The single clock read of the assessment, in RFC 3339 UTC.",
+          "type": "string"
+        },
+        "schedule": {
+          "description": "The schedule snapshot the rows are read against.",
+          "$ref": "#/$defs/RuntimeScheduleState"
+        },
+        "summary": {
+          "description": "One row per project, runtime, environment and context with declarations, and a project row for every recognized project.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeRow"
+          }
+        },
+        "declarations": {
+          "description": "The saved declarations the rows are derived from.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeDeclaration"
+          }
+        },
+        "limits": {
+          "description": "Discovery limits and the schedule's runtime limits.",
+          "type": "array",
+          "items": {
+            "description": "A limit.",
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "algorithm",
+        "assessed_at",
+        "schedule",
+        "summary",
+        "declarations",
+        "limits"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeScheduleState": {
+      "description": "The schedule snapshot's identity and age at assessed_at.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The snapshot id.",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "SHA-256 of the snapshot's canonical bytes.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "retrieved": {
+          "description": "Date the snapshot's sources were retrieved.",
+          "type": "string"
+        },
+        "age_days": {
+          "description": "Whole days from retrieved to assessed_at.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeRow": {
+      "description": "One summary row: the lines a project's runtime is declared on in one environment and context, and their support status.",
+      "type": "object",
+      "properties": {
+        "project": {
+          "description": "Directory of the project, relative to the target.",
+          "type": "string"
+        },
+        "ecosystem": {
+          "description": "The project's ecosystem: npm, pnpm, python or php.",
+          "type": "string",
+          "enum": [
+            "npm",
+            "pnpm",
+            "python",
+            "php"
+          ]
+        },
+        "runtime": {
+          "description": "The runtime: node, python or php.",
+          "type": "string",
+          "enum": [
+            "node",
+            "python",
+            "php"
+          ]
+        },
+        "environment": {
+          "description": "project, platform, local, lock, ci, build, runtime, audit_tool or observed:<environment>.",
+          "type": "string"
+        },
+        "context": {
+          "description": "The deployable inside the environment; empty for project, platform, local, lock, audit_tool and observed rows.",
+          "type": "string"
+        },
+        "status": {
+          "description": "The most severe governing line status: eol, ending, unknown or supported.",
+          "type": "string",
+          "enum": [
+            "supported",
+            "ending",
+            "eol",
+            "unknown"
+          ]
+        },
+        "reasons": {
+          "description": "Why the status is what it is, closed codes.",
+          "type": "array",
+          "items": {
+            "description": "A reason.",
+            "type": "string"
+          }
+        },
+        "governing": {
+          "description": "exact when exact pins or lines govern, floor when floors or ranges govern, none without a governing line.",
+          "type": "string",
+          "enum": [
+            "exact",
+            "floor",
+            "none"
+          ]
+        },
+        "lines": {
+          "description": "Every governing line, oldest first, with its status.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeLine"
+          }
+        },
+        "listed": {
+          "description": "Lines declared in the row that do not govern it.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeListed"
+          }
+        },
+        "conflict": {
+          "description": "True when two single-valued governing declarations name different lines; a finite matrix is never a conflict.",
+          "type": "boolean"
+        },
+        "suggested": {
+          "description": "The supported line suggested, never below a line the row or the project row already uses.",
+          "type": "string"
+        },
+        "suggested_end": {
+          "description": "The suggested line's end of support.",
+          "type": "string"
+        },
+        "declarations": {
+          "description": "Ids of the row's declarations.",
+          "type": "array",
+          "items": {
+            "description": "A declaration id.",
+            "type": "string"
+          }
+        },
+        "limits": {
+          "description": "Row limits: the declarations' limits and deployment_unobserved.",
+          "type": "array",
+          "items": {
+            "description": "A limit.",
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "project",
+        "ecosystem",
+        "runtime",
+        "environment",
+        "context",
+        "status",
+        "reasons",
+        "governing",
+        "lines",
+        "listed",
+        "conflict",
+        "declarations",
+        "limits"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeLine": {
+      "description": "A governing line and its status at assessed_at.",
+      "type": "object",
+      "properties": {
+        "line": {
+          "description": "The line key.",
+          "type": "string",
+          "pattern": "^[0-9]{1,4}(?:\\.[0-9]{1,4})?$"
+        },
+        "status": {
+          "description": "supported, ending, eol or unknown.",
+          "type": "string",
+          "enum": [
+            "supported",
+            "ending",
+            "eol",
+            "unknown"
+          ]
+        },
+        "end": {
+          "description": "The line's end of support, when listed.",
+          "type": "string"
+        },
+        "precision": {
+          "description": "The precision of end: day or month.",
+          "type": "string"
+        },
+        "provisional": {
+          "description": "True when the end date is provisional.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "line",
+        "status",
+        "provisional"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeListed": {
+      "description": "A declared line that does not govern its row.",
+      "type": "object",
+      "properties": {
+        "line": {
+          "description": "The line key.",
+          "type": "string",
+          "pattern": "^[0-9]{1,4}(?:\\.[0-9]{1,4})?$"
+        },
+        "kind": {
+          "description": "The declaration's kind.",
+          "type": "string",
+          "enum": [
+            "floor",
+            "range",
+            "missing_minimum",
+            "exact",
+            "line",
+            "floating",
+            "unsupported_syntax",
+            "unsupported_implementation",
+            "disabled",
+            "unresolved",
+            "file_reference"
+          ]
+        }
+      },
+      "required": [
+        "line",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeDeclaration": {
+      "description": "One runtime declaration: where it was read, how it binds the project, its text and the lines it names.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Stable identifier: rd: and the SHA-256 of project, runtime, source, file, line, column and occurrence.",
+          "type": "string",
+          "pattern": "^rd:[0-9a-f]{64}$"
+        },
+        "project": {
+          "description": "Directory of the recognized project, relative to the target.",
+          "type": "string"
+        },
+        "runtime": {
+          "description": "The runtime: node, python or php.",
+          "type": "string",
+          "enum": [
+            "node",
+            "python",
+            "php"
+          ]
+        },
+        "source": {
+          "description": "Where the declaration comes from, a closed code.",
+          "type": "string",
+          "enum": [
+            "engines",
+            "nvmrc",
+            "node_version_file",
+            "requires_python",
+            "poetry_python",
+            "python_version_file",
+            "lock_requires_python",
+            "environment_marker",
+            "detector_interpreter",
+            "composer_require",
+            "composer_platform",
+            "lock_platform_override",
+            "php_version_file",
+            "runtime_evidence",
+            "setup_node",
+            "setup_python",
+            "setup_php",
+            "container_stage"
+          ]
+        },
+        "file": {
+          "description": "Target-relative file the declaration was read from; empty for a measured release and the detector's interpreter.",
+          "type": "string"
+        },
+        "line": {
+          "description": "One-based line of the declaration in its file, when known.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "field": {
+          "description": "The field, key, instruction or flag that holds the declaration.",
+          "type": "string"
+        },
+        "environment": {
+          "description": "project, platform, local, lock, ci, build, runtime, audit_tool, or observed:<environment> for a measured release.",
+          "type": "string",
+          "pattern": "^(?:project|platform|local|lock|ci|build|runtime|audit_tool|observed:[a-z][a-z0-9_-]{0,39})$"
+        },
+        "context": {
+          "description": "The deployable inside the environment: <workflow>#<job> for ci, the Dockerfile or <compose file>#<service> for build and runtime, else empty.",
+          "type": "string"
+        },
+        "stage_role": {
+          "description": "For a container stage: final, build, or undetermined for an incomplete Dockerfile.",
+          "type": "string",
+          "enum": [
+            "final",
+            "build",
+            "undetermined"
+          ]
+        },
+        "server_role": {
+          "description": "For a container stage: server for a PHP -fpm or -apache image, cli for -cli, else none.",
+          "type": "string",
+          "enum": [
+            "server",
+            "cli",
+            "none"
+          ]
+        },
+        "binding": {
+          "description": "How the declaration applies to the project: direct, inherited, indirect, observed or detector.",
+          "type": "string",
+          "enum": [
+            "direct",
+            "inherited",
+            "indirect",
+            "observed",
+            "detector"
+          ]
+        },
+        "declaration": {
+          "description": "The declared text, cleaned and capped at 256 bytes.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "The declaration's form, a closed code.",
+          "type": "string",
+          "enum": [
+            "floor",
+            "range",
+            "missing_minimum",
+            "exact",
+            "line",
+            "floating",
+            "unsupported_syntax",
+            "unsupported_implementation",
+            "disabled",
+            "unresolved",
+            "file_reference"
+          ]
+        },
+        "normalized": {
+          "description": "Line keys the declaration names: the lowest admitted line of a floor or range, each line of a matrix.",
+          "type": "array",
+          "items": {
+            "description": "A runtime line key.",
+            "type": "string",
+            "pattern": "^[0-9]{1,4}(?:\\.[0-9]{1,4})?$"
+          }
+        },
+        "marker": {
+          "description": "The Python environment marker of a lock target or uv environment.",
+          "type": "string"
+        },
+        "ref": {
+          "description": "For a container stage: img: and the platform image id it was read from.",
+          "type": "string",
+          "pattern": "^img:image-[0-9a-f]{16}$"
+        },
+        "record_sha256": {
+          "description": "For a measured release: SHA-256 of the record file's bytes.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "limits": {
+          "description": "Declaration limits, closed codes.",
+          "type": "array",
+          "items": {
+            "description": "A declaration limit.",
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "project",
+        "runtime",
+        "source",
+        "file",
+        "field",
+        "environment",
+        "context",
+        "binding",
+        "declaration",
+        "kind",
+        "normalized",
+        "limits"
       ],
       "additionalProperties": false
     }

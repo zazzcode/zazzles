@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/enrich"
+	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
@@ -114,15 +115,23 @@ func ingestRaw(fs *flag.FlagSet, raw string, reevaluate bool, options commonFlag
 	if err != nil {
 		return operational(stderr, err)
 	}
-	if reevaluate && b.Manifest.CandidateEvaluationVersion == nil {
-		return operational(stderr, errors.New("--reevaluate needs a bundle with a saved candidate assessment"))
+	olderLifecycle := b.Manifest.RuntimeLifecycle != nil && b.Manifest.RuntimeLifecycle.Algorithm != lifecycle.Algorithm
+	if reevaluate && b.Manifest.CandidateEvaluationVersion == nil && !olderLifecycle {
+		return operational(stderr, errors.New("--reevaluate needs a saved candidate assessment or an older lifecycle algorithm"))
 	}
 	f, err := b.replay()
 	if err != nil {
 		return operational(stderr, err)
 	}
 	if reevaluate {
-		b.Manifest.ReevaluatedFrom = &reevaluation{CandidateEvaluationVersion: *b.Manifest.CandidateEvaluationVersion, RunSHA256: b.savedRunSHA256}
+		from := &reevaluation{LifecycleAlgorithm: b.lifecycleFrom, RunSHA256: b.savedRunSHA256}
+		if v := b.Manifest.CandidateEvaluationVersion; v != nil {
+			from.CandidateEvaluationVersion = *v
+		}
+		b.Manifest.ReevaluatedFrom = from
+	}
+	if b.Manifest.RuntimeLifecycle != nil {
+		b.Manifest.LifecycleReplayedBy = lifecycleReplayIngest
 	}
 	f.GeneratedAt = env.Now().UTC().Format(time.RFC3339Nano)
 	b.Manifest.GeneratedAt = f.GeneratedAt
@@ -148,7 +157,10 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	}
 	discoverStart := rc.now()
 	d := run.Detect(target, out)
-	b := newBundle(target, options, d, env.Now(), "external")
+	// The single clock read of this assessment: generated_at, the candidate fetch time and the
+	// runtime lifecycle's assessed_at.
+	now := rc.assessmentTime(env)
+	b := newBundle(target, options, d, now, "external")
 	rc.add("discover", rc.now().Sub(discoverStart))
 	b.Manifest.Limits = append(b.Manifest.Limits, "external audit evidence provenance is supplied by the caller; target revision is checkout metadata")
 	paths, err := matchInputs(b, inputs, out)
@@ -175,9 +187,11 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	if packageFreshness.enabled {
 		b.checkMaintenance(&f, target, detail, packageFreshness, env, rc)
 	}
-	now := env.Now()
-	assessPlatform(&f, target, nil, now)
+	walk := assessPlatform(&f, target, nil, now)
 	collectImageReports(&f, nil, now)
+	if err := b.captureRuntimes(f, target, walk, nil, now, "external"); err != nil {
+		return operational(stderr, err)
+	}
 	if err := b.publish(out, f, options.replace, rc); err != nil {
 		return operational(stderr, err)
 	}
@@ -525,7 +539,12 @@ func (b bundle) validateManifest() error {
 		(m.CandidateInputs == nil || trace.Path != evaluationTracePath || !sha256Pattern.MatchString(trace.SHA256)) {
 		return invalid
 	}
-	if from := m.ReevaluatedFrom; from != nil && (from.CandidateEvaluationVersion < 1 || !sha256Pattern.MatchString(from.RunSHA256)) {
+	if from := m.ReevaluatedFrom; from != nil && (from.CandidateEvaluationVersion < 0 || !sha256Pattern.MatchString(from.RunSHA256) ||
+		from.CandidateEvaluationVersion == 0 && from.LifecycleAlgorithm == "" || model.HasFilePath(from.LifecycleAlgorithm)) {
+		return invalid
+	}
+	if m.LifecycleReplayedBy != "" && (m.RuntimeLifecycle == nil ||
+		m.LifecycleReplayedBy != lifecycleReplayIngest && m.LifecycleReplayedBy != lifecycleReplayEnrich) {
 		return invalid
 	}
 	if input := m.PlatformEvidence; input != nil &&

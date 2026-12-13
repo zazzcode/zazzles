@@ -129,7 +129,7 @@ func strictJSON(data []byte, v any) error {
 }
 
 func sortLines(lines []ScheduleLine) []ScheduleLine {
-	slices.SortFunc(lines, func(a, b ScheduleLine) int { return compareLineKeys(a.Line, b.Line) })
+	slices.SortFunc(lines, func(a, b ScheduleLine) int { return CompareLineKeys(a.Line, b.Line) })
 	return lines
 }
 
@@ -300,14 +300,14 @@ func phpLines(data []byte) ([]ScheduleLine, error) {
 
 func phpBugEnd(branch string, release time.Time) string {
 	end := release.AddDate(2, 0, 0)
-	if compareLineKeys(branch, "8.2") >= 0 {
+	if CompareLineKeys(branch, "8.2") >= 0 {
 		end = time.Date(end.Year(), 12, 31, 0, 0, 0, 0, time.UTC)
 	}
 	return end.Format(time.DateOnly)
 }
 
 func phpSecurityEnd(branch string, release time.Time) string {
-	if compareLineKeys(branch, "8.1") < 0 {
+	if CompareLineKeys(branch, "8.1") < 0 {
 		return release.AddDate(3, 0, 0).Format(time.DateOnly)
 	}
 	return time.Date(release.Year()+4, 12, 31, 0, 0, 0, 0, time.UTC).Format(time.DateOnly)

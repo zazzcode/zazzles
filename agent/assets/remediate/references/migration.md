@@ -45,9 +45,9 @@ that each install and pass checks.
    parent. Recheck the integrated final revision when available.
 
 Example: two caller modules use an API that changes in a dependency update
-that needs a newer runtime. Layer one adds a dual-compatible API, moves both
-caller groups and verifies their success and error behavior on the existing
-runtime. Layer two updates the runtime pin with the minimum resolver changes
+that needs a newer runtime. Layer one adds a dual-compatible API or adapter,
+moves both caller groups and verifies their success and error behavior on
+the existing runtime. Layer two updates the runtime pin with the minimum resolver changes
 needed to install, kept together when separating them would break the
 install, and verifies the new runtime in its intended environments. Layer
 three applies the dependent package bump, removes the adapter and repeats

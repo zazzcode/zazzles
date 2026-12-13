@@ -115,7 +115,8 @@ Inspect the returned per-branch changed paths and review the complete diffs.
 `sizes` gives each layer's `counted` files, `lockfiles`, `generated` paths,
 `depth` and `signal` (`small`, `normal`, `warn` or `exceeds`). `advisories`
 lists `size_warn` at 70, `size_exceeds` at 100 and `depth_exceeds` beyond
-three layers, and marks those covered by a matching exception. The summary is
+three layers, and marks those covered by a matching exception: `depth`
+covers depth and the other classes cover size. The summary is
 advisory and not rename-aware: a rename counts as a deletion and an addition.
 Undeclared generated output stays counted. The command uses committed objects
 and the supplied labels. A local result grants no permission and proves no

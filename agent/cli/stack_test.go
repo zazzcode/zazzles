@@ -55,6 +55,16 @@ func TestStackChecksParentsAndReadback(t *testing.T) {
 	a, b := observed(1, layer("main", "bumps", base, first)), observed(2, layer("bumps", "migration", first, last))
 	plan["observed"] = []any{b, a}
 	check(true)
+	// An exception changes neither readback nor what an observed draft may carry.
+	top["exception"] = map[string]any{"class": "atomic", "reason": "lock and manifest", "verification": "clean install"}
+	check(true)
+	b["exception"] = top["exception"]
+	check(false)
+	delete(b, "exception")
+	plan["observed"] = []any{a}
+	check(false)
+	plan["observed"] = []any{b, a}
+	delete(top, "exception")
 	for key, value := range map[string]any{"number": 1, "repository": "wrong/app", "head_repository": "fork/app", "draft": false, "state": "closed", "base": "main", "head": first, "base_sha": base} {
 		keep := b[key]
 		b[key] = value

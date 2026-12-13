@@ -66,6 +66,8 @@ var lockfiles = map[string]bool{
 	"package-lock.json": true, "npm-shrinkwrap.json": true, "pnpm-lock.yaml": true, "yarn.lock": true,
 	"bun.lock": true, "bun.lockb": true, "composer.lock": true, "poetry.lock": true, "uv.lock": true,
 	"Pipfile.lock": true, "pdm.lock": true, "Gemfile.lock": true, "Cargo.lock": true,
+	"symfony.lock": true, "go.sum": true, "Podfile.lock": true, "mix.lock": true, "pubspec.lock": true,
+	"packages.lock.json": true, "gradle.lockfile": true, "deno.lock": true, "Package.resolved": true,
 }
 
 func isLockfile(p string) bool { return lockfiles[path.Base(p)] }

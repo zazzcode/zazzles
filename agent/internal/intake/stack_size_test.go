@@ -87,6 +87,20 @@ func TestSizeSignalBoundaries(t *testing.T) {
 	}
 }
 
+func TestLockfilesAreDetectedByName(t *testing.T) {
+	for _, name := range []string{"package-lock.json", "composer.lock", "symfony.lock", "go.sum", "web/yarn.lock",
+		"ios/Podfile.lock", "mix.lock", "pubspec.lock", "packages.lock.json", "gradle.lockfile", "deno.lock", "Package.resolved"} {
+		if !isLockfile(name) {
+			t.Errorf("%s is not detected as a lockfile", name)
+		}
+	}
+	for _, name := range []string{"package.json", "go.mod", "docs/yarn.lock.md", "lock"} {
+		if isLockfile(name) {
+			t.Errorf("%s is detected as a lockfile", name)
+		}
+	}
+}
+
 func TestStackReportsAdvisorySizeAndDepth(t *testing.T) {
 	r, base := newSizeRepo(t)
 	c69 := r.commit(base, "c69", 69, false)
@@ -187,6 +201,35 @@ func TestStackReportsAdvisorySizeAndDepth(t *testing.T) {
 		}
 	})
 
+	// Declarations never reach readback: only the four edge fields match, and
+	// an exception cannot qualify a missing or changed remote draft.
+	t.Run("readback ignores declarations", func(t *testing.T) {
+		big, snapshot := unit("main", base, "c100", c100), unit("main", base, "gen", gen)
+		big.Exception = &Exception{Class: "atomic", Reason: "lock and manifest", Verification: "clean install"}
+		snapshot.Generated = []Generated{{Path: "snap/out.json", Command: "npm run snapshots", Check: "rerun shows no diff"}}
+		draft := func(n int, l PlanLayer) Draft {
+			return Draft{Layer: l.Layer, Repository: "owner/app", HeadRepository: "owner/app", Number: n, State: "open", Draft: true}
+		}
+		p := plan(big, snapshot)
+		local := check(p)
+		p.Observed = []Draft{draft(1, big), draft(2, snapshot)}
+		matched, err := CheckStack(r.dir, p)
+		if err != nil || matched.State != "matched_readback" {
+			t.Fatalf("state %q: %v", matched.State, err)
+		}
+		if !reflect.DeepEqual(matched.Sizes, local.Sizes) || !reflect.DeepEqual(matched.Advisories, local.Advisories) {
+			t.Errorf("readback changed the summary: %+v %+v", matched.Sizes, matched.Advisories)
+		}
+		stale := draft(1, big)
+		stale.Head = c99
+		for name, observed := range map[string][]Draft{"missing draft": {draft(2, snapshot)}, "changed head": {stale, draft(2, snapshot)}} {
+			p.Observed = observed
+			if _, err := CheckStack(r.dir, p); err == nil {
+				t.Errorf("%s: excepted layer qualified an unmatched readback", name)
+			}
+		}
+	})
+
 	t.Run("no advisories is an empty list", func(t *testing.T) {
 		report := check(plan(unit("main", base, "c69", c69)))
 		if report.Advisories == nil || len(report.Advisories) != 0 {
@@ -197,14 +240,15 @@ func TestStackReportsAdvisorySizeAndDepth(t *testing.T) {
 
 func TestStackRejectsInvalidSizeDeclarations(t *testing.T) {
 	r, base := newSizeRepo(t)
-	head := r.commit(base, "x", 2, true, "snap/out.json", "pnpm-lock.yaml")
+	head := r.commit(base, "x", 2, true, "snap/out.json", "pnpm-lock.yaml", "symfony.lock")
 	good := Generated{Path: "snap/out.json", Command: "make snapshots", Check: "parity test"}
 	exception := Exception{Class: "mechanical", Reason: "codemod", Verification: "rerun codemod"}
 	cases := map[string]func(*PlanLayer){
 		"generated outside diff":   func(l *PlanLayer) { l.Generated = []Generated{{Path: "README.md", Command: "c", Check: "k"}} },
-		"generated deleted path":   func(l *PlanLayer) { l.Generated = []Generated{{Path: "missing.json", Command: "c", Check: "k"}} },
+		"generated unknown path":   func(l *PlanLayer) { l.Generated = []Generated{{Path: "missing.json", Command: "c", Check: "k"}} },
 		"duplicate generated":      func(l *PlanLayer) { l.Generated = []Generated{good, good} },
 		"generated lockfile":       func(l *PlanLayer) { l.Generated = []Generated{{Path: "pnpm-lock.yaml", Command: "c", Check: "k"}} },
+		"generated symfony lock":   func(l *PlanLayer) { l.Generated = []Generated{{Path: "symfony.lock", Command: "c", Check: "k"}} },
 		"empty command":            func(l *PlanLayer) { l.Generated = []Generated{{Path: good.Path, Command: " ", Check: "k"}} },
 		"empty check":              func(l *PlanLayer) { l.Generated = []Generated{{Path: good.Path, Command: "c"}} },
 		"unknown exception class":  func(l *PlanLayer) { e := exception; e.Class = "large"; l.Exception = &e },
@@ -215,6 +259,13 @@ func TestStackRejectsInvalidSizeDeclarations(t *testing.T) {
 	valid.Generated, valid.Exception = []Generated{good}, &exception
 	if _, err := CheckStack(r.dir, StackPlan{Repository: "owner/app", Base: "main", BaseSHA: base, Layers: []PlanLayer{valid}}); err != nil {
 		t.Fatalf("valid declarations rejected: %v", err)
+	}
+	// A deleted output is part of the diff and may be declared.
+	deleted := unit("main", base, "x", head)
+	deleted.Generated = []Generated{{Path: "old.txt", Command: "make snapshots", Check: "parity test"}}
+	report, err := CheckStack(r.dir, StackPlan{Repository: "owner/app", Base: "main", BaseSHA: base, Layers: []PlanLayer{deleted}})
+	if err != nil || report.Sizes["x"].Counted != 5 || !reflect.DeepEqual(report.Sizes["x"].Generated, []string{"old.txt"}) {
+		t.Fatalf("deleted generated path: %+v %v", report.Sizes["x"], err)
 	}
 	for name, mutate := range cases {
 		t.Run(name, func(t *testing.T) {

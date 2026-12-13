@@ -361,7 +361,8 @@ func TestPHPRuntimeDisabledVisible(t *testing.T) {
 	base := entry.Runtime
 	if base == nil || base.Runtime != "php" || base.Current != "" || base.CurrentStatus != "unknown" ||
 		base.CurrentSource != "platform-disabled" || base.CurrentBasis != "unbound" || base.Evaluated != "" ||
-		base.Recommended != "8.3.x" || base.Conflicts == nil || base.Observed == nil || len(base.Impact) != 0 {
+		base.Recommended != "8.6.x" || fallbackLine(base) != "8.3.x" || base.Conflicts == nil || base.Observed == nil ||
+		!slices.ContainsFunc(base.Impact, func(row facts.RuntimeImpact) bool { return row.Line == "8.6" && row.Location == "composer.json" }) {
 		t.Fatalf("disabled baseline: %+v", base)
 	}
 	if entry.Plan != nil && slices.ContainsFunc(entry.Plan.Actions, func(a facts.PlanAction) bool { return a.Action == "runtime-upgrade" }) {
@@ -384,12 +385,12 @@ func TestPHPRuntimeConflictImpact(t *testing.T) {
 	entry := readRecommendationCompanion(t, out).Candidates[0]
 	base := entry.Runtime
 	if base == nil || base.Current != "8.1.27" || base.CurrentSource != "platform" || base.CurrentBasis != "exact" ||
-		base.CurrentStatus != "eol" || base.Recommended != "8.3.x" || base.Evaluated != "8.3.x" {
+		base.CurrentStatus != "eol" || base.Recommended != "8.6.x" || base.Evaluated != "8.6.x" || fallbackLine(base) != "8.3.x" {
 		t.Fatalf("baseline: %+v", base)
 	}
 	wantImpact := []facts.RuntimeImpact{
-		{Package: "php", Version: "", Location: "composer.json", Requires: ">=8.1 <8.3", Line: "8.3", Reason: "excludes_line"},
-		{Package: "php", Version: "8.1.27", Location: "composer.json config.platform", Requires: "8.1.27", Line: "8.3", Reason: "excludes_line"},
+		{Package: "php", Version: "", Location: "composer.json", Requires: ">=8.1 <8.3", Line: "8.6", Reason: "excludes_line"},
+		{Package: "php", Version: "8.1.27", Location: "composer.json config.platform", Requires: "8.1.27", Line: "8.6", Reason: "excludes_line"},
 	}
 	if !slices.Equal(base.Impact, wantImpact) {
 		t.Errorf("impact:\n got %+v\nwant %+v", base.Impact, wantImpact)
@@ -409,7 +410,7 @@ func TestPHPRuntimeConflictImpact(t *testing.T) {
 	if !slices.Equal(base.Observed, wantObserved) {
 		t.Errorf("observed:\n got %+v\nwant %+v", base.Observed, wantObserved)
 	}
-	if entry.Plan == nil || entry.Plan.Actions[0].Action != "runtime-upgrade" || entry.Plan.Actions[0].Target != "8.3.x" {
+	if entry.Plan == nil || entry.Plan.Actions[0].Action != "runtime-upgrade" || entry.Plan.Actions[0].Target != "8.6.x" {
 		t.Errorf("runtime-upgrade is not first: %+v", entry.Plan)
 	}
 }
@@ -468,30 +469,29 @@ func TestRuntimeCurrentBasis(t *testing.T) {
 }
 
 // TestRuntimeImpactCurrentLine: impact on the current engines floor
-// and on the recommended line, with the limit for a recommended line below a locked minimum.
+// and on the diagnostic target when a package excludes all maintained lines.
 func TestRuntimeImpactCurrentLine(t *testing.T) {
 	out := nodeFixtureRun(t, "node-floor", nil)
 	checkOrderingBase(t, "node-floor", out)
 	base := baselineOf(t, out)
 	want := []facts.RuntimeImpact{
 		{Package: "zz-modern", Version: "1.0.0", Location: "node_modules/zz-modern", Requires: ">=26", Line: "18", Reason: "requires_newer"},
-		{Package: "zz-legacy", Version: "1.0.0", Location: "node_modules/zz-legacy", Requires: ">=14 <20", Line: "24", Reason: "excludes_line"},
-		{Package: "zz-modern", Version: "1.0.0", Location: "node_modules/zz-modern", Requires: ">=26", Line: "24", Reason: "requires_newer"},
+		{Package: "zz-legacy", Version: "1.0.0", Location: "node_modules/zz-legacy", Requires: ">=14 <20", Line: "26", Reason: "excludes_line"},
 	}
-	if base.Recommended != "24.x" || base.CurrentBasis != "floor" || !slices.Equal(base.Impact, want) {
+	if base.Recommended != "26.x" || base.CurrentBasis != "floor" || !slices.Equal(base.Impact, want) {
 		t.Errorf("recommended %s basis %s impact:\n got %+v\nwant %+v", base.Recommended, base.CurrentBasis, base.Impact, want)
 	}
-	if !slices.Contains(base.Limits, "recommended_below_locked_minimum") {
+	if !slices.Equal(base.Limits, []string{"every_maintained_line_excluded", "no_compatible_fallback"}) {
 		t.Errorf("limits %v", base.Limits)
 	}
-	// A supported current line with no move still lists its own rows; the current line is the
-	// recommended line, so its requires_newer row keeps the limit.
+	// A supported current line with no move keeps its own rows. A minimum on that line
+	// does not set the target's limit when the target admits that minimum.
 	none := nodeFixtureRun(t, "node-floor", func(target string) {
 		put(t, filepath.Join(target, ".nvmrc"), []byte("24.11.1\n"))
 	})
 	got := baselineOf(t, none)
-	if got.Evaluated != "24.11.1" || len(got.Impact) != 2 || got.Impact[0].Line != "24" || got.Impact[0].Package != "zz-legacy" ||
-		got.Impact[1].Package != "zz-modern" || got.Impact[1].Reason != "requires_newer" || !slices.Contains(got.Limits, "recommended_below_locked_minimum") {
+	if got.Evaluated != "24.11.1" || len(got.Impact) != 3 || got.Impact[0].Line != "24" || got.Impact[0].Package != "zz-legacy" ||
+		got.Impact[1].Package != "zz-modern" || got.Impact[1].Reason != "requires_newer" || slices.Contains(got.Limits, "recommended_below_locked_minimum") {
 		t.Errorf("no-move impact: %+v", got)
 	}
 	// A locked package admitting the floor's line only from a later patch: the line is not

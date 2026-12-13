@@ -44,6 +44,9 @@ func TestPythonProjectionRecordsNewlyReachedEvidence(t *testing.T) {
 				"osv-python.json": pythonProjectionAdvisories(t, "zz-easy", tc.pkg)}
 			out := pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", tc.registryStatus), withPythonFiles(t, files))
 			entry, p := projectionOf(t, out)
+			if tc.outcome == "blocked" {
+				p = fallbackProjection(t, entry)
+			}
 			var matching []facts.ProjectionChange
 			for _, change := range p.Changes {
 				if change.Current.Status == "absent" && slices.Contains(change.AdvisoryIDs, tc.advisory) {

@@ -26,12 +26,12 @@ func TestRuntimeReportExplainsEvaluatedBlockers(t *testing.T) {
 func TestRuntimeReportLabelsProjectionBlockers(t *testing.T) {
 	out := pythonFixtureRun(t, "python-markers", pythonFixtureRegistry(t, "python-markers", nil), nil)
 	html := htmlText(reportSection(t, reportDoc(t, out), "runtime"))
-	if !strings.Contains(html, "projected Python 3.12, Pipfile.lock requires ==3.9.18") ||
-		!strings.Contains(html, "projected Python 3.12, zz-minor") || !strings.Contains(html, "python 3.9.18") {
+	if !strings.Contains(html, "projected Python 3.15, Pipfile.lock requires ==3.9.18") ||
+		!strings.Contains(html, "projected Python 3.15, zz-capped") || !strings.Contains(html, "python 3.9.18") {
 		t.Error("HTML needs the projection line, file and package beside the current evaluation")
 	}
 	lines := strings.Join(summaryAttentionLines(t, out), "\n")
-	if !strings.Contains(lines, "projected Python 3.12, zz-minor") || !strings.Contains(lines, "evaluated `python 3.9.18") {
+	if !strings.Contains(lines, "projected Python 3.15, Pipfile.lock") || !strings.Contains(lines, "and 1 more") || !strings.Contains(lines, "evaluated `python 3.9.18") {
 		t.Errorf("summary loses evaluated or projected runtime context: %s", lines)
 	}
 }

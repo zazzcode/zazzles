@@ -34,24 +34,26 @@ a useful partial plan even when installed copies are unsupported.
 
 Follow the [runtime check](../../agent/assets/remediate/references/recommendations.md#check-the-evaluated-runtime)
 even for an empty plan. A manifest minimum can differ from the release
-running in production. For example, a suggested runtime may be too old
-for a locked package. Verify each target and its support promises, keep
-the compatible maintained line and record the resolver result. Hold the
-conflicting advice and any dependent actions. Independent actions can
-still inform the trial.
+running in production. Verify each runtime and its support promises. When
+an upgrade is required, use Audit's target by default and use its fallback
+only for a recorded reason. Check the selected line's impact and record
+the resolver result. Hold conflicting advice and its dependent actions.
+Independent actions can still inform the trial.
 
 Each row also carries Audit's lifecycle evidence. `lifecycle` holds the
 project's `findings.runtimes` rows on every bundle, with or without a
 companion, and the offline replay must reproduce them
 (`lifecycle_replay_mismatch` otherwise). Intake reports
 `runtime_evidence_missing` only when both the companion's runtime and the
-lifecycle rows are absent. Each plan action keeps Audit's `basis` and
+lifecycle rows are absent. The saved `runtime` baseline passes through the
+Audit target (`recommended`), `recommended_reason` and `fallback` with its
+own impact and any Python projection. Each plan action keeps Audit's `basis` and
 `prerequisite` and gains a `layer`: `runtime` for the runtime move, which
 comes first, `dependent` for an action linked to it, and `independent`
 otherwise. Only dependent actions stack on the runtime layer and they stay
 held until it is verified. `runtime_layer` copies the baseline's
 `current_basis` and measured releases (`observed`) and states whether the
-layer is `required` (upgrade to a maintained line), `floor_only` (raise a
+layer is `required` (upgrade to the Audit target by default), `floor_only` (raise a
 stale floor that a measured supported release verifies), `unverified`
 (measure first) or `none`. With a companion baseline the state follows
 Audit's runtime move: a `runtime-upgrade` action, or a baseline evaluated on
@@ -76,8 +78,9 @@ is required.
 
 `recommendations_available` requires assessed projects without reported
 recommendation or intake gaps. `recommended_below_locked_minimum` alone keeps
-a row `partial` with `review_gaps` but does not hold it: choosing a higher
-maintained line is a planning decision, not missing evidence. A missing companion, a copy-only report or
+a row `partial` with `review_gaps`. Resolving that locked constraint is a planning
+decision and can begin with the saved evidence. A diagnosis of
+`every_maintained_line_excluded` or `no_compatible_maintained_line` holds the affected work. A missing companion, a copy-only report or
 an outdated evaluator leaves a hold. A replayed
 empty list is a distinct observation. Neither presence nor absence changes
 the signed objective. The check reads local files and never contacts a

@@ -169,8 +169,9 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		if options.remediationFacts && f.Remediation == nil {
 			f.Remediation = &model.Remediation{}
 		}
-		// The new assessment records its own fetch time. Its runtime baseline reads the
-		// saved schedule snapshot, else the embedded one, which publishWith then saves and binds.
+		// Enrich publishes adaptive targets for both the new candidate assessment and the
+		// captured lifecycle rows. The latter keep their original assessment time and snapshot.
+		b.legacyRuntimeTargets, b.legacyLifecycleRows = false, false
 		b.candidates = newCandidateEvidence(options, env, rc)
 		if b.Manifest.RuntimeLifecycle != nil {
 			b.Manifest.LifecycleReplayedBy = lifecycleReplayEnrich

@@ -65,12 +65,15 @@ type ScheduleSource struct {
 	Retrieved *string `json:"retrieved"`
 }
 
-// ScheduleLine is one release line. Release and PrereleaseStart are days; ActiveEnd and
-// SecurityEnd are a day (YYYY-MM-DD) or a month (YYYY-MM) as the source states them.
+// ScheduleLine is one release line. Release, PrereleaseStart and LTSStart are days; ActiveEnd
+// and SecurityEnd are a day (YYYY-MM-DD) or a month (YYYY-MM) as the source states them.
+// LTSStart is the day a Node.js line enters long-term support; it is omitted when absent, so a
+// snapshot saved before it was recorded keeps its canonical bytes.
 type ScheduleLine struct {
 	Line            string  `json:"line"`
 	Release         string  `json:"release"`
 	PrereleaseStart *string `json:"prerelease_start"`
+	LTSStart        *string `json:"lts_start,omitempty"`
 	ActiveEnd       *string `json:"active_end"`
 	SecurityEnd     string  `json:"security_end"`
 	Provisional     bool    `json:"provisional"`
@@ -329,6 +332,18 @@ func checkLineDates(runtime string, line ScheduleLine) error {
 	security, ok := parseEnd(line.SecurityEnd)
 	if !ok {
 		return invalid("schedule_malformed_date", "%s %s security_end %q", runtime, line.Line, line.SecurityEnd)
+	}
+	if line.LTSStart != nil {
+		if runtime != "node" {
+			return invalid("schedule_malformed", "%s %s lts_start on a runtime without LTS lines", runtime, line.Line)
+		}
+		lts, ok := parseDay(*line.LTSStart)
+		if !ok {
+			return invalid("schedule_malformed_date", "%s %s lts_start %q", runtime, line.Line, *line.LTSStart)
+		}
+		if lts.Before(release) || !lts.Before(security.earliest) {
+			return invalid("schedule_date_order", "%s %s lts_start is not within the line's support", runtime, line.Line)
+		}
 	}
 	if line.ActiveEnd != nil {
 		active, ok := parseEnd(*line.ActiveEnd)

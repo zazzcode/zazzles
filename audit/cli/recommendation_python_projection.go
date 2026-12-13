@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	python "github.com/zazzcode/zazzles/audit/internal/parse/python"
@@ -24,11 +25,15 @@ type pythonPass struct {
 }
 
 // projectPython runs, for a project whose Python line is end-of-life, ending or unbound, a second
-// assessment of each input on a proposed environment for the recommended line, and records it
-// as the baseline's projection. When it runs, the plan starts with the runtime-upgrade action,
-// keeps the current actions in order and appends the actions only the projection finds, each
-// with basis projected and the runtime-upgrade prerequisite. The current assessment, its copies,
-// counts and coverage are unchanged.
+// assessment of each input on a proposed environment for the target line, and records it as the
+// baseline's projection. The target is the newest maintained line; when its
+// projection has blockers, the next lower maintained line and then the fallback line are
+// projected, at most three lines, and the newest of them without blockers becomes the target
+// (stepped_down:projection_blockers). The fallback keeps its own projection. For an unbound
+// runtime or a forward target, the plan starts with the runtime-upgrade action to the
+// target, keeps the current actions in order and appends the actions only the target's
+// projection finds, each with basis projected and the runtime-upgrade prerequisite. The current
+// assessment, its copies, counts and coverage are unchanged.
 func (b bundle) projectPython(index int, scope string, passes []pythonPass, result *facts.ProjectCandidates) {
 	base := b.runtimeBaseline(index, "python")
 	if base == nil || base.Recommended == "" || len(passes) == 0 || b.candidates == nil ||
@@ -41,18 +46,101 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 	}) {
 		return
 	}
-	line := strings.TrimSuffix(base.Recommended, ".x")
+	// The cached schedule baseline is shared by different views of the assessment. Each
+	// projection starts with its original target and records changes in this result only.
+	projected := *base
+	projected.Limits = slices.Clone(base.Limits)
+	if base.Fallback != nil {
+		fallback := *base.Fallback
+		projected.Fallback = &fallback
+	}
+	base, result.Runtime = &projected, &projected
+	plan := &facts.ConsolidatedPlan{Recommendations: []string{}, Actions: []facts.PlanAction{}, Covered: []string{},
+		Remaining: []facts.RecommendationCopy{}}
+	for _, pass := range passes {
+		mergePlan(plan, pass.assessment.Plan)
+	}
+	newest := strings.TrimSuffix(base.Recommended, ".x")
+	fallback := ""
+	if base.Fallback != nil {
+		fallback = strings.TrimSuffix(base.Fallback.Line, ".x")
+	}
+	maintained := b.runtimeSnapshot().Choose("python", base.Current, b.assessedTime(), nil).Maintained
+	runs := map[string]lineProjection{}
+	var tried []string
+	project := func(line string) {
+		runs[line] = b.projectLine(index, scope, passes, line, result)
+		tried = append(tried, line)
+	}
+	blocked := func(line string) bool { return len(runs[line].projection.Blockers) > 0 }
+	project(newest)
+	next := ""
+	if !b.legacyRuntimeTargets && blocked(newest) {
+		if i := slices.Index(maintained, newest); i >= 0 && i+1 < len(maintained) && maintained[i+1] != fallback {
+			next = maintained[i+1]
+			project(next)
+		}
+	}
+	if _, done := runs[fallback]; fallback != "" && !done && len(tried) < maxProjectedLines {
+		project(fallback)
+	}
+	// tried is newest first: the fallback is the lowest line projected.
+	target := newest
+	if i := slices.IndexFunc(tried, func(line string) bool { return !blocked(line) }); i >= 0 {
+		target = tried[i]
+	}
+	chosen := runs[target]
+	p := chosen.projection
+	for _, line := range tried {
+		if line != target && blocked(line) && (blocked(target) || freshness.CompareLineKeys(line, target) > 0) {
+			base.Limits = append(base.Limits, "projection_blocked:"+line)
+		}
+	}
+	if blocked(newest) && next != "" && fallback != "" && slices.ContainsFunc(maintained, func(line string) bool {
+		return freshness.CompareLineKeys(line, next) < 0 && freshness.CompareLineKeys(line, fallback) > 0
+	}) {
+		base.Limits = append(base.Limits, "projection_lines_bounded")
+	}
+	if target != newest {
+		status := b.runtimeSnapshot().Status("python", target, b.assessedTime())
+		base.Recommended, base.RecommendedEOL, base.RecommendedEndPrecision = recommendedLine(target), status.End, status.Precision
+		base.RecommendedReason = freshness.ReasonProjectionBlockers
+	}
+	if run, ok := runs[fallback]; ok {
+		base.Fallback.Projection = &run.projection
+	}
+	base.Projections = []facts.RuntimeProjection{p}
+	result.Plan = plan
+	if !b.legacyRuntimeTargets && target == freshness.LineKey("python", base.Current) {
+		base.Limits = append(base.Limits, "no_forward_runtime_target")
+		return
+	}
+	upgrade := facts.PlanAction{RecommendationAction: facts.RecommendationAction{Action: "runtime-upgrade", Package: "python",
+		Current: base.Current, Target: base.Recommended}, Recommendations: []string{}}
+	plan.Actions = append(append([]facts.PlanAction{upgrade}, plan.Actions...), chosen.appended...)
+}
+
+// maxProjectedLines bounds the Python lines projected per project: the newest
+// maintained line, the next lower one when the newest has blockers, and the fallback.
+const maxProjectedLines = 3
+
+// lineProjection is one projected line: its assessment and the plan actions only it finds.
+type lineProjection struct {
+	projection facts.RuntimeProjection
+	appended   []facts.PlanAction
+}
+
+// projectLine assesses each input on a proposed environment for one line and compares it with
+// the current assessment. Its lookups count toward the project's projection lookups.
+func (b bundle) projectLine(index int, scope string, passes []pythonPass, line string, result *facts.ProjectCandidates) lineProjection {
 	p := facts.RuntimeProjection{Line: line, Tested: facts.ProjectionTested{Kind: "range"},
 		Changes: []facts.ProjectionChange{}, Blockers: []facts.ProjectionBlocker{}, Edges: []facts.ProjectionEdge{},
 		Regeneration: []facts.ProjectionRegeneration{}, Limits: []string{}}
 	b.projectRequiresPython(&p, b.Manifest.Projects[index].Project.Dir)
-	plan := &facts.ConsolidatedPlan{Recommendations: []string{}, Actions: []facts.PlanAction{}, Covered: []string{},
-		Remaining: []facts.RecommendationCopy{}}
 	var appended []facts.PlanAction
 	judged := false
 	policy := lifecycle.ProjectedPolicy(versionPolicy("python"))
 	for _, pass := range passes {
-		mergePlan(plan, pass.assessment.Plan)
 		env := lifecycle.ProjectedEnvironment(pass.graph.Environment, line)
 		graph := python.CopyGraphIn(pass.source, pass.data, pass.declarations.Manifest, pass.declarations.Workspaces,
 			pass.defaults, env, pass.scope)
@@ -71,11 +159,7 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 		p.Status = "unknown"
 	}
 	lifecycle.FinishProjection(&p)
-	base.Projections = []facts.RuntimeProjection{p}
-	upgrade := facts.PlanAction{RecommendationAction: facts.RecommendationAction{Action: "runtime-upgrade", Package: "python",
-		Current: base.Current, Target: base.Recommended}, Recommendations: []string{}}
-	plan.Actions = append(append([]facts.PlanAction{upgrade}, plan.Actions...), appended...)
-	result.Plan = plan
+	return lineProjection{projection: p, appended: appended}
 }
 
 // compareGraphs records the marker edges the projected line changes, the input files to

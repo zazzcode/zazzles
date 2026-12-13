@@ -214,7 +214,34 @@ onward and checks every target against every published advisory:
 | `evaluated[].blockers` | For a controller release held by `range_excludes`, the excluding selectors as `<declaring package> → <package> <range>`, at most five and a `+N more` entry |
 | `installed_deprecated` | The registry's deprecation flag for the controller's installed release, when known |
 | `covered[].reason: removed_by_target` | The copy leaves the install because no changed release declares its package |
-| `runtime` | The project's runtime baseline: the bound version and its source, support status and end date, the recommended supported line, the version the recommendations were evaluated on, the schedule source, and `impact`, the locked packages, manifest and platform pin whose runtime range excludes the recommended line; `impact_unavailable` marks a lockfile Audit could not read for a listed line, the recommended one or the current one. For a Node.js or PHP baseline with a bound or moved runtime, an absent or empty `impact` means nothing excludes the recommended line or the current one. Python baselines and a `platform-disabled` PHP baseline compute no impact, so there an absent `impact` means not checked. `current_eol` and `recommended_eol` are the first unsupported day (`YYYY-MM-DD`) or month (`YYYY-MM`), with `current_end_precision` and `recommended_end_precision` `day` or `month`. `schedule_id`, `schedule_sha256` and `schedule_retrieved` identify the schedule snapshot saved inline in `raw/run.json` as `runtime_schedules`; the legacy snapshot has no retrieval date. `limits` lists `schedule_assumed:<id>`, `schedule_stale:<runtime>`, `schedule_future`, `recommended_below_locked_minimum` (a recommended-line impact row has `requires_newer`), `no_line_with_twelve_months` (no line, at or above an end-of-life or ending current one when the runtime may move, has twelve months of security support left, so the recommended line is empty or not a forward move) or `runtime_lifecycle_unavailable` (the runtime lifecycle object could not be derived on the bundle's schedule, so `conflicts` and `observed` are empty and not evaluated). `current_basis` is `exact`, `line`, `floor` or `unbound` for Node.js, PHP and Python; a Python `.python-version` or lock record and a floor as written (`>=3.9` gives the line `3.9`) are never padded, and `python_current_conflict:<local>\|<lock>` in `limits` marks a local and a lock value on different lines; `current_source: platform-disabled` marks `config.platform.php: false`. `projections` holds, for a Python baseline on an end-of-life, ending or unbound line with a recommendation, the [projected assessment](rules.md#how-targets-are-chosen-on-real-graphs) of the recommended line: `line`, `tested` (`{kind: range, admitted}`), `status` (`compatible`, `conditional`, `blocked`, `unknown`), `changes` (`{recommendation, current: {status, reason}, projected: {status, target, reason}}`), `blockers` (`{kind, package, version, file, requires}`), `edges` (`{from, to, marker, change, locked, affected, group}`), `regeneration` (`{file, reason}`) and `limits`; it never changes the current assessment. Impact is also listed for the current bound value, even with no move; each row has `line`, the line key it was evaluated on, and `reason`: `requires_newer` (every admitted release is on a newer line), `requires_newer_patch` (the current line is admitted only from a later patch than the bound value; never sets the limit) or `excludes_line` (an upper bound or exclusion removes the line). `conflicts` holds `{environment, declarations, lines}` for each lifecycle row whose declarations disagree, and `observed` holds `{environment, version, line, status, end, end_precision}` for each measured release; both are always present and never change the binding |
+| `runtime` | The project's runtime baseline. `current`, `current_source`, `current_basis` and `current_status` describe the binding. `recommended`, `recommended_reason` and `recommended_eol` describe the target. `fallback` holds its own `line`, `end`, `end_precision`, `impact` and any Python `projection`. `evaluated` records the runtime for package recommendations. `impact` covers the target, stepped-over lines and the bound version for Node.js and PHP. `projections` holds the selected target's Python assessment. `conflicts` and `observed` preserve declarations that disagree and measured releases without changing the binding. |
+
+The baseline's `current_basis` is `exact`, `line`, `floor` or `unbound`. A Python
+`.python-version` or lock record and a floor as written are never padded. A local and
+lock value on different lines adds `python_current_conflict:<local>|<lock>`. PHP
+`current_source: platform-disabled` marks `config.platform.php: false`. The current and
+target end dates are the first unsupported day or month, as named by
+`current_end_precision` and `recommended_end_precision`. `schedule_id`, `schedule_sha256` and
+`schedule_retrieved` identify the snapshot in `raw/run.json`. The legacy snapshot has no
+retrieval date.
+
+For Node.js and PHP, `impact_unavailable` marks unreadable lock evidence. Each impact
+row names the line and a reason: `requires_newer`, `requires_newer_patch` for a later patch
+of the bound line, or `excludes_line`. `recommended_below_locked_minimum` applies to a
+locked requirement on the target. `no_line_with_twelve_months` means the fallback support
+horizon is unavailable. `no_compatible_fallback` means locked requirements rule out the
+fallback. `no_maintained_line` means there is no target. `every_maintained_line_excluded`
+and `no_compatible_maintained_line` keep the newest target with diagnostics. Schedule
+and lifecycle limits identify assumed, future, stale or unavailable sources.
+
+A Python projection records `line`, `tested`, `status`, recommendation `changes`,
+`blockers`, marker `edges`, `regeneration` and `limits`. Baseline limits
+`projection_blocked:<line>` and `projection_lines_bounded` describe blocked lines
+and the three-line bound. `no_forward_runtime_target` means bound Python's selected
+projection is on the current line. Audit records that projection and keeps the current plan
+actions. The fallback projection carries its own results. The current package assessment
+stays on its recorded environment. See the
+[selection and impact rules](rules.md#how-targets-are-chosen-on-real-graphs).
 
 A step names the highest compatible clearing release. A `refresh` keeps its target within what
 the current selectors admit. An `upgrade-blocked` step names the lowest clearing release that cannot be installed as the
@@ -222,11 +249,11 @@ project stands and why, such as `runtime_unbound:ext-xml`. A `replace` step mean
 clears the copy; its reason ends in `_deprecated`
 when the newest release is deprecated. A `parent-upgrade` step names the lowest parent release
 whose declaration admits a clearing version, and its reason names that version. When the bound
-runtime is end-of-life, ends within a year or is unbound, the recommendations are evaluated on
-the recommended runtime line, such as `24.x`, taken as its newest release, and the plan starts
-with a `runtime-upgrade` action. The recommended line is the oldest one with at least a year of support left at the assessment time, so the
-move is as small as possible. Schedules are pinned in the audit binary for Node.js, PHP and
-Python; Python reports status and a recommendation without rebinding. Evaluator version 11
+runtime is end-of-life, ending or unbound, a forward Node.js or PHP move evaluates
+recommendations on the target line and starts the plan with a `runtime-upgrade` action.
+The target is the newest compatible maintained line at the assessment time. The fallback
+has at least a year of remaining security support. Python keeps its binding and evaluates
+targets through projections. Evaluator version 11
 saves the schedule snapshot in the bundle and replays on it. Evaluator 11 also adds the baseline
 fields `current_basis`, `conflicts` and `observed`, `line` and `reason` on `impact` rows with
 rows for the current line, the limits `recommended_below_locked_minimum` and
@@ -648,8 +675,11 @@ lists every governing line with its `status` (`supported`, `ending`, `eol` or `u
 `listed` holds declared lines that do not govern, each with its `kind`. `conflict` is true when
 two single-valued governing pins name different lines. Setup matrices retain all known lines
 as a set and expose floating alternatives with `floating_tag`. A floating alternative makes
-an otherwise supported row unknown. `suggested` and
-`suggested_end` name the supported line suggested. `reasons` explains the status, such as
+an otherwise supported row unknown. `suggested`, `suggested_end` and `suggested_reason` name the
+schedule-based target and its reason. `fallback` and `fallback_end` describe the smaller line
+with at least twelve months of support, when available. These fields use the row's governing
+line and saved snapshot. With a companion, read its lock-aware baseline for the project-level
+target. `reasons` explains the status, such as
 `no_declaration`, `detector_interpreter` or `older_than_oldest_listed_eol`, and `limits` adds
 `deployment_unobserved` to a project without a `runtime` or `observed:*` row.
 
@@ -861,7 +891,8 @@ the `snapshot` object and the `sha256` of its canonical bytes. The snapshot
 ([`zazzles.audit.runtime-schedules.v1.schema.json`](schema/zazzles.audit.runtime-schedules.v1.schema.json))
 lists each runtime's `boundary` rule, the `interpretation` of its source's end dates, its
 `sources` (`url`, `revision`, `sha256`, `retrieved`) and its `lines`: each `line` with its
-`release`, `prerelease_start`, `active_end`, `security_end` (the first unsupported day or
+`release`, `prerelease_start`, `lts_start` when recorded for a Node.js line, `active_end` and
+`security_end` (the first unsupported day or
 month) and `provisional`. Bundles written before this layout also kept
 `raw/enrichment.json`, `raw/remediation.json` and an uncompressed `raw/remediation-inputs.json`;
 they are still read, and a bundle that shows both layouts is rejected. For such a bundle,

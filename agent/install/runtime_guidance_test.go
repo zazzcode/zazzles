@@ -37,7 +37,7 @@ func TestInstallRuntimeLifecycleGuidance(t *testing.T) {
 			"https://nodejs.org/en/about/previous-releases", "https://github.com/nodejs/release#release-schedule",
 			"https://devguide.python.org/versions/", "https://www.php.net/supported-versions.php", "https://www.php.net/eol.php",
 			"observation date", "security-maintained", "vendor support", "hold only the affected work",
-			"upgrade to the current maintained stable", "node.js lts", "without waiting for owner approval",
+			"use the audit target by default", "node.js lts", "without waiting for owner approval",
 			"independently reviewed design", "authorized draft", "signed gates", "original advisory ids",
 			"actual runtime", "lockfiles", "all and production scopes", "final head", "report unresolved",
 			"audit query runtime --bundle", "recommendation_evidence.lifecycle", "runtime_layer", "schedule_stale:<runtime>",
@@ -112,6 +112,44 @@ func TestMovedRuntimeSelectionScope(t *testing.T) {
 	} {
 		if got := unqualifiedMovedRuntimeSelection(tc.sentence); got != tc.rejected {
 			t.Errorf("%q: rejected = %t, want %t", tc.sentence, got, tc.rejected)
+		}
+	}
+}
+
+func TestInstallRuntimeTargetGuidance(t *testing.T) {
+	target := t.TempDir()
+	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
+	checks := []struct {
+		path string
+		want []string
+	}{
+		{"SKILL.md", []string{"audit target by default", "fallback only for a recorded reason"}},
+		{"references/runtimes.md", []string{
+			"audit target by default", "fallback only for a recorded reason", "framework's supported runtime range",
+			"unrelated platform changes", "deployment constraint", "at least 12 months of security support",
+			"node.js lts", "python stable", "php supported branch",
+		}},
+		{"references/recommendations.md", []string{"audit target", "fallback only for a recorded reason", "recommended_reason"}},
+		{"references/strategy.md", []string{"audit target", "fallback"}},
+		{"references/stack.md", []string{"audit target", "fallback"}},
+		{"references/dependencies.md", []string{"audit target", "fallback"}},
+	}
+	for _, dir := range []string{skillDir, guidesDir} {
+		for _, check := range checks {
+			path := dir + "/" + check.path
+			t.Run(path, func(t *testing.T) {
+				body := strings.Join(strings.Fields(strings.ToLower(readFixture(t, target, path))), " ")
+				for _, phrase := range check.want {
+					if !strings.Contains(body, phrase) {
+						t.Errorf("installed guidance omits %q", phrase)
+					}
+				}
+				for _, stale := range []string{"smallest maintained line", "latest node.js lts"} {
+					if strings.Contains(body, stale) {
+						t.Errorf("installed guidance retains %q", stale)
+					}
+				}
+			})
 		}
 	}
 }

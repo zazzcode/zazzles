@@ -147,7 +147,8 @@ transcribed as facts in `node-schedule-facts.json` and `php-facts.json`. To refr
    transcriptions from the sources' current state.
 2. Update `sources.json` with each file's SHA-256 and byte count, each source's commit and
    committer date, and the retrieval date. For verbatim Python files, update the matching
-   upstream digest and byte count too. Record each Node line once.
+   upstream digest and byte count too. Record each Node line once and transcribe its
+   `lts` date when published. Verify the generated `lts_start` on Node.js lines.
 3. Set a new snapshot `id` and `retrieved` date in `sources.json`, and the retrieval date in
    `php-facts.json`.
 4. Regenerate the snapshot, then review the diff of `audit/internal/freshness/runtime-schedules.json` line by line:
@@ -160,16 +161,16 @@ transcribed as facts in `node-schedule-facts.json` and `php-facts.json`. To refr
    and `retrieved` values. Copy it to `audit/testdata/runtime/schedules/replacement.json` too,
    keeping that file's `id` and its two changed ends: a Python line's `security_end` and a PHP
    line's `security_end`, each moved earlier so a fresh assessment at the replay instant
-   recommends the next line.
+   chooses the next fallback.
 6. Move the tests pinned to the old retrieval date to the new one, and check what they assume
    still holds on the new snapshot:
    - `TestRuntimeScheduleSnapshotLines` states the snapshot `id`, the status of each listed line
      at the retrieval instant, the recommended lines, and the PHP year-end move.
    - `TestRuntimeScheduleReplayIdentity` captures at T1, the retrieval date, and replays at T2.
-     It assumes the PHP and Python recommendations at T1 (`8.3.x`, `3.12.x`) are the lines
-     `replacement.json` shortens, and that at T2 those lines are within 12 months of their
-     replacement end, so the fresh recommendation moves (`8.4.x`, `3.13.x`). Pick T1, T2 and
-     the two changed lines together.
+     It assumes the PHP and Python fallbacks at T1 (`8.3.x`, `3.12.x`) are the lines
+     `replacement.json` shortens. At T2 those lines have less than 12 months left, so the
+     fresh fallback moves (`8.4.x`, `3.13.x`). The latest maintained targets still qualify.
+     Pick T1, T2 and the two changed lines together.
 7. Run `go test ./audit/... -count=1`.
 
 To check the transcriptions against local copies of the upstream files, set

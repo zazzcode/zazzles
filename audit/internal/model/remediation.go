@@ -152,17 +152,27 @@ type CandidatePlanConflict struct {
 
 // CandidateRuntimeSummary is the runtime baseline a project's recommendations were evaluated on.
 // The end values carry their precision; ScheduleID and ScheduleSHA256 name the snapshot and Limits
-// its limits. Blockers are the locked packages that keep the evaluated line out of reach: the
-// move line's impact rows and a Python projection's blockers, with their reason or kind.
+// its limits. Recommended is the target line and RecommendedReason why; Fallback and FallbackEOL
+// name the fallback line, FallbackImpact its impact rows and FallbackProjection its projection
+// summary when evaluated. Blockers belong to the project's evaluated line.
 type CandidateRuntimeSummary struct {
 	Project, Ecosystem, Runtime, Current, CurrentSource, CurrentStatus, CurrentEOL string
 	Recommended, RecommendedEOL, Evaluated, Schedule                               string
 	CurrentEndPrecision, RecommendedEndPrecision, ScheduleID, ScheduleSHA256       string
-	CurrentBasis                                                                   string
+	CurrentBasis, RecommendedReason, Fallback, FallbackEOL                         string
 	Impact                                                                         []CandidateRuntimeImpact
+	FallbackImpact                                                                 []CandidateRuntimeImpact
+	FallbackProjection                                                             *CandidateRuntimeProjection
 	ImpactUnavailable                                                              bool
 	Blockers                                                                       []CandidateRuntimeImpact
 	Limits                                                                         []string
+}
+
+// CandidateRuntimeProjection summarizes the evidence from a Python fallback projection.
+type CandidateRuntimeProjection struct {
+	Status       string
+	BlockerCount int
+	Limits       []string
 }
 
 // CandidateRuntimeImpact is a locked package and the runtime range it requires; Reason is the

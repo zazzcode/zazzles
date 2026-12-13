@@ -18,6 +18,15 @@ func TestSavedRuntimeFindingsRequireSafeDisplayText(t *testing.T) {
 		{"row context", func(r map[string]any) {
 			r["summary"].([]any)[0].(map[string]any)["context"] = sentinel
 		}},
+		{"suggested reason", func(r map[string]any) {
+			r["summary"].([]any)[0].(map[string]any)["suggested_reason"] = sentinel
+		}},
+		{"fallback", func(r map[string]any) {
+			r["summary"].([]any)[0].(map[string]any)["fallback"] = sentinel
+		}},
+		{"fallback end", func(r map[string]any) {
+			r["summary"].([]any)[0].(map[string]any)["fallback_end"] = sentinel
+		}},
 		{"schedule ID", func(r map[string]any) {
 			r["schedule"].(map[string]any)["id"] = sentinel
 		}},

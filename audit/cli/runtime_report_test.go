@@ -534,17 +534,20 @@ func checkDigestCondition(t *testing.T, out string, f model.Findings, baselines 
 	digest := string(get(t, filepath.Join(out, digestName)))
 	for _, p := range f.Projects {
 		projectWorst, declared, runtime := "", false, ""
+		var project model.RuntimeRow
 		for _, want := range f.Runtimes.Summary {
 			if want.Project == p.Dir && want.Ecosystem == p.Ecosystem {
 				runtime, declared = want.Runtime, declared || len(want.Declarations) > 0
+				if want.Environment == "project" {
+					project = want
+				}
 				if projectWorst == "" || model.RuntimeStatusRank(want.Status) > model.RuntimeStatusRank(projectWorst) {
 					projectWorst = want.Status
 				}
 			}
 		}
 		base := baselines[runtimeReportProject{p.Dir, p.Ecosystem}]
-		// The digest leaves out a disabled-platform baseline, which never moves.
-		hasBaseline := base != nil && base.CurrentSource != "platform-disabled"
+		hasBaseline := base != nil
 		condition := "`" + runtime + "` lifecycle `" + projectWorst + "`"
 		// A project whose copies were not computed (Composer, pinned Python) gets the condition
 		// or the baseline too, on its own run conditions line.
@@ -557,10 +560,18 @@ func checkDigestCondition(t *testing.T, out string, f model.Findings, baselines 
 			t.Errorf("digest states the lifecycle condition beside the baseline of %s", p.Dir)
 		}
 		if !hasBaseline {
+			if declared && project.Suggested != "" &&
+				(!strings.Contains(line, ", suggested `"+project.Suggested+"`") ||
+					project.SuggestedReason != "" && !strings.Contains(line, "`"+project.SuggestedReason+"`") ||
+					project.Fallback != "" && !strings.Contains(line, ", fallback `"+project.Fallback+"`")) {
+				t.Errorf("digest omits the lifecycle target or fallback: %s", line)
+			}
 			continue
 		}
 		want := "Runtime: `" + base.Runtime + "` "
-		if base.Current != "" {
+		if base.CurrentSource == "platform-disabled" {
+			want += "Composer platform PHP is disabled"
+		} else if base.Current != "" {
 			want += "`" + base.Current + "` (" + base.CurrentStatus + ")"
 		} else {
 			want += "not bound by the project"
@@ -568,7 +579,10 @@ func checkDigestCondition(t *testing.T, out string, f model.Findings, baselines 
 		if !strings.Contains(line, want) {
 			t.Errorf("digest lacks the baseline %q for %s: %s", want, p.Dir, line)
 		}
-		if base.Recommended != "" && !strings.Contains(line, "targets assume `"+base.Recommended+"`") {
+		if base.Evaluated != "" && base.Evaluated != base.Current && !strings.Contains(line, "evaluated on `"+base.Evaluated+"`") {
+			t.Errorf("digest lacks the evaluation release %s: %s", base.Evaluated, line)
+		}
+		if base.Recommended != "" && !strings.Contains(line, "target `"+base.Recommended+"`") {
 			t.Errorf("digest lacks the recommended line %s for %s: %s", base.Recommended, p.Dir, line)
 		}
 	}

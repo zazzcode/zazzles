@@ -227,6 +227,14 @@ project, environment and deployable, on the schedule snapshot saved in the bundl
 alias or an unresolved variable stays `unknown`. Lifecycle evidence changes no count, exit code
 or `--fail-on`.
 
+Each row suggests a target and fallback from the saved schedule and its governing line.
+With recommendations, the companion adds the project's target and reason after checking locked
+Node.js or PHP constraints or running the bounded Python projection. The target starts at the
+newest maintained Node.js LTS, Python stable line or PHP supported branch. Audit records why it
+steps down and the impact on a fallback with at least twelve months of security support. A
+The report, summary and runtime query surface blockers or uncertainty from a
+recorded Python fallback projection separately from the evaluated target's blockers.
+
 Use `--runtime-evidence` with a `zazzles.audit.runtime-observation/v1` record to add a release
 measured in an environment, such as `{"schema": "zazzles.audit.runtime-observation/v1",
 "project": "services/api", "environment": "production", "runtime": "python", "version":
@@ -275,19 +283,19 @@ run evidence block, and `summary.md` holds the same block after its evidence blo
 Below the block, `summary.md` lists the rows needing attention (`eol`, `ending` or `unknown`) in
 summary order, at most 10: affected root, runtime, environment and context, status with its
 reasons and `conflict` when the row's declarations disagree, end dates with their precision, the
-suggested line, the first declaration source by file, line and field (its text stays in the
+suggested target, reason and fallback, the first declaration source by file, line and field (its text stays in the
 report section and the query), the evaluation runtime with the first blocker or "no blockers"
 when a runtime baseline exists, else "not evaluated", and the missing evidence (the row's
 limits); a last line counts the rest and points to `audit query runtime`. When `summary.md` would exceed 60,000 bytes, the block and the
 rows collapse to one line after the run evidence block does. The `Runtime lifecycle` section of the report lists one row per project,
 runtime, environment and context: affected root, environment, declaration source, status, end
-date with its precision, suggested line, evaluation runtime, blockers and missing evidence. A row
+date with its precision, suggested target and fallback, evaluation runtime, blockers and missing evidence. A row
 lists its first declaration and folds the rest; 30 rows are shown and the rest fold below them.
 Runtime maintenance, package deprecation, abandoned packages and advisories keep separate
 labels. The digest's run conditions state every project's runtime baseline, in the companion's
-terms (runtime, current release and status, and the line the targets assume), and a project's
-worst lifecycle status when it has runtime declarations and no runtime baseline, whether or not
-its copies were computed.
+terms, including the current release, the evaluation runtime when it moved, the target and
+the fallback. For a project without a runtime baseline, the digest reports the worst lifecycle
+status plus the schedule-based suggestion, reason and fallback when present.
 
 The schedule identity is the snapshot `id` and the SHA-256 of its canonical bytes; its age is
 counted from the snapshot's retrieval date. An assessment more than 90 days after it has the
@@ -302,9 +310,13 @@ each row's declarations. [Query a saved audit](query.md#runtime)
 `raw/run.json` holds the lifecycle capture inline: `runtime_schedules` with the schedule snapshot
 and the SHA-256 of its canonical bytes, and `runtime_lifecycle` with the declarations read.
 `ingest --raw`, `enrich`, `audit query validate` and `audit query runtime` derive
-`findings.runtimes` again from these two objects alone; the replay commands refuse, and the two
-queries exit 3, when they do not reproduce it. `audit report` checks the two objects against the
-bundle's projects and schedule and renders `findings.runtimes` as saved. No raw file
+`findings.runtimes` from those objects. They check saved lifecycle rows when the bundle carries
+them as evidence, and reject a mismatch. Plain ingest preserves the historical target derivation
+of an older bundle. Enrichment publishes adaptive rows on the original lifecycle assessment
+time and snapshot. The new candidate assessment records its own time separately. A later plain
+ingest reproduces the enriched rows even when advisory enrichment produced no saved evidence.
+`audit report` checks the two objects against the bundle's projects and schedule and renders
+`findings.runtimes` as saved. No raw file
 is added for lifecycle, because the Agent copies only the bundle files it recognizes, and a new
 bound file would be dropped from a copied bundle.
 

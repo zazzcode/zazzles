@@ -74,7 +74,8 @@ func (q *queryBundle) runtimeQuery(o queryOptions) ([]outLine, error) {
 		line := object{{"kind", "runtime"}, {"project", row.Project}, {"ecosystem", row.Ecosystem}, {"runtime", row.Runtime},
 			{"environment", row.Environment}, {"context", row.Context}, {"status", row.Status}, {"reasons", row.Reasons},
 			{"governing", row.Governing}, {"lines", row.Lines}, {"listed", row.Listed}, {"conflict", row.Conflict}}
-		line = line.add("suggested", row.Suggested).add("suggested_end", row.SuggestedEnd)
+		line = line.add("suggested", row.Suggested).add("suggested_end", row.SuggestedEnd).add("suggested_reason", row.SuggestedReason).
+			add("fallback", row.Fallback).add("fallback_end", row.FallbackEnd)
 		if o.declarations {
 			var full []model.RuntimeDeclaration
 			for _, id := range row.Declarations {
@@ -93,20 +94,35 @@ func (q *queryBundle) runtimeQuery(o queryOptions) ([]outLine, error) {
 	return lines, nil
 }
 
-// baselineObject is the companion's runtime baseline of a row's project as the report shows it.
+// baselineObject is the companion's runtime baseline of a row's project as the report shows it:
+// the target with its reason, the fallback with its impact and any projection summary, and the
+// evaluated runtime with its blockers.
 func baselineObject(b model.CandidateRuntimeSummary) object {
-	blockers := []object{}
-	for _, x := range b.Blockers {
-		blockers = append(blockers, object{{"package", x.Package}, {"version", x.Version}, {"location", x.Location},
-			{"requires", x.Requires}, {"reason", x.Reason}})
+	rows := func(impact []model.CandidateRuntimeImpact) []object {
+		out := []object{}
+		for _, x := range impact {
+			out = append(out, object{{"package", x.Package}, {"version", x.Version}, {"location", x.Location},
+				{"requires", x.Requires}, {"reason", x.Reason}})
+		}
+		return out
 	}
 	out := object{}.add("current", b.Current).add("current_basis", b.CurrentBasis).add("current_status", b.CurrentStatus).
-		add("recommended", b.Recommended).add("evaluated", b.Evaluated).add("schedule_id", b.ScheduleID).add("schedule_sha256", b.ScheduleSHA256)
+		add("recommended", b.Recommended).add("recommended_reason", b.RecommendedReason)
+	if b.Fallback != "" {
+		fallback := object{{"line", b.Fallback}}.add("end", b.FallbackEOL)
+		fallback = append(fallback, entry{"impact", rows(b.FallbackImpact)})
+		if p := b.FallbackProjection; p != nil {
+			projection := object{{"status", p.Status}, {"blocker_count", p.BlockerCount}}.add("limits", p.Limits)
+			fallback = append(fallback, entry{"projection", projection})
+		}
+		out = append(out, entry{"fallback", fallback})
+	}
+	out = out.add("evaluated", b.Evaluated).add("schedule_id", b.ScheduleID).add("schedule_sha256", b.ScheduleSHA256)
 	limits := b.Limits
 	if limits == nil {
 		limits = []string{}
 	}
-	return append(out, entry{"blockers", blockers}, entry{"limits", limits})
+	return append(out, entry{"blockers", rows(b.Blockers)}, entry{"limits", limits})
 }
 
 // checkLifecycle refuses a bundle whose findings.runtimes run.json's saved lifecycle object and

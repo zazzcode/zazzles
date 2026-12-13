@@ -164,6 +164,8 @@ type bundle struct {
 	// lifecycleFrom is a saved lifecycle algorithm --reevaluate derived again.
 	lifecycleSchedule *freshness.Snapshot
 	lifecycleFrom     string
+	// Older captures can have earlier lifecycle rows, candidate baselines, or both.
+	legacyLifecycleRows, legacyRuntimeTargets bool
 	// schedule is the saved runtime schedule snapshot, or the legacy one a pre-19 bundle is
 	// re-evaluated on; nil for a fresh assessment (runtimeSnapshot).
 	schedule *freshness.Snapshot

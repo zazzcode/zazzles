@@ -256,7 +256,8 @@ on 19A and 19B. 19G part 1 (plan fields and layers, 19G §4.2) lands in the same
     unchanged (decision 11). Because the Agent hit a recommended line below a locked package's
     minimum even with an empty plan
     ([Agent 03 change log](../agent/framework-rebuild/03-audit-intake.md#implementation-and-review-change-log)),
-    and Audit already reads every locked minimum.
+    and Audit already reads every locked minimum. Decision 23 supersedes the line choice and
+    keeps the current-line impact and prerequisite-link rules.
 21. **Projected actions and layers** (lead, 2026-12-12).
     - 19D's projected actions stay in `plan.actions` with `basis: projected` and
       `prerequisite: runtime-upgrade`.
@@ -276,6 +277,15 @@ on 19A and 19B. 19G part 1 (plan fields and layers, 19G §4.2) lands in the same
     folder. The Agent's recovery for an older evaluator becomes `reevaluate_copy` on a private
     copy and no longer advises `audit enrich`. Because reevaluation reads only saved inputs, needs
     no network or grant, and leaves the original bundle untouched.
+23. **Adaptive runtime target** (owner, 2026-12-13). Use the newest maintained compatible line
+    at the assessment time, starting from Node.js LTS, Python stable or a PHP supported branch.
+    Step down only for an evidenced blocker and record the reason. Report a separate compatible
+    fallback with at least twelve months of security support and its own impact. Node.js and PHP
+    fallback selection respects locked maxima, exclusions and minima. Python projects at most
+    three lines and keeps any checked fallback blockers visible. The Agent defaults to the
+    target and chooses a viable fallback only for a recorded reason. This supersedes the line
+    choice of decision 20 and 19G. Decision 11 still governs when the evaluation moves.
+    [Implementation contract](19h-adaptive-runtime-target.md)
 
 # Implementation and independent review
 

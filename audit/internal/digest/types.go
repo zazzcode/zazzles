@@ -223,15 +223,19 @@ type OwnerRef struct {
 	Version string `json:"version,omitempty"`
 }
 
-// RuntimeMove is the runtime record's nested object.
+// RuntimeMove is the runtime record's nested object. Recommended is the target line with its
+// reason; Fallback and FallbackEOL name the fallback line.
 type RuntimeMove struct {
-	Name           string   `json:"name"`
-	Current        string   `json:"current,omitempty"`
-	CurrentStatus  string   `json:"current_status"`
-	Recommended    string   `json:"recommended,omitempty"`
-	RecommendedEOL string   `json:"recommended_eol,omitempty"`
-	Impact         []string `json:"impact,omitempty"`
-	ImpactMore     int      `json:"impact_more,omitempty"`
+	Name              string   `json:"name"`
+	Current           string   `json:"current,omitempty"`
+	CurrentStatus     string   `json:"current_status"`
+	Recommended       string   `json:"recommended,omitempty"`
+	RecommendedEOL    string   `json:"recommended_eol,omitempty"`
+	RecommendedReason string   `json:"recommended_reason,omitempty"`
+	Fallback          string   `json:"fallback,omitempty"`
+	FallbackEOL       string   `json:"fallback_eol,omitempty"`
+	Impact            []string `json:"impact,omitempty"`
+	ImpactMore        int      `json:"impact_more,omitempty"`
 }
 
 // SetInfo is the set record's nested object.

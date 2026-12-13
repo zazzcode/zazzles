@@ -12,8 +12,7 @@ import (
 
 // TestIntakePythonProjectionLayers: intake keeps the plan's basis and prerequisite, puts the
 // runtime-upgrade action first in the runtime layer, a current action in the independent layer
-// and a projected action in the dependent layer, and leaves a fix the projection blocks out of
-// the plan. A plan whose basis or
+// and the target's projected actions in the dependent layer. A plan whose basis or
 // prerequisite it cannot read holds every non-runtime action as dependent.
 func TestIntakePythonProjectionLayers(t *testing.T) {
 	saved, id := agentIntakeBundle(t, "agent-intake", "python-eol-plan")
@@ -22,7 +21,7 @@ func TestIntakePythonProjectionLayers(t *testing.T) {
 		t.Fatalf("no plan: %+v", evidence)
 	}
 	actions := evidence.Plan.Actions
-	if first := actions[0]; first.Action != "runtime-upgrade" || first.Package != "python" || first.Target != "3.12.x" || first.Layer != "runtime" {
+	if first := actions[0]; first.Action != "runtime-upgrade" || first.Package != "python" || first.Target != "3.15.x" || first.Layer != "runtime" {
 		t.Errorf("runtime action %+v", first)
 	}
 	web := slices.IndexFunc(actions, func(a recommendedAction) bool { return a.Package == "zz-web" })
@@ -35,14 +34,15 @@ func TestIntakePythonProjectionLayers(t *testing.T) {
 	// The fix eligible on the current environment stays independent between the runtime action
 	// and the projected one: it is planned on the base revision, never stacked on the runtime.
 	easy := slices.IndexFunc(actions, func(a recommendedAction) bool { return a.Package == "zz-easy" })
-	if easy != 1 || web != 2 {
-		t.Fatalf("plan order: runtime-upgrade, zz-easy, zz-web; got %+v", actions)
+	if easy != 1 || web != 3 {
+		t.Fatalf("plan order: runtime-upgrade, zz-easy, zz-tool, zz-web; got %+v", actions)
 	}
 	if a := actions[easy]; a.Target != "1.0.1" || a.Basis != "" || a.Prerequisite != "" || a.Layer != "independent" {
 		t.Errorf("current action %+v", a)
 	}
-	if slices.ContainsFunc(actions, func(a recommendedAction) bool { return a.Package == "zz-tool" }) {
-		t.Errorf("blocked zz-tool planned: %+v", actions)
+	if tool := actions[2]; tool.Package != "zz-tool" || tool.Target != "3.0.0" || tool.Basis != "projected" ||
+		tool.Prerequisite != "runtime-upgrade" || tool.Layer != layerDependent {
+		t.Errorf("projected zz-tool action %+v", tool)
 	}
 	if len(evidence.Plan.Excluded) == 0 || slices.Contains(evidence.Reasons, "plan_prerequisite_invalid") {
 		t.Errorf("plan excluded %s, reasons %v", evidence.Plan.Excluded, evidence.Reasons)
@@ -202,7 +202,7 @@ func eolNodeRequest(t *testing.T, nvmrc string, extra ...string) Request {
 }
 
 // lockedMinimumRequest captures the eol-node fixture with remediation facts and one locked
-// package, zz-modern, whose engines need Node 26: the recommended line is below a locked
+// package, zz-modern, whose engines need Node 27: the recommended line is below a locked
 // package's minimum.
 func lockedMinimumRequest(t *testing.T) Request {
 	t.Helper()
@@ -210,7 +210,7 @@ func lockedMinimumRequest(t *testing.T) Request {
 		"package.json": `{"name":"zz-eol-node","version":"1.0.0","engines":{"node":">=16"},"dependencies":{"zz-modern":"1.0.0"}}`,
 		"package-lock.json": `{"name":"zz-eol-node","version":"1.0.0","lockfileVersion":3,"requires":true,"packages":{` +
 			`"":{"name":"zz-eol-node","version":"1.0.0","dependencies":{"zz-modern":"1.0.0"},"engines":{"node":">=16"}},` +
-			`"node_modules/zz-modern":{"version":"1.0.0","engines":{"node":">=26"}}}}`,
+			`"node_modules/zz-modern":{"version":"1.0.0","engines":{"node":">=27"}}}}`,
 	}, "--remediation-facts")
 }
 
@@ -504,8 +504,9 @@ func TestRuntimeLayerBasis(t *testing.T) {
 				t.Errorf("observed not copied: %+v", evidence.RuntimeLayer)
 			}
 			floor := strings.HasPrefix(tc.name, "node-floor")
-			if slices.Contains(evidence.Reasons, "recommended_below_locked_minimum") != floor {
-				t.Errorf("reasons %v", evidence.Reasons)
+			if slices.Contains(evidence.Reasons, "every_maintained_line_excluded") != floor ||
+				floor && evidence.planningReady() {
+				t.Errorf("reasons %v, ready %t", evidence.Reasons, evidence.planningReady())
 			}
 		})
 	}
@@ -599,4 +600,57 @@ func TestRuntimeEvidenceMissingNeedsBothAbsent(t *testing.T) {
 			t.Fatalf("changed findings runtimes accepted: %v", err)
 		}
 	})
+}
+
+func TestIntakeRuntimeTargetAndFallback(t *testing.T) {
+	for _, tc := range []struct {
+		bundle, target, fallback, end string
+	}{
+		{"node-ordering", "26.x", "24.x", "2028-04-30"},
+		{"node-floor", "26.x", "", ""},
+		{"python-eol-plan", "3.15.x", "3.12.x", "2028-10"},
+	} {
+		t.Run(tc.bundle, func(t *testing.T) {
+			saved, id := agentIntakeBundle(t, "agent-intake", tc.bundle)
+			evidence := saved.recommendations(id, true)
+			if !bytes.Equal(evidence.Runtime, saved.assessments[id].Runtime) {
+				t.Fatal("intake changed the saved runtime baseline")
+			}
+			var got struct {
+				Recommended string   `json:"recommended"`
+				Reason      string   `json:"recommended_reason"`
+				Limits      []string `json:"limits"`
+				Fallback    struct {
+					Line, End  string
+					Precision  string            `json:"end_precision"`
+					Impact     []json.RawMessage `json:"impact"`
+					Projection *struct {
+						Line     string `json:"line"`
+						Blockers []struct {
+							Kind, Package, Requires string
+						} `json:"blockers"`
+					} `json:"projection"`
+				} `json:"fallback"`
+			}
+			if err := json.Unmarshal(evidence.Runtime, &got); err != nil {
+				t.Fatal(err)
+			}
+			if got.Recommended != tc.target || got.Reason != "newest_maintained" ||
+				got.Fallback.Line != tc.fallback || got.Fallback.End != tc.end ||
+				tc.fallback != "" && (got.Fallback.Impact == nil || got.Fallback.Precision == "") {
+				t.Errorf("runtime target %s (%s), fallback %+v", got.Recommended, got.Reason, got.Fallback)
+			}
+			if tc.bundle == "node-floor" && !slices.Contains(got.Limits, "no_compatible_fallback") {
+				t.Errorf("missing fallback diagnostic in %v", got.Limits)
+			}
+			if tc.bundle == "python-eol-plan" {
+				p := got.Fallback.Projection
+				if p == nil || p.Line != "3.12" || !slices.ContainsFunc(p.Blockers, func(b struct{ Kind, Package, Requires string }) bool {
+					return b.Kind == "candidate_requires_python" && b.Package == "zz-tool" && b.Requires == ">=3.13"
+				}) {
+					t.Errorf("Python fallback projection %+v", p)
+				}
+			}
+		})
+	}
 }

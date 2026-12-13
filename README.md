@@ -269,6 +269,9 @@ Each run writes `findings.json` for coding agents and other tools, `report.html`
 Put the `audit` executable on your PATH.
 [Audit setup](docs/audit/install-tools.md) · [Contributor builds](docs/contributing.md#development-setup)
 
+With `--remediation-facts`, Audit explains the newest compatible maintained runtime target
+and the fallback with at least twelve months of support when one qualifies.
+
 #### Audit a Node.js app with npm or pnpm
 
 Install the package manager your app uses. Audit runs npm for `package-lock.json` and pnpm for
@@ -309,10 +312,11 @@ audit run --target "$TARGET" --ecosystems php --no-input --out ./audit-php
 ```
 
 Open `audit-php/report.html` to review advisory findings and abandoned packages. The audit covers
-direct and transitive Composer packages in production and development. PHP runtime support,
-components installed outside Composer and source-level reachability are outside this audit.
+direct and transitive Composer packages in production and development. It reports PHP runtime
+lifecycle separately from its assessment of locked packages.
 [PHP setup](docs/audit/install-tools.md#php-and-composer) ·
-[How PHP audits work](docs/audit/how-it-works.md#php-audits)
+[How PHP audits work](docs/audit/how-it-works.md#php-audits) ·
+[Runtime lifecycle](docs/audit/how-it-works.md#runtime-lifecycle)
 
 ### Dependency Audit sample reports
 

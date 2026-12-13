@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
-	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -110,15 +109,22 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 			Evaluated: rt.Evaluated, Schedule: rt.Schedule, ImpactUnavailable: rt.ImpactUnavailable,
 			CurrentEndPrecision: rt.CurrentEndPrecision, RecommendedEndPrecision: rt.RecommendedEndPrecision,
 			ScheduleID: rt.ScheduleID, ScheduleSHA256: rt.ScheduleSHA256, CurrentBasis: rt.CurrentBasis, Limits: rt.Limits,
+			RecommendedReason: rt.RecommendedReason,
+		}
+		if fallback := rt.Fallback; fallback != nil {
+			out.Fallback, out.FallbackEOL = fallback.Line, fallback.End
+			for _, impact := range fallback.Impact {
+				out.FallbackImpact = append(out.FallbackImpact, model.CandidateRuntimeImpact{Package: impact.Package, Version: impact.Version,
+					Location: impact.Location, Requires: impact.Requires, Reason: impact.Reason})
+			}
+			if p := fallback.Projection; p != nil {
+				out.FallbackProjection = &model.CandidateRuntimeProjection{Status: p.Status, BlockerCount: len(p.Blockers), Limits: p.Limits}
+			}
 		}
 		for _, impact := range rt.MoveImpact() {
 			out.Impact = append(out.Impact, model.CandidateRuntimeImpact{Package: impact.Package, Version: impact.Version, Location: impact.Location, Requires: impact.Requires})
 		}
-		evaluatedLine := freshness.LineKey(rt.Runtime, rt.Evaluated)
-		for _, impact := range rt.Impact {
-			if impact.Line != "" && impact.Line != evaluatedLine {
-				continue
-			}
+		for _, impact := range evaluatedImpact(rt) {
 			out.Blockers = append(out.Blockers, model.CandidateRuntimeImpact{Package: impact.Package, Version: impact.Version,
 				Location: impact.Location, Requires: impact.Requires, Reason: impact.Reason})
 		}

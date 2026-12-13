@@ -12,7 +12,7 @@
           "manifest_edit": false,
           "package": "node",
           "recommendations": [],
-          "target": "24.x"
+          "target": "26.x"
         },
         {
           "action": "direct-upgrade",

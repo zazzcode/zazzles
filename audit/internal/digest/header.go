@@ -210,7 +210,9 @@ func runtimeCondition(in Input, p model.Project, cand *facts.ProjectCandidates) 
 	}
 	rt := cand.Runtime
 	line := "`" + codeText(rt.Runtime) + "` "
-	if rt.Current != "" {
+	if rt.CurrentSource == "platform-disabled" {
+		line += "Composer platform PHP is disabled"
+	} else if rt.Current != "" {
 		line += "`" + codeText(rt.Current) + "` (" + codeWord(rt.CurrentStatus) + ")"
 	} else {
 		line += "not bound by the project"
@@ -222,8 +224,25 @@ func runtimeCondition(in Input, p model.Project, cand *facts.ProjectCandidates) 
 			line += "; images declare " + images
 		}
 	}
+	// Earlier companions recorded only the recommendation, so retain their original clause.
+	if rt.Recommended != "" && rt.RecommendedReason == "" && rt.Fallback == nil {
+		return line + "; targets assume `" + codeText(rt.Recommended) + "`."
+	}
+	if rt.Evaluated != "" && rt.Evaluated != rt.Current {
+		line += "; evaluated on `" + codeText(rt.Evaluated) + "`"
+	}
 	if rt.Recommended != "" {
-		line += "; targets assume `" + codeText(rt.Recommended) + "`"
+		line += "; target `" + codeText(rt.Recommended) + "`"
+		var why []string
+		if rt.RecommendedReason != "" {
+			why = append(why, "`"+codeText(rt.RecommendedReason)+"`")
+		}
+		if rt.Fallback != nil {
+			why = append(why, "fallback `"+codeText(rt.Fallback.Line)+"`")
+		}
+		if len(why) > 0 {
+			line += " (" + strings.Join(why, "; ") + ")"
+		}
 	}
 	return line + "."
 }
@@ -247,18 +266,28 @@ func lifecycleCondition(r *model.Runtimes, p model.Project) string {
 	if !declared {
 		return ""
 	}
-	worst, suggested := rows[0].Status, ""
+	worst := rows[0].Status
+	var project model.RuntimeRow
 	for _, row := range rows {
 		if model.RuntimeStatusRank(row.Status) > model.RuntimeStatusRank(worst) {
 			worst = row.Status
 		}
 		if row.Environment == "project" {
-			suggested = row.Suggested
+			project = row
 		}
 	}
 	line := span(rows[0].Runtime) + " lifecycle " + span(worst) + " (worst of " + quantity(len(rows), "row") + ")"
-	if suggested != "" {
-		line += ", suggested " + span(suggested)
+	if project.Suggested != "" {
+		line += ", suggested " + span(project.Suggested)
+		if project.SuggestedReason != "" {
+			line += " (" + span(project.SuggestedReason) + ")"
+		}
+	}
+	if project.Fallback != "" {
+		line += ", fallback " + span(project.Fallback)
+		if project.FallbackEnd != "" {
+			line += " until " + span(project.FallbackEnd)
+		}
 	}
 	return line + "; no runtime baseline."
 }

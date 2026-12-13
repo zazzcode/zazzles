@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Runtime layer states. Required upgrades the runtime to a maintained line first, floor_only
+// Runtime layer states. Required upgrades the runtime to the Audit target first, floor_only
 // raises a stale declared floor that a measured supported release verifies, unverified measures
 // the release before choosing between the two, and none has no runtime layer.
 const (

@@ -137,7 +137,7 @@ func TestLifecycleProvenance(t *testing.T) {
 	expectRow(t, runtimeRow(t, f, ".", "project", ""), "floor", "eol", "18")
 	test := runtimeRow(t, f, ".", "ci", workflow+"#test")
 	expectRow(t, test, "exact", "eol", "20", "22", "24")
-	if test.Conflict || test.Suggested != "24" {
+	if test.Conflict || test.Suggested != "26" {
 		t.Errorf("job test: conflict %v suggested %q", test.Conflict, test.Suggested)
 	}
 	e2e := runtimeRow(t, f, ".", "ci", workflow+"#e2e")

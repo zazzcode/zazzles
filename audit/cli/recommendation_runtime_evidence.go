@@ -22,17 +22,87 @@ type impactLine struct {
 	bound         bool
 }
 
-// impactLines lists the versions impact is computed on: the move target, as a version above
-// every release of its line, and the current bound value whenever it is set.
-func impactLines(base *facts.RuntimeBaseline) []impactLine {
+func prospectiveImpactLine(line string) impactLine {
+	return impactLine{version: lineCeiling(recommendedLine(line)), line: line}
+}
+
+// cachedLockImpact shares immutable rows for each evaluated release within one baseline.
+func cachedLockImpact(requirements []facts.RuntimeImpact, rules rangeRules) func(impactLine) []facts.RuntimeImpact {
+	byRelease := make(map[impactLine][]facts.RuntimeImpact)
+	return func(at impactLine) []facts.RuntimeImpact {
+		rows, ok := byRelease[at]
+		if !ok {
+			rows = impactOn(requirements, at, rules)
+			byRelease[at] = rows
+		}
+		return rows
+	}
+}
+
+// impactLines lists the target, each newer line it stepped over, and the current bound value.
+// The bound value may admit different packages from the prospective release on its line.
+func impactLines(base *facts.RuntimeBaseline, choice freshness.Choice, legacyTargets bool) []impactLine {
 	var lines []impactLine
-	if move := runtimeMove(base); move != "" {
+	current := ""
+	if base.Current != "" {
+		current = freshness.LineKey(base.Runtime, base.Current)
+	}
+	if target := freshness.LineKey(base.Runtime, base.Recommended); !legacyTargets && target != "" {
+		lines = append(lines, prospectiveImpactLine(target))
+	} else if move := runtimeMove(base); legacyTargets && move != "" {
 		lines = append(lines, impactLine{version: move, line: freshness.LineKey(base.Runtime, base.Evaluated)})
 	}
+	for _, line := range choice.SteppedOver {
+		lines = append(lines, prospectiveImpactLine(line))
+	}
 	if base.Current != "" {
-		lines = append(lines, impactLine{version: base.Current, line: freshness.LineKey(base.Runtime, base.Current), bound: true})
+		lines = append(lines, impactLine{version: base.Current, line: current, bound: true})
 	}
 	return lines
+}
+
+// lineAdmission is the target policy's admission of a line by the project's locked packages:
+// a row on the line's newest release with excludes_line excludes it, one with requires_newer
+// needs a newer line. The project's own range and platform pin (own) are what a move edits, so
+// they never block a line. A lock that cannot be read admits every line; impact marks it.
+func lineAdmission(impact func(impactLine) []facts.RuntimeImpact, own func(location string) bool) func(line string) freshness.Admission {
+	return func(line string) freshness.Admission {
+		var admission freshness.Admission
+		for _, row := range impact(prospectiveImpactLine(line)) {
+			if own(row.Location) {
+				continue
+			}
+			switch row.Reason {
+			case "excludes_line":
+				admission.Excluded = true
+			case "requires_newer":
+				admission.NeedsNewer = true
+			}
+		}
+		return admission
+	}
+}
+
+const phpPlatformLocation = "composer.json config.platform"
+
+// phpOwnLocation reports the project's own require.php and config.platform pin.
+func phpOwnLocation(location string) bool {
+	return location == "composer.json" || location == phpPlatformLocation
+}
+
+// applyLockImpact keeps target, current and step-down evidence in the baseline. Fallback
+// evidence belongs to the fallback so it is never used for prerequisite links.
+func applyLockImpact(base *facts.RuntimeBaseline, choice freshness.Choice, impact func(impactLine) []facts.RuntimeImpact,
+	readable bool, own func(location string) bool, legacyTargets bool) {
+	lines := impactLines(base, choice, legacyTargets)
+	base.ImpactUnavailable = !readable && (len(lines) > 0 || base.Fallback != nil)
+	for _, at := range lines {
+		base.Impact = append(base.Impact, impact(at)...)
+	}
+	if base.Fallback != nil {
+		base.Fallback.Impact = append(base.Fallback.Impact, impact(prospectiveImpactLine(choice.Fallback))...)
+	}
+	finishImpact(base, own, legacyTargets)
 }
 
 // rangeRules reads one runtime's ranges for impact reasons: the lowest release a range admits,
@@ -123,14 +193,46 @@ func phpLaterPatch(requires, version, line string) bool {
 
 // finishImpact orders impact by line, then by location and version, and adds the limit
 // recommended_below_locked_minimum when a row on the recommended line needs a newer line.
-func finishImpact(base *facts.RuntimeBaseline) {
-	slices.SortStableFunc(base.Impact, func(a, b facts.RuntimeImpact) int { return freshness.CompareLineKeys(a.Line, b.Line) })
+func finishImpact(base *facts.RuntimeBaseline, own func(location string) bool, legacyTargets bool) {
+	slices.SortStableFunc(base.Impact, func(a, b facts.RuntimeImpact) int {
+		return freshness.CompareLineKeys(a.Line, b.Line)
+	})
+	if !legacyTargets {
+		sortImpact(base.Impact)
+		base.Impact = slices.Compact(base.Impact)
+	}
 	recommended := freshness.LineKey(base.Runtime, base.Recommended)
 	if recommended != "" && slices.ContainsFunc(base.Impact, func(row facts.RuntimeImpact) bool {
-		return row.Line == recommended && row.Reason == "requires_newer"
+		return row.Line == recommended && row.Reason == "requires_newer" && (legacyTargets || !own(row.Location))
 	}) {
 		base.Limits = append(base.Limits, "recommended_below_locked_minimum")
 	}
+}
+
+// evaluatedImpact shows what blocks the actual evaluation. When it kept the bound release,
+// a prospective requirement on that same line can have a different outcome.
+func evaluatedImpact(base *facts.RuntimeBaseline) []facts.RuntimeImpact {
+	line := freshness.LineKey(base.Runtime, base.Evaluated)
+	var rows []facts.RuntimeImpact
+	for _, row := range base.Impact {
+		if row.Line == "" || row.Line == line {
+			rows = append(rows, row)
+		}
+	}
+	if len(rows) == 0 || line == "" || base.Evaluated != base.Current ||
+		freshness.LineKey(base.Runtime, base.Recommended) != line {
+		return rows
+	}
+	var rules rangeRules
+	switch base.Runtime {
+	case "node":
+		rules = nodeRanges
+	case "php":
+		rules = phpRanges
+	default:
+		return rows
+	}
+	return slices.Compact(impactOn(rows, impactLine{version: base.Current, line: line, bound: true}, rules))
 }
 
 // attachLifecycle records the project's lifecycle conflicts and measured releases on its

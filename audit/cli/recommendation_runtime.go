@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"encoding/json"
 	"maps"
 	"path"
@@ -66,12 +67,15 @@ func (b bundle) assessedTime() time.Time {
 	return b.candidates.assessedAt.UTC()
 }
 
-// buildBaseline applies the move policy: a bound runtime that is end-of-life, ending within a
-// year, or unbound is evaluated on the recommended line when that line is newer. A bound runtime
-// that is itself past or near its end of support is moved to the oldest qualifying line at or
-// above its own, so a newer end-of-life runtime still moves and nothing is ever downgraded.
-// Status and the recommendation follow the snapshot's one boundary rule at the instant.
-func buildBaseline(schedule *freshness.Snapshot, runtime, current, source string, at time.Time, compare func(a, b string) int, rebind bool) *facts.RuntimeBaseline {
+// buildBaseline applies the adaptive target policy and the move policy. The target is
+// the newest maintained line at or above the current one that admit does not exclude, with its
+// reason, and the fallback the smallest maintained line with twelve months of support that
+// is compatible with the lock. A bound runtime that is end-of-life or ending, or an unbound one,
+// is evaluated on the target when that line is newer; a supported runtime stays, so nothing is
+// ever downgraded. Status and the choice follow the snapshot's one boundary rule at the instant.
+// The returned choice names the lines the target stepped over and the maintained lines.
+func buildBaseline(schedule *freshness.Snapshot, runtime, current, source string, at time.Time, compare func(a, b string) int,
+	rebind bool, admit func(line string) freshness.Admission, legacyTargets bool) (*facts.RuntimeBaseline, freshness.Choice) {
 	if current == "" {
 		source = "unbound"
 	}
@@ -89,26 +93,43 @@ func buildBaseline(schedule *freshness.Snapshot, runtime, current, source string
 			base.CurrentEOL, base.CurrentEndPrecision = status.End, status.Precision
 		}
 	}
-	line, end, reason := schedule.Recommend(runtime, "", at)
 	ending := base.CurrentStatus == "eol" || base.CurrentStatus == "ending"
-	if rebind && ending {
+	var choice freshness.Choice
+	if legacyTargets {
+		choice = previousRuntimeChoice(schedule, runtime, current, at, rebind && ending)
+	} else {
+		choice = schedule.Choose(runtime, current, at, admit)
+	}
+	// An unavailable target or fallback is explained by the choice's limits.
+	base.Limits = append(base.Limits, choice.Limits...)
+	base.Recommended, base.RecommendedEOL, base.RecommendedEndPrecision = recommendedLine(choice.Line), choice.End, freshness.Precision(choice.End)
+	base.RecommendedReason = choice.Reason
+	if choice.Fallback != "" {
+		base.Fallback = &facts.RuntimeFallback{Line: recommendedLine(choice.Fallback), End: choice.FallbackEnd,
+			EndPrecision: freshness.Precision(choice.FallbackEnd), Impact: []facts.RuntimeImpact{}}
+	}
+	base.Evaluated = current
+	if rebind && choice.Line != "" && (current == "" || ending && compare(firstRelease(runtime, choice.Line), current) > 0) {
+		base.Evaluated = base.Recommended
+	}
+	return base, choice
+}
+
+// previousRuntimeChoice reproduces the saved recommendation policy for earlier companions.
+func previousRuntimeChoice(schedule *freshness.Snapshot, runtime, current string, at time.Time, move bool) freshness.Choice {
+	line, end, reason := schedule.Recommend(runtime, "", at)
+	if move {
 		if from, fromEnd, fromReason := schedule.Recommend(runtime, current, at); from != "" {
 			line, end = from, fromEnd
 		} else {
 			reason = fromReason
 		}
 	}
-	// An unavailable destination is explained: no line (at or above an ending or end-of-life
-	// current one, when the runtime may move) has twelve months of support left.
+	choice := freshness.Choice{Line: line, End: end}
 	if reason != "" {
-		base.Limits = append(base.Limits, reason)
+		choice.Limits = []string{reason}
 	}
-	base.Recommended, base.RecommendedEOL, base.RecommendedEndPrecision = recommendedLine(line), end, freshness.Precision(end)
-	base.Evaluated = current
-	if rebind && line != "" && (current == "" || ending && compare(firstRelease(runtime, line), current) > 0) {
-		base.Evaluated = base.Recommended
-	}
-	return base
+	return choice
 }
 
 // runtimeBaseline builds the project's baseline once and reuses it for graph construction and
@@ -140,8 +161,9 @@ func (b bundle) runtimeBaseline(index int, ecosystem string) *facts.RuntimeBasel
 
 // nodeBaseline reads the Node binding recorded in the project's saved declarations.
 func (b bundle) nodeBaseline(index int) *facts.RuntimeBaseline {
+	pr := b.Manifest.Projects[index]
 	var declarations copyDeclarations
-	if ref := b.Manifest.Projects[index].CopyDeclarations; ref != nil {
+	if ref := pr.CopyDeclarations; ref != nil {
 		declarations, _ = loadCopyDeclarations(b.Raw[ref.Path])
 	}
 	current := declarations.Environment["node"]
@@ -149,19 +171,55 @@ func (b bundle) nodeBaseline(index int) *facts.RuntimeBaseline {
 	if current != "" && source == "" {
 		source = "declared"
 	}
-	base := buildBaseline(b.runtimeSnapshot(), "node", current, source, b.assessedTime(), model.CompareVersions, true)
-	base.CurrentBasis = nodeCurrentBasis(current, source)
-	if lock := b.Manifest.Projects[index].Lock; lock != nil {
-		if lines := impactLines(base); len(lines) > 0 {
-			requirements, ok := nodeLockRequirements(b.Raw[lock.Path], b.Manifest.Projects[index].Project.Ecosystem)
-			base.ImpactUnavailable = !ok
-			for _, at := range lines {
-				base.Impact = append(base.Impact, impactOn(requirements, at, nodeRanges)...)
-			}
+	p := pr.Project
+	var requirements []facts.RuntimeImpact
+	var readable bool
+	if pr.Lock != nil {
+		requirements, readable = nodeLockRequirements(b.Raw[pr.Lock.Path], p.Ecosystem)
+	}
+	if !b.legacyRuntimeTargets {
+		requirements = b.withNodeManifestImpact(p, requirements)
+	}
+	editable := map[string]bool{"package.json": true}
+	if p.Ecosystem == "npm" {
+		for _, member := range p.Workspaces {
+			editable[member] = true
 		}
 	}
-	finishImpact(base)
+	own := func(location string) bool { return editable[location] }
+	impact := cachedLockImpact(requirements, nodeRanges)
+	admit := lineAdmission(impact, own)
+	base, choice := buildBaseline(b.runtimeSnapshot(), "node", current, source, b.assessedTime(), model.CompareVersions, true, admit, b.legacyRuntimeTargets)
+	base.CurrentBasis = nodeCurrentBasis(current, source)
+	if pr.Lock != nil || len(requirements) > 0 {
+		applyLockImpact(base, choice, impact, readable, own, b.legacyRuntimeTargets)
+	}
+
 	return base
+}
+
+// withNodeManifestImpact uses the captured root declaration, replacing the npm lock mirror when
+// present. Captures without a usable declaration can still use the lock mirror.
+func (b bundle) withNodeManifestImpact(p model.Project, requirements []facts.RuntimeImpact) []facts.RuntimeImpact {
+	raw := b.Manifest.RuntimeLifecycle
+	if raw == nil {
+		return requirements
+	}
+	file := path.Join(p.Dir, "package.json")
+	for _, d := range raw.Declarations {
+		if d.Runtime != "node" || d.Project != p.Dir || d.Source != "engines" || d.File != file ||
+			d.Binding != "direct" || d.Kind == "unresolved" {
+			continue
+		}
+		for i := range requirements {
+			if requirements[i].Location == "package.json" {
+				requirements[i].Requires = d.Declaration
+				return requirements
+			}
+		}
+		return append(requirements, facts.RuntimeImpact{Package: p.Name, Location: "package.json", Requires: d.Declaration})
+	}
+	return requirements
 }
 
 func (b bundle) phpBaseline(index int) *facts.RuntimeBaseline {
@@ -177,29 +235,37 @@ func (b bundle) phpBaseline(index int) *facts.RuntimeBaseline {
 		}
 		b.candidates.phpPlatforms[index] = input.Environment
 	}
-	if current == "disabled" {
-		// config.platform.php false: the baseline stays visible, unbound and never moved, and
-		// Composer eligibility keeps runtime_incompatible.
-		base := buildBaseline(b.runtimeSnapshot(), "php", "", "", b.assessedTime(), model.CompareComposerVersions, false)
-		base.CurrentSource, base.CurrentBasis = "platform-disabled", "unbound"
-		return base
+	disabled := current == "disabled"
+	if disabled {
+		// Keep the baseline unbound and Composer eligibility on the disabled platform.
+		current, source = "", ""
 	}
-	base := buildBaseline(b.runtimeSnapshot(), "php", current, source, b.assessedTime(), model.CompareComposerVersions, true)
+	requirements := input.Requirements
+	if source == "platform" && !b.legacyRuntimeTargets {
+		// Project moves can edit the pin. Like its own require.php, the pin is impact,
+		// but it never determines compatibility of the lock.
+		requirements = append(requirements, facts.RuntimeImpact{Package: "php", Version: current,
+			Location: phpPlatformLocation, Requires: current})
+	}
+	impact := cachedLockImpact(requirements, phpRanges)
+	admit := lineAdmission(impact, phpOwnLocation)
+	base, choice := buildBaseline(b.runtimeSnapshot(), "php", current, source, b.assessedTime(), model.CompareComposerVersions, !disabled, admit, b.legacyRuntimeTargets)
 	base.CurrentBasis = phpCurrentBasis(current, source)
-	move := runtimeMove(base)
-	lines := impactLines(base)
-	base.ImpactUnavailable = len(lines) > 0 && !ok
-	for _, at := range lines {
-		requirements := input.Requirements
-		if at.version == move && source == "platform" {
-			// Moving the project also edits its PHP platform pin.
-			pin := facts.RuntimeImpact{Package: "php", Version: current,
-				Location: "composer.json config.platform", Requires: current}
-			requirements = append(slices.Clone(requirements), pin)
-		}
-		base.Impact = append(base.Impact, impactOn(requirements, at, phpRanges)...)
+	if disabled {
+		base.CurrentSource = "platform-disabled"
 	}
-	finishImpact(base)
+	if b.legacyRuntimeTargets {
+		if disabled {
+			return base
+		}
+		if runtimeMove(base) != "" && source == "platform" {
+			requirements = append(requirements, facts.RuntimeImpact{Package: "php", Version: current,
+				Location: phpPlatformLocation, Requires: current})
+			impact = cachedLockImpact(requirements, phpRanges)
+		}
+	}
+	applyLockImpact(base, choice, impact, ok, phpOwnLocation, b.legacyRuntimeTargets)
+
 	return base
 }
 
@@ -225,7 +291,7 @@ func phpCurrentBasis(current, source string) string {
 // projection evaluates it.
 func (b bundle) pythonBaseline(index int) *facts.RuntimeBaseline {
 	current, source, basis, limit := b.pythonBinding(index)
-	base := buildBaseline(b.runtimeSnapshot(), "python", current, source, b.assessedTime(), nil, false)
+	base, _ := buildBaseline(b.runtimeSnapshot(), "python", current, source, b.assessedTime(), nil, false, nil, b.legacyRuntimeTargets)
 	base.CurrentBasis = basis
 	if limit != "" {
 		base.Limits = append(base.Limits, limit)
@@ -317,8 +383,11 @@ func (b bundle) pythonFloor(index int) string {
 // releases and, when the evaluation moved to a supported runtime, makes that move the first
 // action of the consolidated plan and links the package actions that need it.
 func (b bundle) attachRuntime(index int, p model.Project, candidates *facts.ProjectCandidates) {
-	base := b.runtimeBaseline(index, p.Ecosystem)
-	candidates.Runtime = base
+	base := candidates.Runtime
+	if base == nil {
+		base = b.runtimeBaseline(index, p.Ecosystem)
+		candidates.Runtime = base
+	}
 	if base != nil {
 		b.attachLifecycle(base, p.Dir)
 	}
@@ -399,10 +468,9 @@ func nodeLockRequirements(lock []byte, ecosystem string) ([]facts.RuntimeImpact,
 
 func sortImpact(impact []facts.RuntimeImpact) {
 	slices.SortFunc(impact, func(a, b facts.RuntimeImpact) int {
-		if c := strings.Compare(a.Location, b.Location); c != 0 {
-			return c
-		}
-		return strings.Compare(a.Version, b.Version)
+		return cmp.Or(freshness.CompareLineKeys(a.Line, b.Line), strings.Compare(a.Location, b.Location),
+			strings.Compare(a.Version, b.Version), strings.Compare(a.Package, b.Package),
+			strings.Compare(a.Requires, b.Requires), strings.Compare(a.Reason, b.Reason))
 	})
 }
 

@@ -73,7 +73,8 @@ func TestPythonProjectionConstraintEvidence(t *testing.T) {
 			files := map[string]string{"uv.lock": lock, "pyproject.toml": manifest,
 				"osv-python.json": pythonProjectionAdvisories(t, "zz-easy")}
 			out := pythonFixtureRun(t, "python-eol-plan", pythonLockedReleaseFixture(t, tc.release), withPythonFiles(t, files))
-			_, p := projectionOf(t, out)
+			entry, _ := projectionOf(t, out)
+			p := fallbackProjection(t, entry)
 			if p.Status != tc.status || p.Tested.Admitted != tc.admitted || tc.limit != "" && !slices.Contains(p.Limits, tc.limit) ||
 				tc.blocker != "" && !slices.ContainsFunc(p.Blockers, func(b facts.ProjectionBlocker) bool { return b.Kind == tc.blocker }) {
 				t.Errorf("projection status=%s admitted=%q limits=%v blockers=%+v", p.Status, p.Tested.Admitted, p.Limits, p.Blockers)

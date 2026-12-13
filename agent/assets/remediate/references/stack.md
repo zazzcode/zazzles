@@ -7,7 +7,8 @@ branch ownership. Preserve local changes and other contributors' work.
 
 ## Choose review units
 
-- For an [end-of-life release](runtimes.md), upgrade the runtime first.
+- For an [end-of-life release](runtimes.md), upgrade the runtime first. Use the
+  Audit target by default and the fallback only for a recorded reason.
   Include only the dependency and caller changes required to make that
   layer testable. Stack only Audit's `dependent` actions on it and branch
   `independent` actions from the base. If the target requires an atomic

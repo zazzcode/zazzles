@@ -19,7 +19,7 @@ Decision set: rows 2. Open their records; every other row is complete here.
 ## Run conditions
 
 - Scope `all`.
-- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:c0097006`. Candidate evaluation: on. Release age: declared none; effective 0 minutes (`zazzles-floor`). Runtime: `node` `18.19.0` (eol); targets assume `24.x`.
+- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:c0097006`. Candidate evaluation: on. Release age: declared none; effective 0 minutes (`zazzles-floor`). Runtime: `node` `18.19.0` (eol); evaluated on `26.x`; target `26.x` (`newest_maintained`; fallback `24.x`).
 - Advisory sources: `OSV` `not_applicable`.
 - Usage scan: complete, 6 files, 7 categories.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
@@ -30,12 +30,12 @@ Decision set: rows 2. Open their records; every other row is complete here.
 
 | # | ID | Subject | Declared | Installed | Scope | Used | Affected C/H/M/L/U | Action | Target | Alone | Clears | Leaves | Open | Runtime | Flags |
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
-| 1 | `rt:.:node` | `node` | `-` | `-` | prod | n/a | 0/0/0/0/0 | runtime-prerequisite | `24.x` | 0 | 0 | 0 | 1 | `-` |  |
+| 1 | `rt:.:node` | `node` | `-` | `-` | prod | n/a | 0/0/0/0/0 | runtime-prerequisite | `26.x` | 0 | 0 | 0 | 1 | `-` |  |
 | 2 | `dep:package.json:zz-server` | `zz-server` | `1.0.0` | `1.0.0` | prod | config | 0/1/0/0/0 | major | `2.0.0` | 1 | 1 | 0 | 0 | `node >=20` | `code-change` `needs:#1` |
 
 ### Commands and notes
 
-1. `rt:.:node`: No package-manager command. Bind the runtime to `24.x` (supported until `2028-04-30`). No installed package's declared runtime range excludes it.
+1. `rt:.:node`: No package-manager command. Bind the runtime to `26.x` (supported until `2029-04-30`), the target: `newest_maintained`. Fallback `24.x` (supported until `2028-04-30`), only for a recorded reason. No installed package's declared runtime range excludes it.
 2. `dep:package.json:zz-server`: `npm install --save-exact zz-server@2.0.0`. Used at `all.json:10` and 1 more. Code change likely: crosses a breaking boundary (lines `2`); referenced. Notes: `no_within_line_candidate`.
 
 ## Left open

@@ -2790,11 +2790,27 @@
           "type": "boolean"
         },
         "suggested": {
-          "description": "The supported line suggested, never below a line the row or the project row already uses.",
+          "description": "The row's target line: the newest maintained line (released, not end-of-life and, for Node.js, in long-term support), never below a line the row or the project row already uses. The companion baseline refines it with the locked packages.",
           "type": "string"
         },
         "suggested_end": {
           "description": "The suggested line's end of support.",
+          "type": "string"
+        },
+        "suggested_reason": {
+          "description": "Why the row suggests that line: newest_maintained, or stepped_down:lts_unrecorded on a snapshot without Node.js LTS starts, where the suggestion is the fallback.",
+          "type": "string",
+          "enum": [
+            "newest_maintained",
+            "stepped_down:lts_unrecorded"
+          ]
+        },
+        "fallback": {
+          "description": "The smallest maintained line, at or above the row's line, with at least twelve months of security support.",
+          "type": "string"
+        },
+        "fallback_end": {
+          "description": "The fallback line's end of support.",
           "type": "string"
         },
         "declarations": {

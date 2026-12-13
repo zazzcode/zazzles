@@ -1,0 +1,27 @@
+version = 1
+revision = 3
+requires-python = ">=3.9"
+
+[[package]]
+name = "zz-app"
+version = "0.1.0"
+source = { virtual = "." }
+dependencies = [{ name = "zz-easy" }, { name = "zz-tool" }, { name = "zz-web" }]
+
+[package.metadata]
+requires-dist = [{ name = "zz-easy", specifier = ">=1.0.0" }, { name = "zz-tool", specifier = ">=1.0.0" }, { name = "zz-web", specifier = ">=1.0.0" }]
+
+[[package]]
+name = "zz-easy"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "zz-tool"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "zz-web"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }

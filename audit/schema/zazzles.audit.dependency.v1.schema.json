@@ -904,11 +904,23 @@
           ]
         },
         "recommended": {
-          "description": "Recommended supported line.",
+          "description": "The target line: the newest maintained line every locked package admits.",
           "type": "string"
         },
         "recommended_eol": {
           "description": "End of support of the recommended line.",
+          "type": "string"
+        },
+        "recommended_reason": {
+          "description": "Why the target is that line: newest_maintained or stepped_down:<reason>, as the companion baseline states it.",
+          "type": "string"
+        },
+        "fallback": {
+          "description": "The smallest compatible maintained line with twelve months of security support. For Python, read the companion for any blockers on the fallback projection.",
+          "type": "string"
+        },
+        "fallback_eol": {
+          "description": "End of support of the fallback line.",
           "type": "string"
         },
         "impact": {

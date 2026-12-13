@@ -126,12 +126,13 @@ give Audit no plan, so the baseline alone carries the move. The rows-only `requi
 `ending` because it reads rows without Audit's move. With a baseline, an `ending` pin of another
 environment does not raise the state on its own; the `none` guidance covers it.
 
-The "newest maintained line" rule applies to `required` only, and the "raise a stale floor only"
-rule to `floor_only`, so the two never apply to one row. A `recommended_below_locked_minimum`
-limit (19E) is kept in `reasons` and tells the Agent to pick the smallest maintained line that
-meets the locked minimum with at least 12 months of support left, test it and record the choice,
-without a recapture. It makes the row `partial` with `review_gaps` but never, on its own, a
-planning hold (§2 item 5).
+For `required`, use Audit's target by default and use a viable fallback only for a recorded
+reason. The companion baseline carries the target reason and the fallback's own impact.
+`floor_only` still edits the stale floor. A `recommended_below_locked_minimum` limit in
+`reasons` says a locked package needs a newer line than the maintained target. Resolve the
+constraint and record the verified route. It makes the row `partial` with `review_gaps`
+but never, on its own, a planning hold (§2 item 5).
+[Adaptive runtime target contract](19h-adaptive-runtime-target.md#45-agent)
 
 ### 4.4 Older evaluator recovery (part 2; plan decision 22)
 
@@ -233,8 +234,10 @@ Audit 19 code, offline, with refusing transports.
    | The supported line plus an exact `eol` row in another environment | `required` |
    | The supported line plus a floor `eol` or an exact `ending` row in another environment | `none` |
 
-   `recommended_below_locked_minimum` from `node-floor` appears in `reasons`. Test:
-   `TestRuntimeLayerBasis`.
+   `node-floor` keeps its runtime layer, records `every_maintained_line_excluded` in
+   `reasons` and keeps `no_compatible_fallback` in the baseline. A locked minimum above every
+   maintained line on its own remains a
+   planning decision. Tests: `TestRuntimeLayerBasis`, `TestLockedMinimumIsAPlanningDecision`.
 6. **Evaluator-10 recovery (A8, A11).** On a private copy of
    `audit/testdata/recommendations/legacy10`: intake succeeds with coverage as at the slice
    base; recommendation evidence is `missing` with `candidate_evaluator_outdated:10` and

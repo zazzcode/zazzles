@@ -84,11 +84,17 @@ Expose supported, ending within twelve months, end-of-life and unknown
 states, with the source and end date where known. Missing, stale or
 unbound evidence must stay visible. A compatible maintained runtime may
 stay. An ending line warrants a forward recommendation. For EOL, put a
-required runtime prerequisite before package actions. Prefer the smallest
-compatible forward move with at least twelve months of remaining security
-support. Never downgrade. Explain an unavailable destination. Keep a
-runtime-only result visible with zero affected packages. Keep an unbound
-scenario conditional, without asserting an installed upgrade.
+required runtime prerequisite before package actions. Start with the newest
+maintained Node.js LTS line, Python stable line or PHP supported branch at the
+assessment time. Step down when locked requirements or the Python projection
+block the newer line and record why. Report the smallest compatible maintained
+fallback with at least twelve months of security support and its own impact.
+Python projects at most three lines. Keep any blockers on its fallback
+projection visible. The Agent uses the target by default and needs a recorded
+reason to choose the fallback. Never downgrade. Explain an unavailable
+destination. Keep a runtime-only result visible with zero affected packages.
+Keep an unbound scenario conditional, without asserting an installed upgrade.
+[Adaptive runtime target contract](19h-adaptive-runtime-target.md)
 
 For Python, evaluate actual release constraints rather than sampling only
 the .0 release of each minor. Reuse the project's PEP 440 and marker

@@ -306,35 +306,44 @@ func (m LineMatch) String() string {
 // double-pipe union. A clause changes its answer only at a patch it names or the next one, so
 // the line is evaluated at those patches and is constant between them; no patch is invented.
 func PythonSpecifierOnLine(specifier, line string) (LineMatch, string) {
+	return PythonSpecifiersOnLine(line, specifier)
+}
+
+// PythonSpecifiersOnLine intersects independent requirements and keeps each requirement's union
+// arms intact. The match and admitted range describe the same final patches.
+func PythonSpecifiersOnLine(line string, specifiers ...string) (LineMatch, string) {
 	major, minor, ok := strings.Cut(line, ".")
 	if !ok || !isDigits(major) || !isDigits(minor) {
 		return LineUnknown, ""
 	}
-	specifier = strings.TrimSpace(specifier)
-	if specifier == "" {
-		specifier = "*"
-	}
-	members := strings.Split(specifier, "||")
+	var sets [][]string
 	breaks := []int{0}
-	for _, member := range members {
-		for part := range strings.SplitSeq(member, ",") {
-			value := strings.TrimLeft(strings.TrimSpace(part), "=!~<>")
-			p := pep440.FindStringSubmatch(strings.TrimSuffix(strings.TrimSpace(value), ".*"))
-			if p == nil || p[1] != "" && compareDecimal(p[1], "0") != 0 {
-				continue
-			}
-			release := strings.Split(p[2], ".")
-			if len(release) < 2 || compareDecimal(release[0], major) != 0 || compareDecimal(release[1], minor) != 0 {
-				continue
-			}
-			n := 0
-			if len(release) > 2 {
-				var err error
-				if n, err = strconv.Atoi(release[2]); err != nil || n > 1<<30 {
-					return LineUnknown, ""
+	for _, spec := range specifiers {
+		if strings.TrimSpace(spec) == "" {
+			continue
+		}
+		members := strings.Split(spec, "||")
+		sets = append(sets, members)
+		for _, member := range members {
+			for part := range strings.SplitSeq(member, ",") {
+				value := strings.TrimLeft(strings.TrimSpace(part), "=!~<>")
+				p := pep440.FindStringSubmatch(strings.TrimSuffix(strings.TrimSpace(value), ".*"))
+				if p == nil || p[1] != "" && compareDecimal(p[1], "0") != 0 {
+					continue
 				}
+				release := strings.Split(p[2], ".")
+				if len(release) < 2 || compareDecimal(release[0], major) != 0 || compareDecimal(release[1], minor) != 0 {
+					continue
+				}
+				n := 0
+				if len(release) > 2 {
+					var err error
+					if n, err = strconv.Atoi(release[2]); err != nil || n > 1<<30 {
+						return LineUnknown, ""
+					}
+				}
+				breaks = append(breaks, n, n+1)
 			}
-			breaks = append(breaks, n, n+1)
 		}
 	}
 	slices.Sort(breaks)
@@ -342,12 +351,17 @@ func PythonSpecifierOnLine(specifier, line string) (LineMatch, string) {
 	admitted := make([]bool, len(breaks))
 	for i, patch := range breaks {
 		version := major + "." + minor + "." + strconv.Itoa(patch)
-		for _, member := range members {
-			match, known := MatchPythonSpecifier(version, member)
-			if !known {
-				return LineUnknown, ""
+		admitted[i] = true
+		for _, members := range sets {
+			matches := false
+			for _, member := range members {
+				match, known := MatchPythonSpecifier(version, member)
+				if !known {
+					return LineUnknown, ""
+				}
+				matches = matches || match
 			}
-			admitted[i] = admitted[i] || match
+			admitted[i] = admitted[i] && matches
 		}
 	}
 	switch {

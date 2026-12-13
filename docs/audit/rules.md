@@ -826,9 +826,12 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   locks' `Requires-Python` come from the [runtime lifecycle](#runtime-lifecycle) capture:
   `requires-python` and Poetry `python` for the project; `uv.lock` and `pylock.toml`
   `requires-python`, `poetry.lock` `python-versions`, `pdm.lock` target `requires_python` and
-  the `Pipfile.lock` interpreter for the locks. A lock blocks the line when every range it
-  records excludes it; a constraint that cannot be read adds
-  `project_requires_python_unknown` or `lock_requires_python_unknown:<file>`. The plan then
+  the `Pipfile.lock` interpreter for the locks. Intersect the project constraints to derive both
+  its tested range and any project blocker. A lock admits the union of its recorded alternatives.
+  Partial admission by a lock or locked release adds `patch_dependent`. Unreadable or truncated
+  declarations add `project_requires_python_unknown` or `lock_requires_python_unknown:<file>`.
+  Missing locked artifacts and unreadable locked-release constraints add package-specific
+  limits. The plan then
   starts with `runtime-upgrade`, keeps the current actions in order and appends each action only the
   projection finds with `basis: projected` and `prerequisite: runtime-upgrade`, keeping its
   recommendation's original advisories. A current recommendation is matched by its

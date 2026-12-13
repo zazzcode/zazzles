@@ -227,7 +227,7 @@ func (b bundle) pythonBaseline(index int) *facts.RuntimeBaseline {
 // pythonBinding returns the bound value, its source, its basis and a conflict limit.
 func (b bundle) pythonBinding(index int) (current, source, basis, limit string) {
 	dir := b.Manifest.Projects[index].Project.Dir
-	type bound struct{ value, line, file string }
+	type bound struct{ value, line, file, kind string }
 	var local, lock *bound
 	if derived, _ := b.derivedLifecycle(); derived != nil {
 		for _, d := range derived.Declarations {
@@ -236,9 +236,9 @@ func (b bundle) pythonBinding(index int) (current, source, basis, limit string) 
 			}
 			value := d.Normalized[0]
 			if d.Kind == "exact" {
-				value = strings.TrimSpace(d.Declaration)
+				value = strings.TrimSpace(strings.TrimLeft(d.Declaration, "="))
 			}
-			entry := &bound{value: value, line: d.Normalized[0], file: path.Base(d.File)}
+			entry := &bound{value: value, line: d.Normalized[0], file: path.Base(d.File), kind: d.Kind}
 			switch {
 			case d.Environment == "local" && local == nil:
 				local = entry
@@ -247,19 +247,13 @@ func (b bundle) pythonBinding(index int) (current, source, basis, limit string) 
 			}
 		}
 	}
-	kind := func(value string) string {
-		if strings.Count(value, ".") >= 2 {
-			return "exact"
-		}
-		return "line"
-	}
 	switch {
 	case local != nil && lock != nil && local.line != lock.line:
 		return "", "", "unbound", "python_current_conflict:" + model.CleanText(local.value) + "|" + model.CleanText(lock.value)
 	case local != nil:
-		return model.CleanText(local.value), local.file, kind(local.value), ""
+		return model.CleanText(local.value), local.file, local.kind, ""
 	case lock != nil:
-		return model.CleanText(lock.value), lock.file, kind(lock.value), ""
+		return model.CleanText(lock.value), lock.file, lock.kind, ""
 	}
 	if floor := b.pythonFloor(index); floor != "" {
 		return floor, "requires-python", "floor", ""

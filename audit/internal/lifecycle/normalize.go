@@ -107,60 +107,124 @@ func rangeKind(text string) string {
 
 var pythonClause = regexp.MustCompile(`^\s*(~=|===|==|!=|<=|>=|<|>)\s*([0-9][0-9A-Za-z.*+!-]*)\s*$`)
 
-// pythonSpecifier normalizes a PEP 440 Requires-Python specifier: the lowest schedule line it
-// admits, read with the project's own PEP 440 rules.
+// pythonSpecifier normalizes a PEP 440 Requires-Python specifier against the full constraint.
 func pythonSpecifier(text string, schedule *freshness.Snapshot) norm {
 	text = strings.TrimSpace(text)
 	if text == "" || text == "*" {
 		return norm{kind: "missing_minimum"}
 	}
-	if strings.Contains(text, "||") {
-		return norm{kind: "unsupported_syntax", limits: []string{"unsupported_syntax"}}
-	}
-	lower, floor := false, true
-	var bound string
-	clauses := strings.Split(text, ",")
-	for _, clause := range clauses {
-		parts := pythonClause.FindStringSubmatch(clause)
-		if parts == nil {
-			return norm{kind: "unsupported_syntax", limits: []string{"unsupported_syntax"}}
-		}
-		switch parts[1] {
-		case ">=", ">", "~=", "==", "===":
-			lower = true
-			bound = parts[2]
-		}
-		if parts[1] != ">=" && parts[1] != ">" {
-			floor = false
-		}
-	}
-	if !lower {
-		return norm{kind: "missing_minimum"}
-	}
-	kind := "range"
-	if floor && len(clauses) == 1 {
-		kind = "floor"
-	}
-	if len(clauses) == 1 {
-		if parts := pythonClause.FindStringSubmatch(clauses[0]); parts[1] == "==" || parts[1] == "===" {
-			if strings.HasSuffix(parts[2], ".*") {
-				return lineOf("python", "line", strings.TrimSuffix(parts[2], ".*"))
+	var bounds []string
+	var exact []string
+	kind, hasMinimum := "range", true
+	arms := strings.Split(text, "||")
+	for _, arm := range arms {
+		lower := false
+		clauses := strings.Split(arm, ",")
+		for _, clause := range clauses {
+			if strings.TrimSpace(clause) == "*" {
+				continue
 			}
-			return lineOf("python", "exact", parts[2])
-		}
-	}
-	if rt := schedule.Runtime("python"); rt != nil {
-		for _, line := range rt.Lines {
-			switch on, _ := model.PythonSpecifierOnLine(text, line.Line); on {
-			case model.LineAll, model.LineSome:
-				return norm{kind: kind, lines: []string{line.Line}}
-			case model.LineUnknown:
+			parts := pythonClause.FindStringSubmatch(clause)
+			if parts == nil {
 				return norm{kind: "unsupported_syntax", limits: []string{"unsupported_syntax"}}
 			}
+			bounds = append(bounds, parts[2])
+			lower = lower || pythonLowerBound(parts[1])
+			if len(arms) != 1 || len(clauses) != 1 {
+				continue
+			}
+			switch parts[1] {
+			case ">=", ">":
+				kind = "floor"
+			case "==", "===":
+				exact = parts
+			}
+		}
+		hasMinimum = hasMinimum && lower
+	}
+	if !hasMinimum {
+		return norm{kind: "missing_minimum"}
+	}
+	if exact != nil {
+		if version, wildcard := strings.CutSuffix(exact[2], ".*"); wildcard {
+			return lineOf("python", "line", version)
+		}
+		if !model.IsPythonVersion(exact[2]) {
+			return norm{kind: "unsupported_syntax", limits: []string{"unsupported_syntax"}}
+		}
+		return lineOf("python", "exact", exact[2])
+	}
+	line, known := lowestPythonLine(schedule, bounds, func(line string) model.LineMatch {
+		match, _ := model.PythonSpecifierOnLine(text, line)
+		return match
+	})
+	if !known {
+		return norm{kind: "unsupported_syntax", limits: []string{"unsupported_syntax"}}
+	}
+	if line == "" {
+		return norm{kind: kind}
+	}
+	return norm{kind: kind, lines: []string{line}}
+}
+
+func pythonLowerBound(operator string) bool {
+	return slices.Contains([]string{">=", ">", "~=", "==", "==="}, operator)
+}
+
+var pythonBoundLine = regexp.MustCompile(`^([0-9]+)(?:\.([0-9]+))?`)
+
+// lowestPythonLine prefers the first listed line admitted by a constraint. Clause boundaries
+// and their successors distinguish an unlisted admitted line from an empty intersection.
+func lowestPythonLine(schedule *freshness.Snapshot, versions []string, admit func(string) model.LineMatch) (string, bool) {
+	if rt := schedule.Runtime("python"); rt != nil {
+		for _, line := range rt.Lines {
+			if VersionLine("python", line.Line) == "" {
+				continue
+			}
+			switch admit(line.Line) {
+			case model.LineAll, model.LineSome:
+				return line.Line, true
+			case model.LineUnknown:
+				return "", false
+			}
 		}
 	}
-	// No listed line is admitted; the bound's own line keeps the declaration visible.
-	return lineOf("python", kind, strings.TrimSuffix(bound, ".*"))
+	candidates := []string{"0.0"}
+	outOfRange := false
+	for _, version := range versions {
+		parts := pythonBoundLine.FindStringSubmatch(version)
+		if parts == nil {
+			continue
+		}
+		major, majorErr := strconv.Atoi(parts[1])
+		minor := 0
+		var minorErr error
+		if parts[2] != "" {
+			minor, minorErr = strconv.Atoi(parts[2])
+		}
+		if majorErr != nil || minorErr != nil || major >= 10000 || minor >= 10000 {
+			outOfRange = true
+			continue
+		}
+		prefix := strconv.Itoa(major) + "."
+		candidates = append(candidates, prefix+strconv.Itoa(minor))
+		if minor < 9999 {
+			candidates = append(candidates, prefix+strconv.Itoa(minor+1))
+		}
+		if major < 9999 {
+			candidates = append(candidates, strconv.Itoa(major+1)+".0")
+		}
+	}
+	slices.SortFunc(candidates, freshness.CompareLineKeys)
+	for _, line := range slices.Compact(candidates) {
+		switch admit(line) {
+		case model.LineAll, model.LineSome:
+			return line, true
+		case model.LineUnknown:
+			return "", false
+		}
+	}
+	return "", !outOfRange
 }
 
 var poetryClause = regexp.MustCompile(`^\s*([\^~])\s*([0-9]+(?:\.[0-9]+){0,2})\s*$`)
@@ -172,21 +236,28 @@ func poetrySpecifier(text string, schedule *freshness.Snapshot) norm {
 
 // poetryPEP440 rewrites Poetry's caret, tilde and bare release forms as PEP 440 clauses.
 func poetryPEP440(text string) string {
-	var clauses []string
-	for clause := range strings.SplitSeq(strings.TrimSpace(text), ",") {
-		if parts := poetryClause.FindStringSubmatch(clause); parts != nil {
-			release := strings.Split(parts[2], ".")
-			upper := poetryUpper(parts[1], release)
-			clauses = append(clauses, ">="+parts[2], "<"+upper)
-			continue
+	var arms []string
+	for arm := range strings.SplitSeq(strings.TrimSpace(text), "||") {
+		var clauses []string
+		for clause := range strings.SplitSeq(arm, ",") {
+			if parts := poetryClause.FindStringSubmatch(clause); parts != nil {
+				release := strings.Split(parts[2], ".")
+				upper := poetryUpper(parts[1], release)
+				clauses = append(clauses, ">="+parts[2], "<"+upper)
+				continue
+			}
+			if dotted := strings.TrimSpace(clause); dottedVersion.MatchString(dotted) && !strings.ContainsAny(dotted, "xX*") {
+				if strings.Count(dotted, ".") < 2 {
+					dotted += ".*"
+				}
+				clauses = append(clauses, "=="+dotted)
+				continue
+			}
+			clauses = append(clauses, strings.TrimSpace(clause))
 		}
-		if dotted := strings.TrimSpace(clause); dottedVersion.MatchString(dotted) && !strings.ContainsAny(dotted, "xX*") {
-			clauses = append(clauses, "=="+dotted+map[bool]string{true: ".*"}[strings.Count(dotted, ".") < 2])
-			continue
-		}
-		clauses = append(clauses, clause)
+		arms = append(arms, strings.Join(clauses, ","))
 	}
-	return strings.Join(clauses, ",")
+	return strings.Join(arms, " || ")
 }
 
 // lockSpecifier normalizes a lock's Python metadata: a bare release (Pipfile.lock) is exact or a
@@ -329,34 +400,50 @@ func detectorVersion(text string) norm {
 
 var markerClause = regexp.MustCompile(`^\s*(python_full_version|python_version)\s*(~=|===|==|!=|<=|>=|<|>)\s*["']([^"']+)["']\s*$`)
 
-// environmentMarker normalizes a resolver environment such as tool.uv.environments: its Python
-// version clauses as a range carrying the whole marker. Clauses that admit no listed line
-// contradict each other.
+// environmentMarker keeps minor comparisons on major.minor and full-version comparisons
+// on the final patches. A future admitted line is distinct from a contradictory marker.
 func environmentMarker(marker string, schedule *freshness.Snapshot) norm {
 	cleaned, _ := cleanText(marker)
 	if strings.Contains(marker, " or ") || strings.Contains(marker, "(") {
 		return norm{kind: "unsupported_syntax", marker: cleaned, limits: []string{"unsupported_syntax"}}
 	}
-	var clauses []string
+	var minor, full, bounds []string
+	hasMinimum := false
 	for clause := range strings.SplitSeq(marker, " and ") {
 		if parts := markerClause.FindStringSubmatch(clause); parts != nil {
-			clauses = append(clauses, parts[2]+parts[3])
+			condition := parts[2] + parts[3]
+			if parts[1] == "python_version" {
+				minor = append(minor, condition)
+			} else {
+				full = append(full, condition)
+			}
+			bounds = append(bounds, parts[3])
+			hasMinimum = hasMinimum || pythonLowerBound(parts[2])
 		}
 	}
-	if len(clauses) == 0 {
+	if len(bounds) == 0 {
 		return norm{kind: "missing_minimum", marker: cleaned}
 	}
-	spec := strings.Join(clauses, ",")
-	if rt := schedule.Runtime("python"); rt != nil && !slices.ContainsFunc(rt.Lines, func(line freshness.ScheduleLine) bool {
-		on, _ := model.PythonSpecifierOnLine(spec, line.Line)
-		return on != model.LineNone
-	}) {
+	line, known := lowestPythonLine(schedule, bounds, func(line string) model.LineMatch {
+		match, _ := model.PythonSpecifiersOnLine(line, full...)
+		for _, spec := range minor {
+			ok, known := model.MatchPythonSpecifier(line, spec)
+			if !known {
+				return model.LineUnknown
+			}
+			if !ok && match != model.LineUnknown {
+				match = model.LineNone
+			}
+		}
+		return match
+	})
+	switch {
+	case !known:
+		return norm{kind: "unsupported_syntax", marker: cleaned, limits: []string{"unsupported_syntax"}}
+	case line == "":
 		return norm{kind: "range", marker: cleaned, limits: []string{"marker_conflict"}}
+	case !hasMinimum:
+		return norm{kind: "missing_minimum", marker: cleaned}
 	}
-	n := pythonSpecifier(spec, schedule)
-	if n.kind == "floor" {
-		n.kind = "range"
-	}
-	n.marker = cleaned
-	return n
+	return norm{kind: "range", lines: []string{line}, marker: cleaned}
 }

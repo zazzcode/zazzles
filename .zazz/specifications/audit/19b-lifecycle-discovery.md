@@ -108,6 +108,11 @@ Different CI jobs, or different Dockerfiles, are separate rows and never a confl
 Flow-style YAML siblings on one line use stable occurrences. A finite setup matrix keeps its
 known lines and records uncertainty for floating members. It cannot conflict as a single pin.
 
+Python declarations test the full constraint before naming a minimum. A provable unlisted
+minimum stays visible as an unknown line. Marker comparisons on `python_version` use
+major.minor, while `python_full_version` considers patch intervals. Only an empty marker
+intersection gets `marker_conflict`.
+
 ### 4.2 `runtime_lifecycle` in `raw/run.json` (`zazzles.audit.runtime-lifecycle/v1`)
 
 The object is inline in `raw/run.json`, like 19A's `runtime_schedules`; no raw file is added.
@@ -349,6 +354,10 @@ that invariant 4 does not list; a compare golden differs beyond normalized IDs; 
 fails, or the change would need a new comparison-context role or bound file.
 
 ## 8. Change log
+
+- 2026-12-13. Sharded review SD-3–SD-5. §4.1 evaluates intersecting Python clauses
+  and distinguishes minor markers, full-version markers and unlisted minima.
+  `TestPythonDiscoveryAppliesFullConstraint` covers each case.
 
 - 2026-12-13. Sharded review SD-8, SD-9 and SD-12. Capture records a disabled Composer
   platform check without a manifest pin, reports the actual TOML source line for lock

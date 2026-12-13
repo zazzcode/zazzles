@@ -139,6 +139,13 @@ How it works:
 | `regeneration[]` | `{file, reason}`: `lock_requires_python_excludes`, `marker_edges_changed`, `new_dependency_unlocked` |
 | `limits[]` | `metadata_unavailable:<package>`, `marker_unbound:<variable>`, `patch_dependent`, `implementation_unknown`, `group_not_evaluated:<group>`, `project_requires_python_unknown`, `lock_requires_python_unknown:<file>`, `marker_change_unverified`, `extras_unbound:<package>`, `projected_action_unlinked:<package>`, `projected_graph_unavailable:<file>`, and the projected assessment's own non-runtime reasons and limits the current one lacks |
 
+Intersect the project constraints, including their union arms. The admitted range and project
+blocker come from the same match. Per lock, match the union of its alternatives. Partial
+admission by a lock or a locked release adds `patch_dependent`. Oversized declarations add the
+appropriate project or lock unknown limit. A locked release with no artifact adds
+`artifact_unavailable:<package>`. An unreadable locked-release selector adds
+`locked_release_requires_python_unknown:<package>`.
+
 A candidate's projected status depends on its `Requires-Python`:
 
 | `Requires-Python` on the line | Status |
@@ -232,6 +239,9 @@ commit that appends projected actions is pushed.
 6. **Partial provider failure (A9).** A local PyPI stub returning 500 for one candidate gives
    `metadata_unavailable` on that change only; the others are kept. Test:
    `TestPythonProjectionPartialProvider`.
+   `TestPythonProjectionConstraintEvidence` covers partial locks and locked releases, missing
+   artifacts, unreadable selectors, oversized declarations and intersecting project clauses.
+   `TestPythonLockSpecifierBindsRelease` covers exact and wildcard locked interpreters.
 7. **Agent handling ships with the plan change (§4.5).** On the commit that first appends a
    projected action, `TestIntakePythonProjectionLayers` (19G AC 3) passes on the
    `python-eol-plan` bundle. Test: 19G AC 3.
@@ -268,6 +278,11 @@ Halt on any of these:
 - The commit that appends projected actions would be pushed before 19G part 1 is green.
 
 ## Change log
+
+- 2026-12-13. Sharded review SR-2 and SP-3–SP-6. §4 reads the release operand and binding
+  kind from the lock declaration, intersects project constraints and unions lock alternatives.
+  It records uncertainty from truncated text, absent artifacts, unreadable selectors and
+  patch-dependent admission. AC 6 names the regression evidence.
 
 - 2026-12-12. Owner direction (plan decision 18) and plan decision 21: `basis` and
   `prerequisite` are specified as optional `plan.actions[]` fields, projected actions stay in

@@ -11,7 +11,8 @@ detector paths, scopes, role names, schema, replay and runs without comparison c
 Keep this fix in one draft PR above [Audit 19H](19h-adaptive-runtime-target.md) so the
 multi-project fixture tests the corrected path. Limit edits to this contract,
 `audit/cli/compare_capture.go`, its new `compare_python_test.go`, the detector stub in
-`python_test.go`, the expected path in `runtime_copier_test.go` and the
+`python_test.go`, the expected path in `runtime_copier_test.go`, the opt-in
+inventory in `run.go`, graph reuse in `audit/internal/run/python.go` and the
 [Audit capture guide](../../../docs/audit/query.md#capture-context).
 
 ## Acceptance and offline tests
@@ -24,6 +25,15 @@ multi-project fixture tests the corrected path. Limit edits to this contract,
    the mixed-project role inventory with the corrected path.
 3. A stubbed detector changing only the nested file must set `observed.inputs_stable`
    to false and preserve the initial digest. Unchanged fixtures must report true.
+4. `TestComparisonPythonSources` verifies the initial digests of local includes and
+   constraints read through selected requirements files. A change to either during a
+   production scan must invalidate stability, including a dev-named include. Preserve
+   the same detector passes and typed pins. Exclude unrelated dev files and deduplicate
+   repeated paths. Reuse the bounded project-confined reader for opt-in capture only.
+
+5. `TestComparisonPythonSourceStates` checks absent and unsupported local constraint
+   targets, a missing file appearing during capture and rejected paths outside the project.
+   A planned include through a symlinked directory cannot supply a digest.
 
 ## Agent implementation rules and completion
 
@@ -43,4 +53,6 @@ Done requires all criteria, green checks, a scoped diff and review evidence. Hum
 
 ## Implementation and review change log
 
-Initial contract.
+2026-12-13. The follow-up reproduction for Audit 15 exposed unobserved constraints
+and includes filtered out as standalone roots. Scope and criteria 4–5 extend the
+offline regression to files read through a selected root.

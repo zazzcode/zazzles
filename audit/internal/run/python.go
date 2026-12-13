@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -256,17 +257,45 @@ func PreparePython(dir, name string) PythonInput {
 	return result
 }
 
+// PythonSourceParentOK rejects symlinks in the directory of a Python source.
+// Check again at hashing time because the detector may have changed the path.
+func PythonSourceParentOK(root *os.Root, name string) bool {
+	return checkPythonPath(root, path.Dir(name), true) == nil
+}
+
+// RequirementSources returns local includes and constraints reached through the
+// selected roots. A missing or nonregular leaf still has a state to capture, but
+// its directory must have passed the same confinement checks as a detector input.
+func RequirementSources(project *os.Root, roots []string) []string {
+	sources := make(map[string]bool)
+	for _, name := range roots {
+		g := readRequirements(project, name)
+		for _, children := range []map[string]bool{g.included, g.constraints} {
+			for file := range children {
+				if !sources[file] && PythonSourceParentOK(project, file) {
+					sources[file] = true
+				}
+			}
+		}
+	}
+	return slices.Sorted(maps.Keys(sources))
+}
+
+func readRequirements(root *os.Root, name string) requirementGraph {
+	g := requirementGraph{root: root, input: &PythonInput{Name: name}, seen: map[string]bool{},
+		active: map[string]bool{}, included: map[string]bool{}, constraints: map[string]bool{}}
+	g.read(name, false)
+	return g
+}
+
 func prepareRequirements(dir, name string) requirementGraph {
-	input := &PythonInput{Name: name}
-	g := requirementGraph{input: input, seen: map[string]bool{}, active: map[string]bool{}, included: map[string]bool{}, constraints: map[string]bool{}}
 	root, err := os.OpenRoot(dir)
 	if err != nil {
-		input.Status, input.Reason = "failed", "project directory could not be opened"
-		return g
+		return requirementGraph{input: &PythonInput{Name: name, Status: "failed", Reason: "project directory could not be opened"}}
 	}
 	defer root.Close()
-	g.root = root
-	g.read(name, false)
+	g := readRequirements(root, name)
+	input := g.input
 	if input.Status == "" {
 		input.validated = true
 		input.Snapshot = []byte(strings.Join(g.lines, "\n"))

@@ -17,6 +17,11 @@ func TestInstallReviewUnitGuidance(t *testing.T) {
 		"/SKILL.md": {"sizing or stacking drafts", "refactor sequence", "plan small",
 			"references/stack.md#choose-review-units", "before implementing", "last resort when planning went wrong"},
 		"/references/stack.md": {
+			"## choose review units", "## check the layers against the plan", "## publish and maintain",
+			"## slice an oversized layer", "checks and any planned exception",
+			"work record: the lead's plan for the run", "before opening a draft",
+			"100 or more counted files without a fitting exception", "a `warn` layer is not sliced",
+			"slices supersede it", "leave closing it to the owner",
 			"plan review units before writing code", "one independent review agent in one pass", "one review area", "overloads review", "unit table", "estimated counted files",
 			"refactor keeps it in its [specification](migration.md)", "work record", "repeat each unit's row",
 			"a green checkpoint is a commit where the clean install and focused tests pass",
@@ -40,7 +45,8 @@ func TestInstallReviewUnitGuidance(t *testing.T) {
 			"never force-update a published branch",
 		},
 		"/references/migration.md": {
-			"stack.md#choose-review-units", "unit plan", "review areas", "one independent review agent in one pass", "before implementation", "caller inventory",
+			"stack.md#choose-review-units", "unit plan", "review areas", "any planned exception",
+			"work record and implementation pr", "fit one review pass", "one independent review agent in one pass", "before implementation", "caller inventory",
 			"not cutting up a finished branch", "compatibility slice", "temporary adapter",
 			"behavior tests before moving callers", "caller groups", "remove the temporary adapter",
 			"original baseline and the immediate parent", "integrated final revision",
@@ -49,9 +55,13 @@ func TestInstallReviewUnitGuidance(t *testing.T) {
 		"/references/dependencies.md": {
 			"before implementing, plan the review units", "stack.md#choose-review-units",
 			"re-plan and re-trial smaller groups, not a branch to cut up", "100 or more counted files",
+			"before opening a draft and before requesting review", "stack.md#publish-and-maintain",
 		},
 		"/references/recovery.md": {"stack.md#slice-an-oversized-layer", "re-plan the remaining work first", "planning miss"},
 	}
+	// 70 counted files starts consideration; it is never a hard split rule.
+	stale := []string{"starts the next layer", "start the next layer there", "splitting a large finished branch defeats",
+		"`warn` without a fitting exception", "split at 70", "must stay under 70", "no more than 70"}
 	for _, dir := range []string{skillDir, guidesDir} {
 		for file, want := range checks {
 			path := dir + file
@@ -62,10 +72,9 @@ func TestInstallReviewUnitGuidance(t *testing.T) {
 						t.Errorf("installed guidance omits %q", phrase)
 					}
 				}
-				// 70 counted files starts consideration; it is never a hard split rule.
-				for _, stale := range []string{"starts the next layer", "start the next layer there", "splitting a large finished branch defeats"} {
-					if strings.Contains(body, stale) {
-						t.Errorf("installed guidance still says %q", stale)
+				for _, phrase := range stale {
+					if strings.Contains(body, phrase) {
+						t.Errorf("installed guidance still says %q", phrase)
 					}
 				}
 			})
@@ -74,7 +83,7 @@ func TestInstallReviewUnitGuidance(t *testing.T) {
 	for path, want := range map[string][]string{
 		setupPath: {"plan small review units before implementing", "slicing a finished branch is a last resort"},
 		targetSpecPath + "/README.md": {"plan the implementation as review units before writing code",
-			"estimated counted files", "review areas", "one independent review agent", "under 70 counted files", "overcomplicate", "review-unit plan",
+			"estimated counted files", "review areas", "any planned exception", "work record", "one independent review agent", "under 70 counted files", "overcomplicate", "review-unit plan",
 			"re-plan the remaining work"},
 		targetSpecPath + "/specs-index.md": {"review-unit plan"},
 	} {
@@ -83,6 +92,11 @@ func TestInstallReviewUnitGuidance(t *testing.T) {
 			for _, phrase := range want {
 				if !strings.Contains(body, phrase) {
 					t.Errorf("installed guidance omits %q", phrase)
+				}
+			}
+			for _, phrase := range stale {
+				if strings.Contains(body, phrase) {
+					t.Errorf("installed guidance still says %q", phrase)
 				}
 			}
 		})

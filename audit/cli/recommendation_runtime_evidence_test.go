@@ -9,6 +9,35 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
+// TestRuntimeImpactReasons: the reason rules on one row, for Node.js ranges and Composer
+// constraints, on the current bound value and on a move target.
+func TestRuntimeImpactReasons(t *testing.T) {
+	for _, tc := range []struct {
+		name, requires, reason string
+		at                     impactLine
+		rules                  rangeRules
+	}{
+		{"node floor later patch", "^18.20.0 || >=20", "requires_newer_patch", impactLine{"18.0.0", "18", true}, nodeRanges},
+		{"node pin later patch", ">=22.12.0", "requires_newer_patch", impactLine{"22.11.0", "22", true}, nodeRanges},
+		{"node exclusive partial", ">18.19 <19 || >=20", "requires_newer_patch", impactLine{"18.19.1", "18", true}, nodeRanges},
+		{"node hyphen", "18.20.0 - 18.30.0", "requires_newer_patch", impactLine{"18.0.0", "18", true}, nodeRanges},
+		{"node newer line", ">=26", "requires_newer", impactLine{"18.0.0", "18", true}, nodeRanges},
+		{"node older patches only", ">=24.0.0 <24.10.0", "excludes_line", impactLine{"24.11.1", "24", true}, nodeRanges},
+		{"node upper bound", ">=14 <20", "excludes_line", impactLine{"24.11.1", "24", true}, nodeRanges},
+		{"node move target", ">=24.15.0 <24.20.0", "excludes_line", impactLine{lineCeiling("24.x"), "24", false}, nodeRanges},
+		{"php pin later patch", "^8.1.30 || ^8.3", "requires_newer_patch", impactLine{"8.1.27", "8.1", true}, phpRanges},
+		{"php newer line", ">=8.3", "requires_newer", impactLine{"8.1.27", "8.1", true}, phpRanges},
+		{"php upper bound", ">=7.4 <8.1", "excludes_line", impactLine{"8.1.27", "8.1", true}, phpRanges},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rows := lineImpact([]facts.RuntimeImpact{{Package: "p", Requires: tc.requires}}, tc.at, tc.rules)
+			if rows[0].Line != tc.at.line || rows[0].Reason != tc.reason {
+				t.Errorf("line %s reason %s, want %s %s", rows[0].Line, rows[0].Reason, tc.at.line, tc.reason)
+			}
+		})
+	}
+}
+
 // TestLinkPrerequisiteCases: each prerequisite case of one package action against the current
 // runtime, with the reason a link carries.
 func TestLinkPrerequisiteCases(t *testing.T) {

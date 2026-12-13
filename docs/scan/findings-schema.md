@@ -1,0 +1,179 @@
+# Saved Code Scan findings
+
+[Code Scan documentation](README.md) · [Running scans](running-scans.md) ·
+[JSON Schema](schema/zazzles.scan.findings.v4.schema.json)
+
+`findings.json` stores the evidence and presentation together. Keep the original
+bytes when saving evidence for remediation. Standalone HTML and SARIF exports
+can regenerate presentation from the saved use records. Use the persisted JSON
+for IDs, group membership, assessment answers and provenance.
+
+| Original saved analysis | Offline HTML and SARIF | Remediation reader |
+| --- | --- | --- |
+| v1 or v2 | Convert once and retain the original version and historical answers | Investigation only |
+| v3 | Render with v3 provenance | Investigation only |
+| Native v4 with presentation 7 | Validate the saved records before rendering | Validate the same persisted evidence. Qualification also needs run provenance, input and coverage evidence, and independent pins |
+| v4 with another supported presentation | Render with the existing compatibility behavior | Unsupported for comparison |
+| Re-encoded v3/v4 with a recorded v1/v2 origin | Render as historical analysis | Investigation only |
+| Route inventory, malformed or unsupported input, missing or null `uses` | Exit 1, report the reason on stderr, and leave stdout empty | Reject |
+
+The native projection requires `schema_version: 4` and `presentation_version: 7`.
+Omit `source_schema_version` on native reports. A recorded origin of 1 or 2 on
+a compatible v3/v4 document keeps it historical. Explicit null, zero and
+unsupported origin markers are invalid. Classify original bytes before decoding
+or converting, since conversion can produce a v4 record from a historical input.
+
+## Structural projection
+
+The [Draft 2020-12 JSON Schema](schema/zazzles.scan.findings.v4.schema.json)
+covers the fields an independent reader uses from native v4/p7 data.
+It permits additional analyzer metadata. Apply the cross-record and
+raw-input rules below as well as the schema assertions.
+
+| Record | Required non-null keys |
+| --- | --- |
+| Report | `schema_version`, `presentation_version`, `uses` |
+| Use | `id`, `entry_id`, `invocation_context_id`, `kind`, `sink`, `assessment` |
+| Finding | `id`, `use_id`, `entry_id`, `invocation_context_id`, `record_type`, `status`, `assessment_state` |
+| Entry | `id`, `kind`, `instance_id`, `location` |
+| Registration | `id`, `entry_id`, `origin` |
+| Dispatch binding | `id`, `entry_id`, `registration_id`, `mechanism`, `resolution` |
+| Callable | `id`, `language`, `definition` |
+| Invocation context | `id`, `entry_id`, `dispatch_binding_id` |
+| Evidence | `kind`, `text`, `span`, `sha256` |
+| Span | `file`, `start_line`, `end_line`, `start_byte`, `end_byte` |
+| Dependency | `source` |
+| Control edge | `from`, `to`, `kind` |
+| Gap | `kind`, `detail`, `at` |
+| Assessment | `status` |
+| Evidence omission | `kind`, `span`, `bytes` |
+| Path-group result | `group`, `key`, `dependencies`, `status` |
+| Resolution | `question`, `question_version`, `answer`, `verified` |
+
+`uses` may be an empty array. `findings` must be an array when present and may
+be omitted only when `uses` is empty. The optional finding fields
+`grouped_into`, `grouped_use_ids`, `linked_use_ids`, and `related_findings`
+must be a string or array of IDs as specified when present. The optional
+assessment fields `deduplicated_from`, `request_digest`, and `finding_status`
+must be strings when present. Explicit null is invalid for all seven fields.
+
+Catalog collections (`entries`,
+`registrations`, `dispatch_bindings`, `callables`, `invocation_contexts`),
+`files`, and report `gaps` can be omitted or null when no corresponding
+records are supplied. An optional null or omitted field supplies no positive
+evidence. Array items in the projection are non-null.
+
+Offline exports cap saved input at 512 MiB. The native reader requires one
+well-formed JSON value and rejects invalid UTF-8, unpaired Unicode surrogates,
+duplicate member names after escape decoding, case aliases of contract fields,
+and wrong types. It allows up to 80 levels of nesting and 1,000,000 indexed
+records and references. Validation diagnostics identify the failing field
+and reason with no raw field contents.
+
+## Persisted references
+
+- Join each finding to exactly one use by `findings[].use_id`; every use has
+  exactly one finding. Treat IDs as opaque, nonempty keys. Resolve references
+  in their declared namespaces, independent of array order or any ID prefix.
+  Keep catalog IDs distinct. Show the Finding ID to people and use the Use ID
+  to reach evidence within the same saved report.
+- The finding and use identify the same entry and invocation. Follow the
+  invocation to its dispatch binding, then the binding to its registration
+  and, when known, callable. Owners must agree at each step. A `resolved`
+  dispatch has a callable, a `partial` dispatch has a callable and gaps, and
+  an `unresolved` dispatch has gaps. Applicable invocation controls must
+  reference that invocation and dispatch. Preserve typed HTTP, browser,
+  GraphQL and gRPC metadata and explicit gaps.
+- `grouped_into` references the representative **Finding ID**.
+  `grouped_use_ids` lists the folded **Use IDs**. Each membership appears
+  exactly once on both sides, with one direct representative per folded
+  record. Reject dangling, duplicate, self, nested and cyclic memberships.
+  Each member keeps its own assessment and original caller in the JSON.
+- A fold requires matching use kind, nonempty sink file, start and end
+  byte offsets, presented status, and configured-log class. The latter applies
+  to `log_sink_candidate` records with a dependency whose source kind is
+  `configuration_source`. Outbound observations also require matching nonempty
+  destination proof. Proof uses the contract, binding, destination operand,
+  origin and transfers, controls and retained blockers described below.
+- `linked_use_ids` is reciprocal and uses Use IDs. It links independent
+  claims on a compatible recorded operation and invocation, including nested
+  template and rendering operations. `related_findings` uses Finding IDs and
+  expresses a directional association between an authorization claim and an
+  SSRF claim named in its recorded `authorization.server_side_requests`. Both
+  arrays reject self references, duplicates and incorrect endpoints. Preserve
+  each claim's assessment.
+
+For outbound folds, compare the destination origin, verified operation, contract,
+transport, operand slot, sink and operand evidence, binding evidence, applicable
+controls, origin paths and blockers. A request-origin or unestablished
+destination, a request path, missing binding/operand/origin evidence, or an
+unresolved origin or transform in the destination ledger prevents a fold.
+Use `outbound.destination_provenance` when supplied. The recorded external-data
+fallback uses a bound API model, destination dependencies and local gaps when
+the destination ledger is absent. There is no fallback for an observation with
+only sink location and an origin label. The proof comparison sorts and
+deduplicates evidence items, and ignores simple alias transfers on paths whose
+origin is other than external data. See the
+[fold implementation](../../scan/internal/report/outbound_grouping.go).
+
+## Evidence and assessment
+
+Evidence shares the source file's whole-file SHA-256 when the hash is recorded. Digests use 64 lowercase hexadecimal characters.
+The optional file inventory can omit auxiliary inputs. Compare known hashes
+within each file and check span order and known file bounds. Located spans have
+one-based lines and zero-based byte offsets. An unlocated gap can carry an
+empty span. For `symfony_config_unread`, `config_file_unread`, and `work_limit`,
+a gap may record the unread file with a start line of 1 and zero end line
+and byte offsets. The location identifies an unknown observation. Treat saved paths as labels. Excerpts and model-facing text do
+not establish the whole-file hash.
+
+Dependencies retain source evidence and ordered transfers. Path-group
+`dependencies` and `omitted`, resolution `dependency`, and analyzer-specific
+path and control indices refer to zero-based positions in the owning use.
+Each recorded path and input-value fact requires its dependency index.
+Filesystem path controls index the path's guards. Guard and extractor
+records carry a required context index. Command path controls, operand
+context indices, and the required indices on upload and deserialization
+controls refer to the use's context evidence. Check each
+consumed index within its corresponding array. `completeness`
+separates required evidence roles, supplied evidence, blockers, coverage
+limits, and resolved gaps. A resolution marked `discharged` must be verified
+and any referenced blocker and dependency must belong to that claim. An
+evidence omission describes what was withheld from a bounded request. A
+`lossless` omission records that the same source text was supplied elsewhere.
+
+| Field | Values and interpretation |
+| --- | --- |
+| `assessment.status`, `assessment.path_groups[].status`, `findings[].assessment_state` | `not_run`, `completed`, `failed`. Reflect the same assessment completion state. |
+| `assessment.answers` | Raw versioned model choices when present. Keep question version and request digest with the answers. |
+| `assessment.finding_status`, `assessment.path_groups[].finding_status` | Recorded assessment outcome when present. It uses the status vocabulary below and can differ from supported presentation. |
+| `findings[].status` | `confirmed_vulnerability`, `poor_practice`, `needs_review`, `needs_evidence`, `protected_for_claim`, `not_applicable`, `supported_potential`. |
+| `findings[].record_type` | `finding` for vulnerability and practice outcomes, `protection` for scoped protection, and `analysis` for review and advisory outcomes. |
+
+An assessment outcome of `needs_evidence` can present as Review or as a
+source-backed `poor_practice`. Deterministic practice needs recorded support,
+such as an interpolated query construction, a credential-bearing logging
+surface, an ineffective rendering control or client-controlled upload type.
+Confirmed and supported-potential results require a matching completed
+assessment. Confirmation also requires no assessment blockers. A completed,
+unblocked confirmation retains that status. Not Applicable requires a
+recorded basis, such as a stored-document-only operation.
+
+A judged Protected result requires a completed `protected_for_claim`
+outcome with effective `protection` of `sufficient` (or `protected` for
+configuration), source-backed evidence for the required roles, and no
+unresolved relevant blocker or judge-only coverage limit. The reader checks
+recorded controls and claim-specific answers before display can regenerate a
+Protected result. For injection, `injection_protection` determines the
+effective result. Preserve the separate raw `protection` answer even when
+it differs. Recorded XSS paths require compatible encoding or sanitization in
+the resolved rendering context. An unrun assessment can accompany
+source-established protection from encoding, sanitization, or supported
+non-content logging. An explicit missing-input blocker can explain a
+`needs_evidence` presentation.
+
+`assessment.deduplicated_from` identifies a direct origin by Use ID. Both
+assessments must be completed with matching request digest, use kind, question
+version, provider and model. Reject reuse chains, cycles and missing origins.
+A reused result adds no model usage. Unknown or absent evidence stays
+unqualified for comparison. See [interpreting results](interpreting-results.md).

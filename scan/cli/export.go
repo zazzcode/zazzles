@@ -24,18 +24,28 @@ func runExport(path string, asHTML bool, stdout, stderr io.Writer) int {
 		return exitError
 	}
 	defer f.Close()
+	if info, err := f.Stat(); err == nil && info.Mode().IsRegular() && info.Size() > maxSavedReportBytes {
+		fmt.Fprintln(stderr, "scan: saved report read failed or exceeds 512 MiB")
+		return exitError
+	}
 	data, err := io.ReadAll(io.LimitReader(f, maxSavedReportBytes+1))
 	if err != nil || len(data) > maxSavedReportBytes {
 		fmt.Fprintln(stderr, "scan: saved report read failed or exceeds 512 MiB")
 		return exitError
 	}
-	var saved analysis.AnalysisReport
-	if err := json.Unmarshal(data, &saved); err != nil || saved.SchemaVersion != analysis.ReportSchemaVersion || saved.Uses == nil {
-		fmt.Fprintln(stderr, "scan: expected a schema-v1, schema-v2 or schema-v3 canonical analysis report")
+	saved, err := analysis.ReadSaved(data)
+	if err != nil {
+		fmt.Fprintf(stderr, "scan: %v\n", err)
 		return exitError
 	}
+	if saved.SchemaVersion == analysis.ReportSchemaVersion && saved.PresentationVersion == 7 && saved.SourceSchemaVersion == 0 {
+		if err := report.ValidateSavedGroups(saved); err != nil {
+			fmt.Fprintf(stderr, "scan: %v\n", err)
+			return exitError
+		}
+	}
 	if asHTML {
-		if err := report.HTML(stdout, &saved); err != nil {
+		if err := report.HTML(stdout, saved); err != nil {
 			fmt.Fprintf(stderr, "scan: %v\n", err)
 			return exitError
 		}
@@ -43,7 +53,7 @@ func runExport(path string, asHTML bool, stdout, stderr io.Writer) int {
 	}
 	enc := json.NewEncoder(stdout)
 	enc.SetIndent("", "  ")
-	if err := enc.Encode(report.SARIF(&saved)); err != nil {
+	if err := enc.Encode(report.SARIF(saved)); err != nil {
 		fmt.Fprintf(stderr, "scan: %v\n", err)
 		return exitError
 	}

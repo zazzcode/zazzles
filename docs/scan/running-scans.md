@@ -263,7 +263,7 @@ Entry paths are relative to the target repository. Use `server.ts` for Juice Sho
 `src/server.ts` for the vulnerable TypeScript sample. Omit `--entry` to consider all selected JS/TS
 registration files. Explicit selection avoids conflating training snippets with production scope.
 
-The separate schema4 evidence report contains typed `entries`, `registrations`,
+The separate schema v4 evidence report contains typed `entries`, `registrations`,
 `dispatch_bindings`, `callables`, `invocation_contexts`, `uses`, `files`, `gaps` and `limitations`.
 Each use identifies its entry/invocation context, source fields, ordered local transfer evidence, candidate sink,
 snapshot hashes and assessment state. Direct named relative ESM imports, imported handler factories,
@@ -319,14 +319,18 @@ novel repositories remains incomplete; see [discovery design](../../.zazz/archit
 `--strings` flag remains a compatibility alias. Both perform the same analysis; add an explicitly
 configured `--judge` for the required model-assessed security workflow.
 
-Fresh analysis JSON uses `schema_version: 3` and `analysis_guidelines` metadata in place of
-`practice`. Route inventory JSON remains schema 1. HTML/SARIF export accepts saved analysis reports
-from schemas1/2/3, including historical guideline metadata. Current candidate and finding
-associations use `entry_id` and `invocation_context_id`; old route/client associations are
-converted only when reading saved reports. Original schema provenance is retained in
-`source_schema_version` for converted inputs. Saved sample reports retain their
-original assessments and provenance; changed guideline text or model inputs cannot reuse those
-answers as judgments of a new scan. Consumers reading fresh JSON should use `analysis_guidelines`.
+Fresh analysis JSON uses `schema_version: 4`, `presentation_version: 7`, and
+`analysis_guidelines` metadata. Route inventory stays on schema 1 and is a
+separate document type. Offline HTML and SARIF exports accept saved analysis
+schemas 1, 2, 3 and 4, subject to validation. Malformed or unsupported reports
+exit 1 with a reason on stderr and empty stdout.
+
+Saved v1 and v2 reports are converted once for rendering and preserve their
+original `source_schema_version` and historical answers. Saved v3 reports keep
+their v3 provenance. These files, including re-encoded historical reports,
+support investigation only. The remediation reader requires native v4 with
+presentation 7 and validates persisted identities and evidence before any
+rendering. See the [saved findings contract and compatibility matrix](findings-schema.md).
 
 ### Bounded Apollo GraphQL analysis
 

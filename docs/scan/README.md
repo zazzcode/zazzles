@@ -15,6 +15,7 @@ answers against scanner evidence before classifying them.
 | [Running scans](running-scans.md) | Judged scans, offline troubleshooting, scope, report output, and scan limits |
 | [Decision models](decision-models.md) | Providers, credentials, bounded request evidence, and rate controls |
 | [Interpreting results](interpreting-results.md) | Findings, Review, Protected, and Not Applicable outcomes, evidence, counts, and remediation |
+| [Saved findings JSON](findings-schema.md) | Version and export compatibility, persisted evidence, and the reader contract |
 | [CI/CD reports](ci.md) | Producing and retaining report artifacts in build pipelines |
 | [Sample reports](../samples/README.md) | Saved HTML, JSON, and SARIF outputs, target revisions, and a verification walkthrough |
 

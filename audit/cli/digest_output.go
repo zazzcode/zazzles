@@ -13,7 +13,6 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
-	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 )
 
@@ -112,12 +111,8 @@ func (b bundle) lockGraph(i int, p model.Project) (*facts.Graph, map[string]depd
 		return nil, nil
 	}
 	data := b.Raw[lock.Path]
-	read := npm.CopyGraph
-	if p.Ecosystem == "pnpm" {
-		read = pnpm.CopyGraph
-	}
-	graph, err := read(data, p.Workspaces)
-	if err != nil {
+	graph := nodeLockGraph(data, p)
+	if graph == nil {
 		return nil, nil
 	}
 	var entries map[string]depdigest.LockEntry
@@ -129,7 +124,7 @@ func (b bundle) lockGraph(i int, p model.Project) (*facts.Graph, map[string]depd
 			entries = lockfile.Packages
 		}
 	}
-	return &graph, entries
+	return graph, entries
 }
 
 // candidateFacts reduces the saved candidate inputs to what target facts and pointers read.

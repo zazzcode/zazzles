@@ -282,17 +282,7 @@ func maintained(projects []model.Project, candidates *model.CandidateOverview) b
 // WriteHTML renders the standalone report of a bundle without a digest, with a hash-pinned
 // local script.
 func WriteHTML(w io.Writer, f model.Findings) error {
-	return WriteHTMLDigest(w, f, "", nil)
-}
-
-// WriteHTMLWithSource includes the publisher-supplied source repository link.
-func WriteHTMLWithSource(w io.Writer, f model.Findings, sourceURL string) error {
-	return WriteHTMLDigest(w, f, sourceURL, nil)
-}
-
-// WriteHTMLDigest renders the report of a bundle without evidence.json.
-func WriteHTMLDigest(w io.Writer, f model.Findings, sourceURL string, d *Digest) error {
-	return WriteHTMLEvidence(w, f, sourceURL, d, nil)
+	return WriteHTMLEvidence(w, f, "", nil, nil)
 }
 
 // WriteHTMLEvidence renders the report: the first screen from the digest's sections and the

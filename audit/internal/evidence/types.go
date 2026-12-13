@@ -264,7 +264,7 @@ type ContextTarget struct {
 
 // LinkedBundle is a validated, separately audited bundle that --link names.
 type LinkedBundle struct {
-	// SideID identifies the bundle as Audit 15 does.
+	// SideID is the bundle's comparison side ID (compare.SideID).
 	SideID string
 	// Target is the bundle's target directory name.
 	Target string

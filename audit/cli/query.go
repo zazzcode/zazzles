@@ -172,8 +172,8 @@ func parseQuery(args []string) (queryOptions, error) {
 		return o, usageFailure("usage", "--bundle is required")
 	case o.sub == "evidence" && formatSet && o.format != "json":
 		return o, usageFailure("usage", "--format must be json for evidence")
-	case o.sub == "evidence" && o.section != "" && !slices.Contains(evidenceSections, o.section):
-		return o, usageFailure("usage", "--section must be one of "+strings.Join(evidenceSections, ", "))
+	case o.sub == "evidence" && o.section != "" && !slices.Contains(evidenceSectionNames(), o.section):
+		return o, usageFailure("usage", "--section must be one of "+strings.Join(evidenceSectionNames(), ", "))
 	case o.sub != "evidence" && o.format != "jsonl" && o.format != "table":
 		return o, usageFailure("usage", "--format must be jsonl or table")
 	case o.scope != "" && o.scope != "prod" && o.scope != "dev":
@@ -419,7 +419,7 @@ func invalidFile(file string, line int, err error) *queryError {
 func itoa(n int) string { return strconv.Itoa(n) }
 
 // linkedBundles validates each --link bundle as audit query validate does, exiting 3 on a
-// failure, and reads what linking needs: the Audit 15 side ID, the saved comparison capture,
+// failure, and reads what linking needs: the comparison side ID, the saved comparison capture,
 // and each project's lock digest, counts and lock consistency.
 func linkedBundles(dirs []string) ([]evidence.LinkedBundle, error) {
 	var out []evidence.LinkedBundle

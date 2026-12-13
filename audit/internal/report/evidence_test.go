@@ -128,7 +128,7 @@ func TestEvidenceBlockLines(t *testing.T) {
 	}
 }
 
-// TestSummaryEvidenceCutOrder is 18A §4.8: in fittedSummary's cut order the evidence block
+// TestSummaryEvidenceCutOrder checks that in fittedSummary's cut order the evidence block
 // collapses to one line after development rows collapse and before any row is cut.
 func TestSummaryEvidenceCutOrder(t *testing.T) {
 	e := sampleEvidence(3)

@@ -76,8 +76,9 @@ func reasonValues(t *testing.T, src string) []string {
 	return out
 }
 
-// spec43 is §4.3's table, copied from the contract: reason, evidence_needed, next_step.
-var spec43 = [][3]string{
+// inconclusiveNeedTable is the expected need of each inconclusive reason: reason,
+// evidence_needed, next_step.
+var inconclusiveNeedTable = [][3]string{
 	{"binding_unbound", "comparison_context_capture", "Audit both states with one --comparison-context declaration"},
 	{"binding_bound_with_reasons", "comparison_context_capture", "Audit both states with one --comparison-context declaration"},
 	{"binding_conflict", "comparison_context_capture", "Audit both states with one --comparison-context declaration"},
@@ -85,7 +86,7 @@ var spec43 = [][3]string{
 	{"feed_omission_same_version", "frozen_feed_replay", "Audit both states against one frozen feed fixture"},
 	{"predicate_changed", "frozen_feed_replay", "Audit both states against one frozen feed fixture"},
 	{"predicate_unavailable", "frozen_feed_replay", "Audit both states against one frozen feed fixture"},
-	{"predicate_unsupported", "supported_advisory_range", "Inspect the linked 18A disagreement"},
+	{"predicate_unsupported", "supported_advisory_range", "Inspect the linked run-evidence disagreement"},
 	{"predicate_contradicts_detector", "source_reconciliation", "Compare the detector record with the linked range"},
 	{"detector_version_changed", "same_detector_version", "Re-audit one state with the other's detector version"},
 	{"prerelease_successor", "stable_successor_or_frozen_feed", "Choose a stable successor, or replay on a frozen feed"},
@@ -107,10 +108,10 @@ func inconclusiveRow(id string, reasons ...string) *compare.Row {
 }
 
 func TestComparisonEvidenceInconclusiveNeeds(t *testing.T) {
-	if len(inconclusiveNeeds) != len(spec43) {
-		t.Errorf("%d mapped reasons, the contract maps %d", len(inconclusiveNeeds), len(spec43))
+	if len(inconclusiveNeeds) != len(inconclusiveNeedTable) {
+		t.Errorf("%d mapped reasons, the table maps %d", len(inconclusiveNeeds), len(inconclusiveNeedTable))
 	}
-	for _, want := range spec43 {
+	for _, want := range inconclusiveNeedTable {
 		t.Run(want[0], func(t *testing.T) {
 			// Each reason beside an annotation: the annotation is never a group.
 			groups, total := inconclusiveGroups([]*compare.Row{inconclusiveRow("r-1", want[0], compare.ReasonSuccessorOutsideBeforePredicate)})
@@ -150,13 +151,13 @@ func TestComparisonEvidenceInconclusiveNeeds(t *testing.T) {
 			t.Fatal(err)
 		}
 		values := reasonValues(t, string(src))
-		if len(values) < len(spec43) {
+		if len(values) < len(inconclusiveNeedTable) {
 			t.Fatalf("read %d constants", len(values))
 		}
 		if undecided := undecidedReasons(values); len(undecided) != 0 {
 			t.Errorf("reasons without a decision: %v", undecided)
 		}
-		for _, want := range spec43 {
+		for _, want := range inconclusiveNeedTable {
 			if !slices.Contains(values, want[0]) {
 				t.Errorf("mapped reason %s is not a comparator constant", want[0])
 			}
@@ -287,7 +288,7 @@ func TestComparisonEvidenceSizeCuts(t *testing.T) {
 
 	// Just under the full size: examples go first, and the units stay.
 	ComparisonLimit = len(full) - 1
-	cut, data, err := FitComparison(doc)
+	cut, data, err := fitComparison(doc)
 	if err != nil || len(data) > ComparisonLimit {
 		t.Fatalf("fit: %d bytes, %v", len(data), err)
 	}
@@ -303,7 +304,7 @@ func TestComparisonEvidenceSizeCuts(t *testing.T) {
 	withoutUnits.Units = []UnitResult{}
 	base, _ := MarshalComparison(NewComparisonEvidence("pair", []ComparisonView{withoutUnits}, nil, nil))
 	ComparisonLimit = len(base) + 40
-	cut, _, err = FitComparison(doc)
+	cut, _, err = fitComparison(doc)
 	if err != nil || len(cut.Comparisons[0].Units) != 0 || cut.Comparisons[0].UnitsCut != 1 || !slices.Contains(cut.Limits, "section_cut:units") ||
 		cut.Comparisons[0].Claim.Value != v.Claim.Value {
 		t.Errorf("units cut: %v %+v", err, cut.Limits)
@@ -324,7 +325,7 @@ func TestComparisonEvidenceSizeCuts(t *testing.T) {
 	ComparisonLimit = len(full)
 	base, _ = MarshalComparison(NewComparisonEvidence("pair", []ComparisonView{bare}, nil, nil))
 	ComparisonLimit = len(base) + 40
-	cut, _, err = FitComparison(doc)
+	cut, _, err = fitComparison(doc)
 	if ct := cut.Comparisons[0].Tracking; err != nil || len(ct.Advisories) != 0 || ct.AdvisoriesCut != 3 || ct.LibrariesCut != 1 ||
 		!slices.Contains(cut.Limits, "section_cut:tracking") || cut.Comparisons[0].UnitsCut != 1 {
 		t.Errorf("tracking cut: %v %+v %+v", err, cut.Limits, ct)

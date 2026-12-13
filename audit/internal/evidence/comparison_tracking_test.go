@@ -55,7 +55,7 @@ func buildView(t *testing.T, before, after *compare.Side) ComparisonView {
 	return v
 }
 
-// TestComparisonEvidenceTrackingIdentity is AC 10's in-memory identity_ambiguous case: A and B
+// TestComparisonEvidenceTrackingIdentity is the in-memory identity_ambiguous case: A and B
 // share a title on one package, so neither is joined, cleared or new.
 func TestComparisonEvidenceTrackingIdentity(t *testing.T) {
 	v := buildView(t, renumberedSide("title-before", "GHSA-aaaa-aaaa-aaaa"), renumberedSide("title-after", "GHSA-bbbb-bbbb-bbbb"))

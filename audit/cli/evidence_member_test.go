@@ -45,7 +45,7 @@ func linkedEvidence(t *testing.T, owner string, links ...string) evidence.Eviden
 	return e
 }
 
-// TestEvidenceMemberLock is AC 11: a workspace member that keeps its own lock, which predates
+// TestEvidenceMemberLock checks that a workspace member that keeps its own lock, which predates
 // a manifest addition, is shown beside the owner's totals and linked by digest only.
 func TestEvidenceMemberLock(t *testing.T) {
 	fakeTools(t, "npm")

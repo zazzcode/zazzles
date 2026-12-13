@@ -1,7 +1,7 @@
 package compare
 
 // Reason codes and match bases of the v1 comparison, one named constant per code. The
-// comparison evidence (Audit 18B) maps every constant here to the evidence that resolves it,
+// comparison evidence object maps every constant here to the evidence that resolves it,
 // lists it as an annotation or as a reason that never makes an advisory row inconclusive; its
 // completeness test fails on a constant without such a decision. Coverage reasons built from a
 // side label, a scope or a gap name keep their composed form at the call site.

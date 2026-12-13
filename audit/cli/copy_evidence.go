@@ -234,6 +234,23 @@ func loadCopyDeclarations(data []byte) (copyDeclarations, bool) {
 
 func nodeCopies(ecosystem string) bool { return ecosystem == "npm" || ecosystem == "pnpm" }
 
+// nodeLockGraph parses an npm or pnpm project's saved lock into its copy graph; nil for another
+// ecosystem or a lock that does not parse.
+func nodeLockGraph(data []byte, p model.Project) *facts.Graph {
+	read := npm.CopyGraph
+	switch p.Ecosystem {
+	case "npm":
+	case "pnpm":
+		read = pnpm.CopyGraph
+	default:
+		return nil
+	}
+	if graph, err := read(data, p.Workspaces); err == nil {
+		return &graph
+	}
+	return nil
+}
+
 func (b bundle) assessProjectCopies(i int, p model.Project, scope string) (facts.ProjectCopies, *facts.Graph) {
 	empty := facts.ProjectCopies{Dir: p.Dir, Ecosystem: p.Ecosystem, Copies: []facts.Copy{}, Records: []facts.RecordCopies{}}
 	switch {

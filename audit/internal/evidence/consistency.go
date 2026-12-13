@@ -8,6 +8,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 )
 
 // Unchecked edge classes, a closed list: none is ever reported inconsistent.
@@ -124,7 +125,7 @@ func (c lockCheck) unchecked(edge facts.Edge, spec string, target facts.Node) st
 	case target.Bundled != nil && *target.Bundled:
 		return uncheckedBundled
 	case strings.HasPrefix(spec, "workspace:") || strings.HasPrefix(spec, "link:") || strings.HasPrefix(spec, "file:") ||
-		strings.HasPrefix(edge.To, importerPrefix) || c.project.Ecosystem == "npm" && edge.To == "" && c.declared.linked(edge):
+		strings.HasPrefix(edge.To, pnpm.ImporterPrefix) || c.project.Ecosystem == "npm" && edge.To == "" && c.declared.linked(edge):
 		return uncheckedLocal
 	case strings.HasPrefix(spec, "npm:"):
 		return uncheckedAlias
@@ -140,8 +141,8 @@ func declaringLocation(edge facts.Edge) string {
 	switch {
 	case edge.From == "":
 		return edge.Manifest
-	case strings.HasPrefix(edge.From, importerPrefix):
-		return path.Join(strings.TrimPrefix(edge.From, importerPrefix), "package.json")
+	case strings.HasPrefix(edge.From, pnpm.ImporterPrefix):
+		return path.Join(strings.TrimPrefix(edge.From, pnpm.ImporterPrefix), "package.json")
 	}
 	return edge.From
 }

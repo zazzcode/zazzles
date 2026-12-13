@@ -31,7 +31,7 @@ const (
 	scopeObjective = "objective"
 )
 
-// clearanceClaim states the strongest claim the comparison supports for its scope (§4.6). It
+// clearanceClaim states the strongest claim the comparison supports for its scope. It
 // reads the comparator's tallies, rows and coverage; it adds no clearing basis.
 func clearanceClaim(in ComparisonInput, deltas []ProjectDelta) ClearanceClaim {
 	s := in.Result.Summary

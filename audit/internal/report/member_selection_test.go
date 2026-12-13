@@ -28,7 +28,7 @@ func TestSelectedReportOmitsWholeProjectCandidatePlans(t *testing.T) {
 		{Dir: ".", Ecosystem: "pnpm", Members: []string{"apps/a"}, Closure: []string{"apps/a"}},
 	}}}}
 	var out bytes.Buffer
-	if err := WriteHTMLDigest(&out, f, "", d); err != nil {
+	if err := WriteHTMLEvidence(&out, f, "", d, nil); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"outside-plan-location", "outside-candidate-group"} {

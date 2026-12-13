@@ -779,7 +779,7 @@
       "type": "object",
       "properties": {
         "side_id": {
-          "description": "The Audit 15 side ID.",
+          "description": "The side ID: a hash of the bundle's provenance, manifest digest and consumed evidence digests.",
           "type": "string"
         },
         "target_revision": {

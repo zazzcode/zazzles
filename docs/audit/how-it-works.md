@@ -110,7 +110,7 @@ from the copy placement rebuilt in memory, and give way to the records' own list
 `audit query dep <id>` if the two disagree. `evidence.json` states each count by unit and scope
 with the projects it covers, every source's state, open disagreements between sources, lock
 consistency and the member locks Audit did not audit; it is built from the run folder alone,
-and the report and summary show its values. [Run evidence](rules.md#run-evidence) The `raw/`
+and the report and summary show its values ([run evidence](rules.md#run-evidence)). The `raw/`
 directory holds tool stdout, captured input bytes, the gzip-compressed candidate inputs and the
 replay manifest, which records the path and digest of every file, `findings.json` and
 `remediation.json` included. Each file is kept once, and each JSON file has a published

@@ -23,7 +23,7 @@ const (
 // ComparisonSide is what the builder reads about one compared bundle beyond the comparator's
 // own view of it.
 type ComparisonSide struct {
-	// Evidence is the side's run evidence (18A), nil when it cannot be built.
+	// Evidence is the side's run evidence, nil when it cannot be built.
 	Evidence *Evidence
 	Findings model.Findings
 	// Candidates are the side's saved remediation facts; nil without them.
@@ -285,7 +285,7 @@ type ClearanceClaim struct {
 	Statement *string  `json:"statement"`
 }
 
-// Tracking is the per-advisory and per-library remediation status (Audit 18B §4.10). It
+// Tracking is the per-advisory and per-library remediation status. It
 // groups the comparator's advisory rows, whole-scope, and decides no outcome.
 type Tracking struct {
 	Advisories []AdvisoryTrack `json:"advisories"`

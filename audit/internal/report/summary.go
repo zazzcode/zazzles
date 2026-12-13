@@ -15,12 +15,7 @@ import (
 const SummaryLimit = 60_000
 
 // WriteSummary renders summary.md for a bundle without a digest.
-func WriteSummary(w io.Writer, f model.Findings) error { return WriteSummaryDigest(w, f, nil) }
-
-// WriteSummaryDigest renders summary.md for a bundle without evidence.json.
-func WriteSummaryDigest(w io.Writer, f model.Findings, d *Digest) error {
-	return WriteSummaryEvidence(w, f, d, nil)
-}
+func WriteSummary(w io.Writer, f model.Findings) error { return WriteSummaryEvidence(w, f, nil, nil) }
 
 // WriteSummaryEvidence renders summary.md, the report's first screen in Markdown: the digest's
 // verdict, run conditions, action tables and Left open, written by the digest's own functions,

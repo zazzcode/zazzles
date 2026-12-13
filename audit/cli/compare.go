@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"maps"
@@ -46,23 +47,8 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
 		return compareFailure(stderr, usageFailure("usage", compareUsage))
 	}
-	switch {
-	case before == "" || after == "":
-		return compareFailure(stderr, usageFailure("usage", "--before and --after are required"))
-	case format != "summary" && format != "jsonl" && !evidenceFormat(format):
-		return compareFailure(stderr, usageFailure("usage", "--format is summary, jsonl, evidence or html"))
-	case row != "" && explicitlySet(fs, "format"):
-		return compareFailure(stderr, usageFailure("usage", "--row prints one detail object and takes no --format"))
-	case explicitlySet(fs, "parent") && (row != "" || !evidenceFormat(format)):
-		return compareFailure(stderr, usageFailure("usage", "--parent needs --format evidence or html and takes no --row"))
-	case explicitlySet(fs, "parent") && parent == "":
-		return compareFailure(stderr, usageFailure("usage", "--parent needs a value"))
-	case explicitlySet(fs, "advisory") && explicitlySet(fs, "library"):
-		return compareFailure(stderr, usageFailure("usage", "--advisory and --library exclude each other"))
-	case (explicitlySet(fs, "advisory") || explicitlySet(fs, "library")) && (row != "" || !evidenceFormat(format)):
-		return compareFailure(stderr, usageFailure("usage", "--advisory and --library need an explicit --format evidence or html and take no --row"))
-	case explicitlySet(fs, "advisory") && advisory == "" || explicitlySet(fs, "library") && library == "":
-		return compareFailure(stderr, usageFailure("usage", "--advisory and --library need a value"))
+	if err := validateCompareFlags(fs, before, after, parent, format, row, advisory, library); err != nil {
+		return compareFailure(stderr, err)
 	}
 	var o *compare.Objective
 	var canonical []byte
@@ -131,6 +117,30 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 		return operational(stderr, err)
 	}
 	return exitOK
+}
+
+// validateCompareFlags checks audit compare's flag combinations: which flags are required,
+// which need a format or a value, and which exclude each other.
+func validateCompareFlags(fs *flag.FlagSet, before, after, parent, format, row, advisory, library string) error {
+	switch {
+	case before == "" || after == "":
+		return usageFailure("usage", "--before and --after are required")
+	case format != "summary" && format != "jsonl" && !evidenceFormat(format):
+		return usageFailure("usage", "--format is summary, jsonl, evidence or html")
+	case row != "" && explicitlySet(fs, "format"):
+		return usageFailure("usage", "--row prints one detail object and takes no --format")
+	case explicitlySet(fs, "parent") && (row != "" || !evidenceFormat(format)):
+		return usageFailure("usage", "--parent needs --format evidence or html and takes no --row")
+	case explicitlySet(fs, "parent") && parent == "":
+		return usageFailure("usage", "--parent needs a value")
+	case explicitlySet(fs, "advisory") && explicitlySet(fs, "library"):
+		return usageFailure("usage", "--advisory and --library exclude each other")
+	case (explicitlySet(fs, "advisory") || explicitlySet(fs, "library")) && (row != "" || !evidenceFormat(format)):
+		return usageFailure("usage", "--advisory and --library need an explicit --format evidence or html and take no --row")
+	case explicitlySet(fs, "advisory") && advisory == "" || explicitlySet(fs, "library") && library == "":
+		return usageFailure("usage", "--advisory and --library need a value")
+	}
+	return nil
 }
 
 // runCompare binds, compares and renders two loaded sides.

@@ -10,7 +10,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-// Lookup kinds, match labels and alias coverage values (Audit 18B §4.10).
+// Lookup kinds, match labels and alias coverage values.
 const (
 	kindTracking       = "tracking"
 	matchedByID        = "id"

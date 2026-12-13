@@ -14,7 +14,7 @@ var (
 	needContext     = need{"comparison_context_capture", "Audit both states with one --comparison-context declaration"}
 	needDetection   = need{"comparable_detection", "Re-audit both states with the same scope, passes and detector"}
 	needFrozenFeed  = need{"frozen_feed_replay", "Audit both states against one frozen feed fixture"}
-	needRange       = need{"supported_advisory_range", "Inspect the linked 18A disagreement"}
+	needRange       = need{"supported_advisory_range", "Inspect the linked run-evidence disagreement"}
 	needReconcile   = need{"source_reconciliation", "Compare the detector record with the linked range"}
 	needDetectorVer = need{"same_detector_version", "Re-audit one state with the other's detector version"}
 	needStable      = need{"stable_successor_or_frozen_feed", "Choose a stable successor, or replay on a frozen feed"}
@@ -32,7 +32,7 @@ var (
 // unmappedReason names the group of inconclusive rows without a mapped reason.
 const unmappedReason = "unmapped"
 
-// inconclusiveNeeds maps each reason that can leave an advisory row inconclusive (§4.3).
+// inconclusiveNeeds maps each reason that can leave an advisory row inconclusive to its need.
 var inconclusiveNeeds = map[string]need{
 	compare.ReasonBindingUnbound:               needContext,
 	compare.ReasonBindingBoundWithReasons:      needContext,
@@ -58,7 +58,7 @@ var inconclusiveNeeds = map[string]need{
 	compare.ReasonIdentityAmbiguous:            needAlias,
 }
 
-// annotationReasons describe a row and never decide it (§4.3); a prefix ends in a colon.
+// annotationReasons describe a row and never decide it; a prefix ends in a colon.
 var annotationReasons = []string{
 	compare.ReasonSuccessorOutsideBeforePredicate, compare.ReasonSeverityUnknown, compare.ReasonBeforePredicateClears,
 	compare.ReasonReachGained, compare.ReasonReachLost, compare.ReasonEnrichmentChanged, compare.ReasonAliasAdded,

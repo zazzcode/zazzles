@@ -51,7 +51,7 @@ func strengthText(s *string) string {
 	return *s
 }
 
-// checkTrackingInvariants checks AC 10's invariants against the comparator's own JSONL rows:
+// checkTrackingInvariants checks the tracking invariants against the comparator's own JSONL rows:
 // each entry's outcomes sum to its key's row count, and where each row names one unit per
 // side, the units_* values equal the distinct units the key affects.
 func checkTrackingInvariants(t *testing.T, v evidence.ComparisonView, rows []compare.Row) {

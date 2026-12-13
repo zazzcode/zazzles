@@ -9,7 +9,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-// Tracking statuses, strengths and reasons (Audit 18B §4.10).
+// Tracking statuses, strengths and reasons.
 const (
 	trackNew        = "new"
 	trackPartial    = "partially_remediated"
@@ -42,7 +42,7 @@ type trackFacts struct {
 	unknown                 [2]int
 	// absent is the project_absent_* reason of a project on one side only.
 	absent string
-	// bases are the cleared rows' match bases; mapped the inconclusive rows' §4.3 reasons.
+	// bases are the cleared rows' match bases; mapped the inconclusive rows' reasons that name a need.
 	bases  []string
 	mapped []string
 	frozen bool
@@ -50,7 +50,7 @@ type trackFacts struct {
 	unbound bool
 }
 
-// trackStatus applies §4.10's advisory rules in order, the first match winning, and names the
+// trackStatus applies the advisory status rules in order, the first match winning, and names the
 // weakest clearing basis. It reads the comparator's row outcomes and never re-decides them.
 func trackStatus(f trackFacts) (string, []string, *string) {
 	o := f.outcomes
@@ -122,7 +122,7 @@ func weakest(strengths []string) *string {
 	return optional(strengthOrder[rank])
 }
 
-// libraryStatus applies §4.10's library rules in order to its advisories' statuses.
+// libraryStatus applies the library status rules in order to its advisories' statuses.
 func libraryStatus(statuses []string, cleared, unknown bool) string {
 	actionable := slices.ContainsFunc(statuses, func(s string) bool { return s == trackOpen || s == trackPartial || s == trackNew })
 	switch {

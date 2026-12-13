@@ -51,12 +51,12 @@ func keepTracking(v *ComparisonView, keep, _ int) {
 // ComparisonLimit in the fixed order. A document that cannot fit fails with
 // ErrComparisonLimit and nothing is printed.
 func MarshalComparison(e ComparisonEvidence) ([]byte, error) {
-	_, data, err := FitComparison(e)
+	_, data, err := fitComparison(e)
 	return data, err
 }
 
-// FitComparison returns the document as MarshalComparison writes it, with its encoding.
-func FitComparison(e ComparisonEvidence) (ComparisonEvidence, []byte, error) {
+// fitComparison returns the document as MarshalComparison writes it, with its encoding.
+func fitComparison(e ComparisonEvidence) (ComparisonEvidence, []byte, error) {
 	data, err := encodeAny(e)
 	if err != nil || len(data) <= ComparisonLimit {
 		return e, data, err

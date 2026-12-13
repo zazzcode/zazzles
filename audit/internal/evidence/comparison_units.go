@@ -90,7 +90,7 @@ func correspondenceUnit(in ComparisonInput, c compare.Correspondence, b compare.
 	return u
 }
 
-// unitResult applies §4.4 to a unit's advisory outcomes. A clear beside an inconclusive
+// unitResult decides a unit's result from its advisory outcomes. A clear beside an inconclusive
 // advisory, with nothing remaining, stays inconclusive: no rule credits it as a partial clear.
 func unitResult(advisories []UnitAdvisory, successor bool) string {
 	has := func(outcome string) bool {

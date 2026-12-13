@@ -17,7 +17,7 @@ import (
 func pageOf(t *testing.T, f model.Findings, d *Digest) string {
 	t.Helper()
 	var page bytes.Buffer
-	if err := WriteHTMLDigest(&page, f, "", d); err != nil {
+	if err := WriteHTMLEvidence(&page, f, "", d, nil); err != nil {
 		t.Fatal(err)
 	}
 	return page.String()
@@ -26,7 +26,7 @@ func pageOf(t *testing.T, f model.Findings, d *Digest) string {
 func summaryOf(t *testing.T, f model.Findings, d *Digest) string {
 	t.Helper()
 	var b bytes.Buffer
-	if err := WriteSummaryDigest(&b, f, d); err != nil {
+	if err := WriteSummaryEvidence(&b, f, d, nil); err != nil {
 		t.Fatal(err)
 	}
 	return b.String()

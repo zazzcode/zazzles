@@ -1,11 +1,11 @@
 package evidence
 
 import (
-	"encoding/json"
 	"path"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 )
 
@@ -23,66 +23,25 @@ type declared struct {
 func readDeclared(ecosystem string, data []byte) declared {
 	d := declared{specs: map[string]map[string]string{}, links: map[string]bool{}}
 	if ecosystem == "pnpm" {
-		d.readPNPM(data)
-		return d
-	}
-	var lock struct {
-		Packages map[string]struct {
-			Link         bool              `json:"link"`
-			Dependencies map[string]string `json:"dependencies"`
-			Development  map[string]string `json:"devDependencies"`
-			Optional     map[string]string `json:"optionalDependencies"`
-			Peer         map[string]string `json:"peerDependencies"`
-		} `json:"packages"`
-	}
-	if json.Unmarshal(data, &lock) != nil {
-		return d
-	}
-	for location, entry := range lock.Packages {
-		d.links[location] = entry.Link
-		specs := map[string]string{}
-		// The copy graph's precedence: optional over production over peer over development.
-		for _, section := range []map[string]string{entry.Development, entry.Peer, entry.Dependencies, entry.Optional} {
-			for name, spec := range section {
-				specs[name] = spec
-			}
+		lock, err := pnpm.LockDeclarations(data)
+		if err != nil {
+			return d
 		}
-		d.specs[location] = specs
+		d.specs = lock.Importers
+		for _, selector := range lock.Overrides {
+			d.overrides = append(d.overrides, overriddenName(selector))
+		}
+		return d
+	}
+	locations, err := npm.LockDeclarations(data)
+	if err != nil {
+		return d
+	}
+	for location, entry := range locations {
+		d.links[location] = entry.Link
+		d.specs[location] = entry.Specs
 	}
 	return d
-}
-
-func (d *declared) readPNPM(data []byte) {
-	docs, err := pnpm.SelectLockDocuments(data)
-	if err != nil {
-		return
-	}
-	type dependency struct {
-		Specifier string `yaml:"specifier"`
-	}
-	var lock struct {
-		Overrides map[string]string `yaml:"overrides"`
-		Importers map[string]struct {
-			Dependencies map[string]dependency `yaml:"dependencies"`
-			Optional     map[string]dependency `yaml:"optionalDependencies"`
-			Development  map[string]dependency `yaml:"devDependencies"`
-		} `yaml:"importers"`
-	}
-	if docs.Project.Decode(&lock) != nil {
-		return
-	}
-	for importer, groups := range lock.Importers {
-		specs := map[string]string{}
-		for _, group := range []map[string]dependency{groups.Development, groups.Optional, groups.Dependencies} {
-			for name, dep := range group {
-				specs[name] = dep.Specifier
-			}
-		}
-		d.specs[importer] = specs
-	}
-	for selector := range lock.Overrides {
-		d.overrides = append(d.overrides, overriddenName(selector))
-	}
 }
 
 // overriddenName is the package a pnpm override selector pins: the last name of a parent
@@ -106,11 +65,8 @@ func declarer(ecosystem string, edge facts.Edge) string {
 	case edge.From == "":
 		return npmMember(edge.Manifest)
 	}
-	return strings.TrimPrefix(edge.From, importerPrefix)
+	return strings.TrimPrefix(edge.From, pnpm.ImporterPrefix)
 }
-
-// importerPrefix marks a pnpm workspace importer in the copy graph.
-const importerPrefix = "importer:"
 
 // spec is the spec the lock records for an edge, else the copy graph's range.
 func (d declared) spec(ecosystem string, edge facts.Edge) (string, bool) {

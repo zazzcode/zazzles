@@ -48,10 +48,10 @@ func countView(c evidence.Count) (cell, line string) {
 	return fmt.Sprint(*c.Value) + covered, fmt.Sprint(*c.Value) + covered
 }
 
-// TestEvidenceParityAndDisclosure is 18A AC 9: evidence.json, the report's evidence section,
+// TestEvidenceParityAndDisclosure checks that evidence.json, the report's evidence section,
 // its first-screen block and summary.md show the same values; a relocated bundle rebuilds and
 // re-renders byte for byte; hostile advisory text is escaped and a local path redacted in every
-// view. It also holds the first screen to its 13.09 budget.
+// view. It also holds the first screen to its line budget.
 func TestEvidenceParityAndDisclosure(t *testing.T) {
 	fakeTools(t, "npm", "pnpm")
 	out, _ := evidenceRun(t, "units/npm", "")
@@ -162,7 +162,7 @@ func TestEvidenceParityAndDisclosure(t *testing.T) {
 	}
 }
 
-// TestEvidenceNativeReportLine is 18A AC 2's report part: the native tool count line shows the
+// TestEvidenceNativeReportLine checks the report's native tool count line: it shows the
 // tool's own figure in its unit, with npm's reconciliation, not Audit's recount by band.
 func TestEvidenceNativeReportLine(t *testing.T) {
 	fakeTools(t, "npm", "pnpm")
@@ -184,8 +184,8 @@ func TestEvidenceNativeReportLine(t *testing.T) {
 	}
 }
 
-// TestEvidenceScale is 18A AC 10: evidence for a target of several generated projects stays
-// within the 2 MiB cap; past it, sections are cut in the §4.8 order and the report renders the
+// TestEvidenceScale checks that evidence for a target of several generated projects stays
+// within the 2 MiB cap; past it, sections are cut in their fixed order and the report renders the
 // cut evidence. Size and build time are logged for the run log.
 func TestEvidenceScale(t *testing.T) {
 	skipUnderRace(t)

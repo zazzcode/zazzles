@@ -34,7 +34,7 @@ var comparisonPage = template.Must(template.New("comparison").Funcs(template.Fun
 	"optional":      optional,
 	"countEntries":  countEntries,
 	"yesNo":         yesNo,
-	"strength":      func(s *string) string { return optional(s) },
+	"strength":      optional,
 	"notBound":      func(reasons []string) bool { return slices.Contains(reasons, bindingNotBound) },
 	"categories":    categoryList,
 	"unitText":      unitText,
@@ -50,8 +50,8 @@ var comparisonPage = template.Must(template.New("comparison").Funcs(template.Fun
 // not bound.
 const bindingNotBound = "binding_not_bound"
 
-// trackOrder is the tracking tables' status order: actionable entries first (Audit 18B
-// §4.10), which differs from the rule order on purpose.
+// trackOrder is the tracking tables' status order: actionable entries first, which differs
+// from the rule order on purpose.
 var trackOrder = []string{"open", "partially_remediated", "new", "unverified", "remediated"}
 
 // rows is one list of the page: the first listCap rows shown, the remainder collapsed, or, when

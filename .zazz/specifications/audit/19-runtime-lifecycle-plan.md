@@ -313,7 +313,7 @@ Outside Audit 19, each with its reason:
   verification. Both need Composer platform semantics that no Audit 19 case exercises.
 - **Python TOML lock groups.** Deployed dependency groups for Python TOML locks. Which groups
   deploy is a deployment fact that no committed file states; 19D reports `group_not_evaluated`.
-- **Python extras binding** (lead, 2026-12-12). Binding a requested extra to the locked
+- **Python extras binding** (lead, 2026-12-12; owner accepted as a follow-up, 2026-12-13). Binding a requested extra to the locked
   release's optional dependencies, so that `pkg[extra]` activates or removes those edges on the
   projected line. It needs each lock format's optional-dependency records read as edges and a
   rule for extras requested by several dependents, which no 19D case needs to report a change

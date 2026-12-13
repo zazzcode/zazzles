@@ -167,7 +167,7 @@ bundle validation, replay, HTML, digest, query and comparison paths.
 | A2 | A supported CI line, older declared floor and different final image stay separate. Nested roots and multi-stage builds keep their own provenance. |
 | A3 | Missing, indirect, floating, disabled and conflicting bindings stay conditional or unknown. No guessed deployment. |
 | A4 | An EOL Python line moves before the first package action. A candidate requiring the newer runtime becomes conditionally eligible. A higher minimum still blocks it. |
-| A5 | Patch-only minimum, excluded minor, upper cap, changed marker and extra activate or remove edges as expected. Missing metadata never clears a finding. |
+| A5 | Patch-only minimum, excluded minor, upper cap, changed marker and extra activate or remove edges as expected. Missing metadata never clears a finding. Owner, 2026-12-13: extras binding is a follow-up; until then an extra edge is `unknown` and never clears a finding. |
 | A6 | PHP platform pin and declared range conflict with a proposed line. Report both impact and the server evidence. Existing Composer and Node recommendations retain ordering. |
 | A7 | Fixed dates before, on and after support boundaries, including twelve-month and month-only cases, have deterministic outcomes. Test stale, malformed, unknown, newly released and future lines. |
 | A8 | Baseline and replay agree after clock advance and schedule replacement. A fresh assessment may differ. Reject a swapped schedule digest or companion. |

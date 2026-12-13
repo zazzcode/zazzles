@@ -4,8 +4,7 @@ Zazzles is a modular, open-source toolkit for improving application security and
 It detects vulnerabilities in third-party dependencies and application code, flags risky coding
 practices, and gives your coding agent a framework for automating fixes.
 
-Use the Remediation Framework to plan runtime and dependency upgrades, test changes and prepare
-draft pull requests for review. For application code, start with the evidence in the Code Scan
+Use the Remediation Framework to plan runtime and dependency upgrades, test changes and prepare pull requests for review. For application code, start with the evidence in the Code Scan
 report and work through prioritized issues with your coding agent.
 
 <a id="modules"></a>

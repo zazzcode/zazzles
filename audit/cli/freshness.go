@@ -1,13 +1,18 @@
 package cli
 
 import (
+	"cmp"
 	"errors"
 	"flag"
+	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
+	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
@@ -37,20 +42,33 @@ func (o freshnessFlags) validate() error {
 	return nil
 }
 
-func (b *bundle) checkMaintenance(f *model.Findings, target string, detail enrichmentFlags, packages freshnessFlags, env Env, rc *runContext) {
+// checkMaintenance adds the maintenance table of every recognized project at the assessment
+// instant. npm and pnpm projects get package rows and Node rows read against the bundle's
+// schedule snapshot; Python and PHP projects get runtime rows from their saved lifecycle
+// declarations and no package rows, so they send no request. It runs after captureRuntimes.
+func (b *bundle) checkMaintenance(f *model.Findings, target string, detail enrichmentFlags, packages freshnessFlags, env Env, rc *runContext, now time.Time) {
 	start := rc.now()
 	defer func() { rc.add("freshness", rc.now().Sub(start)) }()
-	now := env.Now().UTC()
+	now = now.UTC()
+	schedule := b.runtimeSnapshot()
 	inventories := make([][]model.LockedPackage, len(f.Projects))
 	reports := make([]*model.Maintenance, len(f.Projects))
 	for i := range f.Projects {
 		p := &f.Projects[i]
-		if p.Ecosystem != "npm" && p.Ecosystem != "pnpm" || p.Status == "excluded" {
+		if p.Status == "excluded" {
+			continue
+		}
+		if p.Ecosystem == "python" || p.Ecosystem == "php" {
+			p.Maintenance = &model.Maintenance{AsOf: now.Format(time.DateOnly), Packages: []model.PackageHealth{},
+				Runtime: lifecycleMaintenanceRows(b.Manifest.RuntimeLifecycle, *p, schedule, now), Notice: "Package freshness covers npm and pnpm."}
+			continue
+		}
+		if p.Ecosystem != "npm" && p.Ecosystem != "pnpm" {
 			continue
 		}
 		dir := filepath.Join(target, p.Dir)
 		m := &model.Maintenance{AsOf: now.Format(time.DateOnly), Packages: []model.PackageHealth{},
-			Runtime: freshness.NodeEvidence(dir, now, freshness.Legacy())}
+			Runtime: freshness.NodeEvidence(dir, now, schedule)}
 		p.Maintenance, reports[i] = m, m
 		e := b.Manifest.Projects[i].Lock
 		if e == nil {
@@ -78,4 +96,95 @@ func (b *bundle) checkMaintenance(f *model.Findings, target string, detail enric
 		}
 	}
 	freshness.Evaluate(env.Context, inventories, reports, now, rc.packageRegistry(env, detail.offline))
+}
+
+// lifecycleMaintenanceRows lists a Python or PHP project's maintenance runtime rows: the
+// lifecycle declarations of files in the project's own directory and its .github/workflows, in
+// the Node row order (manifest, version files, Dockerfile, workflows). Inherited, lock, measured
+// and detector declarations are not maintenance rows; findings.runtimes holds them.
+func lifecycleMaintenanceRows(raw *lifecycle.Raw, p model.Project, schedule *freshness.Snapshot, at time.Time) []model.RuntimeHealth {
+	rows := []model.RuntimeHealth{}
+	if raw == nil {
+		return rows
+	}
+	runtime := lifecycle.RuntimeOf(p.Ecosystem)
+	own := func(file string) (string, bool) {
+		if p.Dir == "." {
+			return file, true
+		}
+		return strings.CutPrefix(file, p.Dir+"/")
+	}
+	type ranked struct {
+		group int
+		file  string
+		d     model.RuntimeDeclaration
+	}
+	var selected []ranked
+	for _, d := range raw.Declarations {
+		if d.Project != p.Dir || d.Runtime != runtime || d.File == "" {
+			continue
+		}
+		rel, ok := own(d.File)
+		if !ok {
+			continue
+		}
+		group := -1
+		switch d.Source {
+		case "requires_python", "poetry_python", "composer_require", "composer_platform":
+			group = 0
+		case "python_version_file", "php_version_file":
+			if d.Binding == "direct" {
+				group = 1
+			}
+		case "container_stage":
+			if rel == "Dockerfile" {
+				group = 2
+			}
+		case "setup_python", "setup_php":
+			if path.Dir(rel) == ".github/workflows" {
+				group = 3
+			}
+		}
+		if group >= 0 {
+			selected = append(selected, ranked{group, rel, d})
+		}
+	}
+	slices.SortStableFunc(selected, func(a, b ranked) int {
+		return cmp.Or(cmp.Compare(a.group, b.group), cmp.Compare(a.file, b.file), cmp.Compare(a.d.Line, b.d.Line))
+	})
+	source := schedule.SourceURL(runtime)
+	for _, s := range selected {
+		rows = append(rows, maintenanceRows(s.file, s.d, runtime, source, schedule, at)...)
+	}
+	return slices.Compact(rows)
+}
+
+// plainVersion is a declaration that is a version and nothing else, such as 3.9.18 or 8.1.
+var plainVersion = regexp.MustCompile(`^v?[0-9]+(?:\.[0-9]+){0,2}$`)
+
+// maintenanceRows is one row per line a declaration names, with the line's status at the
+// instant; a declaration that names no line is one unknown row, or missing_minimum.
+func maintenanceRows(file string, d model.RuntimeDeclaration, runtime, source string, schedule *freshness.Snapshot, at time.Time) []model.RuntimeHealth {
+	base := model.RuntimeHealth{File: file, Declaration: d.Declaration, Status: "unknown", Source: source}
+	if d.Kind == "missing_minimum" {
+		base.Status = "missing_minimum"
+	}
+	if len(d.Normalized) == 0 {
+		return []model.RuntimeHealth{base}
+	}
+	var rows []model.RuntimeHealth
+	for _, line := range d.Normalized {
+		row := base
+		row.Version = line
+		if len(d.Normalized) > 1 {
+			row.Declaration = line
+		} else if plainVersion.MatchString(d.Declaration) {
+			row.Version = strings.TrimPrefix(d.Declaration, "v")
+		}
+		if status := schedule.Status(runtime, line, at); base.Status != "missing_minimum" {
+			row.Status, row.EOL = status.Status, status.End
+		}
+		rows = append(rows, row)
+	}
+	return rows
 }

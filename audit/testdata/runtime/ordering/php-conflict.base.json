@@ -1,0 +1,282 @@
+[
+  {
+    "dir": ".",
+    "ecosystem": "php",
+    "impact": [
+      {
+        "location": "composer.json",
+        "package": "php",
+        "requires": "\u003e=8.1 \u003c8.3",
+        "version": ""
+      },
+      {
+        "location": "composer.json config.platform",
+        "package": "php",
+        "requires": "8.1.27",
+        "version": "8.1.27"
+      }
+    ],
+    "plan": {
+      "actions": [
+        {
+          "action": "runtime-upgrade",
+          "current": "8.1.27",
+          "location": "",
+          "manifest_edit": false,
+          "package": "php",
+          "recommendations": [],
+          "target": "8.3.x"
+        },
+        {
+          "action": "range-refresh",
+          "change_size": "patch",
+          "current": "1.0.0",
+          "declaration": "^1.0",
+          "location": "zz/easy",
+          "manifest_edit": false,
+          "package": "zz/easy",
+          "recommendations": [
+            "58b22a78d8f19af530b481415fca6e956329805c8084c2d96de1ce6b4ca2e5f2"
+          ],
+          "resolves_status": "clears",
+          "resolves_to": "1.0.1",
+          "selectors": [
+            {
+              "kind": "prod",
+              "manifest": "composer.json",
+              "name": "zz/easy",
+              "range": "^1.0",
+              "to": "zz/easy"
+            }
+          ],
+          "target": "1.0.1"
+        },
+        {
+          "action": "range-refresh",
+          "change_size": "minor",
+          "current": "1.0.0",
+          "declaration": "^1.0",
+          "location": "zz/fixable",
+          "manifest_edit": false,
+          "package": "zz/fixable",
+          "recommendations": [
+            "9cfd41038759a30b3efe0f127b1f32571198b867491f96c5f14e5d1ac5bf7e84"
+          ],
+          "resolves_status": "clears",
+          "resolves_to": "1.1.0",
+          "selectors": [
+            {
+              "kind": "prod",
+              "manifest": "composer.json",
+              "name": "zz/fixable",
+              "range": "^1.0",
+              "to": "zz/fixable"
+            }
+          ],
+          "target": "1.1.0"
+        }
+      ],
+      "covered": [
+        "zz/easy",
+        "zz/fixable"
+      ],
+      "covered_copies": [
+        "",
+        ""
+      ],
+      "recommendations": [
+        "58b22a78d8f19af530b481415fca6e956329805c8084c2d96de1ce6b4ca2e5f2",
+        "9cfd41038759a30b3efe0f127b1f32571198b867491f96c5f14e5d1ac5bf7e84"
+      ],
+      "remaining": []
+    },
+    "recommendations": [
+      {
+        "actions": [
+          {
+            "action": "range-refresh",
+            "change_size": "patch",
+            "current": "1.0.0",
+            "declaration": "^1.0",
+            "location": "zz/easy",
+            "manifest_edit": false,
+            "package": "zz/easy",
+            "resolves_status": "clears",
+            "resolves_to": "1.0.1",
+            "selectors": [
+              {
+                "kind": "prod",
+                "manifest": "composer.json",
+                "name": "zz/easy",
+                "range": "^1.0",
+                "to": "zz/easy"
+              }
+            ],
+            "target": "1.0.1"
+          }
+        ],
+        "advisory_scope": "partial",
+        "conditional_copies": 0,
+        "controller": {
+          "kind": "prod",
+          "manifest": "composer.json",
+          "name": "zz/easy",
+          "range": "^1.0",
+          "to": "zz/easy"
+        },
+        "coverage": "partial",
+        "covered": [
+          {
+            "advisory_ids": [
+              "PKSA-zzzz-0001-0000"
+            ],
+            "location": "zz/easy",
+            "name": "zz/easy",
+            "reason": "requires_child_resolution",
+            "record": {
+              "name": "zz/easy",
+              "version": "1.0.0"
+            },
+            "selectors": [
+              {
+                "kind": "prod",
+                "manifest": "composer.json",
+                "name": "zz/easy",
+                "range": "^1.0",
+                "to": "zz/easy"
+              }
+            ],
+            "target": "1.0.1",
+            "version": "1.0.0"
+          }
+        ],
+        "eligibility": "eligible",
+        "evaluated": [
+          {
+            "coverage": "partial",
+            "covered": 1,
+            "eligibility": "eligible",
+            "held": [
+              "unresolved_edges"
+            ],
+            "status": "candidate-found"
+          }
+        ],
+        "gap_ids": [
+          "385e1c71832be3f5ac2c1f56562088dc1ce16a08ff9cadbe6a065c394d662137"
+        ],
+        "id": "58b22a78d8f19af530b481415fca6e956329805c8084c2d96de1ce6b4ca2e5f2",
+        "minimum_known": false,
+        "reason": "unresolved_edges",
+        "release_evidence": [
+          {
+            "engines": {
+              "php": "\u003e=8.1"
+            },
+            "package": "zz/easy",
+            "source": "repo.packagist.org",
+            "support": "unknown",
+            "version": "1.0.1"
+          }
+        ],
+        "remaining": [],
+        "requires_resolution": true,
+        "scope": "prod",
+        "status": "candidate-found"
+      },
+      {
+        "actions": [
+          {
+            "action": "range-refresh",
+            "change_size": "minor",
+            "current": "1.0.0",
+            "declaration": "^1.0",
+            "location": "zz/fixable",
+            "manifest_edit": false,
+            "package": "zz/fixable",
+            "resolves_status": "clears",
+            "resolves_to": "1.1.0",
+            "selectors": [
+              {
+                "kind": "prod",
+                "manifest": "composer.json",
+                "name": "zz/fixable",
+                "range": "^1.0",
+                "to": "zz/fixable"
+              }
+            ],
+            "target": "1.1.0"
+          }
+        ],
+        "advisory_scope": "partial",
+        "conditional_copies": 0,
+        "controller": {
+          "kind": "prod",
+          "manifest": "composer.json",
+          "name": "zz/fixable",
+          "range": "^1.0",
+          "to": "zz/fixable"
+        },
+        "coverage": "partial",
+        "covered": [
+          {
+            "advisory_ids": [
+              "PKSA-zzzz-0002-0000"
+            ],
+            "location": "zz/fixable",
+            "name": "zz/fixable",
+            "reason": "requires_child_resolution",
+            "record": {
+              "name": "zz/fixable",
+              "version": "1.0.0"
+            },
+            "selectors": [
+              {
+                "kind": "prod",
+                "manifest": "composer.json",
+                "name": "zz/fixable",
+                "range": "^1.0",
+                "to": "zz/fixable"
+              }
+            ],
+            "target": "1.1.0",
+            "version": "1.0.0"
+          }
+        ],
+        "eligibility": "eligible",
+        "evaluated": [
+          {
+            "coverage": "partial",
+            "covered": 1,
+            "eligibility": "eligible",
+            "held": [
+              "unresolved_edges"
+            ],
+            "status": "candidate-found"
+          }
+        ],
+        "gap_ids": [
+          "385e1c71832be3f5ac2c1f56562088dc1ce16a08ff9cadbe6a065c394d662137"
+        ],
+        "id": "9cfd41038759a30b3efe0f127b1f32571198b867491f96c5f14e5d1ac5bf7e84",
+        "minimum_known": false,
+        "reason": "unresolved_edges",
+        "release_evidence": [
+          {
+            "engines": {
+              "php": "^8.2"
+            },
+            "package": "zz/fixable",
+            "source": "repo.packagist.org",
+            "support": "unknown",
+            "version": "1.1.0"
+          }
+        ],
+        "remaining": [],
+        "requires_resolution": true,
+        "scope": "prod",
+        "status": "candidate-found"
+      }
+    ]
+  }
+]

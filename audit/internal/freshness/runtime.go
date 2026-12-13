@@ -20,8 +20,9 @@ var literalNode = regexp.MustCompile(`^v?([0-9]+)(?:\.([0-9]+|[xX*]))?(?:\.([0-9
 var dockerNode = regexp.MustCompile(`(?im)^\s*FROM\s+(?:--platform=\S+\s+)?(?:docker\.io/library/)?node:([0-9][0-9.xX*]*)(?:[-@\s]|$)`)
 
 // NodeEvidence checks local declarations without executing project code or tool commands,
-// against the Node lines of a schedule snapshot. A row is supported, eol, or unknown for a line
-// the snapshot does not list or that has not started.
+// against the Node lines of a schedule snapshot. A row is supported, ending (support ends
+// within twelve months), eol, or unknown for a line the snapshot does not list or that has not
+// started.
 func NodeEvidence(project string, now time.Time, schedule *Snapshot) []model.RuntimeHealth {
 	result := []model.RuntimeHealth{}
 	root, err := os.OpenRoot(project)
@@ -88,11 +89,8 @@ func nodeCheck(schedule *Snapshot, now time.Time, file, declaration, version str
 		return result
 	}
 	result.EOL = window.SecurityEnd
-	if end, err := time.Parse(time.DateOnly, result.EOL); err == nil {
-		result.Status = "supported"
-		if !now.Before(end) {
-			result.Status = "eol"
-		}
+	if _, ok := parseEnd(result.EOL); ok {
+		result.Status = lineStatus(window, now).Status
 	}
 	return result
 }

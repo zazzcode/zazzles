@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/cachedir"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 func TestFreshnessRunReplay(t *testing.T) {
@@ -98,4 +99,98 @@ func TestFreshnessRunReplay(t *testing.T) {
 		t.Fatal("expected both publication dates in the HTML report")
 	}
 	expect(t, 2, env, "run", "--target", target, "--out", out, "--package-freshness-include", "minimist")
+}
+
+// TestMaintenanceRuntimeRowsPythonPHP (19C AC 1, A1): with --package-freshness a Python or PHP
+// project gets the Node maintenance table, its runtime rows taken from the project's own
+// lifecycle declarations in manifest, version file, Dockerfile and workflow order, and no
+// request is sent.
+func TestMaintenanceRuntimeRowsPythonPHP(t *testing.T) {
+	type row = model.RuntimeHealth
+	python := embeddedSnapshot().SourceURL("python")
+	php := embeddedSnapshot().SourceURL("php")
+	check := func(t *testing.T, out string, want []row) {
+		t.Helper()
+		f := findings(t, out)
+		m := f.Projects[0].Maintenance
+		if m == nil {
+			t.Fatal("no maintenance object")
+		}
+		if m.AsOf != "2026-12-12" || m.Packages == nil || len(m.Packages) != 0 || m.Notice != "Package freshness covers npm and pnpm." {
+			t.Errorf("maintenance header: %+v", m)
+		}
+		if !reflect.DeepEqual(m.Runtime, want) {
+			t.Errorf("runtime rows:\n got %+v\nwant %+v", m.Runtime, want)
+		}
+		if !runManifest(t, out).PackageFreshness {
+			t.Error("manifest does not record package freshness")
+		}
+		replay := filepath.Join(t.TempDir(), "replay")
+		expect(t, 0, lifecycleEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+		if got := findings(t, replay).Projects[0].Maintenance; !reflect.DeepEqual(got, m) {
+			t.Errorf("raw replay changed maintenance: %+v", got)
+		}
+	}
+	refusing := func(t *testing.T) Env {
+		env := lifecycleEnv()
+		env.packageTransport, env.advisoryTransport = refusingTransport(t), refusingTransport(t)
+		return env
+	}
+	t.Run("python", func(t *testing.T) {
+		fakeTools(t)
+		pythonTool(t, "pip-audit", "2.10.1", "", get(t, "../testdata/pip-audit/outputs/clean.json"), 0)
+		dir := t.TempDir()
+		target := cloneFixture(t, dir, "runtime/eol-python")
+		out := filepath.Join(dir, "out")
+		expect(t, 0, refusing(t), "run", "--target", target, "--out", out, "--no-input", "--package-freshness")
+		check(t, out, []row{
+			{File: "pyproject.toml", Declaration: ">=3.7", Version: "3.7", Status: "eol", EOL: "2023-06-27", Source: python},
+			{File: ".python-version", Declaration: "3.9.18", Version: "3.9.18", Status: "eol", EOL: "2025-10-31", Source: python},
+		})
+	})
+	t.Run("php", func(t *testing.T) {
+		fakeTools(t)
+		dir := t.TempDir()
+		target := cloneFixture(t, dir, "runtime/eol-php")
+		out := filepath.Join(dir, "out")
+		clean := composerFakePass{stdout: composerClean}
+		installFakeComposer(t, target, "", target, clean, clean)
+		expect(t, 0, refusing(t), "run", "--target", target, "--out", out, "--no-input", "--package-freshness")
+		check(t, out, []row{
+			{File: "composer.json", Declaration: "^7.3 || ^8.1", Version: "7.3", Status: "eol", Source: php},
+			{File: "composer.json", Declaration: "8.1.27", Version: "8.1.27", Status: "eol", EOL: "2025-12-31", Source: php},
+		})
+	})
+	t.Run("scope", func(t *testing.T) {
+		// Workflow and Dockerfile rows of the project's own directory follow its manifest and version
+		// files; a measured release is not a maintenance row.
+		fakeTools(t)
+		pythonTool(t, "pip-audit", "2.10.1", "", get(t, "../testdata/pip-audit/outputs/clean.json"), 0)
+		dir := t.TempDir()
+		target := cloneFixture(t, dir, "runtime/eol-python")
+		for name, content := range map[string]string{
+			".github/workflows/ci.yml": "jobs:\n  test:\n    steps:\n      - uses: actions/setup-python@v5\n        with:\n          python-version: '3.12'\n",
+			"Dockerfile":               "FROM python:3.11-slim AS build\nFROM python:3.13-slim\n",
+		} {
+			if err := os.MkdirAll(filepath.Dir(filepath.Join(target, name)), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(target, name), []byte(content), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		record := filepath.Join(dir, "observed.json")
+		if err := os.WriteFile(record, []byte(`{"schema":"zazzles.audit.runtime-observation/v1","project":".","environment":"production","runtime":"python","version":"3.12.7"}`), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		out := filepath.Join(dir, "out")
+		expect(t, 0, refusing(t), "run", "--target", target, "--out", out, "--no-input", "--package-freshness", "--runtime-evidence", record)
+		check(t, out, []row{
+			{File: "pyproject.toml", Declaration: ">=3.7", Version: "3.7", Status: "eol", EOL: "2023-06-27", Source: python},
+			{File: ".python-version", Declaration: "3.9.18", Version: "3.9.18", Status: "eol", EOL: "2025-10-31", Source: python},
+			{File: "Dockerfile", Declaration: "python:3.11-slim", Version: "3.11", Status: "ending", EOL: "2027-10", Source: python},
+			{File: "Dockerfile", Declaration: "python:3.13-slim", Version: "3.13", Status: "supported", EOL: "2029-10", Source: python},
+			{File: ".github/workflows/ci.yml", Declaration: "3.12", Version: "3.12", Status: "supported", EOL: "2028-10", Source: python},
+		})
+	})
 }

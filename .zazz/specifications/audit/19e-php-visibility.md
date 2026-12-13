@@ -173,6 +173,32 @@ TDD entry: `TestPHPRuntimeDisabledVisible`.
 - 2026-12-12. Lead: §4.4 and AC 6 give Node and Composer actions a real `prerequisite` from a
   current-line check, replacing the Agent's conservative "stack everything" rule, so
   independent fixes are not stacked behind the runtime move.
+- 2026-12-12. Implementation (opus). Choices the contract left open, all field-only:
+  - `prerequisite_reason` is a separate field (`current_runtime_unknown`); an unknown current
+    runtime also sets `basis: runtime` and `prerequisite: runtime-upgrade` on every package
+    action. An action whose target release has no release evidence, or whose requirement
+    cannot be matched, links as `basis: runtime` (not shown to work on the current line).
+    Actions without a target (override removal) stay unlinked unless the current is unknown.
+    The runtime action itself carries no link.
+  - The current-line impact matches the bound value itself (18.0.0 for a floor, 8.1.27 for a
+    pin); the move target keeps `lineCeiling`. `requires_newer` compares the range's lowest
+    admitted release (`npm.MinimumVersion`, the existing Composer floor search exported as
+    `composer.MinimumPHP`) with the line's ceiling. The pin row stays a move-target row only.
+  - The limit `recommended_below_locked_minimum` also applies with no move when the current
+    line is the recommended line and holds a `requires_newer` row (`.nvmrc` 24.11.1 on
+    `node-floor`): the contract's rule is per row on the recommended line.
+  - A Node binding saved without its source (`declared`, earlier bundles) has no
+    `current_basis`; there is no kind to name.
+  - `conflicts[].lines` are the conflicting declarations' normalized lines; `observed[]` is
+    sorted by environment, then version; both come from the inline `runtime_lifecycle` object
+    at companion build and replay, derived on the bundle's saved schedule.
+  - Digest and HTML report keep their bytes: both read only move-line impact rows
+    (`RuntimeBaseline.MoveImpact`), and the digest leaves out a `platform-disabled` baseline
+    as before it existed. The report view shows that baseline; its wording is 19F's.
+  - `audit/internal/model/remediation.go` is unchanged: the report view carries no new field.
+  - Golden: `audit/testdata/recommendations/bundle` (unbound Node: `current_basis: unbound`,
+    empty `conflicts`/`observed`, four package actions linked with
+    `current_runtime_unknown`; digests in `findings.json` and `raw/run.json` follow).
 
 ## Shared agent rules
 

@@ -144,8 +144,8 @@ func TestNodeLifecycle(t *testing.T) {
 	now := time.Date(2026, 11, 29, 0, 0, 0, 0, time.UTC)
 	results := NodeEvidence(root, now, Legacy())
 	if len(results) != 5 || results[0].Status != "eol" || results[0].Version != "14.2.0" ||
-		results[1].Status != "eol" || results[2].Status != "supported" ||
-		results[3].Status != "eol" || results[3].Declaration != "14" || results[4].Status != "supported" {
+		results[1].Status != "eol" || results[2].Status != "ending" ||
+		results[3].Status != "eol" || results[3].Declaration != "14" || results[4].Status != "ending" {
 		t.Fatalf("runtime findings: %+v", results)
 	}
 	put("package.json", `{"engines":{"node":"*"}}`)

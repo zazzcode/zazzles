@@ -110,7 +110,7 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 			CurrentEndPrecision: rt.CurrentEndPrecision, RecommendedEndPrecision: rt.RecommendedEndPrecision,
 			ScheduleID: rt.ScheduleID, Limits: rt.Limits,
 		}
-		for _, impact := range rt.Impact {
+		for _, impact := range rt.MoveImpact() {
 			out.Impact = append(out.Impact, model.CandidateRuntimeImpact{Package: impact.Package, Version: impact.Version, Location: impact.Location, Requires: impact.Requires})
 		}
 		overview.Runtimes = append(overview.Runtimes, out)

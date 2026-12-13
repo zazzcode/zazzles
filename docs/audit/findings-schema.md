@@ -214,7 +214,7 @@ onward and checks every target against every published advisory:
 | `evaluated[].blockers` | For a controller release held by `range_excludes`, the excluding selectors as `<declaring package> → <package> <range>`, at most five and a `+N more` entry |
 | `installed_deprecated` | The registry's deprecation flag for the controller's installed release, when known |
 | `covered[].reason: removed_by_target` | The copy leaves the install because no changed release declares its package |
-| `runtime` | The project's runtime baseline: the bound version and its source, support status and end date, the recommended supported line, the version the recommendations were evaluated on, the schedule source, and `impact`, the locked packages, manifest and platform pin whose runtime range excludes the recommended line; `impact_unavailable` marks a lockfile Audit could not read for it. `impact` is absent when the bound runtime is kept, and an absent or empty `impact` on a moved runtime means nothing excludes the recommended line. `current_eol` and `recommended_eol` are the first unsupported day (`YYYY-MM-DD`) or month (`YYYY-MM`), with `current_end_precision` and `recommended_end_precision` `day` or `month`. `schedule_id`, `schedule_sha256` and `schedule_retrieved` identify the schedule snapshot saved inline in `raw/run.json` as `runtime_schedules`; the legacy snapshot has no retrieval date. `limits` lists `schedule_assumed:<id>`, `schedule_stale:<runtime>` or `schedule_future` |
+| `runtime` | The project's runtime baseline: the bound version and its source, support status and end date, the recommended supported line, the version the recommendations were evaluated on, the schedule source, and `impact`, the locked packages, manifest and platform pin whose runtime range excludes the recommended line; `impact_unavailable` marks a lockfile Audit could not read for it. An absent or empty `impact` means nothing excludes the recommended line or the current one. `current_eol` and `recommended_eol` are the first unsupported day (`YYYY-MM-DD`) or month (`YYYY-MM`), with `current_end_precision` and `recommended_end_precision` `day` or `month`. `schedule_id`, `schedule_sha256` and `schedule_retrieved` identify the schedule snapshot saved inline in `raw/run.json` as `runtime_schedules`; the legacy snapshot has no retrieval date. `limits` lists `schedule_assumed:<id>`, `schedule_stale:<runtime>`, `schedule_future` or `recommended_below_locked_minimum` (a recommended-line impact row has `requires_newer`). `current_basis` is `exact`, `line`, `floor` or `unbound` for Node.js and PHP; `current_source: platform-disabled` marks `config.platform.php: false`. Impact is also listed for the current bound value, even with no move; each row has `line`, the line key it was evaluated on, and `reason`, `requires_newer` or `excludes_line`. `conflicts` holds `{environment, declarations, lines}` for each lifecycle row whose declarations disagree, and `observed` holds `{environment, version, line, status, end, end_precision}` for each measured release; both are always present and never change the binding |
 
 A step names the highest compatible clearing release. A `refresh` keeps its target within what
 the current selectors admit. An `upgrade-blocked` step names the lowest clearing release that cannot be installed as the
@@ -284,6 +284,7 @@ replaces a member's action. [Joint rule](rules.md#how-targets-are-chosen-on-real
 | `candidates[].joint` | Every tried set: `id` (`j-` and 12 hex digits of the SHA-256 of the sorted controller identities and targets), `controllers` (`manifest`, `name`, `location`, `current`, and on a successful entry the `target` it moves to), `origin` (`shared_residual`, `peer_link` or `sibling_target`), `status` (`candidate-found`, `none-available` or `unknown`), `reason` on a failed set (the furthest combination's, such as `no_added_coverage`, `introduces_affected`, `uncovers_planned`, `peer_incompatible`, `range_excludes` or `no_trial_release`), `covered` (the copies the combination clears that the plan's single recommendations do not), `added` (their number), `remaining` (copies in the controllers' subtrees it leaves), `actions`, `unmet_peers` (judged with every controller moved), `trials` (combinations tried), `requires_resolution` and `release_evidence` (each target release). Omitted when no set was tried |
 | `plan.joint` | The IDs of the joint recommendations the plan picked, in set order |
 | `plan.actions[].joint` | The picked joint recommendation the action belongs to; its actions must be applied together |
+| `plan.actions[].basis`, `prerequisite`, `prerequisite_reason` | Set on a package action of a plan that moves Node.js or PHP when the action's target release is not shown to work on the current runtime: `basis: runtime` and `prerequisite: runtime-upgrade`, with `prerequisite_reason: current_runtime_unknown` when the current runtime is unbound. Absent on an action admitted on the current line and on the runtime action |
 | `plan.excluded[].reason: superseded_by_joint` | A picked single recommendation whose lower target a joint pick replaced |
 | `candidates[].reasons: joint_limit` | More than 32 sets existed; the first 32 in set order were tried |
 
@@ -345,7 +346,7 @@ record `uncaptured_overrides`, the packages a scoped or nested root override can
 copies are held as unverified overrides. `environment_sources` records where each runtime
 binding came from: `pin`, `engines`, `ancestor-pin:<dir>` or `ancestor-engines:<dir>` for
 Node.js; a nested project inherits the nearest version file or `engines.node` up to the
-target root. For PHP, `runtime.current_source` reports `platform` or `require`.
+target root. For PHP, `runtime.current_source` reports `platform`, `require` or `platform-disabled`.
 
 ### Digest and dependency records
 
@@ -785,7 +786,9 @@ ordering bands and `--fail-on` uses the CVSS band when a score exists. See
 ### Runtime and package maintenance
 
 With `--package-freshness`, the project's optional `maintenance` records the reference date
-(`as_of`), `packages`, `runtime` and any inventory `notice`.
+(`as_of`), `packages`, `runtime` and any inventory `notice`. npm and pnpm projects get package
+and runtime rows. Python and PHP projects get runtime rows only, with `packages: []` and the
+notice `Package freshness covers npm and pnpm.`; they send no registry request.
 
 Package rows include direct dependencies and any explicitly selected transitive dependencies.
 Each row records `name`, `version`,
@@ -796,8 +799,15 @@ Optional `published` and `release_age_days` use `publication_source` (`npm_regis
 public registry response, including prereleases. `no_recent_release` flags a last known release
 at least 365 days old. Stable updates record `latest`, `update_since`, `within_range`, `update_status`
 and `overdue` when applicable. Publisher-provided `deprecated` is attached to the exact
-installed version. Runtime rows cite `file`, `declaration`, and `source`, with the `version`,
-`status` and `eol` date when known. Absence of a date or age represents unknown evidence.
+installed version. Runtime rows cite `file` (relative to the project), `declaration`, and
+`source` (the runtime's schedule source in the bundle's saved snapshot), with the `version`,
+`status` and `eol` date when known. `status` is `supported`, `ending` (support ends within
+twelve months), `eol`, `missing_minimum` or `unknown`. Rows list the project's own manifest
+declaration, version files, `Dockerfile` stages and `.github/workflows` setup steps, in that
+order. Python and PHP rows come from the project's [runtime lifecycle](#runtime-lifecycle)
+declarations in those files; a floor's `version` is its lowest admitted line. Inherited, lock,
+measured (`observed:*`) and detector declarations stay in `findings.runtimes` only. Absence of a
+date or age represents unknown evidence.
 
 The manifest's optional `package_freshness` flag indicates that the digested enrichment snapshot
 contains maintenance results. The replay snapshot supplies the evaluated findings. Older bundles

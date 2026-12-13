@@ -71,6 +71,25 @@ TDD entry: `TestMaintenanceRuntimeRowsPythonPHP/python`.
 - 2026-12-12. Owner direction (plan decision 18): measured releases stay out of maintenance
   rows, the Agent's pass-through of `maintenance` is recorded, and the gate is the plan's full
   `go test ./agent/... -count=1`.
+- 2026-12-12. Implementation (opus). Adaptive choices within §4:
+  - "The project's own directory" is read by file location, not by `binding`: 19B gives every
+    workflow `setup-*` step `binding: indirect`, so a strict `direct` filter would drop the
+    workflow rows §4 names. Version files keep `binding: direct`, so an ancestor's file is not a
+    row.
+  - Lock declarations (`uv.lock`, `composer.lock` `platform-overrides.php` and the other lock
+    sources) are not rows: the Node scope has no lock source, and they stay in
+    `findings.runtimes`. `Dockerfile` means the project's `Dockerfile` only, as in `NodeEvidence`.
+  - A floor's or range's `version` is its lowest admitted line (`>=3.7` → `3.7`); a plain
+    version keeps its text; a matrix gives one row per line, as Node does.
+  - `checkMaintenance` now runs after `captureRuntimes`, which it reads, and uses the
+    assessment's single clock read (plan decision 5) in place of a second `env.Now()`. With the
+    fixed test clock no golden moves.
+  - Node rows reuse the schedule's own status rule (`lineStatus`) for `ending`. No golden carries
+    maintenance, so only `TestNodeLifecycle`'s two 22.x rows move.
+  - Files outside §3's table: `audit/internal/freshness/freshness_test.go` (the named 22.x
+    rows), `audit/internal/report/maintenance_test.go` (AC 3) and the keys in
+    `audit/testdata/runtime/README.md`. The HTML runtime table header still reads "Node.js
+    evidence"; rendering is 19F's.
 
 ## Shared agent rules
 

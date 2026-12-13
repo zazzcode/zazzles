@@ -83,3 +83,41 @@ One project or file per case; run with `--ecosystems npm,python,php`. None yield
 engines text with HTML and a local-path sentinel, an `.nvmrc` with control characters and a
 300-byte `.node-version` (`declaration_oversized`). The test adds a 2 MiB `.python-version`, a
 symlinked `.php-version` and 2,001 Dockerfile stages in a temporary copy.
+
+## Maintenance rows (`TestMaintenanceRuntimeRowsPythonPHP`)
+
+`--package-freshness` on `eol-python` and `eol-php`: `packages: []`, the notice
+`Package freshness covers npm and pnpm.` and these runtime rows, in this order. No request is
+sent. `source` is the runtime's first schedule source.
+
+| Fixture | `file` | `declaration` | `version` | `status` | `eol` |
+| --- | --- | --- | --- | --- | --- |
+| `eol-python` | `pyproject.toml` | `>=3.7` | `3.7` | `eol` | `2023-06-27` |
+| `eol-python` | `.python-version` | `3.9.18` | `3.9.18` | `eol` | `2025-10-31` |
+| `eol-php` | `composer.json` | `^7.3 \|\| ^8.1` | `7.3` | `eol` | none (older than the schedule) |
+| `eol-php` | `composer.json` | `8.1.27` | `8.1.27` | `eol` | `2025-12-31` |
+
+The `scope` subtest adds to `eol-python` a `Dockerfile` (`python:3.11-slim AS build`, final
+`python:3.13-slim`), a workflow `setup-python` `3.12` and a measured 3.12.7 record. The rows
+gain `3.11` `ending` (`2027-10`) and `3.13` `supported` (`2029-10`) from the `Dockerfile`, then
+`3.12` `supported` (`2028-10`) from the workflow; the measured release adds no row.
+
+## Baseline evidence (19E)
+
+Each fixture carries its local registry responses under `registry/` (npm documents by name,
+Packagist `p2` documents by vendor and package), served by the test transport and removed from
+the audited copy with `audit/` and `evidence/`. `ordering/*.base.json` holds, per run, the
+plan, recommendations and move-line impact the slice base produced before 19E's code; the tests
+compare 19E's output with them without the fields 19E adds.
+
+| Fixture | Inputs | Expected at 2026-12-12 | Test |
+| --- | --- | --- | --- |
+| `php-conflict` | `require.php` `>=8.1 <8.3`, `config.platform.php` 8.1.27, lock override 8.2.0; `zz/easy` fix 1.0.1 needs `>=8.1`, `zz/fixable` fix 1.1.0 needs `^8.2`; `evidence/` records production 8.2.10 and cli 8.1.2 | 8.1.27 `exact` `eol`, recommended `8.3.x`; impact `composer.json` and the pin on line 8.3 (`excludes_line`); one `platform` conflict 8.1/8.2; observed cli 8.1.2 `eol`, production 8.2.10 `ending`; `zz/fixable` links to the runtime action, `zz/easy` does not | `TestPHPRuntimeConflictImpact`, `TestRuntimePrerequisiteLinks` |
+| `php-conflict`, `config.platform.php: false` | as above | baseline `platform-disabled`, `unbound`, `unknown`, no move; recommendations `runtime_incompatible` | `TestPHPRuntimeDisabledVisible` |
+| `php-conflict`, only `require.php` `^8.1`, or none | as above | `floor` 8.1.0; or `unbound` with every package action linked (`current_runtime_unknown`) | `TestRuntimeCurrentBasis`, `TestRuntimePrerequisiteLinks` |
+| `node-ordering` | engines `>=18`, `.nvmrc` 18.19.0; `zz-server` fix 2.0.0 needs `>=20` | `exact`; plan `runtime-upgrade` `24.x` then `zz-server` 2.0.0, as at the slice base | `TestRuntimeOrderingUnchanged`, `TestRuntimeCurrentBasis` |
+| `node-floor` | engines `>=18`, no pin; locked `zz-modern` needs `>=26`, `zz-legacy` `>=14 <20`; `zz-easy` fix 1.0.1 needs `>=16`, `zz-hard` fix 2.0.0 `>=20` | `floor` 18.0.0; impact `zz-modern` `requires_newer` on 18 and 24, `zz-legacy` `excludes_line` on 24; limit `recommended_below_locked_minimum`; `zz-hard` links, `zz-easy` does not | `TestRuntimeImpactCurrentLine`, `TestRuntimePrerequisiteLinks` |
+| `node-floor` variants | `.nvmrc` 24.11.1; no engines; a production 22.11.0 record | no move, line-24 rows and the limit; `unbound` with every action linked; observed 22.11.0 `ending` with `current` unchanged | `TestRuntimeImpactCurrentLine`, `TestRuntimePrerequisiteLinks`, `TestRuntimeCurrentBasis` |
+
+`vuln-nextjs` (`pnpm/`) and `vuln-symfony` (`composer/`, with a generic Packagist stub that
+answers the locked release and 99.0.0) are the real-application ordering controls.

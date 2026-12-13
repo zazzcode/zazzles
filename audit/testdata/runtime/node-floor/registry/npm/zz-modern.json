@@ -1,0 +1,16 @@
+{
+  "name": "zz-modern",
+  "versions": {
+    "1.0.0": {
+      "name": "zz-modern",
+      "version": "1.0.0",
+      "dependencies": {},
+      "dist": {
+        "tarball": "https://registry.npmjs.org/zz-modern/-/zz-modern-1.0.0.tgz"
+      },
+      "engines": {
+        "node": ">=26"
+      }
+    }
+  }
+}

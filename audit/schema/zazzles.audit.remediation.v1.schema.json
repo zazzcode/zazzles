@@ -963,6 +963,28 @@
         "joint": {
           "description": "ID of the picked joint recommendation the action belongs to; its members must be applied together.",
           "type": "string"
+        },
+        "basis": {
+          "description": "Absent for an action judged on the current runtime. runtime: admitted only on the evaluated (moved) runtime, or the current runtime is unknown. projected: judged on a projected Python line (19D).",
+          "type": "string",
+          "enum": [
+            "runtime",
+            "projected"
+          ]
+        },
+        "prerequisite": {
+          "description": "The action of the plan's runtime action this action depends on (runtime-upgrade). Absent for an independent action and for the runtime action itself.",
+          "type": "string",
+          "enum": [
+            "runtime-upgrade"
+          ]
+        },
+        "prerequisite_reason": {
+          "description": "current_runtime_unknown when the current runtime is unset or unbound, so Audit cannot show the action works without the move.",
+          "type": "string",
+          "enum": [
+            "current_runtime_unknown"
+          ]
         }
       },
       "required": [
@@ -2076,8 +2098,18 @@
           "type": "string"
         },
         "current_source": {
-          "description": "The current source of this runtime baseline.",
+          "description": "Where the bound value came from, such as pin, engines, platform, require or requires-python; unbound when nothing binds; platform-disabled for config.platform.php false.",
           "type": "string"
+        },
+        "current_basis": {
+          "description": "The kind of the bound value: exact (a pin), line (a bound major or minor), floor (a declared lower bound, never the running release) or unbound. Set for Node and PHP; Python's comes from 19D.",
+          "type": "string",
+          "enum": [
+            "exact",
+            "line",
+            "floor",
+            "unbound"
+          ]
         },
         "current_status": {
           "description": "The current status of this runtime baseline.",
@@ -2143,8 +2175,22 @@
           "description": "`impact_unavailable` marks a move whose lockfile could not be read, so an empty Impact is unknown.",
           "type": "boolean"
         },
+        "conflicts": {
+          "description": "The project's runtime lifecycle rows whose single-valued declarations normalize to different lines. Binding is unchanged.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeConflict"
+          }
+        },
+        "observed": {
+          "description": "Measured releases of the runtime (--runtime-evidence, or --php-runtime-evidence), kept apart from declared floors and pins. Never copied into current, current_basis or evaluated.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeObserved"
+          }
+        },
         "limits": {
-          "description": "What limits the schedule's conclusions: schedule_assumed:<id> (legacy snapshot), schedule_future (assessed before the retrieval date), schedule_stale:<runtime> (more than 90 days after it).",
+          "description": "What limits the baseline's conclusions: schedule_assumed:<id> (legacy snapshot), schedule_future (assessed before the retrieval date), schedule_stale:<runtime> (more than 90 days after it), recommended_below_locked_minimum (a row on the recommended line has requires_newer: the smallest compatible forward move is above the recommended line).",
           "type": "array",
           "items": {
             "type": "string"
@@ -2159,8 +2205,85 @@
       ],
       "additionalProperties": false
     },
+    "RuntimeConflict": {
+      "description": "A runtime lifecycle summary row whose single-valued declarations normalize to different lines.",
+      "type": "object",
+      "properties": {
+        "environment": {
+          "description": "The row's environment, such as platform, local or ci.",
+          "type": "string"
+        },
+        "declarations": {
+          "description": "IDs of the row's declarations in findings.runtimes.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lines": {
+          "description": "The line keys the declarations name.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "environment",
+        "declarations",
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeObserved": {
+      "description": "A measured release of the project's runtime and its line's status at the assessment instant.",
+      "type": "object",
+      "properties": {
+        "environment": {
+          "description": "The record's environment, such as production or cli.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The measured exact release.",
+          "type": "string"
+        },
+        "line": {
+          "description": "The release's line key.",
+          "type": "string"
+        },
+        "status": {
+          "description": "The line's status: supported, ending, eol or unknown.",
+          "type": "string",
+          "enum": [
+            "supported",
+            "ending",
+            "eol",
+            "unknown"
+          ]
+        },
+        "end": {
+          "description": "The line's first unsupported day (YYYY-MM-DD) or month (YYYY-MM).",
+          "type": "string"
+        },
+        "end_precision": {
+          "description": "Precision of end: day or month.",
+          "type": "string",
+          "enum": [
+            "day",
+            "month"
+          ]
+        }
+      },
+      "required": [
+        "environment",
+        "version",
+        "line",
+        "status"
+      ],
+      "additionalProperties": false
+    },
     "RuntimeImpact": {
-      "description": "RuntimeImpact is a locked package whose declared runtime range excludes the recommended runtime, so moving the runtime also requires changing it.",
+      "description": "RuntimeImpact is a locked package, the project manifest or its platform pin whose declared runtime range excludes a line: the recommended line or the current one.",
       "type": "object",
       "properties": {
         "package": {
@@ -2178,6 +2301,18 @@
         "requires": {
           "description": "The requires of this runtime impact.",
           "type": "string"
+        },
+        "line": {
+          "description": "The line key the row was evaluated on: the recommended line or the current one.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "requires_newer when every release the range admits is newer than the line; excludes_line otherwise.",
+          "type": "string",
+          "enum": [
+            "requires_newer",
+            "excludes_line"
+          ]
         }
       },
       "required": [

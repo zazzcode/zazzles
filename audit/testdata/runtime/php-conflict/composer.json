@@ -1,0 +1,13 @@
+{
+  "name": "zz/php-conflict",
+  "require": {
+    "php": ">=8.1 <8.3",
+    "zz/easy": "^1.0",
+    "zz/fixable": "^1.0"
+  },
+  "config": {
+    "platform": {
+      "php": "8.1.27"
+    }
+  }
+}

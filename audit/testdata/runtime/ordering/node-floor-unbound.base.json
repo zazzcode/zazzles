@@ -1,0 +1,336 @@
+[
+  {
+    "dir": ".",
+    "ecosystem": "npm",
+    "impact": [
+      {
+        "location": "node_modules/zz-legacy",
+        "package": "zz-legacy",
+        "requires": "\u003e=14 \u003c20",
+        "version": "1.0.0"
+      },
+      {
+        "location": "node_modules/zz-modern",
+        "package": "zz-modern",
+        "requires": "\u003e=26",
+        "version": "1.0.0"
+      }
+    ],
+    "plan": {
+      "actions": [
+        {
+          "action": "runtime-upgrade",
+          "current": "",
+          "location": "",
+          "manifest_edit": false,
+          "package": "node",
+          "recommendations": [],
+          "target": "24.x"
+        },
+        {
+          "action": "direct-upgrade",
+          "change_size": "patch",
+          "current": "1.0.0",
+          "declaration": "1.0.0",
+          "location": "node_modules/zz-easy",
+          "manifest_edit": true,
+          "manifest_edits": [
+            {
+              "kind": "prod",
+              "manifest": "package.json",
+              "name": "zz-easy",
+              "range": "1.0.0",
+              "to": "node_modules/zz-easy",
+              "workspace": "."
+            }
+          ],
+          "package": "zz-easy",
+          "recommendations": [
+            "4de6cf742b865c65face2af11de3e60c3977ec721c2c9e48b300f52f0fa263f3"
+          ],
+          "selectors": [
+            {
+              "kind": "prod",
+              "manifest": "package.json",
+              "name": "zz-easy",
+              "range": "1.0.0",
+              "to": "node_modules/zz-easy",
+              "workspace": "."
+            }
+          ],
+          "target": "1.0.1"
+        },
+        {
+          "action": "direct-upgrade",
+          "change_size": "major",
+          "current": "1.0.0",
+          "declaration": "1.0.0",
+          "location": "node_modules/zz-hard",
+          "manifest_edit": true,
+          "manifest_edits": [
+            {
+              "kind": "prod",
+              "manifest": "package.json",
+              "name": "zz-hard",
+              "range": "1.0.0",
+              "to": "node_modules/zz-hard",
+              "workspace": "."
+            }
+          ],
+          "package": "zz-hard",
+          "recommendations": [
+            "865351da3175776a0d01f3092cc61d9b4decbc54066021047b34c77abf2d131c"
+          ],
+          "refactor_required": true,
+          "selectors": [
+            {
+              "kind": "prod",
+              "manifest": "package.json",
+              "name": "zz-hard",
+              "range": "1.0.0",
+              "to": "node_modules/zz-hard",
+              "workspace": "."
+            }
+          ],
+          "target": "2.0.0"
+        }
+      ],
+      "covered": [
+        "node_modules/zz-easy",
+        "node_modules/zz-hard"
+      ],
+      "covered_copies": [
+        "c-dcf37e76d8",
+        "c-86c04d14a7"
+      ],
+      "recommendations": [
+        "4de6cf742b865c65face2af11de3e60c3977ec721c2c9e48b300f52f0fa263f3",
+        "865351da3175776a0d01f3092cc61d9b4decbc54066021047b34c77abf2d131c"
+      ],
+      "remaining": []
+    },
+    "recommendations": [
+      {
+        "actions": [
+          {
+            "action": "direct-upgrade",
+            "change_size": "patch",
+            "current": "1.0.0",
+            "declaration": "1.0.0",
+            "location": "node_modules/zz-easy",
+            "manifest_edit": true,
+            "manifest_edits": [
+              {
+                "kind": "prod",
+                "manifest": "package.json",
+                "name": "zz-easy",
+                "range": "1.0.0",
+                "to": "node_modules/zz-easy",
+                "workspace": "."
+              }
+            ],
+            "package": "zz-easy",
+            "selectors": [
+              {
+                "kind": "prod",
+                "manifest": "package.json",
+                "name": "zz-easy",
+                "range": "1.0.0",
+                "to": "node_modules/zz-easy",
+                "workspace": "."
+              }
+            ],
+            "target": "1.0.1"
+          }
+        ],
+        "advisory_scope": "partial",
+        "conditional_copies": 0,
+        "controller": {
+          "kind": "prod",
+          "manifest": "package.json",
+          "name": "zz-easy",
+          "range": "1.0.0",
+          "to": "node_modules/zz-easy",
+          "workspace": "."
+        },
+        "coverage": "complete",
+        "covered": [
+          {
+            "advisory_ids": [
+              "npm-advisory:9100"
+            ],
+            "copy": "c-dcf37e76d8",
+            "location": "node_modules/zz-easy",
+            "name": "zz-easy",
+            "reason": "clearing_controller_release",
+            "record": {
+              "name": "zz-easy",
+              "version": "1.0.0"
+            },
+            "selectors": [
+              {
+                "kind": "prod",
+                "manifest": "package.json",
+                "name": "zz-easy",
+                "range": "1.0.0",
+                "to": "node_modules/zz-easy",
+                "workspace": "."
+              }
+            ],
+            "target": "1.0.1",
+            "version": "1.0.0"
+          }
+        ],
+        "eligibility": "eligible",
+        "evaluated": [
+          {
+            "coverage": "complete",
+            "covered": 0,
+            "eligibility": "eligible",
+            "held": [
+              "range_excludes"
+            ],
+            "status": "none-available"
+          },
+          {
+            "coverage": "complete",
+            "covered": 1,
+            "eligibility": "eligible",
+            "status": "candidate-found",
+            "target": "1.0.1"
+          }
+        ],
+        "id": "4de6cf742b865c65face2af11de3e60c3977ec721c2c9e48b300f52f0fa263f3",
+        "installed_deprecated": false,
+        "minimum_known": true,
+        "release_evidence": [
+          {
+            "deprecated": false,
+            "engines": {
+              "node": "\u003e=16"
+            },
+            "package": "zz-easy",
+            "source": "npm-registry",
+            "support": "unknown",
+            "version": "1.0.1"
+          }
+        ],
+        "remaining": [],
+        "requires_resolution": true,
+        "scope": "prod",
+        "status": "candidate-found"
+      },
+      {
+        "actions": [
+          {
+            "action": "direct-upgrade",
+            "change_size": "major",
+            "current": "1.0.0",
+            "declaration": "1.0.0",
+            "location": "node_modules/zz-hard",
+            "manifest_edit": true,
+            "manifest_edits": [
+              {
+                "kind": "prod",
+                "manifest": "package.json",
+                "name": "zz-hard",
+                "range": "1.0.0",
+                "to": "node_modules/zz-hard",
+                "workspace": "."
+              }
+            ],
+            "package": "zz-hard",
+            "refactor_required": true,
+            "selectors": [
+              {
+                "kind": "prod",
+                "manifest": "package.json",
+                "name": "zz-hard",
+                "range": "1.0.0",
+                "to": "node_modules/zz-hard",
+                "workspace": "."
+              }
+            ],
+            "target": "2.0.0"
+          }
+        ],
+        "advisory_scope": "partial",
+        "conditional_copies": 0,
+        "controller": {
+          "kind": "prod",
+          "manifest": "package.json",
+          "name": "zz-hard",
+          "range": "1.0.0",
+          "to": "node_modules/zz-hard",
+          "workspace": "."
+        },
+        "coverage": "complete",
+        "covered": [
+          {
+            "advisory_ids": [
+              "npm-advisory:9101"
+            ],
+            "copy": "c-86c04d14a7",
+            "location": "node_modules/zz-hard",
+            "name": "zz-hard",
+            "reason": "clearing_controller_release",
+            "record": {
+              "name": "zz-hard",
+              "version": "1.0.0"
+            },
+            "selectors": [
+              {
+                "kind": "prod",
+                "manifest": "package.json",
+                "name": "zz-hard",
+                "range": "1.0.0",
+                "to": "node_modules/zz-hard",
+                "workspace": "."
+              }
+            ],
+            "target": "2.0.0",
+            "version": "1.0.0"
+          }
+        ],
+        "eligibility": "eligible",
+        "evaluated": [
+          {
+            "coverage": "complete",
+            "covered": 0,
+            "eligibility": "eligible",
+            "held": [
+              "range_excludes"
+            ],
+            "status": "none-available"
+          },
+          {
+            "coverage": "complete",
+            "covered": 1,
+            "eligibility": "eligible",
+            "status": "candidate-found",
+            "target": "2.0.0"
+          }
+        ],
+        "id": "865351da3175776a0d01f3092cc61d9b4decbc54066021047b34c77abf2d131c",
+        "installed_deprecated": false,
+        "minimum_known": true,
+        "release_evidence": [
+          {
+            "deprecated": false,
+            "engines": {
+              "node": "\u003e=20"
+            },
+            "package": "zz-hard",
+            "source": "npm-registry",
+            "support": "unknown",
+            "version": "2.0.0"
+          }
+        ],
+        "remaining": [],
+        "requires_resolution": true,
+        "scope": "prod",
+        "status": "candidate-found"
+      }
+    ]
+  }
+]

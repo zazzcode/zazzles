@@ -1,0 +1,1119 @@
+[
+  {
+    "dir": ".",
+    "ecosystem": "pnpm",
+    "impact": [],
+    "plan": {
+      "actions": [],
+      "covered": [],
+      "excluded": [
+        {
+          "reason": "unknown",
+          "recommendation": "0fe8a795018f574d0a996cd444e130fad23f998816b038d0889e0ea155d5933f"
+        },
+        {
+          "reason": "unknown",
+          "recommendation": "23664946bc8e7096693c9451a86225d01298ff12c409b60a3b3de69df50f07e8"
+        },
+        {
+          "reason": "unknown",
+          "recommendation": "ac3752c417230c607cc4c68c2de0f244c94af2981c6e8b1e1af0e2f4d4c1d77d"
+        }
+      ],
+      "recommendations": [],
+      "remaining": [
+        {
+          "advisory_ids": [
+            "npm-advisory:1113465",
+            "npm-advisory:1113544",
+            "npm-advisory:1113552",
+            "npm-advisory:1244623"
+          ],
+          "copy": "c-bccdd3b123",
+          "location": "minimatch@9.0.3",
+          "name": "minimatch",
+          "next_steps": [
+            {
+              "action": "upgrade-blocked",
+              "change_size": "major",
+              "current": "9.0.3",
+              "location": "minimatch@9.0.3",
+              "package": "minimatch",
+              "reason": "release_too_new:2026-11-29T12:00:00Z",
+              "refactor_required": true,
+              "target": "99.0.0"
+            }
+          ],
+          "reason": "selector_unavailable",
+          "record": {
+            "name": "minimatch",
+            "version": "9.0.3"
+          },
+          "selectors": [
+            {
+              "from": "@typescript-eslint/typescript-estree@6.21.0(supports-color@7.2.0)(typescript@7.0.2)",
+              "kind": "prod",
+              "name": "minimatch",
+              "reason": "unavailable_range",
+              "to": "minimatch@9.0.3"
+            }
+          ],
+          "version": "9.0.3"
+        },
+        {
+          "advisory_ids": [
+            "npm-advisory:1094729",
+            "npm-advisory:1097295",
+            "npm-advisory:1098118",
+            "npm-advisory:1100393",
+            "npm-advisory:1100421",
+            "npm-advisory:1101439",
+            "npm-advisory:1105461",
+            "npm-advisory:1107226",
+            "npm-advisory:1107420",
+            "npm-advisory:1107512",
+            "npm-advisory:1107513",
+            "npm-advisory:1108291",
+            "npm-advisory:1111391",
+            "npm-advisory:1112182",
+            "npm-advisory:1112593",
+            "npm-advisory:1112653",
+            "npm-advisory:1113690",
+            "npm-advisory:1114897",
+            "npm-advisory:1114940",
+            "npm-advisory:1116376",
+            "npm-advisory:1117931",
+            "npm-advisory:1118942",
+            "npm-advisory:1118944",
+            "npm-advisory:1118946",
+            "npm-advisory:1118948",
+            "npm-advisory:1118952",
+            "npm-advisory:1118954",
+            "npm-advisory:1118962",
+            "npm-advisory:1124172",
+            "npm-advisory:1124187",
+            "npm-advisory:1124189",
+            "npm-advisory:1124191",
+            "npm-advisory:1124193",
+            "npm-advisory:1124197",
+            "npm-advisory:1193677",
+            "npm-advisory:1193733",
+            "npm-advisory:1242817",
+            "npm-advisory:1242819",
+            "npm-advisory:1248082"
+          ],
+          "copy": "c-e76d51d501",
+          "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+          "name": "next",
+          "next_steps": [
+            {
+              "action": "upgrade-blocked",
+              "change_size": "major",
+              "current": "13.4.19",
+              "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+              "package": "next",
+              "reason": "release_too_new:2026-11-29T12:00:00Z",
+              "refactor_required": true,
+              "target": "99.0.0"
+            }
+          ],
+          "reason": "range_excludes",
+          "record": {
+            "name": "next",
+            "version": "13.4.19"
+          },
+          "selectors": [
+            {
+              "kind": "prod",
+              "manifest": "package.json",
+              "name": "next",
+              "range": "13.4.19",
+              "to": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+              "workspace": "."
+            }
+          ],
+          "version": "13.4.19"
+        },
+        {
+          "advisory_ids": [
+            "npm-advisory:1101437",
+            "npm-advisory:1105462",
+            "npm-advisory:1105948",
+            "npm-advisory:1107228",
+            "npm-advisory:1107514",
+            "npm-advisory:1107515",
+            "npm-advisory:1108410",
+            "npm-advisory:1111372",
+            "npm-advisory:1111381",
+            "npm-advisory:1111390",
+            "npm-advisory:1112593",
+            "npm-advisory:1112653",
+            "npm-advisory:1113688",
+            "npm-advisory:1114897",
+            "npm-advisory:1114940",
+            "npm-advisory:1116376",
+            "npm-advisory:1117931",
+            "npm-advisory:1118942",
+            "npm-advisory:1118944",
+            "npm-advisory:1118946",
+            "npm-advisory:1118948",
+            "npm-advisory:1118950",
+            "npm-advisory:1118952",
+            "npm-advisory:1118954",
+            "npm-advisory:1118958",
+            "npm-advisory:1118962",
+            "npm-advisory:1124172",
+            "npm-advisory:1124185",
+            "npm-advisory:1124187",
+            "npm-advisory:1124189",
+            "npm-advisory:1124191",
+            "npm-advisory:1124193",
+            "npm-advisory:1124197",
+            "npm-advisory:1193677",
+            "npm-advisory:1193733",
+            "npm-advisory:1241491",
+            "npm-advisory:1241494",
+            "npm-advisory:1242817",
+            "npm-advisory:1242819",
+            "npm-advisory:1248079",
+            "npm-advisory:1248081",
+            "npm-advisory:1248082"
+          ],
+          "copy": "c-991778639b",
+          "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+          "name": "next",
+          "next_steps": [
+            {
+              "action": "upgrade-blocked",
+              "change_size": "major",
+              "current": "15.0.4",
+              "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+              "package": "next",
+              "reason": "release_too_new:2026-11-29T12:00:00Z",
+              "refactor_required": true,
+              "target": "99.0.0"
+            }
+          ],
+          "reason": "range_excludes",
+          "record": {
+            "name": "next",
+            "version": "15.0.4"
+          },
+          "selectors": [
+            {
+              "kind": "prod",
+              "manifest": "targets/react2shell/package.json",
+              "name": "next",
+              "range": "15.0.4",
+              "to": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+              "workspace": "targets/react2shell"
+            }
+          ],
+          "version": "15.0.4"
+        },
+        {
+          "advisory_ids": [
+            "npm-advisory:1109574",
+            "npm-advisory:1117015",
+            "npm-advisory:1124252",
+            "npm-advisory:1130709",
+            "npm-advisory:1139510"
+          ],
+          "copy": "c-4b661dd894",
+          "location": "postcss@8.4.14",
+          "name": "postcss",
+          "next_steps": [
+            {
+              "action": "upgrade-blocked",
+              "change_size": "major",
+              "current": "8.4.14",
+              "location": "postcss@8.4.14",
+              "package": "postcss",
+              "reason": "release_too_new:2026-11-29T12:00:00Z",
+              "refactor_required": true,
+              "target": "99.0.0"
+            }
+          ],
+          "reason": "selector_unavailable",
+          "record": {
+            "name": "postcss",
+            "version": "8.4.14"
+          },
+          "selectors": [
+            {
+              "from": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+              "kind": "prod",
+              "name": "postcss",
+              "reason": "unavailable_range",
+              "to": "postcss@8.4.14"
+            }
+          ],
+          "version": "8.4.14"
+        },
+        {
+          "advisory_ids": [
+            "npm-advisory:1117015",
+            "npm-advisory:1124252",
+            "npm-advisory:1130709",
+            "npm-advisory:1139510"
+          ],
+          "copy": "c-df86a97c20",
+          "location": "postcss@8.4.31",
+          "name": "postcss",
+          "next_steps": [
+            {
+              "action": "upgrade-blocked",
+              "change_size": "major",
+              "current": "8.4.31",
+              "location": "postcss@8.4.31",
+              "package": "postcss",
+              "reason": "release_too_new:2026-11-29T12:00:00Z",
+              "refactor_required": true,
+              "target": "99.0.0"
+            }
+          ],
+          "reason": "selector_unavailable",
+          "record": {
+            "name": "postcss",
+            "version": "8.4.31"
+          },
+          "selectors": [
+            {
+              "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+              "kind": "prod",
+              "name": "postcss",
+              "reason": "unavailable_range",
+              "to": "postcss@8.4.31"
+            }
+          ],
+          "version": "8.4.31"
+        },
+        {
+          "advisory_ids": [
+            "npm-advisory:1124066",
+            "npm-advisory:1193725",
+            "npm-advisory:1241331"
+          ],
+          "copy": "c-7c7c9f2734",
+          "location": "sharp@0.33.5",
+          "name": "sharp",
+          "next_steps": [
+            {
+              "action": "override",
+              "change_size": "major",
+              "current": "0.33.5",
+              "location": "sharp@0.33.5",
+              "package": "sharp",
+              "refactor_required": true,
+              "selectors": [
+                {
+                  "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                  "kind": "optional",
+                  "name": "sharp",
+                  "reason": "unavailable_range",
+                  "to": "sharp@0.33.5"
+                }
+              ],
+              "target": "1.0.0"
+            }
+          ],
+          "reason": "selector_unavailable",
+          "record": {
+            "name": "sharp",
+            "version": "0.33.5"
+          },
+          "selectors": [
+            {
+              "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+              "kind": "optional",
+              "name": "sharp",
+              "reason": "unavailable_range",
+              "to": "sharp@0.33.5"
+            }
+          ],
+          "version": "0.33.5"
+        },
+        {
+          "advisory_ids": [
+            "npm-advisory:1099462",
+            "npm-advisory:1243066"
+          ],
+          "copy": "c-45161e29af",
+          "location": "zod@3.21.4",
+          "name": "zod",
+          "next_steps": [
+            {
+              "action": "upgrade-blocked",
+              "change_size": "major",
+              "current": "3.21.4",
+              "location": "zod@3.21.4",
+              "package": "zod",
+              "reason": "release_too_new:2026-11-29T12:00:00Z",
+              "refactor_required": true,
+              "target": "99.0.0"
+            }
+          ],
+          "reason": "selector_unavailable",
+          "record": {
+            "name": "zod",
+            "version": "3.21.4"
+          },
+          "selectors": [
+            {
+              "from": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+              "kind": "prod",
+              "name": "zod",
+              "reason": "unavailable_range",
+              "to": "zod@3.21.4"
+            }
+          ],
+          "version": "3.21.4"
+        }
+      ]
+    },
+    "recommendations": [
+      {
+        "actions": [
+          {
+            "action": "range-refresh",
+            "current": "13.4.19",
+            "declaration": "13.4.19",
+            "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
+            "manifest_edit": false,
+            "package": "eslint-config-next",
+            "selectors": [
+              {
+                "kind": "dev",
+                "manifest": "package.json",
+                "name": "eslint-config-next",
+                "range": "13.4.19",
+                "to": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
+                "workspace": "."
+              }
+            ]
+          }
+        ],
+        "advisory_scope": "complete-for-snapshot",
+        "conditional_copies": 0,
+        "controller": {
+          "kind": "dev",
+          "manifest": "package.json",
+          "name": "eslint-config-next",
+          "range": "13.4.19",
+          "to": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
+          "workspace": "."
+        },
+        "coverage": "unknown",
+        "covered": [],
+        "eligibility": "eligible",
+        "evaluated": [
+          {
+            "coverage": "unknown",
+            "covered": 0,
+            "eligibility": "eligible",
+            "held": [
+              "selector_unavailable"
+            ],
+            "status": "unknown"
+          },
+          {
+            "coverage": "unknown",
+            "covered": 0,
+            "eligibility": "ineligible",
+            "held": [
+              "release_too_new"
+            ],
+            "status": "none-available",
+            "target": "99.0.0"
+          }
+        ],
+        "gap_ids": [
+          "0fb623c91ebb2a991baab94ce28b6a8e9d5b2c0cc928674b94ec1a38b099b90b",
+          "26e9ee930ea6d278fe9675a7e96cb0dc00245f9b03a3588cc32614cda8c1374e",
+          "2dd4a6584f4230b7fb06020b147be48853b418aa6210cfc42e6f654b6529a3d0",
+          "bd7aa726f0e6b9d7ace8273b9eafc9e09219ec3b5f5444c1815ae6d3d1ae2856",
+          "d0d8f098108d10fb797886939b9046c51e9ec14efc8385992e89cdc3f9da6f6a",
+          "e4b2c155a9c3078a5d05784247b84f055baf5d338862ac15f9b3b75eb8736f74"
+        ],
+        "id": "0fe8a795018f574d0a996cd444e130fad23f998816b038d0889e0ea155d5933f",
+        "minimum_known": false,
+        "reason": "selector_unavailable",
+        "release_evidence": [],
+        "remaining": [
+          {
+            "advisory_ids": [
+              "npm-advisory:1113465",
+              "npm-advisory:1113544",
+              "npm-advisory:1113552",
+              "npm-advisory:1244623"
+            ],
+            "copy": "c-bccdd3b123",
+            "location": "minimatch@9.0.3",
+            "name": "minimatch",
+            "next_steps": [
+              {
+                "action": "upgrade-blocked",
+                "change_size": "major",
+                "current": "9.0.3",
+                "location": "minimatch@9.0.3",
+                "package": "minimatch",
+                "reason": "release_too_new:2026-11-29T12:00:00Z",
+                "refactor_required": true,
+                "target": "99.0.0"
+              }
+            ],
+            "reason": "selector_unavailable",
+            "record": {
+              "name": "minimatch",
+              "version": "9.0.3"
+            },
+            "selectors": [
+              {
+                "from": "@typescript-eslint/typescript-estree@6.21.0(supports-color@7.2.0)(typescript@7.0.2)",
+                "kind": "prod",
+                "name": "minimatch",
+                "reason": "unavailable_range",
+                "to": "minimatch@9.0.3"
+              }
+            ],
+            "version": "9.0.3"
+          }
+        ],
+        "requires_resolution": false,
+        "scope": "dev",
+        "status": "unknown"
+      },
+      {
+        "actions": [
+          {
+            "action": "range-refresh",
+            "current": "13.4.19",
+            "declaration": "13.4.19",
+            "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+            "manifest_edit": false,
+            "package": "next",
+            "selectors": [
+              {
+                "kind": "prod",
+                "manifest": "package.json",
+                "name": "next",
+                "range": "13.4.19",
+                "to": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+                "workspace": "."
+              }
+            ]
+          }
+        ],
+        "advisory_scope": "complete-for-snapshot",
+        "conditional_copies": 0,
+        "controller": {
+          "kind": "prod",
+          "manifest": "package.json",
+          "name": "next",
+          "range": "13.4.19",
+          "to": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+          "workspace": "."
+        },
+        "coverage": "unknown",
+        "covered": [],
+        "eligibility": "eligible",
+        "evaluated": [
+          {
+            "coverage": "unknown",
+            "covered": 0,
+            "eligibility": "eligible",
+            "held": [
+              "range_excludes",
+              "selector_unavailable",
+              "separate_controller"
+            ],
+            "status": "unknown"
+          },
+          {
+            "coverage": "unknown",
+            "covered": 0,
+            "eligibility": "ineligible",
+            "held": [
+              "release_too_new"
+            ],
+            "status": "none-available",
+            "target": "99.0.0"
+          }
+        ],
+        "gap_ids": [
+          "3759adb52ff8140ce419f21514b41c498e1f65f4610238f2aa3a8e44b9f88f0f",
+          "edccd3cd0f95f640c2d53c158241ea6ccb2c0872803ceee5948b435be998b1a2"
+        ],
+        "id": "23664946bc8e7096693c9451a86225d01298ff12c409b60a3b3de69df50f07e8",
+        "minimum_known": false,
+        "reason": "range_excludes",
+        "release_evidence": [],
+        "remaining": [
+          {
+            "advisory_ids": [
+              "npm-advisory:1094729",
+              "npm-advisory:1097295",
+              "npm-advisory:1098118",
+              "npm-advisory:1100393",
+              "npm-advisory:1100421",
+              "npm-advisory:1101439",
+              "npm-advisory:1105461",
+              "npm-advisory:1107226",
+              "npm-advisory:1107420",
+              "npm-advisory:1107512",
+              "npm-advisory:1107513",
+              "npm-advisory:1108291",
+              "npm-advisory:1111391",
+              "npm-advisory:1112182",
+              "npm-advisory:1112593",
+              "npm-advisory:1112653",
+              "npm-advisory:1113690",
+              "npm-advisory:1114897",
+              "npm-advisory:1114940",
+              "npm-advisory:1116376",
+              "npm-advisory:1117931",
+              "npm-advisory:1118942",
+              "npm-advisory:1118944",
+              "npm-advisory:1118946",
+              "npm-advisory:1118948",
+              "npm-advisory:1118952",
+              "npm-advisory:1118954",
+              "npm-advisory:1118962",
+              "npm-advisory:1124172",
+              "npm-advisory:1124187",
+              "npm-advisory:1124189",
+              "npm-advisory:1124191",
+              "npm-advisory:1124193",
+              "npm-advisory:1124197",
+              "npm-advisory:1193677",
+              "npm-advisory:1193733",
+              "npm-advisory:1242817",
+              "npm-advisory:1242819",
+              "npm-advisory:1248082"
+            ],
+            "copy": "c-e76d51d501",
+            "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+            "name": "next",
+            "next_steps": [
+              {
+                "action": "upgrade-blocked",
+                "change_size": "major",
+                "current": "13.4.19",
+                "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+                "package": "next",
+                "reason": "release_too_new:2026-11-29T12:00:00Z",
+                "refactor_required": true,
+                "target": "99.0.0"
+              }
+            ],
+            "reason": "range_excludes",
+            "record": {
+              "name": "next",
+              "version": "13.4.19"
+            },
+            "selectors": [
+              {
+                "kind": "prod",
+                "manifest": "package.json",
+                "name": "next",
+                "range": "13.4.19",
+                "to": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+                "workspace": "."
+              }
+            ],
+            "version": "13.4.19"
+          },
+          {
+            "advisory_ids": [
+              "npm-advisory:1101437",
+              "npm-advisory:1105462",
+              "npm-advisory:1105948",
+              "npm-advisory:1107228",
+              "npm-advisory:1107514",
+              "npm-advisory:1107515",
+              "npm-advisory:1108410",
+              "npm-advisory:1111372",
+              "npm-advisory:1111381",
+              "npm-advisory:1111390",
+              "npm-advisory:1112593",
+              "npm-advisory:1112653",
+              "npm-advisory:1113688",
+              "npm-advisory:1114897",
+              "npm-advisory:1114940",
+              "npm-advisory:1116376",
+              "npm-advisory:1117931",
+              "npm-advisory:1118942",
+              "npm-advisory:1118944",
+              "npm-advisory:1118946",
+              "npm-advisory:1118948",
+              "npm-advisory:1118950",
+              "npm-advisory:1118952",
+              "npm-advisory:1118954",
+              "npm-advisory:1118958",
+              "npm-advisory:1118962",
+              "npm-advisory:1124172",
+              "npm-advisory:1124185",
+              "npm-advisory:1124187",
+              "npm-advisory:1124189",
+              "npm-advisory:1124191",
+              "npm-advisory:1124193",
+              "npm-advisory:1124197",
+              "npm-advisory:1193677",
+              "npm-advisory:1193733",
+              "npm-advisory:1241491",
+              "npm-advisory:1241494",
+              "npm-advisory:1242817",
+              "npm-advisory:1242819",
+              "npm-advisory:1248079",
+              "npm-advisory:1248081",
+              "npm-advisory:1248082"
+            ],
+            "copy": "c-991778639b",
+            "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+            "name": "next",
+            "reason": "separate_controller",
+            "record": {
+              "name": "next",
+              "version": "15.0.4"
+            },
+            "selectors": [
+              {
+                "kind": "prod",
+                "manifest": "targets/react2shell/package.json",
+                "name": "next",
+                "range": "15.0.4",
+                "to": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                "workspace": "targets/react2shell"
+              }
+            ],
+            "version": "15.0.4"
+          },
+          {
+            "advisory_ids": [
+              "npm-advisory:1109574",
+              "npm-advisory:1117015",
+              "npm-advisory:1124252",
+              "npm-advisory:1130709",
+              "npm-advisory:1139510"
+            ],
+            "copy": "c-4b661dd894",
+            "location": "postcss@8.4.14",
+            "name": "postcss",
+            "next_steps": [
+              {
+                "action": "upgrade-blocked",
+                "change_size": "major",
+                "current": "8.4.14",
+                "location": "postcss@8.4.14",
+                "package": "postcss",
+                "reason": "release_too_new:2026-11-29T12:00:00Z",
+                "refactor_required": true,
+                "target": "99.0.0"
+              }
+            ],
+            "reason": "selector_unavailable",
+            "record": {
+              "name": "postcss",
+              "version": "8.4.14"
+            },
+            "selectors": [
+              {
+                "from": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+                "kind": "prod",
+                "name": "postcss",
+                "reason": "unavailable_range",
+                "to": "postcss@8.4.14"
+              }
+            ],
+            "version": "8.4.14"
+          },
+          {
+            "advisory_ids": [
+              "npm-advisory:1117015",
+              "npm-advisory:1124252",
+              "npm-advisory:1130709",
+              "npm-advisory:1139510"
+            ],
+            "copy": "c-df86a97c20",
+            "location": "postcss@8.4.31",
+            "name": "postcss",
+            "reason": "separate_controller",
+            "record": {
+              "name": "postcss",
+              "version": "8.4.31"
+            },
+            "selectors": [
+              {
+                "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                "kind": "prod",
+                "name": "postcss",
+                "reason": "unavailable_range",
+                "to": "postcss@8.4.31"
+              }
+            ],
+            "version": "8.4.31"
+          },
+          {
+            "advisory_ids": [
+              "npm-advisory:1099462",
+              "npm-advisory:1243066"
+            ],
+            "copy": "c-45161e29af",
+            "location": "zod@3.21.4",
+            "name": "zod",
+            "next_steps": [
+              {
+                "action": "upgrade-blocked",
+                "change_size": "major",
+                "current": "3.21.4",
+                "location": "zod@3.21.4",
+                "package": "zod",
+                "reason": "release_too_new:2026-11-29T12:00:00Z",
+                "refactor_required": true,
+                "target": "99.0.0"
+              }
+            ],
+            "reason": "selector_unavailable",
+            "record": {
+              "name": "zod",
+              "version": "3.21.4"
+            },
+            "selectors": [
+              {
+                "from": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+                "kind": "prod",
+                "name": "zod",
+                "reason": "unavailable_range",
+                "to": "zod@3.21.4"
+              }
+            ],
+            "version": "3.21.4"
+          }
+        ],
+        "requires_resolution": false,
+        "scope": "prod",
+        "status": "unknown"
+      },
+      {
+        "actions": [
+          {
+            "action": "range-refresh",
+            "current": "15.0.4",
+            "declaration": "15.0.4",
+            "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+            "manifest_edit": false,
+            "package": "next",
+            "selectors": [
+              {
+                "kind": "prod",
+                "manifest": "targets/react2shell/package.json",
+                "name": "next",
+                "range": "15.0.4",
+                "to": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                "workspace": "targets/react2shell"
+              }
+            ]
+          }
+        ],
+        "advisory_scope": "complete-for-snapshot",
+        "conditional_copies": 0,
+        "controller": {
+          "kind": "prod",
+          "manifest": "targets/react2shell/package.json",
+          "name": "next",
+          "range": "15.0.4",
+          "to": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+          "workspace": "targets/react2shell"
+        },
+        "coverage": "unknown",
+        "covered": [],
+        "eligibility": "eligible",
+        "evaluated": [
+          {
+            "coverage": "unknown",
+            "covered": 0,
+            "eligibility": "eligible",
+            "held": [
+              "range_excludes",
+              "selector_unavailable",
+              "separate_controller"
+            ],
+            "status": "unknown"
+          },
+          {
+            "coverage": "unknown",
+            "covered": 0,
+            "eligibility": "ineligible",
+            "held": [
+              "release_too_new"
+            ],
+            "status": "none-available",
+            "target": "99.0.0"
+          }
+        ],
+        "gap_ids": [
+          "f57f6428ab94bbb88c669937e3a25a449b618c5d301049792a390503de969e21",
+          "fcdf2ce2e1b9c9ba1f44e93f20949a54db7b867dcf0e59fbd48abb705707017d"
+        ],
+        "id": "ac3752c417230c607cc4c68c2de0f244c94af2981c6e8b1e1af0e2f4d4c1d77d",
+        "minimum_known": false,
+        "reason": "range_excludes",
+        "release_evidence": [],
+        "remaining": [
+          {
+            "advisory_ids": [
+              "npm-advisory:1094729",
+              "npm-advisory:1097295",
+              "npm-advisory:1098118",
+              "npm-advisory:1100393",
+              "npm-advisory:1100421",
+              "npm-advisory:1101439",
+              "npm-advisory:1105461",
+              "npm-advisory:1107226",
+              "npm-advisory:1107420",
+              "npm-advisory:1107512",
+              "npm-advisory:1107513",
+              "npm-advisory:1108291",
+              "npm-advisory:1111391",
+              "npm-advisory:1112182",
+              "npm-advisory:1112593",
+              "npm-advisory:1112653",
+              "npm-advisory:1113690",
+              "npm-advisory:1114897",
+              "npm-advisory:1114940",
+              "npm-advisory:1116376",
+              "npm-advisory:1117931",
+              "npm-advisory:1118942",
+              "npm-advisory:1118944",
+              "npm-advisory:1118946",
+              "npm-advisory:1118948",
+              "npm-advisory:1118952",
+              "npm-advisory:1118954",
+              "npm-advisory:1118962",
+              "npm-advisory:1124172",
+              "npm-advisory:1124187",
+              "npm-advisory:1124189",
+              "npm-advisory:1124191",
+              "npm-advisory:1124193",
+              "npm-advisory:1124197",
+              "npm-advisory:1193677",
+              "npm-advisory:1193733",
+              "npm-advisory:1242817",
+              "npm-advisory:1242819",
+              "npm-advisory:1248082"
+            ],
+            "copy": "c-e76d51d501",
+            "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+            "name": "next",
+            "reason": "separate_controller",
+            "record": {
+              "name": "next",
+              "version": "13.4.19"
+            },
+            "selectors": [
+              {
+                "kind": "prod",
+                "manifest": "package.json",
+                "name": "next",
+                "range": "13.4.19",
+                "to": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+                "workspace": "."
+              }
+            ],
+            "version": "13.4.19"
+          },
+          {
+            "advisory_ids": [
+              "npm-advisory:1101437",
+              "npm-advisory:1105462",
+              "npm-advisory:1105948",
+              "npm-advisory:1107228",
+              "npm-advisory:1107514",
+              "npm-advisory:1107515",
+              "npm-advisory:1108410",
+              "npm-advisory:1111372",
+              "npm-advisory:1111381",
+              "npm-advisory:1111390",
+              "npm-advisory:1112593",
+              "npm-advisory:1112653",
+              "npm-advisory:1113688",
+              "npm-advisory:1114897",
+              "npm-advisory:1114940",
+              "npm-advisory:1116376",
+              "npm-advisory:1117931",
+              "npm-advisory:1118942",
+              "npm-advisory:1118944",
+              "npm-advisory:1118946",
+              "npm-advisory:1118948",
+              "npm-advisory:1118950",
+              "npm-advisory:1118952",
+              "npm-advisory:1118954",
+              "npm-advisory:1118958",
+              "npm-advisory:1118962",
+              "npm-advisory:1124172",
+              "npm-advisory:1124185",
+              "npm-advisory:1124187",
+              "npm-advisory:1124189",
+              "npm-advisory:1124191",
+              "npm-advisory:1124193",
+              "npm-advisory:1124197",
+              "npm-advisory:1193677",
+              "npm-advisory:1193733",
+              "npm-advisory:1241491",
+              "npm-advisory:1241494",
+              "npm-advisory:1242817",
+              "npm-advisory:1242819",
+              "npm-advisory:1248079",
+              "npm-advisory:1248081",
+              "npm-advisory:1248082"
+            ],
+            "copy": "c-991778639b",
+            "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+            "name": "next",
+            "next_steps": [
+              {
+                "action": "upgrade-blocked",
+                "change_size": "major",
+                "current": "15.0.4",
+                "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                "package": "next",
+                "reason": "release_too_new:2026-11-29T12:00:00Z",
+                "refactor_required": true,
+                "target": "99.0.0"
+              }
+            ],
+            "reason": "range_excludes",
+            "record": {
+              "name": "next",
+              "version": "15.0.4"
+            },
+            "selectors": [
+              {
+                "kind": "prod",
+                "manifest": "targets/react2shell/package.json",
+                "name": "next",
+                "range": "15.0.4",
+                "to": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                "workspace": "targets/react2shell"
+              }
+            ],
+            "version": "15.0.4"
+          },
+          {
+            "advisory_ids": [
+              "npm-advisory:1109574",
+              "npm-advisory:1117015",
+              "npm-advisory:1124252",
+              "npm-advisory:1130709",
+              "npm-advisory:1139510"
+            ],
+            "copy": "c-4b661dd894",
+            "location": "postcss@8.4.14",
+            "name": "postcss",
+            "reason": "separate_controller",
+            "record": {
+              "name": "postcss",
+              "version": "8.4.14"
+            },
+            "selectors": [
+              {
+                "from": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+                "kind": "prod",
+                "name": "postcss",
+                "reason": "unavailable_range",
+                "to": "postcss@8.4.14"
+              }
+            ],
+            "version": "8.4.14"
+          },
+          {
+            "advisory_ids": [
+              "npm-advisory:1117015",
+              "npm-advisory:1124252",
+              "npm-advisory:1130709",
+              "npm-advisory:1139510"
+            ],
+            "copy": "c-df86a97c20",
+            "location": "postcss@8.4.31",
+            "name": "postcss",
+            "next_steps": [
+              {
+                "action": "upgrade-blocked",
+                "change_size": "major",
+                "current": "8.4.31",
+                "location": "postcss@8.4.31",
+                "package": "postcss",
+                "reason": "release_too_new:2026-11-29T12:00:00Z",
+                "refactor_required": true,
+                "target": "99.0.0"
+              }
+            ],
+            "reason": "selector_unavailable",
+            "record": {
+              "name": "postcss",
+              "version": "8.4.31"
+            },
+            "selectors": [
+              {
+                "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                "kind": "prod",
+                "name": "postcss",
+                "reason": "unavailable_range",
+                "to": "postcss@8.4.31"
+              }
+            ],
+            "version": "8.4.31"
+          },
+          {
+            "advisory_ids": [
+              "npm-advisory:1124066",
+              "npm-advisory:1193725",
+              "npm-advisory:1241331"
+            ],
+            "copy": "c-7c7c9f2734",
+            "location": "sharp@0.33.5",
+            "name": "sharp",
+            "next_steps": [
+              {
+                "action": "override",
+                "change_size": "major",
+                "current": "0.33.5",
+                "location": "sharp@0.33.5",
+                "package": "sharp",
+                "refactor_required": true,
+                "selectors": [
+                  {
+                    "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                    "kind": "optional",
+                    "name": "sharp",
+                    "reason": "unavailable_range",
+                    "to": "sharp@0.33.5"
+                  }
+                ],
+                "target": "1.0.0"
+              }
+            ],
+            "reason": "selector_unavailable",
+            "record": {
+              "name": "sharp",
+              "version": "0.33.5"
+            },
+            "selectors": [
+              {
+                "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                "kind": "optional",
+                "name": "sharp",
+                "reason": "unavailable_range",
+                "to": "sharp@0.33.5"
+              }
+            ],
+            "version": "0.33.5"
+          }
+        ],
+        "requires_resolution": false,
+        "scope": "prod",
+        "status": "unknown"
+      }
+    ]
+  }
+]

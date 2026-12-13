@@ -30,7 +30,9 @@ type PackageHealth struct {
 	Deprecated           string `json:"deprecated,omitempty"`
 }
 
-// RuntimeHealth identifies an observed Node.js declaration and its status.
+// RuntimeHealth identifies one Node.js, Python or PHP runtime declaration of the project and the
+// status of the line it names: supported, ending (support ends within twelve months), eol,
+// missing_minimum or unknown.
 type RuntimeHealth struct {
 	File        string `json:"file"`
 	Declaration string `json:"declaration"`

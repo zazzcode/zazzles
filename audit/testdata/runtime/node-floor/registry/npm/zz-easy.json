@@ -1,0 +1,24 @@
+{
+  "name": "zz-easy",
+  "versions": {
+    "1.0.0": {
+      "name": "zz-easy",
+      "version": "1.0.0",
+      "dependencies": {},
+      "dist": {
+        "tarball": "https://registry.npmjs.org/zz-easy/-/zz-easy-1.0.0.tgz"
+      }
+    },
+    "1.0.1": {
+      "name": "zz-easy",
+      "version": "1.0.1",
+      "dependencies": {},
+      "dist": {
+        "tarball": "https://registry.npmjs.org/zz-easy/-/zz-easy-1.0.1.tgz"
+      },
+      "engines": {
+        "node": ">=16"
+      }
+    }
+  }
+}

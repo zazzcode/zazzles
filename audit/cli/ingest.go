@@ -184,13 +184,13 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	f.Remediation = &model.Remediation{}
 	b.candidates = newCandidateEvidence(detail, env, rc)
 	enrichFindings(&f, detail, env, rc, stderr)
-	if packageFreshness.enabled {
-		b.checkMaintenance(&f, target, detail, packageFreshness, env, rc)
-	}
 	walk := assessPlatform(&f, target, nil, now)
 	collectImageReports(&f, nil, now)
 	if err := b.captureRuntimes(f, target, walk, nil, now, "external"); err != nil {
 		return operational(stderr, err)
+	}
+	if packageFreshness.enabled {
+		b.checkMaintenance(&f, target, detail, packageFreshness, env, rc, now)
 	}
 	if err := b.publish(out, f, options.replace, rc); err != nil {
 		return operational(stderr, err)

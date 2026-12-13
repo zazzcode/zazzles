@@ -1,6 +1,10 @@
 package facts
 
-import "github.com/zazzcode/zazzles/audit/internal/model"
+import (
+	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
 
 // CandidateSource supplies normalized evidence. Its implementation may use a saved snapshot.
 type CandidateSource interface {
@@ -109,11 +113,19 @@ type ReleaseAgeRecord struct {
 // as the schedule states it; the precision fields name which. ScheduleID, ScheduleSHA256 and
 // ScheduleRetrieved identify the schedule snapshot the baseline was evaluated on, saved in
 // the bundle; ScheduleRetrieved is absent for the legacy snapshot. Limits names what limits
-// the schedule's conclusions: schedule_assumed:<id>, schedule_future, schedule_stale:<runtime>.
+// the schedule's conclusions: schedule_assumed:<id>, schedule_future, schedule_stale:<runtime>,
+// and recommended_below_locked_minimum when a locked package needs a line newer than the
+// recommended one.
+//
+// CurrentBasis names the kind of the bound value: exact (a pin), line, floor (a declared lower
+// bound, never the running release) or unbound. Conflicts lists the project's lifecycle rows
+// whose single-valued declarations disagree, and Observed the measured releases; neither changes
+// Current, CurrentBasis or Evaluated.
 type RuntimeBaseline struct {
 	Runtime                 string          `json:"runtime"`
 	Current                 string          `json:"current,omitempty"`
 	CurrentSource           string          `json:"current_source"`
+	CurrentBasis            string          `json:"current_basis,omitempty"`
 	CurrentStatus           string          `json:"current_status"`
 	CurrentEOL              string          `json:"current_eol,omitempty"`
 	CurrentEndPrecision     string          `json:"current_end_precision,omitempty"`
@@ -127,17 +139,56 @@ type RuntimeBaseline struct {
 	ScheduleRetrieved       string          `json:"schedule_retrieved,omitempty"`
 	Impact                  []RuntimeImpact `json:"impact,omitempty"`
 	// ImpactUnavailable marks a move whose lockfile could not be read, so an empty Impact is unknown.
-	ImpactUnavailable bool     `json:"impact_unavailable,omitempty"`
-	Limits            []string `json:"limits,omitempty"`
+	ImpactUnavailable bool              `json:"impact_unavailable,omitempty"`
+	Conflicts         []RuntimeConflict `json:"conflicts"`
+	Observed          []RuntimeObserved `json:"observed"`
+	Limits            []string          `json:"limits,omitempty"`
 }
 
-// RuntimeImpact is a locked package whose declared runtime range excludes the recommended
-// runtime, so moving the runtime also requires changing it.
+// RuntimeImpact is a locked package, the project manifest or its platform pin whose declared
+// runtime range excludes a line: the recommended line, or the current one. Line is the line key
+// it was evaluated on; Reason is requires_newer when every release the range admits is newer
+// than that line, else excludes_line.
 type RuntimeImpact struct {
 	Package  string `json:"package"`
 	Version  string `json:"version"`
 	Location string `json:"location"`
 	Requires string `json:"requires"`
+	Line     string `json:"line,omitempty"`
+	Reason   string `json:"reason,omitempty"`
+}
+
+// MoveImpact returns the impact rows of the move target: the rows on the evaluated line when the
+// evaluation moved, and rows saved before impact carried a line. Rows on the current line are left
+// out.
+func (r *RuntimeBaseline) MoveImpact() []RuntimeImpact {
+	line, moved := strings.CutSuffix(r.Evaluated, ".x")
+	var rows []RuntimeImpact
+	for _, row := range r.Impact {
+		if row.Line == "" || moved && row.Line == line {
+			rows = append(rows, row)
+		}
+	}
+	return rows
+}
+
+// RuntimeConflict is a lifecycle summary row of the project whose single-valued declarations
+// normalize to different lines: its environment, declaration IDs and lines.
+type RuntimeConflict struct {
+	Environment  string   `json:"environment"`
+	Declarations []string `json:"declarations"`
+	Lines        []string `json:"lines"`
+}
+
+// RuntimeObserved is a measured release of the project's runtime (--runtime-evidence or the
+// --php-runtime-evidence alias) and its line's status at the assessment instant.
+type RuntimeObserved struct {
+	Environment  string `json:"environment"`
+	Version      string `json:"version"`
+	Line         string `json:"line"`
+	Status       string `json:"status"`
+	End          string `json:"end,omitempty"`
+	EndPrecision string `json:"end_precision,omitempty"`
 }
 
 // CandidateAssessment describes the searched actions for an affected copy.

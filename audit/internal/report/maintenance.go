@@ -54,6 +54,8 @@ func maintenanceLabel(status string) string {
 		return "Node.js minimum missing"
 	case "supported":
 		return "Supported release line"
+	case "ending":
+		return "Support ends within twelve months"
 	case "within_range":
 		return "Update within declared range"
 	case "requires_range_change":
@@ -103,7 +105,7 @@ func validMaintenance(m *model.Maintenance) bool {
 	for _, row := range m.Runtime {
 		if !relative(row.File) || model.AdvisoryURL(row.Source) != row.Source || row.Source == "" ||
 			model.HasFilePath(row.Declaration) ||
-			!slices.Contains([]string{"missing_minimum", "eol", "supported", "unknown"}, row.Status) {
+			!slices.Contains([]string{"missing_minimum", "eol", "ending", "supported", "unknown"}, row.Status) {
 			return false
 		}
 	}

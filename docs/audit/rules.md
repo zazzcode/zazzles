@@ -743,6 +743,30 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   packages, the project manifest and any `config.platform.php` pin whose runtime range excludes
   the new line, or says the lockfile could not be read. Python gets a status and a
   recommendation only.
+- **Baseline evidence.** `current_basis` names the kind of the bound Node.js or PHP value: an
+  `.nvmrc`, `.node-version`, `config.platform.php` or lock `platform-overrides.php` pin is
+  `exact`; an `engines.node` or `require.php` lower bound is a `floor`, never the running
+  release; nothing bound is `unbound`. A `config.platform.php: false` keeps a visible PHP
+  baseline with `current_source: platform-disabled`, unknown status, `unbound` and no move;
+  Composer still holds its paths as `runtime_incompatible`. `conflicts` lists the project's
+  [runtime lifecycle](#runtime-lifecycle) rows whose pins disagree, and `observed` the releases
+  measured with `--runtime-evidence` or `--php-runtime-evidence`, each with its line's status.
+  Neither changes the binding, so a server and a CLI release are both listed and never
+  conflict.
+- **Impact on both lines.** Impact is also computed on the current bound value, so a row for
+  the current line appears even when nothing moves. Each row names its `line` and `reason`:
+  `requires_newer` when every release the range admits is newer than that line, else
+  `excludes_line`. On a floor, a `requires_newer` row on the current line shows the floor is
+  stale for a locked package. A `requires_newer` row on the recommended line adds the limit
+  `recommended_below_locked_minimum`: the recommended line is kept, and the smallest
+  compatible forward move is above it.
+- **Prerequisite links.** When the plan moves Node.js or PHP, each package action's target
+  release is matched against the current value with the eligibility matching
+  (`engines.node`, or Packagist `require.php`). An action admitted on the current line stays
+  independent. One admitted only on the moved line, or whose release requirement is not known,
+  gets `basis: runtime` and `prerequisite: runtime-upgrade`. An unbound current runtime links
+  every package action, with `prerequisite_reason: current_runtime_unknown`. Actions, their
+  order and eligibility do not change.
 - **Runtime schedule boundary.** Every schedule end date is the first unsupported day, at
   00:00 UTC. A line is end-of-life from that instant and ending when it falls within a year of
   the assessment. When a source states only the month, the line is ending from the month's
@@ -1227,8 +1251,13 @@ cadence. Maintainers may still support a package between releases. An update is 
 non-deprecated release has been available for at least 365 days. Audit evaluates declared
 ranges for direct dependencies. The table shows the locked publication date and lists the
 latest package publication under maintenance evidence.
-It checks Node.js minima and local runtime declarations against a pinned official release
-schedule. It records missing minima, unknown evidence and EOL release lines.
+It checks runtime declarations against the pinned release schedule saved with the bundle:
+Node.js minima, version files, `Dockerfile` stages and workflow setup steps of npm and pnpm
+projects, and the same files of Python and PHP projects (`requires-python`, `require.php`,
+`config.platform.php`, `.python-version`, `.php-version`, `setup-python`, `setup-php`). It
+records missing minima, unknown evidence, lines whose support ends within twelve months
+(`ending`) and EOL release lines. Python and PHP projects get runtime rows only; package rows
+stay npm and pnpm, so they send no request.
 
 ### What we recommend
 

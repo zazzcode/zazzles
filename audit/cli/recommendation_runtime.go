@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"encoding/json"
 	"maps"
 	"slices"
@@ -11,6 +12,7 @@ import (
 	"github.com/pelletier/go-toml/v2"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
+	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/composer"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
@@ -77,7 +79,8 @@ func buildBaseline(schedule *freshness.Snapshot, runtime, current, source string
 	}
 	base := &facts.RuntimeBaseline{Runtime: runtime, Current: current, CurrentSource: source,
 		Schedule: schedule.SourceURL(runtime), CurrentStatus: "unknown",
-		ScheduleID: schedule.ID, ScheduleSHA256: schedule.SHA256(), Limits: schedule.RuntimeLimits(runtime, at)}
+		ScheduleID: schedule.ID, ScheduleSHA256: schedule.SHA256(), Limits: schedule.RuntimeLimits(runtime, at),
+		Conflicts: []facts.RuntimeConflict{}, Observed: []facts.RuntimeObserved{}}
 	if schedule.Retrieved != nil {
 		base.ScheduleRetrieved = *schedule.Retrieved
 	}
@@ -142,13 +145,15 @@ func (b bundle) nodeBaseline(index int) *facts.RuntimeBaseline {
 		source = "declared"
 	}
 	base := buildBaseline(b.runtimeSnapshot(), "node", current, source, b.assessedTime(), model.CompareVersions, true)
-	if runtimeMove(base) != "" {
-		if lock := b.Manifest.Projects[index].Lock; lock != nil {
-			var ok bool
-			base.Impact, ok = nodeLockImpact(b.Raw[lock.Path], b.Manifest.Projects[index].Project.Ecosystem, runtimeMove(base))
-			base.ImpactUnavailable = !ok
+	base.CurrentBasis = nodeCurrentBasis(current, source)
+	if lock := b.Manifest.Projects[index].Lock; lock != nil {
+		for _, at := range impactLines(base) {
+			rows, ok := nodeLockImpact(b.Raw[lock.Path], b.Manifest.Projects[index].Project.Ecosystem, at.version)
+			base.ImpactUnavailable = base.ImpactUnavailable || !ok
+			base.Impact = append(base.Impact, lineImpact(rows, at.line, npm.MinimumVersion, model.CompareVersions)...)
 		}
 	}
+	finishImpact(base)
 	return base
 }
 
@@ -159,21 +164,84 @@ func (b bundle) phpBaseline(index int) *facts.RuntimeBaseline {
 	}
 	current, source := composer.DeclaredPHP(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path])
 	if current == "disabled" {
-		return nil
+		// config.platform.php false: the baseline stays visible, unbound and never moved, and
+		// Composer eligibility keeps runtime_incompatible.
+		base := buildBaseline(b.runtimeSnapshot(), "php", "", "", b.assessedTime(), model.CompareComposerVersions, false)
+		base.CurrentSource, base.CurrentBasis = "platform-disabled", "unbound"
+		return base
 	}
 	base := buildBaseline(b.runtimeSnapshot(), "php", current, source, b.assessedTime(), model.CompareComposerVersions, true)
-	if runtimeMove(base) != "" {
-		var ok bool
-		base.Impact, ok = composerLockImpact(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], runtimeMove(base))
-		base.ImpactUnavailable = !ok
-		if source == "platform" {
+	base.CurrentBasis = phpCurrentBasis(current, source)
+	move := runtimeMove(base)
+	for _, at := range impactLines(base) {
+		rows, ok := composerLockImpact(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], at.version)
+		base.ImpactUnavailable = base.ImpactUnavailable || !ok
+		if at.version == move && source == "platform" {
 			// The move edits the project's own PHP platform pin, so the planner sees it as impact.
-			base.Impact = append(base.Impact, facts.RuntimeImpact{Package: "php", Version: model.CleanText(current),
+			rows = append(rows, facts.RuntimeImpact{Package: "php", Version: model.CleanText(current),
 				Location: "composer.json config.platform", Requires: model.CleanText(current)})
-			sortImpact(base.Impact)
+			sortImpact(rows)
+		}
+		base.Impact = append(base.Impact, lineImpact(rows, at.line, composer.MinimumPHP, model.CompareComposerVersions)...)
+	}
+	finishImpact(base)
+	return base
+}
+
+// phpCurrentBasis names the kind of the bound PHP value: a platform pin or lock override is
+// exact, a require.php lower bound is a floor.
+func phpCurrentBasis(current, source string) string {
+	switch {
+	case current == "":
+		return "unbound"
+	case source == "platform":
+		return "exact"
+	case source == "require":
+		return "floor"
+	}
+	return ""
+}
+
+// impactLine is a version impact is computed on and its line key.
+type impactLine struct{ version, line string }
+
+// impactLines lists the versions impact is computed on: the move target, as a version above
+// every release of its line, and the current bound value whenever it is set.
+func impactLines(base *facts.RuntimeBaseline) []impactLine {
+	var lines []impactLine
+	if move := runtimeMove(base); move != "" {
+		lines = append(lines, impactLine{move, freshness.LineKey(base.Runtime, base.Evaluated)})
+	}
+	if base.Current != "" {
+		lines = append(lines, impactLine{base.Current, freshness.LineKey(base.Runtime, base.Current)})
+	}
+	return lines
+}
+
+// lineImpact marks impact rows with the line they were evaluated on and why the range excludes
+// it: requires_newer when the lowest release the range admits is above every release of the
+// line, excludes_line otherwise.
+func lineImpact(rows []facts.RuntimeImpact, line string, minimum func(string) string, compare func(a, b string) int) []facts.RuntimeImpact {
+	ceiling := lineCeiling(line + ".x")
+	for i := range rows {
+		rows[i].Line, rows[i].Reason = line, "excludes_line"
+		if lowest := minimum(rows[i].Requires); lowest != "" && compare(lowest, ceiling) > 0 {
+			rows[i].Reason = "requires_newer"
 		}
 	}
-	return base
+	return rows
+}
+
+// finishImpact orders impact by line, then by location and version, and adds the limit
+// recommended_below_locked_minimum when a row on the recommended line needs a newer line.
+func finishImpact(base *facts.RuntimeBaseline) {
+	slices.SortStableFunc(base.Impact, func(a, b facts.RuntimeImpact) int { return freshness.CompareLineKeys(a.Line, b.Line) })
+	recommended := freshness.LineKey(base.Runtime, base.Recommended)
+	if recommended != "" && slices.ContainsFunc(base.Impact, func(row facts.RuntimeImpact) bool {
+		return row.Line == recommended && row.Reason == "requires_newer"
+	}) {
+		base.Limits = append(base.Limits, "recommended_below_locked_minimum")
+	}
 }
 
 // newestPythonMinor is the highest 3.x minor in the bundle's Python schedule, which bounds the
@@ -219,17 +287,120 @@ func (b bundle) pythonBaseline(index int) *facts.RuntimeBaseline {
 	return buildBaseline(b.runtimeSnapshot(), "python", current, source, b.assessedTime(), nil, false)
 }
 
-// attachRuntime records the project's runtime baseline and, when the evaluation moved to a
-// supported runtime, makes that move the first action of the consolidated plan.
+// attachRuntime records the project's runtime baseline with its lifecycle conflicts and measured
+// releases and, when the evaluation moved to a supported runtime, makes that move the first
+// action of the consolidated plan and links the package actions that need it.
 func (b bundle) attachRuntime(index int, p model.Project, candidates *facts.ProjectCandidates) {
 	base := b.runtimeBaseline(index, p.Ecosystem)
 	candidates.Runtime = base
+	if base != nil {
+		base.Conflicts, base.Observed = b.lifecycleEvidence(p.Dir, base.Runtime)
+	}
 	if runtimeMove(base) == "" || candidates.Plan == nil {
 		return
 	}
+	linkPrerequisites(base, candidates)
 	action := facts.PlanAction{RecommendationAction: facts.RecommendationAction{Action: "runtime-upgrade",
 		Package: base.Runtime, Current: base.Current, Target: base.Recommended}, Recommendations: []string{}}
 	candidates.Plan.Actions = slices.Insert(candidates.Plan.Actions, 0, action)
+}
+
+// lifecycleEvidence reads the project's runtime lifecycle object: the summary rows whose
+// single-valued declarations conflict, and the measured releases with their line's status at
+// the assessment instant. Neither binds the runtime.
+func (b bundle) lifecycleEvidence(project, runtime string) ([]facts.RuntimeConflict, []facts.RuntimeObserved) {
+	conflicts, observed := []facts.RuntimeConflict{}, []facts.RuntimeObserved{}
+	raw := b.Manifest.RuntimeLifecycle
+	if raw == nil {
+		return conflicts, observed
+	}
+	schedule := b.lifecycleSchedule
+	if schedule == nil {
+		schedule = b.runtimeSnapshot()
+	}
+	byID := map[string]model.RuntimeDeclaration{}
+	for _, d := range raw.Declarations {
+		byID[d.ID] = d
+		version, measured := strings.CutPrefix(d.Environment, "observed:")
+		if d.Source != "runtime_evidence" || !measured || d.Project != project || d.Runtime != runtime || len(d.Normalized) != 1 {
+			continue
+		}
+		row := facts.RuntimeObserved{Environment: version, Version: d.Declaration, Line: d.Normalized[0], Status: "unknown"}
+		if status := schedule.Status(runtime, d.Declaration, b.assessedTime()); status.Status != "" {
+			row.Status = status.Status
+			if status.Status != "unknown" && status.End != "" {
+				row.End, row.EndPrecision = status.End, status.Precision
+			}
+		}
+		observed = append(observed, row)
+	}
+	slices.SortFunc(observed, func(a, c facts.RuntimeObserved) int {
+		return cmp.Or(strings.Compare(a.Environment, c.Environment), strings.Compare(a.Version, c.Version))
+	})
+	derived, err := lifecycle.Derive(*raw, schedule)
+	if err != nil {
+		return conflicts, observed
+	}
+	for _, row := range derived.Summary {
+		if !row.Conflict || row.Project != project || row.Runtime != runtime {
+			continue
+		}
+		conflict := facts.RuntimeConflict{Environment: row.Environment, Declarations: slices.Clone(row.Declarations), Lines: []string{}}
+		for _, id := range row.Declarations {
+			conflict.Lines = append(conflict.Lines, byID[id].Normalized...)
+		}
+		slices.SortFunc(conflict.Lines, freshness.CompareLineKeys)
+		conflict.Lines = slices.Compact(conflict.Lines)
+		conflicts = append(conflicts, conflict)
+	}
+	return conflicts, observed
+}
+
+// linkPrerequisites checks each package action of a plan that moves the runtime against the
+// current runtime with the same range matching as eligibility: an action whose target release
+// admits the current runtime stays independent; one admitted only on the evaluated runtime, or
+// whose admission on the current runtime is unknown, names the runtime-upgrade action. An unset
+// or unbound current runtime links every package action. Actions and their order are unchanged.
+func linkPrerequisites(base *facts.RuntimeBaseline, candidates *facts.ProjectCandidates) {
+	match := npm.MatchRange
+	if base.Runtime == "php" {
+		match = model.MatchComposerConstraint
+	}
+	type release struct{ name, version string }
+	requires := map[release]map[string]string{}
+	record := func(evidence []facts.RecommendationRelease) {
+		for _, e := range evidence {
+			requires[release{e.Package, e.Version}] = e.Engines
+		}
+	}
+	if candidates.Recommendations != nil {
+		for _, r := range *candidates.Recommendations {
+			record(r.ReleaseEvidence)
+		}
+	}
+	for _, j := range candidates.Joint {
+		record(j.ReleaseEvidence)
+	}
+	unknown := base.Current == "" || base.CurrentBasis == "unbound"
+	for i := range candidates.Plan.Actions {
+		action := &candidates.Plan.Actions[i]
+		if unknown {
+			action.Basis, action.Prerequisite, action.PrerequisiteReason = "runtime", "runtime-upgrade", "current_runtime_unknown"
+			continue
+		}
+		if action.Target == "" {
+			continue
+		}
+		engines, found := requires[release{action.Package, action.Target}]
+		requirement := strings.TrimSpace(engines[base.Runtime])
+		if found && requirement == "" {
+			continue
+		}
+		if admitted, known := match(base.Current, requirement); found && known && admitted {
+			continue
+		}
+		action.Basis, action.Prerequisite = "runtime", "runtime-upgrade"
+	}
 }
 
 // nodeLockImpact lists locked packages whose declared Node range excludes the recommended runtime.

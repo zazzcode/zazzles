@@ -252,6 +252,12 @@ func bindDeclaredRuntime(environment, rootRequire map[string]string, installed [
 	}
 }
 
+// MinimumPHP returns the lowest PHP release a require.php constraint admits, searched over the
+// known PHP lines, or "" when none is found or the constraint cannot be read.
+func MinimumPHP(constraint string) string {
+	return declaredPHPFloor(constraint)
+}
+
 func declaredPHPFloor(constraint string) string {
 	if strings.TrimSpace(constraint) == "" {
 		return ""

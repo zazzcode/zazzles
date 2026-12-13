@@ -2418,7 +2418,7 @@
       "additionalProperties": false
     },
     "RuntimeHealth": {
-      "description": "RuntimeHealth identifies an observed Node.js declaration and its status.",
+      "description": "RuntimeHealth identifies one Node.js, Python or PHP runtime declaration of the project and the status of the line it names.",
       "type": "object",
       "properties": {
         "file": {
@@ -2434,8 +2434,15 @@
           "type": "string"
         },
         "status": {
-          "description": "The status of this runtime health.",
-          "type": "string"
+          "description": "The line's status at the reference date: supported, ending (support ends within twelve months), eol, missing_minimum or unknown.",
+          "type": "string",
+          "enum": [
+            "supported",
+            "ending",
+            "eol",
+            "missing_minimum",
+            "unknown"
+          ]
         },
         "eol": {
           "description": "The EOL of this runtime health.",

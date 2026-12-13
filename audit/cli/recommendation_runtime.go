@@ -436,10 +436,11 @@ func (b bundle) lifecycleEvidence(project, runtime string) ([]facts.RuntimeConfl
 
 // linkPrerequisites checks each package action of a plan that moves the runtime against the
 // current runtime with the same range matching as eligibility: an action whose target release
-// declares no runtime requirement, or admits the current runtime, stays independent; one
-// admitted only on the evaluated runtime, or whose admission on the current runtime is unknown,
-// names the runtime-upgrade action. An unset or unbound current runtime links every other
-// package action. Actions and their order are unchanged.
+// declares no runtime requirement, or admits the current bound value, stays independent; one
+// admitted only on the evaluated runtime names the runtime-upgrade action, with the reason
+// release_requirement_unknown when the release has no evidence or its requirement cannot be
+// matched. An unset or unbound current runtime links every other package action with the
+// reason current_runtime_unknown. Actions and their order are unchanged.
 func linkPrerequisites(base *facts.RuntimeBaseline, candidates *facts.ProjectCandidates) {
 	match := npm.MatchRange
 	if base.Runtime == "php" {
@@ -476,10 +477,14 @@ func linkPrerequisites(base *facts.RuntimeBaseline, candidates *facts.ProjectCan
 		if action.Target == "" {
 			continue
 		}
-		if admitted, known := match(base.Current, requirement); found && known && admitted {
+		admitted, known := match(base.Current, requirement)
+		if found && known && admitted {
 			continue
 		}
 		action.Basis, action.Prerequisite = "runtime", "runtime-upgrade"
+		if !found || !known {
+			action.PrerequisiteReason = "release_requirement_unknown"
+		}
 	}
 }
 

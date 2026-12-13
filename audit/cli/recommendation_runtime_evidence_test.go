@@ -1,0 +1,56 @@
+package cli
+
+import (
+	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/facts"
+)
+
+// TestLinkPrerequisiteCases: each prerequisite case of one package action against the current
+// runtime, with the reason a link carries.
+func TestLinkPrerequisiteCases(t *testing.T) {
+	type link struct{ basis, prerequisite, reason string }
+	runtimeLink := link{"runtime", "runtime-upgrade", ""}
+	unknownCurrent := link{"runtime", "runtime-upgrade", "current_runtime_unknown"}
+	unknownRelease := link{"runtime", "runtime-upgrade", "release_requirement_unknown"}
+	nodeFloor := &facts.RuntimeBaseline{Runtime: "node", Current: "18.0.0", CurrentBasis: "floor", Evaluated: "24.x"}
+	nodeUnbound := &facts.RuntimeBaseline{Runtime: "node", CurrentBasis: "unbound", Evaluated: "24.x"}
+	phpPin := &facts.RuntimeBaseline{Runtime: "php", Current: "8.1.27", CurrentBasis: "exact", Evaluated: "8.3.x"}
+	for _, tc := range []struct {
+		name    string
+		base    *facts.RuntimeBaseline
+		target  string
+		engines map[string]string // nil: no release evidence for the target
+		want    link
+	}{
+		{"admitted on the current line", nodeFloor, "1.0.1", map[string]string{"node": ">=16"}, link{}},
+		{"admitted only on the evaluated line", nodeFloor, "2.0.0", map[string]string{"node": ">=20"}, runtimeLink},
+		{"floor matched as its bound value", nodeFloor, "2.0.0", map[string]string{"node": "^18.20.0 || >=20"}, runtimeLink},
+		{"no runtime requirement", nodeFloor, "1.0.1", map[string]string{}, link{}},
+		{"no release evidence", nodeFloor, "1.0.1", nil, unknownRelease},
+		{"requirement not matched", nodeFloor, "1.0.1", map[string]string{"node": "not a range"}, unknownRelease},
+		{"no target", nodeFloor, "", nil, link{}},
+		{"unknown current, requirement", nodeUnbound, "1.0.1", map[string]string{"node": ">=16"}, unknownCurrent},
+		{"unknown current, no requirement", nodeUnbound, "1.0.1", map[string]string{}, link{}},
+		{"unknown current, no release evidence", nodeUnbound, "1.0.1", nil, unknownCurrent},
+		{"unknown current, no target", nodeUnbound, "", nil, unknownCurrent},
+		{"composer admitted", phpPin, "1.0.1", map[string]string{"php": ">=8.1"}, link{}},
+		{"composer evaluated line only", phpPin, "1.1.0", map[string]string{"php": "^8.2"}, runtimeLink},
+		{"composer no release evidence", phpPin, "1.1.0", nil, unknownRelease},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			candidates := &facts.ProjectCandidates{Recommendations: &[]facts.Recommendation{},
+				Plan: &facts.ConsolidatedPlan{Actions: []facts.PlanAction{{RecommendationAction: facts.RecommendationAction{
+					Action: "range-refresh", Package: "zz", Target: tc.target}}}}}
+			if tc.engines != nil {
+				*candidates.Recommendations = append(*candidates.Recommendations, facts.Recommendation{
+					ReleaseEvidence: []facts.RecommendationRelease{{Package: "zz", Version: tc.target, Engines: tc.engines}}})
+			}
+			linkPrerequisites(tc.base, candidates)
+			action := candidates.Plan.Actions[0]
+			if got := (link{action.Basis, action.Prerequisite, action.PrerequisiteReason}); got != tc.want {
+				t.Errorf("%+v, want %+v", got, tc.want)
+			}
+		})
+	}
+}

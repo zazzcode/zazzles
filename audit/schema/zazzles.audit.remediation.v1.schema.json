@@ -965,7 +965,7 @@
           "type": "string"
         },
         "basis": {
-          "description": "Absent for an action judged on the current runtime. runtime: admitted only on the evaluated (moved) runtime, or the current runtime is unknown. projected: judged on a projected Python line (19D).",
+          "description": "Absent for an action judged on the current runtime. runtime: not shown to work on the current runtime: admitted only on the evaluated (moved) runtime, its release requirement unknown, or the current runtime unknown (prerequisite_reason names the last two). projected: judged on a projected Python line (19D).",
           "type": "string",
           "enum": [
             "runtime",
@@ -980,10 +980,11 @@
           ]
         },
         "prerequisite_reason": {
-          "description": "current_runtime_unknown when the current runtime is unset or unbound, so Audit cannot show the action works without the move.",
+          "description": "current_runtime_unknown when the current runtime is unset or unbound, so Audit cannot show the action works without the move; release_requirement_unknown when the target release has no release evidence or its runtime requirement cannot be matched. Absent when the action is admitted only on the evaluated runtime.",
           "type": "string",
           "enum": [
-            "current_runtime_unknown"
+            "current_runtime_unknown",
+            "release_requirement_unknown"
           ]
         }
       },

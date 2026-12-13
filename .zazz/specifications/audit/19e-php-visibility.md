@@ -109,9 +109,15 @@ locked `require.php` and platform constraints):
 - the target release declares no runtime requirement (no `engines.node`, no `require.php`):
   no `prerequisite` under any `current`, including an unset or `unbound` one, because the
   release works on any runtime;
-- admitted on the current line: no `prerequisite`; the action is independent of the move;
+- admitted on the current line: no `prerequisite`; the action is independent of the move.
+  The current line is matched as the bound value, so a floor is matched as its own release
+  (18.0.0 for `>=18`); a release that needs a later patch of the floor's line is not shown to
+  work and links;
 - admitted only on the evaluated line: `basis: runtime` and `prerequisite` naming the
   `runtime-upgrade` action;
+- no release evidence for the target, or a requirement that cannot be matched: `basis:
+  runtime`, `prerequisite` and reason `release_requirement_unknown`, because Audit cannot
+  show the action works on the current line;
 - `current` unset or `unbound`: `prerequisite` with reason `current_runtime_unknown`, because
   Audit cannot show the action works without the move.
 
@@ -174,8 +180,9 @@ The check adds fields only. Actions, their order and eligibility are unchanged.
    package action whose target release declares a requirement links with
    `current_runtime_unknown`, and one whose target release declares none (`zz-easy` 1.0.1
    without `engines`) has no `prerequisite`. One Composer row shows the same cases on
-   `require.php`. Order and eligibility equal the slice base. Test:
-   `TestRuntimePrerequisiteLinks`.
+   `require.php`. Order and eligibility equal the slice base. Tests:
+   `TestRuntimePrerequisiteLinks`, and `TestLinkPrerequisiteCases` for every §4.4 case,
+   including `release_requirement_unknown` and a floor matched as its bound value.
 
 TDD entry: `TestPHPRuntimeDisabledVisible`.
 
@@ -230,6 +237,13 @@ TDD entry: `TestPHPRuntimeDisabledVisible`.
   `zazzles-fixture-parent` 1.0.2, `zazzles-fixture-child` 1.1.0, `zazzles-fixture-second`
   1.1.0 and `zazzles-fixture-direct` 1.1.0, none of which declares `engines`; the digests in
   `findings.json` and `raw/run.json` follow.
+- 2026-12-12. Review fixes 19CE-P2 and 19CE-P3 (field-only): §4.4 states that a floor is
+  matched as its bound value, as the implementation does (conservative: an action needing a
+  later patch of the floor's line links); the impact row's `requires_newer_patch` shows the
+  same stale floor. A link for missing release evidence or an unmatched requirement now
+  carries `prerequisite_reason: release_requirement_unknown`, so `basis: runtime` alone means
+  "admitted only on the evaluated line". Schema enum and docs follow. Test:
+  `TestLinkPrerequisiteCases`.
 
 ## Shared agent rules
 

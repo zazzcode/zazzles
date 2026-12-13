@@ -19,7 +19,7 @@ type pythonPass struct {
 	declarations  pythonDeclarations
 	defaults      bool
 	project       model.Project
-	graph         facts.Graph
+	graph         python.ProjectionGraph
 	assessment    facts.ProjectCandidates
 }
 
@@ -53,18 +53,18 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 	policy := lifecycle.ProjectedPolicy(versionPolicy("python"))
 	for _, pass := range passes {
 		mergePlan(plan, pass.assessment.Plan)
-		env := lifecycle.ProjectedEnvironment(graphEnvironment(pass.graph), line)
+		env := lifecycle.ProjectedEnvironment(pass.graph.Environment, line)
 		graph := python.CopyGraphIn(pass.source, pass.data, pass.declarations.Manifest, pass.declarations.Workspaces,
 			pass.defaults, env, pass.scope)
-		if gap := lifecycle.GraphUnavailable(graph); gap != "" {
+		if gap := lifecycle.GraphUnavailable(graph.Graph); gap != "" {
 			p.Limits = append(p.Limits, "projected_graph_unavailable:"+model.CleanText(pass.source))
 		}
-		projected := b.recommendCandidateGraph(graph, pass.project, scope, policy)
+		projected := b.recommendCandidateGraph(graph.Graph, pass.project, scope, policy)
 		result.ProjectionLookups += projected.ProjectionLookups
 		p.Limits = append(p.Limits, lifecycle.ProjectedOnly(pass.assessment, projected)...)
-		b.compareGraphs(&p, pass, graph, env)
+		b.compareGraphs(&p, pass, graph)
 		var any bool
-		appended, any = b.compareRecommendations(&p, pass, graph, projected, appended)
+		appended, any = b.compareRecommendations(&p, pass, graph.Graph, projected, appended)
 		judged = judged || any
 	}
 	if !judged && len(p.Blockers) == 0 {
@@ -81,7 +81,7 @@ func (b bundle) projectPython(index int, scope string, passes []pythonPass, resu
 // compareGraphs records the marker edges the projected line changes, the input files to
 // regenerate, the lock's and the locked releases' Requires-Python that exclude the line, and why
 // a marker stays undecided there.
-func (b bundle) compareGraphs(p *facts.RuntimeProjection, pass pythonPass, graph facts.Graph, env map[string]string) {
+func (b bundle) compareGraphs(p *facts.RuntimeProjection, pass pythonPass, graph python.ProjectionGraph) {
 	affected := map[string]bool{}
 	for _, assessment := range pass.assessment.Assessments {
 		affected[assessment.Location] = true
@@ -93,7 +93,7 @@ func (b bundle) compareGraphs(p *facts.RuntimeProjection, pass pythonPass, graph
 			vulnerable[library.Name+"@"+library.Version] = true
 		}
 	}
-	flat := python.FlatEntries(pass.source, pass.data)
+	flat := pass.graph.Flat
 	for _, nodes := range []map[string]facts.Node{pass.graph.Nodes, graph.Nodes} {
 		for location, node := range nodes {
 			if vulnerable[node.Name+"@"+node.Version] {
@@ -110,7 +110,7 @@ func (b bundle) compareGraphs(p *facts.RuntimeProjection, pass pythonPass, graph
 		p.Regeneration = append(p.Regeneration, facts.ProjectionRegeneration{File: pass.source, Reason: reason})
 	}
 	edges, limits := lifecycle.EdgeChanges(pass.graph, graph, affected)
-	flatEdges, flatLimits := lifecycle.FlatEdgeChanges(pass.source, flat, graphEnvironment(pass.graph), env, affected)
+	flatEdges, flatLimits := lifecycle.FlatEdgeChanges(pass.source, flat, pass.graph.Environment, graph.Environment, affected)
 	p.Limits = append(append(p.Limits, limits...), flatLimits...)
 	for _, edge := range append(edges, flatEdges...) {
 		p.Edges = append(p.Edges, edge)
@@ -121,14 +121,11 @@ func (b bundle) compareGraphs(p *facts.RuntimeProjection, pass pythonPass, graph
 		}
 	}
 	for _, edge := range graph.Edges {
-		if edge.Marker != "" && edge.Reason == "marker_unbound" {
-			p.Limits = append(p.Limits, lifecycle.MarkerLimits(edge.Marker, env)...)
-		}
 		if edge.Kind == "optional" && edge.Group != "" && edge.From == "" {
 			p.Limits = append(p.Limits, "group_not_evaluated:"+model.CleanText(edge.Group))
 		}
 	}
-	line := strings.TrimPrefix(env["python_full_version"], model.LinePrefix)
+	line := strings.TrimPrefix(graph.Environment["python_full_version"], model.LinePrefix)
 	for _, location := range slices.Sorted(maps.Keys(graph.Nodes)) {
 		node := graph.Nodes[location]
 		if node.ExcludedBy != "" || !node.Public {
@@ -404,17 +401,6 @@ func mergePlan(dst, src *facts.ConsolidatedPlan) {
 	dst.Excluded = append(dst.Excluded, src.Excluded...)
 	dst.Reconciled = append(dst.Reconciled, src.Reconciled...)
 	dst.Joint = append(dst.Joint, src.Joint...)
-}
-
-// graphEnvironment is the marker environment the current graph was built in, lock binding
-// included; every node of one graph shares it.
-func graphEnvironment(graph facts.Graph) map[string]string {
-	for _, location := range slices.Sorted(maps.Keys(graph.Nodes)) {
-		if env := graph.Nodes[location].Environment; env != nil {
-			return maps.Clone(env)
-		}
-	}
-	return map[string]string{}
 }
 
 // requiresRow is one Requires-Python declaration of a project or lock, from the lifecycle

@@ -58,7 +58,7 @@ func TestCopyGraphIn(t *testing.T) {
 	}
 	env := map[string]string{"python_version": "3.12", "python_full_version": "line:3.12", "sys_platform": "linux"}
 	projected := CopyGraphIn("Pipfile.lock", []byte(pipenvOn39), nil, nil, true, env, "all")
-	got := names(projected)
+	got := names(projected.Graph)
 	if _, old := got["zz-old"]; old || len(got) != 1 {
 		t.Fatalf("projected graph keeps the lock binding: %v", got)
 	}

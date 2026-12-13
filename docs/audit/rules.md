@@ -813,10 +813,12 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   `runtime.projections` the recommendations whose outcome differs, the project, lock, locked
   release and candidate `Requires-Python` that exclude the line, the marker edges the line
   activates or removes (an affected copy behind a removed edge keeps its finding; a
-  `requirements` or `Pipfile.lock` entry is compared by its own marker, since a flat graph keeps
-  no edge for an entry its marker deselects; a dependency a root declaration changes is listed
-  once, by its `pyproject.toml` edge with its group, not again by the lock's copy of that
-  declaration), the input files to regenerate, and its limits: `metadata_unavailable:<package>` when registry
+  `requirements` or `Pipfile.lock` entry compares its marker using the input's bound environment,
+  even if that environment selects no packages. Package variant markers participate in the
+  same comparison. A matching lock copy of a root declaration is folded into its manifest row,
+  and independent transitive edges keep their own source and predicate. An activated edge has
+  a locked location only when its selector resolves in the projected graph), the input files
+  to regenerate, and its limits: `metadata_unavailable:<package>` when registry
   metadata could not be read (that change is `unknown`; the finding stays),
   `marker_unbound:<variable>`, `implementation_unknown`, `patch_dependent` and
   `group_not_evaluated:<group>` for an optional-dependency group, `marker_change_unverified`

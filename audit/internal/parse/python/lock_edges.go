@@ -12,72 +12,117 @@ import (
 func (g *graphReader) addEdge(from, manifest string, d lockDependency, kind, group, workspace string) {
 	edge := facts.Edge{From: from, Manifest: manifest, Name: model.PythonPackage(d.Name), Kind: kind,
 		Group: group, Workspace: workspace, Marker: d.Marker, Range: d.Specifier}
-	if !model.SafePythonMarker(edge.Marker) {
+	safe := model.SafePythonMarker(edge.Marker)
+	if !safe {
 		edge.Marker = ""
 		edge.Reason = "marker_unbound"
 	}
 	if edge.Name == "" {
 		edge.Reason = "dependency_selector_unknown"
 	}
-	if active, known := model.PythonMarker(d.Marker, g.environment); !known {
+	active, known := model.PythonMarker(d.Marker, g.environment)
+	markerState := markerSelection(active, known && safe)
+	var excluded *facts.Edge
+	if !known {
 		edge.Reason = "marker_unbound"
 	} else if !active && edge.Reason == "" {
 		edge.Reason, edge.ExcludedBy = "marker_excluded", "captured-python-marker"
-		g.Edges = append(g.Edges, edge)
-		return
+		if !g.projection {
+			g.Edges = append(g.Edges, edge)
+			return
+		}
+		prior := edge
+		excluded = &prior
 	}
-	if len(d.Extra) > 0 {
+	if len(d.Extra) > 0 || d.Unbound {
 		edge.Reason = "extra_unbound"
 	}
+	selectorKnown := true
 	if edge.Range != "" {
 		if _, valid := model.MatchPythonSpecifier("1.0.0", edge.Range); !valid {
 			edge.Range = ""
 			edge.Reason = "dependency_selector_unknown"
+			selectorKnown = false
 		}
 	}
-	var candidates []string
+	var variants []MarkerCandidate
+	selected, count := "", 0
 	for _, location := range g.byName[edge.Name] {
 		entry := g.entries[location]
-		if d.Version != "" {
-			if order, valid := model.ComparePythonVersions(d.Version, entry.Version); !valid || order != 0 {
-				continue
-			}
-		}
-		if d.Source != nil && (entry.Source == nil || *d.Source != *entry.Source) {
+		if !matchesDependency(d, edge, entry, group) {
 			continue
-		}
-		if len(entry.Groups) > 0 && group != "" && !slices.Contains(entry.Groups, group) {
-			continue
-		}
-		if edge.Range != "" {
-			if matched, known := model.MatchPythonSpecifier(entry.Version, edge.Range); known && !matched {
-				continue
-			}
 		}
 		marker, unbound := variantMarker(entry, group)
 		active, known := model.PythonMarker(marker, g.environment)
+		if g.projection && selectorKnown && (d.Marker != "" || len(d.Extra) > 0 || marker != "" || unbound) {
+			safe := model.SafePythonMarker(marker)
+			if !safe {
+				marker = ""
+			}
+			variants = append(variants, MarkerCandidate{Location: location, Predicate: marker,
+				State: markerSelection(active, known && !unbound && safe)})
+		}
 		if unbound || !known {
 			edge.Reason = "marker_unbound"
 			continue
 		}
-		if !active {
-			continue
+		if active {
+			selected, count = location, count+1
 		}
-		candidates = append(candidates, location)
 	}
 	switch {
+	case excluded != nil:
+		edge = *excluded
 	case edge.Reason == "marker_unbound" || edge.Reason == "extra_unbound":
-	case len(candidates) == 1:
-		edge.To = candidates[0]
+	case count == 1:
+		edge.To = selected
 		if edge.Range == "" {
 			edge.Reason = "unavailable_range"
 		}
-	case len(candidates) > 1:
+	case count > 1:
 		edge.Reason = "ambiguous_package_variant"
 	default:
 		edge.Reason = "unresolved_dependency"
 	}
 	g.Edges = append(g.Edges, edge)
+	if g.projection && edge.Name != "" && (d.Marker != "" || len(d.Extra) > 0 || len(variants) > 0) {
+		if (!selectorKnown || d.Unbound) && markerState != "excluded" {
+			markerState = "unknown"
+		}
+		g.Markers = append(g.Markers, MarkerDependency{Edge: edge, RootWorkspace: workspaceLocation(g.entries[from]),
+			State: markerState, Extras: len(d.Extra) > 0, Candidates: variants})
+	}
+}
+
+func markerSelection(active, known bool) string {
+	switch {
+	case !known:
+		return "unknown"
+	case active:
+		return "active"
+	default:
+		return "excluded"
+	}
+}
+
+func matchesDependency(d lockDependency, edge facts.Edge, entry lockEntry, group string) bool {
+	if d.Version != "" {
+		if order, valid := model.ComparePythonVersions(d.Version, entry.Version); !valid || order != 0 {
+			return false
+		}
+	}
+	if d.Source != nil && (entry.Source == nil || *d.Source != *entry.Source) {
+		return false
+	}
+	if len(entry.Groups) > 0 && group != "" && !slices.Contains(entry.Groups, group) {
+		return false
+	}
+	if edge.Range != "" {
+		if matched, known := model.MatchPythonSpecifier(entry.Version, edge.Range); known && !matched {
+			return false
+		}
+	}
+	return true
 }
 
 func variantMarker(entry lockEntry, group string) (string, bool) {
@@ -173,7 +218,8 @@ func poetryDependencies(name string, value any) []lockDependency {
 		version, _ := d["version"].(string)
 		dep.Specifier = poetrySpecifier(version)
 		dep.Marker, _ = d["markers"].(string)
-		if d["python"] != nil || d["platform"] != nil || d["optional"] == true || d["extras"] != nil {
+		dep.Unbound = d["python"] != nil || d["platform"] != nil || d["optional"] == true
+		if d["extras"] != nil {
 			dep.Extra = []string{"unbound"}
 		}
 		if d["source"] != nil || d["url"] != nil || d["git"] != nil || d["path"] != nil {

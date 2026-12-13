@@ -118,6 +118,12 @@ How it works:
     `BindPythonVersion` at `copy_graph.go:191`, which would otherwise replace the projected
     line.
   - `CopyGraph` becomes a wrapper that builds its environment from the markers, as now.
+- **Marker inputs.** The Python parser retains the bound environment with an empty graph and
+  records each conditional locked variant alongside the declaration that can select it. Edge
+  comparison uses the same selector-compatible candidates and selected lock locations as the
+  graph. Only a matching root package mirror is folded into its declaring manifest edge.
+  Independent transitive edges keep their predicates. Requested extras and unknown affected
+  edges remain visible even when the recorded state stays unknown.
 - **Markers.** `model.PythonMarker` evaluates `python_full_version` comparisons against a `line:`
   value through `PythonSpecifierOnLine`: `all` → true, `none` → false, `some` → unknown.
 - **Eligibility.** The engine runs with a Python version policy whose `Match` handles a line
@@ -236,6 +242,8 @@ commit that appends projected actions is pushed.
      on 3.12 (`CopyGraphIn` overrides the lock binding).
 
    Test: `TestPythonProjectionMarkers`.
+   `TestPythonProjectionEffectiveMarkerEdges` also checks variant markers, requested extras,
+   independent transitive edges, selector mismatches and an empty bound flat graph.
 4. **Replay.** `ingest --raw` reproduces the projection, with refusing transports. Asserted in
    AC 2–3.
 5. **No invented patch.** No Python baseline or projection field holds `.99999` or a padded
@@ -284,6 +292,11 @@ Halt on any of these:
 - The commit that appends projected actions would be pushed before 19G part 1 is green.
 
 ## Change log
+
+- 2026-12-13. Sharded review SP-7–SP-12. §4 holds marker choices and the input environment
+  next to the selected Python graph. Projection uses the parser's indexed selectors, retains
+  variant evidence, distinguishes extra requests and preserves independent edges. AC 3 adds
+  the resulting regression matrix.
 
 - 2026-12-13. Sharded review SP-1 and SP-2. §4.4 separates newly reached copy evidence
   from current recommendations and records every projected outcome before linking actions.

@@ -5,6 +5,7 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -128,95 +129,143 @@ func MarkerLimits(marker string, env map[string]string) []string {
 	return limits
 }
 
-// edgeState is a marker-conditioned edge's state in one graph.
 type edgeState struct {
-	edge  facts.Edge
-	state string // active, excluded or unknown
+	edge                           facts.Edge
+	workspaceRoot, candidate, mark string
+	state                          string
+	extras, variant                bool
 }
 
-// edgeChange names the projected change of an edge by its state on the line.
 var edgeChange = map[string]string{"active": "activated", "excluded": "removed", "unknown": "unknown"}
 
-// requestsExtra reports an edge that requests extras of its dependency, other than a root
-// optional-dependency group, which is reported as group_not_evaluated.
-func requestsExtra(edge facts.Edge) bool {
-	return edge.Reason == "extra_unbound" && !(edge.From == "" && edge.Kind == "optional")
-}
-
-// markerEdges indexes a graph's marker-conditioned dependency edges, and those that request
-// extras, by their declaration.
-func markerEdges(graph facts.Graph) map[string]edgeState {
+// markerEdges retains one comparison per declaration and per conditional lock variant. The
+// parser supplies selector-compatible candidates and the actual resolved edge.
+func markerEdges(graph python.ProjectionGraph) map[string]edgeState {
 	out := map[string]edgeState{}
-	for _, edge := range graph.Edges {
-		if edge.Name == "" || edge.Marker == "" && !requestsExtra(edge) {
+	for _, item := range graph.Markers {
+		base := edgeState{edge: item.Edge, workspaceRoot: item.RootWorkspace, state: item.State,
+			mark: item.Edge.Marker, extras: item.Extras}
+		key := strings.Join([]string{base.edge.From, base.edge.Manifest, base.edge.Workspace, base.edge.Group,
+			base.edge.Name, base.edge.Range, base.edge.Marker, strconv.FormatBool(item.Extras)}, "\x00")
+		if item.Extras {
+			base.state = "unknown"
+		}
+		hasVariant := slices.ContainsFunc(item.Candidates, func(c python.MarkerCandidate) bool {
+			return c.Predicate != "" || c.State == "unknown"
+		})
+		if !hasVariant || item.Extras {
+			if len(item.Candidates) == 1 {
+				base.candidate = item.Candidates[0].Location
+				base.mark = joinedMarker(base.mark, item.Candidates[0].Predicate)
+			}
+			out[key] = base
 			continue
 		}
-		state := "active"
-		switch edge.Reason {
-		case "marker_excluded":
-			state = "excluded"
-		case "marker_unbound", "extra_unbound":
-			state = "unknown"
+		for _, candidate := range item.Candidates {
+			row := base
+			row.mark = joinedMarker(base.mark, candidate.Predicate)
+			row.candidate, row.variant = candidate.Location, true
+			switch {
+			case base.state == "excluded" || candidate.State == "excluded":
+				row.state = "excluded"
+			case base.state == "unknown" || candidate.State == "unknown":
+				row.state = "unknown"
+			}
+			if row.edge.To != row.candidate {
+				row.edge.To = ""
+			}
+			out[key+"\x00"+candidate.Location] = row
 		}
-		out[strings.Join([]string{edge.From, edge.Manifest, edge.Group, edge.Name, edge.Marker}, "\x00")] = edgeState{edge, state}
 	}
 	return out
 }
 
-// EdgeChanges compares the marker-conditioned edges of the current and projected graphs and
-// returns the changes with the limits they carry. An edge the projected line excludes is
-// removed, one it selects that the current graph does not is activated, and one its marker
-// leaves open there is unknown, with marker_change_unverified. An edge that requests extras is
-// never decided, since extras are not bound: it is unknown with extras_unbound:<name>, so the
-// line is never compatible behind it. An edge the marker kept from linking points at the one
-// locked release of its name. Affected names the affected copies by location; a removed
-// affected edge keeps its flag, and its finding stays. A dependency a root declaration changes
-// is listed once, by its manifest edge with its group: the lock repeats the declaration on the
-// root package's edge.
-func EdgeChanges(current, projected facts.Graph, affected map[string]bool) ([]facts.ProjectionEdge, []string) {
+func joinedMarker(declaration, variant string) string {
+	switch {
+	case declaration == "":
+		return variant
+	case variant == "":
+		return declaration
+	}
+	return "(" + declaration + ") and (" + variant + ")"
+}
+
+var minorBoundaryMarker = regexp.MustCompile(`^\s*python_(?:full_)?version\s*(<|>=)\s*["']([0-9]+\.[0-9]+)["']\s*$`)
+
+// mirrorPredicate recognizes the minor boundary UV can store as a full-version comparison.
+// Both comparisons agree on the final patches of every projected line.
+func mirrorPredicate(marker string) string {
+	if parts := minorBoundaryMarker.FindStringSubmatch(marker); parts != nil {
+		return parts[1] + parts[2]
+	}
+	return marker
+}
+
+// EdgeChanges compares captured declaration and lock variant selection across environments.
+// Removed and uncertain edges can retain a selector-compatible lock location. An activation
+// names a locked location only when the projected graph resolves it.
+func EdgeChanges(current, projected python.ProjectionGraph, affected map[string]bool) ([]facts.ProjectionEdge, []string) {
 	before, after := markerEdges(current), markerEdges(projected)
-	var out, fromLock []facts.ProjectionEdge
+	type mirrorKey struct {
+		workspace, group, name, marker, rangeValue, to, change string
+		extras                                                 bool
+	}
+	type lockEdge struct {
+		edge facts.ProjectionEdge
+		key  mirrorKey
+	}
+	var out []facts.ProjectionEdge
+	var fromLock []lockEdge
 	var limits []string
-	declared := map[[2]string]bool{}
+	declared := map[mirrorKey]bool{}
 	for _, key := range slices.Sorted(maps.Keys(after)) {
 		now, was := after[key], before[key]
-		extra := requestsExtra(now.edge)
-		if was.state == now.state && !extra {
-			continue
-		}
 		to := now.edge.To
-		if to == "" {
+		if now.state != "active" && to == "" {
 			to = was.edge.To
+			if to == "" {
+				to = now.candidate
+			}
+		}
+		uncertain := now.state == "unknown" && (now.variant || affected[to])
+		if now.state == "unknown" {
+			limits = append(limits, MarkerLimits(now.mark, projected.Environment)...)
+			if !now.extras && (was.state != now.state || uncertain) {
+				limits = append(limits, "marker_change_unverified")
+			}
+		}
+		if was.state == now.state && !now.extras && !uncertain {
+			continue
 		}
 		from := now.edge.From
 		if from == "" {
 			from = now.edge.Manifest
 		}
-		if to == "" {
-			to = lockedByName(current, now.edge.Name)
-		}
 		locked := to != "" && (projected.Nodes[to].Name != "" || current.Nodes[to].Name != "")
 		if !locked {
 			to = now.edge.Name
 		}
-		switch {
-		case extra:
+		if now.extras {
 			limits = append(limits, "extras_unbound:"+model.CleanText(now.edge.Name))
-		case now.state == "unknown":
-			limits = append(limits, "marker_change_unverified")
 		}
-		edge := facts.ProjectionEdge{From: from, To: to, Marker: model.CleanText(now.edge.Marker), Change: edgeChange[now.state],
+		edge := facts.ProjectionEdge{From: from, To: to, Marker: model.CleanText(now.mark), Change: edgeChange[now.state],
 			Locked: locked, Affected: affected[to], Group: now.edge.Group}
+		group := edge.Group
+		if group == "" || group == "default" || group == "main" {
+			group = ""
+		}
+		mirror := mirrorKey{now.workspaceRoot, group, now.edge.Name, mirrorPredicate(now.mark), now.edge.Range, to, edge.Change, now.extras}
 		if now.edge.From != "" {
-			fromLock = append(fromLock, edge)
+			fromLock = append(fromLock, lockEdge{edge: edge, key: mirror})
 			continue
 		}
-		declared[[2]string{edge.To, edge.Change}] = true
+		mirror.workspace = now.edge.Workspace
+		declared[mirror] = true
 		out = append(out, edge)
 	}
-	for _, edge := range fromLock {
-		if !declared[[2]string{edge.To, edge.Change}] {
-			out = append(out, edge)
+	for _, lock := range fromLock {
+		if lock.key.workspace == "" || !declared[lock.key] {
+			out = append(out, lock.edge)
 		}
 	}
 	return out, limits
@@ -266,22 +315,6 @@ func FlatEdgeChanges(input string, entries []python.FlatEntry, current, projecte
 			Change: edgeChange[now], Locked: true, Affected: affected[entry.Location], Group: entry.Group})
 	}
 	return out, limits
-}
-
-// lockedByName is the location of the one locked release of a package, or empty when none or
-// several serve it.
-func lockedByName(graph facts.Graph, name string) string {
-	found := ""
-	for _, location := range slices.Sorted(maps.Keys(graph.Nodes)) {
-		if graph.Nodes[location].Name != name {
-			continue
-		}
-		if found != "" {
-			return ""
-		}
-		found = location
-	}
-	return found
 }
 
 // GraphUnavailable names the graph-level gap that keeps a Python input's graph from being

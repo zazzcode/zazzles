@@ -196,9 +196,10 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 			if p.Tool.Name == run.PipAudit {
 				defaults = defaults && freshness.PinSourcesPublic(sources)
 			}
-			graph := python.CopyGraph(entry.Source, b.Raw[entry.Snapshot.Path], declarations.Manifest, declarations.Workspaces, defaults, p.Markers, entry.Scope)
+			graph := python.CopyGraphForProjection(entry.Source, b.Raw[entry.Snapshot.Path], declarations.Manifest,
+				declarations.Workspaces, defaults, p.Markers, entry.Scope)
 			project.Libraries = pythonCandidateLibraries(rows, p.Libraries)
-			assessment := b.recommendCandidateGraph(graph, project, scope, policy)
+			assessment := b.recommendCandidateGraph(graph.Graph, project, scope, policy)
 			result.Reasons = append(result.Reasons, assessment.Reasons...)
 			result.Assessments = append(result.Assessments, assessment.Assessments...)
 			result.Groups = append(result.Groups, assessment.Groups...)

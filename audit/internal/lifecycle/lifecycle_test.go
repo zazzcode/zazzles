@@ -12,6 +12,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/platform"
 )
 
 var assessed = time.Date(2026, 12, 12, 0, 0, 0, 0, time.UTC)
@@ -293,5 +294,95 @@ func TestFloorsNeverConflict(t *testing.T) {
 		if r := row(t, derived, ".", environment); r.Governing != "floor" || len(r.Lines) != 2 || r.Conflict {
 			t.Errorf("%s row: %+v", environment, r)
 		}
+	}
+}
+
+// TestValidateRefsRederivesContainers: every container declaration is derived again from the
+// saved platform images, through stage aliases and unresolved bases, so a changed line, role,
+// text or binding is refused. A literal setup step is read again from its text.
+func TestValidateRefsRederivesContainers(t *testing.T) {
+	s := harness(t)
+	dir := t.TempDir()
+	tree := map[string]string{
+		"package.json":             `{}`,
+		"Dockerfile":               "FROM node:24 AS build\nRUN true\nFROM node:22-slim\n",
+		"api/requirements.txt":     "zz==1\n",
+		"api/Dockerfile":           "FROM python:3.12-slim AS base\nRUN true\nFROM base AS runtime\n",
+		"web/composer.json":        `{}`,
+		"web/Dockerfile":           "ARG PHP_VERSION\nFROM php:${PHP_VERSION}-fpm\n",
+		".github/workflows/ci.yml": "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 16\n",
+	}
+	for name, content := range tree {
+		if err := os.MkdirAll(path.Join(dir, path.Dir(name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path.Join(dir, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	images, _, limits, sites := platform.DiscoverRuntimes(dir)
+	projects := []model.Project{{Dir: ".", Ecosystem: "npm"}, {Dir: "api", Ecosystem: "python"}, {Dir: "web", Ecosystem: "php"}}
+	raw, err := Discover(Input{Projects: projects, Images: images, Steps: sites.Steps, Aliases: sites.Aliases, Bases: sites.Bases,
+		PlatformLimits: limits, Files: files(tree), Schedule: s, AssessedAt: assessed, CapturedBy: "run"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	recognized := []Project{{Project: ".", Ecosystem: "npm", Status: "recognized"}, {Project: "api", Ecosystem: "python", Status: "recognized"},
+		{Project: "web", Ecosystem: "php", Status: "recognized"}}
+	if err := Validate(raw, recognized, s); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidateRefs(raw, images); err != nil {
+		t.Fatal(err)
+	}
+	find := func(r Raw, match func(d model.RuntimeDeclaration) bool) *model.RuntimeDeclaration {
+		for i := range r.Declarations {
+			if match(r.Declarations[i]) {
+				return &r.Declarations[i]
+			}
+		}
+		t.Fatal("no matching declaration")
+		return nil
+	}
+	final := func(d model.RuntimeDeclaration) bool { return d.Project == "." && d.Environment == "runtime" }
+	alias := func(d model.RuntimeDeclaration) bool { return d.Project == "api" && d.Environment == "runtime" }
+	unresolved := func(d model.RuntimeDeclaration) bool { return d.Project == "web" && d.Source == "container_stage" }
+	if d := find(raw, alias); d.Kind != "line" || !slices.Equal(d.Normalized, []string{"3.12"}) || d.Declaration != "base" {
+		t.Fatalf("alias declaration %+v", d)
+	}
+	if d := find(raw, unresolved); d.Kind != "unresolved" || !slices.Equal(d.Limits, []string{"variable_unresolved"}) || d.ServerRole != "server" {
+		t.Fatalf("unresolved declaration %+v", d)
+	}
+	for name, edit := range map[string]func(r Raw){
+		"container line": func(r Raw) { d := find(r, final); d.Kind, d.Normalized = "exact", []string{"24"} },
+		"container text": func(r Raw) { find(r, final).Declaration = "node:24-slim" },
+		"stage role":     func(r Raw) { find(r, final).StageRole = "build" },
+		"binding":        func(r Raw) { find(r, final).Binding = "indirect" },
+		"alias line":     func(r Raw) { find(r, alias).Normalized = []string{"3.13"} },
+		"alias stage":    func(r Raw) { find(r, alias).Declaration = "other" },
+		"unresolved line": func(r Raw) {
+			d := find(r, unresolved)
+			d.Kind, d.Normalized, d.Limits = "line", []string{"8.4"}, []string{}
+		},
+		"unresolved server": func(r Raw) { find(r, unresolved).ServerRole = "none" },
+	} {
+		r := raw
+		r.Declarations = slices.Clone(raw.Declarations)
+		for i := range r.Declarations {
+			r.Declarations[i].Normalized = slices.Clone(r.Declarations[i].Normalized)
+			r.Declarations[i].Limits = slices.Clone(r.Declarations[i].Limits)
+		}
+		edit(r)
+		if err := ValidateRefs(r, images); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	setup := slices.Clone(raw.Declarations)
+	r := raw
+	r.Declarations = setup
+	d := find(r, func(d model.RuntimeDeclaration) bool { return d.Source == "setup_node" })
+	d.Normalized = []string{"24"}
+	if err := Validate(r, recognized, s); err == nil {
+		t.Error("accepted a setup-node literal whose line was changed")
 	}
 }

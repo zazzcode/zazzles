@@ -379,6 +379,13 @@ fails, or the change would need a new comparison-context role or bound file.
   - Only `exact` and `line` declarations count toward `conflict`. A floor or range stores one
     line, its lowest admitted line, but is not single-valued, so `requires-python` with Poetry's
     `python`, or two `pdm.lock` targets, no longer conflict (§4.3).
+  - Replay derives every container declaration again from the saved platform images and
+    requires the saved one: text, kind, line, stage and server role, environment, context and
+    binding. A stage alias's text and an unresolved base's text come from the saved declaration;
+    the alias must still name an earlier stage of the same Dockerfile. A literal `setup-*`
+    version is re-normalized from its text like a version file. This replaces the earlier
+    deviation that checked container and CI declarations only by their image `ref`; a matrix or
+    other `${{ }}` value is still checked by closed codes only (AC 5).
 
 ## Shared agent rules
 

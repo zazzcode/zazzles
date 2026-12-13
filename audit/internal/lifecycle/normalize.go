@@ -261,6 +261,14 @@ func normalizeText(runtime, source, field, text string, schedule *freshness.Snap
 		return lineOf(runtime, "exact", text), true
 	case "detector_interpreter":
 		return detectorVersion(text), true
+	case "setup_node", "setup_python", "setup_php":
+		// A literal version input; a matrix or other expression also depends on its job.
+		switch {
+		case strings.HasSuffix(field, "-file"):
+			return norm{kind: "file_reference"}, true
+		case !expression.MatchString(text):
+			return versionText(runtime, text), true
+		}
 	}
 	return norm{}, false
 }

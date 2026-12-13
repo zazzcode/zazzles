@@ -89,6 +89,10 @@ func TestLifecycleReplay(t *testing.T) {
 			clear(raw)
 			maps.Copy(raw, swapped["runtime_lifecycle"].(map[string]any))
 		}, true},
+		{"tampered container line", func(raw map[string]any) {
+			d := declarationWhere(t, raw, func(d map[string]any) bool { return d["source"] == "container_stage" && d["stage_role"] == "final" })
+			d["kind"], d["normalized"] = "exact", []any{"24"}
+		}, false},
 		{"unknown image", func(raw map[string]any) {
 			declarationWhere(t, raw, func(d map[string]any) bool { return d["source"] == "container_stage" })["ref"] = "img:image-0000000000000000"
 		}, false},

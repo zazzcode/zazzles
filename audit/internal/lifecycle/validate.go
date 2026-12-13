@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/platform"
 )
 
 // sourceEnvironments lists each source and the environments it may record.
@@ -153,7 +155,8 @@ func validDeclaration(d model.RuntimeDeclaration, ecosystems map[string]string) 
 }
 
 // ValidateRefs checks that every container declaration names a saved platform image read from
-// the same file and line.
+// the same file and line, and that deriving it again from the saved images gives the saved
+// declaration: its text, line, kind, roles, environment, context and binding.
 func ValidateRefs(raw Raw, images []model.PlatformImage) error {
 	byID := map[string]model.PlatformImage{}
 	for _, image := range images {
@@ -168,5 +171,60 @@ func ValidateRefs(raw Raw, images []model.PlatformImage) error {
 			return fmt.Errorf("saved runtime lifecycle declaration %s names an unknown platform image", d.ID)
 		}
 	}
+	derived := containerDeclarations(raw, images, byID)
+	for _, d := range raw.Declarations {
+		if d.Ref == "" {
+			continue
+		}
+		want, found := derived[d.ID]
+		if found && slices.Contains(d.Limits, "declaration_oversized") && byID[d.Ref].State == "unresolved" {
+			// The saved text of an unresolved base is all that remains of it; it was cut.
+			want.Declaration, want.Kind, want.Normalized, want.Limits = d.Declaration, d.Kind, d.Normalized, d.Limits
+		}
+		if !found || !reflect.DeepEqual(d, want) {
+			return fmt.Errorf("%w: container declaration %s differs from its platform image", errInvalidLifecycle, d.ID)
+		}
+	}
 	return nil
+}
+
+// containerDeclarations derives every container declaration again from the saved platform
+// images, as capture did. The text of a stage alias and of an unresolved base is not in the
+// platform evidence, so it is read from the saved declaration that names the image; an alias
+// still has to name an earlier stage of the same Dockerfile.
+func containerDeclarations(raw Raw, images []model.PlatformImage, byID map[string]model.PlatformImage) map[string]model.RuntimeDeclaration {
+	in := Input{Images: images}
+	seen := map[string]bool{}
+	for _, d := range raw.Declarations {
+		image, known := byID[d.Ref]
+		if !known || seen[image.ID] {
+			continue
+		}
+		seen[image.ID] = true
+		switch image.State {
+		case "stage_alias":
+			named := ""
+			for _, stage := range images {
+				if stage.Source == "dockerfile" && stage.File == image.File && stage.Line < image.Line && strings.EqualFold(stage.Name, d.Declaration) {
+					named = stage.ID
+				}
+			}
+			in.Aliases = append(in.Aliases, platform.StageAlias{ImageID: image.ID, Named: named, Text: d.Declaration})
+		case "unresolved":
+			in.Bases = append(in.Bases, platform.ImageText{ImageID: image.ID, Text: d.Declaration})
+		}
+	}
+	for _, p := range raw.Projects {
+		in.Projects = append(in.Projects, model.Project{Dir: p.Project, Ecosystem: p.Ecosystem})
+	}
+	c := collector{in: in}
+	sites := c.containerSites()
+	for _, p := range in.Projects {
+		c.attachContainers(p, RuntimeOf(p.Ecosystem), sites)
+	}
+	derived := map[string]model.RuntimeDeclaration{}
+	for _, d := range c.declarations {
+		derived[d.ID] = d
+	}
+	return derived
 }

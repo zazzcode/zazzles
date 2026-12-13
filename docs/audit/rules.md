@@ -668,7 +668,9 @@ and local paths are removed. Text still longer than 256 bytes is cut, states no 
   `--php-runtime-evidence`, whose `php` value also yields this row.
 - **Replay.** Replay derives the rows again from the saved declarations, snapshot and
   `assessed_at`; a later clock or binary changes nothing. A tampered or swapped object, or an
-  image reference the bundle does not hold, is refused. A saved algorithm other than the build's
+  image reference the bundle does not hold, is refused. Each container declaration is derived
+  again from the saved platform images, and a literal setup step from its text, so a changed
+  line, role or binding is refused too. A saved algorithm other than the build's
   is derived again only with `ingest --raw --reevaluate`. `lifecycle_replayed_by` records
   `ingest_raw` or `enrich`.
 

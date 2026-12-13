@@ -380,6 +380,14 @@ pushed before part 1 is green.
   strategies") say so. `TestInstallRuntimeLifecycleGuidance` now fails on any installed sentence
   that selects or trials packages on the new, upgraded or verified runtime or a new base
   without naming dependent actions; it flags all four references at the previous text.
+- 2026-12-13. 19G review, 19G-S1: AC 6's "no transport sees a request" check replaced
+  `http.DefaultTransport` with a non-`*http.Transport`, so Audit's registry client, which clones
+  the default transport, would panic and its advisory client never used it; the counter could
+  not fail. `TestIntakeEvaluatorRecovery` now clones the default transport with a dialer that
+  refuses and counts every connection. A mutation that fetches through a clone of the default
+  transport during the reevaluated replay fails it with "1 network requests". Audit's advisory
+  client builds its own transport and stays outside this check; `--reevaluate` runs no advisory
+  lookup.
 
 ## Shared agent rules
 

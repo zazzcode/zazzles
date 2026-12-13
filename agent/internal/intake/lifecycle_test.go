@@ -2,9 +2,11 @@ package intake
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"maps"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -625,12 +627,23 @@ func TestRuntimeEvidenceMissingNeedsBothAbsent(t *testing.T) {
 	})
 }
 
-// refusingTransport fails every request and counts it.
-type refusingTransport struct{ requests *atomic.Int64 }
-
-func (r refusingTransport) RoundTrip(req *http.Request) (*http.Response, error) {
-	r.requests.Add(1)
-	return nil, errors.New("network refused in test: " + req.URL.Host)
+// refuseNetwork replaces http.DefaultTransport, for the test, with a clone whose dialer refuses
+// and counts every connection. A clone keeps the *http.Transport type, so a client that clones
+// the default transport, as Audit's registry client does, inherits the refusing dialer instead
+// of failing its type assertion.
+func refuseNetwork(t *testing.T) *atomic.Int64 {
+	t.Helper()
+	var requests atomic.Int64
+	saved := http.DefaultTransport
+	refusing := saved.(*http.Transport).Clone()
+	refusing.Proxy = nil
+	refusing.DialContext = func(_ context.Context, network, address string) (net.Conn, error) {
+		requests.Add(1)
+		return nil, errors.New("network refused in test: " + network + " " + address)
+	}
+	http.DefaultTransport = refusing
+	t.Cleanup(func() { http.DefaultTransport = saved })
+	return &requests
 }
 
 // treeDigests maps every file under dir to its SHA-256.
@@ -655,10 +668,7 @@ func treeDigests(t *testing.T, dir string) map[string]string {
 // the documented ingest --raw --reevaluate into a new folder reports evaluator 11 evidence.
 // The source copy never changes and no request leaves the process.
 func TestIntakeEvaluatorRecovery(t *testing.T) {
-	var requests atomic.Int64
-	saved := http.DefaultTransport
-	http.DefaultTransport = refusingTransport{&requests}
-	t.Cleanup(func() { http.DefaultTransport = saved })
+	requests := refuseNetwork(t)
 
 	source := filepath.Join(t.TempDir(), "legacy10")
 	if err := os.CopyFS(source, os.DirFS(filepath.Join("..", "..", "..", "audit", "testdata", "recommendations", "legacy10"))); err != nil {

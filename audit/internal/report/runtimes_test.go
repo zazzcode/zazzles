@@ -84,6 +84,10 @@ func TestSummaryRuntimeAttentionRows(t *testing.T) {
 		Current: "16.20.2", CurrentBasis: "exact", Evaluated: "24.x", Blockers: []model.CandidateRuntimeImpact{
 			{Package: "zz-a", Version: "1.0.0", Requires: "<20", Reason: "excludes_line"},
 			{Package: "zz-b", Version: "2.0.0", Requires: ">=26", Reason: "requires_newer"}}}}}
+	f.CandidateReport.Runtimes = append(f.CandidateReport.Runtimes, model.CandidateRuntimeSummary{
+		Project: "scripts", Runtime: "python", Fallback: "3.12.x",
+		FallbackProjection: &model.CandidateRuntimeProjection{Status: "unknown"},
+	})
 	full := summaryRuntime(f, false)
 	want := "Rows needing attention (`eol`, `ending` or `unknown`): 2 of 3 rows.\n\n" +
 		"- `client` `node` `ci` `ci.yml#eol`: `eol`, conflict; end `16: 2023-09-11`; suggested `24` until `2028-04-30`; " +
@@ -93,7 +97,11 @@ func TestSummaryRuntimeAttentionRows(t *testing.T) {
 	if !strings.HasSuffix(full, want) {
 		t.Errorf("full block:\n%s", full)
 	}
-	if collapsed := summaryRuntime(f, true); strings.Contains(collapsed, "Rows needing attention") || strings.Count(collapsed, "\n") != 2 {
-		t.Errorf("collapsed block keeps the rows:\n%s", collapsed)
+	if !strings.Contains(full, "fallback projection uncertain") {
+		t.Errorf("full block lost fallback evidence:\n%s", full)
+	}
+	if collapsed := summaryRuntime(f, true); strings.Contains(collapsed, "Rows needing attention") ||
+		strings.Count(collapsed, "\n") != 2 || !strings.Contains(collapsed, "1 Python fallback projection warning") {
+		t.Errorf("collapsed block must summarize the fallback warning on one line:\n%s", collapsed)
 	}
 }

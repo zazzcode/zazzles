@@ -232,7 +232,8 @@ With recommendations, the companion adds the project's target and reason after c
 Node.js or PHP constraints or running the bounded Python projection. The target starts at the
 newest maintained Node.js LTS, Python stable line or PHP supported branch. Audit records why it
 steps down and the impact on a fallback with at least twelve months of security support. A
-Python fallback projection can report blockers.
+The report, summary and runtime query surface blockers or uncertainty from a
+recorded Python fallback projection separately from the evaluated target's blockers.
 
 Use `--runtime-evidence` with a `zazzles.audit.runtime-observation/v1` record to add a release
 measured in an environment, such as `{"schema": "zazzles.audit.runtime-observation/v1",

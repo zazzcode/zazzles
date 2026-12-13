@@ -117,6 +117,9 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 				out.FallbackImpact = append(out.FallbackImpact, model.CandidateRuntimeImpact{Package: impact.Package, Version: impact.Version,
 					Location: impact.Location, Requires: impact.Requires, Reason: impact.Reason})
 			}
+			if p := fallback.Projection; p != nil {
+				out.FallbackProjection = &model.CandidateRuntimeProjection{Status: p.Status, BlockerCount: len(p.Blockers), Limits: p.Limits}
+			}
 		}
 		for _, impact := range rt.MoveImpact() {
 			out.Impact = append(out.Impact, model.CandidateRuntimeImpact{Package: impact.Package, Version: impact.Version, Location: impact.Location, Requires: impact.Requires})

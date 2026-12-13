@@ -179,6 +179,49 @@ func TestRuntimeTargetHistoricalEnrichReplay(t *testing.T) {
 	}
 }
 
+func TestRuntimeTargetFallbackProjectionViews(t *testing.T) {
+	for _, tc := range []struct {
+		name, pin, query, warning, limit string
+		registryStatus                   map[string]int
+	}{
+		{"blocked", "", `"projection":{"status":"conditional","blocker_count":1`, "fallback projection has 1 blocker", "", nil},
+		{"partially known", "", `"projection":{"status":"conditional","blocker_count":1`, "fallback projection has 1 blocker and uncertain evidence",
+			"metadata_unavailable:zz-web", map[string]int{"zz-web/2.0.0": 500}},
+		{"unknown", "", `"projection":{"status":"unknown","blocker_count":0`, "fallback projection uncertain", "metadata_unavailable:zz-web",
+			map[string]int{"zz-web/2.0.0": 500, "zz-tool/3.0.0": 500, "zz-easy/1.0.1": 500}},
+		{"absent", "3.15\n", "", "", "", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var edit func(string)
+			if tc.pin != "" {
+				edit = withPythonFiles(t, map[string]string{".python-version": tc.pin})
+			}
+			out := pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", tc.registryStatus), edit)
+			query := queryRuntimeLines(t, out, "--environment", "project")[1]
+			if tc.query == "" {
+				if strings.Contains(query, `"projection":`) {
+					t.Error("query invented fallback projection evidence")
+				}
+			} else if !strings.Contains(query, tc.query) || !strings.Contains(query, `"blockers":[]`) {
+				t.Errorf("query must show fallback projection %s with no evaluated target blockers: %s", tc.query, query)
+			}
+			if tc.limit != "" && !strings.Contains(query, tc.limit) {
+				t.Errorf("query lost fallback projection limit %q: %s", tc.limit, query)
+			}
+			for _, name := range []string{"report.html", "summary.md"} {
+				content := string(get(t, filepath.Join(out, name)))
+				if tc.warning == "" {
+					if strings.Contains(content, "fallback projection") {
+						t.Errorf("%s invented a fallback projection warning", name)
+					}
+				} else if !strings.Contains(content, tc.warning) {
+					t.Errorf("%s missing %q", name, tc.warning)
+				}
+			}
+		})
+	}
+}
+
 func TestRuntimeTargetComputesImpactOnce(t *testing.T) {
 	tested := map[string]int{}
 	rules := rangeRules{

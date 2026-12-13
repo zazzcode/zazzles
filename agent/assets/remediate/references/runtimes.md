@@ -78,7 +78,7 @@ making changes, including both dependency scopes and their original advisory IDs
   impact. Use the fallback only for a recorded reason, such as the framework's
   supported runtime range, unrelated platform changes or a deployment constraint.
   Review the fallback's impact before choosing it. A Python fallback projection with
-  blockers is diagnostic evidence. Hold dependent work while resolving blockers on
+  blockers or uncertain evidence needs review before use. Hold dependent work while resolving blockers on
   the proposed line. A diagnostic target with `every_maintained_line_excluded`
   or `no_compatible_maintained_line` needs its runtime constraints resolved first.
   With `no_forward_runtime_target`, Audit retains the current Python actions and

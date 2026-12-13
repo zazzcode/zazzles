@@ -196,6 +196,9 @@ func summaryRuntime(f model.Findings, collapsed bool) string {
 		for _, line := range lines {
 			parts = append(parts, strings.TrimSuffix(markdownSegments(line), "."))
 		}
+		if warnings := summaryFallbackWarnings(f.CandidateReport, true); warnings != "" {
+			parts = append(parts, warnings)
+		}
 		return "Runtime lifecycle, collapsed to fit 60,000 bytes: " + strings.Join(parts, "; ") + ". " + pointer + "\n\n"
 	}
 	var b strings.Builder
@@ -204,12 +207,41 @@ func summaryRuntime(f model.Findings, collapsed bool) string {
 		b.WriteString("- " + markdownSegments(line) + "\n")
 	}
 	b.WriteString("- " + pointer + "\n\n")
+	b.WriteString(summaryFallbackWarnings(f.CandidateReport, false))
 	b.WriteString(summaryAttentionRows(f))
 	return b.String()
 }
 
 // summaryRowsShown is how many rows needing attention summary.md lists below its runtime block.
 const summaryRowsShown = 10
+
+// summaryFallbackWarnings lists fallback evidence once per project regardless of its row status.
+func summaryFallbackWarnings(report *model.CandidateOverview, collapsed bool) string {
+	if report == nil {
+		return ""
+	}
+	var lines []string
+	count := 0
+	for _, b := range report.Runtimes {
+		if warning := fallbackProjectionWarning(b.FallbackProjection); warning != "" {
+			count++
+			if !collapsed && len(lines) < summaryRowsShown {
+				line := []segment{code(b.Project), words(" Python fallback "), code(b.Fallback), words(" · " + warning + ".")}
+				lines = append(lines, "- "+markdownSegments(line))
+			}
+		}
+	}
+	if count == 0 {
+		return ""
+	}
+	if collapsed {
+		return quantity(count, "Python fallback projection warning")
+	}
+	if rest := count - len(lines); rest > 0 {
+		lines = append(lines, "- "+quantity(rest, "more fallback warning")+".")
+	}
+	return strings.Join(lines, "\n") + "\n\n"
+}
 
 // needsAttention reports a summary row whose status is not supported: eol, ending or unknown.
 func needsAttention(row model.RuntimeRow) bool { return row.Status != "supported" }
@@ -492,8 +524,30 @@ func targetText(b *model.CandidateRuntimeSummary) string {
 	}
 	if b.Fallback != "" {
 		out += ", fallback " + b.Fallback
+		if warning := fallbackProjectionWarning(b.FallbackProjection); warning != "" {
+			out += " · " + warning
+		}
 	}
 	return out
+}
+
+// fallbackProjectionWarning describes blocker and uncertainty evidence separately from evaluation.
+func fallbackProjectionWarning(p *model.CandidateRuntimeProjection) string {
+	if p == nil {
+		return ""
+	}
+	uncertain := p.Status == "unknown" || len(p.Limits) > 0
+	if p.BlockerCount > 0 {
+		warning := "fallback projection has " + quantity(p.BlockerCount, "blocker")
+		if uncertain {
+			warning += " and uncertain evidence"
+		}
+		return warning
+	}
+	if uncertain {
+		return "fallback projection uncertain"
+	}
+	return ""
 }
 
 func blockerText(b model.CandidateRuntimeImpact) string {

@@ -95,8 +95,8 @@ func (q *queryBundle) runtimeQuery(o queryOptions) ([]outLine, error) {
 }
 
 // baselineObject is the companion's runtime baseline of a row's project as the report shows it:
-// the target with its reason, the fallback with its end and impact, the evaluation runtime and
-// the blockers.
+// the target with its reason, the fallback with its impact and any projection summary, and the
+// evaluated runtime with its blockers.
 func baselineObject(b model.CandidateRuntimeSummary) object {
 	rows := func(impact []model.CandidateRuntimeImpact) []object {
 		out := []object{}
@@ -110,7 +110,12 @@ func baselineObject(b model.CandidateRuntimeSummary) object {
 		add("recommended", b.Recommended).add("recommended_reason", b.RecommendedReason)
 	if b.Fallback != "" {
 		fallback := object{{"line", b.Fallback}}.add("end", b.FallbackEOL)
-		out = append(out, entry{"fallback", append(fallback, entry{"impact", rows(b.FallbackImpact)})})
+		fallback = append(fallback, entry{"impact", rows(b.FallbackImpact)})
+		if p := b.FallbackProjection; p != nil {
+			projection := object{{"status", p.Status}, {"blocker_count", p.BlockerCount}}.add("limits", p.Limits)
+			fallback = append(fallback, entry{"projection", projection})
+		}
+		out = append(out, entry{"fallback", fallback})
 	}
 	out = out.add("evaluated", b.Evaluated).add("schedule_id", b.ScheduleID).add("schedule_sha256", b.ScheduleSHA256)
 	limits := b.Limits

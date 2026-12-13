@@ -35,8 +35,10 @@ type candidateEvidence struct {
 	inspect  bool
 	live     *freshness.CandidateClient
 	snapshot freshness.CandidateSnapshot
-	// runtimes holds each project's runtime baseline, built once per assessment.
-	runtimes map[int]*facts.RuntimeBaseline
+	// runtimes holds each project's runtime baseline, built once per assessment; lifecycle is
+	// the bundle's runtime lifecycle object, derived once for every baseline.
+	runtimes  map[int]*facts.RuntimeBaseline
+	lifecycle *derivedLifecycle
 	// trace collects the evaluation ledger into raw/evaluation-trace.jsonl.gz.
 	trace bool
 	// reevaluate answers a package the saved inputs lack as metadata_limit and records that

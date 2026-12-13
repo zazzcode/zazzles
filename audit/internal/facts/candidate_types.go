@@ -114,8 +114,9 @@ type ReleaseAgeRecord struct {
 // ScheduleRetrieved identify the schedule snapshot the baseline was evaluated on, saved in
 // the bundle; ScheduleRetrieved is absent for the legacy snapshot. Limits names what limits
 // the schedule's conclusions: schedule_assumed:<id>, schedule_future, schedule_stale:<runtime>,
-// and recommended_below_locked_minimum when a locked package needs a line newer than the
-// recommended one.
+// recommended_below_locked_minimum when a locked package needs a line newer than the
+// recommended one, and runtime_lifecycle_unavailable when the lifecycle object behind Conflicts
+// and Observed could not be derived.
 //
 // CurrentBasis names the kind of the bound value: exact (a pin), line, floor (a declared lower
 // bound, never the running release) or unbound. Conflicts lists the project's lifecycle rows

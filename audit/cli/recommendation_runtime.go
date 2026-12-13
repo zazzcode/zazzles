@@ -372,7 +372,7 @@ func (b bundle) attachRuntime(index int, p model.Project, candidates *facts.Proj
 	base := b.runtimeBaseline(index, p.Ecosystem)
 	candidates.Runtime = base
 	if base != nil {
-		base.Conflicts, base.Observed = b.lifecycleEvidence(p.Dir, base.Runtime)
+		b.attachLifecycle(base, p.Dir)
 	}
 	if runtimeMove(base) == "" || candidates.Plan == nil {
 		return
@@ -383,44 +383,83 @@ func (b bundle) attachRuntime(index int, p model.Project, candidates *facts.Proj
 	candidates.Plan.Actions = slices.Insert(candidates.Plan.Actions, 0, action)
 }
 
-// lifecycleEvidence reads the project's runtime lifecycle object: the summary rows whose
-// single-valued declarations conflict, and the measured releases with their line's status at
-// the assessment instant. Neither binds the runtime.
-func (b bundle) lifecycleEvidence(project, runtime string) ([]facts.RuntimeConflict, []facts.RuntimeObserved) {
-	conflicts, observed := []facts.RuntimeConflict{}, []facts.RuntimeObserved{}
-	raw := b.Manifest.RuntimeLifecycle
-	if raw == nil {
-		return conflicts, observed
+// attachLifecycle records the project's lifecycle conflicts and measured releases on its
+// baseline. A lifecycle object that cannot be derived on the bundle's schedule leaves both empty
+// and adds the limit runtime_lifecycle_unavailable, so it never reads as "no conflicts".
+func (b bundle) attachLifecycle(base *facts.RuntimeBaseline, project string) {
+	derived, ok := b.derivedLifecycle()
+	if !ok {
+		base.Conflicts, base.Observed = []facts.RuntimeConflict{}, []facts.RuntimeObserved{}
+		if !slices.Contains(base.Limits, "runtime_lifecycle_unavailable") {
+			base.Limits = append(base.Limits, "runtime_lifecycle_unavailable")
+		}
+		return
 	}
-	schedule := b.lifecycleSchedule
-	if schedule == nil {
-		schedule = b.runtimeSnapshot()
+	base.Conflicts, base.Observed = lifecycleEvidence(derived, project, base.Runtime)
+}
+
+// derivedLifecycle derives the bundle's runtime lifecycle object once per assessment, on the
+// schedule it is read against. It reports nil and true for a bundle without the object, and
+// false when the object cannot be derived.
+func (b bundle) derivedLifecycle() (*model.Runtimes, bool) {
+	if b.candidates != nil && b.candidates.lifecycle != nil {
+		return b.candidates.lifecycle.runtimes, b.candidates.lifecycle.ok
+	}
+	view := &derivedLifecycle{ok: true}
+	if raw := b.Manifest.RuntimeLifecycle; raw != nil {
+		schedule := b.lifecycleSchedule
+		if schedule == nil {
+			schedule = b.runtimeSnapshot()
+		}
+		derived, err := lifecycle.Derive(*raw, schedule)
+		view.runtimes, view.ok = &derived, err == nil
+	}
+	if b.candidates != nil {
+		b.candidates.lifecycle = view
+	}
+	return view.runtimes, view.ok
+}
+
+// derivedLifecycle is the bundle's derived runtime lifecycle object and whether it derived.
+type derivedLifecycle struct {
+	runtimes *model.Runtimes
+	ok       bool
+}
+
+// lifecycleEvidence reads one project's runtime from the derived lifecycle object: the summary
+// rows whose single-valued declarations conflict, and each measured release with its line's
+// status from the measured row. Neither binds the runtime.
+func lifecycleEvidence(derived *model.Runtimes, project, runtime string) ([]facts.RuntimeConflict, []facts.RuntimeObserved) {
+	conflicts, observed := []facts.RuntimeConflict{}, []facts.RuntimeObserved{}
+	if derived == nil {
+		return conflicts, observed
 	}
 	byID := map[string]model.RuntimeDeclaration{}
-	for _, d := range raw.Declarations {
+	for _, d := range derived.Declarations {
 		byID[d.ID] = d
-		version, measured := strings.CutPrefix(d.Environment, "observed:")
-		if d.Source != "runtime_evidence" || !measured || d.Project != project || d.Runtime != runtime || len(d.Normalized) != 1 {
-			continue
-		}
-		row := facts.RuntimeObserved{Environment: version, Version: d.Declaration, Line: d.Normalized[0], Status: "unknown"}
-		if status := schedule.Status(runtime, d.Declaration, b.assessedTime()); status.Status != "" {
-			row.Status = status.Status
-			if status.Status != "unknown" && status.End != "" {
-				row.End, row.EndPrecision = status.End, status.Precision
-			}
-		}
-		observed = append(observed, row)
-	}
-	slices.SortFunc(observed, func(a, c facts.RuntimeObserved) int {
-		return cmp.Or(strings.Compare(a.Environment, c.Environment), strings.Compare(a.Version, c.Version))
-	})
-	derived, err := lifecycle.Derive(*raw, schedule)
-	if err != nil {
-		return conflicts, observed
 	}
 	for _, row := range derived.Summary {
-		if !row.Conflict || row.Project != project || row.Runtime != runtime {
+		if row.Project != project || row.Runtime != runtime {
+			continue
+		}
+		if environment, measured := strings.CutPrefix(row.Environment, "observed:"); measured {
+			for _, id := range row.Declarations {
+				d := byID[id]
+				if d.Source != "runtime_evidence" || len(d.Normalized) != 1 {
+					continue
+				}
+				entry := facts.RuntimeObserved{Environment: environment, Version: d.Declaration, Line: d.Normalized[0], Status: "unknown"}
+				if at := slices.IndexFunc(row.Lines, func(l model.RuntimeLine) bool { return l.Line == entry.Line }); at >= 0 {
+					line := row.Lines[at]
+					entry.Status = line.Status
+					if line.Status != "unknown" && line.End != "" {
+						entry.End, entry.EndPrecision = line.End, line.Precision
+					}
+				}
+				observed = append(observed, entry)
+			}
+		}
+		if !row.Conflict {
 			continue
 		}
 		conflict := facts.RuntimeConflict{Environment: row.Environment, Declarations: slices.Clone(row.Declarations), Lines: []string{}}
@@ -431,6 +470,9 @@ func (b bundle) lifecycleEvidence(project, runtime string) ([]facts.RuntimeConfl
 		conflict.Lines = slices.Compact(conflict.Lines)
 		conflicts = append(conflicts, conflict)
 	}
+	slices.SortFunc(observed, func(a, c facts.RuntimeObserved) int {
+		return cmp.Or(strings.Compare(a.Environment, c.Environment), strings.Compare(a.Version, c.Version))
+	})
 	return conflicts, observed
 }
 

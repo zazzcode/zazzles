@@ -244,6 +244,12 @@ TDD entry: `TestPHPRuntimeDisabledVisible`.
   carries `prerequisite_reason: release_requirement_unknown`, so `basis: runtime` alone means
   "admitted only on the evaluated line". Schema enum and docs follow. Test:
   `TestLinkPrerequisiteCases`.
+- 2026-12-12. Review fixes 19CE-S1 and 19CE-S2: the lifecycle object is derived once per
+  assessment and both `conflicts[]` and `observed[]` are read from that one result (observed
+  statuses come from the measured rows' lines, not a second schedule lookup). When it cannot
+  be derived on the bundle's schedule, both stay empty and the baseline gains the limit
+  `runtime_lifecycle_unavailable`, so missing evidence stays visible. Test:
+  `TestLifecycleEvidenceUnavailable`.
 
 ## Shared agent rules
 

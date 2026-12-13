@@ -1,9 +1,12 @@
 package cli
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/lifecycle"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // TestLinkPrerequisiteCases: each prerequisite case of one package action against the current
@@ -56,5 +59,22 @@ func TestLinkPrerequisiteCases(t *testing.T) {
 				t.Errorf("%+v, want %+v", got, tc.want)
 			}
 		})
+	}
+}
+
+// TestLifecycleEvidenceUnavailable: a lifecycle object that cannot be derived on the bundle's
+// schedule leaves conflicts and observed empty and says so in the baseline's limits, instead of
+// reading as "no conflicts".
+func TestLifecycleEvidenceUnavailable(t *testing.T) {
+	var b bundle
+	b.Manifest.RuntimeLifecycle = &lifecycle.Raw{AssessedAt: "2026-12-12T00:00:00Z",
+		Schedule: lifecycle.ScheduleRef{ID: "another-snapshot", SHA256: "00"},
+		Declarations: []model.RuntimeDeclaration{{ID: "d1", Project: ".", Runtime: "node", Source: "runtime_evidence",
+			Environment: "observed:production", Declaration: "22.11.0", Normalized: []string{"22"}}}}
+	base := &facts.RuntimeBaseline{Runtime: "node", Conflicts: []facts.RuntimeConflict{}, Observed: []facts.RuntimeObserved{}}
+	b.attachLifecycle(base, ".")
+	if base.Conflicts == nil || len(base.Conflicts) != 0 || base.Observed == nil || len(base.Observed) != 0 ||
+		!slices.Equal(base.Limits, []string{"runtime_lifecycle_unavailable"}) {
+		t.Errorf("baseline: conflicts %+v observed %+v limits %v", base.Conflicts, base.Observed, base.Limits)
 	}
 }

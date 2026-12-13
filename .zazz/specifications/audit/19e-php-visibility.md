@@ -1,46 +1,112 @@
-# Audit 19E — PHP visibility and ordering controls
+# Audit 19E — Baseline evidence, PHP visibility and ordering controls
 
-Size: small. Depends on 19B.
+Size: medium. Depends on 19B. 19E owns the runtime baseline fields of every runtime.
 
 ## 0. Capability
 
 - PHP baselines stay visible when the platform is disabled or declarations conflict.
-- Supplied server evidence is linked with lifecycle status.
+- Every runtime baseline (Node, Python, PHP) lists measured releases in `observed[]`, kept apart
+  from declared floors and pins.
+- Node and PHP baselines state `current_basis` with the 19D terms, so an engines or
+  `require.php` floor never reads as the running release.
+- Impact checks the current line as well as the recommended one against locked package
+  minimums, so a recommended line below a locked minimum is visible.
 - Node and Composer recommendation ordering is proven unchanged.
 
 ## 1. Required reading
 
-19B §4.1 and §4.3; `audit/cli/recommendation_runtime.go:141-163, 282-316`;
-`audit/internal/parse/composer/copy_graph.go:275-299`; `audit/cli/platform.go:26-73`.
+- Plan decisions 11, 19 and 20; 19B §4.1, §4.3 and §4.6; 19D §4.1 (`current_basis` terms).
+- `audit/cli/recommendation_runtime.go:131-176` (`nodeBaseline`, `phpBaseline`), `216-316`
+  (`nodeLockImpact`, `composerLockImpact`); `audit/cli/recommendation_node_platform.go:17-30`
+  (`readNodePin`); `audit/internal/parse/composer/copy_graph.go:275-299`;
+  `audit/cli/platform.go:26-73`.
+- [Agent 03 change log](../agent/framework-rebuild/03-audit-intake.md#implementation-and-review-change-log):
+  runtime advice conflicted with a locked package minimum on a plan with no actions.
 
 ## 2. Invariants
 
-1. Composer eligibility (including `disabled` → `runtime_incompatible`) and binding precedence are
-   unchanged.
+1. Composer eligibility (including `disabled` → `runtime_incompatible`), binding precedence,
+   the recommended line, the move and action order are unchanged (plan decision 11). An
+   observed release never binds `current` and never changes eligibility.
 2. **Named byte changes (evaluator 11).**
-   - The PHP `runtime` is present for a disabled platform, with `current_status: unknown` and
-     `current_source: platform-disabled`.
-   - New fields `conflicts[]` and `observed[]`.
-   - Node and Composer actions, impact and next steps equal the slice base apart from the 19A
-     fields.
+   - The PHP `runtime` is present for a disabled platform, with `current_status: unknown`,
+     `current_source: platform-disabled` and `current_basis: unbound`.
+   - New fields `conflicts[]` and `observed[]` on every runtime baseline, and `current_basis`
+     on Node and PHP baselines (Python's comes from 19D).
+   - `impact[]` rows gain `line` and `reason`; rows for the current line are added; the
+     baseline may gain the limit `recommended_below_locked_minimum`.
+   - Node and Composer actions and next steps equal the slice base apart from the 19A fields.
 
 ## 3. Scope
 
 | Files | New or modified | Change |
 | --- | --- | --- |
-| `audit/cli/recommendation_runtime.go` | Modified | Disabled baseline, conflicts, observed |
+| `audit/cli/recommendation_runtime.go` | Modified | Disabled baseline, conflicts, observed, `current_basis`, current-line impact, limit |
+| `audit/cli/recommendation_node_platform.go` | Modified | Return the kind of the bound Node value (pin or engines floor) |
 | `audit/internal/facts/candidate_types.go`, `audit/internal/model/remediation.go`, remediation schema and mirror | Modified | Fields |
 | `audit/testdata/runtime/php-conflict/**` with local Packagist responses | New | Fixture and key |
 | `audit/testdata/runtime/node-ordering/**` with local npm registry responses | New | Synthetic Node ordering control (AC 3) |
+| `audit/testdata/runtime/node-floor/**` with local npm registry responses | New | Basis and current-line impact fixture (AC 4–5) |
 | `docs/audit/{rules,findings-schema}.md` | Modified | Terms |
 
 ## 4. Contract
 
+### 4.1 Conflicts and measured releases
+
 - `conflicts[]` holds `{environment, declarations[], lines[]}` from 19B summary rows with
   `conflict`.
-- `observed[]` holds `{environment, php, line, status, end}` from `php_runtime_evidence` rows. A
+- `observed[]` holds `{environment, version, line, status, end, end_precision}` for each 19B
+  `runtime_evidence` row of the project and runtime (19B §4.6), for Node, Python and PHP. A
   server and a CLI version in different environments are listed, never treated as a conflict.
+  An observed release is never copied into `current`, `current_basis` or `evaluated`.
 - Impact keeps the `composer.json` range and the `config.platform` pin.
+
+### 4.2 `current_basis` for Node and PHP
+
+The same closed terms as 19D §4.1: `exact`, `line`, `floor`, `unbound`.
+
+| Runtime | Bound value (binding unchanged) | `current_basis` |
+| --- | --- | --- |
+| Node | `.nvmrc` or `.node-version` exact pin, in the project or an ancestor (`readNodePin`) | `exact` |
+| Node | `engines.node` lower bound, when no pin binds | `floor` |
+| Node | Nothing binds | `unbound` |
+| PHP | `config.platform.php` or lock `platform-overrides.php` | `exact` |
+| PHP | `require.php` lower bound | `floor` |
+| PHP | `config.platform.php: false`, or nothing binds | `unbound` |
+
+`line` is reserved for a bound major or minor value. Node and PHP binding never yields one in
+Audit 19, because binding is unchanged; the term keeps the field's value set equal across
+runtimes.
+
+### 4.3 Current-line impact and the smallest compatible move (plan decision 20)
+
+- Impact is computed for the recommended move target, as now, and also for `current` whenever
+  it is set (any basis but `unbound`), with the same lock readers and matching.
+- Each row carries `line`, the line key it was evaluated on, and `reason`:
+  - `requires_newer` when every release the package's range admits is newer than that line;
+  - `excludes_line` otherwise (an upper bound or exclusion removes the line).
+- A row for the current line is listed even when the project needs no move. With
+  `current_basis: floor`, a `requires_newer` row on the current line shows that the floor is
+  stale for a locked package.
+- The baseline gains limit `recommended_below_locked_minimum` when any row on the recommended
+  line has `requires_newer`. The recommended line is not raised; the limit tells the consumer
+  that the smallest compatible forward move is above it.
+- Rows sort by line, then by the existing impact order. `impact_unavailable` keeps its meaning
+  for both lines.
+
+### 4.4 Prerequisite links for Node and Composer actions
+
+When the plan has a `runtime-upgrade` action, every Node or Composer package action is also
+checked against `current` with the same range matching as §4.3 (candidate `engines.node` or
+locked `require.php` and platform constraints):
+
+- admitted on the current line: no `prerequisite`; the action is independent of the move;
+- admitted only on the evaluated line: `basis: runtime` and `prerequisite` naming the
+  `runtime-upgrade` action;
+- `current` unset or `unbound`: `prerequisite` with reason `current_runtime_unknown`, because
+  Audit cannot show the action works without the move.
+
+The check adds fields only. Actions, their order and eligibility are unchanged.
 
 ## 5. Acceptance criteria
 
@@ -48,27 +114,65 @@ Size: small. Depends on 19B.
    - `require.php` `>=8.1 <8.3`;
    - `config.platform.php` 8.1.27;
    - lock `platform-overrides.php` 8.2.0;
-   - evidence `production` 8.2.10 and `cli` 8.1.2;
+   - `--php-runtime-evidence` records `production` 8.2.10 and `cli` 8.1.2;
    - a fix requiring `^8.2`.
 
    Expected:
-   - The baseline's current is 8.1.27 (`platform`), `eol`; the recommended line is `8.3.x`.
-   - Impact lists `composer.json` and the pin.
+   - The baseline's current is 8.1.27 (`platform`, `current_basis: exact`), `eol`; the
+     recommended line is `8.3.x`.
+   - Impact lists `composer.json` and the pin, each with `line` and `reason`.
    - `conflicts[]` names the pin and the override.
-   - `observed[]` lists both environments.
+   - `observed[]` lists both environments with `version`, and neither changes `current`.
    - `runtime-upgrade` comes first.
 
    Test: `TestPHPRuntimeConflictImpact`.
-2. **Disabled (A3).** `config.platform.php: false` gives the visible baseline with unchanged
-   eligibility. Test: `TestPHPRuntimeDisabledVisible`.
+2. **Disabled (A3).** `config.platform.php: false` gives the visible baseline with
+   `current_basis: unbound` and unchanged eligibility. Test: `TestPHPRuntimeDisabledVisible`.
 3. **Ordering controls (A6).** For `vuln-nextjs`, `vuln-symfony` and the synthetic
-   `audit/testdata/runtime/node-ordering`, the actions, impact and steps equal the slice base
-   apart from the 19A fields. `node-ordering` is an npm project with engines `>=18` and `.nvmrc`
-   18.19.0; affected `zz-server` 1.0.0 has its fix 2.0.0 declaring `engines.node >=20`.
+   `audit/testdata/runtime/node-ordering`, the actions and next steps equal the slice base apart
+   from the 19A fields, and impact equals it apart from `line`, `reason` and current-line rows.
+   `node-ordering` is an npm project with engines `>=18` and `.nvmrc` 18.19.0; affected
+   `zz-server` 1.0.0 has its fix 2.0.0 declaring `engines.node >=20`.
    `TestComposerRuntimeBaselineEvaluatesOnRecommendedAndReplays` also passes. Test:
    `TestRuntimeOrderingUnchanged`.
+4. **Basis and measured releases.** One table, one row each:
+
+   | Case | Expected |
+   | --- | --- |
+   | Node `.nvmrc` 18.19.0 | `current_basis: exact` |
+   | Node engines `>=18`, no pin (`runtime/node-floor`) | `floor`, `current` 18 as bound today |
+   | Node, no engines and no pin | `unbound` |
+   | PHP `require.php` `^8.1`, no platform | `floor` |
+   | PHP `config.platform.php` 8.1.27 | `exact` |
+   | Node floor plus `--runtime-evidence` `production` 22.11.0 | `floor`; `observed[]` 22.11.0 `ending`; `current` unchanged |
+   | Python `.python-version` 3.9.18 plus `--runtime-evidence` `production` 3.12.7 | `observed[]` 3.12.7 `supported`; 19D binding unchanged |
+
+   Test: `TestRuntimeCurrentBasis`.
+5. **Current-line impact (plan decision 20).** `runtime/node-floor` at 2026-12-12: engines
+   `>=18`, no pin; locked `zz-modern` declares `engines.node >=26`; locked `zz-legacy` declares
+   `>=14 <20`. Expected: the recommended line is 24 as today; `zz-modern` has `requires_newer`
+   rows on lines 18 and 24; `zz-legacy` has `excludes_line` on 24 and no row on 18; the limit
+   `recommended_below_locked_minimum` is present; actions and order equal the slice base apart
+   from the 19A fields. Test: `TestRuntimeImpactCurrentLine`.
+6. **Prerequisite links (plan decision 21).** On `runtime/node-floor` with a `runtime-upgrade`
+   action, a candidate whose `engines.node` admits 18 has no `prerequisite`; one that needs 20
+   or newer links to the runtime action with `basis: runtime`; with `current` unbound every
+   package action links with `current_runtime_unknown`. One Composer row shows the same three
+   cases on `require.php`. Order and eligibility equal the slice base. Test:
+   `TestRuntimePrerequisiteLinks`.
 
 TDD entry: `TestPHPRuntimeDisabledVisible`.
+
+## 6. Change log
+
+- 2026-12-12. Owner direction (plan decision 18) and plan decisions 19 and 20: 19E owns the
+  baseline fields of every runtime. Added `observed[]` for Node, Python and PHP (with `version`
+  in place of `php`), `current_basis` for Node and PHP, current-line impact with `line` and
+  `reason`, the limit `recommended_below_locked_minimum`, the `node-floor` fixture and AC 4–5.
+  The gate is the plan's full `go test ./agent/... -count=1`.
+- 2026-12-12. Lead: §4.4 and AC 6 give Node and Composer actions a real `prerequisite` from a
+  current-line check, replacing the Agent's conservative "stack everything" rule, so
+  independent fixes are not stacked behind the runtime move.
 
 ## Shared agent rules
 
@@ -83,5 +187,5 @@ Shared agent rules for every slice:
   - an unprescribed standard;
   - a byte change the slice does not name.
 
-A slice is done when its ACs are recorded, its golden diffs are logged, the gates are green and
-the docs are updated.
+A slice is done when its ACs are recorded, its golden diffs are logged, the plan's gates
+(including `go test ./agent/... -count=1`) are green and the docs are updated.

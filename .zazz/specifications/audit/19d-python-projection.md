@@ -1,6 +1,6 @@
 # Audit 19D — Python projection
 
-Size: large. Depends on 19A and 19B.
+Size: large. Depends on 19A and 19B. Ships with 19G part 1 (§4.5).
 
 ## 0. Capability
 
@@ -25,6 +25,9 @@ environment are unchanged.
 - `audit/internal/facts/{recommendations,recommendation_routes,recommendation_plan,recommendation_types}.go`.
 - `audit/internal/digest/{targets,records,classes,ids}.go`.
 - [Audit 09 AC-5](09-candidate-recommendations.md); [Audit 10](10-real-target-recommendations.md).
+- Plan decision 21; [19G §4.2](19g-agent-integration.md) (how the Agent keeps and honors
+  `basis` and `prerequisite`); `agent/internal/intake/recommendations.go` (`recommendedAction`
+  today drops both fields).
 
 ## 2. Invariants
 
@@ -154,6 +157,19 @@ When a projection exists:
 - Actions that exist only in the projected plan are appended with `basis: projected` and
   `prerequisite: runtime-upgrade`. They keep their original advisory IDs and map to digest
   `runtime_status: needs_recommended`.
+- Both fields are optional on `plan.actions[]` (`PlanAction`). `basis` is absent for an action
+  judged on the current environment; `prerequisite` names the `action` of the runtime action in
+  the same plan. Current actions, and the `runtime-upgrade` action itself, carry neither.
+  Projected actions stay in `plan.actions`; they are never moved to `excluded` or a separate
+  list, so a consumer that reads only `plan.actions` still sees them in order.
+
+### 4.5 Ordering with the Agent (plan decision 21)
+
+A projected action is conditional on the runtime prerequisite. A consumer that drops `basis`
+and `prerequisite` reads it as eligible now. The Agent's intake does that today, so 19D must not
+ship without 19G part 1 (19G §4.2): the Agent keeps both fields and classes a projected action
+`dependent`, never eligible now. 19G part 1 lands in the same commit series as 19D, before the
+commit that appends projected actions is pushed.
 
 ## 5. Acceptance criteria
 
@@ -214,6 +230,9 @@ When a projection exists:
 6. **Partial provider failure (A9).** A local PyPI stub returning 500 for one candidate gives
    `metadata_unavailable` on that change only; the others are kept. Test:
    `TestPythonProjectionPartialProvider`.
+7. **Agent handling ships with the plan change (§4.5).** On the commit that first appends a
+   projected action, `TestIntakePythonProjectionLayers` (19G AC 3) passes on the
+   `python-eol-plan` bundle. Test: 19G AC 3.
 
 TDD entry: `TestPythonSpecifierOnLine/patch-only minimum is some`.
 
@@ -223,7 +242,7 @@ Sequence:
 2. `CopyGraphIn` and the marker line token.
 3. Fixtures and keys.
 4. The projected assessment.
-5. The prerequisite and the digest.
+5. The prerequisite and the digest, together with 19G part 1.
 6. Docs and the amendment.
 
 ```go
@@ -240,10 +259,18 @@ func ProjectedPolicy(base facts.VersionPolicy) facts.VersionPolicy // line-token
 func ProjectedEnvironment(env map[string]string, line string) map[string]string
 ```
 
-Halt on either of these:
+Halt on any of these:
 
 - A case needs fresh resolution to decide. Report `unknown`; never resolve.
 - A Node or Composer byte changes.
+- The commit that appends projected actions would be pushed before 19G part 1 is green.
+
+## Change log
+
+- 2026-12-12. Owner direction (plan decision 18) and plan decision 21: `basis` and
+  `prerequisite` are specified as optional `plan.actions[]` fields, projected actions stay in
+  `plan.actions`, and 19D ships with 19G part 1 (§4.5, AC 7). The gate is the plan's full
+  `go test ./agent/... -count=1`.
 
 ## Shared agent rules
 
@@ -258,5 +285,5 @@ Shared agent rules for every slice:
   - an unprescribed standard;
   - a byte change the slice does not name.
 
-A slice is done when its ACs are recorded, its golden diffs are logged, the gates are green and
-the docs are updated.
+A slice is done when its ACs are recorded, its golden diffs are logged, the plan's gates
+(including `go test ./agent/... -count=1`) are green and the docs are updated.

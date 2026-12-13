@@ -48,7 +48,11 @@ Python and PHP projects get a `maintenance` object:
 The `runtime` rows come from the project's `direct` declarations in its own directory and in its
 `.github/workflows` (the Node scope). They follow `NodeEvidence` source order: manifest, version
 files, Dockerfile, workflows. The table stays project-local; the repository-wide inventory is
-`findings.runtimes`. On replay, Node rows use the saved snapshot.
+`findings.runtimes`. On replay, Node rows use the saved snapshot. Measured releases
+(`observed:*`, 19B §4.6) are not maintenance rows; they stay in `findings.runtimes` and the
+baseline's `observed[]` (19E). The Agent passes `maintenance` through unread
+(`agent/internal/intake/associations.go`, `Strategy.Maintenance`), so the new Python and PHP
+objects need no Agent change.
 
 ## 5. Acceptance criteria
 
@@ -61,6 +65,12 @@ files, Dockerfile, workflows. The table stays project-local; the repository-wide
    `TestValidMaintenanceEnding`.
 
 TDD entry: `TestMaintenanceRuntimeRowsPythonPHP/python`.
+
+## Change log
+
+- 2026-12-12. Owner direction (plan decision 18): measured releases stay out of maintenance
+  rows, the Agent's pass-through of `maintenance` is recorded, and the gate is the plan's full
+  `go test ./agent/... -count=1`.
 
 ## Shared agent rules
 
@@ -75,5 +85,5 @@ Shared agent rules for every slice:
   - an unprescribed standard;
   - a byte change the slice does not name.
 
-A slice is done when its ACs are recorded, its golden diffs are logged, the gates are green and
-the docs are updated.
+A slice is done when its ACs are recorded, its golden diffs are logged, the plan's gates
+(including `go test ./agent/... -count=1`) are green and the docs are updated.

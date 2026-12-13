@@ -1,9 +1,12 @@
 # Audit 19 — Runtime lifecycle and Python upgrade evaluation
 
 Proposed December 12, 2026. The owner reviews this deliverable through a
-draft PR. This specification is independent of the remediation agent's
-evidence checks. Keep concurrent work on [reviewer evidence](18-reviewer-evidence.md)
+draft PR. Keep concurrent work on [reviewer evidence](18-reviewer-evidence.md)
 intact. Agree on shared output types through the existing branch diff.
+
+Owner direction, December 12, 2026: integrate Audit 19 into the `agent`
+module and do the wiring in this worktree. The remediation Agent consumes
+Audit's lifecycle evidence for planning; Audit stays read-only.
 
 ## Outcome
 
@@ -34,7 +37,9 @@ live branch before modifying these paths.
 - Reuse the bounded readers, graph adapters, validated companion, digest,
   query and comparison code. Avoid another resolver or report pipeline.
   Keep public flags, offline replay and existing evidence contracts usable.
-  No changes to Agent, Scan, host workflows, target files or access grants.
+  Agent changes are limited to consuming Audit 19 output: intake,
+  recommendation evidence, skill references and `docs/agent`. No changes
+  to Scan, host workflows, target files or access grants.
   Never execute project configuration, toolchains, plugins or build hooks
   to infer a runtime. No new implicit registry or schedule requests.
 
@@ -62,7 +67,7 @@ Retain each independently relevant declaration and conflicting evidence.
 | PHP | Composer require.php, config.platform.php including disabled checks, lock platform overrides, version files, setup-php literals and finite matrices, container stages and server vs CLI declarations |
 
 Keep support promises, constraint floors, exact pins, build images, CI
-versions and observed interpreter versions distinct. An engine range can
+versions and observed interpreter versions distinct for every runtime. An engine range can
 admit an EOL release without proving it runs. Preserve exact pins over
 floors in their own environment. Report a conflict rather than selecting
 the newest declaration. Never infer a PHP minor from a mutable major tag,
@@ -168,19 +173,22 @@ bundle validation, replay, HTML, digest, query and comparison paths.
 | A8 | Baseline and replay agree after clock advance and schedule replacement. A fresh assessment may differ. Reject a swapped schedule digest or companion. |
 | A9 | Both scopes, mixed projects, no enrichment, partial provider failures and pre-change bundles retain their limits. Package counts stay unchanged by lifecycle-only work. |
 | A10 | No network in offline tests, no target execution or writes, safe handling of hostile strings, oversized declarations and symlinks. |
+| A11 | The Agent's own intake and coverage read lifecycle evidence from Audit 19 bundles, including zero-finding and Python projection bundles. The runtime action comes first, dependent actions stay held until the runtime layer is verified, and an older evaluator recovers offline. |
 
 ## Execution prompt and completion
 
 Implement this specification in the assigned Audit feature worktree.
 Read repository instructions and reconcile the live reviewer-evidence
 changes before editing. Start with the failing controls and schedule
-provenance, then local discovery, Python projection and reporting.
+provenance, then local discovery, Python projection, reporting and
+Agent intake.
 Keep the work in the existing Audit review lane unless the owner directs
 otherwise. Preserve concurrent edits. If evidence cannot support a
 conclusion, isolate that case and continue independent work. Do not weaken
 replay, privacy or existing approval controls.
 
-Run targeted tests, `go test -race ./audit/...`, `go vet ./audit/...`,
+Run targeted tests, `go test -race ./audit/...`, `go test ./agent/...`,
+`go vet ./audit/...`,
 `go build ./audit/...`, changed-file formatting and Markdown checks.
 Verify schema and historical replay fixtures and inspect representative
 rendered reports. Record acceptance evidence and limitations. Obtain

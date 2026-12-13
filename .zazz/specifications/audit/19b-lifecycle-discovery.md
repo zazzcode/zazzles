@@ -12,16 +12,22 @@ declaration with its provenance, plus a summary per project, runtime, environmen
 so a consumer such as the remediation Agent can read lifecycle status from every bundle; it
 uses the same status terms as the companion's runtime baseline. The inline object is named
 `runtime_lifecycle` so it does not collide with the Agent's `runtime_evidence_missing` reason.
+A `--runtime-evidence` record supplies a measured release for Node, Python or PHP, kept apart
+from declared floors and pins; `--php-runtime-evidence` stays as an alias (plan decision 19).
 
 ## 1. Required reading
 
-- Plan decisions 1, 5, 6, 9, 11, 12, 15, 16; owner spec §1; 19A §4.4 and §4.6.
+- Plan decisions 1, 5, 6, 9, 11, 12, 15, 16, 17, 19; owner spec §1; 19A §4.4 and §4.6.
 - `audit/internal/run/detect.go`; `audit/internal/platform/discover*.go`; `audit/cli/platform.go`;
   `audit/cli/copy_evidence.go:69-94` (always-on capture precedent);
   `audit/cli/recommendation_node_platform.go`; `audit/internal/parse/python/copy_graph.go:54-73`;
   `audit/internal/parse/composer/copy_graph.go:275-299`; `audit/cli/{replay,ingest}.go`;
   `audit/internal/report/json.go`; `audit/cli/compare_integrity_test.go:166-187`.
 - [18A §5](18a-run-evidence.md) and [18B §7](18b-comparison-evidence.md).
+- Agent consumers this slice must not break: `agent/internal/intake/capture.go` (`gatherRefs`
+  copies every `{path, sha256}` pair whose path starts with `raw/`) and
+  `agent/internal/intake/binding.go` (`committedInputs` requires an exact comparison-context role
+  set).
 
 ## 2. Invariants
 
@@ -44,10 +50,12 @@ uses the same status terms as the companion's runtime baseline. The inline objec
 | --- | --- | --- |
 | `audit/internal/lifecycle/*.go` and tests | New | Types, normalization, environments, contexts, binding, summary, caps, order |
 | `audit/internal/platform/discover.go`, `discover_yaml.go`, `discover_docker.go` | Modified | During the existing walk, also return workflow `setup-*` steps with job IDs and the stage each `stage_alias` names, outside `model.Platform` |
+| `audit/cli/platform.go`, new `audit/cli/runtime_observation.go` | Modified, new | `--runtime-evidence` flag and record reader; `--php-runtime-evidence` kept as an alias (§4.6) |
+| `audit/cli/runtime_copier_test.go` | New | Copier and comparison-context controls (§4.7) |
 | `audit/cli/runtimes.go` (new), `audit/cli/{run,ingest,manifest,replay,output,enrich}.go` | New, modified | Capture, bind, restore, validate, algorithm gate, one clock read, `lifecycle_replayed_by`, relaxed `--reevaluate` |
 | `audit/internal/model/findings.go`, new `audit/internal/model/runtimes.go` | Modified, new | `Findings.Runtimes` |
 | `audit/internal/report/json.go` | Modified | Validation |
-| Schemas: `zazzles.audit.{v1,run.v1}.schema.json`, new `zazzles.audit.runtime-evidence.v1.schema.json`, mirrors, `schema.go` | Modified, new | Schemas |
+| Schemas: `zazzles.audit.{v1,run.v1}.schema.json`, new `zazzles.audit.runtime-evidence.v1.schema.json` and `zazzles.audit.runtime-observation.v1.schema.json`, mirrors, `schema.go` | Modified, new | Schemas |
 | `audit/testdata/runtime/{eol-node,eol-python,eol-php,multi,bindings,hostile}/**`, `audit/testdata/runtime/README.md` | New | Fixtures and hand-written keys |
 | `audit/cli/compare_sideid_test.go`, `audit/testdata/compare/golden/pre19/*.normalized.jsonl` | New | Side-ID control (§4.5) |
 | Goldens in invariant 4 | Modified | One regeneration |
@@ -75,7 +83,7 @@ vendor backport tables, binding-policy changes, rendering (19F).
 | PHP | `composer_platform` | `composer.json` `config.platform.php` | `platform` | `exact`; `disabled` for `false`; `config.platform-check: false` or `"php-only"` adds `platform_check_disabled` |
 | PHP | `lock_platform_override` | `composer.lock` `platform-overrides.php` | `platform` | `exact` |
 | PHP | `php_version_file` | `.php-version` | `local` | `exact`, `line` |
-| PHP | `php_runtime_evidence` | `--php-runtime-evidence` record | `observed:<environment>` | `exact`, binding `observed` |
+| All | `runtime_evidence` | `--runtime-evidence` record (§4.6); `--php-runtime-evidence` record with `php` | `observed:<environment>` | `exact`, binding `observed` |
 | All | `setup_node`, `setup_python`, `setup_php` | workflow `with.*-version` literal, finite `matrix.<key>` list, or `*-version-file` | `ci` | as for version files; other `${{ }}` → `unresolved`; include-only matrix → `unresolved` with `matrix_include_unsupported`; a file input → `file_reference` |
 | All | `container_stage` | `platform.images[]` whose repository's last element is `node`, `python` or `php` | `build` (non-final stage, or any stage of an incomplete Dockerfile), `runtime` (final stage, Compose service), `ci` (workflow container) | tag rules below |
 
@@ -181,6 +189,42 @@ the regenerated goldens the same way and asserts equality with `pre19/`.
 19A already committed the `pre19/` copies and the test, because its evaluator bump moved the
 side IDs first (19A §8); 19B keeps them and regenerates the goldens once.
 
+### 4.6 Measured-release record (plan decision 19)
+
+`audit run --runtime-evidence FILE` (repeatable, at most 100 files of 32 KiB) reads:
+
+```json
+{"schema": "zazzles.audit.runtime-observation/v1", "project": "services/api",
+ "environment": "production", "runtime": "python", "version": "3.11.9"}
+```
+
+- `runtime` is `node`, `python` or `php`; `project` must be a recognized project of a matching
+  ecosystem (`node` for npm or pnpm). `environment` follows the existing platform pattern.
+  `version` is an exact release. The path rules, size limit and errors match
+  `readPHPRuntimes` (`audit/cli/platform.go:37-73`).
+- A duplicate (project, runtime, environment), across both flags, is rejected.
+- **Alias.** `--php-runtime-evidence` keeps its record shape and still writes
+  `raw/platform.json` `php_runtimes` with the same bytes. A record with `php` also yields a
+  lifecycle row, exactly as a `--runtime-evidence` record with `runtime: php`.
+- Each record becomes a `runtime_lifecycle` declaration with `source: runtime_evidence`,
+  `environment: observed:<environment>`, `binding: observed`, `kind: exact`, empty `file`,
+  `field` naming the flag, and `record_sha256`, the SHA-256 of the record bytes. Replay reads it
+  from the inline object, so no record file is bound.
+- An observed release never governs a `project`, `local`, `ci`, `build` or `runtime` row. It
+  has its own `observed:<environment>` row, and 19E copies it into the baseline's `observed[]`.
+
+### 4.7 Copier and comparison-context controls (plan decisions 16 and 17)
+
+- No new `{path, sha256}` pair. Inside `runtime_lifecycle` and `runtime_schedules` no object
+  has both a `path` and a `sha256` key. Declarations name their source with `file`, schedule
+  `sources` with `url`, `revision` and `sha256`, and measured records with `record_sha256`. The
+  set of `{path, sha256}` pairs in `raw/run.json` whose path starts with `raw/` equals the
+  slice base's set for every golden fixture.
+- Comparison-context roles are unchanged. `raw/comparison-context.json` gains no observed input
+  and no role: no `.python-version`, `.php-version`, Dockerfile, Compose file or workflow. The
+  Agent's `committedInputs` requires the exact role set, so a new role would hold every signed
+  run.
+
 ## 5. Acceptance criteria
 
 1. **EOL with zero findings (A1).** At 2026-12-12, no flags, zero advisories, exit 0:
@@ -230,6 +274,21 @@ side IDs first (19A §8); 19B keeps them and regenerates the goldens once.
    `TestLifecycleHostileInputs`.
 8. **Audit 18 coexistence.** `TestCompareGoldensModuloSideIDs` passes; the 18B §7 amendment and
    change-log entry are added.
+9. **Measured releases (owner spec §1, plan decision 19).** On `runtime/multi`, records for
+   `apps/web` (`node` 22.11.0, `production`) and `services/api` (`python` 3.11.9,
+   `production`), and on `runtime/eol-php` an alias `--php-runtime-evidence` record (`php`
+   8.3.14, `production`), give `observed:production` rows with `binding: observed` and
+   `record_sha256`, separate from the floor, pin and image rows of the same project.
+   `raw/platform.json` equals the slice base's bytes for the same alias run. A record
+   whose runtime does not match the project's ecosystem, a duplicate across both flags, a
+   non-exact `version` and a 33 KiB file are rejected. `ingest --raw` reproduces the rows
+   without the record files. Test: `TestRuntimeEvidenceRecords`.
+10. **Copier and comparison roles (plan decision 17).** For every 19B fixture and golden bundle:
+    no object inside `runtime_lifecycle` or `runtime_schedules` has both `path` and `sha256`; the
+    `raw/`-prefixed `{path, sha256}` set equals the slice base; and the role set of every
+    `raw/comparison-context.json` equals the slice base. The Agent's
+    `go test ./agent/... -count=1` passes on the slice head. Tests:
+    `TestRuntimeCaptureAddsNoBundleReference`, `TestComparisonContextRolesUnchanged`.
 
 ## 6. Test strategy and TDD entry
 
@@ -237,9 +296,9 @@ Keys come first in `audit/testdata/runtime/README.md`; AC 3 is one table; synthe
 fixtures run through the fake-tool harness; the `pre19/` copies are committed before one
 regeneration with `-update`. First failing test: `TestLifecycleEOLZeroFindings/python`.
 
-1. Fixtures and keys; `pre19/` copies; AC 1–3 red.
+1. Fixtures and keys; `pre19/` copies; AC 1–3 and AC 10 red.
 2. `lifecycle` normalization, contexts and summary; platform steps and aliases.
-3. Capture, bind, restore, gate, clock, marker; AC 4–8.
+3. Capture, bind, restore, gate, clock, marker, measured records; AC 4–9.
 4. Goldens (after Audit 18 if report or summary bytes move); docs; 18B amendment.
 
 ```go
@@ -252,7 +311,7 @@ type Input struct {
 	Images   []model.PlatformImage
 	Steps    []platform.RuntimeStep // setup-* steps with workflow and job
 	Aliases  []platform.StageAlias  // stage_alias → named stage, same file
-	Observed []model.PHPRuntimeEvidence
+	Observed []model.RuntimeObservation // --runtime-evidence and alias records
 	Markers  map[int]*model.PythonMarkers
 	Files    func(rel string) ([]byte, error) // bounded, root-confined, regular only
 }
@@ -263,7 +322,15 @@ func Derive(raw Raw, s *freshness.Snapshot) (model.Runtimes, error)
 ## 7. Halt conditions
 
 A needed fact requires execution (record and skip); a package count changes; a golden changes
-that invariant 4 does not list; a compare golden differs beyond normalized IDs.
+that invariant 4 does not list; a compare golden differs beyond normalized IDs; an Agent test
+fails, or the change would need a new comparison-context role or bound file.
+
+## 8. Change log
+
+- 2026-12-12. Owner direction (plan decision 18): Audit 19 integrates with the Agent. Added the
+  `--runtime-evidence` record for Node, Python and PHP with `--php-runtime-evidence` as an alias
+  (§4.6, AC 9), the copier and comparison-context controls (§4.7, AC 10), and the Agent consumers
+  to required reading. The gate is the plan's full `go test ./agent/... -count=1`.
 
 ## Shared agent rules
 
@@ -278,5 +345,5 @@ Shared agent rules for every slice:
   - an unprescribed standard;
   - a byte change the slice does not name.
 
-A slice is done when its ACs are recorded, its golden diffs are logged, the gates are green and
-the docs are updated.
+A slice is done when its ACs are recorded, its golden diffs are logged, the plan's gates
+(including `go test ./agent/... -count=1`) are green and the docs are updated.

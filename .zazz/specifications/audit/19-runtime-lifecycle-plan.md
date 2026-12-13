@@ -1,13 +1,13 @@
 # Audit 19 plan — runtime lifecycle and Python upgrade evaluation
 
-Plan for the owner's [Audit 19 specification](19-runtime-lifecycle.md), which remains the authority for the outcome, the decisions and A1–A10. Slice contracts: [19A](19a-schedule-provenance.md), [19B](19b-lifecycle-discovery.md), [19C](19c-maintenance-rows.md), [19D](19d-python-projection.md), [19E](19e-php-visibility.md), [19F](19f-lifecycle-reporting.md).
+Plan for the owner's [Audit 19 specification](19-runtime-lifecycle.md), which remains the authority for the outcome, the decisions and A1–A10. Slice contracts: [19A](19a-schedule-provenance.md), [19B](19b-lifecycle-discovery.md), [19C](19c-maintenance-rows.md), [19D](19d-python-projection.md), [19E](19e-php-visibility.md), [19F](19f-lifecycle-reporting.md), [19G](19g-agent-integration.md).
 
 
 # Branch, PR and sequencing
 
-Audit 19 ships on its own branch stacked on `audit-improvements-again` (Audit 18). It uses the
-checkout the lead assigns under the existing container and has its own draft PR with base
-`audit-improvements-again`. When Audit 18 merges, the PR is retargeted to `stage`.
+Audit 19 ships on branch `audit-runtime-lifecycle`, based on `stage` after Audit 18 (#146) and
+the remediation framework through #145 (#147) merged. It uses the checkout the lead assigns
+under the existing container and has its own draft PR with base `stage`.
 
 - 19A code and tests may start now.
 - Any 19 commit that regenerates `report.html`, `summary.md`, compare or query goldens waits
@@ -24,6 +24,14 @@ Node.js, Python and PHP alike, without package advisories:
 - Which runtimes are declared or used?
 - Which have lost support, or lose it within twelve months?
 - Do the proposed dependency changes work on the recommended runtime?
+
+The reason is remediation speed. In earlier remediation runs, planning and review took 69–79% of
+the clock time (container proposals AR-09 in the dependency audit remediation roadmap and S2/S4
+in the remediation solve loop; handoff D9, where the "newest LTS" target rule and the "raise a
+stale floor only" rule conflict for an engines-only row). Audit 19 moves the runtime part of that
+planning into deterministic Audit evidence: which runtime move is required, which fixes it
+unblocks, which still block, and the `prerequisite` link that puts the runtime layer first and
+stacks only the dependent PRs on it. 19G makes the Agent consume that evidence.
 
 # What exists and what is missing
 
@@ -67,19 +75,28 @@ Node.js, Python and PHP alike, without package advisories:
     (`audit/internal/run/python_tool.go:132-160`). It is kept as the current environment,
     reported as `audit_tool`, and never treated as project evidence.
 11. **Term parity.** Maintenance rows gain `ending` (19C).
+12. **Agent changes.** The owner spec said "No changes to Agent". The owner's direction of
+    2026-12-12 replaces it: Agent changes are limited to consuming Audit 19 output (decision 18).
+13. **Current release versus floor.** Only Python has a `current_basis` (19D), so a Node engines
+    floor or a PHP `require.php` floor reads as the running release. 19E adds `current_basis` for
+    Node and PHP and `observed[]` for every runtime (decision 19).
 
 # Milestone
 
 | Slice | Scope in one line | Covers |
 | --- | --- | --- |
 | 19A Schedule provenance | Snapshot generated from pinned sources; offline validation; one boundary rule; staleness; saved snapshot passed to every call site; legacy snapshot; evaluator 11 | A7, A8 (replay identity) |
-| 19B Lifecycle discovery | Bounded inventory for npm, pnpm, Python and PHP roots on every run; inline `runtime_lifecycle` in `raw/run.json`; `findings.runtimes` (`audit-lifecycle-1`); replay marker; side-ID control | A1–A3, A8, A9, A10 |
+| 19B Lifecycle discovery | Bounded inventory for npm, pnpm, Python and PHP roots on every run; `--runtime-evidence` for measured releases; inline `runtime_lifecycle` in `raw/run.json`; `findings.runtimes` (`audit-lifecycle-1`); replay marker; side-ID, copier and comparison-role controls | A1–A3, A8, A9, A10 |
 | 19C Maintenance rows | `--package-freshness` runtime rows for Python and PHP; Node rows on the saved snapshot with `ending` | A1 (freshness), Node regression |
 | 19D Python projection | Bound current line, interval evaluation, second projected assessment, prerequisite-linked actions, digest terms | A4, A5, A9 (provider failure) |
-| 19E PHP visibility | Disabled and conflicting PHP baselines, server evidence, Node and Composer ordering controls | A3 (disabled), A6 |
-| 19F Reporting | HTML, `summary.md`, digest condition, `audit query runtime`, validation, comparison control, docs | A1, A8, A9, A10 rendered |
+| 19E Baseline evidence and PHP visibility | Disabled and conflicting PHP baselines; `observed[]` and `current_basis` on every runtime baseline; current-line impact with `reason`; Node and Composer ordering controls | A3 (disabled), A6 |
+| 19F Reporting | HTML, `summary.md`, digest condition, `audit query runtime`, validation, comparison control, Audit docs | A1, A8, A9, A10 rendered |
+| 19G Agent integration | Intake reads `findings.runtimes`, keeps plan fields, classifies runtime layers, recovers older evaluators offline, fixes the copier; skill references and `docs/agent` | A11 |
 
-Order: 19A, 19B, 19C, 19D, 19E, 19F. 19C and 19E depend on 19B. 19D depends on 19A and 19B.
+Order: 19A, 19B, 19C, 19D with 19G part 1, 19E, 19F, 19G. 19C and 19E depend on 19B. 19D depends
+on 19A and 19B. 19G part 1 (plan fields and layers, 19G §4.2) lands in the same commit series as
+19D and before 19D's plan change is pushed, because without it the Agent drops `basis` and
+`prerequisite` and reads a projected action as eligible now. 19G part 2 depends on 19B–19F.
 
 ## Rollout matrix
 
@@ -90,11 +107,12 @@ Order: 19A, 19B, 19C, 19D, 19E, 19F. 19C and 19E depend on 19B. 19D depends on 1
 | A3 Missing, indirect, floating, disabled, conflicting | 19B AC 3, 19E AC 2 |
 | A4 EOL Python first; conditional eligibility; higher minimum blocks | 19D AC 2 |
 | A5 Patch minimum, excluded minor, cap, marker, extra, groups; missing metadata | 19D AC 3 |
-| A6 PHP pin and range vs proposed line; server evidence; ordering kept | 19E AC 1, 3 |
+| A6 PHP pin and range vs proposed line; server evidence; ordering kept | 19E AC 1, 3–5 |
 | A7 Fixed dates, twelve months, month precision; stale, malformed, unknown, new, future | 19A AC 1–5 |
 | A8 Replay after clock and schedule change; fresh may differ; swapped digest or companion rejected | 19A AC 6–7, 19B AC 5, 19F AC 6 |
 | A9 Scopes, mixed, no enrichment, partial provider failure, pre-change bundles, counts | 19B AC 4, 6; 19D AC 6; 19F AC 4 |
 | A10 No network, no execution or writes, hostile strings, oversized, symlinks | 19A AC 8, 19B AC 7, 19F AC 5 |
+| A11 Agent intake and coverage consume Audit 19 bundles; runtime layer first; dependent actions held; offline evaluator recovery | 19B AC 9–10, 19G AC 1–8 |
 
 # Decisions
 
@@ -198,8 +216,62 @@ Order: 19A, 19B, 19C, 19D, 19E, 19F. 19C and 19E depend on 19B. 19D depends on 1
 16. **No new bound raw files** (lead, 2026-12-12). Lifecycle capture is inline in
     `raw/run.json`: `runtime_schedules` holds the snapshot object and the SHA-256 of its
     canonical bytes, and 19B's `runtime_lifecycle` holds the declarations. Because the Agent
-    copier allowlists bound files and the owner spec forbids Agent changes, a new bound file
-    would be dropped when the Agent copies a bundle.
+    copiers (`agent/internal/intake/capture.go` and
+    `agent/internal/comparison/snapshot_manifest.go`) copy only the files they recognize, a new
+    bound file would be dropped when the Agent copies a bundle. Decision 18 now allows Agent
+    changes, but inline capture keeps saved and future bundles copyable without a copier change.
+17. **Copier rule** (lead, 2026-12-12). No new bound raw files. Audit 19 never writes a
+    `{path, sha256}` pair whose `path` starts with `raw/` inside `runtime_lifecycle`,
+    `runtime_schedules` or any other new field of `raw/run.json`, because the intake copier
+    (`gatherRefs`) treats every such pair as a bundle file to copy. Schedule `sources` use
+    `url`, `revision` and `sha256`; declarations use `file`; a measured-release record uses
+    `record_sha256`. 19B adds the control test. A latent hazard already exists: `excluded_locks[]`
+    entries and `project.lockfile` carry a target-relative `{path, sha256}`, so a target with a
+    top-level `raw/` directory makes the copier look for a target file in the bundle. 19G fixes it
+    in the Agent (19G §4.5), because renaming the Audit key would change `zazzles.audit.run/v1`
+    and every side ID and would leave saved bundles exposed.
+18. **Agent integration** (owner, 2026-12-12). The owner asked that Audit 19 be integrated into
+    the `agent` module, with the wiring done in this worktree. Agent changes are limited to
+    consuming Audit 19 output: intake, recommendation evidence, skill references and
+    `docs/agent`. There are no changes to Scan, host workflows, target files or access grants.
+    Slice 19G owns the work. Because the Agent is the consumer whose planning time Audit 19 is
+    meant to cut, and an Audit field the Agent drops changes nothing.
+19. **Measured release and current basis for every runtime** (lead, 2026-12-12).
+    - 19B generalizes the PHP-only observed source to a `--runtime-evidence` record for Node,
+      Python and PHP. `--php-runtime-evidence` keeps working as an alias.
+    - 19E puts `observed[]` on every runtime's baseline, kept apart from declared floors and pins,
+      and adds `current_basis` (`exact`, `line`, `floor`, `unbound`) for Node and PHP with the
+      19D terms. Both are fields under evaluator 11.
+
+    Because an engines floor must never read as the running release, and the D9 conflict
+    (newest LTS versus raise a stale floor) can only be decided once the basis and the measured
+    release are explicit.
+20. **Smallest compatible forward move** (lead, 2026-12-12). 19E checks the current line as well
+    as the recommended one against locked package minimums. Each `impact[]` row gains `line` and
+    `reason` (`requires_newer`, `excludes_line`), and the baseline gains the limit
+    `recommended_below_locked_minimum`. Line choice and Node and Composer ordering are otherwise
+    unchanged (decision 11). Because the Agent hit a recommended line below a locked package's
+    minimum even with an empty plan
+    ([Agent 03 change log](../agent/framework-rebuild/03-audit-intake.md#implementation-and-review-change-log)),
+    and Audit already reads every locked minimum.
+21. **Projected actions and layers** (lead, 2026-12-12).
+    - 19D's projected actions stay in `plan.actions` with `basis: projected` and
+      `prerequisite: runtime-upgrade`.
+    - 19G keeps and honors them: a projected action is conditional on the runtime prerequisite
+      and never eligible now.
+    - Node and Composer actions get a `prerequisite` from a current-line check in 19E §4.4:
+      an action admitted on the current line stays independent, one admitted only on the
+      evaluated line links to the runtime action, and an unknown current runtime links with
+      `current_runtime_unknown`. Python's current actions were judged on the current
+      environment, so they stay independent.
+
+    Because the prerequisite link is what lets the Agent stack only dependent PRs on the runtime
+    layer. Stacking every action behind the move would undo the speed this deliverable is for.
+22. **Evaluator migration** (lead, 2026-12-12). A bundle from an older evaluator is migrated with
+    `audit ingest --raw <bundle>/raw --reevaluate --out <new folder>`, offline, into a new
+    folder. The Agent's recovery for an older evaluator becomes `reevaluate_copy` on a private
+    copy and no longer advises `audit enrich`. Because reevaluation reads only saved inputs, needs
+    no network or grant, and leaves the original bundle untouched.
 
 # Implementation and independent review
 
@@ -217,11 +289,26 @@ CGO_ENABLED=0 go build ./audit/...
 gofmt -l <changed Go files>
 go test ./audit/internal/schema -run TestPublishedSchemasMatchEmbedded -count=1
 go run ./tools/mdlint -base "$(git merge-base stage HEAD)"
-go test ./agent/internal/comparison/... ./agent/internal/intake/... -count=1
+go test ./agent/... -count=1
 ```
+
+Every slice runs every gate, including `go test ./agent/... -count=1`, because a bundle change can
+break Agent intake, comparison, install guidance or the signed journey.
 
 Before committing or pushing, check the path, the branch, `git config user.name` (`zazzcode`) and
 the zazzcode `gh` profile. A live audit needs the owner's word.
+
+# Deferred
+
+Outside Audit 19, each with its reason:
+
+- **Python declaration file identity.** A source-file `sha256` and size keyed `file` for each
+  Python declaration. Declarations already carry `file` and location, and adding digests would
+  need a policy for files Audit reads but does not save.
+- **Composer freshness and PHP extensions.** Composer `content-hash` freshness and PHP extension
+  verification. Both need Composer platform semantics that no Audit 19 case exercises.
+- **Python TOML lock groups.** Deployed dependency groups for Python TOML locks. Which groups
+  deploy is a deployment fact that no committed file states; 19D reports `group_not_evaluated`.
 
 # Open questions
 
@@ -251,3 +338,10 @@ None that block the work. Part 4 has one licensing check with a default.
   the snapshot follows the pinned data source and the difference is recorded in `sources.json`.
 - Decision 15 accepted: an unbound range that admits an EOL line reports `needs_recommended`.
   The owner spec says an engine range can admit an EOL release without proving it runs.
+
+# Change log
+
+- 2026-12-12. Owner direction: integrate Audit 19 into the `agent` module in this worktree
+  (decision 18, slice 19G). Added decisions 17 and 19–22, the purpose paragraph, conflicts 12
+  and 13, the A11 row, the full Agent test gate and the Deferred list. Decision 16's rationale
+  no longer rests on the former "No changes to Agent" rule.

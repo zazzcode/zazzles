@@ -20,7 +20,7 @@ stay distinct.
 
 ## 1. Required reading
 
-19A–19E; [13.09](13-agent-ready-output/09-decision-first-report.md) for document order and
+19A–19E; plan decisions 17, 19 and 22; [13.09](13-agent-ready-output/09-decision-first-report.md) for document order and
 budget; [18A §4.8](18a-run-evidence.md); `audit/internal/report/*`;
 `audit/internal/digest/header.go`; `audit/cli/query*.go`.
 
@@ -41,7 +41,7 @@ budget; [18A §4.8](18a-run-evidence.md); `audit/internal/report/*`;
 | `audit/cli/{query,query_views,query_release}.go`, new `query_runtime.go` | Modified, new | `audit query runtime`, validation |
 | `audit/cli/compare_test.go` | Modified | Control for a runtime-only change |
 | Goldens in invariant 3 | Modified | One regeneration |
-| `docs/audit/{README,query,rules,findings-schema,how-it-works}.md`, `.zazz/architecture/sca-design.md`, 13.09 change log, series index | Modified | User contract |
+| `docs/audit/{README,query,rules,findings-schema,how-it-works}.md`, `.zazz/architecture/sca-design.md`, 13.09 change log, series index | Modified | User contract, including §4.1 |
 
 ## 4. Contract
 
@@ -69,6 +69,30 @@ budget; [18A §4.8](18a-run-evidence.md); `audit/internal/report/*`;
   - There is no `--scope`, because lifecycle does not depend on scope (19B AC 4). The bundle
     scope is printed in the header line instead.
 - **Comparison.** A runtime-only difference yields no clear, transition or remediation status.
+
+### 4.1 Audit documentation
+
+`docs/audit/README.md` and `docs/audit/how-it-works.md` gain, each in the section that owns it:
+
+- **Comparison.** `audit compare --format evidence|html`, `--parent` for the intermediate
+  bundle of a chain, and `--advisory ID` or `--library NAME[@ECOSYSTEM]` for one advisory's or
+  library's tracking (`audit/cli/compare.go:41-46`).
+- **Runtime lifecycle.** A section on `findings.runtimes`: sources, environments, contexts,
+  statuses, `current_basis`, conflicts and the four availability statements; `audit query
+  runtime` and its filters; schedule identity (`id` and SHA-256) and age, and the 90-day stale
+  limit.
+- **Saved capture.** The inline `runtime_schedules` and `runtime_lifecycle` objects in
+  `raw/run.json`, and why no raw file is added (plan decisions 16 and 17).
+- **Measured releases.** `--runtime-evidence FILE` for Node, Python and PHP, its record shape,
+  and `--php-runtime-evidence` as an alias (19B §4.6).
+- **Evaluator migration.** After an evaluator bump, a saved bundle is refused until it is
+  migrated offline: `audit ingest --raw <bundle>/raw --reevaluate --out <new folder>`. The new
+  folder holds the reevaluated companion; the original stays unchanged (plan decision 22).
+- **What the Agent consumes.** The Agent reads `findings.runtimes`, the companion's runtime
+  baseline and plan (`basis`, `prerequisite`, `observed[]`, `current_basis`), and copies only the
+  bound files it recognizes. The copier rule: Audit never writes a `{path, sha256}` pair whose
+  path starts with `raw/` outside bound file references. Link to
+  [the Agent guide](../../../docs/agent/how-it-works.md) rather than restating Agent behavior.
 
 ## 5. Acceptance criteria
 
@@ -104,6 +128,10 @@ budget; [18A §4.8](18a-run-evidence.md); `audit/internal/report/*`;
    Tests: `TestQueryRuntime`, `TestCompareRuntimeOnlyChange`.
 7. **Inspection.** The rendered reports for `runtime/multi`, `python-eol-plan` and
    `php-conflict` are inspected, and excerpts are logged.
+8. **Documentation (§4.1).** Every item in §4.1 is present in `docs/audit` and checked at
+   review. The documented migration command, run on a copy of
+   `audit/testdata/recommendations/legacy10`, writes an evaluator-11 bundle into the new folder
+   and leaves the source bytes unchanged. Test: `TestReevaluateMigrationIntoNewFolder`.
 
 TDD entry: `TestReportRuntimeZeroPackages/php`.
 
@@ -115,20 +143,28 @@ Halt on either of these:
 ## Implementation prompt (shared)
 
 ```text
-Implement .zazz/specifications/audit/19-runtime-lifecycle-plan.md and slices 19a to 19f in order,
-on the Audit 19 branch stacked on audit-improvements-again in the checkout the lead assigns. Read
+Implement .zazz/specifications/audit/19-runtime-lifecycle-plan.md and slices 19a to 19g in order,
+on the Audit 19 branch based on stage in the checkout the lead assigns. Read
 AGENTS.md, the orientation sections you need, spec-driven, the owner spec 19-runtime-lifecycle.md,
 the plan and the slice in full. Verify pwd, branch, status and worktree list before editing;
 verify git user zazzcode and the gh profile before committing. Record each slice's base commit in
 .zazz/ephemeral/audit-19-runtime-lifecycle-run.md and compare bytes against it. Commits that
 regenerate report, summary, compare or query goldens wait until Audit 18 is complete. Use only
 offline fixtures, the committed pinned schedule sources, local responses and a controlled clock;
-no live audit, network fetch or paid call. Follow each TDD sequence; log red/green checks, golden
+no live audit, network fetch or paid call. Land 19G part 1 with 19D. Run go test ./agent/...
+-count=1 in every slice's gates. Follow each TDD sequence; log red/green checks, golden
 diffs and deviations. Run spec, correctness and standards reviews one at a time with fresh
 reviewers. Pass an explicit model to every subagent, begin each description with its model, and
-report an agent/role/model table. Keep the PR in draft, based on audit-improvements-again; never
+report an agent/role/model table. Keep the PR in draft, based on stage; never
 merge.
 ```
+
+## Change log
+
+- 2026-12-12. Owner direction (plan decision 18): §4.1 lists the Audit documentation the slice
+  adds (comparison flags, runtime lifecycle, inline capture, measured releases, evaluator
+  migration, what the Agent consumes and the copier rule), with AC 8. The implementation prompt
+  covers 19G and the full Agent test gate.
 
 ## Shared agent rules
 
@@ -143,5 +179,5 @@ Shared agent rules for every slice:
   - an unprescribed standard;
   - a byte change the slice does not name.
 
-A slice is done when its ACs are recorded, its golden diffs are logged, the gates are green and
-the docs are updated.
+A slice is done when its ACs are recorded, its golden diffs are logged, the plan's gates
+(including `go test ./agent/... -count=1`) are green and the docs are updated.

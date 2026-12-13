@@ -19,14 +19,15 @@ making changes, including both dependency scopes and their original advisory IDs
   schedule's identity and age.
 - Act on `runtime_layer.state`. It reads the baseline's `current_basis` and
   measured releases (`observed`), so a declared floor never passes for the
-  running release.
+  running release. An `eol` row bound by an exact or line declaration, in any
+  environment, always makes the state `required`.
 
 | State | Next step |
 |---|---|
 | `required` | Upgrade to the maintained line first. With `recommended_below_locked_minimum` in the reasons, choose the smallest maintained line that meets the locked minimum. |
 | `floor_only` | Raise the stale floor only. The measured supported release verifies it. |
 | `unverified` | Measure the running release before choosing between an upgrade and a floor edit. Dependent actions stay held. |
-| `none` | No runtime layer. Plan package work on the base. |
+| `none` | Audit planned no runtime move for this project and no exact or line pin is `eol`. Still act on any `eol` or `ending` lifecycle row for another environment or support promise, using the sections below. Plan package work on the base. |
 
 - Record a measured release as a `--runtime-evidence` record
   (`zazzles.audit.runtime-observation/v1`) for the next authorized capture.

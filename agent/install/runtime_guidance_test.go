@@ -40,6 +40,7 @@ func TestInstallRuntimeLifecycleGuidance(t *testing.T) {
 			"audit query runtime --bundle", "recommendation_evidence.lifecycle", "runtime_layer", "schedule_stale:<runtime>",
 			"90 days", "`unknown`", "newer line", "`required`", "`floor_only`", "`unverified`", "`none`",
 			"recommended_below_locked_minimum", "--runtime-evidence",
+			"always makes the state `required`", "still act on any `eol` or `ending` lifecycle row for another environment",
 		}, []string{
 			"before package selection or resolution", "retain the original runtime and dependency baselines",
 			"audit query runtime", "reread the live upstream sources only", "first implementation layer", "select package changes and regenerate lockfiles on the new runtime",

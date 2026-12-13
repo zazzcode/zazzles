@@ -112,10 +112,16 @@ older companion) counts as `unbound`.
 
 | `state` | When | Planning meaning |
 | --- | --- | --- |
-| `required` | A `runtime-upgrade` action exists and `current_basis` is `exact` or `line`, or an `observed[]` release is `eol` or `ending`. Without a companion plan: a lifecycle row governed by an exact or line declaration, or an `observed:*` row, is `eol` or `ending`. | Upgrade the runtime to the maintained line first; dependent PRs stack on it. |
-| `floor_only` | A `runtime-upgrade` action exists, `current_basis` is `floor`, and `observed[]` is not empty with every release `supported`. | The runtime layer edits the stale floor only; the measured release verifies it. |
-| `unverified` | A `runtime-upgrade` action exists and `current_basis` is `floor` or `unbound` with no `observed[]`. Without a companion plan: only floor-governed or `unknown` lifecycle rows are `eol`, `ending` or `unknown`. | Measure the release before choosing between upgrade and floor edit; dependent actions stay held. |
-| `none` | Otherwise. | No runtime layer. |
+| `required` | A runtime move exists and `current_basis` is `exact` or `line`, or an `observed[]` release is `eol` or `ending`. Without a companion baseline: a lifecycle row governed by an exact or line declaration, or an `observed:*` row, is `eol` or `ending`. In every case: a lifecycle row of any environment governed by an exact or line declaration is `eol`. | Upgrade the runtime to the maintained line first; dependent PRs stack on it. |
+| `floor_only` | A runtime move exists, `current_basis` is `floor`, and `observed[]` is not empty with every release `supported`. | The runtime layer edits the stale floor only; the measured release verifies it. |
+| `unverified` | A runtime move exists and `current_basis` is `floor` or `unbound` with no `observed[]`. Without a companion baseline: only floor-governed or `unknown` lifecycle rows are `eol`, `ending` or `unknown`. | Measure the release before choosing between upgrade and floor edit; dependent actions stay held. |
+| `none` | Otherwise. | Audit planned no runtime move and no exact or line pin is `eol`. The Agent still acts on any `eol` or `ending` row of another environment. |
+
+A runtime move exists when the companion plan holds a `runtime-upgrade` action or the baseline's
+`evaluated` is set and differs from `current`, as Audit's own move rule reads it. Zero findings
+give Audit no plan, so the baseline alone carries the move. The rows-only `required` rule keeps
+`ending` because it reads rows without Audit's move. With a baseline, an `ending` pin of another
+environment does not raise the state on its own; the `none` guidance covers it.
 
 The "newest maintained line" rule applies to `required` only, and the "raise a stale floor only"
 rule to `floor_only`, so the two never apply to one row. A `recommended_below_locked_minimum`
@@ -207,6 +213,11 @@ Audit 19 code, offline, with refusing transports.
    | `node-ordering` (`.nvmrc` 18.19.0) | `required` |
    | `python-eol-plan` (`.python-version` 3.9.18) | `required` |
    | A project on a supported line with no move | `none` |
+   | `eol-node` captured with `--remediation-facts` (zero findings, no plan) | `required` |
+   | The same without lifecycle rows (the baseline's move alone) | `required` |
+   | `node-floor` without its `runtime-upgrade` action (the evaluated line moved) | `unverified` |
+   | The supported line plus an exact `eol` row in another environment | `required` |
+   | The supported line plus a floor `eol` or an exact `ending` row in another environment | `none` |
 
    `recommended_below_locked_minimum` from `node-floor` appears in `reasons`. Test:
    `TestRuntimeLayerBasis`.
@@ -324,6 +335,16 @@ pushed before part 1 is green.
     helpers move out of `fixtureRequest` for reuse), `agent/assets/remediate/SKILL.md` and
     `references/{stack,strategy}.md` (the runtime layer and compare flags where the skill orders
     work).
+- Lead, 2026-12-13. 19G review (PR #148), 19G-P1 and 19G-P5: the runtime layer state is
+  `required` whenever the plan holds a `runtime-upgrade` action, the baseline's `evaluated`
+  differs from `current`, or a lifecycle row of any environment bound by an exact or line
+  declaration is `eol`, whether or not Audit wrote a plan. This replaces the part 2 reading that
+  a baseline without a `runtime-upgrade` action gives `none`: zero findings give Audit no plan,
+  so the collected `eol-node` capture read `none` beside its exact `eol` rows. An `ending` pin
+  raises the state only on the rows-only path, which §4.3 already names; with a baseline the
+  `none` guidance tells the Agent to act on it. The guides' and `docs/agent` `none` rows now
+  say so. `TestRuntimeLayerBasis` gains the five AC 5 rows above; mutations that drop the
+  evaluated-line move or the pinned-`eol` rule each fail it.
 
 ## Shared agent rules
 

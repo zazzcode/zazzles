@@ -40,9 +40,22 @@ type lifecycleRow struct {
 
 // runtimeBaseline holds the companion baseline fields the runtime layer reads.
 type runtimeBaseline struct {
+	Current      string          `json:"current"`
+	Evaluated    string          `json:"evaluated"`
 	CurrentBasis string          `json:"current_basis"`
 	Observed     json.RawMessage `json:"observed"`
 	Limits       []string        `json:"limits"`
+}
+
+// readBaseline decodes the companion's runtime baseline once. It returns nil when the companion
+// has none; a baseline it cannot decode reads as one without fields, so its basis is unbound.
+func readBaseline(runtime json.RawMessage) *runtimeBaseline {
+	if len(runtime) == 0 || string(runtime) == "null" {
+		return nil
+	}
+	var base runtimeBaseline
+	_ = json.Unmarshal(runtime, &base)
+	return &base
 }
 
 // lifecycleRows groups the findings.runtimes summary rows by project ID, in summary order. A
@@ -69,20 +82,36 @@ func lifecycleRows(runtimes json.RawMessage) (map[string][]json.RawMessage, erro
 	return out, nil
 }
 
-// layerFromPlan reads the runtime layer of a collected assessment. Without a runtime-upgrade
-// action there is no layer. With one, an exact or line basis, or a measured release that is
-// eol or ending, requires the upgrade; a floor that measured releases all show supported needs
-// only the floor edit; anything else is measured first.
-func layerFromPlan(plan *recommendedPlan, runtime json.RawMessage) runtimeLayer {
-	var base runtimeBaseline
-	if len(runtime) != 0 && string(runtime) != "null" {
-		_ = json.Unmarshal(runtime, &base)
+// readRuntimeLayer reads the runtime layer state. With a companion baseline the state comes from
+// Audit's runtime move; without one, from the lifecycle rows. Either way an eol row bound by an
+// exact or line declaration, in any environment, requires the upgrade, so no layer state hides an
+// end-of-life pin.
+func readRuntimeLayer(plan *recommendedPlan, base *runtimeBaseline, rows []json.RawMessage) runtimeLayer {
+	var layer runtimeLayer
+	if base != nil {
+		layer = layerFromBaseline(plan, *base)
+	} else {
+		layer = layerFromRows(rows)
 	}
+	if layer.State != runtimeRequired && slices.ContainsFunc(rows, pinnedEOL) {
+		layer.State = runtimeRequired
+	}
+	return layer
+}
+
+// layerFromBaseline reads the runtime layer of a collected assessment. A runtime move exists when
+// the plan holds a runtime-upgrade action or the baseline was evaluated on another line than the
+// current one, as Audit's own move rule reads it; without a move there is no layer. With one, an
+// exact or line basis, or a measured release that is eol or ending, requires the upgrade; a floor
+// that measured releases all show supported needs only the floor edit; anything else is measured
+// first.
+func layerFromBaseline(plan *recommendedPlan, base runtimeBaseline) runtimeLayer {
 	layer := runtimeLayer{State: runtimeNone, Basis: base.CurrentBasis, Observed: base.Observed}
-	if layer.Basis == "" && len(runtime) != 0 && string(runtime) != "null" {
+	if layer.Basis == "" {
 		layer.Basis = "unbound"
 	}
-	if plan == nil || !slices.ContainsFunc(plan.Actions, func(a recommendedAction) bool { return a.Action == "runtime-upgrade" }) {
+	moved := base.Evaluated != "" && base.Evaluated != base.Current
+	if !moved && (plan == nil || !slices.ContainsFunc(plan.Actions, func(a recommendedAction) bool { return a.Action == "runtime-upgrade" })) {
 		return layer
 	}
 	var observed []struct {
@@ -106,7 +135,14 @@ func layerFromPlan(plan *recommendedPlan, runtime json.RawMessage) runtimeLayer 
 	return layer
 }
 
-// layerFromRows reads the runtime layer from lifecycle rows alone, when no companion plan was
+// pinnedEOL reports an eol row governed by an exact or line declaration (Audit's "exact"
+// governing covers both). The detector's own interpreter is never project evidence.
+func pinnedEOL(raw json.RawMessage) bool {
+	var row lifecycleRow
+	return json.Unmarshal(raw, &row) == nil && row.Environment != "audit_tool" && row.Governing == "exact" && row.Status == "eol"
+}
+
+// layerFromRows reads the runtime layer from lifecycle rows alone, when no companion baseline was
 // read. An eol or ending row governed by an exact or line declaration, or measured, requires
 // the upgrade; any other eol, ending or unknown row is measured first. The detector's own
 // interpreter is never project evidence.

@@ -53,8 +53,12 @@ held until it is verified. `runtime_layer` copies the baseline's
 `current_basis` and measured releases (`observed`) and states whether the
 layer is `required` (upgrade to a maintained line), `floor_only` (raise a
 stale floor that a measured supported release verifies), `unverified`
-(measure first) or `none`. Without a companion plan the state comes from
-the lifecycle rows. None of these fields changes qualification, coverage or
+(measure first) or `none`. With a companion baseline the state follows
+Audit's runtime move: a `runtime-upgrade` action, or a baseline evaluated on
+another line than the current one. Without a baseline it comes from the
+lifecycle rows. Either way an `eol` row bound by an exact or line declaration,
+in any environment, makes it `required`, so `none` never hides an end-of-life
+pin. None of these fields changes qualification, coverage or
 the signed objective.
 
 A bundle from an older candidate evaluator is replayed once more with

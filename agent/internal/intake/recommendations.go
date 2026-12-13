@@ -123,7 +123,8 @@ func (s *capture) recommendations(id string, bound bool) RecommendationEvidence 
 	c, assessed := s.assessments[id]
 	rows := s.lifecycle[id]
 	r.Lifecycle = rows
-	layer := layerFromRows(rows)
+	// base is the companion's runtime baseline, read only from an assessment intake uses.
+	var base *runtimeBaseline
 	switch {
 	case assessed && s.outdated != 0:
 		// The companion's evaluator is older than this build's. Its assessment is never read as
@@ -143,18 +144,14 @@ func (s *capture) recommendations(id string, bound bool) RecommendationEvidence 
 		if !valid {
 			r.Reasons = append(r.Reasons, "plan_prerequisite_invalid")
 		}
-		runtime := len(c.Runtime) != 0 && string(c.Runtime) != "null"
-		if !runtime && len(rows) == 0 {
+		base = readBaseline(c.Runtime)
+		switch {
+		case base == nil && len(rows) == 0:
 			r.Reasons = append(r.Reasons, "runtime_evidence_missing")
-		}
-		if runtime {
-			layer = layerFromPlan(plan, c.Runtime)
+		case base != nil && slices.Contains(base.Limits, limitBelowLockedMinimum) && !slices.Contains(r.Reasons, limitBelowLockedMinimum):
 			// The recommended line is below a locked package's minimum: plan the smallest
 			// maintained line that meets it.
-			var base runtimeBaseline
-			if json.Unmarshal(c.Runtime, &base) == nil && slices.Contains(base.Limits, limitBelowLockedMinimum) && !slices.Contains(r.Reasons, limitBelowLockedMinimum) {
-				r.Reasons = append(r.Reasons, limitBelowLockedMinimum)
-			}
+			r.Reasons = append(r.Reasons, limitBelowLockedMinimum)
 		}
 		r.Status, r.Recovery = "available", "none"
 		if c.Status != "computed" || len(r.Reasons) > 0 {
@@ -164,6 +161,7 @@ func (s *capture) recommendations(id string, bound bool) RecommendationEvidence 
 			}
 		}
 	}
+	layer := readRuntimeLayer(r.Plan, base, rows)
 	r.RuntimeLayer = &layer
 	if !bound || p.Status != "audited" || s.projects[id].Outcome != "audited" {
 		r.Reasons = append(r.Reasons, "capture_or_inputs_incomplete")

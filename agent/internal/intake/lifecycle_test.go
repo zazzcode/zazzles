@@ -393,9 +393,48 @@ func TestIntakeMovedEvaluationLayers(t *testing.T) {
 	}
 }
 
+// eolNodeCollected captures the eol-node fixture with remediation facts and returns the capture
+// of the all scope. nvmrc replaces the pin when set. Zero findings give Audit no plan, yet its
+// baseline still records the evaluated line.
+func eolNodeCollected(t *testing.T, nvmrc string) (*capture, string) {
+	t.Helper()
+	request := eolNodeRequest(t, nvmrc, "--remediation-facts")
+	saved, err := loadCapture(request.Bundles[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return saved, "npm:."
+}
+
 // TestRuntimeLayerBasis: the runtime layer state settles the newest-line versus stale-floor
-// choice from the baseline's current_basis and measured releases.
+// choice from the baseline's current_basis and measured releases. A runtime move exists when the
+// plan holds a runtime-upgrade action or the baseline was evaluated on another line, and an eol
+// row bound by an exact or line declaration in any environment requires the upgrade whatever
+// the plan holds.
 func TestRuntimeLayerBasis(t *testing.T) {
+	// withRow adds one lifecycle row of another environment to the project.
+	withRow := func(environment, status, governing string) func(*capture, string) {
+		return func(saved *capture, id string) {
+			row := map[string]any{"project": ".", "ecosystem": "npm", "runtime": "node", "environment": environment,
+				"status": status, "governing": governing}
+			raw, _ := json.Marshal(row)
+			saved.lifecycle[id] = append(slices.Clone(saved.lifecycle[id]), raw)
+		}
+	}
+	// withoutRuntimeAction drops the runtime-upgrade action and every link to it.
+	withoutRuntimeAction := func(saved *capture, id string) {
+		c := saved.assessments[id]
+		plan := *c.Plan
+		plan.Actions = nil
+		for _, a := range c.Plan.Actions {
+			if a.Action != "runtime-upgrade" {
+				a.Basis, a.Prerequisite, a.PrerequisiteReason = "", "", ""
+				plan.Actions = append(plan.Actions, a)
+			}
+		}
+		c.Plan = &plan
+		saved.assessments[id] = c
+	}
 	observedEOL := func(saved *capture, id string) {
 		c := saved.assessments[id]
 		var runtime map[string]any
@@ -428,13 +467,30 @@ func TestRuntimeLayerBasis(t *testing.T) {
 			return agentIntakeBundle(t, "agent-intake", "python-eol-plan")
 		}, nil},
 		{"supported line with no move", runtimeNone, "exact", func(t *testing.T) (*capture, string) {
-			request := eolNodeRequest(t, "24.11.1", "--remediation-facts")
-			saved, err := loadCapture(request.Bundles[0])
-			if err != nil {
-				t.Fatal(err)
-			}
-			return saved, "npm:."
+			return eolNodeCollected(t, "24.11.1")
 		}, nil},
+		// Zero findings: Audit writes no plan, so no runtime-upgrade action, for the eol pin.
+		{"eol pin with zero findings, collected", runtimeRequired, "exact", func(t *testing.T) (*capture, string) {
+			return eolNodeCollected(t, "")
+		}, nil},
+		{"eol pin with zero findings, without rows", runtimeRequired, "exact", func(t *testing.T) (*capture, string) {
+			return eolNodeCollected(t, "")
+		}, func(saved *capture, id string) { saved.lifecycle[id] = nil }},
+		{"node-floor moved without a runtime action", runtimeUnverified, "floor", func(t *testing.T) (*capture, string) {
+			return agentIntakeBundle(t, "agent-intake", "node-floor")
+		}, withoutRuntimeAction},
+		{"supported line with an eol pin in ci", runtimeRequired, "exact", func(t *testing.T) (*capture, string) {
+			return eolNodeCollected(t, "24.11.1")
+		}, withRow("ci", "eol", "exact")},
+		{"supported line with an eol floor in ci", runtimeNone, "exact", func(t *testing.T) (*capture, string) {
+			return eolNodeCollected(t, "24.11.1")
+		}, withRow("ci", "eol", "floor")},
+		{"supported line with an ending pin in ci", runtimeNone, "exact", func(t *testing.T) (*capture, string) {
+			return eolNodeCollected(t, "24.11.1")
+		}, withRow("ci", "ending", "exact")},
+		{"supported line with an eol detector interpreter", runtimeNone, "exact", func(t *testing.T) (*capture, string) {
+			return eolNodeCollected(t, "24.11.1")
+		}, withRow("audit_tool", "eol", "exact")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			saved, id := tc.load(t)

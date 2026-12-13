@@ -26,7 +26,7 @@ line exists.
 | `required` | Upgrade to a maintained line first and include changes required to run the application on it. With `recommended_below_locked_minimum`, choose the smallest maintained line that meets the locked minimum. |
 | `floor_only` | Raise the stale declared floor only. A measured supported release verifies it. |
 | `unverified` | Only a floor, a range, a floating image or an unrelated local tool is known. Measure the actual release, record it with `--runtime-evidence` and recapture before choosing. |
-| `none` | Keep the compatible maintained release and proceed with package trials. |
+| `none` | Audit planned no runtime move and no exact or line pin is `eol`. Still act on any `eol` or `ending` row for another environment, then keep the compatible maintained release and proceed with package trials. |
 
 Stack only `dependent` actions on the runtime layer. Plan `independent`
 actions on the original base.

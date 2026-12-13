@@ -72,12 +72,23 @@ head. Record unresolved checks and blockers. Only the owner marks a draft
 ready after review passes and they are satisfied with the implementation.
 Never mark ready, enable auto-merge, merge or close a PR.
 
+### Draft PR review checklist
+
+- Link the sanitized [recommendation evidence](recommendations.md) for the exact
+  planning baseline and candidate, with a record for all and production scopes.
+- Record the adopted, rejected and deferred Audit actions, differences from
+  native and targeted trials, and the evidence supporting those decisions.
+- Record unresolved coverage gaps, attempted recovery and affected work.
+  Hold closure for unresolved gaps. The draft PR is the owner review gate.
+
 Read each PR back from the authenticated host. Add an `observed` array to a
 copy of the original plan. Each observation includes the actual four layer
 fields plus `repository` and `head_repository` (both owner/repo), positive
 `number`, `state` of `open` and `draft` of true. Run the same command. Require
 `matched_readback`. Never derive observed values from the plan. This checks
-same-repository drafts only. Follow [CI diagnosis](ci.md) and re-audit each exact published head.
+same-repository drafts only. Follow [CI diagnosis](ci.md). Re-audit each exact
+published head and the exact integrated commit when available. Capture and read
+recommendation evidence for both scopes at those revisions.
 
 If a parent changes or is merged by the owner, fetch its new base, verify
 ownership and reassess each dependent diff. Rebuild affected layers in order,

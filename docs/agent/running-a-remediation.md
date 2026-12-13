@@ -31,44 +31,114 @@ For a runtime-only change, follow the [draft workflow](#work-in-draft-prs)
 without inventing a package finding or starting an empty signed objective.
 Keep runtime evidence separate from advisory counts and signed decisions.
 
-## Prepare both captures
+## Require Audit recommendations
+
+Read [the evidence checklist](../../agent/assets/remediate/references/recommendations.md)
+at baseline intake, after a runtime change and on the final candidate,
+published and integrated heads. Inspect the actual assessment even if Audit
+reported no advisories. For eligible, authorized captures include
+`--remediation-facts` and, for npm or pnpm, `--package-freshness` when
+permitted. Use only authorized registries and advisory sources. The
+offline walkthrough can return a partial plan without registry data.
+
+Use `inspect --require-recommendations REQUEST` for the combined npm or
+pnpm inventory. For Python and Composer run
+`coverage --require-recommendations REPO REVISION BUNDLE` on each scope.
+Exit 2 returns diagnostic JSON with a planning hold. Preserve this evidence
+and follow each project's recovery step within the grant. An offline hold can
+leave affected work unresolved while independent supervised work continues.
+Exit 1 reports a command error. Correct it and rerun before using the output.
+Exit 0 means the assessment is available. Read its plan and verify runtime
+support, installed clearance and signed eligibility separately.
+
+Compare the recorded actions with the native preview and targeted trial.
+Record decisions and unresolved work in the draft. Preserve signed inputs.
+If an authorized enrichment can fill a gap, use a private copy, re-pin
+the new evidence and repeat validation. Recapture on the pinned revision
+when inputs are absent. Never infer clearance from missing recommendations.
+
+## Capture and inspect the baseline
 
 Use a trusted installation. From the application repository, set `repo`
 to its physical Git root, `work` to a private directory outside the project,
 and `tool` and `audit` to the absolute paths of the installed launchers.
 After the [runtime check](#check-runtime-support-before-selecting-packages),
-set `base` and `trial` to full commit IDs. Prepare the trial as one commit
-directly on the base in an isolated environment and make its Git object
-available in the repository. Preserve the trial's resolver, runtime and test
-artifacts with their SHA-256 digests in a private evidence directory.
+set `base` to the full original commit ID and `base_checkout` to a clean
+checkout of that revision. Inspect the baseline before choosing or preparing a trial.
 
-Capture the base and trial from separate clean worktrees at those commits.
-Use combined all-dependency and production captures. Supply an
+Use a combined all-dependency and production capture at each revision. Supply an
 [Audit comparison context declaration](../audit/query.md#capture-context)
-for each capture. Both declarations must name the original baseline
-revision, the same lineage, the appropriate roots, runtime and resolver,
-and the same actual frozen advisory fixture. Provide its name, file, observed
-digest, and receipts for the saved detector responses. The declarations and
-the isolated detector must describe the actual capture.
+as `base_context`. Record the original baseline revision, lineage, roots,
+runtime and resolver, plus the actual frozen advisory fixture name, file,
+observed digest and receipts for the saved detector responses. The context
+and isolated detector must describe the actual capture.
+
+The offline flag controls Audit enrichment. Configure the detector environment
+to use the frozen source as well. Saved registry captures can support descriptive
+investigation. Signed promotion requires the pinned frozen source and a context
+whose observed inputs match the committed files. Run the inspection blocks
+as scripts with the paths above in scope.
 
 ```sh
 "$audit" run --target "$base_checkout" --out "$work/before" \
-  --offline --no-input --no-cache --comparison-context "$base_context"
-"$audit" run --target "$trial_checkout" --out "$work/after" \
-  --offline --no-input --no-cache --comparison-context "$trial_context"
+  --offline --no-input --no-cache --remediation-facts --comparison-context "$base_context"
+"$tool" inventory "$repo" "$base" "$work/before" > "$work/baseline.json"
+baseline_status=0
+"$tool" inspect --require-recommendations "$work/baseline.json" \
+  > "$work/intake.json" || baseline_status=$?
+case "$baseline_status" in
+  0) printf 'Baseline recommendations available\n' ;;
+  2) printf 'Baseline recommendation hold. Review the diagnostic before choosing a trial.\n' >&2 ;;
+  *) printf 'Baseline inspection failed with exit %s\n' "$baseline_status" >&2
+     exit "$baseline_status" ;;
+esac
+jq '{qualified, recommendations_available, reasons, coverage, keys}' "$work/intake.json"
 ```
 
-The offline flag controls Audit enrichment. The detector environment must
-also be configured to use the frozen source. Saved registry captures can
-support descriptive investigation. Signed promotion requires the pinned
-frozen source and a context whose observed inputs match the committed files.
+Both strict inspection examples retain the exit code with `set -e` enabled.
+For exit 0 or 2, read the JSON. The `coverage` rows give the recommendation
+actions and recovery details. Resolve or record holds before selecting a trial.
+For exit 1 or an unexpected code, diagnose the error and repeat the inspection
+before using that capture.
+
+## Prepare and inspect the trial
+
+Use the assessed baseline and any evidenced native preview to choose a trial.
+If an end-of-life runtime must change first, assess the maintained runtime
+before selecting subsequent package work. For this single-layer example,
+prepare one isolated commit directly on the base and make its Git object
+available in the repository. Set `trial` to that full commit ID and
+`trial_checkout` to its clean checkout. Preserve resolver, runtime and test
+artifacts with their SHA-256 digests in private evidence storage.
+
+Set `trial_context` to the candidate's actual context. Bind the same original
+baseline, lineage and frozen fixture as `base_context`, and record the
+candidate's roots, runtime, resolver and detector receipts. Capture and inspect
+the candidate before using its evidence.
+
+```sh
+"$audit" run --target "$trial_checkout" --out "$work/after" \
+  --offline --no-input --no-cache --remediation-facts --comparison-context "$trial_context"
+"$tool" inventory "$repo" "$trial" "$work/after" > "$work/candidate.json"
+candidate_status=0
+"$tool" inspect --require-recommendations "$work/candidate.json" \
+  > "$work/candidate-intake.json" || candidate_status=$?
+case "$candidate_status" in
+  0) printf 'Candidate recommendations available\n' ;;
+  2) printf 'Candidate recommendation hold. Review the diagnostic before verification.\n' >&2 ;;
+  *) printf 'Candidate inspection failed with exit %s\n' "$candidate_status" >&2
+     exit "$candidate_status" ;;
+esac
+jq '{qualified, recommendations_available, reasons, coverage, keys}' "$work/candidate-intake.json"
+```
+
+Apply the [same exit rules](#require-audit-recommendations) to the candidate.
 
 ## Identify the original objective
 
+After reviewing both inspections, use the side IDs to pin the original objective.
+
 ```sh
-"$tool" inventory "$repo" "$base" "$work/before" > "$work/baseline.json"
-"$tool" inspect "$work/baseline.json" > "$work/intake.json"
-jq '{qualified, reasons, coverage, keys}' "$work/intake.json"
 "$tool" discover "$work/before" "$work/after" > "$work/sides.json"
 before_id=$(jq -er '.before_id' "$work/sides.json")
 after_id=$(jq -er '.after_id' "$work/sides.json")
@@ -286,15 +356,12 @@ for the other action payloads.
 
 Run the same reviewed harness on the baseline and candidate in an
 authorized environment. Have the independent verifier preserve the
-original logs and negative controls. Generate the candidate intake request.
+original logs and negative controls. Use the [candidate intake request](#prepare-and-inspect-the-trial)
+for the exact revision. Repeat capture and strict inspection if the revision changed.
 Retain each side's setup and teardown artifacts and a sanitized JSON
 execution record. The digest for `Log` identifies the execution record,
 which contains the same fields as the observation with `Log` omitted.
 Use the actual commit, digests, counts, assertion results, and controls.
-
-```sh
-"$tool" inventory "$repo" "$trial" "$work/after" > "$work/candidate.json"
-```
 
 In `verify.json`, replace `Candidate` with that complete request. `BeforeID`
 and `AfterID` come from `discover`. Each ID has a `Baseline` and `Candidate`
@@ -404,12 +471,11 @@ remain external under separate authority.
 
 ## Report observed dependency changes
 
-Use two inventory requests bound to the same original baseline. For a
-descriptive comparison you can also use saved registry observations.
-Preserve their actual source declarations.
+Use the inspected baseline and candidate inventory requests bound to the same
+original baseline. For a descriptive comparison you can also use saved registry
+observations. Preserve their actual source declarations and recommendation holds.
 
 ```sh
-"$tool" inventory "$repo" "$trial" "$work/after" > "$work/candidate.json"
 "$tool" outcome "$repo" "$work/baseline.json" "$work/candidate.json" > "$work/result.json"
 jq '{state, before_copies, after_copies, original, cleared, current, packages,
      holds: .comparison.holds}' "$work/result.json"

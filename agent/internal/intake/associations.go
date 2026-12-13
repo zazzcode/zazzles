@@ -62,6 +62,7 @@ func (s *capture) decodeCompanion(data []byte) error {
 		Schema     string            `json:"schema"`
 		Projects   []projectCopies   `json:"projects"`
 		Candidates []json.RawMessage `json:"candidates"`
+		Evaluator  int               `json:"candidate_evaluation_version"`
 	}
 	if err := json.Unmarshal(data, &doc); err != nil || doc.Schema != "zazzles.audit.remediation/v1" {
 		return fmt.Errorf("invalid or unsupported Audit remediation schema")
@@ -74,10 +75,13 @@ func (s *capture) decodeCompanion(data []byte) error {
 		}
 		s.copies[id] = p
 	}
+	s.evaluator = doc.Evaluator
+	s.assessments = make(map[string]candidateAssessment, len(doc.Candidates))
 	for _, raw := range doc.Candidates {
 		var p struct {
 			Dir       string `json:"dir"`
 			Ecosystem string `json:"ecosystem"`
+			candidateAssessment
 		}
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return fmt.Errorf("decode strategy candidates: %w", err)
@@ -87,6 +91,7 @@ func (s *capture) decodeCompanion(data []byte) error {
 			return fmt.Errorf("duplicate or unexpected candidate project %q", id)
 		}
 		s.candidates[id] = raw
+		s.assessments[id] = p.candidateAssessment
 	}
 	return nil
 }

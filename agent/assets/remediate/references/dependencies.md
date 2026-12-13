@@ -3,14 +3,17 @@
 1. Read the repository rules and grant. Identify the exact Git base, expected projects,
    lockfiles, workspaces, deployment environments and available independent reviewers.
    Check [runtime lifecycle](runtimes.md) against that revision even with zero package findings.
-   Capture Audit at that clean revision in isolation. Retain the original runtime
-   evidence and the dependency baselines for all and production scopes. Require both
-   native detector passes for package coverage.
-   For npm and pnpm, use the [control interface](control.md) to run inventory and inspect.
+   Capture Audit at that clean revision in isolation with [recommendation evidence](recommendations.md)
+   where supported and authorized. Retain the original runtime evidence and the dependency
+   baselines for all and production scopes. Require both native detector passes for package
+   coverage. For npm and pnpm, use the [control interface](control.md) to run inventory and inspect.
+   Read the recommendation evidence at baseline intake, even with zero package findings.
+   Record any gaps for the affected project and scope.
    A missing project, unsupported source or failed detector is an open coverage gap.
 2. For confirmed end of life, make the runtime upgrade the first implementation layer
-   for affected work. Verify the upgrade, then select and resolve package changes on
-   the new runtime. Use the [strategy](strategy.md) and [branch management](stack.md)
+   for affected work. After a runtime change, verify the upgrade and capture and read
+   recommendation evidence before package selection. Then select and resolve package
+   changes on the new runtime. Use the [strategy](strategy.md) and [branch management](stack.md)
    guides for subsequent package choices and dependent layers.
    Check every association against the grant. Prioritize production exposure, severity,
    prerequisites unlocked and shared fixes. Explain exceptions and reserve disjoint work
@@ -33,9 +36,11 @@
    new findings and source holds. A control or a missing advisory cannot prove
    replacement. Compare both scopes to the original baseline and to the immediate parent
    for stacked layers. A zero registry result remains an observation. Verify the runtime
-   pins and lifecycle evidence at the final candidate revision.
-6. Repeat on the exact integrated commit. Report the original total, verified IDs,
-   regressions, residuals, unknowns, unresolved runtime work and pending decisions.
+   pins and lifecycle evidence at the final candidate revision. Capture and read its
+   recommendation evidence and record any remaining recommendation gaps.
+6. Repeat on each exact published head and the exact integrated commit. Report the
+   original total, verified IDs, regressions, residuals, unknowns, unresolved runtime
+   work, recommendation gaps and pending decisions.
    Package-only clearance or a partial result cannot establish closure. Follow
    [recovery](recovery.md) for interrupted or blocked work.
 

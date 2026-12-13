@@ -63,13 +63,14 @@ type findings struct {
 }
 
 type projectRun struct {
-	Project  projectReport `json:"project"`
-	Outcome  string        `json:"outcome"`
-	Reason   string        `json:"outcome_reason"`
-	Lock     *evidence     `json:"lock_evidence"`
-	Composer *evidence     `json:"composer_manifest"`
-	Passes   []detector    `json:"passes"`
-	Python   []pythonRun   `json:"python"`
+	Project            projectReport `json:"project"`
+	Outcome            string        `json:"outcome"`
+	Reason             string        `json:"outcome_reason"`
+	Lock               *evidence     `json:"lock_evidence"`
+	Composer           *evidence     `json:"composer_manifest"`
+	Passes             []detector    `json:"passes"`
+	PythonDeclarations *evidence     `json:"python_declarations"`
+	Python             []pythonRun   `json:"python"`
 }
 
 type detector struct {
@@ -110,6 +111,9 @@ type capture struct {
 	reports    map[string]*projectReport
 	copies     map[string]*projectCopies
 	candidates map[string]json.RawMessage
+
+	assessments map[string]candidateAssessment
+	evaluator   int
 }
 
 func bundleBase(directory string) string {

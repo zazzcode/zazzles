@@ -139,6 +139,9 @@ esac
 	}{{"all", all, 2, 2}, {"prod", filepath.Join(prod, "raw"), 1, 1}} {
 		t.Run(tc.scope, func(t *testing.T) {
 			doc, output := check(t, tc.bundle, 0)
+			if !strings.Contains(output, `"recommendation_evidence":{"status":"missing"`) || !strings.Contains(output, `"recommendations_available":false`) {
+				t.Fatal("recommendation gap absent from installed coverage")
+			}
 			byID := map[string]project{}
 			for _, p := range doc.Projects {
 				byID[p.ID] = p

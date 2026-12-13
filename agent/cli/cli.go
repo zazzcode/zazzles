@@ -22,8 +22,9 @@ import (
 const usage = `remediate commands
   retain DIR FILE
   inventory REPOSITORY REVISION BUNDLE
-  coverage REPOSITORY REVISION BUNDLE
-  inspect REQUEST.json
+  coverage [--require-recommendations] REPOSITORY REVISION BUNDLE
+  inspect [--require-recommendations] REQUEST.json
+    --require-recommendations returns JSON and exits 2 on a planning hold
   stack REPOSITORY PLAN.json
   trials REPOSITORY PLAN.json
   ci PLAN.json OBSERVED.json
@@ -40,11 +41,16 @@ const usage = `remediate commands
   check RUN HEAD EVIDENCE.json < VERIFIER_PRIVATE_FILE
   preflight RUN HEAD HOST.json`
 
-// Run emits one JSON result on success and diagnostics on stderr on refusal.
+// Run emits a JSON result on success. A strict recommendation check also
+// emits the diagnostic JSON on a planning hold (exit 2). Errors exit 1.
 func Run(args []string, in io.Reader, out, diag io.Writer) int {
 	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
 		fmt.Fprintln(out, usage)
 		return 0
+	}
+	strict := len(args) >= 2 && (args[0] == "coverage" || args[0] == "inspect") && args[1] == "--require-recommendations"
+	if strict {
+		args = append([]string{args[0]}, args[2:]...)
 	}
 	result, err := execute(args, in)
 	if err == nil {
@@ -56,6 +62,18 @@ func Run(args []string, in io.Reader, out, diag io.Writer) int {
 	if err != nil {
 		fmt.Fprintln(diag, err)
 		return 1
+	}
+	if strict {
+		var available bool
+		switch r := result.(type) {
+		case intake.Result:
+			available = r.RecommendationsAvailable
+		case intake.CoverageDiagnostic:
+			available = r.RecommendationsAvailable
+		}
+		if !available {
+			return 2
+		}
 	}
 	return 0
 }

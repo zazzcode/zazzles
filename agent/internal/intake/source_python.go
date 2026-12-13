@@ -1,11 +1,15 @@
 package intake
 
 import (
+	"encoding/json"
+	"fmt"
 	"maps"
+	"os"
 	"path"
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 )
 
 type pythonRun struct {
@@ -118,6 +122,11 @@ func (d *CoverageDiagnostic) reconcilePython(snapshot *committedSnapshot, saved 
 			if err != nil {
 				return err
 			}
+			declarationsBound, err := bindPythonDeclarations(snapshot, inputs, saved.bundle, run)
+			if err != nil {
+				return err
+			}
+			p.incompleteInputs = !declarationsBound || missingPythonSource(inputs, id, d.Scope, locks[id])
 		}
 		d.Projects = append(d.Projects, p)
 	}
@@ -214,4 +223,89 @@ func bindPythonPassSources(snapshot *committedSnapshot, inputs map[string]*diagn
 		matched = false
 	}
 	return names, matched && hasRoot, nil
+}
+
+// Check the committed inventory independently of the passes that survived
+// discovery. A source can be bound through an include or constraint.
+func missingPythonSource(inputs map[string]*diagnosticInput, id, scope string, locked bool) bool {
+	for _, entry := range inputs {
+		if entry.ProjectID != id || entry.Status == "bound" {
+			continue
+		}
+		if entry.Kind == "lock" || (entry.Kind == "requirements" && !locked &&
+			(scope != "prod" || !pythonDevelopmentPath(entry.Path))) {
+			return true
+		}
+	}
+	return false
+}
+
+// Match Audit's file-name scope rule, including tokens in parent directories.
+func pythonDevelopmentPath(name string) bool {
+	words := strings.FieldsFunc(strings.ToLower(name), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	})
+	for _, word := range words {
+		switch word {
+		case "dev", "test", "tests", "lint", "docs", "ci":
+			return true
+		}
+	}
+	return false
+}
+
+// Audit records sanitized declarations, not a digest of the original TOML.
+// Only an exact byte match can bind them here. Do not approximate the
+// producer's normalization or infer equality from the revision label.
+func bindPythonDeclarations(snapshot *committedSnapshot, inputs map[string]*diagnosticInput, bundle Bundle, run *projectRun) (bool, error) {
+	var declarations struct {
+		Manifest   []byte            `json:"pyproject"`
+		Workspaces map[string][]byte `json:"workspaces"`
+	}
+	if ref := run.PythonDeclarations; ref != nil {
+		if !relativePath(ref.Path) {
+			return false, fmt.Errorf("invalid Python declaration path")
+		}
+		root, err := os.OpenRoot(bundleBase(bundle.Directory))
+		if err != nil {
+			return false, err
+		}
+		defer root.Close()
+		raw, err := readPinned(root, ref.Path, ref.SHA256, findingsLimit)
+		if err != nil {
+			return false, err
+		}
+		if err := json.Unmarshal(raw, &declarations); err != nil {
+			return false, err
+		}
+	}
+	paths := declarations.Workspaces
+	if paths == nil {
+		paths = map[string][]byte{}
+	}
+	paths["pyproject.toml"] = declarations.Manifest
+	bound := true
+	for _, file := range slices.Sorted(maps.Keys(paths)) {
+		name := path.Join(run.Project.Dir, file)
+		if len(paths[file]) == 0 && snapshot.objects[name].id == "" {
+			continue
+		}
+		if err := addDiagnosticInput(snapshot, inputs, run.Project.id(), name, "metadata"); err != nil {
+			return false, err
+		}
+		input := inputs[name]
+		switch {
+		case len(paths[file]) == 0:
+			holdDiagnosticInput(input, "missing Python declarations, capture with --remediation-facts")
+		case digest(paths[file]) != input.SHA256:
+			holdDiagnosticInput(input, "sanitized Python declarations cannot be bound to the committed bytes")
+		default:
+			if len(input.Reasons) == 0 {
+				input.Status = "bound"
+			}
+			continue
+		}
+		bound = false
+	}
+	return bound, nil
 }

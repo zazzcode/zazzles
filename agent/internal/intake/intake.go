@@ -35,6 +35,8 @@ type Bundle struct {
 }
 
 type Result struct {
+	RecommendationsAvailable bool `json:"recommendations_available"`
+
 	AssessedAt     time.Time     `json:"assessed_at"`
 	Tree           string        `json:"tree"`
 	Revision       string        `json:"revision"`
@@ -49,6 +51,8 @@ type Result struct {
 }
 
 type Coverage struct {
+	RecommendationEvidence RecommendationEvidence `json:"recommendation_evidence"`
+
 	ProjectID        string   `json:"project_id"`
 	Scope            string   `json:"scope"`
 	Qualified        bool     `json:"qualified"`
@@ -149,7 +153,7 @@ func Inspect(request Request) (Result, error) {
 		if reason != "" {
 			result.Reasons = append(result.Reasons, reason)
 			for _, id := range slices.Sorted(maps.Keys(projects)) {
-				result.Coverage = append(result.Coverage, Coverage{ProjectID: id, Scope: scope, Reasons: []string{reason}})
+				result.Coverage = append(result.Coverage, Coverage{ProjectID: id, Scope: scope, Reasons: []string{reason}, RecommendationEvidence: missingRecommendations("scope_unavailable")})
 			}
 			continue
 		}
@@ -162,6 +166,9 @@ func Inspect(request Request) (Result, error) {
 		result.Keys = append(result.Keys, a.Key)
 	}
 	result.Qualified = len(result.Reasons) == 0
+	result.RecommendationsAvailable = result.Qualified && !slices.ContainsFunc(result.Coverage, func(c Coverage) bool {
+		return c.RecommendationEvidence.Status != "available"
+	})
 	return result, nil
 }
 
@@ -237,6 +244,7 @@ func (r *Result) addScope(revision, scope string, projects map[string]Project, s
 			}
 		}
 		c.Qualified = len(c.Reasons) == 0
+		c.RecommendationEvidence = saved.recommendations(id, c.Qualified && !saved.manifest.Incomplete && !saved.findings.Incomplete)
 		for _, reason := range c.Reasons {
 			r.Reasons = append(r.Reasons, fmt.Sprintf("%s %s: %s", scope, id, reason))
 		}

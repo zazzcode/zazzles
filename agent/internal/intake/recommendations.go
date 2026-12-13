@@ -1,0 +1,100 @@
+package intake
+
+import (
+	"encoding/json"
+	"slices"
+)
+
+// RecommendationEvidence describes planning inputs only. It never authorizes an
+// action or changes which detector observations qualify for signed verification.
+type RecommendationEvidence struct {
+	Status          string           `json:"status"`
+	Reasons         []string         `json:"reasons"`
+	Recovery        string           `json:"recovery"`
+	CaptureScope    string           `json:"capture_scope,omitempty"`
+	CompanionSHA256 string           `json:"companion_sha256,omitempty"`
+	Evaluator       int              `json:"candidate_evaluation_version,omitempty"`
+	Runtime         json.RawMessage  `json:"runtime,omitempty"`
+	Recommendations []recommendation `json:"recommendations"`
+	Plan            *recommendedPlan `json:"plan,omitempty"`
+}
+
+// Keep the action order and identities. The digest-bound companion owns
+// selectors, release evidence, alternatives and per-copy coverage details.
+type recommendation struct {
+	ID                 string              `json:"id"`
+	Status             string              `json:"status"`
+	Reason             string              `json:"reason,omitempty"`
+	RequiresResolution bool                `json:"requires_resolution"`
+	Actions            []recommendedAction `json:"actions"`
+}
+
+type recommendedPlan struct {
+	Actions         []recommendedAction `json:"actions"`
+	Recommendations []string            `json:"recommendations"`
+}
+
+type recommendedAction struct {
+	Action          string   `json:"action"`
+	Package         string   `json:"package"`
+	Location        string   `json:"location,omitempty"`
+	Current         string   `json:"current,omitempty"`
+	Target          string   `json:"target,omitempty"`
+	Recommendations []string `json:"recommendations,omitempty"`
+}
+
+type candidateAssessment struct {
+	Status          string           `json:"status"`
+	Reasons         []string         `json:"reasons"`
+	Limits          []string         `json:"limits"`
+	Runtime         json.RawMessage  `json:"runtime"`
+	Recommendations []recommendation `json:"recommendations"`
+	Plan            *recommendedPlan `json:"plan"`
+}
+
+func missingRecommendations(reason string) RecommendationEvidence {
+	return RecommendationEvidence{Status: "missing", Reasons: []string{reason}, Recovery: "recapture"}
+}
+
+func (s *capture) recommendations(id string, bound bool) RecommendationEvidence {
+	p := s.reports[id]
+	if p == nil || s.projects[id] == nil {
+		return missingRecommendations("project_missing")
+	}
+	r := RecommendationEvidence{CaptureScope: s.manifest.Scope, Evaluator: s.evaluator}
+	if ref := s.manifest.Remediation; ref != nil {
+		r.CompanionSHA256 = ref.SHA256
+	}
+	c := s.assessments[id]
+	switch {
+	case !slices.Contains([]string{"npm", "pnpm", "php", "python"}, p.Ecosystem) || c.Status == "unsupported":
+		r.Status, r.Recovery = "unsupported", "review_capability"
+		r.Reasons = append([]string{"unsupported_assessment"}, c.Reasons...)
+	case c.Recommendations == nil || r.Evaluator == 0:
+		r.Status, r.Recovery = "missing", "enrich_copy"
+		r.Reasons = []string{"recommendations_not_collected"}
+	default:
+		r.Runtime, r.Recommendations, r.Plan = c.Runtime, c.Recommendations, c.Plan
+		r.Reasons = append(slices.Clone(c.Reasons), c.Limits...)
+		if len(c.Runtime) == 0 || string(c.Runtime) == "null" {
+			r.Reasons = append(r.Reasons, "runtime_evidence_missing")
+		}
+		r.Status, r.Recovery = "available", "none"
+		if c.Status != "computed" || len(r.Reasons) > 0 {
+			r.Status, r.Recovery = "partial", "review_gaps"
+			if len(r.Reasons) == 0 {
+				r.Reasons = []string{"assessment_incomplete"}
+			}
+		}
+	}
+	if !bound || p.Status != "audited" || s.projects[id].Outcome != "audited" {
+		r.Reasons = append(r.Reasons, "capture_or_inputs_incomplete")
+		if r.Status == "available" {
+			r.Status = "partial"
+		}
+		if r.Status != "unsupported" {
+			r.Recovery = "recapture"
+		}
+	}
+	return r
+}

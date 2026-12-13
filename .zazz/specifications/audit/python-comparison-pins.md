@@ -8,8 +8,9 @@ and detector inputs use project-relative names. The comparison reader opens file
 the audit target, so `captureRoles` must join the owner directory exactly once. Preserve
 detector paths, scopes, role names, schema, replay and runs without comparison capture.
 
-Keep this fix in one draft PR above [Audit 19H](19h-adaptive-runtime-target.md) so the
-multi-project fixture tests the corrected path. Limit edits to this contract,
+Keep this fix in one draft PR against `stage`, which includes
+[Audit 19H](19h-adaptive-runtime-target.md) from [PR #159](https://github.com/zazzcode/zazzles/pull/159).
+The multi-project fixture tests the corrected path. Limit edits to this contract,
 `audit/cli/compare_capture.go`, its new `compare_python_test.go`, the detector stub in
 `python_test.go`, the expected path in `runtime_copier_test.go`, the opt-in
 inventory in `run.go`, graph reuse in `audit/internal/run/python.go` and the
@@ -30,7 +31,6 @@ inventory in `run.go`, graph reuse in `audit/internal/run/python.go` and the
    production scan must invalidate stability, including a dev-named include. Preserve
    the same detector passes and typed pins. Exclude unrelated dev files and deduplicate
    repeated paths. Reuse the bounded project-confined reader for opt-in capture only.
-
 5. `TestComparisonPythonSourceStates` checks absent and unsupported local constraint
    targets, a missing file appearing during capture and rejected paths outside the project.
    A planned include through a symlinked directory cannot supply a digest.
@@ -48,7 +48,7 @@ Stop for a scope change, missing fixtures or repeated unexplained failures.
 with failing offline CLI tests, correct capture, then run the focused tests and
 [Audit checks](../../../docs/contributing.md#verification). The contributor records
 results for the lead's local run log. The lead integrates in the assigned checkout,
-checks the diff against 19H and arranges independent verification before publishing.
+checks the diff against `stage` and arranges independent verification before publishing.
 Done requires all criteria, green checks, a scoped diff and review evidence. Human merge only.
 
 ## Implementation and review change log

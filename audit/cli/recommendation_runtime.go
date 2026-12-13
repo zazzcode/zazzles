@@ -90,12 +90,19 @@ func buildBaseline(schedule *freshness.Snapshot, runtime, current, source string
 			base.CurrentEOL, base.CurrentEndPrecision = status.End, status.Precision
 		}
 	}
-	line, end, _ := schedule.Recommend(runtime, "", at)
+	line, end, reason := schedule.Recommend(runtime, "", at)
 	ending := base.CurrentStatus == "eol" || base.CurrentStatus == "ending"
 	if rebind && ending {
-		if from, fromEnd, _ := schedule.Recommend(runtime, current, at); from != "" {
+		if from, fromEnd, fromReason := schedule.Recommend(runtime, current, at); from != "" {
 			line, end = from, fromEnd
+		} else {
+			reason = fromReason
 		}
+	}
+	// An unavailable destination is explained: no line (at or above an ending or end-of-life
+	// current one, when the runtime may move) has twelve months of support left.
+	if reason != "" {
+		base.Limits = append(base.Limits, reason)
 	}
 	base.Recommended, base.RecommendedEOL, base.RecommendedEndPrecision = recommendedLine(line), end, freshness.Precision(end)
 	base.Evaluated = current

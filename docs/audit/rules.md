@@ -777,7 +777,9 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   one, such as Node `24.x` or PHP `8.3.x`. It evaluates the package recommendations on that
   line's newest release and puts the runtime upgrade first in the plan. It lists the locked
   packages, the project manifest and any `config.platform.php` pin whose runtime range excludes
-  the new line, or says the lockfile could not be read. Python is never rebound: its current
+  the new line, or says the lockfile could not be read. When no such line exists at the
+  assessment time, the baseline keeps the limit `no_line_with_twelve_months`, as the lifecycle
+  row's reasons do, and no move is made. Python is never rebound: its current
   assessment stays on the current value, and a projection (below) judges the
   recommended line separately.
 - **Baseline evidence.** `current_basis` names the kind of the bound Node.js or PHP value: an

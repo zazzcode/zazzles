@@ -120,6 +120,34 @@ func TestBuildBaselineMovePolicy(t *testing.T) {
 	}
 }
 
+// TestBaselineExplainsUnavailableDestination: when no line has twelve months of security support
+// left at the assessment time, the baseline names no recommended line and keeps the schedule's
+// reason as a limit, as the lifecycle row does, so the missing destination is explained.
+func TestBaselineExplainsUnavailableDestination(t *testing.T) {
+	// Every line of the legacy snapshot ends before 2041.
+	at := time.Date(2040, 1, 1, 0, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		runtime, current string
+		rebind           bool
+		compare          func(a, b string) int
+	}{
+		{"node", "22.0.0", true, model.CompareVersions},
+		{"node", "", true, model.CompareVersions},
+		{"php", "8.1.0", true, model.CompareComposerVersions},
+		{"python", "3.10.0", false, nil},
+	} {
+		base := buildBaseline(freshness.Legacy(), tc.runtime, tc.current, "engines", at, tc.compare, tc.rebind)
+		if base.Recommended != "" || base.Evaluated != tc.current || !slices.Contains(base.Limits, "no_line_with_twelve_months") {
+			t.Errorf("%s %q: recommended %q, evaluated %q, limits %v", tc.runtime, tc.current, base.Recommended, base.Evaluated, base.Limits)
+		}
+	}
+	// A destination that exists records no such limit.
+	if base := buildBaseline(freshness.Legacy(), "node", "22.0.0", "engines", time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC),
+		model.CompareVersions, true); slices.Contains(base.Limits, "no_line_with_twelve_months") {
+		t.Errorf("limit with a destination: %v", base.Limits)
+	}
+}
+
 func TestRuntimeImpactListsPackagesExcludingRecommendedRuntime(t *testing.T) {
 	// The root entry is the project's own engines and is listed when it excludes the runtime.
 	npmLock := `{"lockfileVersion":3,"packages":{"":{"name":"app","engines":{"node":"18 - 22"}},

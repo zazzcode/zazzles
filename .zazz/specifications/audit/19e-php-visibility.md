@@ -99,6 +99,10 @@ runtimes.
   line has `requires_newer`. The recommended line is not raised; the limit tells the consumer
   that the smallest compatible forward move is above it. `requires_newer_patch` never sets
   the limit: the recommended line itself is admitted.
+- When no line (at or above an end-of-life or ending current one, when the runtime may move)
+  has twelve months of security support left, the baseline keeps the limit
+  `no_line_with_twelve_months` from `Recommend`, as the lifecycle row's reasons do, and makes
+  no move (lead, 2026-12-13).
 - Rows sort by line, then by the existing impact order. `impact_unavailable` keeps its meaning
   for both lines.
 
@@ -270,6 +274,13 @@ TDD entry: `TestPHPRuntimeDisabledVisible`.
     `audit/cli/recommendation_runtime_evidence_test.go`, the ordering bases in
     `audit/testdata/runtime/ordering/` and the keys in `audit/testdata/runtime/README.md`;
   - the named golden `audit/testdata/recommendations/bundle`.
+- Lead, 2026-12-13. Full review 1, FR1-P7 (PR #148): the companion baseline explains an
+  unavailable destination (owner Decision 2). `buildBaseline` adds `Recommend`'s reason
+  `no_line_with_twelve_months` to the baseline's limits instead of discarding it, including
+  when an end-of-life or ending runtime has no forward line; this supersedes the 19A note
+  "returned by `Recommend` with no baseline field". The remediation schema description, its
+  published mirror, `findings-schema.md` and `rules.md` name the limit. Test:
+  `TestBaselineExplainsUnavailableDestination` (red before the fix). No golden moves.
 
 ## Shared agent rules
 

@@ -4,8 +4,9 @@ Size: medium. Depends on 19A–19E. Starts after Audit 18 is complete.
 
 ## 0. Capability
 
-The report and `audit query runtime` show these facts for each affected root and environment;
-`summary.md` and the digest condition show the subset §4 names:
+The report, `audit query runtime` and `summary.md` show these facts for each affected root and
+environment (`summary.md` in the short form §4 names, lead, 2026-12-13); the digest shows the
+runtime baseline or lifecycle condition §4 names:
 
 - declaration source;
 - current status;
@@ -30,7 +31,8 @@ budget; [18A §4.8](18a-run-evidence.md); `audit/internal/report/*`;
 2. `evidence.json`, `comparison/v1` and `comparison-evidence/v1` add no field.
 3. **Named byte changes.**
    - `report.html` and `summary.md` goldens, including `vuln-nextjs.enriched.*`.
-   - The `digest.md` header condition for projects with lifecycle rows and no baseline.
+   - The `digest.md` header condition for projects with lifecycle rows and no baseline, and the
+     baseline clause for projects whose copies were not computed (lead, 2026-12-13).
 
 ## 3. Scope
 
@@ -57,10 +59,13 @@ budget; [18A §4.8](18a-run-evidence.md); `audit/internal/report/*`;
   - the worst status per runtime, with counts;
   - the assessment marker;
   - availability statements: "recommendations not requested", "recommendation provider failed",
-    "package freshness not requested", "lifecycle not recorded (older bundle)".
+    "recommendation provider skipped" (lead, 2026-12-13), "package freshness not requested",
+    "lifecycle not recorded (older bundle)".
 - **`summary.md`.** The same block, then the rows needing attention (`eol`, `ending` or
   `unknown`) in summary order, at most 10: affected root, runtime, environment and context,
-  status with its reasons, end dates with precision and suggested line. The rest are counted
+  status with its reasons, end dates with precision and suggested line, and (lead, 2026-12-13)
+  the conflict mark, the first declaration source by location, the evaluation runtime with the
+  first blocker, and the missing evidence. The rest are counted
   with a pointer to `audit query runtime`. Block and rows collapse to the block's one line, rows
   dropped, after the evidence block collapses. The report's first screen is unchanged.
 - **Categories.** Separate labels for runtime maintenance, package deprecation, abandoned
@@ -82,7 +87,7 @@ budget; [18A §4.8](18a-run-evidence.md); `audit/internal/report/*`;
   bundle of a chain, and `--advisory ID` or `--library NAME[@ECOSYSTEM]` for one advisory's or
   library's tracking (`audit/cli/compare.go:41-46`).
 - **Runtime lifecycle.** A section on `findings.runtimes`: sources, environments, contexts,
-  statuses, `current_basis`, conflicts and the four availability statements; `audit query
+  statuses, `current_basis`, conflicts and the availability statements; `audit query
   runtime` and its filters; schedule identity (`id` and SHA-256) and age, and the 90-day stale
   limit.
 - **Saved capture.** The inline `runtime_schedules` and `runtime_lifecycle` objects in
@@ -110,6 +115,7 @@ budget; [18A §4.8](18a-run-evidence.md); `audit/internal/report/*`;
 4. **Availability (A9).** Each case shows its statement and limits:
    - no flags;
    - `--remediation-facts` with a failing stub;
+   - `--remediation-facts --offline` (skipped provider; lead, 2026-12-13);
    - no `--package-freshness`;
    - `--scope prod`;
    - a pre-19 bundle;
@@ -271,6 +277,42 @@ merge.
   `RuntimeStatuses`; `docs/audit` states which commands derive the lifecycle again, every
   `current_basis` value with each runtime's binding, and the format the compare lookup flags
   need. `audit/internal/model/runtimes_test.go` is a new file outside §3's table.
+- Lead, 2026-12-13. Decisions on full review 1, spec conformance (PR #148). They supersede the
+  19F decisions above where they differ:
+  - **FR1-P1, digest baseline for projects without copies.** Every project with a runtime
+    baseline (Node, PHP, Python) gets its runtime clause in `digest.md`, in the terms of a project
+    with copies: runtime, current release and status, images, and the line the targets assume.
+    A Composer or pinned Python project whose copies were not computed gets it after its "copies
+    not computed" clause. This supersedes "a project with a baseline gets none" in the
+    decision on the halt "digest condition for projects without copies". A project without a
+    baseline keeps the lifecycle condition as before. `TestRuntimeLifecycleParity` runs
+    `eol-php` and `eol-python` with `--remediation-facts --offline` and requires the baseline
+    wording for every project with a baseline (red before the fix on `eol-php facts`,
+    `eol-python facts`, `php-conflict`, `python-eol-plan`, `python-markers` and
+    `python-unbound`). Golden: `audit/testdata/agent-intake/python-eol-plan/digest.md` gains
+    the clause and its `raw/run.json` the new `digest.sha256`; no compare golden moves.
+  - **FR1-P2, skipped provider.** "recommendation provider skipped" is a fifth availability
+    statement, distinct from "failed": a candidate assessment that records `metadata_missing`
+    (an offline run, or a replay whose saved inputs hold no answer) or `metadata_limit` (a
+    lookup the run's limits stopped, or a re-evaluation answered from inputs that lack the
+    package). Both statements appear when both apply. `metadata_incomplete` is neither, and
+    `metadata_expired` is accepted in saved inputs but no code records it. This amends 19F-P2,
+    which named these reasons only as "not provider failures". Test:
+    `TestReportRuntimeAvailability` "offline provider" (`node-ordering --offline`, red before
+    the fix). No golden moves.
+  - **FR1-P4, `summary.md` rows.** Owner Decision 4's text view is `summary.md`. Each row
+    needing attention adds the conflict mark, the first declaration source by file, line and
+    field (the declared text stays in the report and the query, so hostile markup never
+    reaches `summary.md`), the evaluation runtime with the first blocker or "no blockers" when a
+    baseline exists, else "not evaluated", and the row's limits as missing evidence. The
+    10-row cap, the collapse and the first-screen budgets are unchanged. This supersedes the
+    subset in the 19F-P3 open-question decision. Tests: `TestSummaryRuntimeAttentionRows`,
+    `TestRuntimeLifecycleParity` (`checkSummaryRows`), both red before the fix, and
+    `TestRuntimeReportDisclosureAndCaps`. Golden: `monorepo.summary.md`'s three rows gain
+    "not evaluated; missing `deployment_unobserved`".
+  - **Awaiting owner decision.** FR1-P3 (Python extras binding, A5) and FR1-P5 (whether
+    Audit's recommended line clears locked minimums) are not implemented; the current
+    fail-safe behavior is recorded in the plan change log.
 
 ## Shared agent rules
 

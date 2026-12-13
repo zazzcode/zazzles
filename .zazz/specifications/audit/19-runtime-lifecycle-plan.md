@@ -392,3 +392,16 @@ None that block the work. Part 4 has one licensing check with a default.
   package selection on the new runtime applies to dependent actions only, as decision 21
   intends; (5) the AC 6 network check refuses at the dialer so it can fail. Recorded in the
   19G change log.
+- Lead, 2026-12-13. Full review 1, spec conformance (PR #148): (1) every project with a
+  runtime baseline, copies computed or not, gets its runtime clause in `digest.md`, superseding
+  "a project with a baseline gets none" (FR1-P1); (2) "recommendation provider skipped"
+  (`metadata_missing`, `metadata_limit`) is stated apart from "failed" (FR1-P2); (3)
+  `summary.md` rows needing attention add declaration source, evaluation runtime, blockers,
+  missing evidence and the conflict mark (FR1-P4); (4) the companion baseline keeps
+  `no_line_with_twelve_months` (FR1-P7). Recorded in the 19F and 19E change logs. Awaiting the
+  owner's decision, not implemented: FR1-P3, Python extras binding (A5; the Deferred entry
+  stands, and every extra edge stays `unknown` with `extras_unbound:<package>`, so a finding
+  is never cleared and the projection is never `compatible` on an extra), and FR1-P5, whether
+  Audit's recommended line clears locked minimums (decision 20 and the 19G decision stand: the
+  oldest line with twelve months at or above the floor, with `recommended_below_locked_minimum`
+  when a locked package needs a newer line, and the Agent chooses and tests the line).

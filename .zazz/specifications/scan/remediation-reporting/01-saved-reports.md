@@ -13,6 +13,8 @@ and [the measured inputs](audit-review.md#measured-baseline).
 One saved-file PR on `scan-saved-reports`. Keep the compatibility change
 independently testable inside 01. Both exports need the same original wire
 classification as intake. Leave the plan and deferred workflow guides out.
+Update this contract for the owner-approved corpus and test protocol.
+Split parsing, evidence and tests by concern within the listed packages as needed.
 
 | Path | Change and reason |
 | --- | --- |
@@ -81,6 +83,11 @@ list. Check recorded typed operation and invocation compatibility for claim
 links. Keep each assessment independent. Check whole-file hashes where
 available. The file inventory omits some auxiliary inputs and excerpt text
 does not hash to a whole-file digest. Validate span order and known bounds.
+The PHP and Python writers can record an unavailable file as a gap location.
+Only for `symfony_config_unread`, `config_file_unread` and `work_limit`,
+allow a normalized file in `Gap.at` with start line 1, end line 0 and both
+byte offsets zero. Preserve it as an unknown extent. This marker supplies
+no source evidence, control or proof of execution.
 Resolve assessment reuse to an existing completed origin with compatible
 request evidence. Reject cycles. Preserve the distinction between raw answer,
 assessment completion and supported presentation, including deterministic
@@ -88,6 +95,10 @@ practice outcomes. Publish and test the allowed combinations. A raw
 `needs_evidence` may accompany `needs_review` or deterministic `poor_practice`.
 Require supported control evidence and no unresolved relevant blocker for
 protection. A failed or absent answer alone cannot establish protection.
+Check this rule for persisted and regenerated protection. Require compatible
+typed control facts and validate every consumed context or guard index.
+For injection the recorded `injection_protection` determines the effective
+answer. Retain the independent generic answer even when it differs.
 Validate consumed dependency indices, discharge references and same-file
 hash consistency. Unknown evidence remains visible and unqualified.
 
@@ -102,6 +113,14 @@ Describe the subset explicitly. Unconsumed analyzer fields may coexist.
    raw answers and visible entry labels. Reject every invalid row above and oversized input.
 2. **AC2** — `TestSavedReportCorpus` recovers the nine pinned files, 772 joins,
    589 representatives and 183 reciprocal members before calling a renderer.
+   Count recorded edges separately from fold eligibility. Reject the original
+   OSS OopsSec Store report before export or strict intake. Two historical
+   outbound groups lack destination proof. In a separately named test fixture
+   remove only those two memberships in both directions and pin the new digest.
+   Keep every use, finding and assessment. The corrected fixture has 128 uses,
+   97 representatives and 31 folded members. With the eight unchanged reports
+   the positive set has 772 joins, 591 representatives and 181 folded members.
+   Never repair evidence on read or treat a fixture as a qualified run.
 3. **AC3** — `TestSavedReportReferences` mutates one edge at a time, including a
    duplicate ID, conflicting caller, missing linked use and invalid grouping.
    Cover missing reverse links, alias keys, crossed namespaces, cycles, false
@@ -144,6 +163,9 @@ and [log protocol](README.md#agent-implementation-rules) before editing. The AC 
 Build `scan-saved-reports` on `code-scan-updates-for-remediation` in the assigned checkout.
 Follow the [shared rules and halt conditions](README.md#agent-implementation-rules).
 Keep the nine samples read-only. Halt on unexplained baseline divergence.
+Across the stack count expected failing assertions separately from unexpected
+failures. The three-consecutive-failure stop applies to unexpected failures of
+the same test. Record decisions, rationale and retest impact in each draft PR.
 
 ## Definition of done
 
@@ -166,3 +188,22 @@ Prepare the parent-relative draft PR and use the README independent review promp
 ## Implementation and review change log
 
 2026-12-13 · Specification review · [Revised requirements](#acceptance-criteria). Rendering rebuilds IDs and can conceal broken joins and unsafe folds. Retest both exporters, corpus, mutations and downstream wire parity.
+
+2026-12-13 · Owner decision · [Corpus acceptance](#acceptance-criteria)
+and [execution](#agent-implementation-rules). Two historical folds predate
+the destination proof requirement. Preserve the raw census and test rejection
+and a separate positive fixture through both exports, paired validation,
+coverage, rendering and Agent intake. Separate deliberate regression evidence
+from unexpected failures to keep the stop rule meaningful.
+
+2026-12-13 · Independent review and fresh writer checks · [Validation](#decisions-and-invariants).
+Preserve gap-only locations from unread files without relaxing source bounds.
+Check unsupported protection before either export and index repeated discharge
+lookups. Retest the fresh Symfony fixture, contradictory controls, path-group
+enums, reference bounds, both exports and downstream pair and Agent readers.
+
+2026-12-13 · Review and DVWA replay · [Control support](#decisions-and-invariants).
+Check deterministic protection even when a stored finding is Review and
+validate each supplied control list. A historical injection assessment
+uses the claim-specific answer to derive its outcome. Retest both answers,
+path transformations, conflicting controls and all published saved reports.

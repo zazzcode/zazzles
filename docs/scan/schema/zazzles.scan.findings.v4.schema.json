@@ -1,0 +1,609 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Zazzles Code Scan findings v4 remediation projection",
+  "description": "Structural subset for native v4/p7 report bytes. Persisted references and evidence require separate validation.",
+  "type": "object",
+  "required": ["schema_version", "presentation_version", "uses"],
+  "properties": {
+    "schema_version": {"const": 4},
+    "presentation_version": {"const": 7},
+    "source_schema_version": false,
+    "practice": false,
+    "client_entries": false,
+    "uses": {"type": "array", "items": {"$ref": "#/$defs/use"}},
+    "findings": {"type": "array", "items": {"$ref": "#/$defs/finding"}},
+    "entries": {
+      "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/entry"}}, {"type": "null"}]
+    },
+    "registrations": {
+      "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/registration"}}, {"type": "null"}]
+    },
+    "dispatch_bindings": {
+      "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/dispatch"}}, {"type": "null"}]
+    },
+    "callables": {
+      "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/callable"}}, {"type": "null"}]
+    },
+    "invocation_contexts": {
+      "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/invocation"}}, {"type": "null"}]
+    },
+    "gaps": {
+      "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/gap"}}, {"type": "null"}]
+    },
+    "files": {
+      "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]
+    }
+  },
+  "if": {
+    "required": ["uses"],
+    "properties": {"uses": {"type": "array", "minItems": 1}}
+  },
+  "then": {"required": ["findings"]},
+  "$defs": {
+    "span": {
+      "type": "object",
+      "required": ["file", "start_line", "end_line", "start_byte", "end_byte"],
+      "properties": {
+        "file": {"type": "string"},
+        "start_line": {"type": "integer", "minimum": 0},
+        "end_line": {"type": "integer", "minimum": 0},
+        "start_byte": {"type": "integer", "minimum": 0},
+        "end_byte": {"type": "integer", "minimum": 0}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["kind", "text", "span", "sha256"],
+      "properties": {
+        "kind": {"type": "string"},
+        "text": {"type": "string"},
+        "span": {"$ref": "#/$defs/span"},
+        "sha256": {
+          "anyOf": [{"type": "string", "pattern": "^[a-f0-9]{64}$"}, {"const": ""}]
+        }
+      }
+    },
+    "locatedEvidence": {
+      "type": "object",
+      "required": ["kind", "text", "span", "sha256"],
+      "properties": {
+        "kind": {"type": "string"},
+        "text": {"type": "string"},
+        "span": {
+          "type": "object",
+          "required": ["file", "start_line", "end_line", "start_byte", "end_byte"],
+          "properties": {
+            "file": {"type": "string", "minLength": 1},
+            "start_line": {"type": "integer", "minimum": 1},
+            "end_line": {"type": "integer", "minimum": 1},
+            "start_byte": {"type": "integer", "minimum": 0},
+            "end_byte": {"type": "integer", "minimum": 0}
+          }
+        },
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "gap": {
+      "type": "object",
+      "required": ["kind", "detail", "at"],
+      "properties": {
+        "kind": {"type": "string"},
+        "detail": {"type": "string"},
+        "at": {"$ref": "#/$defs/span"}
+      }
+    },
+    "controlEdge": {
+      "type": "object",
+      "required": ["from", "to", "kind"],
+      "properties": {
+        "from": {"$ref": "#/$defs/evidence"},
+        "to": {"$ref": "#/$defs/evidence"},
+        "kind": {"type": "string"}
+      }
+    },
+    "dependency": {
+      "type": "object",
+      "required": ["source"],
+      "properties": {
+        "source": {"$ref": "#/$defs/evidence"},
+        "transfers": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]
+        },
+        "sink_slot": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "storage_key": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "transforms": {
+          "anyOf": [{"type": "array", "items": {"type": "object", "properties": {"kind": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "at": {"anyOf": [{"$ref": "#/$defs/span"}, {"type": "null"}]}, "flavor": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "pattern": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "flags": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "group": {"anyOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]}, "sub_pattern": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "class": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "alphabet": {"anyOf": [{"type": "string"}, {"type": "null"}]}}}}, {"type": "null"}]
+        }
+      }
+    },
+    "completeness": {
+      "type": "object",
+      "properties": {
+        "required": {
+          "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "null"}]
+        },
+        "evidence": {
+          "anyOf": [{"type": "object", "additionalProperties": {"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]}}, {"type": "null"}]
+        },
+        "blockers": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/gap"}}, {"type": "null"}]
+        },
+        "coverage": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/gap"}}, {"type": "null"}]
+        },
+        "resolved_gaps": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/gap"}}, {"type": "null"}]
+        },
+        "judged_limits": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/gap"}}, {"type": "null"}]
+        },
+        "claim_kind": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "scope": {"anyOf": [{"type": "string"}, {"type": "null"}]}
+      }
+    },
+    "omission": {
+      "type": "object",
+      "required": ["kind", "span", "bytes"],
+      "properties": {
+        "kind": {"type": "string"},
+        "span": {"$ref": "#/$defs/span"},
+        "bytes": {"type": "integer", "minimum": 0},
+        "lossless": {"anyOf": [{"type": "boolean"}, {"type": "null"}]}
+      }
+    },
+    "resolution": {
+      "type": "object",
+      "required": ["question", "question_version", "answer", "verified"],
+      "properties": {
+        "question": {"type": "string"},
+        "question_version": {"type": "string"},
+        "answer": {"type": "string"},
+        "verified": {"type": "boolean"},
+        "blocker": {"anyOf": [{"$ref": "#/$defs/gap"}, {"type": "null"}]},
+        "citation": {
+          "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "null"}]
+        },
+        "cited_spans": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/span"}}, {"type": "null"}]
+        },
+        "dependency": {
+          "anyOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]
+        },
+        "discharged": {"anyOf": [{"type": "boolean"}, {"type": "null"}]},
+        "verifier": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "provider": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "model": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "rejection": {"anyOf": [{"type": "string"}, {"type": "null"}]}
+      }
+    },
+    "pathGroup": {
+      "type": "object",
+      "required": ["group", "key", "dependencies", "status"],
+      "properties": {
+        "group": {"type": "integer", "minimum": 0},
+        "key": {"type": "string"},
+        "dependencies": {
+          "type": "array",
+          "items": {"type": "integer", "minimum": 0}
+        },
+        "omitted": {
+          "anyOf": [{"type": "array", "items": {"type": "integer", "minimum": 0}}, {"type": "null"}]
+        },
+        "status": {"enum": ["not_run", "completed", "failed"]},
+        "finding_status": {
+          "anyOf": [{"enum": ["", "confirmed_vulnerability", "poor_practice", "needs_review", "needs_evidence", "protected_for_claim", "not_applicable", "supported_potential"]}, {"type": "null"}]
+        },
+        "protection": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "request_digest": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "request_bytes": {
+          "anyOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]
+        },
+        "reason": {"anyOf": [{"type": "string"}, {"type": "null"}]}
+      }
+    },
+    "assessment": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": {"enum": ["not_run", "completed", "failed"]},
+        "finding_status": {
+          "enum": ["", "confirmed_vulnerability", "poor_practice", "needs_review", "needs_evidence", "protected_for_claim", "not_applicable", "supported_potential"]
+        },
+        "protection": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "reason": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "provider": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "model": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "question_version": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "request_digest": {"type": "string"},
+        "deduplicated_from": {"type": "string"},
+        "blocking_gaps": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/gap"}}, {"type": "null"}]
+        },
+        "answers": {
+          "anyOf": [{"type": "object", "additionalProperties": {"type": "string"}}, {"type": "null"}]
+        },
+        "usage": {
+          "anyOf": [{"type": "object", "additionalProperties": {"type": "integer"}}, {"type": "null"}]
+        },
+        "evidence_omissions": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/omission"}}, {"type": "null"}]
+        },
+        "resolutions": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/resolution"}}, {"type": "null"}]
+        },
+        "path_groups": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/pathGroup"}}, {"type": "null"}]
+        },
+        "follow_up": {
+          "anyOf": [{"type": "object", "properties": {"kind": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "symbol": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "status": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "evidence": {"anyOf": [{"$ref": "#/$defs/evidence"}, {"type": "null"}]}, "reason": {"anyOf": [{"type": "string"}, {"type": "null"}]}}}, {"type": "null"}]
+        }
+      }
+    },
+    "binding": {
+      "type": "object",
+      "properties": {
+        "role": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "parameter": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "constant": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "projection": {
+          "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "null"}]
+        },
+        "origin": {
+          "anyOf": [{"type": "object", "properties": {"kind": {"anyOf": [{"enum": ["external", "derived", "constant", "unknown"]}, {"type": "null"}]}, "related_entry_id": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "evidence": {"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]}}}, {"type": "null"}]
+        }
+      }
+    },
+    "applicableControl": {
+      "type": "object",
+      "properties": {
+        "dispatch_binding_id": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "invocation_context_id": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "evidence": {"anyOf": [{"$ref": "#/$defs/evidence"}, {"type": "null"}]}
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": ["id", "kind", "instance_id", "location"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "minLength": 1},
+        "instance_id": {"type": "string", "minLength": 1},
+        "location": {"$ref": "#/$defs/locatedEvidence"},
+        "gaps": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/gap"}}, {"type": "null"}]
+        },
+        "http": {
+          "anyOf": [{"type": "object", "properties": {"method": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "path": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "source_path": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "framework": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "mount": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "receiver": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "router": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "surface": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "segments": {"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "null"}]}, "aliases": {"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "null"}]}}}, {"type": "null"}]
+        },
+        "browser": {
+          "anyOf": [{"type": "object", "properties": {"category": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "event": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "target": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "framework": {"anyOf": [{"type": "string"}, {"type": "null"}]}}}, {"type": "null"}]
+        },
+        "graphql": {
+          "anyOf": [{"type": "object", "properties": {"type": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "field": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "operation": {"anyOf": [{"type": "string"}, {"type": "null"}]}}}, {"type": "null"}]
+        },
+        "grpc": {
+          "anyOf": [{"type": "object", "properties": {"package": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "service": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "method": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "client_streaming": {"anyOf": [{"type": "boolean"}, {"type": "null"}]}, "server_streaming": {"anyOf": [{"type": "boolean"}, {"type": "null"}]}}}, {"type": "null"}]
+        },
+        "transports": {
+          "anyOf": [{"type": "array", "items": {"type": "object", "properties": {"kind": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "entry_id": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "evidence": {"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]}}}}, {"type": "null"}]
+        }
+      }
+    },
+    "registration": {
+      "type": "object",
+      "required": ["id", "entry_id", "origin"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "entry_id": {"type": "string", "minLength": 1},
+        "origin": {"$ref": "#/$defs/locatedEvidence"},
+        "derived_from": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]
+        },
+        "gaps": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/gap"}}, {"type": "null"}]
+        }
+      }
+    },
+    "dispatch": {
+      "type": "object",
+      "required": ["id", "entry_id", "registration_id", "mechanism", "resolution"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "entry_id": {"type": "string", "minLength": 1},
+        "registration_id": {"type": "string", "minLength": 1},
+        "mechanism": {"type": "string", "minLength": 1},
+        "resolution": {"enum": ["resolved", "partial", "unresolved"]},
+        "callable_id": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "stage": {
+          "anyOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]
+        },
+        "conditions": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]
+        },
+        "gaps": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/gap"}}, {"type": "null"}]
+        }
+      }
+    },
+    "callable": {
+      "type": "object",
+      "required": ["id", "language", "definition"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "language": {"type": "string", "minLength": 1},
+        "definition": {"$ref": "#/$defs/locatedEvidence"}
+      }
+    },
+    "invocation": {
+      "type": "object",
+      "required": ["id", "entry_id", "dispatch_binding_id"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "entry_id": {"type": "string", "minLength": 1},
+        "dispatch_binding_id": {"type": "string", "minLength": 1},
+        "controls": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/applicableControl"}}, {"type": "null"}]
+        },
+        "inputs": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/binding"}}, {"type": "null"}]
+        },
+        "receiver": {"anyOf": [{"$ref": "#/$defs/binding"}, {"type": "null"}]},
+        "closures": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/binding"}}, {"type": "null"}]
+        },
+        "gaps": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/gap"}}, {"type": "null"}]
+        }
+      }
+    },
+    "apiModel": {
+      "type": "object",
+      "properties": {
+        "id": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "library": {"anyOf": [{"type": "string"}, {"type": "null"}]}
+      }
+    },
+    "outboundPath": {
+      "type": "object",
+      "required": ["dependency", "operand", "protection"],
+      "properties": {
+        "dependency": {
+          "type": "integer", "minimum": 0
+        },
+        "operand": {"const": "destination"},
+        "protection": {
+          "enum": ["raw", "guarded", "unknown"]
+        },
+        "controls": {
+          "anyOf": [{"type": "array", "items": {"type": "integer", "minimum": 0}}, {"type": "null"}]
+        }
+      }
+    },
+    "destinationPath": {
+      "type": "object",
+      "required": ["origin", "source"],
+      "properties": {
+        "origin": {
+          "enum": ["request", "external_data", "constant", "environment", "configuration"]
+        },
+        "source": {"$ref": "#/$defs/evidence"},
+        "storage_key": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "transfers": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]
+        }
+      }
+    },
+    "destinationProvenance": {
+      "type": "object",
+      "required": ["operand"],
+      "properties": {
+        "operand": {"$ref": "#/$defs/evidence"},
+        "binding": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]
+        },
+        "origins": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/destinationPath"}}, {"type": "null"}]
+        },
+        "gaps": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/gap"}}, {"type": "null"}]
+        }
+      }
+    },
+    "outbound": {
+      "type": "object",
+      "required": ["destination_origin"],
+      "properties": {
+        "destination_origin": {
+          "enum": ["request", "external_data", "constant", "environment", "configuration", "mixed", "unestablished"]
+        },
+        "operation": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "contract_id": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "transport": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "operand": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "paths": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/outboundPath"}}, {"type": "null"}]
+        },
+        "destination_provenance": {
+          "anyOf": [{"$ref": "#/$defs/destinationProvenance"}, {"type": "null"}]
+        }
+      }
+    },
+    "xss": {
+      "type": "object",
+      "properties": {
+        "type": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "entry_kind": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "output_context": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "content_type": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "protection": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "related_entries": {
+          "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "null"}]
+        },
+        "storage_key": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "origin_resolved": {"anyOf": [{"type": "boolean"}, {"type": "null"}]},
+        "response_path": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "response_method": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "response_field": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "paths": {
+          "anyOf": [{"type": "array", "items": {"type": "object", "required": ["dependency"], "properties": {"dependency": {"type": "integer", "minimum": 0}, "entry": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "protection": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "output_context": {"anyOf": [{"type": "string"}, {"type": "null"}]}}}}, {"type": "null"}]
+        }
+      }
+    },
+    "interpreter": {
+      "type": "object",
+      "properties": {
+        "operation": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "contract_id": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "operands": {"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/indexedOperand"}}, {"type": "null"}]},
+        "paths": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/interpreterPath"}}, {"type": "null"}]
+        }
+      }
+    },
+    "filePath": {
+      "type": "object",
+      "properties": {
+        "guards": {"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/contextReference"}}, {"type": "null"}]},
+        "extractor": {"anyOf": [{"$ref": "#/$defs/contextReference"}, {"type": "null"}]},
+        "paths": {"anyOf": [{"type": "array", "items": {
+          "type": "object",
+          "required": ["dependency"],
+          "properties": {
+            "dependency": {"type": "integer", "minimum": 0},
+            "controls": {"anyOf": [{"type": "array", "items": {"type": "integer", "minimum": 0}}, {"type": "null"}]}
+          }
+        }}, {"type": "null"}]},
+        "operands": {"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/indexedOperand"}}, {"type": "null"}]}
+      }
+    },
+    "indexedOperand": {
+      "type": "object",
+      "properties": {
+        "dependencies": {"anyOf": [{"type": "array", "items": {"type": "integer", "minimum": 0}}, {"type": "null"}]},
+        "context": {"anyOf": [{"type": "array", "items": {"type": "integer", "minimum": 0}}, {"type": "null"}]}
+      }
+    },
+    "interpreterPath": {"type": "object", "required": ["dependency"], "properties": {"dependency": {"type": "integer", "minimum": 0}, "operand": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "protection": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "controls": {"anyOf": [{"type": "array", "items": {"type": "integer", "minimum": 0}}, {"type": "null"}]}}},
+    "contextReference": {
+      "type": "object",
+      "required": ["context"],
+      "properties": {"context": {"type": "integer", "minimum": 0}}
+    },
+    "upload": {
+      "type": "object",
+      "properties": {
+        "operation": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "contract_id": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "operands": {"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/indexedOperand"}}, {"type": "null"}]},
+        "paths": {"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/interpreterPath"}}, {"type": "null"}]},
+        "type_controls": {"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/contextReference"}}, {"type": "null"}]}
+      }
+    },
+    "deserialization": {
+      "type": "object",
+      "properties": {
+        "operation": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "contract_id": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "operands": {"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/indexedOperand"}}, {"type": "null"}]},
+        "paths": {"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/interpreterPath"}}, {"type": "null"}]},
+        "controls": {"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/contextReference"}}, {"type": "null"}]}
+      }
+    },
+    "inputFacts": {
+      "type": "object",
+      "properties": {
+        "values": {"anyOf": [{"type": "array", "items": {
+          "type": "object",
+          "required": ["dependency"],
+          "properties": {"dependency": {"type": "integer", "minimum": 0}}
+        }}, {"type": "null"}]}
+      }
+    },
+    "use": {
+      "type": "object",
+      "required": ["id", "entry_id", "invocation_context_id", "kind", "sink", "assessment"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "entry_id": {"type": "string", "minLength": 1},
+        "invocation_context_id": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "minLength": 1},
+        "sink": {"$ref": "#/$defs/evidence"},
+        "assessment": {"$ref": "#/$defs/assessment"},
+        "dependencies": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/dependency"}}, {"type": "null"}]
+        },
+        "context": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]
+        },
+        "gaps": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/gap"}}, {"type": "null"}]
+        },
+        "control_edges": {
+          "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/controlEdge"}}, {"type": "null"}]
+        },
+        "completeness": {
+          "anyOf": [{"$ref": "#/$defs/completeness"}, {"type": "null"}]
+        },
+        "api_model": {"anyOf": [{"$ref": "#/$defs/apiModel"}, {"type": "null"}]},
+        "outbound": {"anyOf": [{"$ref": "#/$defs/outbound"}, {"type": "null"}]},
+        "xss": {"anyOf": [{"$ref": "#/$defs/xss"}, {"type": "null"}]},
+        "code": {
+          "anyOf": [{"$ref": "#/$defs/interpreter"}, {"type": "null"}]
+        },
+        "redirect": {
+          "anyOf": [{"$ref": "#/$defs/interpreter"}, {"type": "null"}]
+        },
+        "command": {
+          "anyOf": [{"$ref": "#/$defs/interpreter"}, {"type": "null"}]
+        },
+        "path": {"anyOf": [{"$ref": "#/$defs/filePath"}, {"type": "null"}]},
+        "input_facts": {"anyOf": [{"$ref": "#/$defs/inputFacts"}, {"type": "null"}]},
+        "upload": {
+          "anyOf": [{"$ref": "#/$defs/upload"}, {"type": "null"}]
+        },
+        "deserialization": {
+          "anyOf": [{"$ref": "#/$defs/deserialization"}, {"type": "null"}]
+        },
+        "authorization": {
+          "anyOf": [{"type": "object", "properties": {"server_side_requests": {"anyOf": [{"type": "array", "items": {"type": "string", "minLength": 1}}, {"type": "null"}]}}}, {"type": "null"}]
+        },
+        "route_id": false,
+        "client_id": false
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": ["id", "use_id", "entry_id", "invocation_context_id", "record_type", "status", "assessment_state"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "use_id": {"type": "string", "minLength": 1},
+        "entry_id": {"type": "string", "minLength": 1},
+        "invocation_context_id": {"type": "string", "minLength": 1},
+        "record_type": {"enum": ["analysis", "finding", "protection"]},
+        "status": {
+          "enum": ["confirmed_vulnerability", "poor_practice", "needs_review", "needs_evidence", "protected_for_claim", "not_applicable", "supported_potential"]
+        },
+        "assessment_state": {"enum": ["not_run", "completed", "failed"]},
+        "grouped_into": {"type": "string"},
+        "grouped_use_ids": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        },
+        "linked_use_ids": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        },
+        "related_findings": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        },
+        "blocking_evidence": {
+          "anyOf": [{"type": "array", "items": {"type": "object", "properties": {"kind": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "detail": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "source": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "at": {"anyOf": [{"$ref": "#/$defs/span"}, {"type": "null"}]}}}}, {"type": "null"}]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,496 @@
+package analysis
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+)
+
+type savedIndex struct {
+	uses          map[string]int
+	findings      map[string]int
+	findingsByUse map[string]int
+}
+
+// ValidateSaved validates persisted native evidence and presentation joins.
+// Call ReadSaved for untrusted bytes so the original wire shape is checked too.
+func ValidateSaved(r *AnalysisReport) error {
+	if r == nil || r.SchemaVersion != ReportSchemaVersion || r.PresentationVersion != savedPresentationVersion || r.SourceSchemaVersion != 0 {
+		return errors.New("schema_version: remediation requires native schema 4, presentation 7 and no legacy provenance")
+	}
+	if r.Uses == nil {
+		return errors.New("uses: non-null array is required")
+	}
+	if err := validateSavedCatalog(r.Catalog()); err != nil {
+		return err
+	}
+	index, err := indexSavedFindings(r)
+	if err != nil {
+		return err
+	}
+	if err := r.BindUses(); err != nil {
+		return errors.New("uses[].invocation_context_id: invalid entry or dispatch association")
+	}
+	for i, f := range r.Findings {
+		if err := index.validateFinding(r, i, f); err != nil {
+			return err
+		}
+	}
+	if err := index.validateClaimLinks(r); err != nil {
+		return err
+	}
+	return validateSavedEvidence(r, index.uses)
+}
+
+func validateSavedCatalog(c EntryCatalog) error {
+	index, err := c.index()
+	if err != nil {
+		return errors.New("entries/registrations/dispatch_bindings/callables/invocation_contexts: catalog IDs must be unique and nonempty")
+	}
+	for i, e := range c.Entries {
+		if err := validateEntryPoint(e, index); err != nil {
+			return fmt.Errorf("entries[%d]: invalid source, typed metadata or transport", i)
+		}
+	}
+	for i, r := range c.Registrations {
+		if _, ok := index.entries[r.EntryID]; !ok {
+			return fmt.Errorf("registrations[%d].entry_id: unknown entry", i)
+		}
+		if validateEntrySource(r.Origin) != nil || validateEntryEvidence(r.DerivedFrom) != nil {
+			return fmt.Errorf("registrations[%d].origin: invalid source provenance", i)
+		}
+	}
+	for i, f := range c.Callables {
+		if f.Language == "" || validateEntrySource(f.Definition) != nil {
+			return fmt.Errorf("callables[%d].definition: invalid source provenance or missing language", i)
+		}
+	}
+	for i, b := range c.DispatchBindings {
+		if err := validateEntryDispatch(b, index); err != nil {
+			return fmt.Errorf("dispatch_bindings[%d]: invalid registration, callable, resolution or entry association", i)
+		}
+	}
+	for i, ctx := range c.InvocationContexts {
+		if err := validateEntryInvocation(ctx, index); err != nil {
+			return fmt.Errorf("invocation_contexts[%d]: invalid dispatch, entry or input association", i)
+		}
+	}
+	return nil
+}
+
+func indexSavedFindings(r *AnalysisReport) (savedIndex, error) {
+	idx := savedIndex{map[string]int{}, map[string]int{}, map[string]int{}}
+	for i, u := range r.Uses {
+		if _, ok := idx.uses[u.ID]; u.ID == "" || ok {
+			return idx, fmt.Errorf("uses[%d].id: empty or duplicate use ID", i)
+		}
+		if u.Kind == "" {
+			return idx, fmt.Errorf("uses[%d].kind: empty use kind", i)
+		}
+		idx.uses[u.ID] = i
+	}
+	if len(r.Findings) != len(r.Uses) {
+		return idx, errors.New("findings: expected one finding per use")
+	}
+	for i, f := range r.Findings {
+		if _, ok := idx.findings[f.ID]; f.ID == "" || ok {
+			return idx, fmt.Errorf("findings[%d].id: empty or duplicate finding ID", i)
+		}
+		u, known := idx.uses[f.UseID]
+		if _, duplicate := idx.findingsByUse[f.UseID]; !known || duplicate {
+			return idx, fmt.Errorf("findings[%d].use_id: unknown or duplicate use reference", i)
+		}
+		if f.EntryID != r.Uses[u].EntryID {
+			return idx, fmt.Errorf("findings[%d].entry_id: does not match associated use", i)
+		}
+		if f.InvocationContextID != r.Uses[u].InvocationContextID {
+			return idx, fmt.Errorf("findings[%d].invocation_context_id: does not match associated use", i)
+		}
+		idx.findings[f.ID] = i
+		idx.findingsByUse[f.UseID] = i
+	}
+	return idx, nil
+}
+
+func (idx savedIndex) validateFinding(r *AnalysisReport, i int, f Finding) error {
+	u := r.Uses[idx.uses[f.UseID]]
+	if err := validateSavedResult(u, f); err != nil {
+		return fmt.Errorf("findings[%d].%w", i, err)
+	}
+	if f.GroupedInto != "" {
+		member, ok := idx.findings[f.GroupedInto]
+		if !ok || member == i || r.Findings[member].GroupedInto != "" || len(f.GroupedUseIDs) != 0 {
+			return fmt.Errorf("findings[%d].grouped_into: expected a different direct representative finding", i)
+		}
+	}
+	seen := map[string]bool{}
+	for j, id := range f.GroupedUseIDs {
+		k, ok := idx.findingsByUse[id]
+		if !ok || k == i || seen[id] || r.Findings[k].GroupedInto != f.ID {
+			return fmt.Errorf("findings[%d].grouped_use_ids[%d]: invalid reciprocal member use", i, j)
+		}
+		seen[id] = true
+	}
+	return nil
+}
+
+func (idx savedIndex) validateClaimLinks(r *AnalysisReport) error {
+	type directed struct{ from, to int }
+	linked := map[directed]bool{}
+	related := map[directed]bool{}
+	for i, u := range r.Uses {
+		if u.Kind != "authorization_candidate" || u.Authorization == nil {
+			continue
+		}
+		if len(u.Authorization.ServerSideRequests) != 0 && !savedClaimEndpoint(u) {
+			return fmt.Errorf("uses[%d].authorization.server_side_requests: incompatible authorization use", i)
+		}
+		for k, id := range u.Authorization.ServerSideRequests {
+			j, ok := idx.uses[id]
+			if !ok || related[directed{i, j}] || r.Uses[j].Kind != "ssrf_candidate" || r.Uses[j].Outbound == nil {
+				return fmt.Errorf("uses[%d].authorization.server_side_requests[%d]: unknown, duplicate or incompatible SSRF use", i, k)
+			}
+			related[directed{i, j}] = true
+			related[directed{j, i}] = true
+		}
+	}
+	folded := map[string]bool{}
+	for i, f := range r.Findings {
+		u := r.Uses[idx.uses[f.UseID]]
+		for _, id := range f.GroupedUseIDs {
+			folded[id] = true
+		}
+		for j, id := range f.LinkedUseIDs {
+			k, ok := idx.findingsByUse[id]
+			key := directed{i, k}
+			if !ok || k == i || linked[key] || !savedClaimsCompatible(u, r.Uses[idx.uses[id]]) {
+				return fmt.Errorf("findings[%d].linked_use_ids[%d]: unknown, duplicate or incompatible claim use", i, j)
+			}
+			linked[key] = true
+		}
+		seen := map[string]bool{}
+		for j, id := range f.RelatedFindings {
+			k, ok := idx.findings[id]
+			if !ok || k == i || seen[id] || !related[directed{idx.uses[u.ID], idx.uses[r.Findings[k].UseID]}] {
+				return fmt.Errorf("findings[%d].related_findings[%d]: unknown, duplicate or incompatible finding", i, j)
+			}
+			seen[id] = true
+		}
+	}
+	for i, f := range r.Findings {
+		if f.GroupedInto != "" && !folded[f.UseID] {
+			return fmt.Errorf("findings[%d].grouped_into: missing reverse member use", i)
+		}
+		for j, id := range f.LinkedUseIDs {
+			if !linked[directed{idx.findingsByUse[id], i}] {
+				return fmt.Errorf("findings[%d].linked_use_ids[%d]: missing reverse claim use", i, j)
+			}
+		}
+	}
+	return nil
+}
+
+func savedClaimsCompatible(a, b CandidateUse) bool {
+	x, y := a.Sink.Span, b.Sink.Span
+	if !savedClaimEndpoint(a) || !savedClaimEndpoint(b) ||
+		a.InvocationContextID != b.InvocationContextID || x.File == "" || x.File != y.File || savedClaimFamily(a) == savedClaimFamily(b) {
+		return false
+	}
+	if a.Redirect != nil && a.Redirect.RelatedUse != "" && b.Kind == "xss_candidate" && a.Redirect.RelatedUse != b.ID ||
+		b.Redirect != nil && b.Redirect.RelatedUse != "" && a.Kind == "xss_candidate" && b.Redirect.RelatedUse != a.ID {
+		return false
+	}
+	if x.StartByte == y.StartByte && x.EndByte == y.EndByte {
+		return true
+	}
+	nestedTemplate := a.Kind == "template_injection_candidate" && a.Code != nil && b.Kind == "xss_candidate" && b.XSS != nil ||
+		b.Kind == "template_injection_candidate" && b.Code != nil && a.Kind == "xss_candidate" && a.XSS != nil
+	return nestedTemplate && (x.StartByte <= y.StartByte && y.EndByte <= x.EndByte || y.StartByte <= x.StartByte && x.EndByte <= y.EndByte)
+}
+
+// A saved cross-claim edge needs the payload for the claimed operation. Other
+// analyzer metadata remains independent from claim identity.
+func savedClaimEndpoint(u CandidateUse) bool {
+	count := 0
+	for _, present := range []bool{u.XSS != nil, u.Command != nil, u.Path != nil, u.Pollution != nil,
+		u.Code != nil, u.Redirect != nil, u.Deserialization != nil, u.Upload != nil, u.Outbound != nil,
+		u.Exposure != nil, u.MassAssignment != nil, u.Authorization != nil, u.Enumeration != nil,
+		u.Recovery != nil, u.PasswordHash != nil, u.Configuration != nil} {
+		if present {
+			count++
+		}
+	}
+	if u.Completeness != nil && u.Completeness.ClaimKind != "" &&
+		u.Completeness.ClaimKind != savedCompletenessClaim(u.Kind) {
+		return false
+	}
+	switch u.Kind {
+	case "sql_query_candidate", "nosql_query_candidate", "input_validation_candidate", "log_sink_candidate", "account_creation_candidate":
+		return count == 0
+	}
+	if count != 1 {
+		return false
+	}
+	switch u.Kind {
+	case "xss_candidate", "xss_data_candidate":
+		return u.XSS != nil
+	case "command_execution_candidate":
+		return u.Command != nil
+	case "path_traversal_candidate":
+		return u.Path != nil
+	case PollutionKind:
+		return u.Pollution != nil
+	case "code_execution_candidate", "template_injection_candidate":
+		return u.Code != nil
+	case "open_redirect_candidate":
+		return u.Redirect != nil
+	case DeserializationKind:
+		return u.Deserialization != nil
+	case "file_upload_candidate":
+		return u.Upload != nil
+	case "outbound_http_candidate", "ssrf_candidate":
+		return u.Outbound != nil
+	case "info_exposure_candidate":
+		return u.Exposure != nil
+	case "mass_assignment_candidate":
+		return u.MassAssignment != nil
+	case "authorization_candidate":
+		return u.Authorization != nil
+	case AccountEnumerationKind:
+		return u.Enumeration != nil
+	case RecoveryDeliveryKind:
+		return u.Recovery != nil
+	case PasswordHashKind:
+		return u.PasswordHash != nil
+	case ConfigurationKind:
+		return u.Configuration != nil
+	}
+	return false
+}
+
+func savedCompletenessClaim(kind string) string {
+	switch kind {
+	case "sql_query_candidate", "nosql_query_candidate":
+		return "injection"
+	case "input_validation_candidate":
+		return "validation"
+	case "code_execution_candidate", "template_injection_candidate":
+		return "code"
+	case "open_redirect_candidate":
+		return "redirect"
+	case "file_upload_candidate":
+		return "upload"
+	case PollutionKind:
+		return "pollution"
+	case "info_exposure_candidate":
+		return "exposure"
+	default:
+		return strings.TrimSuffix(kind, "_candidate")
+	}
+}
+
+func savedClaimFamily(u CandidateUse) string {
+	switch {
+	case u.Kind == DeserializationKind:
+		return "deserialization"
+	case u.Redirect != nil:
+		return "redirect"
+	case u.Kind == "template_injection_candidate":
+		return "template"
+	case u.Code != nil:
+		return "code"
+	case u.Kind == "outbound_http_candidate", u.Kind == "ssrf_candidate":
+		return "outbound"
+	default:
+		return u.Kind
+	}
+}
+
+func savedStatusValid(status string) bool {
+	switch status {
+	case "needs_review", "needs_evidence", "supported_potential", "poor_practice", "confirmed_vulnerability", "protected_for_claim", "not_applicable":
+		return true
+	default:
+		return false
+	}
+}
+
+func savedAssessmentStateValid(state string) bool {
+	return state == "not_run" || state == "failed" || state == "completed"
+}
+
+func validateSavedResult(u CandidateUse, f Finding) error {
+	a := u.Assessment
+	if !savedAssessmentStateValid(a.Status) {
+		return errors.New("assessment_state: unsupported assessment status")
+	}
+	if a.Status != f.AssessmentState || a.FindingStatus != "" && !savedStatusValid(a.FindingStatus) {
+		return errors.New("assessment_state: incompatible raw assessment state")
+	}
+	if !savedStatusValid(f.Status) {
+		return errors.New("status: unsupported finding status")
+	}
+	kind := "analysis"
+	switch f.Status {
+	case "confirmed_vulnerability", "poor_practice":
+		kind = "finding"
+	case "protected_for_claim":
+		kind = "protection"
+	}
+	if kind != f.RecordType {
+		return errors.New("record_type: incompatible presented status")
+	}
+	const protected = "protected_for_claim"
+	supported := SavedProtectionSupported(u)
+	if !supported && (f.Status == protected ||
+		a.FindingStatus == protected && (f.Status != "needs_evidence" || !savedExplicitProtectionDowngrade(u)) ||
+		savedWouldPresentDeterministicProtection(u) && !savedExplicitProtectionDowngrade(u)) {
+		return errors.New("status: protection needs supported control evidence without unresolved blockers")
+	}
+	switch f.Status {
+	case "confirmed_vulnerability", "supported_potential":
+		if a.Status != "completed" || a.FindingStatus != f.Status || len(a.BlockingGaps) != 0 && f.Status == "confirmed_vulnerability" {
+			return errors.New("status: presented result is unsupported by its assessment")
+		}
+	case "poor_practice":
+		if !(a.Status == "completed" && a.FindingStatus == f.Status && len(a.BlockingGaps) == 0) && !savedDeterministicPractice(u) {
+			return errors.New("status: poor practice requires a recorded practice basis")
+		}
+	case "not_applicable":
+		if a.FindingStatus != f.Status && !StoredDocumentOnly(u) {
+			return errors.New("status: not-applicable result has no recorded basis")
+		}
+	}
+	if a.Status == "completed" && a.FindingStatus == "confirmed_vulnerability" && len(a.BlockingGaps) == 0 && f.Status != a.FindingStatus {
+		return errors.New("status: presented result conflicts with completed confirmation")
+	}
+	return nil
+}
+
+// A protected raw response can remain evidence even when explicit missing
+// inputs caused the writer to withhold a protected presented result.
+func savedExplicitProtectionDowngrade(u CandidateUse) bool {
+	if len(u.Assessment.BlockingGaps) != 0 {
+		return true
+	}
+	c := u.Completeness
+	if c == nil {
+		return false
+	}
+	if len(c.Blockers) != 0 {
+		return true
+	}
+	for _, role := range c.Required {
+		if len(c.Evidence[role]) == 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func savedXSSControls(u CandidateUse) bool {
+	if !savedXSSEligible(u) || u.XSS.OutputContext == "" || u.XSS.OutputContext == "mixed" ||
+		u.XSS.OutputContext == "unknown" || (u.XSS.Type == "cross_tier" && !u.XSS.OriginResolved) ||
+		!savedRenderingProtection(u.XSS.Protection) || slices.ContainsFunc(u.XSS.Paths, func(p XSSPath) bool {
+		return !savedRenderingProtection(p.Protection)
+	}) {
+		return false
+	}
+	for _, g := range u.Gaps {
+		switch g.Kind {
+		case "storage_origin_unresolved", "render_protection_unresolved", "xss_context_unresolved",
+			"work_limit", "dependency_limit", "transfer_limit", "gap_limit", "template_parse_unresolved":
+			return false
+		}
+	}
+	return true
+}
+
+func savedRenderingProtection(protection string) bool {
+	return protection == "encoded" || protection == "sanitized"
+}
+
+func savedHasGap(u CandidateUse, kind string) bool {
+	return slices.ContainsFunc(u.Gaps, func(g Gap) bool { return g.Kind == kind })
+}
+
+func savedXSSEligible(u CandidateUse) bool {
+	return u.Kind == "xss_candidate" && u.XSS != nil && !savedHasGap(u, "render_options_unresolved") &&
+		(u.XSS.Type != "stored" || u.XSS.OriginResolved)
+}
+
+func savedDeterministicPractice(u CandidateUse) bool {
+	switch u.Kind {
+	case "sql_query_candidate", "nosql_query_candidate":
+		return savedHasGap(u, "query_text_interpolated")
+	case "log_sink_candidate":
+		return !ConfiguredLog(u) && (savedHasGap(u, "log_protocol_credential") ||
+			savedHasGap(u, "log_request_line_credential") && !savedHasGap(u, "log_request_line_conditional"))
+	case "xss_candidate":
+		return savedXSSEligible(u) && (u.XSS.Protection == "raw" || u.XSS.Protection == "ineffective") &&
+			(u.XSS.Type != "cross_tier" || u.XSS.OriginResolved)
+	case "file_upload_candidate":
+		return u.Upload != nil && u.Upload.ExtensionOrigin == "client" && !u.Upload.ServerTypeControl() &&
+			u.Completeness != nil && len(u.Completeness.Blockers) == 0
+	}
+	return false
+}
+
+func savedDeterministicProtection(u CandidateUse) bool {
+	c := u.Completeness
+	if c != nil && (len(c.Blockers) > 0 || len(c.Judged) > 0 || !savedRequiredControls(c)) {
+		return false
+	}
+	switch u.Kind {
+	case "xss_candidate":
+		return savedXSSControls(u) && savedProtectionSupported(u)
+	case "log_sink_candidate":
+		if ConfiguredLog(u) {
+			return savedNonContentConfiguration(u.Dependencies, true)
+		}
+		return savedNonContentLog(u) && slices.ContainsFunc(u.Dependencies, func(d Dependency) bool {
+			return savedSourceBacked(d.Source)
+		})
+	}
+	return false
+}
+
+func savedNonContentLog(u CandidateUse) bool {
+	for _, kind := range []string{"log_request_line_credential", "log_request_line_hint", "log_protocol_credential",
+		"log_request_container", "log_sensitive_field_hint", "log_transform_unresolved"} {
+		if savedHasGap(u, kind) {
+			return false
+		}
+	}
+	return savedHasGap(u, "log_non_content_only")
+}
+
+func savedNonContentConfiguration(deps []Dependency, sourceRequired bool) bool {
+	nonContent := false
+	for _, d := range deps {
+		switch d.SinkSlot {
+		case ConfiguredNonContent:
+			nonContent = nonContent || !sourceRequired || d.Source.Kind == ConfigurationSource && savedSourceBacked(d.Source)
+		case ConfiguredContent, ConfiguredURLMetadata, ConfiguredUnknownContent:
+			return false
+		}
+	}
+	return nonContent
+}
+
+func savedSourceBacked(e Evidence) bool {
+	return e.Span.File != "" && validSavedDigest(e.SHA256) && e.Span.StartLine > 0 &&
+		e.Span.EndByte > e.Span.StartByte
+}
+
+func savedRequiredControls(c *Completeness) bool {
+	return savedRoleEvidence(c.Evidence, c.Required, true)
+}
+
+func savedProtectionSupported(u CandidateUse) bool {
+	c := u.Completeness
+	return c != nil && c.ClaimKind != "" && c.ClaimKind == savedCompletenessClaim(u.Kind) &&
+		len(c.Required) != 0 && len(c.Blockers) == 0 && len(c.Judged) == 0 && savedRequiredControls(c) &&
+		(u.Components == nil || savedEvidenceRoles(u, u.Components.Required...))
+}

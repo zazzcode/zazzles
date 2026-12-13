@@ -106,6 +106,9 @@ When the plan has a `runtime-upgrade` action, every Node or Composer package act
 checked against `current` with the same range matching as §4.3 (candidate `engines.node` or
 locked `require.php` and platform constraints):
 
+- the target release declares no runtime requirement (no `engines.node`, no `require.php`):
+  no `prerequisite` under any `current`, including an unset or `unbound` one, because the
+  release works on any runtime;
 - admitted on the current line: no `prerequisite`; the action is independent of the move;
 - admitted only on the evaluated line: `basis: runtime` and `prerequisite` naming the
   `runtime-upgrade` action;
@@ -168,8 +171,10 @@ The check adds fields only. Actions, their order and eligibility are unchanged.
 6. **Prerequisite links (plan decision 21).** On `runtime/node-floor` with a `runtime-upgrade`
    action, a candidate whose `engines.node` admits 18 has no `prerequisite`; one that needs 20
    or newer links to the runtime action with `basis: runtime`; with `current` unbound every
-   package action links with `current_runtime_unknown`. One Composer row shows the same three
-   cases on `require.php`. Order and eligibility equal the slice base. Test:
+   package action whose target release declares a requirement links with
+   `current_runtime_unknown`, and one whose target release declares none (`zz-easy` 1.0.1
+   without `engines`) has no `prerequisite`. One Composer row shows the same cases on
+   `require.php`. Order and eligibility equal the slice base. Test:
    `TestRuntimePrerequisiteLinks`.
 
 TDD entry: `TestPHPRuntimeDisabledVisible`.
@@ -217,6 +222,14 @@ TDD entry: `TestPHPRuntimeDisabledVisible`.
   recommended line. `requires_newer` and `excludes_line` keep their meaning; the new reason
   never sets `recommended_below_locked_minimum`. §4.3 and AC 5 amended; schema enum and docs
   follow.
+- Lead, 2026-12-12. Review open question (requirement-free releases): an action whose target
+  release declares no runtime requirement gets no `prerequisite` under any `current`,
+  including unknown; it works on any runtime. §4.4 and AC 6 amended, plan decision 21 follows.
+  Golden: `audit/testdata/recommendations/bundle` (unbound Node) drops `basis`,
+  `prerequisite` and `prerequisite_reason` from its four package actions,
+  `zazzles-fixture-parent` 1.0.2, `zazzles-fixture-child` 1.1.0, `zazzles-fixture-second`
+  1.1.0 and `zazzles-fixture-direct` 1.1.0, none of which declares `engines`; the digests in
+  `findings.json` and `raw/run.json` follow.
 
 ## Shared agent rules
 

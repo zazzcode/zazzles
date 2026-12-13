@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -58,15 +59,58 @@ func runtimeFixtureTarget(t *testing.T, fixture string, edit func(target string)
 	return target
 }
 
+// withoutRuntimeRequirement serves the fixture registry with the runtime requirement of one
+// release removed: npm engines, or Packagist require.php.
+func withoutRuntimeRequirement(t *testing.T, registry adviceTransport, name, version string) adviceTransport {
+	return func(req *http.Request) (*http.Response, error) {
+		resp, err := registry(req)
+		if err != nil || resp.StatusCode != 200 {
+			return resp, err
+		}
+		data, err := io.ReadAll(resp.Body)
+		if err != nil {
+			return nil, err
+		}
+		var doc map[string]any
+		if err := json.Unmarshal(data, &doc); err != nil {
+			t.Fatal(err)
+		}
+		if versions, ok := doc["versions"].(map[string]any); ok && doc["name"] == name {
+			if release, ok := versions[version].(map[string]any); ok {
+				delete(release, "engines")
+			}
+		}
+		if packages, ok := doc["packages"].(map[string]any); ok {
+			releases, _ := packages[name].([]any)
+			for _, item := range releases {
+				if release := item.(map[string]any); release["version"] == version {
+					release["require"] = map[string]any{}
+				}
+			}
+		}
+		data, err = json.Marshal(doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return releaseReply(data)
+	}
+}
+
 // nodeFixtureRun audits an npm runtime fixture with remediation facts at lifecycleTime.
 func nodeFixtureRun(t *testing.T, fixture string, edit func(target string), extra ...string) string {
+	t.Helper()
+	return nodeFixtureRunOn(t, fixture, runtimeFixtureRegistry(t, fixture), edit, extra...)
+}
+
+// nodeFixtureRunOn is nodeFixtureRun with the package registry served by registry.
+func nodeFixtureRunOn(t *testing.T, fixture string, registry adviceTransport, edit func(target string), extra ...string) string {
 	t.Helper()
 	fakeTools(t, "npm")
 	target := runtimeFixtureTarget(t, fixture, edit)
 	out := filepath.Join(t.TempDir(), "out")
 	env := lifecycleEnv()
 	env.advisoryTransport = adviceTransport(noAdvisoryLookup)
-	env.packageTransport = runtimeFixtureRegistry(t, fixture)
+	env.packageTransport = registry
 	expect(t, 0, env, append([]string{"run", "--target", target, "--out", out, "--no-input", "--sources", "osv",
 		"--remediation-facts", "--min-release-age=0"}, extra...)...)
 	return out
@@ -74,6 +118,12 @@ func nodeFixtureRun(t *testing.T, fixture string, edit func(target string), extr
 
 // phpFixtureRun audits a Composer runtime fixture with remediation facts at lifecycleTime.
 func phpFixtureRun(t *testing.T, fixture string, edit func(target string), extra ...string) string {
+	t.Helper()
+	return phpFixtureRunOn(t, fixture, runtimeFixtureRegistry(t, fixture), edit, extra...)
+}
+
+// phpFixtureRunOn is phpFixtureRun with the package registry served by registry.
+func phpFixtureRunOn(t *testing.T, fixture string, registry adviceTransport, edit func(target string), extra ...string) string {
 	t.Helper()
 	fakeTools(t)
 	source := filepath.Join("..", "testdata", "runtime", fixture, "audit")
@@ -84,7 +134,7 @@ func phpFixtureRun(t *testing.T, fixture string, edit func(target string), extra
 	out := filepath.Join(t.TempDir(), "out")
 	env := lifecycleEnv()
 	env.advisoryTransport = adviceTransport(noAdvisoryLookup)
-	env.packageTransport = runtimeFixtureRegistry(t, fixture)
+	env.packageTransport = registry
 	expect(t, 0, env, append([]string{"run", "--target", target, "--out", out, "--no-input", "--sources", "osv",
 		"--remediation-facts", "--min-release-age=0"}, extra...)...)
 	return out
@@ -480,10 +530,23 @@ func TestRuntimePrerequisiteLinks(t *testing.T) {
 			map[string]link{"zz/easy": {}, "zz/fixable": {"runtime", "runtime-upgrade", ""}}},
 		{"composer unbound", "php-unbound", func(t *testing.T) string { return phpFixtureRun(t, "php-conflict", withPHPFloor(t, "")) },
 			map[string]link{"zz/easy": {"runtime", "runtime-upgrade", "current_runtime_unknown"}, "zz/fixable": {"runtime", "runtime-upgrade", "current_runtime_unknown"}}},
+		// A target release that declares no runtime requirement works on any runtime, so it
+		// stays independent even when the current runtime is unknown.
+		// Their release evidence differs from the recorded base, so no ordering view is compared.
+		{"node unbound, requirement-free release", "", func(t *testing.T) string {
+			registry := withoutRuntimeRequirement(t, runtimeFixtureRegistry(t, "node-floor"), "zz-easy", "1.0.1")
+			return nodeFixtureRunOn(t, "node-floor", registry, withoutNodeEngines(t))
+		}, map[string]link{"zz-easy": {}, "zz-hard": {"runtime", "runtime-upgrade", "current_runtime_unknown"}}},
+		{"composer unbound, requirement-free release", "", func(t *testing.T) string {
+			registry := withoutRuntimeRequirement(t, runtimeFixtureRegistry(t, "php-conflict"), "zz/easy", "1.0.1")
+			return phpFixtureRunOn(t, "php-conflict", registry, withPHPFloor(t, ""))
+		}, map[string]link{"zz/easy": {}, "zz/fixable": {"runtime", "runtime-upgrade", "current_runtime_unknown"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out := tc.run(t)
-			checkOrderingBase(t, tc.base, out)
+			if tc.base != "" {
+				checkOrderingBase(t, tc.base, out)
+			}
 			plan := readRecommendationCompanion(t, out).Candidates[0].Plan
 			if plan == nil || len(plan.Actions) != 1+len(tc.want) || plan.Actions[0].Action != "runtime-upgrade" {
 				t.Fatalf("plan: %+v", plan)

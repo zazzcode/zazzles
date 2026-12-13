@@ -777,11 +777,13 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   kept, and the smallest compatible forward move is above it.
 - **Prerequisite links.** When the plan moves Node.js or PHP, each package action's target
   release is matched against the current value with the eligibility matching
-  (`engines.node`, or Packagist `require.php`). An action admitted on the current line stays
-  independent. One admitted only on the moved line, or whose release requirement is not known,
-  gets `basis: runtime` and `prerequisite: runtime-upgrade`. An unbound current runtime links
-  every package action, with `prerequisite_reason: current_runtime_unknown`. Actions, their
-  order and eligibility do not change.
+  (`engines.node`, or Packagist `require.php`). An action whose target release declares no
+  runtime requirement works on any runtime and stays independent, even when the current
+  runtime is unbound. An action admitted on the current line stays independent. One admitted
+  only on the moved line, or whose release requirement is not known, gets `basis: runtime` and
+  `prerequisite: runtime-upgrade`. An unbound current runtime links every other package
+  action, with `prerequisite_reason: current_runtime_unknown`. Actions, their order and
+  eligibility do not change.
 - **Runtime schedule boundary.** Every schedule end date is the first unsupported day, at
   00:00 UTC. A line is end-of-life from that instant and ending when it falls within a year of
   the assessment. When a source states only the month, the line is ending from the month's

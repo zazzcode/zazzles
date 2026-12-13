@@ -436,9 +436,10 @@ func (b bundle) lifecycleEvidence(project, runtime string) ([]facts.RuntimeConfl
 
 // linkPrerequisites checks each package action of a plan that moves the runtime against the
 // current runtime with the same range matching as eligibility: an action whose target release
-// admits the current runtime stays independent; one admitted only on the evaluated runtime, or
-// whose admission on the current runtime is unknown, names the runtime-upgrade action. An unset
-// or unbound current runtime links every package action. Actions and their order are unchanged.
+// declares no runtime requirement, or admits the current runtime, stays independent; one
+// admitted only on the evaluated runtime, or whose admission on the current runtime is unknown,
+// names the runtime-upgrade action. An unset or unbound current runtime links every other
+// package action. Actions and their order are unchanged.
 func linkPrerequisites(base *facts.RuntimeBaseline, candidates *facts.ProjectCandidates) {
 	match := npm.MatchRange
 	if base.Runtime == "php" {
@@ -462,16 +463,17 @@ func linkPrerequisites(base *facts.RuntimeBaseline, candidates *facts.ProjectCan
 	unknown := base.Current == "" || base.CurrentBasis == "unbound"
 	for i := range candidates.Plan.Actions {
 		action := &candidates.Plan.Actions[i]
+		engines, found := requires[release{action.Package, action.Target}]
+		requirement := strings.TrimSpace(engines[base.Runtime])
+		if action.Target != "" && found && requirement == "" {
+			// A release that declares no runtime requirement works on any runtime.
+			continue
+		}
 		if unknown {
 			action.Basis, action.Prerequisite, action.PrerequisiteReason = "runtime", "runtime-upgrade", "current_runtime_unknown"
 			continue
 		}
 		if action.Target == "" {
-			continue
-		}
-		engines, found := requires[release{action.Package, action.Target}]
-		requirement := strings.TrimSpace(engines[base.Runtime])
-		if found && requirement == "" {
 			continue
 		}
 		if admitted, known := match(base.Current, requirement); found && known && admitted {

@@ -7,7 +7,7 @@
   "advisory_details": "enabled",
   "advisory_evidence": {
     "path": "findings.json",
-    "sha256": "ad8d37cc5a0c5f2bb6e3200c3bb01361fa835d58610648b1bf974dfe9d9e0e72"
+    "sha256": "c1888d69baa24318bc35beec8254d1d466901bbcf15bcae95be067d95e9ec219"
   },
   "scope": "all",
   "layout": "single",
@@ -60,7 +60,7 @@
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "a7f7e24fa505c34e3d08f78835f8b5c347ac7ccb1afd9ad5890e6b87d6d33399",
+    "sha256": "29dd2de60a068033a22cd2f482f52bbdffc771f195e96c571d1e5ea99f5b0ac0",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {

@@ -265,7 +265,8 @@ on 19A and 19B. 19G part 1 (plan fields and layers, 19G §4.2) lands in the same
     - Node and Composer actions get a `prerequisite` from a current-line check in 19E §4.4:
       an action admitted on the current line stays independent, one admitted only on the
       evaluated line links to the runtime action, and an unknown current runtime links with
-      `current_runtime_unknown`. Python's current actions were judged on the current
+      `current_runtime_unknown`. An action whose target release declares no runtime
+      requirement stays independent under any current runtime, including an unknown one. Python's current actions were judged on the current
       environment, so they stay independent.
 
     Because the prerequisite link is what lets the Agent stack only dependent PRs on the runtime
@@ -353,3 +354,5 @@ None that block the work. Part 4 has one licensing check with a default.
   move with the IDs, and the control proves the side's `findings.json` differs only by `runtimes`.
 - Lead, 2026-12-12. 19C+19E review, 19CE-P1: decision 20 adds the impact reason
   `requires_newer_patch`, which never sets `recommended_below_locked_minimum`.
+- Lead, 2026-12-12. 19C+19E review open question: decision 21 keeps an action whose target
+  release declares no runtime requirement independent under any current runtime.

@@ -2383,7 +2383,7 @@
           }
         },
         "limits": {
-          "description": "What limits the projection: metadata_unavailable:<package>, marker_unbound:<variable>, patch_dependent, implementation_unknown, group_not_evaluated:<group>, project_requires_python_unknown, lock_requires_python_unknown:<file>, marker_change_unverified (an edge whose marker the line leaves open), extras_unbound:<package> (a dependency requested with extras, which are not bound).",
+          "description": "What limits the projection: metadata_unavailable:<package>, marker_unbound:<variable>, patch_dependent, implementation_unknown, group_not_evaluated:<group>, project_requires_python_unknown, lock_requires_python_unknown:<file>, marker_change_unverified (an edge whose marker the line leaves open), extras_unbound:<package> (a dependency requested with extras, which are not bound), projected_action_unlinked:<package> (a projected action that names no advisory, not appended).",
           "type": "array",
           "items": {
             "type": "string"
@@ -2429,7 +2429,7 @@
       "type": "object",
       "properties": {
         "status": {
-          "description": "Current: the recommendation's status. Projected: conditional (works only after the runtime move), blocked or unknown.",
+          "description": "Current: the recommendation's status, or absent when no current recommendation reaches the copy. Projected: conditional (works only after the runtime move), blocked or unknown.",
           "type": "string"
         },
         "target": {
@@ -2451,7 +2451,7 @@
       "type": "object",
       "properties": {
         "recommendation": {
-          "description": "The current recommendation's ID; its advisory IDs stay the original ones.",
+          "description": "The current recommendation's ID, whose advisory IDs stay the original ones; for a copy only the projected line reaches, the projected recommendation's ID.",
           "type": "string"
         },
         "current": {
@@ -2461,6 +2461,13 @@
         "projected": {
           "description": "The projected status, target and reason.",
           "$ref": "#/$defs/ProjectionOutcome"
+        },
+        "advisory_ids": {
+          "description": "For a copy only the projected line reaches (current status absent): the original advisory IDs of the copies the projected recommendation clears.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [

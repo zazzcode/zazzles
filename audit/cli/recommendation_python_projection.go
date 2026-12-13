@@ -147,19 +147,14 @@ func (b bundle) compareRecommendations(p *facts.RuntimeProjection, pass pythonPa
 	if pass.assessment.Recommendations != nil {
 		current = *pass.assessment.Recommendations
 	}
-	byController := map[string]*facts.Recommendation{}
-	if projected.Recommendations != nil {
-		for i := range *projected.Recommendations {
-			r := &(*projected.Recommendations)[i]
-			byController[controllerKey(r.Controller)] = r
-		}
-	}
+	match := projectedMatch(projected.Recommendations)
 	originals := map[string]string{}
 	for _, r := range current {
-		if proposed := byController[controllerKey(r.Controller)]; proposed != nil {
+		proposed := match(r)
+		if proposed != nil && originals[proposed.ID] == "" {
 			originals[proposed.ID] = r.ID
 		}
-		outcome := b.projectedOutcome(p, r, byController[controllerKey(r.Controller)], graph)
+		outcome := b.projectedOutcome(p, r, proposed, graph)
 		if r.Status == "candidate-found" && r.Eligibility == "eligible" && len(r.Actions) > 0 &&
 			outcome.Status == "conditional" && outcome.Target == r.Actions[0].Target {
 			continue
@@ -189,15 +184,52 @@ func (b bundle) compareRecommendations(p *facts.RuntimeProjection, pass pythonPa
 		seen[key(a)] = true
 		ids := []string{}
 		for _, id := range a.Recommendations {
-			if original := originals[id]; original != "" && !slices.Contains(ids, original) {
+			original := originals[id]
+			if original == "" {
+				original = b.firstReached(p, id, projected, graph)
+			}
+			if original != "" && !slices.Contains(ids, original) {
 				ids = append(ids, original)
 			}
+		}
+		if len(ids) == 0 {
+			// An action no current recommendation explains would carry no advisory.
+			p.Limits = append(p.Limits, "projected_action_unlinked:"+model.CleanText(a.Package))
+			continue
 		}
 		a.Recommendations, a.Joint = ids, ""
 		a.Basis, a.Prerequisite, a.PrerequisiteReason = "projected", "runtime-upgrade", ""
 		appended = append(appended, a)
 	}
 	return appended
+}
+
+// firstReached records a projected recommendation that no current one matches, because only
+// the projected line reaches its controller, as a change from absent that lists the original
+// advisory IDs of its copies, and returns its ID. It returns "" when the recommendation names
+// no advisory, so the action it explains is not appended.
+func (b bundle) firstReached(p *facts.RuntimeProjection, id string, projected facts.ProjectCandidates, graph facts.Graph) string {
+	if projected.Recommendations == nil {
+		return ""
+	}
+	i := slices.IndexFunc(*projected.Recommendations, func(r facts.Recommendation) bool { return r.ID == id })
+	if i < 0 {
+		return ""
+	}
+	r := (*projected.Recommendations)[i]
+	var advisories []string
+	for _, copy := range slices.Concat(r.Covered, r.Remaining) {
+		advisories = append(advisories, copy.AdvisoryIDs...)
+	}
+	slices.Sort(advisories)
+	if advisories = slices.Compact(advisories); len(advisories) == 0 {
+		return ""
+	}
+	if !slices.ContainsFunc(p.Changes, func(c facts.ProjectionChange) bool { return c.Recommendation == id }) {
+		p.Changes = append(p.Changes, facts.ProjectionChange{Recommendation: id, Current: facts.ProjectionOutcome{Status: "absent"},
+			Projected: b.projectedOutcome(p, r, &r, graph), AdvisoryIDs: advisories})
+	}
+	return id
 }
 
 // projectedOutcome judges one recommendation on the projected line by the Requires-Python of the
@@ -219,7 +251,12 @@ func (b bundle) projectedOutcome(p *facts.RuntimeProjection, current facts.Recom
 	if target == "" {
 		return facts.ProjectionOutcome{Status: "unknown", Reason: reason}
 	}
-	node, ok := graph.Nodes[current.Controller.To]
+	to := current.Controller.To
+	if proposed != nil {
+		// A controller the current graph left unlinked is linked on the line.
+		to = proposed.Controller.To
+	}
+	node, ok := graph.Nodes[to]
 	if !ok {
 		return facts.ProjectionOutcome{Status: "unknown", Target: target, Reason: "controller_not_projected"}
 	}
@@ -262,6 +299,37 @@ func blockedTarget(r *facts.Recommendation) string {
 		}
 	}
 	return ""
+}
+
+// projectedMatch pairs a current recommendation with the projected one of the same
+// controller or, when the line links a controller the current graph left open, with the
+// projected one that names one of its affected copies. The original advisory IDs are reached
+// through that pair.
+func projectedMatch(projected *[]facts.Recommendation) func(facts.Recommendation) *facts.Recommendation {
+	byController := map[string]*facts.Recommendation{}
+	byCopy := map[string]*facts.Recommendation{}
+	if projected != nil {
+		for i := range *projected {
+			r := &(*projected)[i]
+			byController[controllerKey(r.Controller)] = r
+			for _, copy := range slices.Concat(r.Covered, r.Remaining) {
+				if _, seen := byCopy[copy.Location]; !seen && copy.Location != "" {
+					byCopy[copy.Location] = r
+				}
+			}
+		}
+	}
+	return func(current facts.Recommendation) *facts.Recommendation {
+		if r := byController[controllerKey(current.Controller)]; r != nil {
+			return r
+		}
+		for _, copy := range slices.Concat(current.Covered, current.Remaining) {
+			if r := byCopy[copy.Location]; r != nil {
+				return r
+			}
+		}
+		return nil
+	}
 }
 
 func controllerKey(e facts.Edge) string {

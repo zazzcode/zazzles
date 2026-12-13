@@ -463,3 +463,46 @@ func TestPythonProjectionExtraNeverClears(t *testing.T) {
 		t.Errorf("status %s", p.Status)
 	}
 }
+
+// TestPythonProjectionActivatedKeepsAdvisory: a fix the line makes reachable through a marker
+// is appended with the current recommendation of its affected copy, so the action keeps the
+// original advisory, and the change is recorded. No appended action is ever unlinked.
+func TestPythonProjectionActivatedKeepsAdvisory(t *testing.T) {
+	manifest := "[project]\nname = \"zz-app\"\nversion = \"0.1.0\"\nrequires-python = \">=3.9\"\n" +
+		"dependencies = [\"zz-tool>=1.0.0\", \"zz-web>=1.0.0; python_full_version >= '3.10'\"]\n"
+	lock := "version = 1\nrevision = 3\nrequires-python = \">=3.9\"\n\n[[package]]\nname = \"zz-app\"\nversion = \"0.1.0\"\n" +
+		"source = { virtual = \".\" }\ndependencies = [{ name = \"zz-tool\" }, { name = \"zz-web\", marker = \"python_full_version >= '3.10'\" }]\n\n" +
+		"[package.metadata]\nrequires-dist = [{ name = \"zz-tool\", specifier = \">=1.0.0\" }, " +
+		"{ name = \"zz-web\", marker = \"python_full_version >= '3.10'\", specifier = \">=1.0.0\" }]\n\n" +
+		"[[package]]\nname = \"zz-tool\"\nversion = \"1.0.0\"\nsource = { registry = \"https://pypi.org/simple\" }\n\n" +
+		"[[package]]\nname = \"zz-web\"\nversion = \"1.0.0\"\nsource = { registry = \"https://pypi.org/simple\" }\n"
+	edit := withPythonFiles(t, map[string]string{"pyproject.toml": manifest, "uv.lock": lock})
+	out := pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", nil), edit)
+	entry, p := projectionOf(t, out)
+	for _, a := range entry.Plan.Actions {
+		if a.Basis == "projected" && len(a.Recommendations) == 0 {
+			t.Errorf("unlinked projected action %+v", a)
+		}
+	}
+	web := slices.IndexFunc(entry.Plan.Actions, func(a facts.PlanAction) bool { return a.Package == "zz-web" })
+	if web < 0 {
+		t.Fatalf("zz-web not appended: %+v", entry.Plan.Actions)
+	}
+	action := entry.Plan.Actions[web]
+	if action.Target != "2.0.0" || action.Basis != "projected" || len(action.Recommendations) != 1 {
+		t.Fatalf("zz-web action %+v", action)
+	}
+	// The current graph never reached zz-web, so no current recommendation exists: the change
+	// names the projected one, from absent, with the copy's original advisory.
+	if slices.ContainsFunc(*entry.Recommendations, func(r facts.Recommendation) bool { return r.Controller.Name == "zz-web" }) {
+		t.Fatalf("fixture premise: a current zz-web recommendation exists")
+	}
+	want := facts.ProjectionChange{Recommendation: action.Recommendations[0], Current: facts.ProjectionOutcome{Status: "absent"},
+		Projected: facts.ProjectionOutcome{Status: "conditional", Target: "2.0.0"}, AdvisoryIDs: []string{"ZZ-2026-WEB"}}
+	if !slices.ContainsFunc(p.Changes, func(c facts.ProjectionChange) bool {
+		return c.Recommendation == want.Recommendation && c.Current == want.Current && c.Projected == want.Projected &&
+			slices.Equal(c.AdvisoryIDs, want.AdvisoryIDs)
+	}) {
+		t.Errorf("no change %+v in %+v", want, p.Changes)
+	}
+}

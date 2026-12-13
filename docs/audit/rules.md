@@ -809,11 +809,16 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   `requires-python`, `poetry.lock` `python-versions`, `pdm.lock` target `requires_python` and
   the `Pipfile.lock` interpreter for the locks. A lock blocks the line when every range it
   records excludes it; a constraint that cannot be read adds
-  `project_requires_python_unknown` or `lock_requires_python_unknown:<file>`. The plan then starts with
-  `runtime-upgrade`, keeps the current actions in order and appends each action only the
+  `project_requires_python_unknown` or `lock_requires_python_unknown:<file>`. The plan then
+  starts with `runtime-upgrade`, keeps the current actions in order and appends each action only the
   projection finds with `basis: projected` and `prerequisite: runtime-upgrade`, keeping its
-  recommendation's original advisories. Its target needs the recommended runtime in the digest
-  (`needs_recommended`). Nothing is resolved: a case that needs a fresh resolution is
+  recommendation's original advisories. A current recommendation is matched by its
+  controller, or by an affected copy when the line links a controller the current graph left
+  open. A copy only the line reaches has no current recommendation: its action names the
+  projected recommendation, which `changes` records with current status `absent` and the
+  copies' original `advisory_ids`. An action that names no advisory is not appended, with the
+  limit `projected_action_unlinked:<package>`. An appended action's target needs the
+  recommended runtime in the digest (`needs_recommended`). Nothing is resolved: a case that needs a fresh resolution is
   `unknown`.
 - **Impact on both lines.** Impact is also computed on the current bound value, so a row for
   the current line appears even when nothing moves. Each row names its `line` and `reason`:

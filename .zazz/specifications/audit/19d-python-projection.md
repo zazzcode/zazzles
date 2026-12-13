@@ -133,11 +133,11 @@ How it works:
 | --- | --- |
 | `line`, `tested` | The line and `{kind: "range", admitted}` |
 | `status` | `compatible`, `conditional`, `blocked` or `unknown` |
-| `changes[]` | `{recommendation, current: {status, reason}, projected: {status, target, reason}}` for each recommendation whose outcome differs |
+| `changes[]` | `{recommendation, current: {status, reason}, projected: {status, target, reason}, advisory_ids}` for each recommendation whose outcome differs; `advisory_ids` only for a copy the line first reaches (current `absent`) |
 | `blockers[]` | `{kind, package, version, file, requires}`: `project_requires_python`, `lock_requires_python`, `locked_release_requires_python`, `candidate_requires_python` |
 | `edges[]` | `{from, to, marker, change, locked, affected, group}`; `change`: `activated`, `removed`, `unknown` |
 | `regeneration[]` | `{file, reason}`: `lock_requires_python_excludes`, `marker_edges_changed`, `new_dependency_unlocked` |
-| `limits[]` | `metadata_unavailable:<package>`, `marker_unbound:<variable>`, `patch_dependent`, `implementation_unknown`, `group_not_evaluated:<group>`, `project_requires_python_unknown`, `lock_requires_python_unknown:<file>`, `marker_change_unverified`, `extras_unbound:<package>` |
+| `limits[]` | `metadata_unavailable:<package>`, `marker_unbound:<variable>`, `patch_dependent`, `implementation_unknown`, `group_not_evaluated:<group>`, `project_requires_python_unknown`, `lock_requires_python_unknown:<file>`, `marker_change_unverified`, `extras_unbound:<package>`, `projected_action_unlinked:<package>` |
 
 A candidate's projected status depends on its `Requires-Python`:
 
@@ -326,6 +326,14 @@ Halt on any of these:
     (AC 3 row, now an edge and `Pipfile.lock` regeneration at command level) and asserted for
     `requirements.txt` by `TestFlatEdgeChanges`. Tests: `TestPythonProjectionMarkers`,
     `TestPythonProjectionExtraNeverClears`, `TestFlatEdgeChanges`.
+- Lead, 2026-12-12. Review decision 3 (19D-P4): an appended action keeps its original advisory
+  IDs. A current recommendation is matched by controller, else by an affected copy it names. A
+  dependency the line first reaches has no current recommendation (the reviewer's
+  marker-gated `zz-web`): the action names the projected recommendation, which `changes[]`
+  records with current status `absent` and `advisory_ids` (new optional field). An action that
+  names no advisory is not appended (`projected_action_unlinked:<package>`). Test:
+  `TestPythonProjectionActivatedKeepsAdvisory` (red at the review commit: the action had
+  `recommendations: []`).
 
 ## Shared agent rules
 

@@ -63,6 +63,15 @@ findings or use this output as a signed inventory.
 
 Run the [strict coverage checks](#check-both-scopes) on both saved Python scopes.
 
+Compare compiler output bytes with `projects[].passes[].raw_sources` in each
+scope. Match the repository-relative `path` and `sha256` for every observed
+input, including shared includes. Keep missing or conflicting observations
+open. For requirements, `snapshot_sha256` describes normalized detector input.
+Check `inputs[].sha256` separately for committed bytes. A matching output
+digest cannot authenticate a compiler. Keep generated pins held until a
+trusted issuer binds the committed inputs, compiler, options, environment,
+outputs and scopes.
+
 1. Inventory interpreters, platforms, indexes, active markers, extras, groups,
    constraints, includes, hashes and lock producer. Use Audit with
    `--ecosystems python`. Supported locks take precedence over requirements.

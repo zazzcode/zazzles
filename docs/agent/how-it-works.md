@@ -81,6 +81,15 @@ the capture. It checks the revision in both reports. A normalized detector
 input can differ from the original requirements file. The command compares
 the raw source digests, including captured includes, with Git instead.
 
+Each Python pass lists captured files in `raw_sources` with a repository-relative
+`path` and `sha256`. Look there for the observed bytes of an included file,
+constraint or generated pin. A shared file can appear in several passes.
+The field is absent when the pass has no raw source evidence. For a lock,
+the snapshot itself supplies the lock bytes. For requirements,
+`snapshot_sha256` identifies the normalized detector input.
+The separate `inputs[].sha256` identifies the committed blob when present.
+An untracked output can have an observed digest while its binding stays held.
+
 Keep the reported bundle digests with the run. They identify the bytes
 read during diagnosis. They cannot authenticate who produced them.
 A bound input links a successful detector pass to source bytes. The

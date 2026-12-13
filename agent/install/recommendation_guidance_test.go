@@ -20,7 +20,7 @@ func TestInstallRecommendationEvidenceGuidance(t *testing.T) {
 		}},
 		{"references/dependencies.md", []string{
 			"recommendations.md", "at baseline intake", "even with zero package findings", "after a runtime change",
-			"before package selection", "final candidate revision", "exact published head", "exact integrated commit",
+			"before selecting the `dependent` actions", "final candidate revision", "exact published head", "exact integrated commit",
 		}},
 		{"references/strategy.md", []string{
 			"recommendations.md", "compare audit recommendations with native and targeted trials", "explain divergence",

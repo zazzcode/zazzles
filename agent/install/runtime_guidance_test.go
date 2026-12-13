@@ -1,7 +1,9 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -25,7 +27,7 @@ func TestInstallRuntimeLifecycleGuidance(t *testing.T) {
 			"audit compare --before", "--parent", "--format evidence", "--advisory", "--library",
 		}, []string{
 			"check [runtime lifecycle](runtimes.md)", "capture audit at that clean revision",
-			"make the runtime upgrade the first implementation layer", "select and resolve package changes on the new runtime",
+			"make the runtime upgrade the first implementation layer", "select and resolve the dependent package changes on the new runtime",
 			"compare both scopes to the original baseline",
 		}},
 		{"references/runtimes.md", []string{
@@ -44,7 +46,7 @@ func TestInstallRuntimeLifecycleGuidance(t *testing.T) {
 			"at least 12 months of security support", "planning decision, not missing evidence", "do not recapture for it",
 		}, []string{
 			"before package selection or resolution", "retain the original runtime and dependency baselines",
-			"audit query runtime", "reread the live upstream sources only", "first implementation layer", "select package changes and regenerate lockfiles on the new runtime",
+			"audit query runtime", "reread the live upstream sources only", "first implementation layer", "select the dependent package changes and regenerate their lockfiles on the new runtime",
 			"compare both scopes against the original baselines",
 		}},
 	}
@@ -67,6 +69,27 @@ func TestInstallRuntimeLifecycleGuidance(t *testing.T) {
 					}
 				}
 			})
+		}
+		// Package selection on the moved runtime applies to dependent actions only; independent
+		// actions are planned on the base. No sentence selects or trials packages there unqualified.
+		entries, err := os.ReadDir(filepath.Join(target, filepath.FromSlash(dir), "references"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		paths := []string{dir + "/SKILL.md"}
+		for _, entry := range entries {
+			paths = append(paths, dir+"/references/"+entry.Name())
+		}
+		for _, path := range paths {
+			body := strings.Join(strings.Fields(strings.ToLower(readFixture(t, target, path))), " ")
+			for sentence := range strings.SplitSeq(body, ". ") {
+				selects := strings.Contains(sentence, "select") || strings.Contains(sentence, "trials")
+				moved := slices.ContainsFunc([]string{"new runtime", "verified runtime", "verified line", "upgraded runtime", "new base"},
+					func(s string) bool { return strings.Contains(sentence, s) })
+				if selects && moved && !strings.Contains(sentence, "dependent") {
+					t.Errorf("%s selects packages on the moved runtime without limiting it to dependent actions: %q", path, sentence)
+				}
+			}
 		}
 	}
 }

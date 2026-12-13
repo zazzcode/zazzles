@@ -4,9 +4,9 @@
 
 - Capture and read recommendation evidence at baseline intake, including when
   Audit reports zero findings. After a runtime change, repeat on the verified
-  runtime before package selection. Repeat at the final candidate, each exact
-  published head and the exact integrated commit when available. This capture
-  is optional for exploratory trials.
+  runtime before selecting the dependent actions. Repeat at the final
+  candidate, each exact published head and the exact integrated commit when
+  available. This capture is optional for exploratory trials.
 - Account for all and production scopes at each required revision. Use one
   combined capture with both passes where the [signed intake contract](records.md#collect-evidence)
   requires it. Record its actual recommendation assessment scope and reconcile
@@ -110,8 +110,9 @@ locks and installs. Follow the [draft PR review checklist](stack.md#draft-pr-rev
   prerequisites.
 - After a runtime change or when the assessment used a different or unbound
   runtime, capture fresh Audit evidence for all and production scopes on the
-  selected, verified line before package selection. Run the native resolver on
-  that line. Record the conflict, why the plan diverged and the resolver outcome
+  selected, verified line before selecting actions that depend on it;
+  independent actions proceed on the base. Run the native resolver on that
+  line. Record the conflict, why the plan diverged and the resolver outcome
   in the review evidence.
 
 ## Recover and recheck

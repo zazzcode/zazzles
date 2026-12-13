@@ -373,6 +373,13 @@ pushed before part 1 is green.
   `reevaluate_copy` before the change. Its second case changes the companion under the same
   evaluator and requires intake to fail; it kills the mutant that drops the same-evaluator
   guard, which survived before.
+- Lead, 2026-12-13. 19G review, 19G-P4 and 19G-P6: package selection on the new runtime applies
+  to `dependent` actions only; `independent` actions are selected on the base (plan decision 21).
+  `dependencies.md` step 2, `runtimes.md` "Verify and report", `recommendations.md` "Capture and
+  bind" and "Check the evaluated runtime", and `strategy.md` ("both trials of dependent
+  strategies") say so. `TestInstallRuntimeLifecycleGuidance` now fails on any installed sentence
+  that selects or trials packages on the new, upgraded or verified runtime or a new base
+  without naming dependent actions; it flags all four references at the previous text.
 
 ## Shared agent rules
 

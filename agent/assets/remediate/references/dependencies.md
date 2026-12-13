@@ -15,8 +15,9 @@
    `required` or `floor_only`, and measure the release first for `unverified`. Stack
    only `dependent` actions on that layer and hold them until it is verified. Plan
    `independent` actions on the base revision. After a runtime change, verify the upgrade
-   and capture and read recommendation evidence before package selection. Then select and
-   resolve package changes on the new runtime. Use the [strategy](strategy.md) and
+   and capture and read recommendation evidence before selecting the `dependent` actions.
+   Then select and resolve the dependent package changes on the new runtime; independent
+   actions proceed on the base. Use the [strategy](strategy.md) and
    [branch management](stack.md) guides for subsequent package choices and dependent layers.
    Check every association against the grant. Prioritize production exposure, severity,
    prerequisites unlocked and shared fixes. Explain exceptions and reserve disjoint work

@@ -102,6 +102,14 @@ The `scope` subtest adds to `eol-python` a `Dockerfile` (`python:3.11-slim AS bu
 gain `3.11` `ending` (`2027-10`) and `3.13` `supported` (`2029-10`) from the `Dockerfile`, then
 `3.12` `supported` (`2028-10`) from the workflow; the measured release adds no row.
 
+## Pre-discovery copier control
+
+`pre19/copier-refs.json` pins the complete raw path and SHA-256 pairs from the pre-discovery
+Audit code at `93b061f2`. The captures used today's fixture inputs and the same deterministic
+fake tools and clocks as `TestRuntimeCaptureAddsNoBundleReference`. It also pins the stored
+recommendation manifests as they existed at that commit. The test compares the current
+capture to these pairs and checks each inline lifecycle and schedule object recursively.
+
 ## Baseline evidence (19E)
 
 Each fixture carries its local registry responses under `registry/` (npm documents by name,

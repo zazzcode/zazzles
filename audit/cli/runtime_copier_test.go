@@ -2,28 +2,32 @@ package cli
 
 import (
 	"encoding/json"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 )
 
-// gatherBundleRefs collects every {path, sha256} pair whose path starts with raw/, as the
-// Agent's intake copier does.
-func gatherBundleRefs(value any, refs map[string]string) {
+// gatherBundleRefs collects every {path, sha256} pair whose path starts with raw/.
+func gatherBundleRefs(t *testing.T, value any, refs map[string]string) {
+	t.Helper()
 	switch v := value.(type) {
 	case map[string]any:
 		name, hasPath := v["path"].(string)
 		sum, hasSum := v["sha256"].(string)
 		if hasPath && hasSum && strings.HasPrefix(name, "raw/") {
+			if previous, exists := refs[name]; exists && previous != sum {
+				t.Fatalf("conflicting copier references for %s: %s and %s", name, previous, sum)
+			}
 			refs[name] = sum
 		}
 		for _, child := range v {
-			gatherBundleRefs(child, refs)
+			gatherBundleRefs(t, child, refs)
 		}
 	case []any:
 		for _, child := range v {
-			gatherBundleRefs(child, refs)
+			gatherBundleRefs(t, child, refs)
 		}
 	}
 }
@@ -49,37 +53,124 @@ func pathDigestObjects(value any) int {
 	return count
 }
 
-// TestRuntimeCaptureAddsNoBundleReference: the inline lifecycle and schedule
-// objects hold no {path, sha256} pair, so the bundle references a copier follows are those of
-// run.json without them.
+// TestRuntimeCaptureAddsNoBundleReference compares complete path/digest pairs against
+// independently captured manifests from the pre-discovery slice base.
 func TestRuntimeCaptureAddsNoBundleReference(t *testing.T) {
-	bundles := map[string]string{}
-	for _, fixture := range []string{"eol-node", "eol-python", "multi"} {
-		_, bundles[fixture] = lifecycleRun(t, fixture, 0)
+	var expected map[string]map[string]string
+	if err := json.Unmarshal(get(t, "../testdata/runtime/pre19/copier-refs.json"), &expected); err != nil {
+		t.Fatal(err)
 	}
-	bundles["vuln-nextjs"] = goldenBundle(t, "pnpm/vuln-nextjs")
-	for name, out := range bundles {
-		var run map[string]any
-		if err := json.Unmarshal(get(t, filepath.Join(out, "raw", "run.json")), &run); err != nil {
-			t.Fatal(err)
-		}
-		if run["runtime_lifecycle"] == nil || run["runtime_schedules"] == nil {
-			t.Fatalf("%s: run.json lacks an inline lifecycle object or schedule", name)
-		}
-		for _, field := range []string{"runtime_lifecycle", "runtime_schedules"} {
-			if n := pathDigestObjects(run[field]); n != 0 {
-				t.Errorf("%s: %s holds %d {path, sha256} objects", name, field, n)
+	manifests := copierFixtureManifests(t)
+	for name, data := range manifests {
+		t.Run(name, func(t *testing.T) {
+			var run map[string]any
+			if err := json.Unmarshal(data, &run); err != nil {
+				t.Fatal(err)
 			}
-		}
-		all, without := map[string]string{}, map[string]string{}
-		gatherBundleRefs(run, all)
-		delete(run, "runtime_lifecycle")
-		delete(run, "runtime_schedules")
-		gatherBundleRefs(run, without)
-		if len(all) != len(without) {
-			t.Errorf("%s: references %v, without the inline objects %v", name, all, without)
+			legacy := name == "recommendations/legacy08" || name == "recommendations/legacy10"
+			for _, field := range []string{"runtime_lifecycle", "runtime_schedules"} {
+				if run[field] == nil && !legacy {
+					t.Errorf("run.json lacks %s", field)
+				}
+				if n := pathDigestObjects(run[field]); n != 0 {
+					t.Errorf("%s holds %d {path, sha256} objects", field, n)
+				}
+			}
+			actual := map[string]string{}
+			gatherBundleRefs(t, run, actual)
+			want, exists := expected[name]
+			if !exists {
+				t.Fatalf("no pre-discovery control for %s", name)
+			}
+			if !maps.Equal(actual, want) {
+				for path, sha := range actual {
+					if want[path] != sha {
+						t.Errorf("reference %s has digest %s, pre-discovery digest %q", path, sha, want[path])
+					}
+				}
+				for path, sha := range want {
+					if _, exists := actual[path]; !exists {
+						t.Errorf("pre-discovery reference missing: %s %s", path, sha)
+					}
+				}
+			}
+		})
+	}
+	for name := range expected {
+		if _, exists := manifests[name]; !exists {
+			t.Errorf("pre-discovery control %s has no current manifest", name)
 		}
 	}
+}
+
+func copierFixtureManifests(t *testing.T) map[string][]byte {
+	t.Helper()
+	read := func(out string) []byte { return get(t, filepath.Join(out, "raw", "run.json")) }
+	manifests := map[string][]byte{}
+	for _, tc := range []struct {
+		name string
+		exit int
+		args []string
+	}{
+		{"eol-node", 0, nil}, {"eol-python", 0, nil}, {"multi", 0, nil},
+		{"hostile", 3, nil}, {"bindings", 3, []string{"--ecosystems", "npm,python,php"}},
+	} {
+		fakeTools(t, "npm", "pnpm")
+		pythonTool(t, "pip-audit", "2.10.1", "", get(t, "../testdata/pip-audit/outputs/clean.json"), 0)
+		dir := t.TempDir()
+		target := cloneFixture(t, dir, filepath.Join("runtime", tc.name))
+		out := filepath.Join(dir, "out")
+		expect(t, tc.exit, lifecycleEnv(), append([]string{"run", "--target", target, "--out", out, "--no-input"}, tc.args...)...)
+		manifests[tc.name] = read(out)
+	}
+	for _, fixture := range []string{"pnpm/vuln-nextjs", "layouts/monorepo", "npm/mixed"} {
+		manifests[fixture] = read(goldenBundle(t, fixture))
+	}
+	{
+		target := cloneFixture(t, t.TempDir(), "pip-audit/threatbyte")
+		out := filepath.Join(t.TempDir(), "out")
+		expect(t, 0, testEnv(), "ingest", "--target", target, "--out", out, "--pip-all",
+			filepath.Join(target, "audit.json"), "--tool-version", "pip-audit=2.10.1")
+		manifests["pip-audit/threatbyte"] = read(out)
+	}
+	for _, fixture := range []string{"runtime/eol-php", "composer/vuln-symfony"} {
+		fakeTools(t)
+		dir := t.TempDir()
+		target := cloneFixture(t, dir, fixture)
+		out := filepath.Join(dir, "out")
+		all, prod := composerFakePass{stdout: composerClean}, composerFakePass{stdout: composerClean}
+		env := lifecycleEnv()
+		if fixture == "composer/vuln-symfony" {
+			all = composerFakePass{stdout: string(get(t, filepath.Join(target, "all.json"))), exit: 1}
+			prod = composerFakePass{stdout: string(get(t, filepath.Join(target, "prod.json"))), exit: 1}
+			env = testEnv()
+		}
+		installFakeComposer(t, target, "", target, all, prod)
+		expect(t, 0, env, "run", "--target", target, "--out", out, "--ecosystems", "php", "--no-input")
+		manifests[fixture] = read(out)
+	}
+	{
+		services := fixtureServices(t)
+		env := testEnv()
+		useServices(&env, services)
+		t.Setenv("NVD_API_KEY", "test-capture-key")
+		fakeTools(t, "pnpm")
+		dir := t.TempDir()
+		target := cloneFixture(t, dir, "pnpm/vuln-nextjs")
+		out := filepath.Join(dir, "out")
+		expect(t, 0, env, "run", "--target", target, "--out", out)
+		manifests["pnpm/vuln-nextjs enriched"] = read(out)
+	}
+	fakeTools(t, "npm", "pnpm")
+	for _, fixture := range []string{"npm/base", "npm/fix-one", "npm/feed-drop"} {
+		manifests["compare/"+fixture] = read(auditFixture(t, fixture, "npm"))
+	}
+	manifests["compare/composer/before"] = read(composerBundle(t, "before", 1, 1, false))
+	manifests["compare/composer/after"] = read(composerBundle(t, "after", 1, 0, false))
+	for _, bundle := range []string{"bundle", "legacy08", "legacy10"} {
+		manifests["recommendations/"+bundle] = read(filepath.Join("..", "testdata", "recommendations", bundle))
+	}
+	return manifests
 }
 
 // TestComparisonContextRolesUnchanged: the comparison capture of projects with runtime

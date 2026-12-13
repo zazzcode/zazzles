@@ -450,6 +450,15 @@ fails, or the change would need a new comparison-context role or bound file.
     binding evaluates. An unreadable file still stops the walk. Python and PHP version files
     keep the nearest-directory walk.
 
+### PR #148 copier control
+
+- SD-13. `TestRuntimeCaptureAddsNoBundleReference` compares each manifest's raw path and
+  digest pairs against `audit/testdata/runtime/pre19/copier-refs.json`. The counts and pairs
+  were captured with slice-base code at `93b061f2` and the same fake detector fixtures.
+  The comparison includes the six 19B fixtures, golden fixture captures and comparison
+  sides, and the three saved recommendation bundles. The test also checks both inline
+  objects recursively for path and digest keys.
+
 ## Shared agent rules
 
 Shared agent rules for every slice:

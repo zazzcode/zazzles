@@ -139,7 +139,7 @@ func TestLoadModule(t *testing.T) {
 	}
 
 	saved := readOverrides
-	readOverrides = append(slices.Clone(saved), readOverride{"cli", "..", nil, "test"})
+	readOverrides = append(slices.Clone(saved), readOverride{"cli", "..", nil, "test", false})
 	t.Cleanup(func() { readOverrides = saved })
 	m, err = loadModule(dir)
 	if err != nil {
@@ -219,7 +219,7 @@ func TestLoadModuleRefusesABrokenPackage(t *testing.T) {
 func TestRunWritesMatrix(t *testing.T) {
 	isolateGo(t)
 	saved := readOverrides
-	readOverrides = append(slices.Clone(saved), readOverride{"cli", "..", nil, "test"})
+	readOverrides = append(slices.Clone(saved), readOverride{"cli", "..", nil, "test", false})
 	t.Cleanup(func() { readOverrides = saved })
 	dir := writeFixture(t)
 	gitIn(t, dir, "init", "-q")
@@ -236,8 +236,8 @@ func TestRunWritesMatrix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"docs/new.md", "lex/testdata/in.txt", "lex/testdata/renamed.txt"}; !slices.Equal(changed, want) {
-		t.Errorf("changed %q, want %q (a rename lists both paths)", changed, want)
+	if want := []string{"docs/new.md", "lex/testdata/in.txt", "lex/testdata/renamed.txt"}; !slices.Equal(changed.files, want) || changed.docsOnly {
+		t.Errorf("changed %+v, want a mixed diff with %q (a rename lists both paths)", changed, want)
 	}
 
 	output := filepath.Join(t.TempDir(), "github-output")
@@ -250,7 +250,7 @@ func TestRunWritesMatrix(t *testing.T) {
 		t.Fatal(err)
 	}
 	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
-	if want := []string{"areas=cli lex", "go_files=", "vet=example.com/m/cli example.com/m/lex", "lint_assets=false", "installer=false"}; len(lines) != 6 || !slices.Equal(lines[1:], want) {
+	if want := []string{"areas=cli lex", "go_files=", "vet=example.com/m/cli example.com/m/lex", "lint_assets=false", "installer=false", "docs_only=false"}; len(lines) != 7 || !slices.Equal(lines[1:], want) {
 		t.Fatalf("output:\n%s", data)
 	}
 	var matrix struct{ Include []matrixEntry }
@@ -302,6 +302,18 @@ func TestRepositoryReads(t *testing.T) {
 		}
 	}
 	if got := choose(m, []string{"docs/scan/README.md", ".zazz/project/implementation-plan.md"}).selected(); len(got) != 0 {
-		t.Errorf("documentation-only change selects %d packages", len(got))
+		t.Errorf("unread prose selects %d packages in the ordinary selector", len(got))
+	}
+	// The docs-only lane bypasses selection. When a PR mixes these paths with
+	// code, the ordinary selector must still know which tests read them.
+	for _, tc := range []struct{ file, reader string }{
+		{"docs/README.md", "audit/cli"},
+		{"docs/agent/running-a-remediation.md", "agent/install"},
+		{"agent/assets/remediate/SKILL.md", "agent/install"},
+	} {
+		selected := choose(m, []string{tc.file}).selected()
+		if !slices.ContainsFunc(selected, func(p *pkg) bool { return p.Dir == tc.reader }) {
+			t.Errorf("%s must select %s", tc.file, tc.reader)
+		}
 	}
 }

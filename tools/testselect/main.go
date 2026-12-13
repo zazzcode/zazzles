@@ -2,15 +2,16 @@
 Command testselect chooses the Go test packages a change can affect and groups them
 by area for the CI test jobs.
 
-It reads the changed files between two commits, the module's package graph from
-go list (test imports included), the files each package embeds, and the paths each
-package's tests read outside their own directory. It prints every selected package
-with the reason it was selected. With -all, or when anything goes wrong, it selects
-every package: a selection mistake must cost time, never coverage.
+It identifies documentation-only diffs before loading the Go package graph.
+For other changes it uses go list (test imports included), embedded files, and
+paths each package's tests read outside their own directory. It prints every
+selected package and its reason. With -all, or when selection is uncertain, it
+selects every package. With -push only a verified documentation diff narrows it.
 
 Usage:
 
 	go run ./tools/testselect -base <commit> -head <commit> [-github-output <file>]
+	go run ./tools/testselect -push -base <commit> -head <commit> [-github-output <file>]
 	go run ./tools/testselect -all [-github-output <file>]
 	go run ./tools/testselect -reads
 */
@@ -35,10 +36,11 @@ func run(dir string, args []string, stdout, stderr io.Writer) int {
 	base := flags.String("base", "", "base commit of the change")
 	head := flags.String("head", "HEAD", "head commit of the change")
 	all := flags.Bool("all", false, "select every package")
+	push := flags.Bool("push", false, "select every package unless an ancestor diff contains only documentation")
 	reads := flags.Bool("reads", false, "list what each package's tests read outside its directory, then exit")
 	output := flags.String("github-output", "", "append the matrix to this GitHub Actions output file")
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: go run ./tools/testselect -base <commit> [-head <commit>] | -all [-github-output <file>] | -reads")
+		fmt.Fprintln(stderr, "Usage: go run ./tools/testselect [-push] -base <commit> [-head <commit>] | -all [-github-output <file>] | -reads")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
@@ -47,7 +49,7 @@ func run(dir string, args []string, stdout, stderr io.Writer) int {
 		}
 		return 2
 	}
-	if *reads && flags.NArg() == 0 && *base == "" && !*all {
+	if *reads && flags.NArg() == 0 && *base == "" && !*all && !*push {
 		m, err := loadModule(dir)
 		if err != nil {
 			fmt.Fprintf(stderr, "testselect: %v\n", err)
@@ -56,32 +58,12 @@ func run(dir string, args []string, stdout, stderr io.Writer) int {
 		m.printReads(stdout)
 		return 0
 	}
-	if flags.NArg() != 0 || *reads || (*base == "") == !*all {
+	if flags.NArg() != 0 || *reads || (*all && (*base != "" || *push)) || (!*all && !*push && *base == "") {
 		flags.Usage()
 		return 2
 	}
 
-	var sel selection
-	m, err := loadModule(dir)
-	switch {
-	case err != nil:
-		// Without the package graph nothing can be narrowed: test the whole module in
-		// one job, and every test without the race detector too, since the race-skipped
-		// tests are unknown.
-		fmt.Fprintf(stderr, "::warning::testselect: %v; selecting every package\n", err)
-		sel = selection{fallback: "package graph unavailable: " + err.Error()}
-	case *all:
-		sel = selectAll(m, "every package requested (-all)")
-	default:
-		changed, err := changedFiles(dir, *base, *head)
-		if err != nil {
-			fmt.Fprintf(stderr, "::warning::testselect: %v; selecting every package\n", err)
-			sel = selectAll(m, "changed files unknown: "+err.Error())
-		} else {
-			sel = choose(m, changed)
-		}
-	}
-
+	sel := planSelection(dir, *base, *head, *all, *push, stderr)
 	sel.print(stdout)
 	{
 		c := sel.checks(dir)
@@ -95,6 +77,38 @@ func run(dir string, args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	return 0
+}
+
+func planSelection(dir, base, head string, all, push bool, stderr io.Writer) selection {
+	var diff changeSet
+	var diffErr error
+	if !all {
+		if push && (base == "" || !isAncestor(dir, base, head)) {
+			diffErr = fmt.Errorf("push base is missing or cannot be verified as an ancestor")
+		} else {
+			diff, diffErr = changedFiles(dir, base, head)
+			if diffErr == nil && diff.docsOnly {
+				return selection{docsOnly: true}
+			}
+		}
+	}
+	m, err := loadModule(dir)
+	switch {
+	case err != nil:
+		// Without the graph, race-skipped tests are also unknown. Run the whole
+		// module with and without the race detector in the fallback job.
+		fmt.Fprintf(stderr, "::warning::testselect: %v; selecting every package\n", err)
+		return selection{fallback: "package graph unavailable: " + err.Error()}
+	case diffErr != nil:
+		fmt.Fprintf(stderr, "::warning::testselect: %v; selecting every package\n", diffErr)
+		return selectAll(m, "changed files unknown: "+diffErr.Error())
+	case all:
+		return selectAll(m, "every package requested (-all)")
+	case push:
+		return selectAll(m, "push without a documentation-only diff")
+	default:
+		return choose(m, diff.files)
+	}
 }
 
 // matrixEntry is one test job: the packages of one area, and the race-skipped tests
@@ -121,8 +135,8 @@ func writeOutput(dir, name string, sel selection) error {
 		areas = append(areas, e.Area)
 	}
 	c := sel.checks(dir)
-	_, err = fmt.Fprintf(f, "matrix=%s\nareas=%s\ngo_files=%s\nvet=%s\nlint_assets=%t\ninstaller=%t\n",
-		data, strings.Join(areas, " "), c.GoFiles, c.Vet, c.LintAssets, c.Installer)
+	_, err = fmt.Fprintf(f, "matrix=%s\nareas=%s\ngo_files=%s\nvet=%s\nlint_assets=%t\ninstaller=%t\ndocs_only=%t\n",
+		data, strings.Join(areas, " "), c.GoFiles, c.Vet, c.LintAssets, c.Installer, sel.docsOnly)
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}

@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Zazzles Agent Code Scan entry navigation v1",
+  "description": "Resolve sibling schemas locally. The CLI checks exact keys, pins, lineage, inventory, ordering, uniqueness and byte limits.",
+  "oneOf": [
+    {"$ref": "#/$defs/request"},
+    {"$ref": "#/$defs/navigation"},
+    {"$ref": "#/$defs/diagnostic"}
+  ],
+  "$defs": {
+    "schema": {"const": "zazzles.agent.scan-location/v1"},
+    "bind": {
+      "allOf": [
+        {"$ref": "zazzles.agent.scan-comparison.v1.schema.json#/$defs/bindRequest"},
+        {"not": {"required": ["carry_forward"]}}
+      ]
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "before", "after"],
+      "properties": {
+        "schema": {"$ref": "#/$defs/schema"},
+        "before": {"$ref": "#/$defs/bind"},
+        "after": {"$ref": "#/$defs/bind"}
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "current_entry_id", "work_ids"],
+      "properties": {
+        "entry_id": {"$ref": "zazzles.agent.scan-intake.v1.schema.json#/$defs/opaque256"},
+        "current_entry_id": {
+          "oneOf": [
+            {"type": "null"},
+            {"$ref": "zazzles.agent.scan-intake.v1.schema.json#/$defs/opaque256"}
+          ]
+        },
+        "work_ids": {
+          "type": "array",
+          "items": {"$ref": "zazzles.agent.scan-intake.v1.schema.json#/$defs/workID"},
+          "uniqueItems": true,
+          "maxItems": 1000000
+        }
+      }
+    },
+    "navigation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "kind", "before", "after", "entries", "holds"],
+      "properties": {
+        "schema": {"$ref": "#/$defs/schema"},
+        "kind": {"const": "navigation"},
+        "before": {"$ref": "zazzles.agent.scan-comparison.v1.schema.json#/$defs/pins"},
+        "after": {"$ref": "zazzles.agent.scan-comparison.v1.schema.json#/$defs/pins"},
+        "entries": {"type": "array", "items": {"$ref": "#/$defs/entry"}, "maxItems": 1000000},
+        "holds": {
+          "type": "array",
+          "items": {"$ref": "zazzles.agent.scan-comparison.v1.schema.json#/$defs/hold"},
+          "uniqueItems": true
+        }
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "kind", "holds"],
+      "properties": {
+        "schema": {"$ref": "#/$defs/schema"},
+        "kind": {"const": "navigation"},
+        "holds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "zazzles.agent.scan-comparison.v1.schema.json#/$defs/diagnosticHold"},
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

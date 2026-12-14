@@ -33,25 +33,34 @@ func compare(req RequestPair, b *budget) (Comparison, error) {
 	if err := validateComparisonRequest(req); err != nil {
 		return Comparison{}, err
 	}
-	before, beforeHold, err := loadBoundCapture(req.Before, b)
+	before, after, holds, err := loadBoundPair(req.Before, req.After, b)
 	if err != nil {
 		return Comparison{}, err
 	}
-	after, afterHold, err := loadBoundCapture(req.After, b)
-	if err != nil {
-		return Comparison{}, err
-	}
-	if beforeHold != "" || afterHold != "" {
-		var holds []Hold
-		if beforeHold != "" {
-			holds = append(holds, Hold{"before", beforeHold})
-		}
-		if afterHold != "" {
-			holds = append(holds, Hold{"after", afterHold})
-		}
+	if len(holds) > 0 {
 		return bindingDiagnostic(holds...), nil
 	}
 	return compareBound(req, before, after, b)
+}
+
+// loadBoundPair shares the capture budget and reports both binding failures.
+func loadBoundPair(left, right Request, b *budget) (boundCapture, boundCapture, []Hold, error) {
+	before, beforeHold, err := loadBoundCapture(left, b)
+	if err != nil {
+		return boundCapture{}, boundCapture{}, nil, err
+	}
+	after, afterHold, err := loadBoundCapture(right, b)
+	if err != nil {
+		return boundCapture{}, boundCapture{}, nil, err
+	}
+	var holds []Hold
+	if beforeHold != "" {
+		holds = append(holds, Hold{"before", beforeHold})
+	}
+	if afterHold != "" {
+		holds = append(holds, Hold{"after", afterHold})
+	}
+	return before, after, holds, nil
 }
 
 // loadBoundCapture expects a validated comparison binding and uses the caller's invocation budget.
@@ -74,20 +83,27 @@ func loadBoundCapture(req Request, b *budget) (boundCapture, string, error) {
 }
 
 func compareBound(req RequestPair, before, after boundCapture, b *budget) (Comparison, error) {
-	if !sameRepository(before, after) {
-		return bindingDiagnostic(Hold{"lineage", "repository_lineage_unknown"}), nil
-	}
-	if err := checkCarryNamespaces(before, after); err != nil {
-		return Comparison{}, err
-	}
-	passed, err := verifyLineage(before, after, b)
+	holds, err := lineageHolds(before, after, b)
 	if err != nil {
 		return Comparison{}, err
 	}
-	if !passed {
-		return bindingDiagnostic(Hold{"lineage", "repository_lineage_unknown"}), nil
+	if len(holds) > 0 {
+		return bindingDiagnostic(holds...), nil
 	}
 	return reconcile(req, before, after, b)
+}
+
+func lineageHolds(before, after boundCapture, b *budget) ([]Hold, error) {
+	if sameRepository(before, after) {
+		if err := checkCarryNamespaces(before, after); err != nil {
+			return nil, err
+		}
+		passed, err := verifyLineage(before, after, b)
+		if err != nil || passed {
+			return nil, err
+		}
+	}
+	return []Hold{{"lineage", "repository_lineage_unknown"}}, nil
 }
 
 func sameRepository(before, after boundCapture) bool {

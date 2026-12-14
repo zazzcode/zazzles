@@ -9,7 +9,7 @@ excluded files keep the finding open.
 
 ## Select work from Scan evidence
 
-For a new baseline, [build the tools and reconcile the full report](scan-run.md)
+For the initial baseline, [build the tools and reconcile the full report](scan-run.md)
 before selecting a route or resolver. Keep all original callers in scope.
 
 Keep the validated native report, independent job record and unmodified

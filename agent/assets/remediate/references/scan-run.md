@@ -58,12 +58,13 @@ including folded callers. Stop on a mismatch.
 ```bash
 jq -e --slurpfile report "$bundle/findings.json" '
   (.items | length) as $n |
+  (($report | length) == 1 and $report[0].schema_version == 4) and
   ($n == .counts.contextual_uses) and
   ($n == .counts.representatives + .counts.folded_members) and
   ($n == .counts.repair + .counts.investigate + .counts.preserve + .counts.context) and
   ($n == ([.items[].work_id] | unique | length)) and
   (([.items[] | [.finding_id, .use_id]] | sort) ==
-   ([$report[0].findings[] | [.id, .use_id]] | sort))
+   ([($report[0].findings // [])[] | [.id, .use_id]] | sort))
 ' "$job/intake.json"
 jq '{binding, counts, holds, outcomes: [.judgments[]?.outcome]}' "$job/intake.json"
 ```
@@ -73,6 +74,8 @@ outcomes in this rehearsal. Even a `repair` row here grants no authority
 to edit. Matching totals establish report accounting only. Review practice
 observations, carry-forward origins, zero-use contexts, gaps, exclusions
 and protected controls separately. A narrow selection can omit callers.
+An already validated report with zero uses can omit the findings array.
+An empty work list alone cannot prove coverage or a repair.
 
 ## Move from evidence to a repair
 

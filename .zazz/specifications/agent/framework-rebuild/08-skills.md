@@ -147,6 +147,8 @@ final verification requirements unchanged. No scanner or verifier changes.
 Run `TestInstallScanRunGuide` in `./agent/install` and execute the Bash
 blocks in the installed `references/scan-run.md` from a clean product
 root. Require two work items, one folded member and two unrun assessments.
-Dropping one item must fail reconciliation. Repeat
+Dropping one item must fail reconciliation. Repeat the comparison on a
+validated zero-use control with no findings array. Expect zero matched
+items and no implied repair credit. Repeat
 `TestScanInspectSelectionUsesOnlyNativeEvidence` in `./agent/cli` to
 confirm that unrelated labels cannot select work.

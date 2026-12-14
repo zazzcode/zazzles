@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"strings"
 )
 
 const specsDir = ".zazzles/specs"
@@ -23,6 +24,12 @@ var (
 	standards []byte
 	//go:embed standards/sensitive-data-logging.md
 	logging []byte
+	//go:embed standards/input-validation.md
+	validation []byte
+	//go:embed standards/query-binding.md
+	queryBinding []byte
+	//go:embed standards/text-output.md
+	textOutput []byte
 )
 
 type starter struct {
@@ -37,6 +44,9 @@ var starters = []starter{
 	{".zazzles/policies/redacted-fields.yaml", fields},
 	{".zazzles/standards/index.yaml", standards},
 	{".zazzles/standards/sensitive-data-logging.md", logging},
+	{".zazzles/standards/input-validation.md", validation},
+	{".zazzles/standards/query-binding.md", queryBinding},
+	{".zazzles/standards/text-output.md", textOutput},
 }
 
 type starterPlan struct {
@@ -80,7 +90,17 @@ func (p starterPlan) say(out io.Writer, prefix string) {
 	for _, dir := range p.dirs {
 		fmt.Fprintf(out, "%screate %s/\n", prefix, dir)
 	}
+	var newStandard, newIndex bool
 	for _, template := range p.files {
 		fmt.Fprintf(out, "%sadd %s\n", prefix, template.path)
+		switch {
+		case template.path == ".zazzles/standards/index.yaml":
+			newIndex = true
+		case strings.HasPrefix(template.path, ".zazzles/standards/"):
+			newStandard = true
+		}
+	}
+	if newStandard && !newIndex {
+		fmt.Fprintln(out, "New project standards listed above. Please review routes in .zazzles/standards/index.yaml before use.")
 	}
 }

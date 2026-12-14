@@ -9,3 +9,24 @@ standards:
         - Changing logging policy, event templates or redacted fields
         - Verifying a logging privacy repair
     purpose: Protect credentials and personal data while retaining useful events.
+  - file: input-validation.md
+    applies_to:
+      paths: []
+      activities:
+        - Defining or changing input validation and rejection behavior
+        - Selecting a validation library or schema convention
+    purpose: Validate at the authoritative boundary before side effects.
+  - file: query-binding.md
+    applies_to:
+      paths: []
+      activities:
+        - Changing parameter binding or database search behavior
+        - Verifying query repairs across account boundaries
+    purpose: Keep data separate from SQL and preserve intended results.
+  - file: text-output.md
+    applies_to:
+      paths: []
+      activities:
+        - Repairing reflected text or changing a shared renderer
+        - Verifying template escaping and interactive text output
+    purpose: Preserve literal text in the intended output context.

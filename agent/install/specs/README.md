@@ -7,9 +7,12 @@ starter documents and preserves existing documents and local edits.
 
 ## When to write a specification
 
-Write one when a repair changes callers, runtime behavior, data ownership,
-trust boundaries or a public contract. A routine compatible dependency update
-or CI repair that preserves those contracts can use its plan and PR description.
+Use `zazzles-spec-builder` for a new framework or dependency, shared behavior
+changes, caller migrations, runtime changes, data ownership, trust boundaries
+or a changed public contract. For a local fix that restores agreed behavior
+using an existing pattern, explain the rationale and tests in the PR body.
+A routine compatible update or CI repair can also use the plan and PR body.
+Link any spec at the independently reviewed revision in each implementation PR.
 The repository's own review and authorization rules still apply.
 
 ## How to propose a refactor

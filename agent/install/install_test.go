@@ -163,6 +163,7 @@ func TestDetectedUsesClosestRepositoryAndExplicitIsRelative(t *testing.T) {
 func fixtureSource(t *testing.T) string {
 	t.Helper()
 	source := t.TempDir()
+	writeFixture(t, source, "agent/assets/zazzles-spec-builder/SKILL.md", "# Build a spec\n", 0o644)
 	writeFixture(t, source, "agent/assets/remediate/SKILL.md", "# Remediation\n", 0o644)
 	writeFixture(t, source, "agent/assets/remediate/references/recovery.md", "# Recover the run\n", 0o644)
 	return source

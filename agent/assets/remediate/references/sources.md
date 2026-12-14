@@ -20,9 +20,15 @@ before editing.
   Use benign fixtures to check every argument and the event count on success
   and rejection. Keep sensitive values out of evidence. Check the downstream
   call and response against the contract.
-- **Query parameters**. Bind values through the driver. Check ordinary
-  punctuation, user boundaries, empty results and intended search semantics.
-- **Text output**. Encode for the actual output context or use a text renderer.
+- **Validation**. Establish the requirement first. Follow the target's
+  indexed rule for the boundary and error behavior. The starter is
+  `input-validation.md`. For a new framework, use `zazzles-spec-builder`
+  and record the choice in the project standard. In `source_only`, hold
+  work requiring a new dependency until authorized and verified.
+- **Query parameters**. Follow the indexed database rule (starter
+  `query-binding.md`). Check the same query, user boundaries, intended results
+  and rendered form. Record whether the original finding remains.
+- **Text output**. Follow the indexed renderer rule (starter `text-output.md`).
   Check literal text, normal interaction and every variant sharing the renderer.
 
 Keep independent proof for other operations. A test for one route cannot
@@ -31,9 +37,14 @@ establish the behavior of a sibling.
 ## Follow a caller through an edit
 
 Use the installed `remediate` command for the following read-only steps. Check
-`--help` for the available operations. If an operation or trusted run record
-is missing, preserve the intake and request that evidence before proceeding.
-Keep independent job records and original reports outside the target.
+`--help` for the available operations. Before editing, arrange a full
+independent baseline job and a comparable candidate job. Record the job ID,
+repository, revision, tree, executable, applied scope, policy and objective
+digest independently of the reports. Keep job records and original reports
+outside the target. Check every recorded input against its pinned revision.
+If a capture is missing or stale, preserve it as history and obtain a fresh
+job under the existing grant. Never backfill pins. If unavailable, name
+the missing evidence and continue unaffected work.
 
 1. Check the pinned objective. Keep each clean, self-contained Git checkout
    at its recorded HEAD and tree through verification. The reader rechecks
@@ -55,7 +66,8 @@ Keep independent job records and original reports outside the target.
    comparison and verification. Plan a failing regression check, normal
    behavior and an unaffected control.
 3. Once authorized, make one small change. Repeat the tests and rescan the
-   affected caller. If its ID changed, retrieve a fresh full inventory.
+   affected caller. [Check the operation and judgment](#recheck-the-same-operation).
+   If its ID changed, retrieve a fresh full inventory.
    Run `scan-locate` with a private JSON request containing `schema` set to
    `zazzles.agent.scan-location/v1` and the original and current complete
    bind requests in `before` and `after`. Look up each retained origin
@@ -92,6 +104,31 @@ Keep independent job records and original reports outside the target.
    commit and tree. Never reuse the integrated baseline execution.
    A recurrence requires prior acceptance and behavior
    proof under the original identity. An unaccepted repair stays open.
+
+## Recheck the same operation
+
+Compare the same entry, invocation, family, policy and operation on both
+revisions. Preserve the original full runs. Inspect `judgment.counts` and
+join the exact use in `judgment.uses` in `scan-run.json`. Read the actual
+assessment in `findings.json`. Reconcile provider attempts separately.
+
+- **Skipped.** Read the gate. Resolve `family_filter`, `request_cap` or
+  `request_preflight` within the grant. For `evidence_gate`, obtain the
+  missing evidence first. An `observation_only` use requires separate proof.
+  For failed or unrun cases resolve the recorded failure or stop. Rerun
+  the same eligible use when authorized and retain both attempts. Keep
+  policy changes separate and refresh the comparable pair. Never broaden
+  scope, switch providers or repeatedly retry an unchanged gate.
+- **No candidate.** Zero requests give no new verdict. Check the original
+  claim's `coverage_row_ids`, corresponding current rows, exclusions and
+  independent behavior. For a declared logging check, read
+  `check_matches[].logging_privacy.outcome` in `findings.json`.
+  An `approved_event` supports that event only. Retain generic coverage
+  holds and follow the missing-claim review below.
+- **Completed or reused.** Read the answer and its limits. Trace reuse to
+  the completed origin. If the finding remains, distinguish a failed fix
+  from missing evidence. Correct the affected layer, repeat the regression
+  and recheck the same caller before reporting progress.
 
 ## Review a missing claim
 

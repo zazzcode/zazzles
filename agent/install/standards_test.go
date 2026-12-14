@@ -10,6 +10,8 @@ import (
 )
 
 const (
+	queryStandard   = ".zazzles/standards/query-binding.md"
+	textStandard    = ".zazzles/standards/text-output.md"
 	projectSettings = ".zazzles/settings.yaml"
 	fieldPolicy     = ".zazzles/policies/redacted-fields.yaml"
 	loggingStandard = ".zazzles/standards/sensitive-data-logging.md"
@@ -20,7 +22,7 @@ func TestInstallRemediationStandards(t *testing.T) {
 	source, target := filepath.Join("..", ".."), fixtureTarget(t)
 	preview := invoke(t, source, target, "install", "--detected", "--dry-run")
 	assertAbsent(t, target, ".zazzles")
-	for _, file := range []string{loggingStandard, standardsIndex, projectSettings, fieldPolicy} {
+	for _, file := range []string{loggingStandard, validationPath, queryStandard, textStandard, standardsIndex, projectSettings, fieldPolicy} {
 		if !strings.Contains(preview, "would add "+file) {
 			t.Errorf("preview omitted %s", file)
 		}
@@ -59,14 +61,19 @@ func TestInstallRemediationStandards(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(readFixture(t, target, standardsIndex)), &index); err != nil {
 		t.Fatal(err)
 	}
-	routed := false
+	routed := map[string]bool{}
 	for _, rule := range index.Standards {
-		if rule.File == filepath.Base(loggingStandard) && len(rule.AppliesTo.Activities) > 0 && rule.AppliesTo.Paths != nil && rule.Purpose != "" {
-			routed = true
+		if len(rule.AppliesTo.Activities) > 0 && rule.AppliesTo.Paths != nil && rule.Purpose != "" {
+			routed[rule.File] = true
 		}
 	}
-	if !routed {
-		t.Fatal("no activity-based route to logging standard")
+	for _, file := range []string{loggingStandard, validationPath, queryStandard, textStandard} {
+		if readFixture(t, target, file) == "" {
+			t.Errorf("empty standard %s", file)
+		}
+		if !routed[filepath.Base(file)] {
+			t.Errorf("no activity route to %s", file)
+		}
 	}
 	standard := readFixture(t, target, loggingStandard)
 	for _, word := range []string{"[REDACTED]", "Social Security", "tax", "username", "password", "approved_event", "logging_privacy", "MUST", "caller"} {
@@ -82,7 +89,7 @@ func TestInstallRemediationStandards(t *testing.T) {
 }
 
 func TestOwnerStandardsSurviveInstallation(t *testing.T) {
-	for _, owner := range []string{loggingStandard, standardsIndex, projectSettings, fieldPolicy} {
+	for _, owner := range []string{loggingStandard, validationPath, queryStandard, textStandard, standardsIndex, projectSettings, fieldPolicy} {
 		t.Run(filepath.Base(owner), func(t *testing.T) {
 			source, target := fixtureSource(t), fixtureTarget(t)
 			missing := loggingStandard
@@ -120,7 +127,7 @@ func TestOwnerStandardsSurviveInstallation(t *testing.T) {
 }
 
 func TestStandardsRejectUnsafePaths(t *testing.T) {
-	for _, p := range []string{".zazzles/standards", ".zazzles/policies", standardsIndex, loggingStandard, projectSettings, fieldPolicy} {
+	for _, p := range []string{".zazzles/standards", ".zazzles/policies", standardsIndex, loggingStandard, validationPath, queryStandard, textStandard, projectSettings, fieldPolicy} {
 		t.Run(p, func(t *testing.T) {
 			source, target, other := fixtureSource(t), fixtureTarget(t), t.TempDir()
 			full := filepath.Join(target, p)

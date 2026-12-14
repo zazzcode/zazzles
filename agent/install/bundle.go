@@ -21,6 +21,8 @@ const (
 	binDir            = ".zazzles/bin"
 	skillDir          = ".agents/skills/remediate"
 	guidesDir         = ".zazzles/docs/remediation"
+	builderSkill      = ".agents/skills/zazzles-spec-builder/SKILL.md"
+	builderGuide      = guidesDir + "/spec-builder.md"
 	setupPath         = ".zazzles/SETUP.md"
 	separateSetupPath = ".zazzles/REMEDIATION.md"
 )
@@ -28,7 +30,8 @@ const (
 const setupGuide = `# Remediation setup
 
 From the repository root, open the [local remediation guide](docs/remediation/SKILL.md)
-and follow the references for your task. For refactors, start with the
+and follow the references for your task. For complex repairs, use the
+[remediation spec builder](docs/remediation/spec-builder.md) with the
 [specification guide](specs/README.md) and [index](specs/specs-index.md).
 For project settings and standards, read the [policy guide](docs/remediation/references/project-settings.md).
 Start with the [runtime check](docs/remediation/references/runtimes.md).
@@ -146,7 +149,8 @@ func (b bundle) add(name string, content []byte, mode fs.FileMode) {
 }
 
 func (b bundle) addGuides(assetDir string) error {
-	for _, dir := range []string{filepath.Dir(filepath.Dir(assetDir)), filepath.Dir(assetDir), assetDir, filepath.Join(assetDir, "references")} {
+	builder := filepath.Join(filepath.Dir(assetDir), "zazzles-spec-builder")
+	for _, dir := range []string{filepath.Dir(filepath.Dir(assetDir)), filepath.Dir(assetDir), assetDir, filepath.Join(assetDir, "references"), builder} {
 		info, err := os.Lstat(dir)
 		if err != nil {
 			return err
@@ -167,21 +171,27 @@ func (b bundle) addGuides(assetDir string) error {
 		cards = append(cards, path.Join("references", reference.Name()))
 	}
 	for _, card := range cards {
-		file := filepath.Join(assetDir, card)
-		info, err := os.Lstat(file)
-		if err != nil {
+		if err := b.addGuide(filepath.Join(assetDir, card), path.Join(skillDir, card), path.Join(guidesDir, card)); err != nil {
 			return err
 		}
-		if !info.Mode().IsRegular() {
-			return fmt.Errorf("%s must be a regular guide", file)
-		}
-		body, err := os.ReadFile(file)
-		if err != nil {
-			return err
-		}
-		b.add(path.Join(skillDir, card), body, 0o644)
-		b.add(path.Join(guidesDir, card), body, 0o644)
 	}
+	return b.addGuide(filepath.Join(builder, "SKILL.md"), builderSkill, builderGuide)
+}
+
+func (b bundle) addGuide(file, skill, guide string) error {
+	info, err := os.Lstat(file)
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("%s must be a regular guide", file)
+	}
+	body, err := os.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	b.add(skill, body, 0o644)
+	b.add(guide, body, 0o644)
 	return nil
 }
 
@@ -224,7 +234,11 @@ func (r *release) validate() error {
 			return fmt.Errorf("missing managed file %s", name)
 		}
 	}
+	hasReference := false
 	for _, name := range slices.Sorted(maps.Keys(r.Files)) {
+		if strings.HasPrefix(name, skillDir+"/references/") {
+			hasReference = true
+		}
 		file := r.Files[name]
 		want, paired, err := managedFile(name)
 		if err != nil {
@@ -237,7 +251,7 @@ func (r *release) validate() error {
 			return fmt.Errorf("guide copies differ for %s", name)
 		}
 	}
-	if len(r.Files) <= len(r.Executables)+3 {
+	if !hasReference {
 		return fmt.Errorf("the bundle has no remediation references")
 	}
 	return nil
@@ -247,6 +261,11 @@ func managedFile(name string) (fs.FileMode, string, error) {
 	switch {
 	case slices.Contains(executables(), name):
 		return 0o700, "", nil
+	// Older releases lack both copies. If either is present, require its peer.
+	case name == builderSkill:
+		return 0o644, builderGuide, nil
+	case name == builderGuide:
+		return 0o644, builderSkill, nil
 	case name == setupPath || name == separateSetupPath:
 		return 0o644, "", nil
 	}

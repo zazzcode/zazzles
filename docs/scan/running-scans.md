@@ -109,6 +109,12 @@ Discovery or failed requests may still have used the provider. A missing candida
 requires a separate check of caller coverage and behavior. For a skipped
 use, resolve the recorded gate and repeat the authorized check when eligible.
 
+When uses were skipped, `skipped_by_reason` breaks down the `skipped` total.
+For example, `skipped_by_reason[family_filter=4]` means the family selection
+excluded four recorded uses from assessment. A missing candidate contributes
+nothing to these counts. Check the caller and its declared check separately
+before interpreting a disappearance.
+
 Retain the bundle privately outside the target checkout. You can move the
 manifest and JSON together and validate the pair offline without the target,
 credentials, HTML or SARIF. The command prints one compact JSON summary on

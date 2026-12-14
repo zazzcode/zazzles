@@ -121,8 +121,8 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 			bundleDir, err = reportpkg.WriteRunBundle(outputDir, report, manifest)
 			if err == nil && client != nil {
 				c := judgment.Counts
-				fmt.Fprintf(stderr, "scan: judgment completed=%d reused=%d skipped=%d failed=%d not_run=%d transport_attempts=%d; see judgment.uses in scan-run.json for per-use outcomes\n",
-					c.Completed, c.Reused, c.Skipped, c.Failed, c.NotRun, c.TransportAttempts)
+				fmt.Fprintf(stderr, "scan: judgment completed=%d reused=%d skipped=%d failed=%d not_run=%d transport_attempts=%d%s; see judgment.uses in scan-run.json for per-use outcomes\n",
+					c.Completed, c.Reused, c.Skipped, c.Failed, c.NotRun, c.TransportAttempts, skippedJudgmentSummary(judgment.Uses))
 			}
 		} else {
 			bundleDir, err = reportpkg.WriteBundle(outputDir, report)
@@ -156,6 +156,28 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 		reportpkg.Text(stdout, report)
 	}
 	return judgedExit(client, report, failed, stderr)
+}
+
+// Only emit fixed reason names, never per-use labels or source text.
+func skippedJudgmentSummary(uses []analysis.JudgmentUse) string {
+	counts := make(map[string]int)
+	for i := range uses {
+		u := &uses[i]
+		if u.Outcome != "skipped" || u.Reason == nil {
+			continue
+		}
+		counts[*u.Reason]++
+	}
+	var parts []string
+	for _, code := range []string{"evidence_gate", "family_filter", "observation_only", "request_cap", "request_preflight"} {
+		if n := counts[code]; n > 0 {
+			parts = append(parts, fmt.Sprintf("%s=%d", code, n))
+		}
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return " skipped_by_reason[" + strings.Join(parts, ",") + "]"
 }
 
 type runInputOptions struct {

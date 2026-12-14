@@ -668,6 +668,19 @@ def value():
 	validateCoveragePair(t, bundle, raw, "invalid_reference")
 }
 
+func TestSkippedJudgmentSummary(t *testing.T) {
+	var uses []analysis.JudgmentUse
+	for _, code := range []string{"request_preflight", "family_filter", "request_cap", "family_filter", "observation_only", "evidence_gate"} {
+		uses = append(uses, analysis.JudgmentUse{UseID: "private", Outcome: "skipped", Reason: &code})
+	}
+	reason := "assessment_failed"
+	uses = append(uses, analysis.JudgmentUse{Outcome: "failed", Reason: &reason})
+	const want = " skipped_by_reason[evidence_gate=1,family_filter=2,observation_only=1,request_cap=1,request_preflight=1]"
+	if got := skippedJudgmentSummary(uses); got != want {
+		t.Fatalf("skip breakdown = %q, want %q", got, want)
+	}
+}
+
 func TestPublishedJudgmentSummary(t *testing.T) {
 	previous := http.DefaultTransport
 	t.Cleanup(func() { http.DefaultTransport = previous })
@@ -696,6 +709,9 @@ app.post('/login/auth', (req, res) => {
 		if strings.Contains(stderr.String(), "scan: judgment") != enabled {
 			t.Errorf("judge enabled=%t, diagnostic %q", enabled, stderr.String())
 		}
+		if strings.Contains(stderr.String(), "skipped_by_reason") {
+			t.Errorf("unexpected skip breakdown without skipped uses: %q", stderr.String())
+		}
 		if enabled && !strings.Contains(stderr.String(), "completed=0 reused=0 skipped=0 failed=0 not_run=0 transport_attempts=0") {
 			t.Errorf("missing zero-use accounting in %q", stderr.String())
 		}
@@ -719,5 +735,12 @@ func TestPublishedSkippedJudgments(t *testing.T) {
 	if !strings.Contains(stderr.String(), "completed=0 reused=0 skipped=") || strings.Contains(stderr.String(), "skipped=0") ||
 		!strings.Contains(stderr.String(), "transport_attempts=0") || !strings.Contains(stderr.String(), "judgment.uses") {
 		t.Fatalf("missing skipped judgment diagnostic in %q", stderr.String())
+	}
+	// This selection excludes every use by family. The reason counts partition
+	// the skipped total, even when no model request was made.
+	_, tail, found := strings.Cut(stderr.String(), " skipped=")
+	total, _, _ := strings.Cut(tail, " ")
+	if !found || !strings.Contains(stderr.String(), " skipped_by_reason[family_filter="+total+"]") {
+		t.Fatalf("missing family filter count for skipped uses in %q", stderr.String())
 	}
 }

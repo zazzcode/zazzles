@@ -242,3 +242,8 @@ ledger. Read only existing counts. Preserve stdout, saved bytes, exit rules,
 request scheduling and provider policy. Verify an empty selection of uses,
 skipped uses and a stopped transport with offline tests in
 `scan/cli/coverage_test.go`. Keep offline and non-manifest output unchanged.
+
+When uses were skipped, break down that total by validated skip reason in
+bytewise order. Count only skipped uses and omit zero counts. Expose only
+fixed reason codes and counts. Test the filtered-only case, mixed reasons
+and the absence of a breakdown when no uses were skipped.

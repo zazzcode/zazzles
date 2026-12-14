@@ -7,10 +7,25 @@ and independent design review. An authorized verifier must rescan the exact
 integrated revision, confirm coverage and check regressions. Missing analyzers or
 excluded files keep the finding open.
 
-For a mixed run, track dependency associations and code findings separately. Reuse
-reviewed caller tests where relevant. Recheck both sources after any integration
-change on the same commit. The local controller accepts dependency evidence only.
-A successful dependency check leaves all source findings pending independent proof.
+## Choose the repair
+
+In the private plan, map the affected operation and each caller to an
+expected result, a control and a rollback. Keep unrelated changes separate.
+For shared code or contract changes, follow the [refactor design](migration.md)
+and return here for source verification. Use the [regression checklist](behavior.md)
+before editing.
+
+- **Logging**. Keep the event useful with a fixed message or approved fields.
+  Use benign fixtures to check every argument and the event count on success
+  and rejection. Keep sensitive values out of evidence. Check the downstream
+  call and response against the contract.
+- **Query parameters**. Bind values through the driver. Check ordinary
+  punctuation, user boundaries, empty results and intended search semantics.
+- **Text output**. Encode for the actual output context or use a text renderer.
+  Check literal text, normal interaction and every variant sharing the renderer.
+
+Keep independent proof for other operations. A test for one route cannot
+establish the behavior of a sibling.
 
 ## Follow a caller through an edit
 
@@ -19,10 +34,9 @@ Use the installed `remediate` command for the following read-only steps. Check
 is missing, preserve the intake and request that evidence before proceeding.
 Keep independent job records and original reports outside the target.
 
-1. Choose the objective. For combined work, pin the pre-upgrade backlog,
-   verify the integrated dependency handoff first and reconcile every original
-   caller against that revision. For an explicitly source-only trial, leave
-   dependency readiness unanswered.
+1. Check the pinned objective. Use the verified integrated dependency
+   revision for combined work, or the requested base for explicit source-only
+   work. Preserve all prior work and histories even after a queue clears.
 2. Use `scan-inspect` to bind the baseline. Look up one finding, then read
    the exact invocation, operation and claim for each caller. Include folded
    members, linked work, checks, exclusions and prior decisions. Plan a
@@ -42,7 +56,15 @@ Keep independent job records and original reports outside the target.
    work because a finding disappeared. Check the equivalent method, path,
    registration, caller and claim before repeating a focused rescan.
 5. Use `scan-compare` on the original and trial evidence. Preserve remaining
-   callers and new observations. Run `scan-verify` with independent behavior
-   and review evidence on the final integrated revision. Repeat both proofs
-   for mixed work. A recurrence requires prior acceptance under the original
-   identity. An unaccepted repair stays open.
+   callers and new observations. For each disappearance retain the original
+   work ID and missing relation. Require independent removal evidence for
+   the intended change, verified caller coverage or authorized retirement,
+   and a reviewed disposition for the exact pair.
+6. Run `scan-verify` in `final` mode on the integrated revision. Require a
+   fresh full capture of the original objective with independently recorded
+   `purpose` set to `final`, plus independent behavior and review evidence.
+   For combined work require a fresh, independently accepted Audit execution
+   covering both scopes (`all_dependencies` and `production`) on that exact
+   commit and tree. Never reuse the integrated baseline execution.
+   A recurrence requires prior acceptance and behavior
+   proof under the original identity. An unaccepted repair stays open.

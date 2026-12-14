@@ -1,0 +1,47 @@
+# Prove behavior before and after a change
+
+Use this checklist for every remediation and refactor. Keep the application
+plan, raw inputs, original logs and run records private.
+
+1. **Inspect tests before editing the implementation.** Map case IDs to
+   callers, success and rejection paths, ordinary use and unaffected controls.
+   Keep adequate tests. Add missing coverage or revise obsolete expectations
+   first. Explain changed behavior to the owner and preserve required approvals.
+2. **Separate training and fixed variants.** Preserve the original exercise
+   and its expectation for the training variant. Reuse the original input in
+   the fixed variant. Assert both absence of the unsafe effect and presence
+   of the intended response, state or usable UI.
+3. **Prove the baseline.** Run the regression against the pinned original.
+   Confirm the expected assertion fails on the intended path. Investigate
+   unexpected passes. Setup errors, crashes, empty suites, skipped tests and
+   disabled features provide no proof. For behavior-preserving changes, keep
+   passing assertions and show that an isolated negative control fails.
+4. **Verify the smallest change.** Rerun the test unchanged with the same
+   reviewed harness and runner. Compare actual values to expectations.
+   Record setup, exit status, teardown and executed counts. Run the relevant
+   suite. Recheck each caller independently on the integrated revision.
+   For Code Scan, rescan the same entry after edits and retain full-scope
+   verification separately. For dependency work, compare both Audit scopes.
+
+## Signed dependency evidence
+
+Keep the failing regression separate from the [signed records](records.md).
+Use a reviewed contract with success and error cases per API. Record the
+expected `Before` and `After` values and a `ChangeReason` for each difference.
+Both runs must exit zero and execute every case without failures or skips.
+On each revision, verify the observed value against that side's expectation
+and record a negative control with a different, nonempty result for every
+case. Preserve the original failing check even when these observations pass.
+
+## PR body
+
+- **Scope and intent**. Identify the finding, route or API, callers and variant.
+  Explain why the behavior should change or remain stable.
+- **Regression coverage**. Link the tests. Explain the old and new assertions,
+  why they differ, which normal behavior remains and where the lab case lives.
+- **Before and after**. Give revisions, commands, actual failing assertion or
+  negative control, unchanged rerun, suite results and available CI links.
+  Distinguish test-first work from retrospective replay. Identify doubles.
+- **Rescan and remaining work**. Report same-entry results by caller or both
+  dependency scopes as applicable. List gaps, unrun checks, integrated evidence,
+  recurrence status and risks. Keep unknowns open. Omit secrets and raw inputs.

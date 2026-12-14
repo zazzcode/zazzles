@@ -19,6 +19,8 @@
    Then select and resolve the dependent package changes on the new runtime; independent
    actions proceed on the base. Use the [strategy](strategy.md) and
    [branch management](stack.md) guides for subsequent package choices and dependent layers.
+   For a change of library or outright removal, use the
+   [replacement strategy](substitution.md).
    Check every association against the grant. Prioritize production exposure, severity,
    prerequisites unlocked and shared fixes. Explain exceptions and reserve disjoint work
    for independent workers. Preserve original advisory IDs and track runtime evidence

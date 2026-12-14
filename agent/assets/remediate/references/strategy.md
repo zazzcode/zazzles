@@ -1,4 +1,4 @@
-# Choose a trial
+# Choose a dependency upgrade
 
 [Check the runtime first](runtimes.md). Preserve the original baseline.
 If the runtime is end of life, use the Audit target by default and the fallback
@@ -33,10 +33,8 @@ runtime and platform. Changing an engines declaration cannot establish compatibi
 Test removal of obsolete overrides separately before retaining a refresh.
 Establish a [CI control](ci.md) on the parent and watch every corrected draft.
 
-For abandoned components or no viable clearing release, compare removal, maintained
-alternatives, platform facilities and owned code. Inspect Audit publication facts.
-A year without publication warrants considering replacement. Unknown publication
-history stays unknown. Installed version age alone says nothing about maintenance.
+If the component appears abandoned or no viable release clears the finding,
+compare [library substitution and removal](substitution.md) on the same base.
 
 When migration effort and risk are comparable, preserve trials for the minimum
 clearing and latest supported stable releases on the same base. Compare caller

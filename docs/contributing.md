@@ -213,8 +213,8 @@ writing code, and count a committed draft against the point where it branched:
 go run ./tools/prsize -base "$(git merge-base origin/stage HEAD)"
 ```
 
-The report puts every changed file in one class: counted files, fixtures under `testdata`,
-declared generated output, schema mirrors, exact renames and `go.sum`. Its `settings:` line
+The report puts every changed file in one class: counted files, fixtures, declared generated
+output, mirrors, exact renames and excluded files. Its `settings:` line
 shows the limits, which are set once in [`.zazz/settings.yaml`](../.zazz/settings.yaml). At the
 warning limit, plan a split. At the cap, split the pull request or declare an exception in its
 description; until then its review reports a blocking finding and the `size` check in CI is red. [PR slices and file counts](../.zazz/standards/pr-slices.md) explains the slice

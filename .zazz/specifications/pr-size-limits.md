@@ -116,6 +116,11 @@ guidance for target applications, splitting any open pull request, and a counter
   `generated` and `exception` fields the remediation plan already uses. A `generated` path ending
   in `/` covers the changed paths under it. Why: one shape for both, and Zazzles goldens come in
   directories.
+- **A `generated` declaration is taken on trust by the counter and checked by the review.** The
+  counter cannot run the command, so a declaration could hide hand-written files. The standard
+  forbids that, the review checks each entry and also counts without the body, and the summary
+  line always shows how many files were declared generated. Why: the review is the main
+  control, and a counter that ran arbitrary commands from a pull request body would be unsafe.
 - **An invalid declaration fails the command.** Why: a declaration that matches nothing or omits
   its command hides a stale claim.
 - **The base must be an ancestor of the head.** Why: a count against a parent that has moved
@@ -146,11 +151,13 @@ guidance for target applications, splitting any open pull request, and a counter
    path, an empty command or check, an exception class other than `atomic`, `mechanical` or
    `generated`, or an empty reason or verification.
 5. The standard states the slice plan, the settings, the count, the limits and checkpoints, the
-   size finding a draft review reports, the exception format, counting stacked layers and
+   size finding a draft review reports, the check of `generated` declarations, the exception
+   format, counting stacked layers and
    review areas, in the voice and example form [docs hygiene](../standards/docs-hygiene.md)
    requires. No standard, guide, skill, workflow or tool source states a limit's value.
-6. The `pr-review` skill reports an over-cap pull request without a planned exception as a
-   `[rock]` and an unexplained count in the warning band as a `[pebble]`. The `pr-builder` skill
+6. The `pr-review` skill reports an over-cap pull request without a planned exception, and a
+   `generated` declaration that covers hand-written files, as a `[rock]`, and an unexplained
+   count in the warning band as a `[pebble]`. The `pr-builder` skill
    counts before opening or updating a draft.
 7. The contributor guide gives the local command. On a pull request the `size` job fails when
    the counter does. The `result` job is the same as on `stage`.
@@ -175,14 +182,15 @@ Offline Go tests in `tools/prsize` build throwaway repositories:
   and deleted paths. Every changed path appears in exactly one class.
 - `TestSignalsAndException` covers the warning, the cap, the fixture warning, which never fails
   the check, and a declared exception.
-- `TestRejectedDeclarations` is one table of the rejected declarations in item 4.
-- `TestStackWalkthrough` builds a three-layer stack and a sibling. Each layer counted against
-  its own parent holds only its own paths. After the bottom layer merges with a merge commit,
-  the child counted from its merge base with the integration branch is unchanged; after a squash
-  merge the child's count includes the parent's paths again. A parent with a lower fix is
-  rejected as a base until the child is brought up to date, by a merge or a rebase. A sibling
-  at the cap fails the check
-  without an exception and passes with a mechanical one.
+- `TestRejectedDeclarations` is one table of the rejected declarations in item 4, and
+  `TestParseBody` covers the block forms, including a line of inline code that looks like a
+  fence.
+- `TestStackWalkthrough` builds a three-layer stack, each case on a fresh repository. Each
+  layer counted against its own parent holds only its own paths. After the bottom layer merges,
+  a test merge of the child counted against its first parent, the comparison CI uses, holds
+  only the child's paths. A parent with a lower fix is rejected as a base until the child is
+  brought up to date, by a merge or a rebase. A sibling at the cap fails the check without an
+  exception and passes with a mechanical one.
 - `TestRun` covers the text and JSON output, the three exit statuses, the settings flag and
   reading the body file.
 

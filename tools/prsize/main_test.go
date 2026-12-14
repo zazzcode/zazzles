@@ -28,13 +28,15 @@ func TestParseBody(t *testing.T) {
 		body string
 		want declaration
 	}{
-		"no block":                 {"## Summary\n\nPlain text.\n", declaration{}},
-		"empty body":               {"", declaration{}},
-		"block":                    {block(golden), want},
-		"block with CRLF":          {strings.ReplaceAll(block(golden), "\n", "\r\n"), want},
-		"tilde fence":              {"~~~pr-size\n" + golden + "\n~~~\n", want},
-		"example in another fence": {example + block(golden), want},
-		"other fenced code":        {fence + "bash\ngo test ./...\n" + fence + "\n", declaration{}},
+		"no block":                  {"## Summary\n\nPlain text.\n", declaration{}},
+		"empty body":                {"", declaration{}},
+		"block":                     {block(golden), want},
+		"block with CRLF":           {strings.ReplaceAll(block(golden), "\n", "\r\n"), want},
+		"tilde fence":               {"~~~pr-size\n" + golden + "\n~~~\n", want},
+		"example in another fence":  {example + block(golden), want},
+		"other fenced code":         {fence + "bash\ngo test ./...\n" + fence + "\n", declaration{}},
+		"inline code before block":  {fence + "go test" + fence + " runs the suite.\n\n" + block(golden), want},
+		"tilde fence with backtick": {"~~~pr-size `v1`\n" + golden + "\n~~~\n", declaration{}},
 	}
 	for name, c := range accepted {
 		t.Run(name, func(t *testing.T) {

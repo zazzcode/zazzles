@@ -158,7 +158,10 @@ jobs:
           go-version-file: go.mod
           cache: false
 
-      - name: Count the pull request by file class
+      # A re-run keeps the original event, so read the current description
+      # first. Only this step holds the token: the next one runs code from the
+      # pull request.
+      - name: Read the pull request description
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -166,9 +169,13 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           body="$RUNNER_TEMP/pr-body.md"
-          report="$RUNNER_TEMP/pr-size.txt"
-          # A re-run keeps the original event, so read the current description first.
           gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$body" || printf '%s' "$PR_BODY" > "$body"
+
+      - name: Count the pull request by file class
+        shell: bash
+        run: |
+          body="$RUNNER_TEMP/pr-body.md"
+          report="$RUNNER_TEMP/pr-size.txt"
           # Run the built command: go run reports every failure as status 1.
           go build -o "$RUNNER_TEMP/prsize" ./tools/prsize
           status=0

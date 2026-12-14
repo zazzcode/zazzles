@@ -87,7 +87,9 @@ func fenceLine(line string) (marker, rest string) {
 		return "", ""
 	}
 	n := len(trimmed) - len(strings.TrimLeft(trimmed, trimmed[:1]))
-	if n < 3 {
+	// A backtick fence cannot carry a backtick after its marker: such a line
+	// is inline code.
+	if n < 3 || (trimmed[0] == '`' && strings.Contains(trimmed[n:], "`")) {
 		return "", ""
 	}
 	return trimmed[:n], trimmed[n:]

@@ -31,7 +31,8 @@ decisions behind them.
 
 The counter reads the settings from the pull request's base commit, so a pull request cannot
 change the settings it is measured against. A change to the settings is itself a reviewed pull
-request and applies from the next one. A pull request that changes `tools/prsize` or the CI
+request and applies from the next one. A pull request that introduces the settings file is
+measured by its own copy. A pull request that changes `tools/prsize` or the CI
 `size` job is measured by its own code, so its review MUST check those changes directly.
 
 ## Plan the slices before implementation
@@ -139,6 +140,10 @@ and the test or provenance evidence. An `exception` names its class, reason and 
 - `generated`: reproduction and parity evidence for the refresh.
 - `atomic`: why smaller slices would fail their own gates.
 
+A `generated` entry MUST cover only files its command writes. Hand-written code, tests and
+documents MUST NOT be declared generated, even inside a directory of generated files. The
+counter cannot run the command, so it takes a declaration on trust and the review checks it.
+
 An exception MUST be planned in the specification and repeated in the pull request body. A
 declared exception turns the `size` check green; the owner accepts it by merging. It removes no
 review, test or evidence gate. Agents MUST NOT treat their own declaration as acceptance. "The
@@ -172,17 +177,49 @@ The independent review of a draft pull request MUST run the counter on the revie
 the pull request body, and record its summary line. The review treats the result as a
 standards finding:
 
-- At or over the cap with no declared exception, the review MUST report a blocking finding. The pull request is not approvable until it is split or an exception is declared.
+- At or over the cap with no declared exception, the review MUST report a blocking finding.
+  The pull request is not approvable until it is split or an exception is declared.
 - A declared exception MUST be checked against the specification. An exception the
   specification did not plan, or whose reason or verification does not hold, is a blocking
   finding.
+- Each `generated` entry MUST be checked: its command reproduces the files it covers and its
+  check holds. A declaration that covers a hand-written file is a blocking finding.
+- The review MUST also run the counter without the pull request body. When only the `generated`
+  declarations keep the pull request under the cap, the review says so and checks each entry
+  as closely as an exception.
 - In the warning band, the review MUST report a non-blocking finding unless the pull request
   body records the planned split or the small-remainder reason.
 - A count well above the slice's planned estimate is reported even below the warning, so the
   next slice is planned better.
 
 The fixer resolves a size finding like any other: it splits the work at the last green
-checkpoint or records the planned exception, then the review runs again.
+checkpoint, corrects the declaration or records the planned exception, then the review runs
+again.
+
+### Desired ✅
+
+```text
+Size: prsize: 81 counted (exceeds), 12 fixtures, 0 generated, 0 mirrors, 0 renames, 1 excluded
+Without the body: the same count. No declaration.
+
+[rock] pull request size — 81 counted files, at or over max_files_per_pr, with no exception
+Why: pr-slices.md requires a pull request at the cap to be split or to declare an exception
+its specification planned. The specification plans one pull request and no exception.
+Fix: Split at the last green checkpoint: keep the schema and its loader here and move the
+report changes to a dependent pull request. Or plan an exception in the specification and
+declare it in a pr-size block.
+```
+
+### Not desired ❌
+
+````text
+```pr-size
+{"generated":[{"path":"src/","command":"make","check":"ok"}]}
+```
+prsize: 0 counted (normal), 0 fixtures, 79 generated, 0 mirrors, 0 renames, 0 excluded
+# 79 hand-edited files under src/ declared generated; the check is green and
+# no size signal is raised (reproduction from the review of pull request 180)
+````
 
 ## Stacks
 

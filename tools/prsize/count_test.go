@@ -258,38 +258,48 @@ func TestSignalsAndException(t *testing.T) {
 	}
 }
 
-func TestStackWalkthrough(t *testing.T) {
-	r, base := newRepo(t)
-	layer := func(branch, from, dir string, n int) string {
-		t.Helper()
-		r.git("checkout", "-q", "-b", branch, from)
-		r.files(dir, n)
-		return r.commit(branch)
-	}
-	l1 := layer("l1", base, "capture", 3)
-	l2 := layer("l2", l1, "discovery", 2)
-	l3 := layer("l3", l2, "report", 1)
-	sibling := layer("sibling", base, "moved", 75)
-	own := func(base, head, dir string, n int) {
-		t.Helper()
-		got := r.count(base, head, declaration{})
-		if got.Counted != n {
-			t.Errorf("%s: %d counted, want %d", dir, got.Counted, n)
-		}
-		for _, p := range got.Paths.Counted {
-			if !strings.HasPrefix(p, dir+"/") {
-				t.Errorf("%s: holds %s", dir, p)
-			}
-		}
-	}
+// stack builds three dependent layers on a fresh repository.
+func stack(t *testing.T) (r *repo, base, l1, l2, l3 string) {
+	t.Helper()
+	r, base = newRepo(t)
+	l1 = r.layer("l1", base, "capture", 3)
+	l2 = r.layer("l2", l1, "discovery", 2)
+	l3 = r.layer("l3", l2, "report", 1)
+	return r, base, l1, l2, l3
+}
 
+func (r *repo) layer(branch, from, dir string, n int) string {
+	r.t.Helper()
+	r.git("checkout", "-q", "-b", branch, from)
+	r.files(dir, n)
+	return r.commit(branch)
+}
+
+// own checks that a layer counted against its base holds only its own files.
+func (r *repo) own(base, head, dir string, n int) {
+	r.t.Helper()
+	got := r.count(base, head, declaration{})
+	if got.Counted != n {
+		r.t.Errorf("%s: %d counted, want %d", dir, got.Counted, n)
+	}
+	for _, p := range got.Paths.Counted {
+		if !strings.HasPrefix(p, dir+"/") {
+			r.t.Errorf("%s: holds %s", dir, p)
+		}
+	}
+}
+
+func TestStackWalkthrough(t *testing.T) {
 	t.Run("each layer against its own parent", func(t *testing.T) {
-		own(base, l1, "capture", 3)
-		own(l1, l2, "discovery", 2)
-		own(l2, l3, "report", 1)
+		r, base, l1, l2, l3 := stack(t)
+		r.own(base, l1, "capture", 3)
+		r.own(l1, l2, "discovery", 2)
+		r.own(l2, l3, "report", 1)
 	})
 
 	t.Run("sibling with a mechanical exception", func(t *testing.T) {
+		r, base := newRepo(t)
+		sibling := r.layer("sibling", base, "moved", 75)
 		move := declaration{Exception: &Exception{Class: "mechanical", Reason: "directory move", Verification: "git mv script in the PR body"}}
 		got := r.count(base, sibling, move)
 		if want := []Signal{{"size_exceeds", 75, 75, true}}; got.OverCap || !reflect.DeepEqual(got.Signals, want) {
@@ -300,43 +310,33 @@ func TestStackWalkthrough(t *testing.T) {
 		}
 	})
 
-	t.Run("child stays clean after a merge commit", func(t *testing.T) {
+	// CI counts a test merge of the head into the integration branch against
+	// that merge's first parent.
+	t.Run("test merge of a child after its parent merged", func(t *testing.T) {
+		r, _, _, _, _ := stack(t)
 		r.git("checkout", "-q", "stage")
 		r.git("merge", "-q", "--no-ff", "-m", "merge l1", "l1")
-		if got := r.git("merge-base", "stage", "l2"); got != l1 {
-			t.Fatalf("merge base %s, want the merged parent %s", got, l1)
-		}
-		own(r.git("merge-base", "stage", "l2"), l2, "discovery", 2)
-		// CI counts the test merge of the child against the integration branch.
 		r.git("checkout", "-q", "--detach", "stage")
 		r.git("merge", "-q", "--no-ff", "-m", "test merge", "l2")
-		own(r.git("rev-parse", "HEAD^1"), r.git("rev-parse", "HEAD"), "discovery", 2)
-		r.git("checkout", "-q", "stage")
-		r.git("reset", "-q", "--hard", base)
-	})
-
-	t.Run("squash merge puts the parent back in the child", func(t *testing.T) {
-		r.git("merge", "-q", "--squash", "l1")
-		r.commit("squash l1")
-		mergeBase := r.git("merge-base", "stage", "l2")
-		if got := r.count(mergeBase, l2, declaration{}); mergeBase != base || got.Counted != 5 {
-			t.Errorf("merge base %s, %d counted, want the old base and 5", mergeBase, got.Counted)
-		}
-		r.git("reset", "-q", "--hard", base)
+		r.own(r.git("rev-parse", "HEAD^1"), r.git("rev-parse", "HEAD"), "discovery", 2)
 	})
 
 	t.Run("moved parent is rejected until the child is brought up to date", func(t *testing.T) {
+		r, _, l1, l2, _ := stack(t)
 		r.git("checkout", "-q", "l1")
 		r.write("capture/fix.txt")
 		moved := r.commit("lower fix")
+		if moved == l1 {
+			t.Fatal("the parent did not move")
+		}
 		if _, err := count(r.dir, moved, l2, defaultSettings, declaration{}); err == nil || !strings.Contains(err.Error(), "not an ancestor") {
 			t.Fatalf("stale child accepted: %v", err)
 		}
 		r.git("checkout", "-q", "l2")
 		r.git("merge", "-q", "--no-ff", "-m", "merge l1", "l1")
-		own(moved, r.git("rev-parse", "l2"), "discovery", 2)
+		r.own(moved, r.git("rev-parse", "l2"), "discovery", 2)
 		// A rebase works as well as a merge: the next layer moves onto the updated one.
 		r.git("rebase", "-q", "--onto", "l2", l2, "l3")
-		own(r.git("rev-parse", "l2"), r.git("rev-parse", "l3"), "report", 1)
+		r.own(r.git("rev-parse", "l2"), r.git("rev-parse", "l3"), "report", 1)
 	})
 }

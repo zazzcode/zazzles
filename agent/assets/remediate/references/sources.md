@@ -73,8 +73,9 @@ Keep independent job records and original reports outside the target.
    work ID and missing relation. Check the [original action](#review-a-missing-claim)
    before requesting a disposition.
 6. Run `scan-verify REQUEST.json` in `batch` mode before integration. Set
-   `work_ids` to the selected original IDs. Keep the full objective, caller
-   inventory and history. Use independent job records and caller proof.
+   `work_ids` to a nonempty list of distinct original IDs sorted bytewise.
+   Keep the full objective, caller inventory and history. Use independent
+   job records and caller proof.
    Reserve the `final` purpose for integrated verification. For explicit
    `source_only` work, combined readiness remains unavailable.
 7. Read `source.state`, `source.reasons` and `holds`. Exit 0 can mean zero
@@ -83,8 +84,8 @@ Keep independent job records and original reports outside the target.
    its row in `history` and count it only when its `state` is `accepted`.
    A missing row or receipt leaves the decision open. Check the same fields
    again after integration.
-8. Run `scan-verify` in `final` mode on the integrated revision. Require a
-   fresh full capture of the original objective with independently recorded
+8. Run `scan-verify` in `final` mode on the integrated revision. Omit `work_ids`.
+   Require a fresh full capture of the original objective with independently recorded
    `purpose` set to `final`, plus independent behavior and review evidence.
    For combined work require a fresh, independently accepted Audit execution
    covering both scopes (`all_dependencies` and `production`) on that exact

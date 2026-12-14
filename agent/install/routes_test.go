@@ -66,7 +66,7 @@ func TestInstallRemediationProofBoundaries(t *testing.T) {
 			{"SKILL.md", "## Check prerequisites", []string{"source_only", "skip package selection", "dependency-only and combined"}},
 			{"references/migration.md", "## Propose the design", []string{"source-only", "hold", "runtime migration"}},
 			{"references/sources.md", "## Follow a caller", []string{
-				"`batch` mode", "`work_ids`", "`source.state`", "`holds`", "`repairs_accepted`",
+				"`batch` mode", "nonempty", "sorted", "distinct", "omit `work_ids`", "`source.state`", "`holds`", "`repairs_accepted`",
 				"entire history", "`history`", "original `work_id`", "`accepted`", "exit 0",
 				"`final` mode", "`purpose`", "audit execution", "both scopes",
 			}},

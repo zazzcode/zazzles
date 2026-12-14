@@ -100,6 +100,14 @@ bytes. Its absence marks a directory as incomplete for paired validation, even
 when standalone reports are present. A completed publication can still have
 unassessed findings, including an offline or stopped-judge run.
 
+When judgment is enabled and the manifest is published, stderr shows
+completed, reused, skipped, failed and unrun uses plus transport attempts.
+Attempts include retries and discovery. These totals cover the run. Check
+the specific `use_id` in `judgment.uses` and its reason before drawing a
+conclusion. Zero completions give no model decision. A missing candidate
+requires a separate check of caller coverage and behavior. For a skipped
+use, resolve the recorded gate and repeat the authorized check when eligible.
+
 Retain the bundle privately outside the target checkout. You can move the
 manifest and JSON together and validate the pair offline without the target,
 credentials, HTML or SARIF. The command prints one compact JSON summary on

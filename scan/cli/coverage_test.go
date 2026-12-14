@@ -283,6 +283,9 @@ func TestCoverageProfileAccounting(t *testing.T) {
 		if code := Run(append(args, root), &out, &stderr); code != 1 || len(stub.requests) != 1 {
 			t.Fatalf("offline stop exit %d, requests %d: %s", code, len(stub.requests), &stderr)
 		}
+		if strings.Contains(stderr.String(), "scan: judgment") != record {
+			t.Errorf("manifest=%t, diagnostic %q", record, stderr.String())
+		}
 		if !record {
 			reference = stub.requests[0]
 			continue
@@ -305,6 +308,9 @@ func TestCoverageProfileAccounting(t *testing.T) {
 			j.Counts.Failed != 1 || len(j.Attempts) != len(stub.requests) ||
 			j.Attempts[0].RequestSHA256 != fmt.Sprintf("%x", sha256.Sum256(stub.requests[0])) {
 			t.Fatalf("receipt does not reconcile actual transport attempts: %+v", j)
+		}
+		if !strings.Contains(stderr.String(), "failed=1") || !strings.Contains(stderr.String(), "transport_attempts=1") {
+			t.Errorf("missing failed attempt in %q", stderr.String())
 		}
 		validateCoveragePair(t, filepath.Dir(paths[0]), raw, "")
 	}
@@ -660,4 +666,58 @@ def value():
 	}
 	writeCoverageFixture(t, bundle, analysis.RunFindingsName, string(findings))
 	validateCoveragePair(t, bundle, raw, "invalid_reference")
+}
+
+func TestPublishedJudgmentSummary(t *testing.T) {
+	previous := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = previous })
+	stub := &coverageTestTransport{}
+	http.DefaultTransport = stub
+	t.Setenv("OPENAI_API_KEY", "synthetic-offline-key")
+	t.Setenv("JUDGE_ONLY_FAMILY", "")
+	t.Setenv("JUDGE_SKIP_FAMILY", "")
+	root := t.TempDir()
+	writeCoverageFixture(t, root, "server.js", `
+const express = require('express');
+const app = express();
+app.post('/login/auth', (req, res) => {
+  console.log('Login attempted');
+  res.send('ok');
+});`)
+	for _, enabled := range []bool{false, true} {
+		var out, stderr bytes.Buffer
+		args := []string{"--analyze", "--run-manifest", "--json", "--output-dir", t.TempDir(), "--entry", "server.js"}
+		if enabled {
+			args = append(args, "--judge", "openai", "--only-family", "logging")
+		}
+		if code := Run(append(args, root), &out, &stderr); code != exitOK || len(stub.requests) != 0 || !json.Valid(out.Bytes()) {
+			t.Fatalf("unexpected exit %d, requests %d, stderr %s", code, len(stub.requests), &stderr)
+		}
+		if strings.Contains(stderr.String(), "scan: judgment") != enabled {
+			t.Errorf("judge enabled=%t, diagnostic %q", enabled, stderr.String())
+		}
+		if enabled && !strings.Contains(stderr.String(), "completed=0 reused=0 skipped=0 failed=0 not_run=0 transport_attempts=0") {
+			t.Errorf("missing zero-use accounting in %q", stderr.String())
+		}
+	}
+}
+
+func TestPublishedSkippedJudgments(t *testing.T) {
+	previous := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = previous })
+	stub := &coverageTestTransport{}
+	http.DefaultTransport = stub
+	t.Setenv("OPENAI_API_KEY", "synthetic-offline-key")
+	t.Setenv("JUDGE_ONLY_FAMILY", "")
+	t.Setenv("JUDGE_SKIP_FAMILY", "")
+	var out, stderr bytes.Buffer
+	args := []string{"--analyze", "--run-manifest", "--output-dir", t.TempDir(), "--entry", "server.js",
+		"--judge", "openai", "--only-family", "logging", "../internal/langjs/testdata/javascript/path-traversal"}
+	if code := Run(args, &out, &stderr); code != exitOK || len(stub.requests) != 0 {
+		t.Fatalf("unexpected exit %d, requests %d, stderr %s", code, len(stub.requests), &stderr)
+	}
+	if !strings.Contains(stderr.String(), "completed=0 reused=0 skipped=") || strings.Contains(stderr.String(), "skipped=0") ||
+		!strings.Contains(stderr.String(), "transport_attempts=0") || !strings.Contains(stderr.String(), "judgment.uses") {
+		t.Fatalf("missing skipped judgment diagnostic in %q", stderr.String())
+	}
 }

@@ -119,6 +119,11 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 			manifest.Profile, manifest.Coverage, manifest.Judgment, manifest.Claims = analysis.RunCoverageProfile, &coverage, &judgment, claims
 			manifest.Limits = slices.DeleteFunc(manifest.Limits, func(code string) bool { return code == "coverage_unrecorded" })
 			bundleDir, err = reportpkg.WriteRunBundle(outputDir, report, manifest)
+			if err == nil && client != nil {
+				c := judgment.Counts
+				fmt.Fprintf(stderr, "scan: judgment completed=%d reused=%d skipped=%d failed=%d not_run=%d transport_attempts=%d; see judgment.uses in scan-run.json for per-use outcomes\n",
+					c.Completed, c.Reused, c.Skipped, c.Failed, c.NotRun, c.TransportAttempts)
+			}
 		} else {
 			bundleDir, err = reportpkg.WriteBundle(outputDir, report)
 		}

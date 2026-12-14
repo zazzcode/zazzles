@@ -232,3 +232,13 @@ completion validation in the existing analysis package to keep the shared
 coverage event checks focused. Retest substituted definitions, receiver
 text or spans, source evidence from other callers, false completion,
 unfiltered parity and absence of judgment.
+
+## Show judgment counts at publication
+
+A successful CLI publication could hide that judgment completed no uses.
+For a published manifest with judgment enabled, print the five terminal
+use counts and physical transport attempts to stderr. Point to the per-use
+ledger. Read only existing counts. Preserve stdout, saved bytes, exit rules,
+request scheduling and provider policy. Verify an empty selection of uses,
+skipped uses and a stopped transport with offline tests in
+`scan/cli/coverage_test.go`. Keep offline and non-manifest output unchanged.

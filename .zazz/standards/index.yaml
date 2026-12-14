@@ -83,13 +83,13 @@ standards:
         - planning how a deliverable or initiative is split into pull requests
         - counting a draft pull request or declaring a size exception
         - reviewing a draft pull request
-        - stacking or merging dependent pull requests
+        - planning or counting stacked pull requests
         - assigning review areas for a large or cross-area pull request
     purpose: >-
       Rules for reviewable pull requests: the slice table a multi-PR specification carries, the
       tools/prsize file classes, the warning limit and the cap set in .zazz/settings.yaml, the size
       finding a draft review reports, the pr-size block for generated output and exceptions,
-      merge-based stack mechanics, and review areas.
+      counting stacked layers, and review areas.
 
   - file: agent-skills.md
     applies_to:

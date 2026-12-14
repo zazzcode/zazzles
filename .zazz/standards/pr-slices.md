@@ -6,7 +6,7 @@ last_updated_at: 2026-12-13
 
 This standard governs how Zazzles development work is split into pull requests a reviewer can
 finish in one pass: how slices are planned, how a draft is counted against its base, which limits
-apply, how an exception is declared, and how stacked slices are merged and reviewed. It applies
+apply, how an exception is declared, and how stacked slices are counted and reviewed. It applies
 to changes in this repository. Target-application remediation follows the installed
 [review-unit guidance](../../docs/agent/planning-review-units.md).
 
@@ -97,8 +97,8 @@ On pull requests into `stage`, the `size` job in CI runs the same count against 
 pull request description and puts its summary and signal lines in the job summary. A slice that
 targets a parent branch is counted locally until it targets `stage`.
 
-The command fails when the base is not an ancestor of the head. Merge the parent into the slice
-or pin its actual base; do not count against a parent that has moved.
+The command fails when the base is not an ancestor of the head. Bring the slice up to date
+with its parent or pin its actual base; do not count against a parent that has moved.
 
 ## Limits and checkpoints
 
@@ -183,22 +183,18 @@ standards finding:
 The fixer resolves a size finding like any other: it splits the work at the last green
 checkpoint or records the planned exception, then the review runs again.
 
-## Stack and merge mechanics
+## Stacks
 
-- The bottom pull request MUST target `stage`, and each child MUST target its immediate parent.
-  Each pull request is reviewed and gated on its final head.
-- A stack SHOULD stay within five open layers. A plan that needs more is several deliverables.
-- A fix MUST go in the lowest unmerged layer that owns it. After a lower fix, the author MUST
-  merge the parent into each dependent layer and rerun the gates the fix can affect. Stacks in
-  this repository are updated by merging, not by rebasing.
-- Shared behavior across layers gets one review at the top of the stack.
-- The owner merges from the bottom with merge commits. A squash merge of a parent puts the
-  parent's files back into the child's diff and its count.
-- Once a parent merges, the author MUST verify the child's base and count before review
-  continues. Where the host does not retarget the child, move it to `stage` explicitly and
-  confirm only its own changes remain.
+- Each layer of a stack is one slice. The bottom pull request targets `stage`, each child
+  targets its immediate parent, and each layer is counted against its own parent.
+- A stack has no fixed depth. An initiative MAY run to many layers when each layer is a
+  deliverable a reviewer can check alone.
+- A fix MUST go in the lowest unmerged layer that owns it. Shared behavior across layers gets
+  one review at the top of the stack.
 
-The [gh-stack guide](../docs/using-gh-stack.md) owns the commands. Agents do not merge.
+`gh stack` creates, updates and merges the branches and shows the stack on each pull request.
+This standard adds only the count per layer. The [gh-stack guide](../docs/using-gh-stack.md)
+owns the commands. Agents do not merge.
 
 ## Review areas
 

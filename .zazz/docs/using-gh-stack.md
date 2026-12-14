@@ -18,10 +18,9 @@ Yes: GitHub can represent the PR dependency chain regardless of local worktree l
 | **Shared stack-lane worktree** | A complex initiative contains dependent deliverables that should be managed with gh-stack. | **Required for the full gh-stack workflow.** One worktree moves through the ordered stack; each branch remains one deliverable and one PR. |
 | **One worktree per branch** | Work is independent, or separate contributors need concurrent isolation. | Use ordinary branch/PR workflow. Do not treat these independently checked-out branches as a locally managed gh-stack lane. |
 
-The [PR slices standard](../standards/pr-slices.md#stack-and-merge-mechanics) sets the limits for a
-stack: about five open layers, each layer counted against its own parent with `tools/prsize`, fixes in
-the lowest unmerged layer that owns them and merged upward, and owner merges from the bottom with merge
-commits. Where this guide describes a rebase, that standard's merge rule takes precedence.
+Each layer of a stack is counted against its own parent with `tools/prsize`. The
+[PR slices standard](../standards/pr-slices.md#stacks) sets the size limits for a layer; it sets no limit
+on how many layers a stack has.
 
 Do not use a stack merely because work is large. Use it when the deliverables have a real dependency order and each layer remains atomic and reviewable. Use independent worktrees and ordinary PRs for unrelated work.
 

@@ -101,7 +101,7 @@ func count(dir, baseRef, headRef, settingsFile string, declared declaration) (Re
 		return zero, err
 	}
 	if _, err := git(dir, "merge-base", "--is-ancestor", base, head); err != nil {
-		return zero, fmt.Errorf("base %s is not an ancestor of head %s: merge the base into the head or pin its actual base", base, head)
+		return zero, fmt.Errorf("base %s is not an ancestor of head %s: bring the head up to date with the base or pin its actual base", base, head)
 	}
 	settings, err := loadSettings(dir, base, head, settingsFile)
 	if err != nil {

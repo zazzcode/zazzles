@@ -13,7 +13,7 @@ the boundaries between slices. Target-application remediation has its own guidan
 | Size and depth summary for target-application stacks (`agent/internal/intake/stack_size.go`) | Implemented for remediation plans. It counts lockfiles, has no fixture, schema-mirror or rename class, and reads declarations from a plan file. `agent/internal/` cannot be imported from `tools/`. |
 | [PR process](../standards/pr-process.md) | One logical change per PR. No size, slice or stack rule. |
 | [Human review strategy](../docs/human-in-loop-pr-review-strategy.md#decomposition-strategy) | Decomposes by review concern and names an approved stack map. Leaves the stack size and size signals as open decisions. |
-| [gh-stack guide](../docs/using-gh-stack.md) | Stack mechanics. No layer limit and no merge-commit rule. |
+| [gh-stack guide](../docs/using-gh-stack.md) | Stack mechanics with `gh stack`. Nothing about the size of a layer. |
 | `pr-review` skill | Sizes a review with a raw `wc -l` of changed paths. |
 | CI | No size check. |
 
@@ -44,10 +44,14 @@ guidance for target applications, splitting any open pull request, and a counter
   40 merged pull requests are under 50, so the lower limits cost little and catch the pull
   request that reached 99. The fixture warning stays at 150.
 - **The numbers are a setting, written once, in a YAML file.** They live in
-  `.zazz/settings.yaml` and no standard, guide, workflow or tool source repeats them. Why: a limit copied into many documents
-  drifts when it changes, and another repository can adopt the counter with its own values.
-- **Stacks are updated by merging, never by rebasing.** After a lower fix, the parent is merged
-  into each dependent layer.
+  `.zazz/settings.yaml` and no standard, guide, workflow or tool source repeats them. Why: a
+  limit copied into many documents drifts when it changes, and another repository can adopt the
+  counter with its own values.
+- **No rule on stack depth or on how a stack is updated.** Initiatives have run to 14 stacked
+  branches, so the issue's limit of about five layers is dropped. Merging a lower fix up is
+  ordinary practice and is not documented, and rebasing is not forbidden. `gh stack` manages
+  the branches and shows the stack on GitHub. The standard says only what size needs: each
+  layer is counted against its own parent.
 - **A pull request over the cap is flagged, not blocked.** The CI `size` check turns red and
   stays out of the required `result` gate. The main control is earlier: the slice plan, the
   author's count before opening a draft, and the independent review of the draft, which reports
@@ -98,7 +102,7 @@ guidance for target applications, splitting any open pull request, and a counter
 - **An invalid declaration fails the command.** Why: a declaration that matches nothing or omits
   its command hides a stale claim.
 - **The base must be an ancestor of the head.** Why: a count against a parent that has moved
-  would include the parent's changes in reverse. Merging the parent into the child restores it.
+  would include the parent's changes in reverse. Bringing the child up to date restores it.
 - **CI reads the current pull request description.** Why: a re-run keeps the original event, so
   an exception added after a red check would otherwise never be seen.
 
@@ -124,7 +128,7 @@ guidance for target applications, splitting any open pull request, and a counter
    path, an empty command or check, an exception class other than `atomic`, `mechanical` or
    `generated`, or an empty reason or verification.
 5. The standard states the slice plan, the settings, the count, the limits and checkpoints, the
-   size finding a draft review reports, the exception format, stack and merge mechanics and
+   size finding a draft review reports, the exception format, counting stacked layers and
    review areas, in the voice and example form [docs hygiene](../standards/docs-hygiene.md)
    requires. No standard, guide, skill, workflow or tool source states a limit's value.
 6. The `pr-review` skill reports an over-cap pull request without a planned exception as a
@@ -157,7 +161,8 @@ Offline Go tests in `tools/prsize` build throwaway repositories:
   its own parent holds only its own paths. After the bottom layer merges with a merge commit,
   the child counted from its merge base with the integration branch is unchanged; after a squash
   merge the child's count includes the parent's paths again. A parent with a lower fix is
-  rejected as a base until it is merged into the child. A sibling at the cap fails the check
+  rejected as a base until the child is brought up to date, by a merge or a rebase. A sibling
+  at the cap fails the check
   without an exception and passes with a mechanical one.
 - `TestRun` covers the text and JSON output, the three exit statuses, the settings flag and
   reading the body file.

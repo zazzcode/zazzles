@@ -309,7 +309,7 @@ func TestStackWalkthrough(t *testing.T) {
 		r.git("reset", "-q", "--hard", base)
 	})
 
-	t.Run("moved parent is rejected until it is merged into the child", func(t *testing.T) {
+	t.Run("moved parent is rejected until the child is brought up to date", func(t *testing.T) {
 		r.git("checkout", "-q", "l1")
 		r.write("capture/fix.txt")
 		moved := r.commit("lower fix")
@@ -319,5 +319,8 @@ func TestStackWalkthrough(t *testing.T) {
 		r.git("checkout", "-q", "l2")
 		r.git("merge", "-q", "--no-ff", "-m", "merge l1", "l1")
 		own(moved, r.git("rev-parse", "l2"), "discovery", 2)
+		// A rebase works as well as a merge: the next layer moves onto the updated one.
+		r.git("rebase", "-q", "--onto", "l2", l2, "l3")
+		own(r.git("rev-parse", "l2"), r.git("rev-parse", "l3"), "report", 1)
 	})
 }

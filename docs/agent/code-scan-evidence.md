@@ -59,6 +59,28 @@ strict validation because two outbound folds lack supporting proof. The
 separately named corrected test derivative removes those folds
 and preserves all 772 contextual records across the corpus.
 
+### Check judgment for one caller
+
+Run `remediate scan-inspect --evidence REQUEST.json` in either mode.
+Join each current item's `use_id` to the same ID in `judgments`, including
+folded members. Inspect carried work in its own original run. Only a
+coverage manifest supplies this array. An empty array records zero uses.
+An absent array means judgment records are unavailable.
+
+Read the saved `outcome` alongside the finding status. For `reused`,
+follow `reused_from` to the direct origin. A `completed` outcome can still
+have incomplete split groups or a failed follow-up. `execution_complete`
+requires complete execution for that use and any reuse origin. Treat
+false as inconclusive. For `skipped`, `failed` or `not_run`, check the
+`reason` and any `gate` against the [run ledger](../scan/findings-schema.md#coverage-and-judgment-evidence)
+before an authorized retry. Check run-wide stops and policy separately.
+
+Each row counts logical `requests` across primary, split and follow-up
+work. `transport_attempts` includes `retries`. Discovery has no caller.
+Reuse adds no requests. These counts cannot establish billing, binding,
+claim coverage or repair acceptance. The flag leaves the work list and
+exit status unchanged within the response limit.
+
 ## Bind a retained run
 
 Use the [intake schema](schema/zazzles.agent.scan-intake.v1.schema.json)

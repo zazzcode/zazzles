@@ -519,6 +519,61 @@
         }
       ]
     },
+    "judgment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "use_id", "outcome", "execution_complete", "reason", "gate",
+        "reused_from", "requests", "transport_attempts", "retries"
+      ],
+      "properties": {
+        "use_id": {"type": "string", "minLength": 1},
+        "outcome": {"enum": ["completed", "reused", "failed", "skipped", "not_run"]},
+        "execution_complete": {"type": "boolean"},
+        "reason": {
+          "enum": [
+            null, "assessment_failed", "judge_disabled", "judge_stopped", "not_reached",
+            "family_filter", "evidence_gate", "observation_only", "request_cap", "request_preflight"
+          ]
+        },
+        "gate": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["code", "basis", "available", "required"],
+          "properties": {
+            "code": {"enum": ["family_filter", "evidence_gate", "observation_only", "request_cap", "request_preflight"]},
+            "basis": {"enum": [null, "use_slots", "request_bytes", "tpm"]},
+            "available": {"type": ["integer", "null"], "minimum": 0},
+            "required": {"type": ["integer", "null"], "minimum": 1}
+          }
+        },
+        "reused_from": {"type": ["string", "null"], "minLength": 1},
+        "requests": {"type": "integer", "minimum": 0},
+        "transport_attempts": {"type": "integer", "minimum": 0},
+        "retries": {"type": "integer", "minimum": 0}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"outcome": {"enum": ["skipped", "failed", "not_run"]}}},
+          "then": {"properties": {"execution_complete": {"const": false}, "reason": {"type": "string"}}},
+          "else": {"properties": {"reason": {"type": "null"}}}
+        },
+        {
+          "if": {"properties": {"outcome": {"const": "skipped"}}},
+          "then": {"properties": {"gate": {"type": "object"}}},
+          "else": {"properties": {"gate": {"type": "null"}}}
+        },
+        {
+          "if": {"properties": {"outcome": {"const": "reused"}}},
+          "then": {"properties": {"reused_from": {"type": "string"}}},
+          "else": {"properties": {"reused_from": {"type": "null"}}}
+        },
+        {
+          "if": {"properties": {"outcome": {"enum": ["skipped", "not_run", "reused"]}}},
+          "then": {"properties": {"requests": {"const": 0}, "transport_attempts": {"const": 0}, "retries": {"const": 0}}}
+        }
+      ]
+    },
     "intake": {
       "type": "object",
       "additionalProperties": false,
@@ -539,6 +594,7 @@
         "binding": {"enum": ["inspection", "bound", "held"]},
         "pins": {"$ref": "#/$defs/pins"},
         "items": {"type": "array", "items": {"$ref": "#/$defs/item"}},
+        "judgments": {"type": "array", "items": {"$ref": "#/$defs/judgment"}},
         "counts": {"$ref": "#/$defs/counts"},
         "carry_forward": {"type": "array", "items": {"$ref": "#/$defs/carryResult"}},
         "holds": {"type": "array", "items": {"$ref": "#/$defs/hold"}},

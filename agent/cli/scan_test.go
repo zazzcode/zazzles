@@ -241,7 +241,7 @@ func scanReference(t *testing.T, label string) string {
 	return path
 }
 
-func runScanInspect(t *testing.T, request map[string]any, want int) map[string]any {
+func runScanInspect(t *testing.T, request map[string]any, want int, flags ...string) map[string]any {
 	t.Helper()
 	content, err := json.Marshal(request)
 	if err != nil {
@@ -252,7 +252,8 @@ func runScanInspect(t *testing.T, request map[string]any, want int) map[string]a
 		t.Fatal(err)
 	}
 	var stdout, stderr bytes.Buffer
-	code := cli.Run([]string{"scan-inspect", path}, strings.NewReader(""), &stdout, &stderr)
+	args := append([]string{"scan-inspect"}, flags...)
+	code := cli.Run(append(args, path), strings.NewReader(""), &stdout, &stderr)
 	if code != want {
 		t.Fatalf("intake exit = %d, want %d (stdout %d bytes): %s", code, want, stdout.Len(), &stderr)
 	}
@@ -568,4 +569,51 @@ func repairedOopsSec(t *testing.T, raw []byte) []byte {
 		t.Fatalf("derivative digest = %s", got)
 	}
 	return derived
+}
+
+func TestScanInspectJudgments(t *testing.T) {
+	pair := scanReference(t, "before")
+	raw, _ := savedScanObject(t, pair, "findings.json")
+	inspect := func(dir string) map[string]any {
+		return map[string]any{"schema": "zazzles.agent.scan-intake/v1", "mode": "inspect", "bundle_dir": dir}
+	}
+	for name, req := range map[string]map[string]any{
+		"inspection": inspect(pair), "bound": scanFixtureBinding(t, "before"),
+		"standalone": inspect(writeScanPair(t, raw, nil)),
+	} {
+		t.Run(name, func(t *testing.T) {
+			plain := runScanInspect(t, req, 0)
+			result := runScanInspect(t, req, 0, "--evidence")
+			rows, present := result["judgments"].([]any)
+			delete(result, "judgments")
+			if !reflect.DeepEqual(result, plain) {
+				t.Fatal("evidence changed the original intake")
+			}
+			if name == "standalone" {
+				if present {
+					t.Fatal("inferred judgment ledger from standalone assessments")
+				}
+				return
+			}
+			if len(rows) != 2 {
+				t.Fatalf("expected both callers, got %d", len(rows))
+			}
+			uses := map[any]bool{}
+			for _, raw := range rows {
+				row := raw.(map[string]any)
+				uses[row["use_id"]] = true
+				if row["outcome"] != "completed" || row["transport_attempts"] != float64(1) || row["gate"] != nil {
+					t.Fatalf("unexpected direct judgment %v", row)
+				}
+			}
+			for _, raw := range plain["items"].([]any) {
+				if !uses[raw.(map[string]any)["use_id"]] {
+					t.Fatal("lost a folded or representative use")
+				}
+			}
+		})
+	}
+	_, manifest := savedScanObject(t, pair, "scan-run.json")
+	manifest["judgment"].(map[string]any)["attempts"] = []any{}
+	runScanInspect(t, inspect(writeScanPair(t, raw, manifest)), 1, "--evidence")
 }

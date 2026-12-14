@@ -12,6 +12,13 @@ warning at 150. The
 go run ./tools/prsize -base "<merge-commit>^1" -head "<merge-commit>"
 ```
 
+The counter reads its settings from the base commit, and history before the limits were adopted
+has no `.zazz/settings.yaml`, so this command fails there as written. These counts used the
+limits and classes that file now holds, built into the counter before it read them from a
+commit. To repeat one, count a pair of scratch commits that add the current settings file to
+both the base and the head. An independent review repeated pull request 148 that way and got
+the same numbers.
+
 ## Audit 19 as one pull request
 
 [Pull request 148](https://github.com/zazzcode/zazzles/pull/148), base `1a48d723`, head

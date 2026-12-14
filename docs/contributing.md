@@ -218,7 +218,7 @@ declared generated output, schema mirrors, exact renames and `go.sum`. Its `sett
 shows the limits, which are set once in [`.zazz/settings.yaml`](../.zazz/settings.yaml). At the
 warning limit, plan a split. At the cap, split the pull request or declare an exception in its
 description; until then its review reports a blocking finding and the `size` check in CI is red. [PR slices and file counts](../.zazz/standards/pr-slices.md) explains the slice
-plan, the limits, the `pr-size` block for exceptions and how stacked pull requests merge.
+plan, the limits, the `pr-size` block for exceptions and how stacked pull requests are counted.
 
 The maintained workspace uses `.bare/` with direct sibling worktrees, and contributors are encouraged
 to follow it for consistency. Reuse the assigned checkout. Nested tool worktrees and external fallback

@@ -6,12 +6,13 @@ exactly one class: counted, fixtures, generated, mirrors, renames or excluded.
 Declared generated output and a declared exception come from a fenced pr-size
 block in the pull request body. The limits, fixture directories, excluded
 files and mirrors come from the pull_request_size section of the YAML
-settings file at the base commit, so a pull request cannot change the limits it is
-measured against. The command only reads the repository.
+settings file at the base commit, so a pull request cannot change the settings
+it is measured against. The command only reads the repository.
 
 Exit status is 0 for a pull request within the cap or with a declared
-exception, 1 for one at the cap without an exception, and 2 for an invalid invocation, commit
-or declaration.
+exception, 1 for one at the cap without an exception, and 2 for an invalid
+invocation, commit, settings file or declaration. These are the statuses of
+the built command; go run reports every failure as 1.
 
 Usage:
 

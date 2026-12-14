@@ -30,7 +30,7 @@ type Settings struct {
 }
 
 // limit is a whole number of files. Plain YAML decoding would truncate a
-// fraction such as 75.5 without an error.
+// fraction such as 10.5 without an error.
 type limit int
 
 // UnmarshalYAML accepts only a YAML integer.
@@ -65,7 +65,7 @@ func cleanPath(name string) bool {
 }
 
 // loadSettings reads the settings from the base commit, so a pull request
-// cannot change the limits it is measured against. A pull request that
+// cannot change the settings it is measured against. A pull request that
 // introduces the file is measured by its own copy.
 func loadSettings(dir, base, head, name string) (Applied, error) {
 	var zero Applied

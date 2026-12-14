@@ -169,11 +169,16 @@ jobs:
           report="$RUNNER_TEMP/pr-size.txt"
           # A re-run keeps the original event, so read the current description first.
           gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$body" || printf '%s' "$PR_BODY" > "$body"
+          # Run the built command: go run reports every failure as status 1.
+          go build -o "$RUNNER_TEMP/prsize" ./tools/prsize
           status=0
           # Checkout uses GitHub's test merge commit. Its first parent is the base.
-          go run ./tools/prsize -base "${GITHUB_SHA}^1" -head "$GITHUB_SHA" -body "$body" > "$report" || status=$?
+          "$RUNNER_TEMP/prsize" -base "${GITHUB_SHA}^1" -head "$GITHUB_SHA" -body "$body" > "$report" || status=$?
           cat "$report"
           grep -E '^(prsize|warning|over cap|excepted): ' "$report" >> "$GITHUB_STEP_SUMMARY" || true
+          if [ "$status" -ge 2 ]; then
+            echo "prsize: the commits, the settings file or the pr-size block could not be read; see the job log" >> "$GITHUB_STEP_SUMMARY"
+          fi
           exit "$status"
 
   # Keep a single result for branch protection, including the documentation lane.

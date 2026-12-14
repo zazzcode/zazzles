@@ -30,8 +30,9 @@ decisions behind them.
 | `mirrors` | Directories of published copies and the directories of their sources. |
 
 The counter reads the settings from the pull request's base commit, so a pull request cannot
-change the limits it is measured against. A change to the settings is itself a reviewed pull
-request and applies from the next one.
+change the settings it is measured against. A change to the settings is itself a reviewed pull
+request and applies from the next one. A pull request that changes `tools/prsize` or the CI
+`size` job is measured by its own code, so its review MUST check those changes directly.
 
 ## Plan the slices before implementation
 
@@ -86,8 +87,8 @@ matching row wins, and anything undeclared or unproven stays in the main count.
 
 | Class | Paths | Treatment |
 |---|---|---|
-| `excluded` | The files in `excluded_files` | Listed, never counted. |
 | `renames` | A rename with identical content and file mode | Listed as one entry. Any other rename is a deletion and an addition. |
+| `excluded` | The files in `excluded_files` | Listed, never counted. |
 | `generated` | Output declared in the PR body with its command and check | Listed separately. |
 | `mirrors` | A file in a `mirrors` copy directory that is identical to its source at the head | Listed separately. A copy that differs is counted. |
 | `fixtures` | Any path inside a directory named in `fixture_dirs` | Separate count, with its own warning. |

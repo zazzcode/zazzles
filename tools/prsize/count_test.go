@@ -182,6 +182,22 @@ func TestClassifyEachPathOnce(t *testing.T) {
 	}
 }
 
+// An exact rename is a pair, so it is taken before the single-path classes.
+func TestExactRenameComesFirst(t *testing.T) {
+	r, _ := newRepo(t)
+	r.write("go.sum")
+	base := r.commit("checksums")
+	if err := os.Mkdir(filepath.Join(r.dir, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r.git("mv", "go.sum", "sub/go.sum")
+	head := r.commit("move")
+	got := r.count(base, head, declaration{})
+	if want := []Rename{{"go.sum", "sub/go.sum"}}; !reflect.DeepEqual(got.Paths.Renames, want) || len(got.Paths.Excluded) != 0 || got.Counted != 0 {
+		t.Errorf("paths %+v", got.Paths)
+	}
+}
+
 func copyFile(t *testing.T, from, to string) {
 	t.Helper()
 	data, err := os.ReadFile(from)

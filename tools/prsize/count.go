@@ -161,8 +161,9 @@ func diff(dir, base, head string) ([]change, error) {
 	return changes, nil
 }
 
-// classify puts each changed path in the first class that takes it: excluded,
-// rename, generated, mirror, fixture, then counted.
+// classify puts each changed path in the first class that takes it. An exact
+// rename is a pair of paths and is taken first; a single path is then
+// excluded, generated, mirror, fixture or counted.
 func classify(dir, head string, changes []change, generated []Generated, s Settings) (Paths, error) {
 	paths := Paths{Counted: []string{}, Fixtures: []string{}, Generated: []string{}, Mirrors: []string{}, Renames: []Rename{}, Excluded: []string{}}
 	used := make([]bool, len(generated))

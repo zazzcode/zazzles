@@ -27,11 +27,17 @@ the boundaries between slices. Target-application remediation has its own guidan
 - A `size` job in `.github/workflows/ci.yml` that runs the counter on pull requests into `stage`
   and fails with it. The `result` job does not need it, so existing gates are unchanged.
 - A new standard, [PR slices](../standards/pr-slices.md), registered in the
-  [standards index](../standards/index.yaml), with pointers from the PR process, spec hygiene,
+  [standards index](../standards/index.yaml) and listed in the standards map in
+  `.zazz/standards/contextual-split.md`, with pointers from the PR process, spec hygiene,
   the contributor guide, the gh-stack guide, the human review strategy and the `pr-builder`,
   `pr-review` and `spec-builder` skills.
 - [Counts of merged history](../evaluation/pr-size-results.md), including the Audit 19 pull
-  request whole and as five slices.
+  request whole and as five slices, with their reading in
+  [`.zazz/learnings/pr-slices/README.md`](../learnings/pr-slices/README.md), listed in the
+  learnings index `.zazz/learnings/README.md`.
+- This contract, listed in the specification README and index.
+- `agent/internal/intake/stack_size.go`, comments only: removes the wording that called the
+  target-application limits a pilot shared with Zazzles. No value or behavior changes there.
 
 Out of scope: branch protection, merge and branch-deletion settings, the limits and installed
 guidance for target applications, splitting any open pull request, and a counter for stack depth.
@@ -67,6 +73,8 @@ guidance for target applications, splitting any open pull request, and a counter
 - **Settings are read from the base commit.** A pull request that introduces the file is
   measured by its own copy. Why: a pull request must not be able to raise the cap it is measured
   against; a changed limit is reviewed like any change and applies from the next pull request.
+  This covers the settings only. A pull request that changes `tools/prsize` or the `size` job
+  is measured by its own code, and its review checks those changes directly.
 - **The settings file is YAML with one section per tool.** The counter reads only
   `pull_request_size`, rejects unknown and repeated keys inside it, and accepts a limit only as
   a whole number. Why: the file is edited by hand and is the one place the numbers live, so the
@@ -76,6 +84,13 @@ guidance for target applications, splitting any open pull request, and a counter
   comments. `gopkg.in/yaml.v3` is already a dependency of the module.
 - **A setting in the CI workflow was rejected.** Why: only CI would see it, while the author's
   count and the draft review, the main controls, would need the number written again.
+- **The stack walkthrough covers counting only.** The issue also asked to show that a lower
+  change refreshes affected checks and that the interface test and its reviewer are recorded.
+  Those are review rules in the standard's review areas, not counter behavior, so no tool
+  evidence exists for them.
+- **Audit 19 is compared as a partition of its merged diff by path.** The issue asked for
+  slices against their own bases. Rebuilding five branches from a merged change was not worth
+  its cost; the results page says what the partition cannot show.
 - **Three size bands, not four.** The issue's `small` band had no action of its own, so the
   bands are `normal`, `warn` and `exceeds`.
 - **An exception is declared by the author and accepted by the owner.** A declared exception
@@ -85,9 +100,11 @@ guidance for target applications, splitting any open pull request, and a counter
 - **The counter is a separate tool with its own limits.** Why: Go's `internal` rule blocks
   importing the remediation limits, and target applications keep their own advisory limits
   because a refactor there follows the application's own structure.
-- **Classes are decided in a fixed order, first match wins:** excluded file, pure rename,
-  declared generated output, proven mirror, fixture, counted. Why: each path is classified
-  once and anything undeclared or unproven stays in the main count.
+- **Classes are decided in a fixed order, first match wins:** pure rename, excluded file,
+  declared generated output, proven mirror, fixture, counted. A pure rename is a pair of paths,
+  so it is taken before the single-path classes; an excluded file that is renamed unchanged is
+  listed as a rename. Why: each path is classified once and anything undeclared or unproven
+  stays in the main count.
 - **A pure rename is a 100% similar rename with an unchanged file mode.** Any other rename counts
   as a deletion and an addition. Why: only an exact rename needs no content review.
 - **A mirror is proven by the tool.** A path in a configured copy directory is a mirror when its
@@ -110,9 +127,10 @@ guidance for target applications, splitting any open pull request, and a counter
 
 1. `go run ./tools/prsize -base <commit> [-head <commit>] [-body <file>] [-settings <path>] [-json]`
    prints a one-line summary, the settings it applied, the signals and the paths of each class.
-   It exits 0 for a pull request under the cap or with a declared exception, 1 for one at the
-   cap without an exception, and 2 for a usage error, an unknown commit, a base that is not an
-   ancestor of the head, missing or invalid settings or an invalid declaration.
+   The built command exits 0 for a pull request under the cap or with a declared exception, 1
+   for one at the cap without an exception, and 2 for a usage error, an unknown commit, a base
+   that is not an ancestor of the head, missing or invalid settings or an invalid declaration.
+   `go run` reports every failure as 1, so the CI job builds the command and runs the binary.
 2. `size` is `normal` below `warn_files_per_pr`, `warn` from there up to the cap and `exceeds`
    at `max_files_per_pr` or more. Signals are `size_warn`, `size_exceeds` and `fixture_warn`.
    Each is `excepted` when the body declares an exception. `over_cap` is true only for
@@ -150,6 +168,7 @@ Offline Go tests in `tools/prsize` build throwaway repositories:
 - `TestRejectedSettings` is one table of the rejected settings in item 3, including a limit
   written as text, a fraction or a truth value, and `TestRepositorySettings` loads the
   repository's own file.
+- `TestExactRenameComesFirst` pins the first step of the class order.
 - `TestClassifyEachPathOnce` covers the class overlaps: a declared golden under a fixture
   directory, an excluded and a nested `go.sum`, an identical and a differing mirror, a deleted
   mirror, a pure rename among fixtures, a renamed and edited file, a rename with a mode change
@@ -184,6 +203,7 @@ Recorded 2026-12-13 on the implementation branch, Go 1.27.3.
 | `go run ./tools/mdlint -base <base> -head <change>` | No findings |
 | Relative links and anchors in the 16 changed Markdown files | All resolve |
 | `git diff` of `.github/workflows/ci.yml` | Additions only: the `size` job. The `result` job is unchanged. |
+| Exit statuses of the built command | 0 under the cap, 1 at the cap, 2 for an unknown commit; `go run` gives 1 for the last |
 | `go run ./tools/prsize` on this change | 27 counted, `normal`, with the settings read from the head |
 | Limit values outside `.zazz/settings.yaml` | None in the standards, guides, skills, workflow or tool source; tests use their own |
 | `go run ./tools/prsize` on 40 merged pull requests | Classes sum to GitHub's changed-file count; see the [results](../evaluation/pr-size-results.md) |

@@ -22,6 +22,7 @@ import (
 
 const usage = `remediate commands
   scan-inspect REQUEST.json
+  scan-compare REQUEST.json
   retain DIR FILE
   inventory REPOSITORY REVISION BUNDLE
   coverage [--require-recommendations] REPOSITORY REVISION BUNDLE
@@ -50,12 +51,16 @@ func Run(args []string, in io.Reader, out, diag io.Writer) int {
 		fmt.Fprintln(out, usage)
 		return 0
 	}
-	if len(args) > 0 && args[0] == "scan-inspect" {
+	if len(args) > 0 && (args[0] == "scan-inspect" || args[0] == "scan-compare") {
 		if len(args) != 2 {
-			fmt.Fprintln(diag, "usage: scan-inspect REQUEST.json")
+			fmt.Fprintf(diag, "usage: %s REQUEST.json\n", args[0])
 			return 1
 		}
-		code, err := codescan.Run(args[1], out)
+		run := codescan.Run
+		if args[0] == "scan-compare" {
+			run = codescan.RunComparison
+		}
+		code, err := run(args[1], out)
 		if err != nil {
 			fmt.Fprintln(diag, err)
 		}

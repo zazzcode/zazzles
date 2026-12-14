@@ -237,13 +237,105 @@ intake digest against the original intake before reusing the cache.
 Keep the original pair, trusted origin and exclusions separately. The
 cache is a lookup aid and carries no evidentiary authority.
 
+## Compare two saved runs
+
+Use two private [binding requests](#bind-a-retained-run) from independently
+retained job records. Keep the original capture as `before` and the candidate
+capture as `after`. Reuse the full objective pin for a targeted candidate
+run. Each binding can also carry independently pinned origin entries.
+The comparison keeps their provenance in `before_carry_forward` and
+`after_carry_forward` and reports pending origins as holds.
+
+To focus on one original item, set `work_id` to its saved `work_id` from
+the before intake. Omit `work_ids` to select all original items. A selection
+sets row flags and counts linked candidates. New findings stay in the
+whole totals with an explicit selection. The full inventories and
+regressions include items outside that selection.
+
+```sh
+umask 077
+jq -n --slurpfile before private/before-bind.json \
+  --slurpfile after private/after-bind.json --arg work "$work_id" \
+  '{schema: "zazzles.agent.scan-comparison/v1", before: $before[0],
+    after: $after[0], work_ids: [$work]}' > private/compare-request.json
+
+compare_exit=0
+remediate scan-compare private/compare-request.json > private/comparison.json ||
+  compare_exit=$?
+if [ "$compare_exit" -eq 0 ] || [ "$compare_exit" -eq 2 ]; then
+  jq '{holds, whole_counts, selected_counts, new, regressions,
+       selected_rows: [.rows[]? | select(.selected)]}' private/comparison.json
+fi
+```
+
+On exit 2, inspect `holds` first. A binding or lineage hold may return only
+diagnostics. A bound pair with local coverage holds can still return the
+full inventory.
+
+Read `rows` by the original work ID and trace each successor through
+`candidates`. Keep Review items in investigation and check `new` and
+`regressions` independently of the selected repair. A newly observed
+finding may reflect changed coverage. Treat `candidate_resolved` as ready
+for independent behavior and protection checks. One open successor keeps
+the original open even when other successors are protected.
+
+| Observation | Recovery |
+| --- | --- |
+| Binding or lineage failed | Recover the trusted job records, exact saved pair and immutable source. Verify the candidate history includes the original revision. |
+| Caller excluded or check, path or coverage missing | Recover comparable full scope on both snapshots under the original objective. Verify the missing caller, path and check in the saved coverage ledger, including contexts with zero uses. |
+| Judgment incomplete or assessment stale | Collect the missing completed assessments under comparable settings. Check judgment limits and the actual per-claim records. |
+| Evaluator or check policy changed | Capture the original tree under the candidate policy, keep the original baseline, and review evaluator drift separately before comparing source revisions. |
+| Caller or operand relation is ambiguous | Use the typed caller and operand evidence to distinguish each occurrence. Keep unreviewed proposals and competing candidates pending review. |
+| An operation or caller is gone | Keep the original work ID and the missing relation. Supply independent removal evidence for the intended change, with verified caller coverage or an authorized retirement. |
+
+For a reviewed move, split or merge, retain a separate relationship review
+with the complete ordered capture pins, reviewer, approved decision and exact
+edge set. Use its `review_ref` in every proposed edge. Each reviewed edge
+records the caller, claim, operation and operand roles on both sides. A move
+from SQL text to SQL parameters needs the old and new roles in the same edge.
+
+Calculate the review's `edge_set_sha256` by hashing four length-framed fields
+in order. Start with the literal UTF-8 text `scan-relationship-edges/v1` and
+follow it with canonical JSON for the review's `before`, `after` and `edges`
+values. Sort edges bytewise by `work_id` then `finding_id`. Encode each JSON
+value as compact UTF-8 with bytewise sorted keys, literal HTML characters,
+escaped U+2028 and U+2029, and no final LF. Keep the final LF on canonical JSON
+files. Prefix each field with its unsigned 64-bit big-endian byte length.
+The hash covers the full pins, including each run ID, and every reviewed endpoint.
+
+```sh
+python3 - private/relationship-review.json <<'PYREVIEW'
+import hashlib, json, sys
+from pathlib import Path
+
+review = json.loads(Path(sys.argv[1]).read_bytes())
+edges = sorted(review["edges"], key=lambda edge: (edge["work_id"], edge["finding_id"]))
+digest = hashlib.sha256()
+fields = [b"scan-relationship-edges/v1"]
+for value in (review["before"], review["after"], edges):
+    encoded = json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    encoded = encoded.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    fields.append(encoded.encode("utf-8"))
+for field in fields:
+    digest.update(len(field).to_bytes(8, "big"))
+    digest.update(field)
+print(digest.hexdigest())
+PYREVIEW
+```
+
+Record the printed digest in the independent review. Include that record
+under `relationship_review` in the comparison request. Use the
+[comparison schema](schema/zazzles.agent.scan-comparison.v1.schema.json).
+Keep the adjacent intake schema available for offline validation. Retain the
+two bindings, the comparison result and the independent review privately.
+
 ## Exit status and limits
 
-| Exit | Result |
-| --- | --- |
-| 0 | Inspected or bound evidence in stdout |
-| 1 | Invalid invocation or evidence, diagnostic on stderr and empty stdout |
-| 2 | Valid binding request with a hold, structured result in stdout |
+| Exit | `scan-inspect` | `scan-compare` |
+| --- | --- | --- |
+| 0 | Inspected or bound evidence in stdout | Computed comparison without comparison holds, even with open work |
+| 1 | Diagnostic on stderr, empty stdout | Diagnostic on stderr, empty stdout |
+| 2 | Structured binding result with holds | Binding or lineage diagnostic, or computed comparison with holds |
 
 For binding holds, compare independently retained pins for
 `pin_mismatch`, establish the clean immutable source for `unbound_tree`,
@@ -254,10 +346,12 @@ known excluded caller records `caller_excluded`, and missing positive
 coverage records `coverage_incomplete`. Find the preserved origin for
 `origin_unavailable`. Resolve each hold against the retained evidence.
 
-The request ceiling is 32 MiB. Each invocation can consult 64 distinct
-capture locations, including the primary bundle. Carry rows sharing an origin
-location use one capture slot. The other per-invocation ceilings are 2 GiB
-cumulative pair bytes, 1,000,000 relation edges and 64 MiB encoded response.
+The request ceiling is 32 MiB. Each invocation has 64 capture slots.
+Each primary capture uses one slot. Within one binding, carry rows sharing
+the same explicit origin location use one slot. Reading that location for
+a separate binding counts again against the same invocation budget. The
+other ceilings are 2 GiB cumulative pair bytes, 1,000,000 relation edges
+and 64 MiB encoded response.
 Individual manifests and findings follow the
 [Scan pair limits](../scan/findings-schema.md#offline-validation). The
 reader rejects an over-limit request atomically with `size_limit`.

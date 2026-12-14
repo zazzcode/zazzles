@@ -19,7 +19,7 @@ blocked, or verified.
   installable and reviewable, with slicing kept as a last resort.
 - [Understand the architecture](how-it-works.md), including coverage,
   relationship-aware comparison, and recovery.
-- [Run the Code Scan and remediation pilot](code-scan-pilot.md) one application
+- [Run the Code Scan and remediation pilot](scan-remediation-iterative-improvment-guide.md) one application
   at a time. Build both Go tools and account for every reported finding.
 - [Work with saved Code Scan evidence](code-scan-evidence.md) to inspect private intake,
   compare rescans and verify the evidence for independent source review.

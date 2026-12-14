@@ -147,7 +147,7 @@ fresh repeat after product changes. Track coverage and independent outcomes
 by application, language, framework and tool revision. Require explicit
 limits on cross-project claims. No scanner or verifier changes.
 
-Execute the Bash blocks in `docs/agent/code-scan-pilot.md` from a clean
+Execute the Bash blocks in `docs/agent/scan-remediation-iterative-improvment-guide.md` from a clean
 product root. Verify with `agent/install/install.sh install --target` on
 a disposable directory that neither installed copy includes the pilot
 guide or links to it. Require two work items, one folded member and two unrun assessments.

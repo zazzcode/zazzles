@@ -32,7 +32,7 @@ before editing and MUST preserve unrelated user changes.
 | Task | Load |
 |---|---|
 | Run zazzles or configure a decision provider | [README](README.md), then [decision-model user guide](docs/scan/decision-models.md) when needed |
-| Lead a Code Scan remediation pilot | [Build, evidence, repair and repeat workflow](docs/agent/code-scan-pilot.md) in this repository. Keep pilot instructions and evaluation records out of target applications. |
+| Lead a Code Scan remediation pilot | [Build, evidence, repair and repeat workflow](docs/agent/scan-remediation-iterative-improvment-guide.md) in this repository. Keep pilot instructions and evaluation records out of target applications. |
 | Product, scope, or architecture decisions | Orientation's [documentation map](.zazz/docs/zazzles-agent-orientation.md#documentation-map); select the document that owns the topic |
 | Graph structure or outbound service paths | [Repository graph design](.zazz/architecture/repository-graph.md), then relevant architecture sections |
 | Author or refine a spec | Relevant [plan](.zazz/project/implementation-plan.md) and contract, `spec-builder`, and [spec hygiene](.zazz/standards/spec-hygiene.md) |

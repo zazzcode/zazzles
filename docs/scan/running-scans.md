@@ -83,7 +83,7 @@ excerpts, so keep them with the same access controls as that source.
 ## Save and verify a run bundle
 
 For an end-to-end offline example, [build both Go tools and check every
-reported caller](../agent/code-scan-pilot.md).
+reported caller](../agent/scan-remediation-iterative-improvment-guide.md).
 For later binding, include the same approved opaque `--repository-id`
 on each capture and keep an [independent job record](../agent/code-scan-evidence.md#bind-a-retained-run).
 Validation can succeed without that identity. Binding requires it.

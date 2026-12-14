@@ -1,0 +1,651 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Zazzles Agent Code Scan verification v1",
+  "description": "Read-only verification request or evidence receipt. Resolve adjacent schemas locally. The verifier checks exact key spelling, bytes, digests, lineage, evidence joins and cumulative budgets.",
+  "oneOf": [
+    {"$ref": "#/$defs/request"},
+    {"$ref": "#/$defs/verification"}
+  ],
+  "$defs": {
+    "schema": {"const": "zazzles.agent.scan-verification/v1"},
+    "mode": {"enum": ["batch", "final", "change"]},
+    "digest": {"$ref": "zazzles.agent.scan-intake.v1.schema.json#/$defs/sha256"},
+    "digestSet": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/digest"},
+      "maxItems": 1000000,
+      "uniqueItems": true,
+      "description": "Bytewise sorted lowercase SHA-256 references."
+    },
+    "identifier": {"$ref": "zazzles.agent.scan-intake.v1.schema.json#/$defs/opaque512"},
+    "label": {"$ref": "zazzles.agent.scan-intake.v1.schema.json#/$defs/opaque256"},
+    "workID": {"$ref": "zazzles.agent.scan-intake.v1.schema.json#/$defs/workID"},
+    "comparisonID": {"$ref": "zazzles.agent.scan-comparison.v1.schema.json#/$defs/comparisonID"},
+    "pins": {"$ref": "zazzles.agent.scan-comparison.v1.schema.json#/$defs/pins"},
+    "hold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject", "reason"],
+      "properties": {
+        "subject": {"$ref": "#/$defs/text"},
+        "reason": {"$ref": "#/$defs/label"}
+      }
+    },
+    "gitOID": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+    "count": {"type": "integer", "minimum": 0},
+    "integer": {"type": "integer", "minimum": 0, "maximum": 255},
+    "path": {"type": "string", "not": {"pattern": "\\u0000"}},
+    "reviewInstant": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,9})?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"
+    },
+    "dependencyScopes": {
+      "type": "array",
+      "items": {"enum": ["all_dependencies", "production"]},
+      "maxItems": 2,
+      "uniqueItems": true
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "mode", "repository_id", "captures"],
+      "properties": {
+        "schema": {"$ref": "#/$defs/schema"},
+        "mode": {"$ref": "#/$defs/mode"},
+        "repository_id": {"$ref": "#/$defs/label"},
+        "captures": {
+          "type": "array",
+          "items": {"$ref": "zazzles.agent.scan-comparison.v1.schema.json#/$defs/bindRequest"},
+          "maxItems": 64,
+          "minItems": 2,
+          "uniqueItems": true,
+          "description": "Chronological execution order."
+        },
+        "work_ids": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/workID"},
+          "maxItems": 1000000,
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Bytewise sorted original work IDs."
+        },
+        "catalog_dir": {"$ref": "#/$defs/path"},
+        "objective_ref": {
+          "anyOf": [
+            {"$ref": "#/$defs/digest"},
+            {"const": ""}
+          ]
+        },
+        "capture_refs": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/digest"},
+          "maxItems": 64,
+          "minItems": 2,
+          "uniqueItems": true,
+          "description": "Chronological execution order."
+        },
+        "relationship_refs": {"$ref": "#/$defs/digestSet"},
+        "behavior_refs": {"$ref": "#/$defs/digestSet"},
+        "dependency_refs": {"$ref": "#/$defs/digestSet"},
+        "disposition_refs": {"$ref": "#/$defs/digestSet"},
+        "history_refs": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/digest"},
+          "maxItems": 64,
+          "uniqueItems": true,
+          "description": "Chronological execution order."
+        }
+      },
+      "if": {
+        "required": ["work_ids"]
+      },
+      "then": {
+        "properties": {
+          "mode": {"const": "batch"}
+        }
+      }
+    },
+    "objective": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "repository_id", "baseline_ref", "objective_sha256", "capture_refs", "scope_sha256", "review_at", "work"],
+      "properties": {
+        "kind": {"const": "objective"},
+        "repository_id": {"$ref": "#/$defs/identifier"},
+        "baseline_ref": {"$ref": "#/$defs/digest"},
+        "objective_sha256": {"$ref": "#/$defs/digest"},
+        "capture_refs": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/digest"},
+          "maxItems": 64,
+          "minItems": 2,
+          "uniqueItems": true,
+          "description": "Chronological execution order."
+        },
+        "scope_sha256": {"$ref": "#/$defs/digest"},
+        "review_at": {"$ref": "#/$defs/reviewInstant"},
+        "work": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/objectiveWork"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "workflow": {"enum": ["", "combined", "source_only"]},
+        "expected_history_head": {
+          "anyOf": [
+            {"$ref": "#/$defs/digest"},
+            {"const": ""}
+          ]
+        },
+        "predecessor_ref": {
+          "anyOf": [
+            {"$ref": "#/$defs/digest"},
+            {"const": ""}
+          ]
+        }
+      }
+    },
+    "objectiveWork": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["work_id", "ticket", "callers"],
+      "properties": {
+        "work_id": {"$ref": "#/$defs/workID"},
+        "ticket": {"$ref": "#/$defs/ticket"},
+        "callers": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/expectedCaller"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        }
+      }
+    },
+    "expectedCaller": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["caller", "assertions"],
+      "properties": {
+        "caller": {"$ref": "#/$defs/identifier"},
+        "assertions": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/expectedAssertion"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        }
+      }
+    },
+    "expectedAssertion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assertion_id", "expectation", "harness", "test", "discriminating", "before_result", "after_result", "before_exit", "after_exit"],
+      "properties": {
+        "assertion_id": {"$ref": "#/$defs/label"},
+        "expectation": {"$ref": "#/$defs/text"},
+        "harness": {"$ref": "#/$defs/label"},
+        "test": {"$ref": "#/$defs/identifier"},
+        "discriminating": {"type": "boolean"},
+        "before_result": {"$ref": "#/$defs/text"},
+        "after_result": {"$ref": "#/$defs/text"},
+        "before_exit": {"$ref": "#/$defs/integer"},
+        "after_exit": {"$ref": "#/$defs/integer"}
+      }
+    },
+    "capture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "repository_id", "revision", "tree", "findings_sha256", "manifest_sha256", "scanner_sha256", "scope_sha256", "inputs_sha256", "objective_sha256", "run_id"],
+      "properties": {
+        "kind": {"const": "capture"},
+        "repository_id": {"$ref": "#/$defs/identifier"},
+        "revision": {"$ref": "#/$defs/gitOID"},
+        "tree": {"$ref": "#/$defs/gitOID"},
+        "findings_sha256": {"$ref": "#/$defs/digest"},
+        "manifest_sha256": {"$ref": "#/$defs/digest"},
+        "scanner_sha256": {"$ref": "#/$defs/digest"},
+        "scope_sha256": {"$ref": "#/$defs/digest"},
+        "inputs_sha256": {"$ref": "#/$defs/digest"},
+        "objective_sha256": {"$ref": "#/$defs/digest"},
+        "run_id": {"$ref": "#/$defs/label"},
+        "prior_ref": {"$ref": "#/$defs/digest", "description": "Previous retained capture. Omit on the first capture."},
+        "purpose": {"enum": ["baseline", "batch", "change", "final"], "description": "Independent job designation. The terminal capture must designate final for final mode."},
+        "review_at": {"$ref": "#/$defs/reviewInstant", "description": "Independent capture review instant, required to evaluate a residual at this capture."}
+      }
+    },
+    "relationship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "before_ref", "after_ref", "relationships", "relationship_review"],
+      "properties": {
+        "kind": {"const": "relationship"},
+        "before_ref": {"$ref": "#/$defs/digest"},
+        "after_ref": {"$ref": "#/$defs/digest"},
+        "relationships": {
+          "type": "array",
+          "items": {"$ref": "zazzles.agent.scan-comparison.v1.schema.json#/$defs/relationship"},
+          "maxItems": 1000000,
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "relationship_review": {"$ref": "zazzles.agent.scan-comparison.v1.schema.json#/$defs/review"}
+      }
+    },
+    "behavior": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "work_id", "caller", "assertion_id", "expectation", "harness", "test", "artifact_sha256", "reviewer", "before", "after"],
+      "properties": {
+        "kind": {"const": "behavior"},
+        "work_id": {"$ref": "#/$defs/workID"},
+        "caller": {"$ref": "#/$defs/identifier"},
+        "assertion_id": {"$ref": "#/$defs/label"},
+        "expectation": {"$ref": "#/$defs/text"},
+        "harness": {"$ref": "#/$defs/label"},
+        "test": {"$ref": "#/$defs/identifier"},
+        "artifact_sha256": {"$ref": "#/$defs/digest"},
+        "reviewer": {"$ref": "#/$defs/label"},
+        "before": {"$ref": "#/$defs/behaviorObservation"},
+        "after": {"$ref": "#/$defs/behaviorObservation"}
+      }
+    },
+    "behaviorObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capture_ref", "revision", "tree", "result", "expected_result", "exit", "expected_exit", "executions", "skips", "setup_exit", "teardown_exit"],
+      "properties": {
+        "capture_ref": {"$ref": "#/$defs/digest"},
+        "revision": {"$ref": "#/$defs/gitOID"},
+        "tree": {"$ref": "#/$defs/gitOID"},
+        "result": {"$ref": "#/$defs/text"},
+        "expected_result": {"$ref": "#/$defs/text"},
+        "exit": {"type": "integer"},
+        "expected_exit": {"type": "integer"},
+        "executions": {"$ref": "#/$defs/count"},
+        "skips": {"$ref": "#/$defs/count"},
+        "setup_exit": {"type": "integer"},
+        "teardown_exit": {"type": "integer"}
+      }
+    },
+    "disposition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "decision", "work_id", "comparison_id", "before_ref", "after_ref", "reviewer", "behavior_refs"],
+      "properties": {
+        "kind": {"const": "disposition"},
+        "decision": {"enum": ["accept_repair", "remove", "retire", "investigation", "residual", "reconcile"]},
+        "work_id": {"$ref": "#/$defs/workID"},
+        "comparison_id": {"$ref": "#/$defs/comparisonID"},
+        "before_ref": {"$ref": "#/$defs/digest"},
+        "after_ref": {"$ref": "#/$defs/digest"},
+        "reviewer": {"$ref": "#/$defs/label"},
+        "behavior_refs": {"$ref": "#/$defs/digestSet"},
+        "caller": {"$ref": "#/$defs/identifier"},
+        "owner": {"$ref": "#/$defs/label"},
+        "reason": {"$ref": "#/$defs/text"},
+        "scope": {"$ref": "#/$defs/shortText"},
+        "review_trigger": {"$ref": "#/$defs/shortText"},
+        "trigger_checked_at": {"$ref": "#/$defs/reviewInstant"},
+        "expires_at": {"$ref": "#/$defs/reviewInstant"},
+        "origin_finding_id": {"$ref": "#/$defs/identifier"},
+        "replacement_finding_ids": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/identifier"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "continued_callers": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/identifier"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"decision": {"const": "residual"}}},
+          "then": {
+            "required": ["owner", "reason", "scope"],
+            "anyOf": [
+              {"required": ["expires_at"]},
+              {"required": ["review_trigger", "trigger_checked_at"]}
+            ]
+          }
+        }
+      ]
+    },
+    "dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "phase", "repository_id", "capture_ref", "revision", "tree", "audit_sha256", "acceptance_sha256", "reviewer", "scopes", "open_work_ids"],
+      "properties": {
+        "kind": {"const": "dependency"},
+        "phase": {"enum": ["integrated", "final"]},
+        "repository_id": {"$ref": "#/$defs/identifier"},
+        "capture_ref": {"$ref": "#/$defs/digest"},
+        "revision": {"$ref": "#/$defs/gitOID"},
+        "tree": {"$ref": "#/$defs/gitOID"},
+        "audit_sha256": {"$ref": "#/$defs/digest"},
+        "acceptance_sha256": {"$ref": "#/$defs/digest"},
+        "reviewer": {"$ref": "#/$defs/label"},
+        "scopes": {"$ref": "#/$defs/dependencyScopes"},
+        "open_work_ids": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/identifier"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        }
+      }
+    },
+    "auditResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "capture_ref", "run_id", "repository_id", "revision", "tree", "scopes", "open_work_ids", "result_sha256"],
+      "properties": {
+        "kind": {"const": "audit_result"},
+        "capture_ref": {"$ref": "#/$defs/digest"},
+        "run_id": {"$ref": "#/$defs/label"},
+        "repository_id": {"$ref": "#/$defs/identifier"},
+        "revision": {"$ref": "#/$defs/gitOID"},
+        "tree": {"$ref": "#/$defs/gitOID"},
+        "scopes": {"$ref": "#/$defs/dependencyScopes"},
+        "open_work_ids": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/identifier"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "result_sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "auditAcceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "capture_ref", "audit_sha256", "phase", "reviewer"],
+      "properties": {
+        "kind": {"const": "audit_acceptance"},
+        "capture_ref": {"$ref": "#/$defs/digest"},
+        "audit_sha256": {"$ref": "#/$defs/digest"},
+        "phase": {"enum": ["integrated", "final"]},
+        "reviewer": {"$ref": "#/$defs/label"}
+      }
+    },
+    "historyRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "prior_ref", "objective_sha256", "capture_ref", "observations_sha256"],
+      "properties": {
+        "kind": {"const": "history"},
+        "prior_ref": {
+          "anyOf": [
+            {"$ref": "#/$defs/digest"},
+            {"const": ""}
+          ]
+        },
+        "objective_sha256": {"$ref": "#/$defs/digest"},
+        "capture_ref": {"$ref": "#/$defs/digest"},
+        "observations_sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "state": {"enum": ["ready_for_review", "ready_for_review_with_residuals", "held", "no_findings_in_scope", "unavailable"]},
+    "readiness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "reasons"],
+      "properties": {
+        "state": {"$ref": "#/$defs/state"},
+        "reasons": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/hold"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        }
+      }
+    },
+    "text": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 2048,
+      "not": {
+        "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+      }
+    },
+    "shortText": {"$ref": "#/$defs/text", "maxLength": 1024},
+    "ticket": {
+      "type": "string",
+      "maxLength": 256,
+      "anyOf": [
+        {"$ref": "zazzles.agent.scan-intake.v1.schema.json#/$defs/inputPath"},
+        {"const": ""}
+      ]
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "schema", "mode", "workflow", "baseline", "candidate", "source", "combined", "holds", "carry_forward", "comparison_ids", "history", "history_head", "history_records", "new", "regressed", "investigations", "debt", "next_actions", "dependency_open", "dependency_baseline_open", "dependency_refs", "repairs_accepted"],
+      "properties": {
+        "kind": {"const": "verification"},
+        "schema": {"$ref": "#/$defs/schema"},
+        "mode": {"$ref": "#/$defs/mode"},
+        "workflow": {"enum": ["", "combined", "source_only"]},
+        "baseline": {
+          "anyOf": [
+            {"$ref": "#/$defs/pins"},
+            {"type": "null"}
+          ]
+        },
+        "candidate": {
+          "anyOf": [
+            {"$ref": "#/$defs/pins"},
+            {"type": "null"}
+          ]
+        },
+        "source": {"$ref": "#/$defs/readiness"},
+        "combined": {"$ref": "#/$defs/readiness"},
+        "holds": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/hold"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "carry_forward": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/carryForward"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "comparison_ids": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/comparisonID"},
+          "maxItems": 1000000,
+          "uniqueItems": true,
+          "description": "Chronological execution order."
+        },
+        "history": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/historyWork"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "history_head": {
+          "anyOf": [
+            {"$ref": "#/$defs/digest"},
+            {"const": ""}
+          ]
+        },
+        "history_records": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/historyRecord"},
+          "maxItems": 64,
+          "uniqueItems": true,
+          "description": "Chronological execution order."
+        },
+        "new": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/workID"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "regressed": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/workID"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "investigations": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/workID"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "debt": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/workID"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "next_actions": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/hold"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "dependency_open": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/identifier"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "dependency_baseline_open": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/identifier"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "dependency_refs": {"$ref": "#/$defs/digestSet"},
+        "repairs_accepted": {"$ref": "#/$defs/count"}
+      }
+    },
+    "carryForward": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin", "work_id", "finding_id", "ticket_ref", "state"],
+      "properties": {
+        "origin": {"$ref": "#/$defs/pins"},
+        "work_id": {"$ref": "#/$defs/workID"},
+        "finding_id": {"$ref": "#/$defs/identifier"},
+        "ticket_ref": {
+          "anyOf": [
+            {"$ref": "#/$defs/label"},
+            {"type": "null"}
+          ]
+        },
+        "state": {"enum": ["pending", "retained"]}
+      }
+    },
+    "historyWork": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["work_id", "finding_id", "ticket_ref", "origin", "first_seen", "observations", "classification", "state", "continuous"],
+      "properties": {
+        "work_id": {"$ref": "#/$defs/workID"},
+        "finding_id": {"$ref": "#/$defs/identifier"},
+        "ticket_ref": {"$ref": "#/$defs/ticket"},
+        "origin": {"$ref": "#/$defs/pins"},
+        "first_seen": {
+          "anyOf": [
+            {"$ref": "#/$defs/digest"},
+            {"const": ""}
+          ]
+        },
+        "observations": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/historyObservation"},
+          "maxItems": 1000000,
+          "uniqueItems": true,
+          "description": "Chronological execution order."
+        },
+        "classification": {"$ref": "#/$defs/label"},
+        "state": {"$ref": "#/$defs/label"},
+        "continuous": {"type": "boolean"}
+      }
+    },
+    "historyObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capture_ref", "pins", "comparison_ids", "candidate_ids", "relationship", "holds", "behavior_refs", "disposition_refs", "state", "reverse_links", "residuals"],
+      "properties": {
+        "capture_ref": {"$ref": "#/$defs/digest"},
+        "pins": {"$ref": "#/$defs/pins"},
+        "comparison_ids": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/comparisonID"},
+          "maxItems": 1000000,
+          "uniqueItems": true,
+          "description": "Chronological execution order."
+        },
+        "candidate_ids": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/identifier"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "relationship": {"$ref": "#/$defs/label"},
+        "holds": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/hold"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "behavior_refs": {"$ref": "#/$defs/digestSet"},
+        "disposition_refs": {"$ref": "#/$defs/digestSet"},
+        "state": {"$ref": "#/$defs/label"},
+        "reverse_links": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/reverseLink"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "residuals": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/residual"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        }
+      }
+    },
+    "residual": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "owner", "reason", "scope", "review_trigger", "expires_at", "trigger_checked_at"],
+      "properties": {
+        "ref": {"$ref": "#/$defs/digest"},
+        "owner": {"$ref": "#/$defs/label"},
+        "reason": {"$ref": "#/$defs/text"},
+        "scope": {"$ref": "#/$defs/shortText"},
+        "review_trigger": {"anyOf": [{"$ref": "#/$defs/shortText"}, {"const": ""}]},
+        "expires_at": {
+          "anyOf": [
+            {"$ref": "#/$defs/reviewInstant"},
+            {"const": ""}
+          ]
+        },
+        "trigger_checked_at": {
+          "anyOf": [
+            {"$ref": "#/$defs/reviewInstant"},
+            {"const": ""}
+          ]
+        }
+      }
+    },
+    "reverseLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["finding_id", "work_id", "basis"],
+      "properties": {
+        "finding_id": {"$ref": "#/$defs/identifier"},
+        "work_id": {"$ref": "#/$defs/workID"},
+        "basis": {"$ref": "zazzles.agent.scan-comparison.v1.schema.json#/$defs/basis"}
+      }
+    }
+  }
+}

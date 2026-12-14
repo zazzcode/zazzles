@@ -35,9 +35,13 @@ Use the installed `remediate` command for the following read-only steps. Check
 is missing, preserve the intake and request that evidence before proceeding.
 Keep independent job records and original reports outside the target.
 
-1. Check the pinned objective. Use the verified integrated dependency
-   revision for combined work, or the requested base for explicit source-only
-   work. Preserve all prior work and histories even after a queue clears.
+1. Check the pinned objective. Keep each clean, self-contained Git checkout
+   at its recorded HEAD and tree through verification. The reader rechecks
+   every revision. A linked worktree or an archive cannot establish binding.
+   Keep generated files and test output outside these checkouts.
+   For combined work use the verified integrated dependency revision.
+   For explicit source-only work use the requested base. Preserve all
+   prior work and histories even after a queue clears.
 2. Use `scan-inspect` to bind the baseline. Look up one finding, then read
    the exact invocation, operation and claim for each caller. Include folded
    members, linked work, checks, exclusions and prior decisions. Look for
@@ -68,7 +72,18 @@ Keep independent job records and original reports outside the target.
    callers and new observations. For each disappearance retain the original
    work ID and missing relation. Check the [original action](#review-a-missing-claim)
    before requesting a disposition.
-6. Run `scan-verify` in `final` mode on the integrated revision. Require a
+6. Run `scan-verify REQUEST.json` in `batch` mode before integration. Set
+   `work_ids` to the selected original IDs. Keep the full objective, caller
+   inventory and history. Use independent job records and caller proof.
+   Reserve the `final` purpose for integrated verification. For explicit
+   `source_only` work, combined readiness remains unavailable.
+7. Read `source.state`, `source.reasons` and `holds`. Exit 0 can mean zero
+   accepted repairs. The `repairs_accepted` count covers the entire history,
+   including work outside the selection. For each original `work_id`, find
+   its row in `history` and count it only when its `state` is `accepted`.
+   A missing row or receipt leaves the decision open. Check the same fields
+   again after integration.
+8. Run `scan-verify` in `final` mode on the integrated revision. Require a
    fresh full capture of the original objective with independently recorded
    `purpose` set to `final`, plus independent behavior and review evidence.
    For combined work require a fresh, independently accepted Audit execution

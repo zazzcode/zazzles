@@ -103,3 +103,28 @@ Require per-use judgment checks and a fresh eligible rerun after resolving
 a gate. Distinguish skipped uses from disappearance and keep missing evidence
 open. Include project customization examples. Check both installed copies
 with `TestInstallRemediationProofBoundaries` and replay the verification cases.
+
+## Select work independently of evaluation
+
+For Code Scan, restrict implementation to authorized repair items from
+[bound intake](../../scan/remediation-reporting/06-agent-intake.md#intake-contract).
+Keep evaluation material separate before loading project context. Require a
+fresh implementation context after exposure. Rebuild and rerun reporting
+after scanner changes. Preserve earlier evidence and all caller obligations.
+
+Update `agent/assets/remediate/SKILL.md`, its `references/sources.md` and
+`references/behavior.md`, `agent/assets/zazzles-spec-builder/SKILL.md` and
+the editable `agent/install/standards/sensitive-data-logging.md` seed.
+Avoid assuming paired variants. Keep installation ownership, selection
+logic, verification, dependency policy and acceptance authority unchanged.
+
+Run `TestInstallEvidenceOnlySourceHandoff` in `agent/install/source_navigation_test.go`
+against both installed guides and the seed. Run
+`TestScanInspectSelectionUsesOnlyNativeEvidence` in `agent/cli/scan_test.go`
+with and without unrelated labels. Require identical response bytes, the
+same protected control and exclusion, and zero repairs. Reject a label-only
+bundle and extra request keys with empty stdout.
+
+2026-12-14 · Owner review · The previous guidance assumed an evaluation
+environment. Require a source-backed handoff for ordinary projects and
+repeat the installed and native controls above.

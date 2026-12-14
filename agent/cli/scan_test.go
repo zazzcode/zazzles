@@ -243,6 +243,19 @@ func scanReference(t *testing.T, label string) string {
 
 func runScanInspect(t *testing.T, request map[string]any, want int, flags ...string) map[string]any {
 	t.Helper()
+	raw := runScanInspectBytes(t, request, want, flags...)
+	if want == 1 {
+		return nil
+	}
+	var result map[string]any
+	if err := json.Unmarshal(raw, &result); err != nil {
+		t.Fatal(err)
+	}
+	return result
+}
+
+func runScanInspectBytes(t *testing.T, request map[string]any, want int, flags ...string) []byte {
+	t.Helper()
 	content, err := json.Marshal(request)
 	if err != nil {
 		t.Fatal(err)
@@ -263,11 +276,7 @@ func runScanInspect(t *testing.T, request map[string]any, want int, flags ...str
 		}
 		return nil
 	}
-	var result map[string]any
-	if err := json.Unmarshal(stdout.Bytes(), &result); err != nil {
-		t.Fatal(err)
-	}
-	return result
+	return stdout.Bytes()
 }
 
 func TestScanIntakeAtomic(t *testing.T) {
@@ -616,4 +625,47 @@ func TestScanInspectJudgments(t *testing.T) {
 	_, manifest := savedScanObject(t, pair, "scan-run.json")
 	manifest["judgment"].(map[string]any)["attempts"] = []any{}
 	runScanInspect(t, inspect(writeScanPair(t, raw, manifest)), 1, "--evidence")
+}
+
+func TestScanInspectSelectionUsesOnlyNativeEvidence(t *testing.T) {
+	pair := scanReference(t, "after")
+	request := func(dir string) map[string]any {
+		return map[string]any{"schema": "zazzles.agent.scan-intake/v1", "mode": "inspect", "bundle_dir": dir}
+	}
+	copyDir := t.TempDir()
+	// A sidecar asks for work on a caller absent from the selected capture.
+	labels := []byte(`[{"use_id":"unobserved","action":"repair"}]`)
+	if err := os.WriteFile(filepath.Join(copyDir, "labels.json"), labels, 0600); err != nil {
+		t.Fatal(err)
+	}
+	runScanInspect(t, request(copyDir), 1, "--evidence")
+	for _, name := range []string{"findings.json", "scan-run.json"} {
+		data, err := os.ReadFile(filepath.Join(pair, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(copyDir, name), data, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, flags := range [][]string{nil, {"--evidence"}} {
+		plain := runScanInspectBytes(t, request(pair), 0, flags...)
+		extra := runScanInspectBytes(t, request(copyDir), 0, flags...)
+		if !bytes.Equal(plain, extra) {
+			t.Fatal("unrelated labels changed the intake")
+		}
+		var result map[string]any
+		if err := json.Unmarshal(plain, &result); err != nil {
+			t.Fatal(err)
+		}
+		counts := result["counts"].(map[string]any)
+		if counts["repair"] != float64(0) || counts["preserve"] != float64(1) {
+			t.Fatal("added work or lost the protected control")
+		}
+		requireScanHold(t, result, "caller_excluded")
+		injected := request(copyDir)
+		injected["labels"] = json.RawMessage(labels)
+		runScanInspect(t, injected, 1, flags...)
+	}
 }

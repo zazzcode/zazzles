@@ -27,8 +27,8 @@ such as `[auth] login attempt` when an operator needs only an attempt count.
 
 1. Pin the original revision, policy, operation, caller and behavior. Inspect
    existing tests. Retain benign inputs for both success and rejection.
-   Revise the fixed variant's assertion first. Keep the training variant
-   available. Prove the test fails on submitted values reaching the logger.
+   Write the assertion before changing the operation. Prove it fails on
+   the original revision when submitted values reach the logger.
 2. Prefer omission. If the event shape matters, replace the entire value
    with the same constant marker regardless of input length, such as
    `user=[REDACTED] password=[REDACTED]`. Never include a submitted value,

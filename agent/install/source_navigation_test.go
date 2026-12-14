@@ -72,7 +72,8 @@ func TestInstallEvidenceOnlySourceHandoff(t *testing.T) {
 		check(dir+"/references/behavior.md", "original input", "intended response", "unchanged")
 	}
 	for _, path := range []string{builderPath, builderCopy} {
-		check(path, "protected controls", "project")
+		check(path, "before opening", "remediate", "source handoff", "bound repair item",
+			"evaluation material", "fresh design context", "protected controls", "project")
 	}
 	check(loggingStandard, "original revision", "unchanged assertions")
 }

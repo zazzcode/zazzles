@@ -633,8 +633,13 @@ func TestScanInspectSelectionUsesOnlyNativeEvidence(t *testing.T) {
 		return map[string]any{"schema": "zazzles.agent.scan-intake/v1", "mode": "inspect", "bundle_dir": dir}
 	}
 	copyDir := t.TempDir()
-	// A sidecar asks for work on a caller absent from the selected capture.
-	labels := []byte(`[{"use_id":"unobserved","action":"repair"}]`)
+	// Try to add work and to reclassify a protected caller.
+	_, report := savedScanObject(t, pair, "findings.json")
+	protected := report["uses"].([]any)[0].(map[string]any)["id"]
+	labels := scanJSON(t, []any{
+		map[string]any{"use_id": "unobserved", "action": "repair"},
+		map[string]any{"use_id": protected, "action": "repair"},
+	})
 	if err := os.WriteFile(filepath.Join(copyDir, "labels.json"), labels, 0600); err != nil {
 		t.Fatal(err)
 	}

@@ -122,8 +122,11 @@ Run `TestInstallEvidenceOnlySourceHandoff` in `agent/install/source_navigation_t
 against both installed guides and the seed. Run
 `TestScanInspectSelectionUsesOnlyNativeEvidence` in `agent/cli/scan_test.go`
 with and without unrelated labels. Require identical response bytes, the
-same protected control and exclusion, and zero repairs. Reject a label-only
-bundle and extra request keys with empty stdout.
+same protected control and exclusion, and zero repairs even when a label
+targets the protected use. Reject a label-only bundle and extra request
+keys with empty stdout. Direct invocation of either installed spec builder
+must follow the source handoff before opening project files and require a
+fresh design context after exposure.
 
 2026-12-14 · Owner review · The previous guidance assumed an evaluation
 environment. Require a source-backed handoff for ordinary projects and

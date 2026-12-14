@@ -5,6 +5,30 @@ Use this guide when preparing a source handoff. The installer supplies
 rehearsal uses two synthetic callers, one displayed group and no provider.
 It checks whether the tools carry both callers into the work list.
 
+## Repeat the pilot on each application
+
+The goal is to show that a fresh engineer can repair the application using
+Zazzles evidence, project rules and ordinary behavior tests without seeing
+an answer key. Start a separate private record for each application. Reuse
+the method and reviewed product improvements. Leave previous solutions,
+evaluation material and application-specific assumptions behind.
+
+| Stage | What to retain before moving on |
+|---|---|
+| Establish the baseline | Original unremediated commit and tree, verified setup, full authorized capture, paid decisions where required and the bound work list for every reported caller |
+| Iterate on a repair | One route or resolver, original work IDs, a failing behavior check, the smallest supported edit, a passing retest and a comparable focused rescan |
+| Correct a tool gap | Generic failing regression, reviewed Zazzles commit and draft PR, rebuilt tools, verified framework refresh and a comparison on unchanged inputs |
+| Verify the application | Independent proof per caller, all original work accounted for, protected controls retained and a full final job on the integrated revision |
+| Repeat from scratch | A fresh agent on the original source with the latest verified tools, new evidence and an independent comparison of both completed runs |
+
+Keep product changes in the product repository and application repairs
+in separate application drafts. Leave merge decisions to the owner.
+If the repeat exposes a tool gap, record the failed attempt, correct the
+product and establish the first run again. Report what ran, what Scan
+found, what the model actually judged and what independent checks proved.
+Explain differences between runs. Missing proof, unresolved required
+decisions or new regressions keep the pilot open.
+
 ## Build and rehearse
 
 Use a trusted, clean Zazzles checkout with Git, Go 1.27.2, a C compiler,

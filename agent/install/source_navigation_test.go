@@ -89,6 +89,7 @@ func TestInstallScanRunGuide(t *testing.T) {
 		}
 		guide := readFixture(t, target, base+"scan-run.md")
 		for _, want := range []string{
+			"Repeat the pilot on each application", "answer key", "fresh agent", "original source",
 			"./scan/cmd/scan", "./agent/cmd/remediate", "--run-manifest", "--repository-id",
 			"--validate-run", "scan-inspect --evidence", "folded_members", "finding_id",
 			"work_id", "use_id", "not_run", "inspection", "bound", "sources.md#select-work-from-scan-evidence",

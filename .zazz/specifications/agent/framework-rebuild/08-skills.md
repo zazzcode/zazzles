@@ -142,7 +142,9 @@ Route both installed source guides to a portable offline exercise. Build
 the two Go tools, run the synthetic shared-helper control and check the
 native pair against the complete work list. Account for folded callers
 before focusing a repair. Keep the independent job, model, evidence and
-final verification requirements unchanged. No scanner or verifier changes.
+final verification requirements unchanged. Document the reusable pilot
+objective, separate product and application drafts, first-run proof and
+fresh repeat after product changes. No scanner or verifier changes.
 
 Run `TestInstallScanRunGuide` in `./agent/install` and execute the Bash
 blocks in the installed `references/scan-run.md` from a clean product

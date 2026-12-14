@@ -133,7 +133,7 @@ func sameCoverageProducer(before, after producer) bool {
 }
 
 func sameCoverageChecks(before, after ScopePolicy) bool {
-	return str(before.ChecksSHA256) == str(after.ChecksSHA256) && slices.Equal(before.CheckIDs, after.CheckIDs)
+	return str(before.ChecksSHA256) == str(after.ChecksSHA256) && slices.Equal(before.CheckIDs, after.CheckIDs) && slices.Equal(before.LoggingPrivacy, after.LoggingPrivacy)
 }
 
 func sameCoverageDiscovery(before, after ScopePolicy) bool {

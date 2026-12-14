@@ -140,6 +140,9 @@ func loadCapture(path string, b *budget) (capture, error) {
 	if err != nil {
 		return c, err
 	}
+	if err := validateLoggingEvidence(c.manifest, c.report, c.index); err != nil {
+		return c, err
+	}
 	c.items, c.counts, err = project(c.report, c.index, c.manifest, c.findingsDigest, b)
 	if err != nil {
 		return c, err

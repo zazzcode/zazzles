@@ -16,6 +16,31 @@
       "pattern": "^(?!.*[.][.])[A-Za-z0-9][A-Za-z0-9._:-]*$",
       "maxLength": 512
     },
+    "loggingPrivacyChecks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "sha256", "selector"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^logging-privacy:.+$", "maxLength": 128},
+          "sha256": {"$ref": "#/$defs/sha256"},
+          "selector": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "method", "path", "registration_file"],
+            "properties": {
+              "kind": {"const": "http"},
+              "method": {"type": "string", "pattern": "^[A-Z]{1,12}$"},
+              "path": {"type": "string", "pattern": "^/(?!/)", "maxLength": 256},
+              "registration_file": {"$ref": "#/$defs/inputPath"}
+            }
+          }
+        }
+      }
+    },
     "appliedInputScope": {
       "type": "object",
       "additionalProperties": false,
@@ -51,6 +76,7 @@
         "entry_kind": {"enum": [null, "http", "graphql", "grpc", "browser"]},
         "entry_id": {"anyOf": [{"$ref": "#/$defs/entryID"}, {"type": "null"}]},
         "checks_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "logging_privacy_checks": {"$ref": "#/$defs/loggingPrivacyChecks"},
         "check_ids": {
           "type": "array",
           "items": {"$ref": "#/$defs/inputLabel"},

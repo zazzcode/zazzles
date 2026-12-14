@@ -127,7 +127,7 @@ func validManifestPolicy(p ScopePolicy) bool {
 		(p.EntryKind == nil || validManifestEntryKind(*p.EntryKind)) &&
 		(p.EntryID == nil || validManifestEntryID(*p.EntryID)) &&
 		(p.ChecksSHA256 == nil && len(p.CheckIDs) == 0 || p.ChecksSHA256 != nil && isHex(*p.ChecksSHA256, 64)) &&
-		len(p.CheckIDs) <= 20 && manifestSafeSet(p.CheckIDs) && manifestSafeSet(p.OnlyFamilies) && manifestSafeSet(p.SkipFamilies) &&
+		validLoggingPins(p) && len(p.CheckIDs) <= 20 && manifestSafeSet(p.CheckIDs) && manifestSafeSet(p.OnlyFamilies) && manifestSafeSet(p.SkipFamilies) &&
 		(len(p.OnlyFamilies) == 0 || len(p.SkipFamilies) == 0) &&
 		p.DiscoverRoutes == (p.DiscoveryLimit != nil) &&
 		(p.DiscoveryLimit == nil || *p.DiscoveryLimit >= 1 && *p.DiscoveryLimit <= 1000 &&

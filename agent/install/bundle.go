@@ -54,10 +54,12 @@ Run the target-local tools from the repository root.
 ./.zazzles/bin/audit version
 %[1]s
 
-To refresh this bundle, use the same trusted Zazzles checkout.
+To refresh this bundle, set ZAZZLES_INSTALLER in your shell to the absolute
+path of agent/install/install.sh in the trusted Zazzles checkout. Run this
+command from the application directory that contains this .zazzles folder.
 
 %[1]ssh
-%[2]s install --target %[3]s
+"${ZAZZLES_INSTALLER:?Set ZAZZLES_INSTALLER to the trusted installer path}" install%[2]s --target .
 %[1]s
 `
 
@@ -108,18 +110,18 @@ func capture(source, targetDir string, compile buildFunc, separate bool) (bundle
 		return b, err
 	}
 	if strings.ContainsAny(abs+targetDir, "\r\n") {
-		return b, fmt.Errorf("the source and target paths must fit on one setup command line")
+		return b, fmt.Errorf("the source and target paths must not contain line breaks")
 	}
 	b = bundle{release: &release{Executables: executables(), Files: map[string]fingerprint{}}, blobs: map[string][]byte{}}
 	if err := b.addGuides(filepath.Join(abs, "agent", "assets", "remediate")); err != nil {
 		return bundle{}, err
 	}
-	guide, name := setupGuide, setupPath
+	flag, name := "", setupPath
 	if separate {
 		name = separateSetupPath
-		guide = strings.Replace(guide, " install --target", " install --separate-setup --target", 1)
+		flag = " --separate-setup"
 	}
-	setup := fmt.Sprintf(guide, "```", shellQuote(filepath.Join(abs, "agent", "install", "install.sh")), shellQuote(targetDir))
+	setup := fmt.Sprintf(setupGuide, "```", flag)
 	b.add(name, []byte(setup), 0o644)
 	for _, tool := range tools {
 		payload, err := compile(abs, tool)
@@ -136,10 +138,6 @@ func capture(source, targetDir string, compile buildFunc, separate bool) (bundle
 	}
 	b.release.ID = b.release.fileID()
 	return b, b.release.validate()
-}
-
-func shellQuote(value string) string {
-	return "'" + strings.ReplaceAll(value, "'", "'\\''") + "'"
 }
 
 func (b bundle) add(name string, content []byte, mode fs.FileMode) {

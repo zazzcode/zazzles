@@ -187,6 +187,11 @@ func Inspect(req Request) (Intake, error) {
 				result.Holds = append(result.Holds, Hold{row.ID, "coverage_incomplete"})
 			}
 		}
+		for _, claim := range c.manifest.Claims {
+			if c.claimEvidenceIncomplete(claim, c.index.uses[claim.UseID]) {
+				result.Holds = append(result.Holds, Hold{workID(c.findingsDigest, claim.FindingID), "coverage_incomplete"})
+			}
+		}
 	}
 	result.CarryForward, err = carry(req, result.Pins, &result.Holds, b)
 	if err != nil {
@@ -249,6 +254,10 @@ func validateRequest(req Request) error {
 
 func gitOID(v string) bool { return isHex(v, 40) || isHex(v, 64) }
 
+func workID(findingsSHA, findingID string) string {
+	return "sc-" + framedDigest("scan-work/v1", findingsSHA, findingID)
+}
+
 func project(r report, i reportIndex, m *manifest, findingsSHA string, b *budget) ([]Item, Counts, error) {
 	count := Counts{FindingsByStatus: map[string]int{}, ContextualUses: len(r.Uses), SelectedEntries: len(r.Entries), ReportGaps: len(r.Gaps), PracticeObservations: len(r.Practice)}
 	items := make([]Item, 0, len(r.Findings))
@@ -278,7 +287,7 @@ func project(r report, i reportIndex, m *manifest, findingsSHA string, b *budget
 			caller = coordinate(i.callables[d.CallableID].Definition.Span)
 			callers[d.CallableID] = caller
 		}
-		item := Item{WorkID: "sc-" + framedDigest("scan-work/v1", findingsSHA, f.ID), FindingID: f.ID, UseID: u.ID, EntryID: u.EntryID, InvocationContextID: inv.ID,
+		item := Item{WorkID: workID(findingsSHA, f.ID), FindingID: f.ID, UseID: u.ID, EntryID: u.EntryID, InvocationContextID: inv.ID,
 			DispatchBindingID: d.ID, CallerID: d.CallableID, Kind: u.Kind, Status: f.Status, AssessmentState: f.AssessmentState,
 			GroupedInto: nonempty(f.GroupedInto), LinkedFindingIDs: []string{}, Blockers: []Blocker{}, Declaration: declaration,
 			Caller: caller, Operation: coordinate(u.Sink.Span)}

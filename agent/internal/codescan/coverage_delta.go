@@ -55,11 +55,8 @@ func (c comparisonCoverageSide) claimCoverageReasons(item Item) []string {
 			add("coverage_incomplete")
 		}
 	}
-	if len(claim.Blockers) != 0 || len(claim.Unclassified) != 0 {
-		add("claim_evidence_incomplete")
-	}
 	u := c.index.uses[item.UseID]
-	if c.unresolvedJudgedLimit(claim, u) {
+	if c.claimEvidenceIncomplete(claim, u) {
 		add("claim_evidence_incomplete")
 	}
 	inv := c.index.invocations[u.InvocationID]
@@ -76,7 +73,10 @@ func (c comparisonCoverageSide) claimCoverageReasons(item Item) []string {
 	return canonicalSet(reasons)
 }
 
-func (c comparisonCoverageSide) unresolvedJudgedLimit(claim scanClaim, u scanUse) bool {
+func (c capture) claimEvidenceIncomplete(claim scanClaim, u scanUse) bool {
+	if len(claim.Blockers) != 0 || len(claim.Unclassified) != 0 {
+		return true
+	}
 	if u.Completeness == nil || len(u.Completeness.Judged) == 0 {
 		return false
 	}

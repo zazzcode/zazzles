@@ -39,8 +39,16 @@ Keep independent job records and original reports outside the target.
    work. Preserve all prior work and histories even after a queue clears.
 2. Use `scan-inspect` to bind the baseline. Look up one finding, then read
    the exact invocation, operation and claim for each caller. Include folded
-   members, linked work, checks, exclusions and prior decisions. Plan a
-   failing regression check, normal behavior and an unaffected control.
+   members, linked work, checks, exclusions and prior decisions. Look for
+   `coverage_incomplete` with the exact `work_id` (`sc-…`) as its subject.
+   A subject beginning with `row:` identifies an inventory coverage row.
+   `confirmed_vulnerability` and `poor_practice` enter repair.
+   `needs_review`, `needs_evidence` and `supported_potential` enter
+   investigation. Preserve protected claims as controls. A focused assessment
+   on unchanged baseline source adds investigation evidence. Keep the
+   original classification and use full independently bound captures for
+   comparison and verification. Plan a failing regression check, normal
+   behavior and an unaffected control.
 3. Once authorized, make one small change. Repeat the tests and rescan the
    affected caller. If its ID changed, retrieve a fresh full inventory.
    Run `scan-locate` with a private JSON request containing `schema` set to
@@ -96,6 +104,7 @@ any claimed replacements are protected. List continuing callers and require
 a separate `retire` disposition for each discontinued caller.
 
 A removal ready for review still needs independent `accept_repair` decisions
-for each caller on that evidence. Report the verifier's accepted count and
-remaining holds separately. A returning caller after an unaccepted trial
-cannot establish recurrence.
+for each caller on that evidence. Count one accepted original work item once
+every affected caller meets the evidence and acceptance requirements. Report
+the verifier's accepted count and remaining holds separately. A returning
+caller after an unaccepted trial cannot establish recurrence.

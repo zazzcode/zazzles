@@ -38,14 +38,24 @@ paths or execute report content.
 Each saved Finding ID gets a work item, including members displayed
 under another caller's group. Items retain the contextual Use ID and
 join to typed entry, invocation and operation evidence. Practice
-observations remain a separate count. Keep confirmed vulnerabilities and
-established poor practice in the repair list, review and evidence gaps
-in investigation, protected claims as regression controls, and
-inapplicable claims as context. Inspect the recorded holds along with the
-saved status. A valid inspection of historical native evidence remains
-unbound. The original OopsSec Store report in the measured nine-report
-corpus fails strict validation because two outbound folds lack supporting
-proof. The separately named corrected test derivative removes those folds
+observations remain a separate count. The saved `confirmed_vulnerability`
+and `poor_practice` statuses enter the repair list. `needs_review`,
+`needs_evidence` and `supported_potential` enter investigation. Preserve
+protected claims as regression controls and retain inapplicable claims as
+context. For an active blocker, unclassified gap or unresolved judged limit
+in a paired claim, find the
+`coverage_incomplete` hold whose subject is that item's `work_id` (`sc-…`).
+A subject beginning with `row:` identifies an inventory coverage row.
+Inspect the held claim in the original report before deciding what evidence
+to collect. These holds preserve the saved status and action.
+
+A focused assessment on unchanged baseline source can inform investigation.
+Keep it as a separate observation. The original investigation and the full,
+independently bound captures remain the basis for comparison and verification.
+A valid inspection of historical native evidence remains unbound. The
+original OopsSec Store report in the measured nine-report corpus fails
+strict validation because two outbound folds lack supporting proof. The
+separately named corrected test derivative removes those folds
 and preserves all 772 contextual records across the corpus.
 
 ## Bind a retained run

@@ -143,7 +143,9 @@ native pair against the complete work list. Account for folded callers
 before focusing a repair. Keep the independent job, model, evidence and
 final verification requirements unchanged. Document the reusable pilot
 objective, separate product and application drafts, first-run proof and
-fresh repeat after product changes. No scanner or verifier changes.
+fresh repeat after product changes. Track coverage and independent outcomes
+by application, language, framework and tool revision. Require explicit
+limits on cross-project claims. No scanner or verifier changes.
 
 Execute the Bash blocks in `docs/agent/code-scan-pilot.md` from a clean
 product root. Verify with `agent/install/install.sh install --target` on

@@ -1,16 +1,18 @@
-# Build Code Scan and account for every reported finding
+# Improve Code Scan and the Remediation Framework one application at a time
 
 This guide is for the pilot lead in the Zazzles repository. Keep it out
-of target applications and clean remediation contexts. The installer supplies
-`remediate` and `audit`. Build `scan` separately. The following offline
-rehearsal uses two synthetic callers, one displayed group and no provider.
-It checks whether the tools carry both callers into the work list.
+of target applications and clean remediation contexts.
+
+The long-term goal is reliable detection, repair and verification across
+different languages, frameworks and application designs. Test whether a
+fresh engineer can use Zazzles evidence, project rules and ordinary tests
+to make a correct repair without seeing an answer key. Measure that outcome
+separately for each application and each tool version.
 
 ## Repeat the pilot on each application
 
-The goal is to show that a fresh engineer can repair the application using
-Zazzles evidence, project rules and ordinary behavior tests without seeing
-an answer key. Start a separate private record for each application. Reuse
+Finish one application and its independent repeat before starting the next.
+Start a separate private record for each application. Reuse
 the method and reviewed product improvements. Leave previous solutions,
 evaluation material and application-specific assumptions behind.
 
@@ -29,11 +31,36 @@ commit. Open a Zazzles draft against the immediate parent. Rebuild and
 compare per caller on the same input before handing off repair work.
 Keep application repairs in separate application drafts. Leave merge
 decisions to the owner.
+
 If the repeat exposes a tool gap, record the failed attempt, correct the
 product and establish the first run again. Report what ran, what Scan
 found, what the model actually judged and what independent checks proved.
 Explain differences between runs. Missing proof, unresolved required
 decisions or new regressions keep the pilot open.
+
+## Learn across languages and frameworks
+
+Use the full baseline as the work list. After each focused check, decide
+which layer needs to change before selecting the next item.
+
+| Observation | Change and check |
+|---|---|
+| Scan cannot account for a caller, operation or control | Reproduce the evidence gap in a small, generic test for the relevant language or framework. Check the affected case, an existing control and an unresolved case. |
+| The evidence is present but the agent cannot choose or verify a repair | Improve the shared framework instructions, strategy or verification support. Test the installed workflow with a fresh agent. Keep local libraries and conventions in project standards. |
+| The tools support a specific repair | Change the application. Verify the intended behavior and all affected callers, including siblings that share the operation. |
+| The result is incomplete or ambiguous | Record the missing proof and retain the original work. Resume when comparable evidence is available. |
+
+Keep a private comparison table with one row per application, language,
+framework and tool revision. Record intended and measured callers, exclusions,
+unresolved checks, relevant completed judgments, independently accepted
+repairs, lost protections, new regressions and repeat results. Keep the
+denominator for every count. A smaller work list can reflect lost coverage.
+
+When a shared component changes, rerun the generic regression cases retained
+from earlier applications. Record which languages and frameworks those
+checks exercise. Require fresh application evidence before extending a
+previous result to the new tool version. Mark untested combinations as
+unmeasured. A passing example supports only the behavior checked there.
 
 ## Keep evaluation separate
 
@@ -50,6 +77,10 @@ Retain investigations and protected controls separately. For a shared
 contract or migration, link the reviewed design in the application draft.
 
 ## Build and rehearse
+
+The installer supplies `remediate` and `audit`. Build `scan` separately.
+This offline rehearsal uses two synthetic callers, one displayed group and
+no provider. It checks whether both callers reach the work list.
 
 Use a trusted, clean Zazzles checkout with Git, Go 1.27.2, a C compiler,
 `jq` and `shasum`. Run the blocks in one Bash shell from its root.

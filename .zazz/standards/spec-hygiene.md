@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-06-15
+last_updated_at: 2026-12-13
 ---
 
 # Spec hygiene
@@ -183,7 +183,9 @@ duplicates the fetch path for no observable difference.
 
 A specification names the files it changes (path + new/modified + reason), the directory its diff is allowed to touch,
 and an explicit out-of-scope list. Speculative future work is either in scope or out of scope — never a "we might want
-to" aside. Status fields (Draft/Approved) and verbatim copies of standards text do not belong in the document; workflow
+to" aside. A specification that plans more than one pull request MUST carry the slice table
+[pr-slices.md](./pr-slices.md#plan-the-slices-before-implementation) defines, with each slice's branch,
+base, estimated counted files, prerequisites and boundary checks. Status fields (Draft/Approved) and verbatim copies of standards text do not belong in the document; workflow
 state lives in the tracker and standards are cited, not restated.
 
 ## What this standard does not contain

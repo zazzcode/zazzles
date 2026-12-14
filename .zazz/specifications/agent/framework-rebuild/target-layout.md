@@ -51,3 +51,11 @@ Run the Agent gates and independent reviews on the final revision.
 - December 12, 2026. Two private checkouts reported a content conflict
   for unchanged rules. Distinguish mode mismatches without relaxing the
   exact layout check.
+
+## Project privacy policy
+
+Install missing regular starter files for settings, field names, the standards
+index and a logging standard. Preserve target ownership and Git visibility.
+Refuse incompatible paths before writes. Preview, install, reinstall, verify,
+rollback and removal must preserve customization. Reuse the specs seed logic.
+Verify both copies of the skill route through the same project index.

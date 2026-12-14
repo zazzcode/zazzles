@@ -4,10 +4,27 @@ Zazzles is a modular, open-source toolkit for improving application security and
 It detects vulnerabilities in third-party dependencies and application code, flags risky coding
 practices, and gives your coding agent a framework for automating fixes.
 
-The Remediation Framework helps your coding agent plan runtime and dependency upgrades,
-test changes and prepare pull requests. For application code, [Code Scan](#code-scan)
-traces each finding back to its callers. Your agent can [look up just the evidence it needs](#focused-lookup-for-coding-agents)
-and check whether a rescan covered every affected caller before you close an issue.
+## Why use Zazzles with a coding agent?
+
+Asking a coding agent to fix a repository leaves it to choose what to inspect and how to
+check its own work. A second pass can reach a different conclusion or skip a caller.
+If five routes share a database query, a passing test for one route leaves four to verify.
+
+Zazzles uses deterministic Go code to inventory dependencies and trace supported callers.
+[Code Scan](#code-scan) records findings, protections and coverage gaps in a common report
+across supported languages. When judgment is needed, a [decision model](docs/scan/decision-models.md)
+can assess a focused question, such as whether an existing check protects a particular caller.
+
+With the same evidence, tool version and policy, deterministic checks repeat the same
+comparisons. A model's answer can vary. Zazzles records those judgments separately so
+reviewers can distinguish a change in the code from a different assessment or a gap in
+coverage. A missing finding alone cannot prove that a repair worked.
+
+Your coding agent can [look up just the relevant evidence](#focused-lookup-for-coding-agents)
+and spend its context on the repair, tests and draft pull request. This avoids sending the
+whole repository back to a high-end model for every verification pass. The complete
+records stay available for [independent verification](docs/agent/code-scan-evidence.md)
+against a fresh scan and behavior tests. You decide what to merge.
 
 <a id="modules"></a>
 

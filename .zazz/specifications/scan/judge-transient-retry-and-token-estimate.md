@@ -345,3 +345,18 @@ lookup, the `tpm_ratio.json` generator command, the red and green per step, and 
     `TestNoRetryForOtherFailures`, `TestAccountFailureStopsScan`, `TestOutageStopsScan` and
     `TestJudgeStopExitsWithReason` replace the earlier AC2–AC3 tests.
 
+
+### 2026-12-14 — Explain judgment scope in CLI help
+
+This clarification supersedes the earlier scan-wide four-times-cap claim.
+The limit applies to primary assessment requests. Split requests can use
+multiple slots, equivalent uses can share a result and eligibility gates
+can skip uses. Discovery and follow-ups have separate allowances. Retries
+count as transport attempts. A successful exit alone cannot prove coverage.
+
+Keep the scheduler, adapters, request bytes, report formats and exit codes
+unchanged. Show the registered CLI family names in help and selection errors
+from the same source. Explain inherited settings and the extent of local
+model checks in the guides. Verify the help against the parser and registry,
+run CLI and scheduler tests with local stubs, and replay freshly generated
+shared-helper pairs through validation and remediation intake.

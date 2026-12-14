@@ -21,6 +21,7 @@ import (
 )
 
 const usage = `remediate commands
+  logging-check REPOSITORY REQUEST.json
   scan-inspect REQUEST.json
   scan-locate REQUEST.json
   scan-compare REQUEST.json
@@ -117,6 +118,8 @@ func execute(args []string, in io.Reader) (any, error) {
 		}
 	case 3:
 		switch cmd {
+		case "logging-check":
+			return codescan.LoggingCheck(f, args[2])
 		case "retain":
 			file, err := os.Open(args[2])
 			if err != nil {

@@ -66,3 +66,13 @@ only applicable standards. Give agents a focused guide under the installed
 docs for editing project settings and exact field aliases. Use the reviewed
 backend role, including opaque aliases, to select the fields for a known
 logging operation. Keep the template, test oracle and evidence independent.
+
+## Deterministic event policy
+
+Add a read-only logging-check command. Read only the selected project
+settings and field catalog with strict bounds. Generate one exact Scan check
+from a reviewed selector, approved names and constant event template.
+Never consume live values or perform runtime interpolation. Fail privately on
+unknown names, malformed files or mismatched policy. Test omission, fixed
+markers, opaque names, tax identifiers, symlinks and ambiguous configuration.
+Exercise the installed binary and both sides of the known login case.

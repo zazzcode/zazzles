@@ -1,12 +1,12 @@
 # Import Code Scan evidence
 
 Use `remediate scan-inspect REQUEST.json` to inspect a saved Code Scan
-baseline or bind it to an independently retained run record. The command
-reads local evidence and returns JSON. It leaves the repository, the
-saved report and the signed dependency workflow intact. Source repair,
-tests and later rescan qualification require their own evidence and
-authorization. The optional output is a private work list and carries
-no controller approval or runtime verification.
+baseline or bind it to an independently retained run record. Use
+`remediate scan-compare` to compare saved runs and `remediate scan-verify`
+to check that rescans and independent caller proof meet the requested
+review conditions. These read-only commands return JSON evidence for the
+operator and coding agent. The owning workflow plans and authorizes changes,
+runs behavior tests and rescans, and accepts the proof.
 
 ## Inspect a saved baseline
 
@@ -120,8 +120,12 @@ Finding ID and contextual Use ID to open the exact record. A folded
 caller still needs its own review.
 
 Open the [paired HTML view](../scan/running-scans.md#open-a-saved-run-in-html)
-to inspect the evidence and copy the Finding ID. For a compact local
-query, use the exact saved ID and retain the full intake JSON and its holds.
+to inspect the evidence and copy the Finding ID. Query the private intake
+locally by exact ID and give the coding agent the matching rows and source
+excerpts it needs. Keeping unrelated evidence out of the model context matters
+when provider charges depend on input tokens. Retain the full intake and its
+holds, along with the saved findings and manifest.
+[Saved evidence lookup benchmark](../scan/saved-evidence-benchmark.md)
 
 ```sh
 jq -c --arg id "$finding_id" '.items[] | select(.finding_id == $id)' private/intake.json
@@ -236,6 +240,22 @@ work IDs from the intake. For repeated lookups, load the offsets once. Check the
 intake digest against the original intake before reusing the cache.
 Keep the original pair, trusted origin and exclusions separately. The
 cache is a lookup aid and carries no evidentiary authority.
+
+### Keep every affected caller in scope
+
+Suppose five endpoints share a helper and the baseline records an actionable
+finding for each caller. A targeted rescan after a helper change covers two
+endpoints. The three findings missing from that rescan stay open with coverage
+holds. Keep all five caller obligations under the original objective, even
+when the HTML or SARIF groups their findings under one display row.
+
+Before closure, compare a full rescan of the final revision against the original
+scope and check that coverage is comparable for all five endpoints. Independently
+verify the intended behavior and protection for each affected caller on that
+revision. Shared tests can supply proof when their assertions distinguish each
+caller's behavior.
+[Compare two saved runs](#compare-two-saved-runs) ·
+[Verify a rescan sequence](#verify-a-rescan-sequence)
 
 ## Compare two saved runs
 
@@ -531,6 +551,15 @@ expires. A missing checkpoint, broken prefix or unreconciled prior
 obligation holds readiness.
 
 ### Batch on a selected repair
+
+For each edit, [rescan the affected entry](../scan/running-scans.md#rescan-one-caller-during-a-repair)
+and repeat its behavior test. Use the registration file to narrow local
+analysis and the exact entry to focus model judgment. If the file-scoped
+run cannot bind, retain it for inspection and retry with the route or entry
+ID alone. Check the applied
+scope, original caller identity and completed checks before interpreting a
+changed result. Save the new pair and independent job record at each step.
+A batch can qualify selected work while other callers stay open.
 
 In the [shared-helper fixture](../../scan/testdata/remediation/shared-helper/README.md),
 the baseline has two actionable callers. In `private/batch-verify.json`

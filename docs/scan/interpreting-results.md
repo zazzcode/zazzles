@@ -229,8 +229,10 @@ results. The whole-report totals count contextual records, displayed groups
 and practice observations separately. Filtered counts describe the current
 view. A checked zero requires recorded completion for its scope. A route
 or ID that disappears after narrowing scope supplies no remediation proof.
-Require independent evidence of the change and a full-scope retest on the
-final revision before closing that claim.
+Require comparable coverage from a full rescan on the final revision and
+independent behavior evidence for each affected caller before closing the claim.
+[Compare and verify saved runs](../agent/code-scan-evidence.md#compare-two-saved-runs) ·
+[Shared-helper example](../agent/code-scan-evidence.md#keep-every-affected-caller-in-scope)
 
 A paired view shows the original scanner from the saved manifest and the
 current renderer separately. Standalone historical views label their

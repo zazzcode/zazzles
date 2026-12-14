@@ -305,12 +305,11 @@ behavior assertions and independent rescan evidence. A mixed remediation can
 share caller tests and the final commit while retaining separate dependency
 and Code Scan proof. The dependency controller retains signed workflow authority.
 
-[Import saved Code Scan evidence](code-scan-evidence.md) to inspect the
-baseline or bind it to an independently retained job record.
-`remediate scan-inspect` preserves every contextual caller and keeps
-binding holds visible. Use [rescan verification](code-scan-evidence.md#verify-a-rescan-sequence)
-to recompute the retained source comparisons, check independent caller proof
-and see next actions. Final verification uses a full execution independently
+Use the read-only `remediate scan-inspect`, `scan-compare` and `scan-verify`
+commands to preserve contextual callers, compare saved evidence and check
+independent caller proof. Final verification uses a full execution independently
 designated for the final tree. A combined handoff also requires accepted
-Audit evidence pinned to that execution. The owning workflow accepts repairs
-and controls all signed state transitions.
+Audit evidence pinned to that execution. The owning workflow plans and authorizes
+repairs, accepts evidence and controls signed state transitions.
+[Import saved Code Scan evidence](code-scan-evidence.md) ·
+[Verify a rescan sequence](code-scan-evidence.md#verify-a-rescan-sequence)

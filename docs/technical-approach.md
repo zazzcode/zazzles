@@ -4,10 +4,13 @@
 
 ## Source-backed analysis with constrained semantic judgment
 
-Zazzles establishes supported code relationships through static analysis, then uses a decision model
-to evaluate whether the demonstrated controls satisfy a specific security requirement. Evidence
-validation checks completeness and consistency before classification. The intended output helps a
-developer or coding agent decide what to repair, what protection to preserve and what uncertainty to investigate.
+Code Scan uses static application security testing (SAST) to establish supported code
+relationships and record evidence for specific security claims. Static analysis can
+establish some findings directly. When enabled, a decision model extends the analysis
+by assessing whether a demonstrated control satisfies the requirement for that caller. Evidence validation
+checks completeness and consistency before classification. The result helps a developer
+or coding agent decide what to repair, what protection to preserve and what uncertainty
+to investigate.
 
 The code scanner reads application source, resolves supported language/framework bindings and follows
 values into security-sensitive operations. Each candidate carries source spans and hashes, relevant
@@ -77,9 +80,12 @@ reports known-vulnerable dependencies and records their advisory provenance. The
 Remediation Framework helps the user's coding agent plan and test dependency fixes,
 with signed verification for qualified locked npm and pnpm evidence. Code Scan assesses
 source security and coding practices. Each claim keeps its own evidence, policy and outcome.
-Source repairs start with a manual handoff for issue review and independent verification.
+Code Scan's read-only remediation commands prepare private intake, compare saved runs and
+check scope and independent caller proof for review. Compact intake lets the coding agent
+select source context before involving a model. The owning workflow authorizes source
+changes and accepts the evidence from behavior tests and comparable final coverage.
 [Dependency Audit](audit/README.md) · [Remediation Framework](agent/README.md) ·
-[Code Scan](scan/README.md) · [Code Scan handoff](agent/how-it-works.md#code-scan-handoff)
+[Code Scan](scan/README.md) · [Code Scan evidence workflow](agent/code-scan-evidence.md)
 
 ## Code quality and engineering hygiene
 

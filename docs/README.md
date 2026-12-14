@@ -52,9 +52,10 @@ The tools also work independently.
 ## Code Scan
 
 - [Build the scanner](scan/getting-started.md), [configure a decision model](scan/decision-models.md#credentials-and-local-environment)
-  and [run a scan](scan/running-scans.md#run). Keep the HTML, JSON and SARIF in the printed run folder.
-- [Interpret results](scan/interpreting-results.md) and use the [source handoff](agent/how-it-works.md#code-scan-handoff)
-  to carry approved findings into issue tracking and independent verification.
+  and [run a scan](scan/running-scans.md#run). Add `--run-manifest` for remediation and keep
+  the complete run folder, including the manifest.
+- [Interpret results](scan/interpreting-results.md) and use the [saved evidence workflow](agent/code-scan-evidence.md)
+  to inspect each caller, compare rescans and check evidence for independent review.
   [Finding categories](scan/glossary.md) explains report labels.
 - [Detection capabilities](scan/detection-capabilities.md) and the [analysis rules](scan/analysis/README.md)
   cover claim evidence and applicability. See language and framework guides for

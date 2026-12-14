@@ -4,8 +4,10 @@ Zazzles is a modular, open-source toolkit for improving application security and
 It detects vulnerabilities in third-party dependencies and application code, flags risky coding
 practices, and gives your coding agent a framework for automating fixes.
 
-Use the Remediation Framework to plan runtime and dependency upgrades, test changes and prepare pull requests for review. For application code, start with the evidence in the Code Scan
-report and work through prioritized issues with your coding agent.
+The Remediation Framework helps your coding agent plan runtime and dependency upgrades,
+test changes and prepare pull requests. For application code, [Code Scan](#code-scan)
+traces each finding back to its callers. Your agent can [look up just the evidence it needs](#focused-lookup-for-coding-agents)
+and check whether a rescan covered every affected caller before you close an issue.
 
 <a id="modules"></a>
 
@@ -145,8 +147,10 @@ the workflow's signed checks and the owner's approval apply to the exact changes
 
 Code Scan reviews application source in JavaScript, TypeScript, Python and PHP.
 Once the runtime and dependency foundation is stable, scan the revision you plan
-to review. Preserve the report with that revision and the scope that was scanned.
-[Coverage by language and framework](docs/scan/detection-capabilities.md)
+to review. Navigate saved findings from an HTTP endpoint and method, a GraphQL resolver or a gRPC
+service and method. Follow the caller and Finding ID to the evidence for that context.
+[Coverage by language and framework](docs/scan/detection-capabilities.md) ·
+[Find the exact caller](docs/scan/interpreting-results.md#entry-identities-and-coverage)
 
 <a id="setup"></a>
 <a id="1-build-the-scanner"></a>
@@ -165,13 +169,16 @@ bounded source evidence to the selected provider and has no default candidate ca
 [Request and spending controls](docs/scan/running-scans.md#judge-rate-and-spending-controls)
 
 ```bash
-scan --analyze --judge openai --output-dir "$EVIDENCE/scan" "$TARGET"
+scan --analyze --judge openai --run-manifest --repository-id my-app \
+  --output-dir "$EVIDENCE/scan" "$TARGET"
 ```
 
-Open the printed `findings.html` path. The same
-`<repository>/run-<id>/` folder also contains `findings.json` and
-`findings.sarif`. Keep all three together. Omit `--judge` for offline evidence
-inspection and expect model-dependent results to remain unassessed.
+Use a stable, opaque repository label in place of `my-app`. Keep an independent
+[run record](docs/agent/code-scan-evidence.md#bind-a-retained-run) for verification.
+Open the printed `findings.html` path. Keep the complete `<repository>/run-<id>/` folder,
+including `findings.json`, `findings.sarif` and the `scan-run.json` manifest written by
+`--run-manifest`. Omit `--judge` for offline evidence inspection. Model-dependent results
+remain unassessed.
 [Output paths and scan options](docs/scan/running-scans.md#run) ·
 [Offline inspection](docs/scan/running-scans.md#offline-development-and-troubleshooting)
 
@@ -193,14 +200,36 @@ Create approved work items in your issue tracker, such as GitHub Issues. Include
 the target revision, scan scope, report reference, finding or use ID, affected
 entry and source locations, the evidence behind the priority, and a verification
 check. Keep sensitive report contents in appropriate storage and link only what
-the tracker audience can access. Carry the original evidence into the separately
-authorized source fix and verify the result with behavior tests and a rescan.
-The owner and coding agent review and record this handoff manually. Automated
-Code Scan intake and comparison in the remediation controller are future work.
+the tracker audience can access. Authorize repair work separately.
+
+**A smaller finding count can hide a gap in coverage.** Suppose five endpoints call
+the same database helper. After an edit, the rescan shows two findings. If the scan
+skipped the other three endpoints, their findings stay open. To verify the repair,
+account for all five callers in a comparable scan of the integrated revision and
+independently test the expected behavior of each one.
 [Read report outcomes](docs/scan/interpreting-results.md) ·
-[Code Scan handoff](docs/agent/how-it-works.md#code-scan-handoff) ·
+[Code Scan evidence workflow](docs/agent/code-scan-evidence.md) ·
 [Hosted samples](https://zazzcode.github.io/zazzles/) ·
 [Verify a sample finding](docs/samples/README.md#verify-a-sample-finding)
+
+### Focused lookup for coding agents
+
+Start with an HTTP endpoint, GraphQL resolver, gRPC method, caller or Finding ID.
+Use `remediate scan-inspect` to build a compact private work list. Filter it locally
+and send the model only the relevant rows and supporting evidence. This limits
+input tokens when a provider charges by usage. Keep the full report, manifest
+and independent run records for `remediate scan-compare` and `remediate scan-verify`.
+All three commands are read-only.
+
+While editing a handler, [rescan its registration file and select the route or resolver](docs/scan/running-scans.md#rescan-one-caller-during-a-repair).
+This narrows the work for each iteration. A final scan still needs to cover
+the full repair objective.
+
+In the [saved evidence benchmark](docs/scan/saved-evidence-benchmark.md), a 51 MB
+DVWA report produced a 565 kB work list. With a prepared experimental index,
+one endpoint lookup read 17 kB for 24 rows. The benchmark measures local reads
+and timing. Actual charges depend on the context sent to the model.
+[Query by caller or finding](docs/agent/code-scan-evidence.md#navigate-and-query-privately)
 
 <a id="how-the-decision-model-judges-a-result"></a>
 <a id="how-it-works"></a>
@@ -213,10 +242,14 @@ Code Scan intake and comparison in the remediation controller are future work.
 
 ### How Code Scan differs from traditional SAST
 
-Static analysis traces inputs, operations and controls. A decision model answers
-focused questions about that evidence, and Zazzles checks the answers against the
-source. The report distinguishes confirmed vulnerabilities, established poor
-practices, unresolved questions and supported protection.
+Code Scan uses static application security testing (SAST) to trace supported inputs,
+operations and controls for each caller. Optional model judgment extends that analysis
+with focused questions about the source evidence. Zazzles checks each answer for
+completeness and consistency. The report distinguishes confirmed
+vulnerabilities, established poor practices, unresolved
+questions and supported protection. The saved record connects each decision to
+its source evidence and coverage, so an agent can check the same claim across
+revisions even when several callers share one report row.
 [Technical approach](docs/technical-approach.md) ·
 [How decision models work](docs/scan/decision-models.md#what-a-decision-model-does) ·
 [Analysis rules](docs/scan/analysis/README.md)

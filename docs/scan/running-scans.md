@@ -106,8 +106,9 @@ credentials, HTML or SARIF. The command prints one compact JSON summary on
 success. Rejected pairs exit 1 with a diagnostic code and no stdout. Keep the
 original pair and an independent execution record if you intend to use it for
 remediation. Validation checks saved evidence and byte integrity. Qualification
-requires observed scope, coverage and independently retained run pins. See
-[run manifest fields and diagnostic codes](findings-schema.md#run-manifest).
+requires observed scope, coverage and independently retained run pins.
+[Run manifest fields and diagnostic codes](findings-schema.md#run-manifest) ·
+[Import a saved run for remediation review](../agent/code-scan-evidence.md)
 
 ## Offline development and troubleshooting
 
@@ -264,6 +265,59 @@ Field names retain their source roles, such as `args.email` or `request.email`.
 Every matched invocation context is evaluated separately. JSON `check_matches` records
 entry/context IDs and use counts; `selected_scope` records CLI filters. Zero matches and
 matched contexts without supported operations remain explicit gaps, never protection.
+
+### Rescan one caller during a repair
+
+Use the saved baseline to find the registration file and the caller you
+intend to change. After an edit, run the behavior test for that caller
+and collect fresh evidence for the same check. Keep the original objective
+and the other callers in the work list.
+
+| Select | What the scanner does |
+| --- | --- |
+| `--entry server.ts` | Restricts registration processing early, using the file relative to the target root. Imported helpers can still contribute evidence. |
+| `--route '/orders/:id'` | Matches the exact registered HTTP pattern. Multiple verbs or registrations can share it. |
+| `--entry-kind graphql --entry-id "$id"` | Selects a single resolver from the current snapshot. Use the corresponding kind for HTTP, gRPC or browser entries. |
+
+Combine the registration file with the route or ID when you know both.
+The scanner still walks the repository to inventory files and may read
+shared code. A route, kind or ID alone filters the assembled static report
+before model judgment. It can reduce model work while leaving most local
+analysis unchanged.
+
+This offline example uses the repository's GraphQL fixture and `jq`.
+It resolves `Query.bound` in the current file and stops if the match is
+absent or ambiguous. Use a private output directory outside the target.
+
+```bash
+target=scan/internal/langjs/testdata/javascript/graphql
+output=$(mktemp -d) || exit 1
+./bin/scan --analyze --entry server.js --entry-kind graphql \
+  --output-dir "" --json "$target" > "$output/entries.json" || exit 1
+id=$(jq -er '[.entries[] | select(.graphql.type == "Query" and
+  .graphql.field == "bound")] | if length == 1 then .[0].id
+  else error("Expected one Query.bound registration") end' "$output/entries.json") || exit 1
+./bin/scan --analyze --entry server.js --entry-kind graphql --entry-id "$id" \
+  --run-manifest --output-dir "$output" "$target"
+```
+
+Reuse a verified ID when it still identifies the intended caller. If an edit
+changes the registration, resolve its identity again and review the mapping.
+A missing selection exits 1. Never treat it as a successful repair. A
+registration-file scan records `entry_inventory_unrecorded` because the
+other files' entries were outside its inventory.
+
+The fixture illustrates selection only. For verification, scan a pinned
+Git revision, supply the same opaque `--repository-id` as the baseline
+and keep an [independent run record](../agent/code-scan-evidence.md#bind-a-retained-run).
+Preserve the baseline checks and assessment settings. A worktree marked
+`unknown` cannot bind. If file selection prevents binding, retry with the
+route or current entry ID alone and check input coverage again.
+
+Use [batch verification](../agent/code-scan-evidence.md#batch-on-a-selected-repair)
+for the selected work and independent behavior proof. A fresh scan of the
+integrated revision covering the full original objective is required for
+[final verification](../agent/code-scan-evidence.md#final-on-the-integrated-tree).
 
 ## Reference
 

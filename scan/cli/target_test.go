@@ -298,7 +298,14 @@ func targetTestRepositoryFormat(t *testing.T, format string) (root, git string) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	targetTestGit(t, root, git, "init", "--quiet", "--template=", "--object-format="+format)
+	initialize := exec.Command(git, "-C", root, "init", "--quiet", "--template=", "--object-format="+format)
+	initialize.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + root, "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_SYSTEM=" + os.DevNull, "GIT_CONFIG_GLOBAL=" + os.DevNull, "LC_ALL=C"}
+	if err := initialize.Run(); err != nil {
+		if format != "sha1" {
+			t.Skipf("installed Git cannot create a %s repository: %v", format, err)
+		}
+		t.Fatal(err)
+	}
 	targetTestWrite(t, filepath.Join(root, "fixture.js"), "const fixture = 1;\n")
 	targetTestGit(t, root, git, "add", "fixture.js")
 	targetTestGit(t, root, git, "commit", "--quiet", "-m", "Synthetic observation fixture")

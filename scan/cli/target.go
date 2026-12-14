@@ -407,9 +407,10 @@ func targetMetadataChanged(before, after targetObservation) bool {
 	return before.index != nil && after.index != nil && !maps.Equal(before.index, after.index)
 }
 
-// Tree identity reads are bounded per file and in aggregate so the receipt
-// stays within its manifest ceiling. Beyond a bound the worktree stays
-// unrecorded.
+// Tree identity reads are bounded per file and in aggregate to cap the extra
+// read work. Beyond a bound nothing is read and the worktree stays
+// unrecorded. Each read adds one observation to the receipt, so a very large
+// analyzed tree can still reach the manifest size ceiling.
 const (
 	targetIdentityMaxFiles = 20_000
 	targetIdentityMaxBytes = 512 << 20

@@ -50,6 +50,10 @@ and a held selection with an accepted repair elsewhere.
 
 ## Implementation and review change log
 
+Agent workflow review found no installed path from a Go build through
+whole-report intake. The build and intake exercise below checks both copies
+and preserves the separation between inspection, binding and repair credit.
+
 Pilot review showed that the source guide went directly from comparison to
 final verification. An accepted item elsewhere in history can make the
 total positive. Require the batch and per-item checks above.
@@ -131,3 +135,18 @@ fresh design context after exposure.
 2026-12-14 · Owner review · The previous guidance assumed an evaluation
 environment. Require a source-backed handoff for ordinary projects and
 repeat the installed and native controls above.
+
+## Build tools and reconcile the baseline
+
+Route both installed source guides to a portable offline exercise. Build
+the two Go tools, run the synthetic shared-helper control and check the
+native pair against the complete work list. Account for folded callers
+before focusing a repair. Keep the independent job, model, evidence and
+final verification requirements unchanged. No scanner or verifier changes.
+
+Run `TestInstallScanRunGuide` in `./agent/install` and execute the Bash
+blocks in the installed `references/scan-run.md` from a clean product
+root. Require two work items, one folded member and two unrun assessments.
+Dropping one item must fail reconciliation. Repeat
+`TestScanInspectSelectionUsesOnlyNativeEvidence` in `./agent/cli` to
+confirm that unrelated labels cannot select work.

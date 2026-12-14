@@ -77,3 +77,25 @@ func TestInstallEvidenceOnlySourceHandoff(t *testing.T) {
 	}
 	check(loggingStandard, "original revision", "unchanged assertions")
 }
+
+func TestInstallScanRunGuide(t *testing.T) {
+	target := fixtureTarget(t)
+	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
+	for _, dir := range []string{skillDir, guidesDir} {
+		base := dir + "/references/"
+		if !strings.Contains(readFixture(t, target, base+"sources.md"), "](scan-run.md)") {
+			t.Errorf("%s has no route to the build and intake guide", dir)
+			continue
+		}
+		guide := readFixture(t, target, base+"scan-run.md")
+		for _, want := range []string{
+			"./scan/cmd/scan", "./agent/cmd/remediate", "--run-manifest", "--repository-id",
+			"--validate-run", "scan-inspect --evidence", "folded_members", "finding_id",
+			"work_id", "use_id", "not_run", "inspection", "bound", "sources.md#select-work-from-scan-evidence",
+		} {
+			if !strings.Contains(guide, want) {
+				t.Errorf("%s scan run guide omits %q", dir, want)
+			}
+		}
+	}
+}

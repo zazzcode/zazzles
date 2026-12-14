@@ -19,6 +19,8 @@ blocked, or verified.
   installable and reviewable, with slicing kept as a last resort.
 - [Understand the architecture](how-it-works.md), including coverage,
   relationship-aware comparison, and recovery.
+- [Build Code Scan and account for every reported finding](../../agent/assets/remediate/references/scan-run.md)
+  with an offline exercise that includes a folded caller.
 - [Work with saved Code Scan evidence](code-scan-evidence.md) to inspect private intake,
   compare rescans and verify the evidence for independent source review.
 - [Contribute](contributing.md) to the controller, evidence adapters, installer,

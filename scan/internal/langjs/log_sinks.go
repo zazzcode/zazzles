@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 var consoleMethods = map[string]bool{"log": true, "info": true, "warn": true, "error": true, "debug": true, "trace": true}
@@ -206,4 +207,32 @@ func winstonCreate(m *sourceModule, n *sitter.Node) bool {
 		return ok && imp.module == "winston" && imp.name == "createLogger"
 	}
 	return false
+}
+
+func (f *flow) recordLoggingPrivacy(n *sitter.Node, binding analysis.Evidence, args *sitter.Node, values []value) {
+	r := f.loggingReport
+	if f.registration == nil || !r.WantsLoggingOperation(f.entry, f.registration.file) {
+		return
+	}
+	var nodes []*sitter.Node
+	if args != nil {
+		for i := uint(0); i < args.NamedChildCount() && i <= 16; i++ {
+			nodes = append(nodes, args.NamedChild(i))
+		}
+	}
+	op := parse.LoggingOperation(n, nodes, binding, f.module.evidence, func(i int) []analysis.LoggingInput {
+		var sources []analysis.LoggingInput
+		if i < len(values) {
+			for _, d := range values[i].deps {
+				container, field := requestKey(d)
+				content, _ := f.set.logContent(d)
+				if d.Source.Kind == "input_source" && container != "" && field != "" && content == "content" && len(d.Transforms) == 0 {
+					sources = append(sources, parse.LoggingInput(field, d))
+				}
+			}
+		}
+		return sources
+	})
+	op.Direct = op.Direct && f.depth == 0
+	r.RecordLoggingOperation(f.invocation.ID, op)
 }

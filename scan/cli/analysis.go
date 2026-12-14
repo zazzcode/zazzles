@@ -181,7 +181,7 @@ func buildInputsRunManifest(options runInputOptions, inputs *analysis.InputRecor
 		Requested: requested, RequestedSHA256: analysis.RunSelectorsDigest(requested),
 		Applied: analysis.AppliedRunScope{
 			Entry: requested.Entry, Route: requested.Route, EntryKind: requested.EntryKind, EntryID: requested.EntryID,
-			ChecksSHA256: requested.ChecksSHA256, CheckIDs: requested.CheckIDs, OnlyFamilies: sortedRunSet(only),
+			ChecksSHA256: requested.ChecksSHA256, CheckIDs: requested.CheckIDs, LoggingPrivacy: requested.LoggingPrivacy, OnlyFamilies: sortedRunSet(only),
 			SkipFamilies: sortedRunSet(skipped), DiscoverRoutes: requested.DiscoverRoutes, DiscoveryLimit: requested.DiscoveryLimit,
 			Runners: observed.Runners, EligibleEntries: eligible, SelectedEntries: selected,
 			Exclusions: slices.CompactFunc(exclusions, func(a, b analysis.InputExclusion) bool { return analysis.CompareInputExclusions(a, b) == 0 }),
@@ -224,7 +224,7 @@ func selectRunPolicy(inputs *analysis.InputRecorder, checks []analysis.Check, ch
 		Route:        safeRunDeclaration(inputs, scope.Route, analysis.SafeInputRoute),
 		EntryKind:    safeRunDeclaration(inputs, scope.Kind, analysis.KnownEntryKind),
 		EntryID:      safeRunDeclaration(inputs, scope.ID, func(s string) bool { return analysis.SafeInputLabel(s, 256) }),
-		ChecksSHA256: digest, CheckIDs: sortedRunSet(ids), OnlyFamilies: sortedRunSet(only), SkipFamilies: sortedRunSet(skip),
+		ChecksSHA256: digest, CheckIDs: sortedRunSet(ids), LoggingPrivacy: analysis.LoggingCheckPins(checks), OnlyFamilies: sortedRunSet(only), SkipFamilies: sortedRunSet(skip),
 		DiscoverRoutes: discovery.Enabled, DiscoveryLimit: capPtr,
 	}
 }

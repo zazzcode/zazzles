@@ -86,6 +86,7 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 	f.context = append(f.context, hm.evidence("helper_definition", helper))
 	before := len(f.gaps)
 	child := flow{
+		loggingReport:  f.loggingReport,
 		configuredLogs: f.configuredLogs,
 		client:         f.client,
 		registration:   f.registration,

@@ -75,11 +75,12 @@ type coverageKey struct {
 }
 
 type coverageEvidence struct {
-	useIDs     []string
-	gapRefs    []CoverageGapRef
-	dispatches []DispatchBinding
-	reasons    []string
-	state      string
+	loggingObserved bool
+	useIDs          []string
+	gapRefs         []CoverageGapRef
+	dispatches      []DispatchBinding
+	reasons         []string
+	state           string
 }
 
 type coverageCatalog struct {
@@ -165,7 +166,13 @@ func buildCoverage(r *AnalysisReport, events []Observation, limit int) (Coverage
 		if SafeInputLabel(m.CheckID, 128) {
 			key := catalog.entryKey(m.EntryID, m.InvocationContextID)
 			key.check = m.CheckID
-			ensure(key)
+			row := ensure(key)
+			if proof := m.LoggingPrivacy; proof != nil && proof.Outcome != "" {
+				row.loggingObserved = true
+				if proof.UseID != "" {
+					row.useIDs = append(row.useIDs, proof.UseID)
+				}
+			}
 		}
 	}
 	recorded := make([]CoverageEvent, 0, len(events))
@@ -280,7 +287,7 @@ func coverageRow(key coverageKey, e *coverageEvidence) CoverageRow {
 	default:
 		row.State = "unknown"
 		row.Complete = e.state == "completed" && !slices.Contains(e.reasons, "dispatch_unresolved") && !slices.Contains(e.reasons, "operation_unresolved")
-		if len(e.useIDs) != 0 {
+		if len(e.useIDs) != 0 || e.loggingObserved {
 			row.State = "observed"
 		} else if row.Complete {
 			row.State = "checked_zero"

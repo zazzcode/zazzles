@@ -91,6 +91,13 @@ func FinalizeEntries(out *analysis.AnalysisReport) error {
 		return err
 	}
 	enrichInvocationEvidence(out)
+	for i := range out.InvocationContexts {
+		ctx := &out.InvocationContexts[i]
+		if ops := out.LoggingOperations[ctx.ID]; len(ops) > 0 {
+			ctx.LoggingOperations = ops
+		}
+	}
+	out.LoggingOperations = nil
 	rekeyInvocations(out)
 	cat, err := out.Catalog().Canonical()
 	if err != nil {

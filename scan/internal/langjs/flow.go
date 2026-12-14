@@ -43,6 +43,7 @@ type value struct {
 	web string
 }
 type flow struct {
+	loggingReport    *analysis.AnalysisReport
 	configuredLogs   *parse.ConfiguredLogging
 	pollutionRead    bool
 	witness          *jsWitnessFrame
@@ -1113,6 +1114,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	// A verified logger is an emission sink, not a validator of its arguments.
 	if binding, ok := f.logSink(n, fn); ok {
 		f.recordLogSink(n, binding, values)
+		f.recordLoggingPrivacy(n, binding, args, values)
 		return value{gaps: []analysis.Gap{f.gap("unknown_call_result", "logger return value is not modeled", n)}}
 	}
 	kind := queryKind(name, args, f.module.src, values)

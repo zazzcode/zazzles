@@ -32,6 +32,7 @@ func (f *phpFlow) phpLoggingMethod(n *sitter.Node, receiver phpValue, method str
 		context = phpTransfer(context, f.module.evidence("log_argument", contextNode))
 	}
 	f.phpLogUse(n, phpCombine(phpSlot(message, "message"), phpSlot(context, "context")))
+	f.recordLoggingPrivacy(n, nodes, values, messageSlot == 0)
 	return true
 }
 
@@ -43,6 +44,7 @@ func (f *phpFlow) phpLoggingFunction(n *sitter.Node, name string, nodes []*sitte
 	if arg, message := f.deserializationArgument(n, nodes, values, 0, "message"); arg != nil {
 		message = phpTransfer(message, f.module.evidence("log_argument", arg))
 		f.phpLogUse(n, phpSlot(message, "message"))
+		f.recordLoggingPrivacy(n, nodes, values, true)
 	}
 	return true
 }
@@ -103,4 +105,24 @@ func phpLogOrigin(d phpDep) (string, string) {
 		}
 	}
 	return container, key
+}
+
+func (f *phpFlow) recordLoggingPrivacy(n *sitter.Node, nodes []*sitter.Node, values []phpValue, messageFirst bool) {
+	if !f.report.WantsLoggingOperation(f.entry, f.entry.Location.Span.File) {
+		return
+	}
+	op := parse.LoggingOperation(n, nodes, f.module.evidence("logger_binding", phpCallee(n)), f.module.evidence, func(i int) []analysis.LoggingInput {
+		var sources []analysis.LoggingInput
+		if i < len(values) {
+			for _, d := range values[i].deps {
+				container, field := phpLogOrigin(d)
+				if d.dep.Source.Kind == "input_source" && container != "" && field != "" && (d.protection == "" || d.protection == "raw") && len(d.dep.Transforms) == 0 {
+					sources = append(sources, parse.LoggingInput(field, d.dep))
+				}
+			}
+		}
+		return sources
+	})
+	op.Direct = op.Direct && messageFirst && f.depth == 0 && f.include == 0 && phpWitnessPlainArguments(n, len(nodes))
+	f.report.RecordLoggingOperation(f.invocation.ID, op)
 }

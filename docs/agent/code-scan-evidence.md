@@ -42,9 +42,10 @@ observations remain a separate count. The saved `confirmed_vulnerability`
 and `poor_practice` statuses enter the repair list. `needs_review`,
 `needs_evidence` and `supported_potential` enter investigation. Preserve
 protected claims as regression controls and retain inapplicable claims as
-context. For an active blocker, unclassified gap or unresolved judged limit
-in a paired claim, find the
-`coverage_incomplete` hold whose subject is that item's `work_id` (`sc-…`).
+context. Look up `coverage_incomplete` by the item's `work_id` (`sc-…`).
+A paired claim gets this hold for an active blocker, unclassified gap,
+unresolved judged limit, empty row list or any unmeasured row in
+`coverage_row_ids`. Resolving a limit can leave a row incomplete.
 A subject beginning with `row:` identifies an inventory coverage row.
 Inspect the held claim in the original report before deciding what evidence
 to collect. These holds preserve the saved status and action.

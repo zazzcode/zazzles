@@ -7,7 +7,7 @@ import (
 )
 
 func TestInstallSourceNavigation(t *testing.T) {
-	target := t.TempDir()
+	target := fixtureTarget(t)
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
 	for _, dir := range []string{skillDir, guidesDir} {
 		card := readFixture(t, target, dir+"/references/sources.md")
@@ -20,7 +20,7 @@ func TestInstallSourceNavigation(t *testing.T) {
 }
 
 func TestInstallSourceDisposition(t *testing.T) {
-	target := t.TempDir()
+	target := fixtureTarget(t)
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
 	for _, dir := range []string{skillDir, guidesDir} {
 		body := readFixture(t, target, dir+"/references/sources.md")

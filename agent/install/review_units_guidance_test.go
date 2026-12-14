@@ -10,7 +10,7 @@ import (
 // re-plans at checkpoints, reflects on slicing before review and keeps slicing
 // a finished branch as a last resort.
 func TestInstallReviewUnitGuidance(t *testing.T) {
-	target := t.TempDir()
+	target := fixtureTarget(t)
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
 
 	checks := map[string][]string{

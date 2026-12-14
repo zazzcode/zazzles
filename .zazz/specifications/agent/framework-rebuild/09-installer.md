@@ -29,3 +29,18 @@ Disposable shell runs cover dry-run, unattended repeats, collision, fresh instal
 
 First publication must never overwrite a late collision. Stop after publication
 and verify the next write can reconcile without relaxing foreign hardlink checks.
+
+## Isolate installer tests
+
+Keep automatic root detection inside each temporary target, even when the
+temporary directory is inside another Git checkout. Preserve explicit path,
+real repository and linked worktree marker tests. Leave production root
+detection unchanged. Run `TestInstallerFixtureInsideRepository` and the
+installer suite with a temporary enclosing Git marker. Check that the
+enclosing directory receives no guides, commands or installation state.
+
+## Implementation and review change log
+
+The installed guide test selected its enclosing repository when the
+temporary directory was inside that checkout. Mark disposable test roots
+before invoking the installer, including failure and recovery paths.

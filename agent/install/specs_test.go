@@ -13,7 +13,7 @@ const targetSpecPath = ".zazzles/specs"
 var targetSpecFiles = []string{"README.md", "specs-index.md"}
 
 func TestInstallPreparesTargetSpecs(t *testing.T) {
-	target, source := t.TempDir(), fixtureSource(t)
+	target, source := fixtureTarget(t), fixtureSource(t)
 	preview := invoke(t, source, target, "install", "--detected", "--dry-run")
 	assertAbsent(t, target, ".zazzles")
 	invoke(t, source, target, "install", "--detected")
@@ -70,7 +70,7 @@ func assertSeededTargetSpecs(t *testing.T, target string) {
 func TestInstallSeedsOnlyMissingTargetSpecFiles(t *testing.T) {
 	for i, current := range targetSpecFiles {
 		t.Run(current, func(t *testing.T) {
-			target, source := t.TempDir(), fixtureSource(t)
+			target, source := fixtureTarget(t), fixtureSource(t)
 			existing := targetSpecPath + "/" + current
 			missing := targetSpecPath + "/" + targetSpecFiles[1-i]
 			writeFixture(t, target, existing, "Target-authored contents\n", 0o640)
@@ -90,7 +90,7 @@ func TestInstallSeedsOnlyMissingTargetSpecFiles(t *testing.T) {
 }
 
 func TestInstallerPreservesUserSpecsAcrossLifecycle(t *testing.T) {
-	target, source := t.TempDir(), fixtureSource(t)
+	target, source := fixtureTarget(t), fixtureSource(t)
 	const specification = targetSpecPath + "/parser.md"
 	const index = targetSpecPath + "/specs-index.md"
 	writeFixture(t, target, specification, "Application-owned design\n", 0o640)
@@ -143,7 +143,7 @@ func TestInstallerPreservesUserSpecsAcrossLifecycle(t *testing.T) {
 func TestInstallRejectsTargetSpecsCollisions(t *testing.T) {
 	for _, kind := range []string{"file", "symlink", "dangling symlink"} {
 		t.Run(kind, func(t *testing.T) {
-			target, source, external := t.TempDir(), fixtureSource(t), t.TempDir()
+			target, source, external := fixtureTarget(t), fixtureSource(t), t.TempDir()
 			full := filepath.Join(target, targetSpecPath)
 			if kind == "file" {
 				writeFixture(t, target, targetSpecPath, "user data", 0o644)
@@ -182,7 +182,7 @@ func TestInstallRejectsSeededSpecFileCollisions(t *testing.T) {
 	for _, name := range targetSpecFiles {
 		for _, kind := range []string{"directory", "symlink"} {
 			t.Run(name+"/"+kind, func(t *testing.T) {
-				target, source, outside := t.TempDir(), fixtureSource(t), t.TempDir()
+				target, source, outside := fixtureTarget(t), fixtureSource(t), t.TempDir()
 				conflict := targetSpecPath + "/" + name
 				full := filepath.Join(target, conflict)
 				if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
@@ -218,7 +218,7 @@ func TestInstallRejectsSeededSpecFileCollisions(t *testing.T) {
 }
 
 func TestInstallRechecksTargetSpecsAfterBuild(t *testing.T) {
-	target, source := t.TempDir(), fixtureSource(t)
+	target, source := fixtureTarget(t), fixtureSource(t)
 	builder := func(source, tool string) ([]byte, error) {
 		if tool == "audit" {
 			if err := os.MkdirAll(filepath.Join(target, targetSpecPath, "specs-index.md"), 0o755); err != nil {

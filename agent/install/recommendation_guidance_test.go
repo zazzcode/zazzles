@@ -8,7 +8,7 @@ import (
 )
 
 func TestInstallRecommendationEvidenceGuidance(t *testing.T) {
-	target := t.TempDir()
+	target := fixtureTarget(t)
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
 
 	checks := []struct {

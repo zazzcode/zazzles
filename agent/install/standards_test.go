@@ -17,7 +17,7 @@ const (
 )
 
 func TestInstallRemediationStandards(t *testing.T) {
-	source, target := filepath.Join("..", ".."), t.TempDir()
+	source, target := filepath.Join("..", ".."), fixtureTarget(t)
 	preview := invoke(t, source, target, "install", "--detected", "--dry-run")
 	assertAbsent(t, target, ".zazzles")
 	for _, file := range []string{loggingStandard, standardsIndex, projectSettings, fieldPolicy} {
@@ -84,7 +84,7 @@ func TestInstallRemediationStandards(t *testing.T) {
 func TestOwnerStandardsSurviveInstallation(t *testing.T) {
 	for _, owner := range []string{loggingStandard, standardsIndex, projectSettings, fieldPolicy} {
 		t.Run(filepath.Base(owner), func(t *testing.T) {
-			source, target := fixtureSource(t), t.TempDir()
+			source, target := fixtureSource(t), fixtureTarget(t)
 			missing := loggingStandard
 			if owner == missing {
 				missing = standardsIndex
@@ -122,7 +122,7 @@ func TestOwnerStandardsSurviveInstallation(t *testing.T) {
 func TestStandardsRejectUnsafePaths(t *testing.T) {
 	for _, p := range []string{".zazzles/standards", ".zazzles/policies", standardsIndex, loggingStandard, projectSettings, fieldPolicy} {
 		t.Run(p, func(t *testing.T) {
-			source, target, other := fixtureSource(t), t.TempDir(), t.TempDir()
+			source, target, other := fixtureSource(t), fixtureTarget(t), t.TempDir()
 			full := filepath.Join(target, p)
 			if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 				t.Fatal(err)

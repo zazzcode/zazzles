@@ -48,6 +48,8 @@ directory with a trusted installer path supplied by the operator. Exercise
 spaces and quotes in that path, refuse an unset path and preserve the
 separate guide option. Check preview, upgrade, verification and rollback
 with existing ownership rules. Keep project files and caller evidence intact.
+Run `go test ./agent/install -count=1` for `TestPortableSetupGuide` and
+the lifecycle checks, including `TestUpdateAndRollback`.
 
 ## Implementation and review change log
 

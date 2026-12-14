@@ -451,8 +451,8 @@ func TestInputPathExclusions(t *testing.T) {
 		args []string
 		want map[string]string
 	}{
-		{"unselected", nil, map[string]string{"node_modules:walk": "skipped_directory", "b.js:source_store_probe": "store_package_already_found"}},
-		{"registration", []string{"--entry", "a.js"}, map[string]string{"node_modules:walk": "skipped_directory", "b.js:source_store_probe": "store_package_already_found",
+		{"unselected", nil, map[string]string{"node_modules:walk": "skipped_directory"}},
+		{"registration", []string{"--entry", "a.js"}, map[string]string{"node_modules:walk": "skipped_directory",
 			"b.js:registration": "entry_not_selected", "c.py:runner": "runner_not_selected"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -462,7 +462,25 @@ func TestInputPathExclusions(t *testing.T) {
 			if code := cli.Run(append(args, root), &out, &stderr); code != 0 {
 				t.Fatalf("scan exit %d: %s", code, &stderr)
 			}
+			var plain, bound bytes.Buffer
+			plainArgs := append(append([]string{"--analyze", "--json"}, tc.args...), root)
+			boundArgs := append(append([]string{"--analyze", "--json", "--run-manifest", "--output-dir", t.TempDir()}, tc.args...), root)
+			if code := cli.Run(plainArgs, &plain, &stderr); code != 0 {
+				t.Fatalf("ordinary scan exit %d: %s", code, &stderr)
+			}
+			if code := cli.Run(boundArgs, &bound, &stderr); code != 0 {
+				t.Fatalf("bound scan exit %d: %s", code, &stderr)
+			}
+			if !bytes.Equal(plain.Bytes(), bound.Bytes()) {
+				t.Fatal("complete store probe changed canonical findings")
+			}
 			m, bundle := readTypedObservedManifest(t, target)
+			// The store probe completes: no truncation and every JS file observed.
+			if slices.Contains(m.Limits, "source_probe_truncated") || !slices.ContainsFunc(m.Target.Inputs, func(o analysis.InputObservation) bool {
+				return o.Path == "b.js" && o.State == "read" && o.SHA256 != nil
+			}) {
+				t.Fatalf("store probe stopped early: limits=%v", m.Limits)
+			}
 			got := map[string]string{}
 			for _, cut := range m.Scope.Applied.Exclusions {
 				if cut.Path != nil {
@@ -476,9 +494,6 @@ func TestInputPathExclusions(t *testing.T) {
 				{"skipped directory lacks reason", func(m *analysis.RunManifest) {
 					m.Limits = slices.DeleteFunc(m.Limits, func(label string) bool { return label == "directory_inventory_unrecorded" })
 				}},
-				{"source probe lacks reason", func(m *analysis.RunManifest) {
-					m.Limits = slices.DeleteFunc(m.Limits, func(label string) bool { return label == "source_probe_truncated" })
-				}},
 				{"drop walk cut", func(m *analysis.RunManifest) {
 					m.Scope.Applied.Exclusions = slices.DeleteFunc(m.Scope.Applied.Exclusions, func(cut analysis.InputExclusion) bool { return cut.Stage == "walk" })
 				}},
@@ -490,13 +505,13 @@ func TestInputPathExclusions(t *testing.T) {
 				{"rename both halves of specific cut", func(m *analysis.RunManifest) {
 					bogus := "bogus"
 					for i := range m.Scope.Applied.Exclusions {
-						if m.Scope.Applied.Exclusions[i].Stage == "source_store_probe" {
+						if m.Scope.Applied.Exclusions[i].Stage == "walk" {
 							m.Scope.Applied.Exclusions[i].Reason = bogus
 						}
 					}
 					for i := range m.Target.Inputs {
 						o := &m.Target.Inputs[i]
-						if o.Reason != nil && *o.Reason == "store_package_already_found" {
+						if o.Reason != nil && *o.Reason == "skipped_directory" {
 							o.Reason = &bogus
 						}
 					}

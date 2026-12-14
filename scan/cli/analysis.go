@@ -105,6 +105,7 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 	bundleDir := ""
 	if outputDir != "" {
 		if inputs != nil {
+			recordTrackedFiles(root, before, inputs)
 			after := observeTarget(root)
 			manifest := buildInputsRunManifest(inputOptions, inputs, before, after, checks, checksSHA, scope, discovery, skipped, only, eligible, recordEntryIDs(report))
 			coverageEvents = append(coverageEvents, analysis.CoverageUnsupported(manifest.Scope.Applied.Exclusions)...)

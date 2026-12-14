@@ -13,13 +13,13 @@ One acquisition PR. Modify only the following paths for observation and propagat
 
 | Files under `scan/` unless stated | Change |
 | --- | --- |
-| `cli/{main,analysis,checks,discovery}.go`, new `cli/target.go` | Record normalized options, external check bytes and read-only Git observations |
+| `cli/{main,analysis,checks,discovery}.go`, new `cli/{target,target_commit}.go` | Record normalized options, external check bytes and read-only Git observations |
 | `internal/analysis/{run,inputs,saved_wire}.go` | Extend manifest types and run-local recorded observations. Reuse the typed wire counter for scope references. |
 | `internal/pipeline/pipeline.go`, `internal/walk/{walk,walk_test}.go`, `internal/parse/{inventory,text_sources,stored_census,assemble}.go` | Pass through one walk and collect actual reads, limits and runner selection |
 | `internal/langjs/{analysis,modules,graphql_schema,grpc_proto,configuration,directory_artifacts,discovery_verify,next_practice,next_project,package_origin,tsconfig_paths,xss_templates}.go` | Observe JS/TS reads, including existing auxiliary and template inputs |
 | `internal/langphp/{configuration,modules,project_resolution,sql_facts,symfony_project,symfony_yaml,twig}.go`, `internal/langpy/{modules,package_versions}.go`, `internal/judge/followup.go` | Include existing PHP, Python and late evidence reads |
 | `internal/report/run.go`, new `internal/report/run_inputs.go`, and `docs/scan/findings-schema.md` at repo root | Validate and document the new profile. Extend `docs/scan/schema/zazzles.scan.run.v1.schema.json` with the inputs branch |
-| `cli/target_test.go`, `internal/analysis/inputs_test.go`, `internal/pipeline/inputs_test.go`, `internal/report/run_test.go`, language `acquisition_test.go` files, `internal/langpy/package_versions_test.go` and `internal/judge/followup_test.go` | Acquisition, concurrency, scope and predecessor-profile parity |
+| `cli/target_test.go`, `cli/target_commit_test.go`, `cli/target_tracked_test.go`, `internal/analysis/inputs_test.go`, `internal/pipeline/inputs_test.go`, `internal/report/run_test.go`, language `acquisition_test.go` files, `internal/langpy/package_versions_test.go` and `internal/judge/followup_test.go` | Acquisition, concurrency, scope and predecessor-profile parity |
 
 Use the shared helper allowance for the named existing acquisition sites and
 same-package validation and tests. Preserve ordinary reads, late reads and
@@ -27,7 +27,7 @@ runner decisions. Track separately an excluded root and any bytes already
 consumed there by an existing analysis helper.
 
 Exclude route-only mode, additional filesystem crawls, changes to selection, parser logic
-and model content. Inventory all actual analysis read paths before promising completeness.
+and model content. Tree identity reads of tracked files the walk already listed are not a crawl. Inventory all actual analysis read paths before promising completeness.
 
 ## Observations
 
@@ -43,15 +43,20 @@ and model content. Inventory all actual analysis read paths before promising com
   configuration, replacement objects, optional index writes and lazy fetching.
   Never run target callbacks or inspect excluded contents. If safe observation
   is unavailable report unknown with `git_observation_unavailable`. Linked Git
-  directories and packed-only commit objects can leave pins unavailable.
-  The scanner reads a bounded loose commit, verifies object framing and digest,
+  directories, delta-encoded packed commits and unsafe metadata leave pins unavailable.
+  The scanner reads a bounded loose commit or a whole commit record located
+  through a version 2 pack index. It verifies object framing and digest,
   and observes a checked copy of index metadata in an isolated Git view. Compare
   tracked object IDs and modes to bytes and modes captured at acquisition time
   and compare membership with the existing walk. Exclude Git administrative
   paths from bindable membership only for the target root's `.git`. Compare resolved directory ancestry by
   filesystem identity before choosing a Git executable or temporary location,
   and decline unavailable or target-local locations. Never derive repository identity from a path
-  or expose remotes. An omitted or redacted declaration has limit
+  or expose remotes. Before the final observation, read each tracked regular
+  file that analysis did not read once with role `tree_identity`. Skip
+  excluded paths, paths outside the observed walk and files over 16 MiB.
+  Skip all of them when more than 20,000 files or 512 MiB in total remain.
+  A present tracked file left unread leaves `worktree_unrecorded`. An omitted or redacted declaration has limit
   `repository_id_unrecorded`. Accept an optional opaque `--repository-id` only
   with manifest output. Treat it as a declaration until independently verified.
 - For each input record target-relative slash path, sorted roles, state, byte
@@ -173,8 +178,9 @@ the private operator. Later acceptance history remains append-only.
    and the index remains byte-identical. Include same-length replacement, changed directory
    inventory, late follow-up reads and a change restored before the final Git check. Both events remain unqualified. Dirty, untracked,
    non-Git and missing-file cases record the correct state without absolute paths.
-   Retest packed-only and linked metadata, unsafe root aliases, index and
-   loose commit digests, physically target-local temporary and Git executable
+   Retest packed whole, delta and corrupt commit records in both object
+   formats, linked metadata, unsafe root aliases, index and
+   loose commit digests, tracked files analysis did not read, physically target-local temporary and Git executable
    paths under case aliases, unknown skipped membership and executable mode changes.
    Verify sibling and ancestor paths remain available.
 3. **AC3** — `TestEffectiveScope` intersects entry, route and kind, supplies a
@@ -297,3 +303,11 @@ scope IDs so a manifest cannot evade the aggregate reference budget.
 Retest ordinary and opt-in Python/PHP with Go/Java neighbors, redacted or
 early selection, discovery, false limits and family claims, predecessor
 profiles and the reference ceiling in both readers.
+
+2026-12-14 · Cloned repository binding · [Observations](#observations) and
+[acceptance](#acceptance-criteria). Read whole packed commits after a clone
+or repack, read unconsumed tracked files for tree identity, and complete the
+JavaScript store package probe in receipt mode. New receipts no longer carry
+`source_probe_truncated`; saved receipts with it stay valid. Retest packed,
+delta and corrupt records, tracked document, asset and script changes, and
+a cloned application end to end.

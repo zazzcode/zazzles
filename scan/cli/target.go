@@ -2,7 +2,6 @@ package cli
 
 import (
 	"bytes"
-	"compress/zlib"
 	"crypto/sha1"
 	"crypto/sha256"
 	"encoding/hex"
@@ -111,7 +110,7 @@ func readTargetRevision(git *os.Root) (string, bool) {
 	return revision, revision != ""
 }
 
-// Read the verified loose commit directly. The Git subprocess handles only a
+// Read the verified loose or whole packed commit directly. The Git subprocess handles only a
 // checked copy of index bytes inside a private repository. It never opens the
 // target's configuration, object database, refs, hooks, alternates or worktree.
 func observeTargetGit(root string, metadata *os.Root, revision, format string) (string, map[string]targetIndexEntry, bool) {
@@ -185,33 +184,6 @@ func targetInside(root, filename string) bool {
 	}
 }
 
-func readTargetTree(metadata *os.Root, revision, format string) (string, bool) {
-	loose := "objects/" + revision[:2] + "/" + revision[2:]
-	compressed, err := readTargetMetadata(metadata, loose)
-	if err != nil {
-		return "", false
-	}
-	reader, err := zlib.NewReader(bytes.NewReader(compressed))
-	if err != nil {
-		return "", false
-	}
-	defer reader.Close()
-	data, err := io.ReadAll(io.LimitReader(reader, analysis.RunManifestMaxBytes+1))
-	if err != nil || len(data) > analysis.RunManifestMaxBytes {
-		return "", false
-	}
-	digest := targetGitHash(format)
-	digest.Write(data)
-	header, body, framed := bytes.Cut(data, []byte{0})
-	if !framed || string(header) != fmt.Sprintf("commit %d", len(body)) ||
-		hex.EncodeToString(digest.Sum(nil)) != revision {
-		return "", false
-	}
-	line, _, _ := bytes.Cut(body, []byte{'\n'})
-	tree, found := strings.CutPrefix(string(line), "tree ")
-	return tree, found && targetObjectID(tree) && len(tree) == len(revision)
-}
-
 func validTargetIndexChecksum(data []byte, format string) bool {
 	h := targetGitHash(format)
 	tail := len(data) - h.Size()
@@ -242,20 +214,29 @@ func prepareTargetGit(temp, revision, format string, index []byte) error {
 	return nil
 }
 
-func readTargetMetadata(root *os.Root, name string) ([]byte, error) {
-	dir := filepath.Dir(name)
-	if dir != "." {
-		var prefix string
-		for _, part := range strings.Split(dir, string(filepath.Separator)) {
-			prefix = filepath.Join(prefix, part)
-			info, err := root.Lstat(prefix)
-			if err != nil {
-				return nil, err
-			}
-			if !info.IsDir() {
-				return nil, fmt.Errorf("unsafe Git metadata directory")
-			}
+// safeTargetMetadataDirectory requires every component of dir to be a real
+// directory, so no metadata read follows a link inside the Git directory.
+func safeTargetMetadataDirectory(root *os.Root, dir string) error {
+	if dir == "." {
+		return nil
+	}
+	var prefix string
+	for _, part := range strings.Split(filepath.FromSlash(dir), string(filepath.Separator)) {
+		prefix = filepath.Join(prefix, part)
+		info, err := root.Lstat(prefix)
+		if err != nil {
+			return err
 		}
+		if !info.IsDir() {
+			return fmt.Errorf("unsafe Git metadata directory")
+		}
+	}
+	return nil
+}
+
+func readTargetMetadata(root *os.Root, name string) ([]byte, error) {
+	if err := safeTargetMetadataDirectory(root, filepath.Dir(name)); err != nil {
+		return nil, err
 	}
 	before, err := root.Lstat(name)
 	if err != nil {
@@ -424,6 +405,54 @@ func targetMetadataChanged(before, after targetObservation) bool {
 		}
 	}
 	return before.index != nil && after.index != nil && !maps.Equal(before.index, after.index)
+}
+
+// Tree identity reads are bounded per file and in aggregate so the receipt
+// stays within its manifest ceiling. Beyond a bound the worktree stays
+// unrecorded.
+const (
+	targetIdentityMaxFiles = 20_000
+	targetIdentityMaxBytes = 512 << 20
+)
+
+// A clean tree needs the bytes and mode of every tracked regular file. Read
+// the ones analysis did not consume, such as documentation and assets, so the
+// receipt can compare them with the index. The caller reads them before the
+// final target observation, so a later Git change still shows as changed.
+// Excluded paths and files outside the observed walk are never opened.
+func recordTrackedFiles(root string, target targetObservation, recorder *analysis.InputRecorder) {
+	if recorder == nil || target.index == nil {
+		return
+	}
+	blobs, walk := recorder.GitBlobIDs(), recorder.WalkPaths()
+	excluded := map[string]bool{}
+	for _, observation := range recorder.Snapshot().Inputs {
+		if observation.State == "excluded" {
+			excluded[observation.Path] = true
+		}
+	}
+	var paths []string
+	var total int64
+	for _, name := range slices.Sorted(maps.Keys(target.index)) {
+		entry := target.index[name]
+		if entry.mode != "100644" && entry.mode != "100755" || walk[name] != "file" || excluded[name] ||
+			slices.ContainsFunc(blobs[name], func(id analysis.GitBlobID) bool { return id.Mode != "" }) {
+			continue
+		}
+		path := filepath.Join(root, filepath.FromSlash(name))
+		info, err := os.Lstat(path)
+		if err != nil || !info.Mode().IsRegular() || info.Size() > analysis.RunManifestMaxBytes {
+			continue
+		}
+		total += info.Size()
+		paths = append(paths, path)
+	}
+	if len(paths) > targetIdentityMaxFiles || total > targetIdentityMaxBytes {
+		return
+	}
+	for _, path := range paths {
+		_, _ = recorder.ReadFileLimit(path, "tree_identity", analysis.RunManifestMaxBytes)
+	}
 }
 
 func finalizeTarget(before, after targetObservation, recorder *analysis.InputRecorder, observed analysis.InputSet, entry string) analysis.TargetState {

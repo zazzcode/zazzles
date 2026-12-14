@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"hash"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -161,18 +162,35 @@ func (r *InputRecorder) ObserveRead(path, role string, data []byte, before, afte
 // ReadFile observes the original pathname read and returns its original bytes
 // and error. The additional metadata checks run only for opted-in scans.
 func (r *InputRecorder) ReadFile(path, role string) ([]byte, error) {
+	return r.readFile(path, role, os.ReadFile)
+}
+
+// ReadFileLimit reads at most limit+1 bytes. A file that grows past the size
+// observed before the read is recorded as changed.
+func (r *InputRecorder) ReadFileLimit(path, role string, limit int64) ([]byte, error) {
+	return r.readFile(path, role, func(name string) ([]byte, error) {
+		file, err := os.Open(name)
+		if err != nil {
+			return nil, err
+		}
+		defer file.Close()
+		return io.ReadAll(io.LimitReader(file, limit+1))
+	})
+}
+
+func (r *InputRecorder) readFile(path, role string, read func(string) ([]byte, error)) ([]byte, error) {
 	if r == nil {
-		return os.ReadFile(path)
+		return read(path)
 	}
 	abs, absErr := filepath.Abs(path)
 	if absErr != nil {
 		r.Limit("input_path_redacted")
-		return os.ReadFile(path)
+		return read(path)
 	}
 	info, _ := os.Lstat(abs)
 	relative, underRoot := r.relative(abs)
 	canonical := underRoot && r.resolvesInput(abs, relative)
-	data, err := os.ReadFile(path)
+	data, err := read(path)
 	if err != nil {
 		state := "unreadable"
 		if errors.Is(err, os.ErrNotExist) {

@@ -3,6 +3,7 @@ package langjs
 import (
 	"crypto/sha256"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -246,50 +247,61 @@ func TestObservedJavaScriptRegistrationCut(t *testing.T) {
 	}
 }
 
-func TestObservedStorePackageProbeOrder(t *testing.T) {
-	root := t.TempDir()
-	contents := map[string]string{"a.js": "const n=0;", "b.js": `import "mongodb";`, "c.js": "const n=1;", "d.js": "const n=2;"}
-	for name, data := range contents {
-		if err := os.WriteFile(filepath.Join(root, name), []byte(data), 0600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	check := func() bool {
-		inputs := analysis.NewInputRecorder(root)
-		s := &moduleSet{root: root, inputs: inputs, allowed: map[string]bool{"d.js": true, "b.js": true, "a.js": true, "c.js": true}}
-		s.findStorePackages()
-		snapshot := inputs.Snapshot()
-		var reads, cuts []string
-		for _, o := range snapshot.Inputs {
-			if o.State == "read" {
-				reads = append(reads, o.Path)
+func TestObservedStorePackageProbeComplete(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		contents map[string]string
+		active   bool
+	}{
+		{"early match", map[string]string{"a.js": "const n=0;", "b.js": `import "mongodb";`, "c.js": "const n=1;", "d.js": "const n=2;"}, true},
+		{"no match", map[string]string{"a.js": "const n=0;", "b.js": "const n=1;"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root, err := filepath.EvalSymlinks(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
 			}
-		}
-		for _, cut := range snapshot.Exclusions {
-			if cut.Stage == "source_store_probe" && cut.Path != nil && cut.Reason == "store_package_already_found" {
-				cuts = append(cuts, *cut.Path)
+			allowed := map[string]bool{}
+			for name, data := range tc.contents {
+				if err := os.WriteFile(filepath.Join(root, name), []byte(data), 0600); err != nil {
+					t.Fatal(err)
+				}
+				allowed[name] = true
 			}
-		}
-		slices.Sort(cuts)
-		return s.storeActive && slices.Equal(reads, []string{"a.js", "b.js"}) &&
-			slices.Equal(cuts, []string{"c.js", "d.js"}) && slices.Contains(snapshot.Limits, "source_probe_truncated")
-	}
-	for i := 0; i < 16; i++ {
-		if !check() {
-			t.Error("sequential package probe did not produce one sorted read prefix and exact cut suffix")
-			break
-		}
-	}
-	var workers sync.WaitGroup
-	parallel := make(chan bool, 16)
-	for i := 0; i < cap(parallel); i++ {
-		workers.Go(func() { parallel <- check() })
-	}
-	workers.Wait()
-	close(parallel)
-	for ok := range parallel {
-		if !ok {
-			t.Fatal("parallel package probe did not produce one sorted read prefix and exact cut suffix")
-		}
+			files := slices.Sorted(maps.Keys(allowed))
+			ordinary := &moduleSet{root: root, allowed: allowed}
+			ordinary.findStorePackages()
+			check := func() bool {
+				inputs := analysis.NewInputRecorder(root)
+				s := &moduleSet{root: root, inputs: inputs, allowed: allowed}
+				s.findStorePackages()
+				snapshot := inputs.Snapshot()
+				var reads []string
+				for _, o := range snapshot.Inputs {
+					if o.State == "read" && slices.Equal(o.Roles, []string{"source_store_probe"}) {
+						reads = append(reads, o.Path)
+					}
+				}
+				return s.storeActive == tc.active && ordinary.storeActive == tc.active &&
+					slices.Equal(reads, files) && len(snapshot.Exclusions) == 0 && len(snapshot.Limits) == 0
+			}
+			for i := 0; i < 16; i++ {
+				if !check() {
+					t.Fatal("receipt probe did not observe every file without cuts, or changed the answer")
+				}
+			}
+			var workers sync.WaitGroup
+			parallel := make(chan bool, 16)
+			for i := 0; i < cap(parallel); i++ {
+				workers.Go(func() { parallel <- check() })
+			}
+			workers.Wait()
+			close(parallel)
+			for ok := range parallel {
+				if !ok {
+					t.Fatal("parallel receipt probe did not observe every file without cuts")
+				}
+			}
+		})
 	}
 }

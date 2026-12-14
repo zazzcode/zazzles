@@ -197,3 +197,22 @@ func TestCleanRegistrationInputs(t *testing.T) {
 		})
 	}
 }
+
+// Receipts saved before the store probe completed keep their truncation cut
+// and limit, and newer receipts carry tree identity reads. Both stay valid.
+func TestLegacyProbeAndTreeIdentityInputs(t *testing.T) {
+	path, reason := "src/module.js", "store_package_already_found"
+	cut := inputObservation{Path: path, State: "excluded", Roles: []string{"source_store_probe"}, Reason: &reason}
+	scope := AppliedScope{Runners: []string{"javascript"}, Exclusions: []Exclusion{{Stage: "source_store_probe", Path: &path, Reason: reason}}}
+	if err := verifyManifestExclusions([]inputObservation{cut}, scope, []string{"source_probe_truncated"}, false, false); err != nil {
+		t.Fatalf("legacy store probe cut rejected: %v", err)
+	}
+	if err := verifyManifestExclusions([]inputObservation{cut}, scope, nil, false, false); err == nil {
+		t.Fatal("legacy store probe cut accepted without its limit")
+	}
+	digest, size := strings.Repeat("a", 64), int64(9)
+	identity := inputObservation{Path: "README.md", State: "read", Roles: []string{"tree_identity"}, Digest: &digest, Size: &size}
+	if err := validateInputShape(identity, nil); err != nil {
+		t.Fatalf("tree identity read rejected: %v", err)
+	}
+}

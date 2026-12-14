@@ -183,7 +183,8 @@ standards finding:
   specification did not plan, or whose reason or verification does not hold, is a blocking
   finding.
 - Each `generated` entry MUST be checked: its command reproduces the files it covers and its
-  check holds. A declaration that covers a hand-written file is a blocking finding.
+  check holds. A declaration that covers a hand-written file, or whose command or check does
+  not hold, is a blocking finding.
 - The review MUST also run the counter without the pull request body. When only the `generated`
   declarations keep the pull request under the cap, the review says so and checks each entry
   as closely as an exception.

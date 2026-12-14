@@ -156,7 +156,8 @@ guidance for target applications, splitting any open pull request, and a counter
    review areas, in the voice and example form [docs hygiene](../standards/docs-hygiene.md)
    requires. No standard, guide, skill, workflow or tool source states a limit's value.
 6. The `pr-review` skill reports an over-cap pull request without a planned exception, and a
-   `generated` declaration that covers hand-written files, as a `[rock]`, and an unexplained
+   `generated` declaration that covers hand-written files or whose command or check does not
+   hold, as a `[rock]`, and an unexplained
    count in the warning band as a `[pebble]`. The `pr-builder` skill
    counts before opening or updating a draft.
 7. The contributor guide gives the local command. On a pull request the `size` job fails when

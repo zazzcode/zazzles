@@ -36,7 +36,7 @@ func TestParseBody(t *testing.T) {
 		"example in another fence":  {example + block(golden), want},
 		"other fenced code":         {fence + "bash\ngo test ./...\n" + fence + "\n", declaration{}},
 		"inline code before block":  {fence + "go test" + fence + " runs the suite.\n\n" + block(golden), want},
-		"tilde fence with backtick": {"~~~pr-size `v1`\n" + golden + "\n~~~\n", declaration{}},
+		"tilde fence with backtick": {"~~~ `x`\n" + block(golden) + "~~~\n", declaration{}},
 	}
 	for name, c := range accepted {
 		t.Run(name, func(t *testing.T) {

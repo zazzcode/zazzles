@@ -104,7 +104,8 @@ When judgment is enabled and the manifest is published, stderr shows
 completed, reused, skipped, failed and unrun uses plus transport attempts.
 Attempts include retries and discovery. These totals cover the run. Check
 the specific `use_id` in `judgment.uses` and its reason before drawing a
-conclusion. Zero completions give no model decision. A missing candidate
+conclusion. Zero completions mean no candidate assessment completed.
+Discovery or failed requests may still have used the provider. A missing candidate
 requires a separate check of caller coverage and behavior. For a skipped
 use, resolve the recorded gate and repeat the authorized check when eligible.
 

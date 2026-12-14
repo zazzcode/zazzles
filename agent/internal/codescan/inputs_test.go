@@ -1,6 +1,7 @@
 package codescan
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"slices"
@@ -106,7 +107,7 @@ func TestTargetInputObservations(t *testing.T) {
 			}
 			tt.edit(m.Target, &m.Limits)
 			slices.Sort(m.Limits)
-			requireInputError(t, validateTarget(*m.Target, r, m.Limits), tt.class)
+			requireInputError(t, validateTarget(*m.Target, r, m.Limits, str(m.Scope.Applied.Entry)), tt.class)
 		})
 	}
 }
@@ -121,5 +122,78 @@ func requireInputError(t *testing.T, err error, class string) {
 	t.Helper()
 	if class == "" && err != nil || class != "" && (err == nil || !strings.HasPrefix(err.Error(), class+":")) {
 		t.Errorf("want diagnostic class %q, got %v", class, err)
+	}
+}
+
+func TestCleanRegistrationInputs(t *testing.T) {
+	for _, tc := range []struct {
+		name, class string
+	}{
+		{"registration scope", ""},
+		{"registration and runner cuts", ""},
+		{"unscoped entry limit", "invalid_reference"},
+		{"redacted registration", "invalid_reference"},
+		{"unread selector", "invalid_reference"},
+		{"mismatched selector", "invalid_reference"},
+		{"mismatched native selector", "invalid_reference"},
+		{"unread scoped exclusion", "invalid_reference"},
+		{"scoped incomplete source", "invalid_reference"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := comparisonFixtureCapture(t, "before").capture
+			m, r := c.manifest, c.report
+			m.Limits = append(m.Limits, "entry_inventory_unrecorded")
+			switch tc.name {
+			case "unscoped entry limit":
+			case "redacted registration":
+				r.SelectedScope.File = "/private/app.py"
+				m.Limits = append(m.Limits, "scope_value_redacted")
+			default:
+				selected := "app.py"
+				if tc.name == "unread selector" {
+					selected = "absent.py"
+				}
+				m.Scope.Requested.Entry, m.Scope.Applied.Entry = &selected, &selected
+				r.SelectedScope.File = selected
+				m.Scope.Applied.Runners = []string{"python"}
+				if tc.name == "mismatched selector" {
+					m.Scope.Requested.Entry = nonempty("other.py")
+				}
+				if tc.name == "mismatched native selector" {
+					r.SelectedScope.File = "other.py"
+				}
+			}
+			if tc.name == "registration and runner cuts" || tc.name == "unread scoped exclusion" {
+				fields := []string{"scan-inputs/v1", "app.py", str(m.Target.Inputs[1].Digest)}
+				for _, cut := range []struct{ path, stage, reason string }{
+					{"worker.js", "runner", "runner_not_selected"},
+					{"worker.py", "registration", "entry_not_selected"},
+				} {
+					m.Target.Inputs = append(m.Target.Inputs, inputObservation{
+						Path: cut.path, State: "excluded", Reason: &cut.reason, Roles: []string{cut.stage},
+					})
+					m.Scope.Applied.Exclusions = append(m.Scope.Applied.Exclusions, Exclusion{Path: &cut.path, Stage: cut.stage, Reason: cut.reason})
+					if tc.name != "unread scoped exclusion" {
+						m.Target.RootChildren = append(m.Target.RootChildren, directoryChild{cut.path, "file"})
+						read := m.Target.Inputs[1]
+						read.Path = cut.path
+						m.Target.Inputs = append(m.Target.Inputs, read)
+						fields = append(fields, cut.path, str(read.Digest))
+					}
+				}
+				m.Target.InputsSHA256 = framedDigest(fields...)
+				slices.SortFunc(m.Scope.Applied.Exclusions, compareManifestExclusion)
+			}
+			if tc.name == "scoped incomplete source" {
+				m.Limits = append(m.Limits, "worktree_unrecorded")
+			}
+			raw, err := canonical(m.Scope.Requested)
+			if err != nil {
+				t.Fatal(err)
+			}
+			m.Scope.Digest = digest(bytes.TrimSuffix(raw, []byte("\n")))
+			slices.Sort(m.Limits)
+			requireInputError(t, validateManifest(*m, r, c.index, c.counts), tc.class)
+		})
 	}
 }

@@ -129,7 +129,11 @@ func verifyGit(req Request, t target) string {
 			return "inputs_changed"
 		}
 	}
-	if !verifyInventory(root, t, tracked, str(t.ObjectFormat)) {
+	var entry string
+	if req.ExpectedScope != nil {
+		entry = str(req.ExpectedScope.Entry)
+	}
+	if !verifyInventory(root, t, tracked, str(t.ObjectFormat), entry) {
 		return "inputs_changed"
 	}
 	head, err := gitOutput(ctx, physical, "rev-parse", "--verify", "HEAD")
@@ -172,7 +176,10 @@ func parseGitRecords(raw []byte, index bool, oidLength int) (map[string]gitTrack
 	return result, true
 }
 
-func verifyInventory(root *os.Root, t target, tracked map[string]gitTrack, format string) bool {
+func verifyInventory(root *os.Root, t target, tracked map[string]gitTrack, format, entry string) bool {
+	if entry != "" && !completeRegistrationInputReads(entry, t.Inputs) {
+		return false
+	}
 	observations := map[string]inputObservation{}
 	directories := map[string][]directoryChild{".": t.RootChildren}
 	actual := map[string][]directoryChild{".": {}}
@@ -195,7 +202,8 @@ func verifyInventory(root *os.Root, t target, tracked map[string]gitTrack, forma
 				return false
 			}
 		case "excluded":
-			if o.Path != ".git" || str(o.Reason) != "skipped_directory" {
+			if !(o.Path == ".git" && str(o.Reason) == "skipped_directory") &&
+				!(entry != "" && registrationInputExclusion(o)) {
 				return false
 			}
 		default:

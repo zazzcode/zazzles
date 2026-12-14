@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-func validateInputObservations(t target, files []evidence, limits []string) error {
+func validateInputObservations(t target, files []evidence, limits []string, entry string) error {
 	if !isHex(t.InputsSHA256, 64) || t.Inputs == nil {
 		return errors.New("invalid_schema: invalid input observation header")
 	}
@@ -62,7 +62,13 @@ func validateInputObservations(t target, files []evidence, limits []string) erro
 			return referenceError("clean worktree contradicts passive observations")
 		}
 		for _, limit := range limits {
-			if !oneOf(limit, "binary_sha256_unknown", "build_revision_unknown", "scanner_version_unknown", "coverage_unrecorded", "repository_id_unrecorded") {
+			switch limit {
+			case "binary_sha256_unknown", "build_revision_unknown", "scanner_version_unknown", "coverage_unrecorded", "repository_id_unrecorded":
+			case "entry_inventory_unrecorded":
+				if !completeRegistrationInputReads(entry, t.Inputs) {
+					return referenceError("clean worktree lacks full registration input reads")
+				}
+			default:
 				return referenceError("clean worktree contradicts recorded limits")
 			}
 		}
@@ -71,6 +77,35 @@ func validateInputObservations(t target, files []evidence, limits []string) erro
 		}
 	}
 	return validateInputFiles(t, files, limits)
+}
+
+// completeRegistrationInputReads keeps the registration cut separate from
+// the full observations required for source verification.
+func completeRegistrationInputReads(entry string, inputs []inputObservation) bool {
+	if !safePath(entry) {
+		return false
+	}
+	required := map[string]bool{entry: true}
+	for _, o := range inputs {
+		if o.State != "excluded" || o.Path == ".git" && str(o.Reason) == "skipped_directory" {
+			continue
+		}
+		if !registrationInputExclusion(o) {
+			return false
+		}
+		required[o.Path] = true
+	}
+	for _, o := range inputs {
+		if o.State == "read" && o.Digest != nil && o.Size != nil {
+			delete(required, o.Path)
+		}
+	}
+	return len(required) == 0
+}
+
+func registrationInputExclusion(o inputObservation) bool {
+	return len(o.Roles) == 1 && (o.Roles[0] == "registration" && str(o.Reason) == "entry_not_selected" ||
+		o.Roles[0] == "runner" && str(o.Reason) == "runner_not_selected")
 }
 
 func validateInputShape(o inputObservation, limits []string) error {

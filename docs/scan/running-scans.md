@@ -305,7 +305,11 @@ Reuse a verified ID when it still identifies the intended caller. If an edit
 changes the registration, resolve its identity again and review the mapping.
 A missing selection exits 1. Never treat it as a successful repair. A
 registration-file scan records `entry_inventory_unrecorded` because the
-other files' entries were outside its inventory.
+other files' entries were outside its inventory. This limit concerns which
+callers were enumerated. The source tree can still qualify as clean when
+the scanner has complete observations of every tracked file and directory.
+An excluded registration file may have been read as a dependency. An
+unread tracked file still prevents binding.
 
 The fixture illustrates selection only. For verification, scan a pinned
 Git revision, supply the same opaque `--repository-id` as the baseline

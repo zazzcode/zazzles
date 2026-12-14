@@ -41,7 +41,7 @@ func validateInputsProfile(m analysis.RunManifest, references bool) error {
 			return runFormat("invalid_schema", "spurious producer limit")
 		}
 	}
-	if err := validateRunTarget(*m.Target, m.Limits, references); err != nil {
+	if err := validateRunTarget(*m.Target, m.Scope.Applied.Entry, m.Limits, references); err != nil {
 		return err
 	}
 	if err := validateRunInputScope(*m.Scope, references); err != nil {
@@ -58,7 +58,7 @@ func hasRunLimit(limits []string, label string) bool {
 	return found
 }
 
-func validateRunTarget(t analysis.RunTarget, limits []string, references bool) error {
+func validateRunTarget(t analysis.RunTarget, entry *string, limits []string, references bool) error {
 	if t.RepositoryID != nil && !analysis.SafeInputLabel(*t.RepositoryID, 128) ||
 		t.Inputs == nil || !runDigestValid(t.InputsSHA256) {
 		return runFormat("invalid_schema", "invalid target identity or input inventory")
@@ -136,7 +136,7 @@ func validateRunTarget(t analysis.RunTarget, limits []string, references bool) e
 		(t.Before.Worktree == "changed" || t.After.Worktree == "changed") && t.Worktree != "changed" {
 		return runFormat("invalid_reference", "worktree state discards a recorded dirty or changed observation")
 	}
-	if t.Worktree == "clean" && (!eligibleCleanStage(t.Before) || !eligibleCleanStage(t.After) || !cleanRunLimits(limits)) {
+	if t.Worktree == "clean" && (!eligibleCleanStage(t.Before) || !eligibleCleanStage(t.After) || !cleanRunLimits(limits, entry, t.Inputs)) {
 		return runFormat("invalid_reference", "clean worktree contradicts passive observations or limits")
 	}
 	if analysis.InputDigest(t.Inputs) != t.InputsSHA256 {
@@ -153,10 +153,14 @@ func eligibleCleanStage(s analysis.TargetState) bool {
 	return s.Worktree == "clean" || s.Worktree == "unknown"
 }
 
-func cleanRunLimits(limits []string) bool {
+func cleanRunLimits(limits []string, entry *string, inputs []analysis.InputObservation) bool {
 	for _, reason := range limits {
 		switch reason {
 		case "binary_sha256_unknown", "build_revision_unknown", "scanner_version_unknown", "coverage_unrecorded", "repository_id_unrecorded":
+		case "entry_inventory_unrecorded":
+			if entry == nil || !analysis.CompleteRegistrationInputReads(*entry, inputs) {
+				return false
+			}
 		default:
 			return false
 		}

@@ -426,7 +426,7 @@ func targetMetadataChanged(before, after targetObservation) bool {
 	return before.index != nil && after.index != nil && !maps.Equal(before.index, after.index)
 }
 
-func finalizeTarget(before, after targetObservation, recorder *analysis.InputRecorder, observed analysis.InputSet) analysis.TargetState {
+func finalizeTarget(before, after targetObservation, recorder *analysis.InputRecorder, observed analysis.InputSet, entry string) analysis.TargetState {
 	state := after.TargetState
 	if targetMetadataChanged(before, after) || slices.Contains(observed.Limits, "input_changed") {
 		state.Worktree = "changed"
@@ -442,7 +442,7 @@ func finalizeTarget(before, after targetObservation, recorder *analysis.InputRec
 		state.Limits = append(state.Limits, "worktree_unrecorded")
 		return state
 	}
-	dirty, complete, changed := compareTargetInputs(after, recorder, observed)
+	dirty, complete, changed := compareTargetInputs(after, recorder, observed, entry)
 	switch {
 	case changed:
 		state.Worktree = "changed"
@@ -458,9 +458,12 @@ func finalizeTarget(before, after targetObservation, recorder *analysis.InputRec
 	return state
 }
 
-func compareTargetInputs(target targetObservation, recorder *analysis.InputRecorder, observed analysis.InputSet) (dirty, complete, changed bool) {
+func compareTargetInputs(target targetObservation, recorder *analysis.InputRecorder, observed analysis.InputSet, entry string) (dirty, complete, changed bool) {
 	blobs, walk := recorder.GitBlobIDs(), recorder.WalkPaths()
-	complete = observed.RootChildren != nil && len(observed.Limits) == 0
+	// A path can be fully read while its registrations are excluded.
+	scopeOnly := len(observed.Limits) == 1 && observed.Limits[0] == "entry_inventory_unrecorded" &&
+		analysis.CompleteRegistrationInputReads(entry, observed.Inputs)
+	complete = observed.RootChildren != nil && (len(observed.Limits) == 0 || scopeOnly)
 	directories := map[string]bool{"": observed.RootChildren != nil}
 	for _, event := range observed.Inputs {
 		if event.State == "excluded" && targetValue(event.Reason) == "skipped_directory" &&

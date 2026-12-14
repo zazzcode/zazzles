@@ -480,7 +480,7 @@ func TestRunInputsCleanInventory(t *testing.T) {
 	var size int64 = 4
 	pin := strings.Repeat("a", 40)
 	stage := analysis.TargetState{Revision: &pin, Tree: &pin, ObjectFormat: ptr("sha1"), Worktree: "unknown"}
-	for _, name := range []string{"supported", "no observations", "directory member missing", "skipped directory", "wrong byte size", "unknown check match", "changed with matching bytes", "changed without bytes"} {
+	for _, name := range []string{"supported", "registration scope", "registration and runner cuts", "unscoped entry limit", "redacted registration", "unread selector", "mismatched selector", "mismatched native selector", "unread scoped exclusion", "scoped incomplete source", "no observations", "directory member missing", "skipped directory", "wrong byte size", "unknown check match", "changed with matching bytes", "changed without bytes"} {
 		t.Run(name, func(t *testing.T) {
 			manifest := fixedRunTestManifest()
 			manifest.Profile = analysis.RunInputsProfile
@@ -497,6 +497,50 @@ func TestRunInputsCleanInventory(t *testing.T) {
 			saved := newRunTestReport()
 			saved.Files = []analysis.Evidence{{Kind: "file", SHA256: digest, Span: analysis.Span{File: "server.js", EndByte: 4}}}
 			switch name {
+			case "registration scope", "registration and runner cuts", "unscoped entry limit", "redacted registration", "unread selector",
+				"mismatched selector", "mismatched native selector", "unread scoped exclusion", "scoped incomplete source":
+				manifest.Limits = append(manifest.Limits, "entry_inventory_unrecorded")
+				switch name {
+				case "unscoped entry limit":
+				case "redacted registration":
+					saved.SelectedScope = &analysis.EntrySelection{RegistrationFile: "/private/server.js"}
+					manifest.Limits = append(manifest.Limits, "scope_value_redacted")
+				default:
+					selected := "server.js"
+					if name == "unread selector" {
+						selected = "absent.js"
+					}
+					manifest.Scope.Requested.Entry, manifest.Scope.Applied.Entry = &selected, &selected
+					saved.SelectedScope = &analysis.EntrySelection{RegistrationFile: selected}
+					if name == "mismatched selector" {
+						manifest.Scope.Requested.Entry = ptr("other.js")
+					}
+					if name == "mismatched native selector" {
+						saved.SelectedScope.RegistrationFile = "other.js"
+					}
+				}
+				if name == "registration and runner cuts" || name == "unread scoped exclusion" {
+					for _, cut := range []struct{ path, stage, reason string }{
+						{"worker.js", "registration", "entry_not_selected"},
+						{"worker.py", "runner", "runner_not_selected"},
+					} {
+						manifest.Target.Inputs = append(manifest.Target.Inputs, analysis.InputObservation{
+							Path: cut.path, State: "excluded", Reason: &cut.reason, Roles: []string{cut.stage},
+						})
+						if name != "unread scoped exclusion" {
+							manifest.Target.RootChildren = append(manifest.Target.RootChildren, analysis.InputDirectoryEntry{Name: cut.path, Type: "file"})
+							manifest.Target.Inputs = append(manifest.Target.Inputs, analysis.InputObservation{
+								Path: cut.path, State: "read", SHA256: &digest, Bytes: &size, Roles: []string{"source"},
+							})
+						}
+					}
+					manifest.Scope.Applied.Exclusions = analysis.RunInputPathExclusions(manifest.Target.Inputs)
+				}
+				if name == "scoped incomplete source" {
+					manifest.Limits = append(manifest.Limits, "worktree_unrecorded")
+				}
+				manifest.Scope.RequestedSHA256 = analysis.RunSelectorsDigest(manifest.Scope.Requested)
+				slices.Sort(manifest.Limits)
 			case "no observations":
 				manifest.Target.Inputs = []analysis.InputObservation{}
 			case "directory member missing":
@@ -522,7 +566,8 @@ func TestRunInputsCleanInventory(t *testing.T) {
 			}
 			manifest.Target.InputsSHA256 = analysis.InputDigest(manifest.Target.Inputs)
 			err := validateInputFindings(manifest, saved)
-			if (err == nil) != (name == "supported" || name == "changed with matching bytes") {
+			if (err == nil) != (name == "supported" || name == "registration scope" ||
+				name == "registration and runner cuts" || name == "changed with matching bytes") {
 				t.Fatalf("input findings validation: %v", err)
 			}
 		})
@@ -547,16 +592,16 @@ func TestRunInputLimitsAndTypeProbes(t *testing.T) {
 	target.Inputs = append(target.Inputs, analysis.InputObservation{Path: "missing", State: "missing", Reason: &directory, Roles: []string{"optional"}})
 	slices.Sort(limits)
 	target.InputsSHA256 = analysis.InputDigest(target.Inputs)
-	if err := validateRunTarget(target, limits, true); err != nil {
+	if err := validateRunTarget(target, nil, limits, true); err != nil {
 		t.Fatalf("compatible path probes or missing optional input failed: %v", err)
 	}
 	withoutPartial := slices.DeleteFunc(slices.Clone(limits), func(label string) bool { return label == "input_partial" })
-	if err := validateRunTarget(target, withoutPartial, true); err == nil {
+	if err := validateRunTarget(target, nil, withoutPartial, true); err == nil {
 		t.Fatal("incomplete observations accepted without their limit")
 	}
 	notDirectory := "path_type_nondirectory"
 	target.Inputs[0].Reason = &notDirectory
-	if err := validateRunTarget(target, limits, true); err == nil {
+	if err := validateRunTarget(target, nil, limits, true); err == nil {
 		t.Fatal("contradictory directory probe accepted")
 	}
 }

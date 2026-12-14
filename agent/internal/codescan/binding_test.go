@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -37,10 +38,13 @@ func TestGitObjectIdentity(t *testing.T) {
 				t.Fatal(err)
 			}
 			fixture := []byte("only fixture data\n")
-			if err := os.WriteFile(filepath.Join(root, "nested", "model.txt"), fixture, 0600); err != nil {
-				t.Fatal(err)
+			entry, sibling := "nested/app.py", "nested/model.js"
+			for _, name := range []string{entry, sibling} {
+				if err := os.WriteFile(filepath.Join(root, name), fixture, 0600); err != nil {
+					t.Fatal(err)
+				}
 			}
-			command("add", "--", "nested/model.txt")
+			command("add", "--", entry, sibling)
 			command("commit", "-qm", "original fixture")
 			rev := strings.TrimSpace(string(command("rev-parse", "HEAD")))
 			tree := strings.TrimSpace(string(command("rev-parse", "HEAD^{tree}")))
@@ -50,8 +54,9 @@ func TestGitObjectIdentity(t *testing.T) {
 				targetState:  targetState{ObjectFormat: &format},
 				RootChildren: []directoryChild{{".git", "directory"}, {"nested", "directory"}},
 				Inputs: []inputObservation{
-					{Path: "nested", State: "read", Children: []directoryChild{{"model.txt", "file"}}},
-					{Path: "nested/model.txt", State: "read", Digest: &sha, Size: &size},
+					{Path: "nested", State: "read", Children: []directoryChild{{"app.py", "file"}, {"model.js", "file"}}},
+					{Path: entry, State: "read", Digest: &sha, Size: &size},
+					{Path: sibling, State: "read", Digest: &sha, Size: &size},
 				},
 			}
 			req := Request{Repository: root, Revision: rev, Tree: tree}
@@ -72,6 +77,42 @@ func TestGitObjectIdentity(t *testing.T) {
 			if hold := verifyGit(req, expected); hold != "" {
 				t.Fatalf("verified Git %s returned %q", format, hold)
 			}
+			t.Run("runner exclusion requires read and checked bytes", func(t *testing.T) {
+				scoped := expected
+				scoped.Inputs = append(slices.Clone(expected.Inputs[:2]),
+					inputObservation{Path: sibling, State: "excluded", Reason: nonempty("runner_not_selected"), Roles: []string{"runner"}},
+					expected.Inputs[2])
+				scopedReq := req
+				scopedReq.ExpectedScope = &AppliedScope{
+					ScopePolicy: ScopePolicy{Entry: &entry},
+					Runners:     []string{"python"},
+					Exclusions:  []Exclusion{{Path: &sibling, Stage: "runner", Reason: "runner_not_selected"}},
+				}
+				if hold := verifyGit(scopedReq, scoped); hold != "" {
+					t.Fatalf("fully read excluded path returned %q", hold)
+				}
+				if hold := verifyGit(req, scoped); hold != "inputs_changed" {
+					t.Fatalf("exclusion without an explicit entry returned %q", hold)
+				}
+				unread := scoped
+				unread.Inputs = unread.Inputs[:3]
+				if hold := verifyGit(scopedReq, unread); hold != "inputs_changed" {
+					t.Fatalf("excluded path without recorded bytes returned %q", hold)
+				}
+				filename := filepath.Join(root, sibling)
+				changed := bytes.Replace(fixture, []byte("only"), []byte("edit"), 1)
+				if err := os.WriteFile(filename, changed, 0600); err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() {
+					if err := os.WriteFile(filename, fixture, 0600); err != nil {
+						t.Error(err)
+					}
+				})
+				if hold := verifyGit(scopedReq, scoped); hold != "inputs_changed" {
+					t.Fatalf("edited excluded path returned %q", hold)
+				}
+			})
 			body := command("cat-file", "commit", rev)
 			changed := bytes.Replace(body, []byte("original fixture"), []byte("tampered fixture"), 1)
 			if bytes.Equal(changed, body) {

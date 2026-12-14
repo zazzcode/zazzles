@@ -50,9 +50,8 @@ and a held selection with an accepted repair elsewhere.
 
 ## Implementation and review change log
 
-Agent workflow review found no installed path from a Go build through
-whole-report intake. The build and intake exercise below checks both copies
-and preserves the separation between inspection, binding and repair credit.
+The owner placed the pilot workflow in the Zazzles checkout. Keep the
+build and intake exercise separate from installed application instructions.
 
 Pilot review showed that the source guide went directly from comparison to
 final verification. An accepted item elsewhere in history can make the
@@ -138,7 +137,7 @@ repeat the installed and native controls above.
 
 ## Build tools and reconcile the baseline
 
-Route both installed source guides to a portable offline exercise. Build
+Route the product's `AGENTS.md` to a repository-only exercise. Build
 the two Go tools, run the synthetic shared-helper control and check the
 native pair against the complete work list. Account for folded callers
 before focusing a repair. Keep the independent job, model, evidence and
@@ -146,9 +145,10 @@ final verification requirements unchanged. Document the reusable pilot
 objective, separate product and application drafts, first-run proof and
 fresh repeat after product changes. No scanner or verifier changes.
 
-Run `TestInstallScanRunGuide` in `./agent/install` and execute the Bash
-blocks in the installed `references/scan-run.md` from a clean product
-root. Require two work items, one folded member and two unrun assessments.
+Execute the Bash blocks in `docs/agent/code-scan-pilot.md` from a clean
+product root. Verify with `agent/install/install.sh install --target` on
+a disposable directory that neither installed copy includes the pilot
+guide or links to it. Require two work items, one folded member and two unrun assessments.
 Dropping one item must fail reconciliation. Repeat the comparison on a
 validated zero-use control with no findings array. Expect zero matched
 items and no implied repair credit. Repeat

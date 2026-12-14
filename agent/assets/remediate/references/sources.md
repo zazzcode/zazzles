@@ -9,9 +9,6 @@ excluded files keep the finding open.
 
 ## Select work from Scan evidence
 
-For the initial baseline, [build the tools and reconcile the full report](scan-run.md)
-before selecting a route or resolver. Keep all original callers in scope.
-
 Keep the validated native report, independent job record and unmodified
 `scan-inspect` output together. Pin their hashes before evaluation. For a
 repair, require a bound item with `action` set to `repair` and permission

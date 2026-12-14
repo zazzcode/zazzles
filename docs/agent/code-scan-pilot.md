@@ -1,6 +1,7 @@
 # Build Code Scan and account for every reported finding
 
-Use this guide when preparing a source handoff. The installer supplies
+This guide is for the pilot lead in the Zazzles repository. Keep it out
+of target applications and clean remediation contexts. The installer supplies
 `remediate` and `audit`. Build `scan` separately. The following offline
 rehearsal uses two synthetic callers, one displayed group and no provider.
 It checks whether the tools carry both callers into the work list.
@@ -21,13 +22,32 @@ evaluation material and application-specific assumptions behind.
 | Verify the application | Independent proof per caller, all original work accounted for, protected controls retained and a full final job on the integrated revision |
 | Repeat from scratch | A fresh agent on the original source with the latest verified tools, new evidence and an independent comparison of both completed runs |
 
-Keep product changes in the product repository and application repairs
-in separate application drafts. Leave merge decisions to the owner.
+For each product gap, first reproduce it without application names,
+route shortcuts or expected answers. Update the implementation contract,
+run the relevant checks and have independent reviewers check the exact
+commit. Open a Zazzles draft against the immediate parent. Rebuild and
+compare per caller on the same input before handing off repair work.
+Keep application repairs in separate application drafts. Leave merge
+decisions to the owner.
 If the repeat exposes a tool gap, record the failed attempt, correct the
 product and establish the first run again. Report what ran, what Scan
 found, what the model actually judged and what independent checks proved.
 Explain differences between runs. Missing proof, unresolved required
 decisions or new regressions keep the pilot open.
+
+## Keep evaluation separate
+
+Freeze the raw pair, independent job record and original Go work list
+before evaluation. Only a separate evaluator may check the answer key
+for known misses. Send product gaps to scanner review. Keep expected
+inventories, teaching material, solution history and evaluator hints out
+of repair selection, design, implementation and grading. Restart with a
+clean agent after exposure.
+
+Hand off only authorized, bound repair items, their relevant source,
+ordinary behavior tests, project standards and installed strategies.
+Retain investigations and protected controls separately. For a shared
+contract or migration, link the reviewed design in the application draft.
 
 ## Build and rehearse
 
@@ -112,18 +132,21 @@ An empty work list alone cannot prove coverage or a repair.
    files out of the measured source unless they are part of the pinned tree.
    Preserve local work. A clean Git status alone cannot establish binding.
 2. Use the approved capture for that objective. In the trusted checkout,
-   see `docs/scan/running-scans.md` for selection and report options,
-   `docs/scan/decision-models.md` for authorized assessment and
-   `docs/agent/code-scan-evidence.md` for binding requests and receipts.
+   see [running scans](../scan/running-scans.md) for selection and reports,
+   [decision models](../scan/decision-models.md) for authorized assessment and
+   [binding requests](code-scan-evidence.md#bind-a-retained-run) for independent pins.
    Keep credentials out of arguments and evidence. Offline analysis leaves
    model questions open. When the objective requires paid judgment,
-   require actual per-use outcomes and verify reuse origins and attempts.
+   separate completed, reused, skipped, failed and unrun uses. Check
+   reuse origins, execution completeness, transport attempts and usage.
+   Resolve the gate before retrying an eligible check. An absent candidate
+   has no judgment to retry.
    A targeted assessment cannot replace the full baseline.
 3. Validate the pair, inspect all rows, then repeat `scan-inspect --evidence`
    with the independent `bind` request. Never derive missing pins from the
    manifest. Require `binding` equal to `bound` and check relevant holds.
    Preserve the original work IDs and hashes before selecting any repair.
-4. Follow the [source handoff](sources.md#select-work-from-scan-evidence)
+4. Follow the [source handoff](../../agent/assets/remediate/references/sources.md#select-work-from-scan-evidence)
    for authorization, isolation, standards and tests. Reproduce the behavior,
    make the smallest supported change and rerun the same assertions.
    Iterate on one route or resolver at a time with a comparable rescan.
@@ -132,7 +155,7 @@ An empty work list alone cannot prove coverage or a repair.
    the refresh, preserve project standards and verify the installed bundle.
    Repeat the baseline on the original input under comparable settings.
    Preserve both versions of the evidence. Use
-   [caller verification](sources.md#follow-a-caller-through-an-edit) for
+   [caller verification](../../agent/assets/remediate/references/sources.md#follow-a-caller-through-an-edit) for
    `scan-locate`, `scan-compare` and `scan-verify`. Reconcile every original
    work ID within its origin, new work and regressions. Require independent
    caller proof and a separate full final job on the integrated revision.

@@ -14,6 +14,10 @@ func reviewCommands(packet, app string) map[string]map[string]any {
 		"check":  {"packet": packet, "work_ids": []any{"sc-one"}, "application": app},
 		"start":  startRequest(packet, app, "sc-one"),
 		"finish": finishRequest(packet, "failed", "sc-one"),
+		"record": {"packet": packet, "work_ids": []any{"sc-one"}, "application": app, "by": engineer,
+			"note": map[string]any{"kind": "strategy_gap", "text": "No card fits"}},
+		"answer": {"packet": packet, "work_ids": []any{"sc-one"}, "decision": "change", "words": "Repair it.", "entered_by": "lead", "by": owner},
+		"report": {"packets": []any{map[string]any{"packet": packet}}},
 	}
 }
 

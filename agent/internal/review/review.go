@@ -36,6 +36,10 @@ type items struct {
 // Run executes one review command. It prints JSON on success and the error on
 // diag with exit 1 otherwise.
 func Run(args []string, out, diag io.Writer, now func() time.Time) int {
+	if len(args) == 1 && args[0] == "schema" {
+		out.Write(Schema)
+		return 0
+	}
 	if len(args) != 3 {
 		fmt.Fprintln(diag, "usage:\n"+Usage)
 		return 1
@@ -70,7 +74,7 @@ func run(cmd, dir, file string, now func() time.Time) (any, error) {
 		return map[string]any{"log": dir, "reason": req.Reason}, nil
 	}
 	handlers := map[string]func(*store, *state, string) (any, error){
-		"check": check, "start": start, "finish": finish,
+		"check": check, "start": start, "finish": finish, "record": record, "answer": answerCmd, "report": report,
 	}
 	h, ok := handlers[cmd]
 	if !ok {

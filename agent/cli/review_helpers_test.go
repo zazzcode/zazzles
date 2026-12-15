@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -77,6 +78,12 @@ type synthItem struct {
 // review log reads. The operation's digest is the file's when it exists.
 func writeSynthPacket(t *testing.T, app string, items ...synthItem) string {
 	t.Helper()
+	return writeScanPacket(t, app, strings.Repeat("f", 64), items...)
+}
+
+// writeScanPacket writes a saved packet of the scan whose findings digest is given.
+func writeScanPacket(t *testing.T, app, findings string, items ...synthItem) string {
+	t.Helper()
 	var packets []any
 	for _, it := range items {
 		var sha any
@@ -93,7 +100,7 @@ func writeSynthPacket(t *testing.T, app string, items ...synthItem) string {
 		})
 	}
 	doc := map[string]any{"schema": "zazzles.agent.scan-packet/v1", "kind": "packet", "packets": packets,
-		"pins": map[string]any{"findings_sha256": strings.Repeat("f", 64), "scanner_sha256": nil}}
+		"pins": map[string]any{"findings_sha256": findings, "scanner_sha256": nil}}
 	path := filepath.Join(t.TempDir(), "packet.json")
 	if err := os.WriteFile(path, scanJSON(t, doc), 0o600); err != nil {
 		t.Fatal(err)
@@ -152,3 +159,5 @@ func reviewCode(t *testing.T, cmd, dir string, request map[string]any) (int, str
 	code := cli.Run([]string{"review", cmd, dir, path}, strings.NewReader(""), &stdout, &stderr)
 	return code, stderr.String()
 }
+
+var timestamp = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z`)

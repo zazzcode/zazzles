@@ -43,6 +43,12 @@ func TestReviewAttemptLimit(t *testing.T) {
 	if got := itemsOf(result)[0]; got["match"] != "same" || got["next"] != "skip" || got["attempts_left"] != float64(0) {
 		t.Fatalf("check after the limit = %v", got)
 	}
+	for _, kind := range []string{"repaired", "no_change"} {
+		req := map[string]any{"packet": packet, "work_ids": []any{"sc-one"}, "application": app, "outcome": safeOutcome(kind), "by": engineer}
+		if _, msg := runReview(t, 1, "record", dir, req); !strings.Contains(msg, "no attempts are left") {
+			t.Errorf("%s after the third failure: %s", kind, msg)
+		}
+	}
 
 	var wg sync.WaitGroup
 	var mu sync.Mutex

@@ -158,7 +158,8 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   binds the value (`const { a, b } = req.body; typeof a`), where the pattern is a handler statement with no
   rest element, computed key, nested pattern, repeated property or default on either binding, its source
   is a static path or a parsed request body (`await request.json()`), and no earlier handler statement names
-  the source's root object. The other is in the condition of an `if` with no `else` whose branch only calls
+  the source's root object except in a plain read of its method (`if (req.method !== "POST") return`; not
+  written, called or read further). The other is in the condition of an `if` with no `else` whose branch only calls
   methods of the response, which is named instead ("outside the condition of the if statement at line N").
   A `typeof` of another request path (`req.query.page`) is not trusted: a merge or write can make it the
   same value. A Web Request route handler (`export async function POST(request, ctx)`) has no response

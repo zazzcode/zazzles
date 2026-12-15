@@ -245,10 +245,11 @@ func (p *operandProof) valuePattern(v operandValue) *sitter.Node {
 	return nil
 }
 
-// namesIdentifier reports any identifier named name in n, nested functions included.
+// namesIdentifier reports any identifier named name in n, nested functions
+// included, other than the object of a plain read of its method (req.method).
 func namesIdentifier(m *sourceModule, n *sitter.Node, name string) bool {
 	if (n.Kind() == "identifier" || n.Kind() == "shorthand_property_identifier") && n.Utf8Text(m.src) == name {
-		return true
+		return !methodRead(m, n)
 	}
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		if namesIdentifier(m, n.NamedChild(i), name) {
@@ -510,4 +511,35 @@ func builtinCall(m *sourceModule, fn *sitter.Node) bool {
 		return !imported && !declaredAtTop(m, obj.Utf8Text(m.src))
 	}
 	return false
+}
+
+// methodRead reports an identifier that is the object of a non-computed
+// .method read whose value is only used: not an assignment, update or delete
+// target, not a callee, and not the object of a further member access.
+func methodRead(m *sourceModule, id *sitter.Node) bool {
+	mem := id.Parent()
+	if mem == nil || mem.Kind() != "member_expression" || !sameNode(mem.ChildByFieldName("object"), id) {
+		return false
+	}
+	if prop := mem.ChildByFieldName("property"); prop == nil || prop.Kind() != "property_identifier" || prop.Utf8Text(m.src) != "method" {
+		return false
+	}
+	q := mem.Parent()
+	for q != nil && q.Kind() == "parenthesized_expression" {
+		q = q.Parent()
+	}
+	if q == nil {
+		return true
+	}
+	switch q.Kind() {
+	case "member_expression", "subscript_expression", "update_expression":
+		return false
+	case "call_expression", "new_expression":
+		return !sameNode(unwrapParens(q.ChildByFieldName("function")), mem) && !sameNode(unwrapParens(q.ChildByFieldName("constructor")), mem)
+	case "assignment_expression", "augmented_assignment_expression":
+		return !sameNode(unwrapParens(q.ChildByFieldName("left")), mem)
+	case "unary_expression":
+		return !strings.HasPrefix(q.Utf8Text(m.src), "delete")
+	}
+	return true
 }

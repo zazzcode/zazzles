@@ -364,3 +364,11 @@ case in `TestDocumentOperandReviewR2` that fails on `3c4b1f6a` and passes now.
 |---|---|---|
 | N24 | The reviewer's false and withheld inputs fail on `11e79f1b` and pass now; every guard has a twin | Met |
 | N25 | Gates green | Met offline; paid result to be re-measured by the lead |
+
+### 2026-12-14 — Round 7, r3 addition: request-method checks before the pattern
+
+The sibling guard rejected `if (req.method !== "POST") return …` before `const { a, b } = req.body`. An earlier
+mention of the source's root is now allowed only as the object of a non-computed `.method` read that is not an
+assignment, update or delete target, not a callee and not read further; every other mention still fails the
+guard. Tests: `TestDocumentOperandSiblingMethodCheck` (method check on `req` and on `request`; `req.method = …`,
+`req.method.call(…)` and a statement that also reads `req.body` withhold).

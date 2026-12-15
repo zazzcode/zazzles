@@ -507,3 +507,27 @@ export async function POST(request, ctx) {
 		t.Fatal("no MongoDB driver operation recorded")
 	}
 }
+
+// TestDocumentOperandSiblingMethodCheck: a request-method check before the
+// pattern does not fail the sibling guard; any other use of the root does.
+func TestDocumentOperandSiblingMethodCheck(t *testing.T) {
+	cases := []struct {
+		name, req, before string
+		stated            bool
+	}{
+		{"method check", "req", "  if (req.method !== 'POST') return res.status(405).end();", true},
+		{"method check on request", "request", "  if (request.method !== 'POST') return res.status(405).end();", true},
+		{"method written", "req", "  req.method = 'POST';", false},
+		{"method called", "req", "  req.method.call(null);", false},
+		{"method with another use", "req", "  if (req.method !== 'POST' || !req.body) return res.status(405).end();", false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			handler := "export default async function handler(" + c.req + ", res) {\n" + c.before + "\n  const { a, b } = " + c.req + ".body;\n  if (typeof a !== 'string') return res.status(400).end();\n  return res.json(await items.findOne({ b }));\n}"
+			joined := strings.Join(operandFactTexts(operandRecord(t, handler, nil)), "\n")
+			if got := strings.Contains(joined, "contain no `typeof` test of `b`"); got != c.stated {
+				t.Errorf("absence sentence stated = %v, want %v:\n%s", got, c.stated, joined)
+			}
+		})
+	}
+}

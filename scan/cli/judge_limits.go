@@ -16,8 +16,7 @@ type judgeLimitFlags struct{ rpm, tpm, concurrency *string }
 // flag nor JUDGE_CONCURRENCY is set. RPM and TPM pacing still bound throughput.
 const defaultJudgeConcurrency = 4
 
-// noJudgeLimit is the default cap: every candidate is judged unless the user
-// sets --judge-limit or JUDGE_LIMIT. Spending limits belong in the provider account.
+// noJudgeLimit leaves primary requests uncapped. Eligibility gates still apply.
 const noJudgeLimit = math.MaxInt32
 
 // judgeRuntime is the resolved scan-local judge pacing and concurrency.

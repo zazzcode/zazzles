@@ -18,7 +18,7 @@ Gemini Decisions and TypeSafe Jev all work this way.
 
 Because the answer is a choice label rather than generated text, a request returns as soon as the
 model has decided, and its cost comes almost entirely from the input evidence. That is what makes
-it practical to judge every candidate in a scan. The answers are also easy to check: the scanner
+it practical to assess eligible candidates. The answers are also easy to check: the scanner
 rejects an answer that is not on the question's list and records the assessment as failed.
 
 The trade-off is that the model can only decide what it is asked. Zazzles turns each security
@@ -46,7 +46,9 @@ replacing it. See [environment loading](getting-started.md#local-environment-fil
 environment variables and does not automatically load the file.
 
 Use a single active `JUDGE_DECISION_MODEL` assignment, not a list. If `--judge-model` is also given,
-it must match. Provider/model mismatches fail before scanning. Without the environment setting,
+it must match. The CLI rejects conflicting `gpt-` and `gemini-` prefixes. The Gemini adapter
+accepts only `gemini-decision-1`. Other model names can pass local checks and still be rejected
+by the selected provider. Without the environment setting,
 explicit CLI selection still works; OpenAI defaults to `gpt-6-luna`, Gemini to `gemini-decision-1`,
 and Jev requires an explicit model. Keys do not select a provider and can coexist. No `--judge`
 means no model requests, even with a configured model/key.
@@ -62,21 +64,22 @@ For Jev, set `TYPESAFE_API_KEY` and an explicit model such as `JUDGE_DECISION_MO
 then run with `--judge jev`. Zazzles verifies the adapter through local stubs.
 [TypeSafe console](https://console.typesafe.ai/) · [TypeSafe model catalog](https://docs.typesafe.ai/models)
 
-To switch, edit the one model assignment and use the matching `--judge`. A fresh subshell avoids
-stale exported variables. Removing/commenting a key or model in `.env` does not unset an existing
-shell variable. Duplicate assignments in a shell file silently use the last value; retain only one.
+To switch, edit the one model assignment and use the matching `--judge`. A subshell inherits
+exported variables. Explicitly unset stale settings before loading the new configuration.
+Deleting a line from `.env` leaves any previously exported value in the shell.
 Never overwrite an existing `.env` to switch providers. Alternative provider-specific model
 settings (`SCAN_OPENAI_MODEL`, `SCAN_GEMINI_MODEL`, `SCAN_JEV_MODEL`) must remain unset.
 
 ## Rate and spending configuration
 
 Manage API spending and quotas in the provider account. For ordinary OpenAI Luna scans,
-use `--judge openai`; optional RPM/TPM settings handle quota pacing. Every candidate is judged by
-default. The optional `--judge-limit N` (or `JUDGE_LIMIT`) caps the candidates sent for assessment
-per scan, for users who want a local spending guard; spending limits belong in the provider
-account.
-Equivalent entry contexts share one request. Zero-call observations do not consume the cap.
-Optional route discovery has its own request allowance.
+use `--judge openai`. Optional RPM/TPM settings pace requests.
+
+`--judge-limit N` (or `JUDGE_LIMIT`) caps primary assessment requests per scan. By default
+there is no cap. Family selection and evidence gates still apply. A split assessment can use
+multiple slots. Equivalent contexts can share a completed decision, and observations that
+make no request use no slots. Discovery and [follow-ups](#model-resolved-facts) have separate
+allowances. Check the outcome for each use and the recorded transport attempts to see what ran.
 
 ### Judged-scan reliability
 
@@ -86,7 +89,7 @@ the decision-model account fails, or the decision model stops responding.
 - **Transient failures are retried.** HTTP 408, 429, 500, 502, 503, 504 and 529, timeouts and
   dropped connections are retried up to 3 times. Each retry waits for the provider's `Retry-After`
   when it is at most 60 s, otherwise 2 s, 4 s, then 8 s. Retries pass through RPM and TPM pacing and
-  do not use a `--judge-limit` slot, so HTTP requests are at most four times the cap.
+  do not use another `--judge-limit` slot. Each request can make up to four HTTP attempts.
 - **Other failures affect one candidate.** A different status (such as 400 or 404), a request whose
   retries are exhausted, or an undecodable answer marks only that candidate `failed`, with the
   reason. The scan continues.
@@ -140,8 +143,8 @@ Confirm the target root, entry file, selected route, and allowed source evidence
 For Gemini, set `JUDGE_DECISION_MODEL=gemini-decision-1` in your local environment and replace
 `--judge openai --judge-model gpt-6-luna` with `--judge gemini`.
 
-This sends bounded source evidence to the selected provider. The cap is per run; transient failures
-are retried without using a slot. Uses beyond the cap remain unassessed with a reason and a stderr
+This sends bounded source evidence to the selected provider. The cap covers primary assessment
+requests. Retries use no additional slots. Uses beyond the cap remain unassessed with a reason and a stderr
 warning, and the scan exits 0. A failed assessment, oversized payload or exhausted cap is retained in
 the report; a setup failure before scanning can produce no report. See
 [judged-scan reliability](#judged-scan-reliability) for the exit status. Optional `--checks` files specify business and protection requirements; they are
@@ -248,8 +251,8 @@ onto new evidence. Full SSRF, exfiltration and browser-security assessment requi
 
 ### Request granularity
 
-The scanner sends one request per distinct equivalent candidate context, with that analyzer's
-applicable questions sharing its evidence slice. Primary security sinks (SQL, NoSQL, command, path,
+The scanner normally groups applicable questions for one eligible context into one request.
+A split assessment sends separate requests for its evidence groups. Primary security sinks (SQL, NoSQL, command, path,
 XSS and logging) run before standalone input-validation checks, preserving order within each tier.
 
 Within a scan, equivalent provider payloads share a completed decision after candidate and route

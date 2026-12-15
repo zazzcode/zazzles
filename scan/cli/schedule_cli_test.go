@@ -153,3 +153,39 @@ func TestFamilyEnvironmentDoesNotAffectOfflineModes(t *testing.T) {
 		}
 	}
 }
+
+func TestJudgeScopeHelp(t *testing.T) {
+	var out, stderr bytes.Buffer
+	if code := run([]string{"--help"}, &out, &stderr); code != exitUsage || out.Len() != 0 {
+		t.Fatalf("help exit %d, stdout %q", code, out.String())
+	}
+	help := stderr.String()
+	_, tail, _ := strings.Cut(help, "-judge-limit int\n")
+	limit, _, _ := strings.Cut(tail, "\n")
+	for _, want := range []string{"primary assessment requests", "JUDGE_LIMIT", "follow-ups", "discovery", "Eligibility"} {
+		if !strings.Contains(limit, want) {
+			t.Errorf("missing judge limit guidance %q", want)
+		}
+	}
+	if strings.Contains(help, "every candidate is judged") {
+		t.Error("uncapped requests do not guarantee judgment")
+	}
+	stderr.Reset()
+	if code := run([]string{"--analyze", "--judge", "openai", "--only-family", "invalid", t.TempDir()}, &out, &stderr); code != exitUsage || out.Len() != 0 {
+		t.Fatalf("invalid selection exit %d, stdout %q", code, out.String())
+	}
+	for label, text := range map[string]string{"help": help, "error": stderr.String()} {
+		_, tail, _ := strings.Cut(text, "Analyzer families: ")
+		names, _, _ := strings.Cut(tail, "\n")
+		actual, err := parseSkipFamilies(names)
+		if err != nil || len(actual) != len(analysispacks.Families()) || len(actual) != len(strings.Split(names, ",")) {
+			t.Errorf("%s family list %q does not match registered selections: %v", label, names, err)
+		}
+		for _, f := range analysispacks.Families() {
+			name := analysispacks.FamilySlugForKind(f.Kinds[0])
+			if !strings.Contains(","+names+",", ","+name+",") {
+				t.Errorf("%s missing family %q", label, name)
+			}
+		}
+	}
+}

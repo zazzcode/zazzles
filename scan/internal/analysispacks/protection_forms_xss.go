@@ -1,12 +1,13 @@
 package analysispacks
 
 const (
-	quotedAttribute = "Use it in HTML text or in a quoted attribute that does not hold a URL, script or style."
-	attributeLimit  = "Also accepted, but not this form: `<object data>`, SVG `xlink:href`, `<animate values>` and `<meta content>` are classified as html_attribute too, and encoding does not stop a `javascript:` URL or a refresh target there."
-	memberChain     = "Also accepted, but not this form: any member chain after a named import binding, such as `name.bind(null)(value)`; the scanner does not check what that call returns."
-	helperNote      = "A call inside a project helper counts only when the scanner follows the value into that helper, which depends on how the helper is defined and called."
-	twoArguments    = "Call it with exactly one argument and nothing else between the parentheses."
-	bindingRule     = "Import it at the top of the module and never reassign or shadow that name."
+	quotedAttribute  = "Use it in HTML text outside script and style elements, or in a quoted attribute that does not hold a URL, script or style."
+	attributeLimit   = "Also accepted, but not this form: `<object data>`, SVG `xlink:href`, `<animate values>` and `<meta content>` are classified as html_attribute too, and encoding does not stop a `javascript:` URL or a refresh target there."
+	memberChain      = "Also accepted, but not this form: any member chain after a named import binding, such as `name.bind(null)(value)`; the scanner does not check what that call returns."
+	helperNote       = "A call inside a project helper counts only when the scanner follows the value into that helper, which depends on how the helper is defined and called."
+	twoArguments     = "Call it with exactly one argument and nothing else between the parentheses."
+	bindingRule      = "Import it at the top of the module and never reassign or shadow that name."
+	dompurifyVersion = "Also accepted, but not this form: an old dompurify release with a known bypass; the scanner does not read the dompurify version, so it is still recorded as sanitized."
 )
 
 // xssForms are the XSS rows.
@@ -36,7 +37,7 @@ var xssForms = []ProtectionForm{
 		Recognizer: verifiedOutput, mode: "encode"},
 	{ID: "xss.js.sanitize-html", Kinds: []string{xssKind}, Languages: []string{javascript}, Basis: ProtectionRecognized,
 		Library: "sanitize-html", Methods: []string{},
-		Form: "Call `sanitizeHtml(value)` with default options and put the result in HTML text. " + bindingRule + " " + twoArguments + " Declare sanitize-html at an exact version of 2.17.4 or later in package.json.",
+		Form: "Call `sanitizeHtml(value)` with default options and put the result in HTML text outside script and style elements. " + bindingRule + " " + twoArguments + " Declare sanitize-html at an exact version of 2.17.4 or later in package.json.",
 		Example: js("// file: package.json\n{\"dependencies\": {\"express\": \"4.21.2\", \"sanitize-html\": \"2.17.4\"}}\n" + express +
 			"const sanitizeHtml = require('sanitize-html');\napp.post('/preview', (req, res) => {\n  res.send(´<div>${sanitizeHtml(req.query.html)}</div>´);\n});\n"),
 		Environment: "any", Contexts: []string{"html_text"}, Effect: "sanitized", NeedsModel: true,
@@ -44,18 +45,18 @@ var xssForms = []ProtectionForm{
 		Recognizer: verifiedOutput, mode: "sanitize_html"},
 	{ID: "xss.js.dompurify", Kinds: []string{xssKind}, Languages: []string{javascript}, Basis: ProtectionRecognized,
 		Library: "dompurify", Methods: []string{"sanitize"},
-		Form:        "In browser code, assign `DOMPurify.sanitize(value)` as the whole HTML of an element, as in `element.innerHTML = DOMPurify.sanitize(value)`. " + bindingRule + " " + twoArguments,
-		Example:     "// file: browser.js\nimport DOMPurify from 'dompurify';\nconst params = new URLSearchParams(location.search);\ndocument.getElementById('preview').innerHTML = DOMPurify.sanitize(params.get('html'));\n",
+		Form:        "In browser code, assign `DOMPurify.sanitize(value)` as the whole HTML of an element, as in `element.innerHTML = DOMPurify.sanitize(value)`. " + bindingRule + " " + twoArguments + " Use a current dompurify release, 3.2.4 or later, with no open advisory.",
+		Example:     "// file: package.json\n{\"dependencies\": {\"dompurify\": \"3.2.4\"}}\n// file: browser.js\nimport DOMPurify from 'dompurify';\nconst params = new URLSearchParams(location.search);\ndocument.getElementById('preview').innerHTML = DOMPurify.sanitize(params.get('html'));\n",
 		Environment: "client", Contexts: []string{"html_text"}, Effect: "sanitized", NeedsModel: true,
-		Limit: "In server code the path is unknown, because DOMPurify without a DOM window returns its input. Also accepted, but not this form: a sanitized value placed inside an attribute or other position of the markup assigned to innerHTML, which the browser adapter records as html_text; DOMPurify output does not escape quotes, so it can leave an attribute. " +
+		Limit: "In server code the path is unknown, because DOMPurify without a DOM window returns its input. " + dompurifyVersion + " Also accepted, but not this form: a sanitized value placed inside an attribute or other position of the markup assigned to innerHTML, which the browser adapter records as html_text; DOMPurify output does not escape quotes, so it can leave an attribute. " +
 			memberChain + " " + helperNote,
 		Recognizer: verifiedOutput, mode: "sanitize_dom"},
 	{ID: "xss.js.isomorphic-dompurify", Kinds: []string{xssKind}, Languages: []string{javascript}, Basis: ProtectionRecognized,
 		Library: "isomorphic-dompurify", Methods: []string{"sanitize"},
-		Form:        "Call `DOMPurify.sanitize(value)` from isomorphic-dompurify and put the result in HTML text. " + bindingRule + " " + twoArguments,
+		Form:        "Call `DOMPurify.sanitize(value)` from isomorphic-dompurify and put the result in HTML text outside script and style elements. " + bindingRule + " " + twoArguments + " Use a current isomorphic-dompurify release whose dompurify dependency is 3.2.4 or later, with no open advisory.",
 		Example:     js(express + "const DOMPurify = require('isomorphic-dompurify');\napp.post('/preview', (req, res) => {\n  res.send(´<div>${DOMPurify.sanitize(req.query.html)}</div>´);\n});\n"),
 		Environment: "any", Contexts: []string{"html_text"}, Effect: "sanitized", NeedsModel: true,
-		Limit: "Sanitized markup is safe only as HTML text. Also accepted, but not this form: in browser code, a sanitized value inside an attribute of the markup assigned to innerHTML, recorded as html_text; the output does not escape quotes. " +
+		Limit: "Sanitized markup is safe only as HTML text. " + dompurifyVersion + " Also accepted, but not this form: in browser code, a sanitized value inside an attribute of the markup assigned to innerHTML, recorded as html_text; the output does not escape quotes. " +
 			memberChain + " " + helperNote,
 		Recognizer: verifiedOutput, mode: "sanitize"},
 	{ID: "xss.js.json-script-escape", Kinds: []string{xssKind}, Languages: []string{javascript}, Basis: ProtectionRecognized,
@@ -79,35 +80,28 @@ var xssForms = []ProtectionForm{
 			"Also accepted, but not this form: the y (sticky) flag, which stops the deletion early. " + attributeLimit,
 		Recognizer: replacementRule},
 	{ID: "xss.js.ejs-escaped-output", Kinds: []string{xssKind}, Languages: []string{javascript}, Basis: ProtectionRecognized,
-		Form:        "In an EJS view that `res.render` renders, write the value with `<%= value %>`. " + quotedAttribute,
+		Form:        "Set `app.set('view engine', 'ejs')` and register no engine of your own with `app.engine`. In a `.ejs` view that `res.render` renders, write the value with `<%= value %>`. " + quotedAttribute,
 		Example:     "// file: app.js\nconst express = require('express');\nconst app = express();\napp.set('view engine', 'ejs');\napp.get('/greet', (req, res) => res.render('greet', { name: req.query.name }));\n// file: views/greet.ejs\n<p title=\"<%= name %>\"><%= name %></p>\n",
 		Environment: "server", Contexts: []string{"html_text", "html_attribute"}, Effect: "encoded", NeedsModel: true,
-		Limit:      "`<%- %>` is raw output. A request object passed whole as the render locals makes the record unknown. " + attributeLimit,
+		Limit:      "`<%- %>` is raw output. A request object passed whole as the render locals makes the record unknown. Not recognized: `app.engine('html', require('ejs').renderFile)` with `.html` views, which is recorded as unknown. " + attributeLimit,
 		Recognizer: escapedOutput},
 	{ID: "xss.js.handlebars-escaped-output", Kinds: []string{xssKind}, Languages: []string{javascript}, Basis: ProtectionRecognized,
-		Form:        "In a Handlebars view that `res.render` renders, write the value with two braces, `{{value}}`. " + quotedAttribute,
+		Form:        "Use the hbs package: set `app.set('view engine', 'hbs')` and register no other engine for `hbs` with `app.engine`. In a `.hbs` view that `res.render` renders, write the value with two braces, `{{value}}`. " + quotedAttribute,
 		Example:     "// file: app.js\nconst express = require('express');\nconst app = express();\napp.set('view engine', 'hbs');\napp.get('/greet', (req, res) => res.render('greet', { name: req.query.name }));\n// file: views/greet.hbs\n<p title=\"{{name}}\">{{name}}</p>\n",
 		Environment: "server", Contexts: []string{"html_text", "html_attribute"}, Effect: "encoded", NeedsModel: true,
-		Limit:      "Three braces are raw output, and a Handlebars SafeString on the path makes the record raw. A request object passed whole as the render locals makes the record unknown. " + attributeLimit,
-		Recognizer: escapedOutput},
-	{ID: "xss.js.pug-escaped-text", Kinds: []string{xssKind}, Languages: []string{javascript}, Basis: ProtectionRecognized,
-		Form:        "In a Pug view that `res.render` renders, write the value with `#{value}` as the text content of a Pug element, as in `p #{value}`.",
-		Example:     "// file: app.js\nconst express = require('express');\nconst app = express();\napp.set('view engine', 'pug');\napp.get('/greet', (req, res) => res.render('greet', { name: req.query.name }));\n// file: views/greet.pug\np Hello #{name}\n",
-		Environment: "server", Contexts: []string{"html_text"}, Effect: "encoded", NeedsModel: true,
-		Limit: "`!{}` is raw output. Also accepted, but not this form: `#{}` on a line of inline HTML, inside an attribute or an inline `<script>`, which is recorded as HTML text; Pug's escaper leaves `'` alone, so a single-quoted attribute can be left, and script text is not escaped for script. " +
-			"Also accepted, but not this form: `#{}` inside a Pug attribute list, recorded as an attribute value.",
+		Limit:      "Three braces are raw output, and a Handlebars SafeString on the path makes the record raw. A request object passed whole as the render locals makes the record unknown. Not recognized: express-handlebars, registered as `app.engine('handlebars', engine())` or `app.engine('hbs', engine())`, which is recorded as unknown. " + attributeLimit,
 		Recognizer: escapedOutput},
 	{ID: "xss.js.vue-text-interpolation", Kinds: []string{xssKind}, Languages: []string{javascript}, Basis: ProtectionRecognized,
-		Form:        "In a Vue single-file component, show the value as element text with `{{ value }}`.",
+		Form:        "In a Vue single-file component, show the value as element text with `{{ value }}`, not inside a script or style element.",
 		Example:     "// file: view.vue\n<script setup>\nconst name = new URLSearchParams(location.search).get('name');\n</script>\n<template><p>{{ name }}</p></template>\n",
 		Environment: "client", Contexts: []string{"html_text"}, Effect: "encoded", NeedsModel: true,
 		Limit:      "`v-html` is raw output. Interpolation outside HTML text is not recorded.",
 		Recognizer: escapedOutput},
 	{ID: "xss.js.react-text-child", Kinds: []string{xssKind}, Languages: []string{javascript}, Basis: ProtectionRecognized,
-		Form:        "In a React component, show the value as the child of an element, as in `<p>{value}</p>`.",
+		Form:        "In a React component, show the value as the child of an element other than `<script>` or `<style>`, as in `<p>{value}</p>`.",
 		Example:     "// file: browser.jsx\nimport React from 'react';\nconst name = new URLSearchParams(location.search).get('name');\nexport const Greeting = () => <p>{name}</p>;\n",
 		Environment: "client", Contexts: []string{"html_text"}, Effect: "encoded", NeedsModel: true,
-		Limit:      "`dangerouslySetInnerHTML` is raw output, and attribute values such as `href={value}` are not covered. In a Next.js client module this form produces no record at all.",
+		Limit:      "`dangerouslySetInnerHTML` is raw output, and attribute values such as `href={value}` are not covered. In a Next.js client module this form produces no record at all. Also accepted, but not this form: a child of `<script>` or `<style>`, recorded as encoded HTML text; when React renders on the server, that text runs as script or style.",
 		Recognizer: escapedOutput},
 	{ID: "xss.js.angular-default-sanitization", Kinds: []string{xssKind}, Languages: []string{javascript}, Basis: ProtectionRecognized,
 		Form:        "In an Angular component template, bind the value with `[innerHTML]`, `[href]` or `[src]` to a component field that holds the value as read. Do not pass it through a call or a `bypassSecurityTrust*` method.",

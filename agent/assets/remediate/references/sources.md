@@ -42,10 +42,10 @@ material, set the attempt aside and restart in a fresh context.
 - **`group`** and **`same_operation`** members share a representative or an
   operation, not a repair. Members can need different repairs, or none.
   Read and prove each caller separately.
-- **`linked`** items on one handler can depend on each other. A repair of
-  one can change the value, filter or result another sees. Plan them
-  together, change them in order and rerun every linked item's tests after
-  each change.
+- **`linked`** items are independent claims on the same operation, as on
+  one handler. They can depend on each other: a repair of one can change
+  the value, filter or result another sees. Plan them together, change them
+  in order and rerun every linked item's tests after each change.
 
 ## Triage investigation items
 
@@ -182,20 +182,31 @@ can leave this open.
   The disposition is `needs_owner`. State the question with the two or three
   plausible answers. Keep an expected-fail test that shows what is still
   reachable. Never report such an item as simply repaired.
-- Safe controls and comparable routes are ordinary project source. Answer
-  keys, expected results and scanner evaluation stay off limits, as above.
+- Protected controls and comparable routes are ordinary project source.
+  Answer keys, expected results and scanner evaluation stay off limits.
 
-Record the answer with the item. It adds no work to the scan.
+Record the answer with the item. It adds no work to the scan. When the code
+is safe for the claim but a plain value reaches restricted data, applying
+the project's limit makes the item `repaired`; without clear evidence it
+is `needs_owner`. `no_change` needs a "no" to this question.
 
 ### Keep ordinary input working
 
-Before limiting names, fields, stages or formats, collect what the project
-itself sends and stores (callers, pages, seeds, defaults, sibling routes)
-and keep all of it working. Add a test for each distinct ordinary form.
-When the accepted set has to be a guess, prefer the rule that blocks the
-weakness over a list of allowed values. For example, refuse names of
-existing collections and operator characters instead of inventing a prefix.
-Record the question.
+Before limiting names, fields, stages or formats, build the allowed set
+from every value the project itself sends, stores, documents or handles in
+a sibling route (callers, pages, seeds, defaults). Keep all of it working,
+with a test for each distinct ordinary form.
+
+- Operators, stages, field names and names of existing things follow the
+  indexed database standard: a list held in code. Never a blocklist.
+- For a value the caller invents, such as the name of a new output, do not
+  demand a format the project never stated. Keep accepting ordinary input
+  and make it harmless in code: add a fixed prefix or namespace that only
+  this route writes, or keep letters and digits. Never let it name
+  something that exists for another purpose.
+- When the project does not show the full ordinary set, take the narrowest
+  set it does show. The disposition is `needs_owner`; state which inputs
+  you now refuse.
 
 ### Prove the result
 
@@ -203,9 +214,10 @@ Record the question.
   triage: a test that pins the protection, a negative control and one
   paragraph citing the protective lines. The item stays open until
   independent verification.
-- When no harmless input shows the weakness, as for poor practice or a
-  value already converted, a structural test that the dangerous construct
-  is gone plus a behavior test of the ordinary result is enough.
+- Only for a poor-practice item or a value already converted, where no
+  harmless input shows the weakness, a structural test that the dangerous
+  construct is gone plus a behavior test of the ordinary result is enough.
+  A confirmed vulnerability needs a behavior test that fails before.
 - For a negative control, stash nothing and leave saved copies alone. Copy
   the working file just before, remove the protection, see the named test
   fail, restore the working file from that copy and record the result.

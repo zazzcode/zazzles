@@ -1,8 +1,12 @@
 package main
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -45,9 +49,15 @@ func TestInstallRepairScopeQuestion(t *testing.T) {
 				"missing or contradictory, keep the injection repair", "the disposition is `needs_owner`",
 				"two or three plausible answers", "expected-fail test that shows what is still reachable",
 				"never report such an item as simply repaired",
-				"safe controls and comparable routes are ordinary project source",
+				"protected controls and comparable routes are ordinary project source",
 				"answer keys, expected results and scanner evaluation stay off limits",
-				"adds no work to the scan")
+				"adds no work to the scan",
+				"safe for the claim but a plain value reaches restricted data, applying the project's limit makes the item `repaired`; without clear evidence it is `needs_owner`",
+				"`no_change` needs a \"no\" to this question")
+			_, intro, _ := strings.Cut(body, "\n## Choose the repair\n")
+			intro, _, _ = strings.Cut(intro, "\n- **")
+			requirePhrases(t, "one disposition", normalizedGuide(intro),
+				"every item, repair or triage, ends with one of the [triage dispositions](#triage-investigation-items): `repaired`, `no_change` or `needs_owner`")
 			triage := normalizedGuide(triageSection(t, body))
 			requirePhrases(t, "triage", triage, "(#check-what-a-plain-value-reaches)")
 			if strings.Contains(triage, "if the intended scope is unclear") {
@@ -70,19 +80,22 @@ func TestInstallRepairBehaviorAndProof(t *testing.T) {
 			body := readFixture(t, target, dir+"/references/sources.md")
 			requirePhrases(t, "normal behavior", normalizedGuide(guideSection(t, body, "### Keep ordinary input working")),
 				"before limiting names, fields, stages or formats",
-				"what the project itself sends and stores (callers, pages, seeds, defaults, sibling routes)",
+				"build the allowed set from every value the project itself sends, stores, documents or handles in a sibling route",
 				"keep all of it working", "a test for each distinct ordinary form",
-				"prefer the rule that blocks the weakness over a list of allowed values",
-				"refuse names of existing collections and operator characters instead of inventing a prefix",
-				"record the question")
+				"operators, stages, field names and names of existing things follow the indexed database standard: a list held in code. never a blocklist",
+				"do not demand a format the project never stated", "keep accepting ordinary input",
+				"fixed prefix or namespace that only this route writes", "keep letters and digits",
+				"never let it name something that exists for another purpose",
+				"take the narrowest set it does show. the disposition is `needs_owner`; state which inputs you now refuse")
 			proof := normalizedGuide(guideSection(t, body, "### Prove the result"))
 			requirePhrases(t, "proof", proof,
 				"`no_change` is allowed on a bound repair item", "same proof as in triage",
 				"pins the protection", "negative control", "citing the protective lines",
 				"stays open until independent verification",
-				"no harmless input shows the weakness", "poor practice", "already converted",
+				"only for a poor-practice item or a value already converted, where no harmless input shows the weakness",
 				"structural test that the dangerous construct is gone",
-				"behavior test of the ordinary result is enough")
+				"behavior test of the ordinary result is enough",
+				"a confirmed vulnerability needs a behavior test that fails before")
 			requirePhrases(t, "negative control", proof,
 				"stash nothing", "leave saved copies alone", "copy the working file just before",
 				"see the named test fail", "restore the working file from that copy", "record the result",
@@ -100,9 +113,10 @@ func TestInstallPacketReading(t *testing.T) {
 		t.Run(dir, func(t *testing.T) {
 			body := readFixture(t, target, dir+"/references/sources.md")
 			requirePhrases(t, "packet", normalizedGuide(guideSection(t, body, "## Read the packet")),
-				"`coverage_incomplete`", "record it", "operator's work",
+				"`coverage_incomplete`", "record it", "operator's work", "the hold stays in force for verification",
 				"`group`", "`same_operation`", "can need different repairs",
-				"linked", "one handler", "depend on each other")
+				"`linked`** items are independent claims on the same operation", "one handler",
+				"depend on each other", "plan them together", "rerun every linked item's tests after each change")
 			if strings.Index(body, "## Read the packet") > strings.Index(body, triageHeading) {
 				t.Error("packet reading follows triage")
 			}
@@ -131,24 +145,41 @@ func TestInstallDocumentQueryStandard(t *testing.T) {
 	rules := []struct {
 		heading string
 		want    []string
+		example []string
 	}{
 		{"## Check types before the query", []string{"every request value that ends up compared or stored must have the expected type",
 			"a primitive wherever a primitive is expected, checked before the call", "in a query filter, `$eq` around the value has the same effect",
-			"`$eq` protects only in a query filter"}},
-		{"## Build filters and updates from named fields", []string{"named request fields", "must not be the filter, the update, an update operator's operand or the document"}},
-		{"## Apply fixed conditions last", []string{"outside every request-built part", "replace or widen"}},
-		{"## Map names through an own-property lookup", []string{"field, sort, projection, collection or database name", "own-property lookup"}},
+			"a filter passed to find, update or delete and a `$match` stage without `$expr` are query filters",
+			"inside `$expr` or any other aggregation expression, `$eq` compares expressions and the value stays open"},
+			[]string{`typeof req.body.status !== "string"`, `ownerId: user.id, status: req.body.status`}},
+		{"## Build filters and updates from named fields", []string{"named request fields", "must not be the filter, the update, an update operator's operand or the document"},
+			[]string{`typeof title !== "string" || typeof note !== "string"`, `{ $set: { title, note } }`}},
+		{"## Apply fixed conditions last", []string{"outside every request-built part", "replace or widen"},
+			[]string{`{ ...filterFromNamedFields(req.query), ownerId: user.id }`}},
+		{"## Map names through an own-property lookup", []string{"field, sort, projection, collection or database name", "own-property lookup"},
+			[]string{`Object.hasOwn(sortFields, req.query.sort)`}},
 		{"## Keep values literal in expressions and update pipelines", []string{"string that begins with `$` is a field path",
-			"an object is evaluated", "wrap the request value in `$literal` even after the type check"}},
-		{"## Escape patterns or compare whole values", []string{"escape every regular-expression metacharacter", "compare the whole value"}},
-		{"## Keep request text out of server-side JavaScript", []string{"`$where`", "`$function`", "`$accumulator`", "`mapreduce`"}},
-		{"## Allow only listed stages", []string{"stage built in code", "fixed `$match` first", "must not supply a stage, a pipeline"}},
+			"an object is evaluated", "wrap the request value in `$literal` even after the type check",
+			"a `$match` stage without `$expr` is a query filter", "`$literal` is an unknown operator in a filter",
+			"only in `$set` and `$addfields` does a value checked to be a number or boolean need no wrapper",
+			"in `$project` a number or boolean means include or exclude"},
+			[]string{`typeof label !== "string"`, `{ $literal: label }`}},
+		{"## Escape patterns or compare whole values", []string{"escape every regular-expression metacharacter", "compare the whole value"},
+			[]string{`typeof req.query.q !== "string"`, `.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")`}},
+		{"## Keep request text out of server-side JavaScript", []string{"`$where`", "`$function`", "`$accumulator`", "`mapreduce`"},
+			[]string{`Number.isFinite(limit)`, `total: { $gt: limit }`}},
+		{"## Allow only listed stages", []string{"stage built in code", "fixed `$match` first", "must not supply a stage, a pipeline"},
+			[]string{`Object.hasOwn(steps, name)`, `[{ $match: { ownerId: user.id } }, ...chosen.map(`}},
 		{"## Prove values are read as literals", []string{"project's own driver", "every accepted value is read as a literal",
-			"another owner's records stay out", "each ordinary form", "mocked driver as a substitute"}},
+			"another owner's records stay out", "each ordinary form", "mocked driver as a substitute"},
+			[]string{`{ ownerId: "a", status: "$open" }, { ownerId: "b", status: "$open" }`, `status: { $ne: null }`, `toHaveLength(1)`}},
 	}
 	for _, rule := range rules {
 		section := guideSection(t, standard, rule.heading)
 		requirePhrases(t, rule.heading, normalizedGuide(section), rule.want...)
+		_, desiredBlock, _ := strings.Cut(section, "\nDesired:\n")
+		desiredBlock, _, _ = strings.Cut(desiredBlock, "\nNot desired:\n")
+		requirePhrases(t, rule.heading+" desired example", desiredBlock, rule.example...)
 		desired, notDesired := strings.Count(section, "\nDesired:\n"), strings.Count(section, "\nNot desired:\n")
 		if desired != 1 || notDesired != 1 || strings.Count(section, "```js") != 2 {
 			t.Errorf("%s: want one desired and one not-desired example, got %d and %d", rule.heading, desired, notDesired)
@@ -194,4 +225,46 @@ func TestDocumentStandardRefreshKeepsProjectStandards(t *testing.T) {
 	writeFixture(t, target, documentStandard, "# Project document rules\n", 0o644)
 	invoke(t, source, target, "install", "--detected")
 	assertContents(t, target, documentStandard, "# Project document rules\n")
+}
+
+// The standard's value and $literal sentences repeat the scanner's MongoDB
+// recommendation, so the two cannot drift apart unnoticed.
+func TestDocumentStandardMatchesScannerAdvice(t *testing.T) {
+	file, err := parser.ParseFile(token.NewFileSet(), filepath.Join("..", "..", "scan", "internal", "report", "answer_guidance.go"), nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var advice string
+	ast.Inspect(file, func(n ast.Node) bool {
+		if spec, ok := n.(*ast.ValueSpec); ok && len(spec.Names) == 1 && spec.Names[0].Name == "documentValueAction" {
+			lit, ok := spec.Values[0].(*ast.BasicLit)
+			if !ok {
+				t.Fatal("documentValueAction is not a string literal")
+			}
+			if advice, err = strconv.Unquote(lit.Value); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return advice == ""
+	})
+	if advice == "" {
+		t.Fatal("documentValueAction not found")
+	}
+	plain := func(text string) string { return normalizedGuide(strings.ReplaceAll(text, "`", "")) }
+	standard := plain(readFixture(t, filepath.Join("..", ".."), "agent/install/standards/document-queries.md"))
+	for _, shared := range []string{
+		"every request value that ends up compared or stored must have the expected type, a primitive wherever a primitive is expected, checked before the call.",
+		"in a query filter, $eq around the value has the same effect.",
+		"inside an aggregation or update-pipeline expression",
+		"in $literal even after the type check",
+		"a string that begins with $ is a field path",
+		"an object is evaluated",
+	} {
+		if !strings.Contains(plain(advice), shared) {
+			t.Errorf("scanner advice no longer says %q", shared)
+		}
+		if !strings.Contains(standard, shared) {
+			t.Errorf("standard does not say %q", shared)
+		}
+	}
 }

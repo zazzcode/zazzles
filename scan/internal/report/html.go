@@ -68,6 +68,7 @@ type htmlView struct {
 	ClientRows                                     []*htmlRow
 	Gaps                                           []analysis.Gap
 	Limitations                                    []string
+	LimitedRun                                     string
 	Practice                                       []analysis.PracticeObservation
 	Skipped                                        []string
 	Only                                           []string
@@ -118,7 +119,7 @@ func renderReviewHTML(w io.Writer, r *analysis.AnalysisReport, run *analysis.Run
 	v := htmlView{Counts: review.Counts, Run: review.Run, Rows: review.Rows, PresentationVersion: r.PresentationVersion, PresentationMode: mode, SourcePresentationVersion: sourcePresentation,
 		RendererProducer: currentRunProducer(), FullLabels: review.FullLabels,
 		Discovery: r.Discovery, CheckMatches: r.CheckMatches, Glossary: r.FindingTypes, Root: r.Root,
-		Gaps: r.Gaps, Limitations: r.Limitations, Practice: r.Practice, Skipped: r.SkippedFamilies, Only: r.OnlyFamilies}
+		Gaps: r.Gaps, Limitations: r.Limitations, LimitedRun: analysis.LimitedRunNotice(r), Practice: r.Practice, Skipped: r.SkippedFamilies, Only: r.OnlyFamilies}
 	hash := sha256.Sum256([]byte(sortSource))
 	v.ScriptHash = base64.StdEncoding.EncodeToString(hash[:])
 	// Trust only the compiled-in script. Report/source values stay escaped.

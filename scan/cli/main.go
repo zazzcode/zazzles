@@ -58,7 +58,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		judgeModel     = flags.String("judge-model", "", "judge model; defaults to JUDGE_DECISION_MODEL, gpt-6-luna for openai or gemini-decision-1 for gemini; required for jev")
 		discoverRoutes = flags.Bool("discover-routes", false, "opt-in model-assisted Node route proposals; unverified bindings remain provisional")
 		discoveryLimit = flags.Int("discovery-limit", 3, "maximum additional model discovery requests with --discover-routes; transient failures are retried up to 3 times")
-		judgeLimit     = flags.Int("judge-limit", 0, "cap primary assessment requests (JUDGE_LIMIT, default uncapped). Eligibility gates still apply. Retries, follow-ups and discovery are separate")
+		judgeLimit     = flags.Int(hiddenJudgeLimitFlag, 0, "testing and debugging only: cap primary assessment requests; the run is reported as a limited test run with unjudged findings")
 		asSARIF        = flags.Bool("sarif", false, "emit SARIF 2.1.0 findings for --analyze")
 		skipFamily     = flags.String("skip-family", "", "comma-separated analyzer families to exclude from judgment")
 		onlyFamily     = flags.String("only-family", "", "comma-separated analyzer families to judge exclusively")
@@ -94,7 +94,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "       scan --export-sarif <saved-report.json>")
 		fmt.Fprintln(stderr, "       scan --validate-run <run-directory>")
 		fmt.Fprintln(stderr, "Analyzer families:", cliFamilyNames())
-		flags.PrintDefaults()
+		printVisibleDefaults(flags, stderr)
 	}
 
 	if err := flags.Parse(args); err != nil {
@@ -118,7 +118,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		if f.Name == "discovery-limit" {
 			explicitDiscoveryLimit = true
 		}
-		if f.Name == "judge-limit" {
+		if f.Name == hiddenJudgeLimitFlag {
 			explicitJudgeLimit = true
 		}
 		if f.Name == "output-dir" {
@@ -214,6 +214,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 			if err != nil {
 				fmt.Fprintf(stderr, "scan: %v\n", err)
 				return exitUsage
+			}
+			if runtime.ignoredLimitEnv {
+				fmt.Fprintln(stderr, ignoredJudgeLimitWarning)
 			}
 		}
 		return runAnalysisConfigured(flags.Arg(0), *entry, *checksFile, *judgeProvider, *judgeModel, *judgeLimit, *asJSON, *asSARIF, *outputDir, *traceDir, skipped, only, stdout, stderr, analysis.EntrySelection{RegistrationFile: *entry, Route: *routeFilter, Kind: *entryKind, ID: *entryID}, discoveryOptions{Enabled: *discoverRoutes, Limit: *discoveryLimit}, runInputOptions{enabled: *runManifest, repository: *repositoryID, requestedSkip: requestedSkip, requestedOnly: requestedOnly}, runtime)

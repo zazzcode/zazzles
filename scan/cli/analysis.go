@@ -83,6 +83,10 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 	if discovery.Enabled {
 		failed = runNodeDiscovery(ctx, root, entry, report, client, discovery.Limit, traceDir, stderr, inputs)
 	}
+	limited := client != nil && len(runtime) > 0 && runtime[0].limited
+	if limited {
+		fmt.Fprintf(stderr, "scan: limited test run: --judge-limit %d caps judged requests for testing or debugging; findings past the limit stay unjudged and this report is not complete\n", limit)
+	}
 	if client != nil {
 		opts := judge.ScheduleOptions{Limit: limit, SkippedFamilies: skipped, OnlyFamilies: only}
 		if len(runtime) > 0 {
@@ -100,6 +104,11 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 		if summary := client.LimitSummary(); summary != "" {
 			report.Limitations = append(report.Limitations, summary)
 		}
+	}
+	if limited {
+		unjudged := analysis.CountJudgeRequestLimited(report)
+		report.Limitations = append(report.Limitations, analysis.LimitedTestRunLimitation(limit, unjudged))
+		fmt.Fprintf(stderr, "scan: warning: limited test run: %d records were not judged because of --judge-limit %d; this report is not complete\n", unjudged, limit)
 	}
 	reportpkg.Enrich(report)
 	bundleDir := ""

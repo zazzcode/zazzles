@@ -289,7 +289,7 @@ func (c *Client) finalize(ctx context.Context, report *analysis.AnalysisReport, 
 			return result{assessment: a, trace: trace}
 		}
 		rec.cut(p.use.ID, "request_cap", "use_slots", 0, int64(groupCost(p.preview)))
-		return result{assessment: analysis.Assessment{Status: "not_run", Reason: "judge request limit reached"}}
+		return result{assessment: analysis.Assessment{Status: "not_run", Reason: analysis.JudgeRequestLimitReason}}
 	}
 	type decision struct {
 		id    string
@@ -340,7 +340,7 @@ func (c *Client) finalize(ctx context.Context, report *analysis.AnalysisReport, 
 			}
 		} else if calls+groupCost(p.preview) > opts.Limit {
 			rec.cut(u.ID, "request_cap", "use_slots", int64(max(opts.Limit-calls, 0)), int64(groupCost(p.preview)))
-			u.Assessment = analysis.Assessment{Status: "not_run", Reason: "judge request limit reached"}
+			u.Assessment = analysis.Assessment{Status: "not_run", Reason: analysis.JudgeRequestLimitReason}
 		} else {
 			r := attempt(p)
 			u.Assessment, trace = r.assessment, r.trace

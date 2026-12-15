@@ -135,3 +135,68 @@ func TestDocumentOperationRequestGemini(t *testing.T) {
 		t.Error("the Gemini request is not the document operation request")
 	}
 }
+
+// TestDocumentOperationScannerFacts sends the scanner's operand facts as their
+// own field with a cited line, adds one task sentence only when there are
+// facts, and leaves the policy unchanged: a fact moves no outcome by itself.
+func TestDocumentOperationScannerFacts(t *testing.T) {
+	c, err := New("openai", "gpt-6-luna", "offline-no-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain := documentUse()
+	base, err := c.payloadForm(plain, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	use := documentUse()
+	fact := analysis.Evidence{Kind: analysis.DocumentOperandFacts, Text: "if (typeof name !== 'string') res.status(400);",
+		ModelText: "`if (typeof name !== 'string') res.status(400);` (line 8) answers the request but neither returns nor throws",
+		Span:      analysis.Span{File: "app.js", StartLine: 8, EndLine: 8}}
+	use.Completeness.Evidence[analysis.DocumentOperandFacts] = []analysis.Evidence{fact}
+	payload, err := c.payloadForm(use, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var request, baseRequest struct {
+		Input string `json:"input"`
+	}
+	if json.Unmarshal(payload, &request) != nil || json.Unmarshal(base, &baseRequest) != nil {
+		t.Fatal("payload is not JSON")
+	}
+	var input struct {
+		Task  string `json:"task"`
+		Facts []struct {
+			File string `json:"file"`
+			Line int    `json:"line"`
+			Text string `json:"text"`
+		} `json:"scanner_facts"`
+	}
+	if err := json.Unmarshal([]byte(request.Input), &input); err != nil {
+		t.Fatal(err)
+	}
+	if len(input.Facts) != 1 || input.Facts[0].File != "app.js" || input.Facts[0].Line != 8 || input.Facts[0].Text != fact.ModelText {
+		t.Errorf("scanner_facts: %+v", input.Facts)
+	}
+	if !strings.HasSuffix(input.Task, documentFactsTask) {
+		t.Error("the task does not introduce scanner_facts")
+	}
+	if strings.Contains(baseRequest.Input, "scanner_facts") || strings.Contains(baseRequest.Input, documentFactsTask) {
+		t.Error("a record without facts changed its request")
+	}
+	if protocolVersion(use) != analysispacks.DocumentOperationProtocol {
+		t.Errorf("protocol %q", protocolVersion(use))
+	}
+	for _, control := range []string{"operator", "data_only"} {
+		with, without := use, documentUse()
+		for i, u := range []analysis.CandidateUse{with, without} {
+			a := analysis.Assessment{Status: "completed", Answers: map[string]string{"operation": "database_query", "request_control": control},
+				AnswerDetails: map[string]analysis.AnswerDetail{"request_control": {Choice: control, Probabilities: []analysis.ChoiceProbability{{Value: "data_only", Probability: 0.97}}}}}
+			applyPolicy(u, &a)
+			want := map[string]string{"operator": "confirmed_vulnerability", "data_only": "protected_for_claim"}[control]
+			if a.FindingStatus != want {
+				t.Errorf("%s (facts %v): %s, want %s", control, i == 0, a.FindingStatus, want)
+			}
+		}
+	}
+}

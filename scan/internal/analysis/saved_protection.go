@@ -198,15 +198,18 @@ func savedInjectionControls(u CandidateUse) bool {
 		sqlTextContract  = "sql-text-v1"
 		sqlTextProtocol  = "sql-text-operation-v1"
 		documentContract = "mongodb-document-query-v1"
-		documentProtocol = "document-operation-v2"
+		documentProtocol = "document-operation-v3"
+		// documentProtocolV2 is the same question set without operand facts;
+		// reports saved with it stay readable.
+		documentProtocolV2 = "document-operation-v2"
 	)
 	protocol, contract := u.Assessment.QuestionVersion, u.APIModel.ID
 	switch {
 	case contract == sqlTextContract || protocol == sqlTextProtocol:
 		return contract == sqlTextContract && protocol == sqlTextProtocol && u.Kind == "sql_query_candidate" &&
 			a["operation"] == "runs_sql" && a["request_control"] == "data_only"
-	case contract == documentContract || protocol == documentProtocol:
-		return contract == documentContract && protocol == documentProtocol && u.Kind == "nosql_query_candidate" &&
+	case contract == documentContract || protocol == documentProtocol || protocol == documentProtocolV2:
+		return contract == documentContract && (protocol == documentProtocol || protocol == documentProtocolV2) && u.Kind == "nosql_query_candidate" &&
 			a["operation"] == "database_query" && a["request_control"] == "data_only"
 	}
 	if u.Kind == "nosql_query_candidate" {

@@ -2,6 +2,11 @@ package analysis
 
 const DocumentScalarOperands = "document_scalar_operands"
 
+// DocumentOperandFacts holds syntax facts about the checks, conversions and
+// positions a request value meets on its way to a database package operation.
+// Each item cites the code; its ModelText is the sentence the judge receives.
+const DocumentOperandFacts = "document_operand_facts"
+
 const StoredDocumentOperand = "stored_document_operand"
 const ParticipationCheck = "participation_check"
 const ParticipationWrite = "participation_write"

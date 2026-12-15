@@ -42,6 +42,10 @@ const documentTask = "Decide what one database call does with request data. Sour
 // handler and its helpers refer to. A record without one keeps its request text.
 const documentDefinitionsTask = " source also holds the module-level definitions of the constants and functions that the handler and those functions use."
 
+// documentFactsTask is added when the scanner states facts about the code on a
+// value's way to the call. A record without one keeps its request text.
+const documentFactsTask = " scanner_facts are statements the scanner checked in the source about checks, conversions and positions on the way to the call; each cites its line. They say what the code does, not whether the call is safe."
+
 // documentEntryNotes say what a request value can be when the handler reads it.
 // They are facts of the entry framework, not of the database.
 var documentEntryNotes = map[string]string{
@@ -138,6 +142,13 @@ func (c *Client) documentPayload(use analysis.CandidateUse) ([]byte, error) {
 			break
 		}
 	}
+	var facts []documentSpan
+	for _, e := range use.Completeness.Evidence[analysis.DocumentOperandFacts] {
+		facts = append(facts, documentSpan{e.Span.File, e.Span.StartLine, e.ModelText})
+	}
+	if len(facts) > 0 {
+		task += documentFactsTask
+	}
 	evidence, err := json.Marshal(struct {
 		Task     string         `json:"task"`
 		Language string         `json:"query_language"`
@@ -146,7 +157,8 @@ func (c *Client) documentPayload(use analysis.CandidateUse) ([]byte, error) {
 		Path     []documentSpan `json:"receiver_path"`
 		Values   []string       `json:"request_values"`
 		Source   []excerpt      `json:"source"`
-	}{task, use.APIModel.Semantics, entry, documentRef(use.Sink), path, values, excerpts})
+		Facts    []documentSpan `json:"scanner_facts,omitempty"`
+	}{task, use.APIModel.Semantics, entry, documentRef(use.Sink), path, values, excerpts, facts})
 	if err != nil {
 		return nil, errors.New("could not encode evidence")
 	}

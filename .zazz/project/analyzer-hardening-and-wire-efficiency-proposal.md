@@ -1,5 +1,7 @@
 # Analyzer Hardening, Shared Engine Architecture, and Wire-Efficiency Proposal
 
+Scans judge every finding that needs it. Since 2026-12-15 a limit exists only as a test and debugging parameter.
+
 **Date:** 2026-11-14  
 **Context:** Independent review of the Path Traversal Analyzer ([contract](../specifications/scan/path-traversal.md#1-capability-and-prerequisite), [checkpoint results](../evaluation/path-traversal-results.md#scope-and-outcome)) and cross-cutting audit of the shared parse/catalog/judge/CLI architecture across **Command Injection**, **XSS**, **SQL**, **NoSQL**, **Input Validation**, **Sensitive Data Logging**, and **Outbound Observations**.
 

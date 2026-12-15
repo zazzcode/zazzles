@@ -63,7 +63,7 @@ var judgmentReasonToVerify = map[string]string{
 	"family_filter":     "Include the intended family in the effective judgment policy.",
 	"evidence_gate":     "Resolve the recorded missing evidence for the same use.",
 	"observation_only":  "Review the observation and determine whether equivalent judgment coverage is available.",
-	"request_cap":       "Check the recorded budget and whether the intended current use was reached.",
+	"request_cap":       "A limited test run left this use unjudged; scan the same entry again without a limit.",
 	"request_preflight": "Check request eligibility and configured limits.",
 	"assessment_failed": "Resolve the recorded failure before comparing judgment outcomes.",
 	"not_reached":       "Check the stop state and establish coverage for the affected use.",

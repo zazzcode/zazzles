@@ -20,9 +20,11 @@ const NeededEvidenceQuestionVersion = "needed-evidence-v1"
 // missing item (D-6).
 const neededQuestion = resolvePrefix + "needed"
 
-// FollowUpShare caps follow-ups at this percentage of a scan's assessment
-// requests (owner decision, §11 Q3).
-const FollowUpShare = 25
+// FollowUpPercent is recorded in judgment.caps.follow_up_percent. Since
+// 2026-12-15 no share limits follow-ups: every record that qualifies gets its
+// one follow-up, and 100 records that they never outnumber the assessment
+// requests. Older reports that recorded 25 stay readable.
+const FollowUpPercent = 100
 
 // followUpKind is the context evidence kind of the item a follow-up carries;
 // its presence marks a follow-up request, which never asks for more.
@@ -238,13 +240,11 @@ func definitionEvidence(f censusFile, start int, language string) analysis.Evide
 
 // followUps sends at most one follow-up per record (D-6, W5), in priority
 // order, for Review records whose model named one missing item that the
-// snapshot resolves exactly. Follow-ups stop at FollowUpShare percent of the
-// scan's assessment requests; a record over the cap records
-// follow_up_cap_reached. It returns the number sent.
-func (c *Client) followUps(ctx context.Context, report *analysis.AnalysisReport, order []int, opts ScheduleOptions, calls int, byIndex map[int]*planned) (sent, unresolved, capped int) {
+// snapshot resolves exactly. Each such record gets one follow-up; no share
+// limits them. It returns the number sent.
+func (c *Client) followUps(ctx context.Context, report *analysis.AnalysisReport, order []int, opts ScheduleOptions, calls int, byIndex map[int]*planned) (sent, unresolved int) {
 	rec := accountingFrom(ctx)
 	rec.retainFollowUpBase(calls)
-	limit := calls * FollowUpShare / 100
 	var snap *snapshot
 	var jobs []planned
 	evidence := map[int]analysis.Evidence{}
@@ -271,11 +271,6 @@ func (c *Client) followUps(ctx context.Context, report *analysis.AnalysisReport,
 			unresolved++
 			continue
 		}
-		if len(jobs) >= limit {
-			f.Status, f.Reason = "follow_up_cap_reached", fmt.Sprintf("follow-ups are capped at %d%% of the scan's %d assessment requests", FollowUpShare, calls)
-			capped++
-			continue
-		}
 		if c.limiter.haltReason() != "" || ctx.Err() != nil {
 			f.Status, f.Reason = "failed", "the judge stopped before the follow-up"
 			continue
@@ -286,7 +281,7 @@ func (c *Client) followUps(ctx context.Context, report *analysis.AnalysisReport,
 		jobs = append(jobs, planned{index: i, rank: rank, use: next, group: byIndex[i].group, phase: "follow_up"})
 	}
 	if len(jobs) == 0 {
-		return 0, unresolved, capped
+		return 0, unresolved
 	}
 	results := c.dispatch(ctx, jobs, max(opts.Concurrency, 1))
 	for _, p := range jobs {
@@ -317,5 +312,5 @@ func (c *Client) followUps(ctx context.Context, report *analysis.AnalysisReport,
 		next.FollowUp = &analysis.FollowUp{Kind: prior.Kind, Symbol: prior.Symbol, Status: "sent", Evidence: &e}
 		u.Assessment = next
 	}
-	return sent, unresolved, capped
+	return sent, unresolved
 }

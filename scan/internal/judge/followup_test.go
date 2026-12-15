@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 const followUpHelpers = `def helper1(v):
@@ -108,7 +109,7 @@ func followUpStub(t *testing.T) (*Client, func() (int, int)) {
 // exactly one follow-up carrying it; an unresolvable item yields none; no
 // record gets a second follow-up.
 func TestSingleEvidenceFollowUp(t *testing.T) {
-	// Four assessment requests allow one follow-up under the 25% cap.
+	// Only the record whose item the snapshot resolves gets a follow-up.
 	r := followUpReport(t, "helper1", "missing_a", "missing_b", "missing_c")
 	c, counts := followUpStub(t)
 	c.AssessScheduled(context.Background(), r, ScheduleOptions{Limit: 100, Concurrency: 2})
@@ -131,24 +132,37 @@ func TestSingleEvidenceFollowUp(t *testing.T) {
 	}
 }
 
-// TestFollowUpCap (AC5, D-6): follow-ups never exceed 25% of assessment
-// requests, in priority order; the rest record follow_up_cap_reached.
-func TestFollowUpCap(t *testing.T) {
+// TestFollowUpEveryRecord (owner, 2026-12-15): no share limits follow-ups.
+// Every record whose named item resolves gets its one follow-up, and the
+// recorded ledger, which says follow_up_percent 100, validates.
+func TestFollowUpEveryRecord(t *testing.T) {
 	r := followUpReport(t, "helper1", "helper2", "helper3", "helper4")
 	c, counts := followUpStub(t)
-	c.AssessScheduled(context.Background(), r, ScheduleOptions{Limit: 100, Concurrency: 4})
+	rec := NewAccounting(c, false, 0)
+	c.AssessScheduled(WithAccounting(context.Background(), rec), r, ScheduleOptions{Limit: noLimitForTest, Concurrency: 4})
 	requests, followUps := counts()
-	if requests != 5 || followUps != 1 {
-		t.Fatalf("requests %d follow-ups %d", requests, followUps)
+	if requests != 8 || followUps != 4 {
+		t.Fatalf("requests %d follow-ups %d, want 4 assessments and 4 follow-ups", requests, followUps)
 	}
-	status := []string{}
 	for _, u := range r.Uses {
-		status = append(status, u.Assessment.FollowUp.Status)
+		if f := u.Assessment.FollowUp; f == nil || f.Status != "sent" {
+			t.Fatalf("follow-up: %+v", f)
+		}
 	}
-	if strings.Join(status, ",") != "sent,follow_up_cap_reached,follow_up_cap_reached,follow_up_cap_reached" {
-		t.Fatalf("cap order: %v", status)
+	j := rec.Snapshot(r)
+	if err := analysis.ValidateJudgment(&j, r, analysispacks.FamilySlugForKind); err != nil {
+		t.Fatalf("ledger without a share: %v", err)
+	}
+	if j.Caps.FollowUpPercent != 100 || j.Counts.FollowUpRequests != 4 || j.FollowUpBaseRequests != 4 {
+		t.Fatalf("caps %+v counts %+v base %d", j.Caps, j.Counts, j.FollowUpBaseRequests)
+	}
+	if summary := strings.Join(r.Limitations, "\n"); !strings.Contains(summary, "Evidence follow-ups: 4 sent beside 4 assessment requests, at most one per record") || strings.Contains(summary, "cap") {
+		t.Fatalf("summary:\n%s", summary)
 	}
 }
+
+// noLimitForTest is the request slot count of an ordinary scan.
+const noLimitForTest = 1<<31 - 1
 
 func TestFollowUpSnapshotRecordsRejectedLateRead(t *testing.T) {
 	root := t.TempDir()

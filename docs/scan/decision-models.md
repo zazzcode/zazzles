@@ -75,11 +75,11 @@ settings (`SCAN_OPENAI_MODEL`, `SCAN_GEMINI_MODEL`, `SCAN_JEV_MODEL`) must remai
 Manage API spending and quotas in the provider account. For ordinary OpenAI Luna scans,
 use `--judge openai`. Optional RPM/TPM settings pace requests.
 
-`--judge-limit N` (or `JUDGE_LIMIT`) caps primary assessment requests per scan. By default
-there is no cap. Family selection and evidence gates still apply. A split assessment can use
-multiple slots. Equivalent contexts can share a completed decision, and observations that
-make no request use no slots. Discovery and [follow-ups](#model-resolved-facts) have separate
-allowances. Check the outcome for each use and the recorded transport attempts to see what ran.
+A scan judges every finding that needs it. Family selection and evidence gates still apply.
+Equivalent contexts can share a completed decision, and observations that make no request send
+none. To scan less, scan one route, GraphQL resolver or entry. Each record gets at most one
+[follow-up](#model-resolved-facts); discovery has its own allowance. Check the outcome for each use and the
+recorded transport attempts to see what ran.
 
 ### Judged-scan reliability
 
@@ -89,7 +89,7 @@ the decision-model account fails, or the decision model stops responding.
 - **Transient failures are retried.** HTTP 408, 429, 500, 502, 503, 504 and 529, timeouts and
   dropped connections are retried up to 3 times. Each retry waits for the provider's `Retry-After`
   when it is at most 60 s, otherwise 2 s, 4 s, then 8 s. Retries pass through RPM and TPM pacing and
-  do not use another `--judge-limit` slot. Each request can make up to four HTTP attempts.
+  count as one request. Each request can make up to four HTTP attempts.
 - **Other failures affect one candidate.** A different status (such as 400 or 404), a request whose
   retries are exhausted, or an undecodable answer marks only that candidate `failed`, with the
   reason. The scan continues.
@@ -113,12 +113,12 @@ so set `JUDGE_TPM` just under the account's TPM limit. Oversized requests stop e
 the scanner skips rate-window bookkeeping. Spending is managed in the provider console; the
 scanner has no dollar budget or token-price configuration.
 
-`--judge-concurrency N` (or `JUDGE_CONCURRENCY`, default 4) caps assessment requests in flight at
+`--judge-concurrency N` (or `JUDGE_CONCURRENCY`, default 4) sets how many assessment requests are in flight at
 once. The value must be a positive integer, and the flag overrides the environment. `1` sends one
 request at a time, as earlier releases did. Concurrency changes wall clock only: request bytes,
 report order, equivalent-context reuse and token cost are the same at every setting. Before any
-request starts, the scanner assigns the `--judge-limit` slots in priority order, so the same
-candidates are judged whatever the response timing. RPM and TPM pacing still apply to every
+request starts, the scanner plans every request in priority order, so the same candidates are
+judged whatever the response timing. RPM and TPM pacing still apply to every
 request, so a low RPM limits throughput more than concurrency does.
 
 When the scan stops for an account failure or an outage, up to `N − 1` other requests may already
@@ -136,17 +136,16 @@ Confirm the target root, entry file, selected route, and allowed source evidence
   set +a
   ./bin/scan --analyze --json --entry server.ts \
     --route /rest/user/login --judge openai --judge-model gpt-6-luna \
-    --judge-limit 1 /path/to/app
+    /path/to/app
 )
 ```
 
 For Gemini, set `JUDGE_DECISION_MODEL=gemini-decision-1` in your local environment and replace
 `--judge openai --judge-model gpt-6-luna` with `--judge gemini`.
 
-This sends bounded source evidence to the selected provider. The cap covers primary assessment
-requests. Retries use no additional slots. Uses beyond the cap remain unassessed with a reason and a stderr
-warning, and the scan exits 0. A failed assessment, oversized payload or exhausted cap is retained in
-the report; a setup failure before scanning can produce no report. See
+This sends bounded source evidence to the selected provider and judges every finding in the
+selected scope that needs it. A failed assessment or oversized payload is retained in the report with
+its reason and a stderr warning, and the scan exits 0; a setup failure before scanning can produce no report. See
 [judged-scan reliability](#judged-scan-reliability) for the exit status. Optional `--checks` files specify business and protection requirements; they are
 not expected model answers.
 
@@ -229,9 +228,13 @@ chain before the answer counts.
   coverage fact (a stored-origin key whose store is closed).
 - A record whose blocker has no such question is not sent: no answer could change it. The run
   summary counts these records (`blocker_unresolvable`).
-- At most one follow-up per record, only when the scanned snapshot holds exactly one definition of
-  the named symbol, and at most 25% of the scan's assessment requests. The run summary reports
-  follow-ups beside assessment requests; a record over the cap records `follow_up_cap_reached`.
+- At most one follow-up per record, for a completed Review record (`needs_evidence`) whose answer
+  named one missing item. Every such record gets its follow-up, except: a record whose decision was
+  shared from an equivalent context (`not_sent`), a record whose guard contract already describes the
+  item (`answered_by_contract`), a record whose item the scanned snapshot does not define exactly
+  once (`unresolved`), and a record left when the judge stopped (`failed`). The run summary reports
+  follow-ups beside assessment requests. Reports written before 2026-12-15 may record `follow_up_cap_reached` for a
+  record over the share used then.
 
 Resolution answers are optional in the provider response: a missing or off-list answer is no
 resolution and leaves the record as the family answers alone determine.

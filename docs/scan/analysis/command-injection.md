@@ -136,7 +136,7 @@ a shadowed execution function stays negative.
 ## Skipping the input-validation analyzer
 
 For very large targets, `--skip-family input-validation` leaves every input-validation record
-unjudged (`not_run`, with the reason) so a scan can spend its request budget on injection, XSS and
+unjudged (`not_run`, with the reason) so a scan sends fewer requests and spends them on injection, XSS and
 command claims. The run states this in the JSON `skipped_families` field, the HTML scope section,
 SARIF run properties and the limitations list. A skipped run says nothing about validation adequacy.
 

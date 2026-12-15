@@ -563,11 +563,6 @@ func (c *Client) groupAssessment(use analysis.CandidateUse, groups []pathGroup, 
 				r.Omitted = append(r.Omitted, d)
 			}
 		}
-		if i >= maxPathGroups {
-			r.Status, r.Reason = "not_run", fmt.Sprintf("%s: a record is judged in at most %d path groups; this group's paths were not judged", pathGroupCap, maxPathGroups)
-			a.PathGroups = append(a.PathGroups, r)
-			continue
-		}
 		ga, t := judge(i, groupUse(use, g, groups))
 		traces = append(traces, t)
 		digests = append(digests, ga.RequestDigest)

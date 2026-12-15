@@ -154,17 +154,21 @@ func TestFamilyEnvironmentDoesNotAffectOfflineModes(t *testing.T) {
 	}
 }
 
-func TestJudgeScopeHelp(t *testing.T) {
+func TestJudgeLimitHiddenFromHelp(t *testing.T) {
 	var out, stderr bytes.Buffer
 	if code := run([]string{"--help"}, &out, &stderr); code != exitUsage || out.Len() != 0 {
 		t.Fatalf("help exit %d, stdout %q", code, out.String())
 	}
 	help := stderr.String()
-	_, tail, _ := strings.Cut(help, "-judge-limit int\n")
-	limit, _, _ := strings.Cut(tail, "\n")
-	for _, want := range []string{"primary assessment requests", "JUDGE_LIMIT", "follow-ups", "discovery", "Eligibility"} {
-		if !strings.Contains(limit, want) {
-			t.Errorf("missing judge limit guidance %q", want)
+	// The test and debugging parameter is left out of the list agents read.
+	for _, hidden := range []string{"judge-limit", "JUDGE_LIMIT"} {
+		if strings.Contains(help, hidden) {
+			t.Errorf("help names %s", hidden)
+		}
+	}
+	for _, want := range []string{"-judge-rpm", "-judge-tpm", "-judge-concurrency", "-discovery-limit int\n", "(default 3)"} {
+		if !strings.Contains(help, want) {
+			t.Errorf("help lacks %q", want)
 		}
 	}
 	if strings.Contains(help, "every candidate is judged") {

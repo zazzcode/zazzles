@@ -3,6 +3,7 @@ package cli
 import (
 	"flag"
 	"fmt"
+	"io"
 	"math"
 	"strconv"
 	"strings"
@@ -16,14 +17,22 @@ type judgeLimitFlags struct{ rpm, tpm, concurrency *string }
 // flag nor JUDGE_CONCURRENCY is set. RPM and TPM pacing still bound throughput.
 const defaultJudgeConcurrency = 4
 
-// noJudgeLimit leaves primary requests uncapped. Eligibility gates still apply.
+// noJudgeLimit leaves primary requests uncapped: scans judge every finding
+// that needs it. Eligibility gates still apply.
 const noJudgeLimit = math.MaxInt32
 
 // judgeRuntime is the resolved scan-local judge pacing and concurrency.
+// limited marks a --judge-limit test or debugging run; ignoredLimitEnv marks
+// a set JUDGE_LIMIT variable, which is no longer read.
 type judgeRuntime struct {
-	limits      judge.Limits
-	concurrency int
+	limits          judge.Limits
+	concurrency     int
+	limited         bool
+	ignoredLimitEnv bool
 }
+
+// ignoredJudgeLimitWarning never repeats the variable's value.
+const ignoredJudgeLimitWarning = "scan: warning: JUDGE_LIMIT is set but ignored; the scan judges every finding that needs it"
 
 func addJudgeLimitFlags(fs *flag.FlagSet) judgeLimitFlags {
 	return judgeLimitFlags{
@@ -69,20 +78,33 @@ func (f judgeLimitFlags) resolve(fs *flag.FlagSet, getenv func(string) string) (
 		}
 		concurrency = v
 	}
+	runtime := judgeRuntime{limits: cfg, concurrency: concurrency, ignoredLimitEnv: getenv("JUDGE_LIMIT") != ""}
 	limit := noJudgeLimit
-	if raw := getenv("JUDGE_LIMIT"); !explicit["judge-limit"] && raw != "" {
-		v, e := strconv.Atoi(strings.TrimSpace(raw))
-		if e != nil || v < 1 {
-			return judgeRuntime{}, 0, fmt.Errorf("JUDGE_LIMIT requires a positive integer")
-		}
-		limit = v
-	}
+	// --judge-limit exists for testing and debugging only.
 	if explicit["judge-limit"] {
-		v, e := strconv.Atoi(fs.Lookup("judge-limit").Value.String())
+		v, e := strconv.Atoi(strings.TrimSpace(fs.Lookup("judge-limit").Value.String()))
 		if e != nil || v < 1 {
 			return judgeRuntime{}, 0, fmt.Errorf("--judge-limit requires a positive integer")
 		}
-		limit = v
+		limit, runtime.limited = v, true
 	}
-	return judgeRuntime{cfg, concurrency}, limit, nil
+	return runtime, limit, nil
+}
+
+// hiddenJudgeLimitFlag is a testing and debugging parameter. It is left out of
+// the ordinary --help list, which agents read; docs/contributing.md documents it.
+const hiddenJudgeLimitFlag = "judge-limit"
+
+// printVisibleDefaults prints flag defaults without the hidden test parameter.
+func printVisibleDefaults(fs *flag.FlagSet, w io.Writer) {
+	visible := flag.NewFlagSet(fs.Name(), flag.ContinueOnError)
+	visible.SetOutput(w)
+	fs.VisitAll(func(f *flag.Flag) {
+		if f.Name == hiddenJudgeLimitFlag {
+			return
+		}
+		visible.Var(f.Value, f.Name, f.Usage)
+		visible.Lookup(f.Name).DefValue = f.DefValue
+	})
+	visible.PrintDefaults()
 }

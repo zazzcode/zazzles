@@ -31,7 +31,7 @@ func TestRunDocumentationOnly(t *testing.T) {
 				args = append(args, "-push")
 			}
 			got := selectionOutput(t, dir, args...)
-			for _, line := range []string{`matrix={"include":[]}`, "areas=", "go_files=", "vet=", "lint_assets=false", "installer=false", "docs_only=true"} {
+			for _, line := range []string{`matrix={"include":[]}`, "areas=", "go_files=", "vet=", "lint_assets=false", "installer=false", "doc_guard=true", "docs_only=true"} {
 				if !strings.Contains("\n"+got, "\n"+line+"\n") {
 					t.Errorf("selection must include %q, got:\n%s", line, got)
 				}
@@ -63,7 +63,7 @@ func TestRunPushCoverage(t *testing.T) {
 	for _, base := range []string{"HEAD^", "HEAD", "other", "", strings.Repeat("0", 40), "bad-revision"} {
 		t.Run(base, func(t *testing.T) {
 			got := selectionOutput(t, dir, "-push", "-base", base)
-			for _, line := range []string{"areas=cli lex odd", "go_files=.", "vet=./...", "lint_assets=true", "installer=true", "docs_only=false"} {
+			for _, line := range []string{"areas=cli lex odd", "go_files=.", "vet=./...", "lint_assets=true", "installer=true", "doc_guard=false", "docs_only=false"} {
 				if !strings.Contains(got, "\n"+line+"\n") {
 					t.Errorf("push must select %q, got:\n%s", line, got)
 				}
@@ -94,7 +94,7 @@ func TestRunDocumentationExcludesRuntimeAndConfiguration(t *testing.T) {
 			gitIn(t, dir, "add", ".")
 			gitIn(t, dir, "commit", "-q", "-m", "runtime or configuration")
 			got := selectionOutput(t, dir, "-base", "HEAD^")
-			if !strings.Contains(got, "\ndocs_only=false\n") {
+			if !strings.Contains(got, "\ndocs_only=false\n") || !strings.Contains(got, "\ndoc_guard=false\n") {
 				t.Errorf("must stay on the Go lane, got:\n%s", got)
 			}
 		})
@@ -130,4 +130,26 @@ func selectionOutput(t *testing.T, dir string, args ...string) string {
 		t.Fatal(err)
 	}
 	return string(data)
+}
+
+// TestDocumentationLaneRunsGuard: a documentation-only change loads no package
+// graph and runs no Go tests, so the check job runs the living-documentation
+// guard on the selector's doc_guard output. The guard's patterns live only in
+// tools/docguard.
+func TestDocumentationLaneRunsGuard(t *testing.T) {
+	data, err := os.ReadFile("../../.github/workflows/ci.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	workflow := string(data)
+	_, step, ok := strings.Cut(workflow, "- name: Guard living documentation\n")
+	step, _, _ = strings.Cut(step, "- name:")
+	if !ok || !strings.Contains(step, "if: steps.select.outputs.doc_guard == 'true'") ||
+		!strings.Contains(step, "run: go test -count=1 ./tools/docguard") {
+		t.Fatalf("the check job does not run the documentation guard on doc_guard:\n%s", step)
+	}
+	check, _, _ := strings.Cut(workflow, "\n  build:")
+	if !strings.Contains(check, step) {
+		t.Fatal("the guard must run in the check job, which the documentation-only lane keeps")
+	}
 }

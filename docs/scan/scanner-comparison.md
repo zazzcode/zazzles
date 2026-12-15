@@ -167,7 +167,7 @@ Prototype pollution and argument injection have no keyed case in these four appl
 
 | Scanner | Version | Rules |
 |---|---|---|
-| Code Scan, Gemini | `b07fe54b` for vuln-nextjs, `8034c7c1` for the latest Juice Shop reruns, `stage` at `81d4731` (through PR #56) for DVWA, vuln-symfony and OopsSec, and `docs-cleanup` at `d1099f8` for ThreatByte | All analyzer families, judged with Google Gemini `gemini-decision-1`, default judge limit |
+| Code Scan, Gemini | `b07fe54b` for vuln-nextjs, `8034c7c1` for the latest Juice Shop reruns, `stage` at `81d4731` (through PR #56) for DVWA, vuln-symfony and OopsSec, and `docs-cleanup` at `d1099f8` for ThreatByte | All analyzer families, judged with Google Gemini `gemini-decision-1` |
 | Code Scan, gpt-6-luna | `b07fe54b` for vuln-nextjs, `8034c7c1` for the latest Juice Shop reruns, `d368a68` for DVWA, and `8d97b93` for vuln-symfony | All analyzer families, judged with OpenAI `gpt-6-luna` |
 | Semgrep CE | 1.183.0, `--oss-only` | 23 packs, 1,379 rules, including `p/default`, `p/security-audit`, `p/nodejsscan` and `p/secrets` ([list](../../.zazz/evaluation/semgrep-results.md#broad-run)) |
 | Bearer CLI | Source build at `a7a8752` | `bearer-rules` at `82c335f`, default rules off |

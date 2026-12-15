@@ -209,6 +209,11 @@ func SARIF(report *analysis.AnalysisReport) map[string]any {
 			notifications = append(notifications, map[string]any{"level": "warning", "message": map[string]string{"text": EntryLabel(entry) + ": " + g.Kind + ": " + g.Detail}, "properties": map[string]any{"scan.entryId": entry.ID, "scan.coverageGap": g}})
 		}
 	}
+	if notice := analysis.LimitedRunNotice(report); notice != "" {
+		// A limited test run left findings unjudged; it never reads as complete.
+		successful = false
+		notifications = append(notifications, map[string]any{"level": "warning", "message": map[string]string{"text": notice}})
+	}
 	for _, g := range report.Gaps {
 		successful = false
 		notifications = append(notifications, map[string]any{"level": "warning", "message": map[string]string{"text": g.Kind + ": " + g.Detail}})

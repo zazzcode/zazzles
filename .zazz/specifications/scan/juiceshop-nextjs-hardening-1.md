@@ -1,5 +1,7 @@
 # Juice Shop and Next.js hardening 1 — existing analyzers on JavaScript and TypeScript
 
+Scans judge every finding that needs it. Since 2026-12-15 a limit exists only as a test and debugging parameter.
+
 - **Lane** `juiceshop-nextjs-hardening`, a sibling worktree of the bare repository. Two stacked
   branches (§0). This document also holds the lane rules; [branch 2](juiceshop-nextjs-hardening-2.md)
   refers to them.

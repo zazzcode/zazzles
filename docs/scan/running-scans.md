@@ -462,7 +462,7 @@ ownership and Jev configuration, see [decision-model setup](decision-models.md).
 `--judge openai` uses the primary OpenAI Luna Decisions model and transmits bounded evidence;
 The scan judges every finding that needs it. Transient failures are retried up
 to 3 times. `--judge-concurrency`
-caps how many run at once (default 4; `1` is serial). Manage spending in your API account. A failed assessment, a record whose required evidence alone is over the request limit (`evidence_too_large`) is kept in the
+caps how many run at once (default 4; `1` is serial). Manage spending in your API account. A failed assessment or a record whose required evidence alone is over the request limit (`evidence_too_large`) is kept in the
 report with its reason and a stderr warning, and the scan exits 0. Only a stopped judge (account failure or unresponsive model) exits 1; see [judged-scan reliability](decision-models.md#judged-scan-reliability). Neither a successful judge call nor offline exit 0 certifies the target.
 The graph design and full CFG/interprocedural analysis exceed this first implementation slice.
 
@@ -483,11 +483,13 @@ additional usage. Report limitations show the scope and distinct/derived counts.
 
 Use a requirements file to declare the method, path, fields and separate validation/protection
 constraints. This avoids guessing business requirements from a helper's name or a missing regex.
-This calibration example uses two checked-in Juice Shop cases.
+This calibration example uses two checked-in Juice Shop cases, one route each.
 
 ```bash
-go run ./scan/cmd/scan --analyze --judge openai --json --entry server.ts \
-  --checks .zazz/evaluation/juice-shop/validation-checks.json <target-root>
+for route in /rest/user/login /api/Users; do
+  go run ./scan/cmd/scan --analyze --judge openai --json --entry server.ts --route "$route" \
+    --checks .zazz/evaluation/juice-shop/validation-checks.json <target-root>
+done
 ```
 
 Checked output adds

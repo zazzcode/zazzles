@@ -367,7 +367,7 @@ follow-ups, stop reasons and `judgment.counts` in `scan-run.json`. Join the exac
 assessment in `findings.json`. Reconcile provider attempts separately.
 
 - **Skipped.** Read the gate. Resolve `family_filter` or `request_preflight`
-  within the grant. A `request_cap` gate comes from a limited test run;
+  within the grant. Since 2026-12-15 a `request_cap` gate comes from a limited test run;
   rescan the same entry without a limit. For `evidence_gate`, obtain the
   missing evidence first. An `observation_only` use requires separate proof.
   For failed or unrun cases resolve the recorded failure or stop. Rerun

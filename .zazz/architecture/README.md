@@ -527,7 +527,7 @@ product behavior; `.zazz/standards/` governs development. Neither is loaded dyna
 
 ## 7. Evidence bundle contract
 
-Request size, evidence relevance, the request budget and planned compaction are designed in
+Request size, evidence relevance, the request size budget and planned compaction are designed in
 [request size and evidence relevance](request-size-and-evidence-relevance.md).
 
 The [trace judgment design](trace-judgment.md) owns evidence-version 3: deduplicated

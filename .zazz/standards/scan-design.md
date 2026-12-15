@@ -163,9 +163,9 @@ Take one full baseline first. Then, while iterating, scan one route or resolver 
 
 ## Judge every finding
 
-A scan MUST judge every finding that needs it. End users and their agents never cap judging; to scan less, they scan
-one route, GraphQL resolver or entry. The judge-limit parameter exists only for contributors testing and debugging
-scan functionality: it is left out of `--help`, no guide, example, installed file or workflow passes it, and a run that
+A scan MUST judge every finding that needs it, whoever runs it: end users and their agents leave every finding to the
+judge, and to scan less they scan one route, GraphQL resolver or entry. The request-limiting parameter in the
+contributor guide exists only for contributors testing and debugging scan functionality: it is left out of `--help`, no guide, example, installed file or workflow passes it, and a run that
 uses it says it is a limited test run in every output (owner direction, 2026-12-15;
 [judging without a cap](../specifications/scan/no-judge-cap.md); [contributor guide](../../docs/contributing.md)).
 

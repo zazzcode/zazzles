@@ -58,6 +58,7 @@ on `scan-shared-code`.
 | Limit | Protects | Reason in existing fixtures and sample reports | Without it | Recommendation |
 |---|---|---|---|---|
 | Follow-up share, 25% of assessment requests | A runaway chain of evidence follow-ups | Recorded in 2 sample reports, both with 0 over the share; reached only in 2 unit tests | Every named follow-up the snapshot resolves is sent; at most one per record, so at most doubling the requests | Removed on 2026-12-15 (see change log); one follow-up per record stays |
+| Path groups, 5 per record (`maxPathGroups`) | Request count of an over-limit XSS record | No committed fixture reaches it: the path-group fixtures have 2 groups | Every group is judged, one request each | Removed on 2026-12-15 (see change log) |
 | Discovery limit, default 3 with `--discover-routes` | Spending on opt-in route proposals that never become findings | Never reached in a sample report; 2 remediation fixtures record discovery disabled | Every provisional binding asks once | Keep; it bounds an opt-in proposal step, not judging of findings |
 | Request size, 64 KiB | The provider's input limit and cost per request | 0 sample reports; size cases only in unit tests | Oversized requests fail at the provider instead of being split or recorded | Not a cap of this kind; keep |
 | TPM preflight | A single request larger than the configured token window | 1 judge fixture (`tpm_preflight`) | The request waits forever for a window it cannot fit | Not a cap of this kind; keep |
@@ -92,8 +93,9 @@ on `scan-shared-code`.
   whose named item the snapshot resolves gets its one follow-up; new runs record
   `judgment.caps.follow_up_percent` 100, which both readers already accept, and no longer write
   `follow_up_cap_reached`. Older reports that recorded 25 stay readable; the schema and findings
-  guide describe 25 as historical. Nothing else relied on the share: follow-ups are planned in
-  priority order whatever their number, and comparisons treat caps as non-blocking workload.
+  guide describe 25 as historical. Nothing else relied on the share for order: follow-ups are planned in
+  priority order whatever their number. (Corrected 2026-12-15: comparisons do add
+  `judgment_caps_changed` when the caps differ; see the path-group entry below.)
   `TestFollowUpEveryRecord` replaces `TestFollowUpCap`; the shared-helper capture test checks the
   pinned historical 25 against the regenerated 100.
 - 2026-12-15: A limit that was never reached no longer reads as incomplete (lead). With nothing left
@@ -105,3 +107,29 @@ on `scan-shared-code`.
   `go test -count=1 ./tools/docguard` on it; on the Go lane the guard is selected through the guides
   it reads. The patterns stay in `tools/docguard` alone. `TestRunDocumentationOnly` and
   `TestDocumentationLaneRunsGuard` hold the selection and the workflow step.
+- 2026-12-15: Path groups are no longer capped at five per record (lead). Every group of an
+  over-limit record is judged, one request per group, and a Confirmed group in any position makes the
+  record Confirmed; the code never stopped after a Confirmed group, so none is skipped now either.
+  The aggregate request digest covers every group. Both readers accept any group count and keep
+  older reports readable: there the first five groups are digested and later groups are `not_run`
+  with a null digest and `path_group_cap`. The run schema no longer caps a split `request_index`
+  at 4. `TestPathGroupsBeyondFive` judges seven groups with only the last Confirmed;
+  `TestPathGroupLedgerAnyCount` and `TestJudgmentGroupsAnyCount` hold both forms in both readers.
+- 2026-12-15: A follow-up share that differs between an older baseline (25) and a current run (100)
+  is recorded as `judgment_workload:follow_up_percent` (`judgment_workload_changed`, not blocking)
+  and holds nothing, unless either side has a follow-up the share cut (`follow_up_cap_reached`);
+  then it stays the blocking `judgment_caps_changed`. Other cap differences still block as before.
+  `TestComparisonFollowUpShare`.
+- 2026-12-15: `--judge-limit` with zero, a negative number or a non-number prints
+  "--judge-limit requires a positive integer"; without `--judge` it prints that it has no effect
+  (`TestJudgeLimitUsage`). The guard's patterns also catch `-judge-limit`, `judge_limit` and cap,
+  limit or budget wording for model or judge requests or calls, judged findings and assessments
+  (`TestJudgeLimitPatterns`). The Agent's `request_cap` to-verify text and its findings-guide row
+  now match the installed rule. Older reports' HTML notice is headed "Limited run".
+- 2026-12-15: Other numbers that leave a question unasked, listed for the lead and unchanged:
+  `maxFlowGapQuestions` 4 (a record with more resolvable flow gaps gets no resolution questions),
+  `maxCiteChoices` 6 (chains offered in one citation question), `maxNeededChoices` 4 (items the
+  model may name for a follow-up), `analysispacks.MaxComponents` 32 and `MaxMaterialBytes` 16 KiB
+  (a record over them gets no model request), the discovery limit (default 3), and analysis bounds
+  that are not judging: helper levels 3 and 24 expansions, 128 derived registrations per site, 16
+  targets and 64 contexts per entry, 10,000 derived records per scan.

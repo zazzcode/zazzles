@@ -30,12 +30,59 @@ var livingDocumentExceptions = map[string]bool{
 // allowedJudgingRule is the installed rule that an agent never limits judging.
 const allowedJudgingRule = "Never limit how many findings are judged; to scan less, scan one route, GraphQL resolver or entry."
 
+// judgeLimitPatterns are the one source of the guard's rules. They catch the
+// parameter and variable in any spelling, and cap, limit, restrict or budget
+// wording for judge or model requests, calls, judged findings and
+// assessments. Rate pacing, request size and discovery wording is allowed.
 var judgeLimitPatterns = []*regexp.Regexp{
-	regexp.MustCompile(`--judge-limit`),
-	regexp.MustCompile(`JUDGE_LIMIT`),
-	regexp.MustCompile(`(?i)\b(limit|cap|restrict)(s|ed|ing)?\b[^.\n]{0,60}\b(judged?|judging|judgment|assessment)\s+requests?\b`),
-	regexp.MustCompile(`(?i)\b(judge|judging|judgment)\s+(request\s+)?(limit|cap)s?\b`),
-	regexp.MustCompile(`(?i)\brequest\s+caps?\b|\buncapped\b|\bdefault\s+no\s+cap\b`),
+	regexp.MustCompile(`(?i)judge[-_]limit`),
+	regexp.MustCompile(`(?i)\b(limit|cap|restrict|budget)(s|ed|ing)?(\s+on)?\s+(the\s+number\s+of\s+|how\s+many\s+)?(primary\s+)?(model|judge|judged|judging|judgment|assessment)\s+(requests?|calls?|findings?|assessments?|slots?)\b`),
+	regexp.MustCompile(`(?i)\b(cap|limit|restrict)(s|ed|ing)?\s+(the\s+)?(judge|judging|judgment|assessments?)\b`),
+	regexp.MustCompile(`(?i)\b(judge|judging|judgment|assessment)\s+(request\s+|call\s+)?(caps?|limits?|budgets?)\b`),
+	regexp.MustCompile(`(?i)\b(model\s+)?(requests?|calls?)\s+(caps?|budgets?)\b|\bmodel\s+(request\s+|call\s+)?(caps?|budgets?)\b`),
+	regexp.MustCompile(`(?i)\buncapped\b|\bdefault\s+no\s+cap\b`),
+}
+
+// judgeLimitMatches returns every phrase of text that tells a reader to limit judging.
+func judgeLimitMatches(text string) []string {
+	text = strings.ReplaceAll(strings.Join(strings.Fields(text), " "), allowedJudgingRule, "")
+	var out []string
+	for _, pattern := range judgeLimitPatterns {
+		out = append(out, pattern.FindAllString(text, -1)...)
+	}
+	return out
+}
+
+func TestJudgeLimitPatterns(t *testing.T) {
+	for _, text := range []string{
+		"--judge-limit 5", "-judge-limit 5", "judge_limit: 5", "JUDGE_LIMIT=5",
+		"Cap the number of model requests at 50", "Limit the number of judge calls", "Set a request budget",
+		"Cap judged findings at 25", "Use a judging budget of 40 requests", "Set the assessment cap to 5",
+		"Cap the judge at 10 requests", "Primary assessment requests are uncapped.",
+		"The cap limits primary assessment requests.", "Optional cap on primary assessment requests.",
+	} {
+		if len(judgeLimitMatches(text)) == 0 {
+			t.Errorf("not caught: %q", text)
+		}
+	}
+	for _, text := range []string{
+		"Set JUDGE_RPM and JUDGE_TPM just under the account's request and token limits.",
+		"RPM and TPM pacing still apply to every request, so a low RPM limits throughput more than concurrency does.",
+		"Pacing limits requests per minute.",
+		"A record whose required evidence alone is over the request limit (`evidence_too_large`) is kept.",
+		"The request size limit is 64 KiB.",
+		"`--discovery-limit` bounds additional discovery attempts independently of security judgments.",
+		"Each record gets at most one follow-up; discovery has its own allowance.",
+		"The `Decision-model limits` line in the report counts every attempt.",
+		"Missing required material, conflicting selection or size limits prevent a model request.",
+		"A record with an unresolved judged limit is never Protected.",
+		"What the request size budget shed to fit it.",
+		allowedJudgingRule,
+	} {
+		if m := judgeLimitMatches(text); len(m) != 0 {
+			t.Errorf("caught %q in %q", m, text)
+		}
+	}
 }
 
 func TestLivingDocumentsHaveNoJudgeLimit(t *testing.T) {
@@ -59,12 +106,8 @@ func TestLivingDocumentsHaveNoJudgeLimit(t *testing.T) {
 				return err
 			}
 			checked++
-			text := strings.Join(strings.Fields(string(data)), " ")
-			text = strings.ReplaceAll(text, allowedJudgingRule, "")
-			for _, pattern := range judgeLimitPatterns {
-				for _, m := range pattern.FindAllString(text, -1) {
-					t.Errorf("%s: %q tells a reader to limit judging; scans judge every finding that needs it", filepath.ToSlash(path), m)
-				}
+			for _, m := range judgeLimitMatches(string(data)) {
+				t.Errorf("%s: %q tells a reader to limit judging; scans judge every finding that needs it", filepath.ToSlash(path), m)
 			}
 			return nil
 		})

@@ -228,9 +228,12 @@ chain before the answer counts.
   coverage fact (a stored-origin key whose store is closed).
 - A record whose blocker has no such question is not sent: no answer could change it. The run
   summary counts these records (`blocker_unresolvable`).
-- At most one follow-up per record, only when the scanned snapshot holds exactly one definition of
-  the named symbol. Every such record gets its follow-up. The run summary reports follow-ups beside
-  assessment requests. Reports written before 2026-12-15 may record `follow_up_cap_reached` for a
+- At most one follow-up per record, for a completed Review record (`needs_evidence`) whose answer
+  named one missing item. Every such record gets its follow-up, except: a record whose decision was
+  shared from an equivalent context (`not_sent`), a record whose guard contract already describes the
+  item (`answered_by_contract`), a record whose item the scanned snapshot does not define exactly
+  once (`unresolved`), and a record left when the judge stopped (`failed`). The run summary reports
+  follow-ups beside assessment requests. Reports written before 2026-12-15 may record `follow_up_cap_reached` for a
   record over the share used then.
 
 Resolution answers are optional in the provider response: a missing or off-list answer is no

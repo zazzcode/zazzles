@@ -100,7 +100,9 @@ type identityBuilder struct {
 	invocations map[string]identityObservation
 	sources     map[sourceFactKey]*identityFact
 	inputs      map[string]string
+	inventoried map[string]bool
 	cites       map[string]citedInputs
+	checks      map[string][]checkMatch
 }
 
 type sourceFactKey struct{ Kind, File, Text string }

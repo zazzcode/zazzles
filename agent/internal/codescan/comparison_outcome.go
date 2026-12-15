@@ -30,6 +30,10 @@ func compareRow(n int, before, after []identity, g matchGraph, c coverageCompari
 		if row.Relation != "ambiguous" {
 			delta := c.delta(original, &candidate)
 			s.Outcome, s.Reasons = successorOutcome(original, candidate, delta)
+			// Informational: the status changed although no cited file did.
+			if g.unchanged[edge] && oneOf(s.Outcome, "candidate_resolved", "regressed") {
+				s.Reasons = append(s.Reasons, "cited_source_unchanged")
+			}
 			for _, hold := range delta {
 				coverageReasons[hold] = true
 				s.Reasons = append(s.Reasons, hold.Reason)

@@ -255,7 +255,7 @@ func (h *verificationChain) addObservationEdges(obs *HistoryObservation, relatio
 	}
 	obs.Holds = append(obs.Holds, row.CoverageChanges...)
 	for _, reason := range row.Reasons {
-		if !oneOf(reason, "positive_protection", "context_preserved", "actionable_successor", "protection_lost") {
+		if !oneOf(reason, "positive_protection", "context_preserved", "actionable_successor", "protection_lost", "cited_source_unchanged") {
 			obs.Holds = append(obs.Holds, Hold{row.WorkID, reason})
 		}
 	}

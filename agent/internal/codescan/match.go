@@ -111,11 +111,14 @@ func buildIdentities(side boundCapture, builder *identityBuilder) ([]identity, e
 	if err := builder.budget.add(len(side.items) + len(side.manifest.Claims)); err != nil {
 		return nil, err
 	}
-	inputs, err := inputDigests(side.manifest, builder.budget)
+	inputs, inventoried, err := inputDigests(side.manifest, builder.budget)
 	if err != nil {
 		return nil, err
 	}
-	builder.inputs = inputs
+	builder.inputs, builder.inventoried = inputs, inventoried
+	if err := builder.indexCheckMatches(side.report.CheckMatches); err != nil {
+		return nil, err
+	}
 	descriptors := make(map[string]scanDescriptor, len(side.manifest.Claims))
 	for _, claim := range side.manifest.Claims {
 		descriptors[claim.FindingID] = claim.Descriptor

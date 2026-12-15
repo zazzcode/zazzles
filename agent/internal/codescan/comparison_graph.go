@@ -12,10 +12,13 @@ type matchGraph struct {
 	left   [][]matchPair
 	right  [][]matchPair
 	review map[matchPair]string
+	// unchanged marks unchanged-identity edges, whose cited source is equal.
+	unchanged map[matchPair]bool
 }
 
 func relate(before, after []identity, b *budget, hash func(...string) string) (matchGraph, error) {
-	g := matchGraph{make(map[matchPair]string), make([][]matchPair, len(before)), make([][]matchPair, len(after)), nil}
+	g := matchGraph{pairs: make(map[matchPair]string), left: make([][]matchPair, len(before)),
+		right: make([][]matchPair, len(after)), unchanged: make(map[matchPair]bool)}
 	buckets := make(map[string][]int)
 	transitions := make(map[rolePossibility][]int)
 	weakPeers, err := indexWeakPeers(before, after, b)
@@ -64,6 +67,7 @@ func relate(before, after []identity, b *budget, hash func(...string) string) (m
 	for n, a := range before {
 		if exact[n] >= 0 {
 			g.add(matchPair{n, exact[n]}, "snapshot")
+			g.unchanged[matchPair{n, exact[n]}] = true
 			continue
 		}
 		if a.complete {

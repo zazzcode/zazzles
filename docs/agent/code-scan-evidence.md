@@ -396,7 +396,14 @@ inventories. This applies even when the claim records incomplete operand
 evidence. Other candidates then cannot make that row ambiguous. The scanner's
 IDs record only the sink's path and offset. An edit to a cited file, such as
 a helper that holds the sink, therefore leaves the claim to the typed and
-weak rules. A matched row still carries its own coverage and judgment holds.
+weak rules. Files the scanner did not cite can still change, so a match is
+not proof that the behavior is unchanged. The outcome always comes from the
+candidate scan's own status. A matched row still carries its own coverage and
+judgment holds. When that status moves to `candidate_resolved` or `regressed`
+over unchanged cited files, the successor and row also list the informational
+reason `cited_source_unchanged`. It is not a hold and does not change the
+outcome; it tells a reviewer that no cited code moved, so the change came from
+judgment or from code the scanner did not cite.
 
 | Observation | Recovery |
 | --- | --- |

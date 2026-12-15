@@ -3,6 +3,7 @@ package codescan
 import (
 	"reflect"
 	"slices"
+	"strings"
 )
 
 // citedInputs lists every repository file cited by the saved records behind
@@ -27,17 +28,18 @@ func (c claimCitations) all() [3]citedInputs { return [3]citedInputs{c.caller, c
 
 // inputDigests maps each read input path to its single recorded digest. A path
 // with conflicting digests or a changed, partial or unreadable observation
-// has no usable digest.
-func inputDigests(m *manifest, b *budget) (map[string]string, error) {
-	out := map[string]string{}
+// has no usable digest. It also returns every inventoried path.
+func inputDigests(m *manifest, b *budget) (map[string]string, map[string]bool, error) {
+	out, known := map[string]string{}, map[string]bool{}
 	if m == nil || m.Target == nil {
-		return out, nil
+		return out, known, nil
 	}
 	if err := b.add(len(m.Target.Inputs)); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	unusable := map[string]bool{}
 	for _, o := range m.Target.Inputs {
+		known[o.Path] = true
 		switch {
 		case inputProbe(o):
 		case o.State == "read" && o.Digest != nil && isHex(*o.Digest, 64):
@@ -52,7 +54,27 @@ func inputDigests(m *manifest, b *budget) (map[string]string, error) {
 	for path := range unusable {
 		delete(out, path)
 	}
-	return out, nil
+	return out, known, nil
+}
+
+// indexCheckMatches keys check matches by invocation and by the use a logging
+// witness names, so each claim's walk includes the matches about it.
+func (m *identityBuilder) indexCheckMatches(matches []checkMatch) error {
+	if err := m.budget.add(len(matches)); err != nil {
+		return err
+	}
+	m.checks = make(map[string][]checkMatch)
+	for _, match := range matches {
+		if match.InvocationID != "" {
+			key := "invocation\x00" + match.InvocationID
+			m.checks[key] = append(m.checks[key], match)
+		}
+		if match.Logging != nil && match.Logging.UseID != "" {
+			key := "use\x00" + match.Logging.UseID
+			m.checks[key] = append(m.checks[key], match)
+		}
+	}
+	return nil
 }
 
 func (m *identityBuilder) citations(item Item, desc scanDescriptor) (claimCitations, error) {
@@ -69,11 +91,14 @@ func (m *identityBuilder) citations(item Item, desc scanDescriptor) (claimCitati
 		if inv.Receiver != nil {
 			w.related(m.index.entries, *inv.Receiver)
 		}
+		w.visit(m.checks["invocation\x00"+item.InvocationContextID])
 	})
 	if err != nil {
 		return claimCitations{}, err
 	}
-	use, err := m.citedRecords("use\x00"+item.UseID, func(w *citationWalk) { w.visit(m.index.uses[item.UseID]) })
+	use, err := m.citedRecords("use\x00"+item.UseID, func(w *citationWalk) {
+		w.visit(m.index.uses[item.UseID], m.checks["use\x00"+item.UseID])
+	})
 	if err != nil {
 		return claimCitations{}, err
 	}
@@ -99,7 +124,7 @@ func (m *identityBuilder) citedRecords(key string, walk func(*citationWalk), kno
 	if prior, ok := m.cites[key]; ok {
 		return prior, nil
 	}
-	w := &citationWalk{inputs: m.inputs, files: map[string]bool{}, bound: true}
+	w := &citationWalk{inputs: m.inputs, known: m.inventoried, files: map[string]bool{}, bound: true}
 	walk(w)
 	for _, prior := range known {
 		for _, file := range prior.files {
@@ -119,6 +144,7 @@ func (m *identityBuilder) citedRecords(key string, walk func(*citationWalk), kno
 }
 
 type citationWalk struct {
+	known  map[string]bool
 	inputs map[string]string
 	files  map[string]bool
 	bound  bool
@@ -141,8 +167,13 @@ func (w *citationWalk) visit(records ...any) {
 	}
 }
 
-// value walks saved wire records and collects every cited source file, so a
-// newly recorded evidence field is covered without another list to maintain.
+// value walks the decoded wire records and cites every evidence and span
+// value and every string field tagged source_path or registration_file. A
+// source_path names a file only for some frameworks and a route for others,
+// so it is cited only when either inventory records that path. A newly
+// decoded field of those types is covered without another list. Scanner
+// fields that the agent does not decode, such as dependency transforms, are
+// not seen; a source file they alone name is not compared.
 func (w *citationWalk) value(v reflect.Value) {
 	switch v.Kind() {
 	case reflect.Pointer, reflect.Interface:
@@ -157,7 +188,11 @@ func (w *citationWalk) value(v reflect.Value) {
 			w.cite(v.FieldByName("File").String(), "")
 		default:
 			for n := range v.NumField() {
-				w.value(v.Field(n))
+				if name := fileNameField(v.Type().Field(n)); name != "" {
+					w.citeName(v.Field(n), name == "registration_file")
+				} else {
+					w.value(v.Field(n))
+				}
 			}
 		}
 	case reflect.Slice, reflect.Array:
@@ -171,6 +206,23 @@ func (w *citationWalk) value(v reflect.Value) {
 		for it := v.MapRange(); it.Next(); {
 			w.value(it.Value())
 		}
+	}
+}
+
+func fileNameField(f reflect.StructField) string {
+	name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+	if name == "source_path" || name == "registration_file" {
+		return name
+	}
+	return ""
+}
+
+func (w *citationWalk) citeName(v reflect.Value, file bool) {
+	if v.Kind() == reflect.Pointer && !v.IsNil() {
+		v = v.Elem()
+	}
+	if v.Kind() == reflect.String && (file || w.known[v.String()]) {
+		w.cite(v.String(), "")
 	}
 }
 

@@ -126,6 +126,41 @@ func TestComparisonUnchangedIdentityIncompleteClaims(t *testing.T) {
 	}
 }
 
+// TestComparisonUnchangedIdentityStatusFlip changes only the judged status
+// over unchanged cited source. The outcome follows the candidate's status and
+// the informational reason records that no cited file moved.
+func TestComparisonUnchangedIdentityStatusFlip(t *testing.T) {
+	for _, tc := range []struct {
+		before, after [2]string
+		outcome       string
+	}{
+		{[2]string{"confirmed_vulnerability", "repair"}, [2]string{"protected_for_claim", "preserve"}, "candidate_resolved"},
+		{[2]string{"protected_for_claim", "preserve"}, [2]string{"confirmed_vulnerability", "repair"}, "regressed"},
+	} {
+		t.Run(tc.outcome, func(t *testing.T) {
+			left, right := unchangedCaptures(t, tc.before[0], tc.before[1])
+			for n := range right.items {
+				right.items[n].Status, right.items[n].Action = tc.after[0], tc.after[1]
+			}
+			a, z, g, b := relateCaptures(t, left, right, framedDigest)
+			result, err := completeInventory(Comparison{}, a, z, g, compareCoverageTest(t, left, right), nil, b)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, row := range result.Rows {
+				if row.Relation != "matched" || row.Outcome != tc.outcome || !slices.Contains(row.Reasons, "cited_source_unchanged") ||
+					len(row.Successors) != 1 || !slices.Contains(row.Successors[0].Reasons, "cited_source_unchanged") {
+					t.Fatalf("status flip row %s: relation=%s outcome=%s reasons=%v successors=%+v, want %s with cited_source_unchanged",
+						row.WorkID, row.Relation, row.Outcome, row.Reasons, row.Successors, tc.outcome)
+				}
+			}
+			if hasComparisonCoverageHold(result.Holds, "cited_source_unchanged") {
+				t.Fatalf("informational reason became a hold: %v", result.Holds)
+			}
+		})
+	}
+}
+
 func TestComparisonUnchangedIdentityOutranksWeakDecoy(t *testing.T) {
 	left, right := unchangedCaptures(t, "confirmed_vulnerability", "repair")
 	p, b := newFactPool(), new(budget)
@@ -181,30 +216,53 @@ func TestComparisonUnchangedIdentityOutranksWeakDecoy(t *testing.T) {
 }
 
 func TestComparisonUnchangedIdentityRequiresUnchangedCitedSource(t *testing.T) {
+	sha := func(c byte) string { return strings.Repeat(string(c), 64) }
 	for _, tc := range []struct {
-		name   string
-		change func(*boundCapture)
-		want   string
+		name         string
+		setup        func(*boundCapture)
+		before, edit func(*boundCapture)
+		want         string
 	}{
-		{"same cited digests", func(*boundCapture) {}, "matched"},
-		{"edited cited file", func(side *boundCapture) { changeHelper(side) }, "ambiguous"},
-		{"cited digest disagrees with inventory", func(side *boundCapture) {
-			for n, input := range side.manifest.Target.Inputs {
-				if input.Path == "helper.py" {
-					side.manifest.Target.Inputs[n].Digest = nonempty(strings.Repeat("d", 64))
-				}
-			}
+		{"same cited digests", nil, nil, nil, "matched"},
+		{"edited cited file", nil, nil, changeHelper, "ambiguous"},
+		{"edited cited file on the original side", nil, changeHelper, nil, "ambiguous"},
+		{"cited digest disagrees with inventory", nil, nil, func(side *boundCapture) {
+			setInput(side, "helper.py", sha('d'))
 		}, "ambiguous"},
-		{"cited file not read", func(side *boundCapture) {
+		{"cited file not read", nil, nil, func(side *boundCapture) {
 			side.manifest.Target.Inputs = slices.DeleteFunc(side.manifest.Target.Inputs, func(o inputObservation) bool { return o.Path == "helper.py" })
 		}, "ambiguous"},
-		{"cited file changed during the scan", func(side *boundCapture) {
+		{"cited file changed during the scan", nil, nil, func(side *boundCapture) {
 			side.manifest.Target.Inputs = append(side.manifest.Target.Inputs, inputObservation{Path: "helper.py", State: "changed"})
+		}, "ambiguous"},
+		{"unchanged related entry", citeThroughRelatedEntry, nil, nil, "matched"},
+		{"edited file cited only by a related entry", citeThroughRelatedEntry, nil, func(side *boundCapture) {
+			citeRelatedEntry(side, sha('f'))
+		}, "ambiguous"},
+		{"edited related entry on the original side", citeThroughRelatedEntry, func(side *boundCapture) {
+			citeRelatedEntry(side, sha('f'))
+		}, nil, "ambiguous"},
+		{"unchanged grouped use", citeThroughGroupedUse(false), nil, nil, "matched"},
+		{"edited file cited only by a grouped use", citeThroughGroupedUse(false), nil, func(side *boundCapture) {
+			citeOtherUse(side, sha('f'))
+		}, "ambiguous"},
+		{"unchanged linked use", citeThroughGroupedUse(true), nil, nil, "matched"},
+		{"edited file cited only by a linked use", citeThroughGroupedUse(true), nil, func(side *boundCapture) {
+			citeOtherUse(side, sha('f'))
 		}, "ambiguous"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			left, right := unchangedCaptures(t, "confirmed_vulnerability", "repair")
-			tc.change(&right)
+			for _, step := range []struct {
+				change func(*boundCapture)
+				sides  []*boundCapture
+			}{{tc.setup, []*boundCapture{&left, &right}}, {tc.before, []*boundCapture{&left}}, {tc.edit, []*boundCapture{&right}}} {
+				for _, side := range step.sides {
+					if step.change != nil {
+						step.change(side)
+					}
+				}
+			}
 			a, z, g, _ := relateCaptures(t, left, right, framedDigest)
 			for n, i := range a {
 				if got := g.relation(n, a, z); got != tc.want {
@@ -213,6 +271,66 @@ func TestComparisonUnchangedIdentityRequiresUnchangedCitedSource(t *testing.T) {
 			}
 		})
 	}
+}
+
+func setInput(side *boundCapture, path, sha string) {
+	for n, input := range side.manifest.Target.Inputs {
+		if input.Path == path {
+			side.manifest.Target.Inputs[n].Digest = nonempty(sha)
+			return
+		}
+	}
+	side.manifest.Target.Inputs = append(side.manifest.Target.Inputs,
+		inputObservation{Path: path, State: "read", Roles: []string{"source"}, Digest: nonempty(sha), Size: new(int64(5))})
+}
+
+func relatedEvidence(sha string) evidence {
+	return evidence{Kind: "entry_registration", Text: "route", Span: span{File: "related.py", StartLine: 1, EndLine: 1, EndByte: 5}, SHA256: sha}
+}
+
+// citeThroughRelatedEntry gives every invocation an input whose origin is a
+// related entry registered in related.py, which nothing else cites.
+func citeThroughRelatedEntry(side *boundCapture) {
+	side.index.entries["entry:related"] = entry{ID: "entry:related", Kind: "unknown", Location: relatedEvidence(strings.Repeat("e", 64))}
+	for id, inv := range side.index.invocations {
+		input := coverageInput{Role: "body", Parameter: "related"}
+		input.Origin.Kind, input.Origin.RelatedEntryID = "external", "entry:related"
+		inv.Inputs = append(slices.Clone(inv.Inputs), input)
+		side.index.invocations[id] = inv
+	}
+	setInput(side, "related.py", strings.Repeat("e", 64))
+}
+
+func citeRelatedEntry(side *boundCapture, sha string) {
+	side.index.entries["entry:related"] = entry{ID: "entry:related", Kind: "unknown", Location: relatedEvidence(sha)}
+	setInput(side, "related.py", sha)
+}
+
+func otherUseEvidence(sha string) evidence {
+	return evidence{Kind: "sink", Text: "run()", Span: span{File: "grouped.py", StartLine: 1, EndLine: 1, EndByte: 5}, SHA256: sha}
+}
+
+// citeThroughGroupedUse groups or links every finding with a use whose sink
+// is in grouped.py, which nothing else cites.
+func citeThroughGroupedUse(linked bool) func(*boundCapture) {
+	return func(side *boundCapture) {
+		side.index.uses["use:grouped"] = scanUse{ID: "use:grouped", Sink: otherUseEvidence(strings.Repeat("e", 64))}
+		for _, item := range side.items {
+			f := side.index.findings[item.FindingID]
+			if linked {
+				f.LinkedUseIDs = []string{"use:grouped"}
+			} else {
+				f.GroupedUseIDs = []string{"use:grouped"}
+			}
+			side.index.findings[item.FindingID] = f
+		}
+		setInput(side, "grouped.py", strings.Repeat("e", 64))
+	}
+}
+
+func citeOtherUse(side *boundCapture, sha string) {
+	side.index.uses["use:grouped"] = scanUse{ID: "use:grouped", Sink: otherUseEvidence(sha)}
+	setInput(side, "grouped.py", sha)
 }
 
 func TestComparisonUnchangedIdentityRequiresUniqueIDs(t *testing.T) {
@@ -232,13 +350,27 @@ func TestComparisonUnchangedIdentityRequiresUniqueIDs(t *testing.T) {
 			copy.WorkID, copy.UseID = "work-copy", left.items[1].UseID
 			left.items = append(left.items, copy)
 		}, "ambiguous"},
+		{"empty Finding ID", func(left, right *boundCapture) {
+			left.items[0].FindingID, right.items[0].FindingID = "", ""
+		}, "not matched"},
+		{"empty Use ID", func(left, right *boundCapture) {
+			for _, side := range []*boundCapture{left, right} {
+				id := side.items[0].UseID
+				side.index.uses[""] = side.index.uses[id]
+				side.items[0].UseID = ""
+			}
+		}, "not matched"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			left, right := unchangedCaptures(t, "confirmed_vulnerability", "repair")
 			tc.duplicate(&left, &right)
 			a, z, g, _ := relateCaptures(t, left, right, framedDigest)
 			first := slices.IndexFunc(a, func(i identity) bool { return i.item.WorkID == left.items[0].WorkID })
-			if got := g.relation(first, a, z); got != tc.want {
+			got := g.relation(first, a, z)
+			if tc.want == "not matched" && got != "matched" && !slices.ContainsFunc(g.left[first], func(e matchPair) bool { return g.pairs[e] == "snapshot" }) {
+				return
+			}
+			if got != tc.want {
 				t.Fatalf("%s related as %s, want %s", a[first].item.FindingID, got, tc.want)
 			}
 		})

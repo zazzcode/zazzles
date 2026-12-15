@@ -189,9 +189,15 @@ contexts even when both inventories are empty. Report scope holds separately.
    both sides. The scanner's IDs bind the entry and callable file digests but
    only the sink's path and offset, so the inventory supplies the missing
    evidence. Such an edge is `matched` with basis `snapshot` even when claim
-   evidence is incomplete. It removes every other edge of both endpoints,
-   including logical duplicates and possible links. Its row keeps the
-   coverage delta and successor outcome of any matched row. For changed
+   evidence is incomplete. It removes every other automatic edge of both
+   endpoints, including logical duplicates and possible links. Reviewed
+   relationships are added afterwards. Its row keeps the coverage delta and
+   successor outcome of any matched row. A `candidate_resolved` or
+   `regressed` successor on such an edge also lists the informational reason
+   `cited_source_unchanged`, which is neither a hold nor an outcome change.
+   The walk cites evidence, spans, registration files and inventoried source
+   paths in the decoded records, including check matches. It does not see
+   scanner fields the reader does not decode, such as dependency transforms. For changed
    IDs use a unique, reciprocal logical match with typed entry, caller, check,
    operation and operand evidence. Label `matched` or `moved` and retain the basis.
    Tied or weak candidates without a known contradiction are `ambiguous`.
@@ -286,7 +292,10 @@ comparison with open work but no comparison hold exits 0 and stays advisory.
    typed and weak rules, as do duplicate Finding or Use IDs. An operation
    whose IDs and text change stays `missing` and its successor stays `new`.
    Two identical complete operations in unchanged source each match their
-   own ID.
+   own ID. A file cited only through a related entry or a grouped or linked
+   use, a change on either side, and empty IDs also block the link. A
+   repair-to-preserve or preserve-to-repair flip over unchanged cited source
+   yields `candidate_resolved` or `regressed` with `cited_source_unchanged`.
 6. **AC6 — Parent diff.** Only the scope above may change. Run
    `git diff --exit-code agent-scan-intake...HEAD -- scan audit agent/internal/codescan/intake.go agent/internal/control` and inspect
    `git diff --name-status agent-scan-intake...HEAD` against the allowlist.
@@ -448,3 +457,14 @@ digests, duplicate IDs, a changed operation and identical complete
 operations. Repeat the existing comparison suite, the race check and the
 portable comparison. The new code and tests live in
 `comparison_citations.go` and `comparison_unchanged_test.go`.
+
+2026-12-14 · Unchanged identity review notes · [Matching and outcome rules](#matching-and-outcome-rules)
+and [acceptance criteria](#acceptance-criteria). An independent review asked
+to mark status changes over unchanged cited source, to cite file names held
+in plain fields and check matches, and to state the walk's limits. Add the
+informational `cited_source_unchanged` reason and keep it out of holds and
+history recovery holds. Cite registration files, source paths that name an
+inventoried file and check matches for the caller or use. Dependency
+transforms are not decoded by the reader and stay outside the comparison.
+Retest related-entry, grouped and linked citations, changes on either side,
+empty IDs and both status flips.

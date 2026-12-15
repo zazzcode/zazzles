@@ -210,3 +210,37 @@ specification with twin fixtures; when one lands, its row moves to `recognized` 
 
 2026-12-14 · Confirmation review r2 · `marked` stays in code outside the bijection; each library row carries its
 unexported mode; template auto-escaping row added; contexts enumerated in §4.3.
+
+2026-12-15 · Implemented on `scan-protection-catalog`, stacked on `agent-judgment-incomplete-label` · Every row was
+probed through the JS analyzer and narrowed to what the code accepts. Readings chosen where the spec and the code
+disagree, keeping the invariants (no outcome change, rows no wider than the recognizers):
+
+- §4.3: the JS adapters emit nine single contexts, not five: `html_text`, `html_attribute`, `unquoted_attribute`,
+  `url`, `script`, `style`, `html_tag`, `active_attribute`, `template_code` (from `parse.HTMLOutputContext`, the
+  template-compilation flow and the browser and Angular adapters). `XSSOutputContexts()` lists them and a test keeps
+  them equal to the `output_context` choices other than `unknown`; the halt is resolved by listing the real set.
+- `redirect.js.origin-prefix` is dropped. The redirect policy returns Protected for a full-origin prefix, but the
+  saved-report check has no `prefix_or_substring` case, so a report presenting that Protected record fails
+  `ValidateSaved`. The row cannot promise that a rescan recognizes the form; the defect is reported for its own fix.
+- `redirect.js.parsed-origin-compare` moves from not recognized to judged: the scanner records the guarded path and
+  predicate bypass facts, and the policy and saved check accept `parsed_origin_check`.
+- `xss.js.wrapped-encoder` is dropped. The flow follows the value into some project helpers (function declarations,
+  const functions, `exports.name` functions, function values in an exported object literal) and not others
+  (object-literal and class methods, a shorthand export reached through `require`), so neither basis is true in one
+  sentence. Library rows promise the direct call and say
+  in their limit that a helper counts only when the scanner follows it.
+- `xss.js.template-autoescape` covers EJS, Handlebars and Pug escaped output, Vue text interpolation and React JSX
+  text; Angular's protection is set by `angularPathProtection`, not by the escaped branch. A new row `xss.js.angular-default-sanitization` states what
+  `angularPathProtection` accepts (`[innerHTML]` as `html_text`, `[href]` and `[src]` as `url`, effect sanitized).
+- `redirect.js.fixed-origin` is split: `fixed-origin` (`fixedOriginDestination`) and `fixed-prefix`
+  (`fixedLiteralPrefixRedirect`); both suppress the candidate, so `NeedsModel` is false.
+- Path rows use the slots the guards cover (`path`; `archive` for `library_entry_check`). A JS fixture produces
+  `commonpath` (the shared classifier matches the call name), so that row keeps `javascript`.
+- Judged rows: the MongoDB row has no slots (02a is not on this stack) and the command row is not slot-specific.
+- AC-3: a renamed import is accepted; "aliased" is read as a local alias of the method, which is rejected. A wrapper
+  helper is accepted when followed, so AC-3 uses a class-method wrapper, which is not.
+- Each limit is one sentence. Recognizer looseness is stated, not hidden: the y flag, a single-backslash `<`, a
+  call between `JSON.stringify` and the escape, a named binding's member chain, `new URL(path, base)` with any base,
+  a tab or line break after a leading `/`, `startsWith(path.sep)` alone. `TestProtectionFormLimits` pins each, so a
+  recognizer fix forces the row to change. These are reported as recognizer defects; none is fixed here because
+  this slice changes no outcome.

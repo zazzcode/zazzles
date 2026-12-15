@@ -25,7 +25,7 @@ type modelAnswerLine struct {
 
 var (
 	answerBlockPattern = regexp.MustCompile(`<div class="model-answers" data-model-answers="([^"]*)" data-model-answers-from="([^"]*)"(?: data-model-answers-group="([^"]*)")? data-status-from-assessment="([^"]*)"[^>]*>(.*?)</div>`)
-	answerRowPattern   = regexp.MustCompile(`<li data-model-answer="([^"]*)" data-answer="([^"]*)" data-probability="([^"]*)" data-confidence="([^"]*)" data-next="([^"]*)" data-next-probability="([^"]*)">`)
+	answerRowPattern   = regexp.MustCompile(`<li data-model-answer="([^"]*)" data-answer="([^"]*)" data-meaning="([^"]*)" data-probability="([^"]*)" data-confidence="([^"]*)" data-next="([^"]*)" data-next-meaning="([^"]*)" data-next-probability="([^"]*)">`)
 )
 
 func htmlModelAnswers(t *testing.T, page string) map[string][]modelAnswerLine {
@@ -34,7 +34,7 @@ func htmlModelAnswers(t *testing.T, page string) map[string][]modelAnswerLine {
 	for _, m := range answerBlockPattern.FindAllStringSubmatch(page, -1) {
 		line := modelAnswerLine{from: m[2], group: html.UnescapeString(m[3]), statusFromAssessment: m[4], rows: []string{}}
 		for _, r := range answerRowPattern.FindAllStringSubmatch(m[5], -1) {
-			line.rows = append(line.rows, strings.Join([]string{html.UnescapeString(r[1]), html.UnescapeString(r[2]), r[3], r[4], html.UnescapeString(r[5]), r[6]}, "|"))
+			line.rows = append(line.rows, strings.Join([]string{html.UnescapeString(r[1]), html.UnescapeString(r[2]), html.UnescapeString(r[3]), r[4], r[5], html.UnescapeString(r[6]), html.UnescapeString(r[7]), r[8]}, "|"))
 		}
 		id := html.UnescapeString(m[1])
 		out[id] = append(out[id], line)
@@ -54,21 +54,27 @@ func packetModelAnswers(p map[string]any) modelAnswerLine {
 	if key, ok := from["group_key"].(string); ok {
 		line.group = key
 	}
+	text := func(v any) string {
+		if v == nil {
+			return ""
+		}
+		return v.(string)
+	}
 	for _, v := range p["model_answers"].([]any) {
 		row := v.(map[string]any)
-		next, probability := "", ""
+		next, nextMeaning, probability := "", "", ""
 		if r, ok := row["runner_up"].(map[string]any); ok {
-			next, probability = r["answer"].(string), two(r["probability"])
+			next, nextMeaning, probability = r["answer"].(string), text(r["meaning"]), two(r["probability"])
 		}
-		line.rows = append(line.rows, strings.Join([]string{row["question"].(string), row["answer"].(string), two(row["probability"]), two(row["confidence"]), next, probability}, "|"))
+		line.rows = append(line.rows, strings.Join([]string{row["question"].(string), row["answer"].(string), text(row["meaning"]), two(row["probability"]), two(row["confidence"]), next, nextMeaning, probability}, "|"))
 	}
 	return line
 }
 
 // TestModelAnswersAgreeWithHTML holds the packet and the HTML report to one set
 // of rules: over the same saved report, every finding's rendered line names the
-// same rows, source and status note as its packet. The two modules cannot
-// share code, so this test is the bridge.
+// same rows, meanings, source and status note as its packet. The two modules
+// cannot share code, so this test is the bridge.
 func TestModelAnswersAgreeWithHTML(t *testing.T) {
 	base := scanReference(t, "before")
 	_, saved := savedScanObject(t, base, "findings.json")
@@ -96,7 +102,8 @@ func TestModelAnswersAgreeWithHTML(t *testing.T) {
 		seen func(modelAnswerLine) bool
 	}{
 		{"saved scanner output", func(_, _ []map[string]any) {}, func(l modelAnswerLine) bool {
-			return len(l.rows) == 3 && l.from == "record" && l.statusFromAssessment == "true"
+			return len(l.rows) == 3 && l.from == "record" && l.statusFromAssessment == "true" &&
+				!slices.ContainsFunc(l.rows, func(r string) bool { return strings.Split(r, "|")[2] == "" })
 		}},
 		{"scores, runner-up and tie", func(a, _ []map[string]any) {
 			a[0]["answer_details"] = map[string]any{
@@ -105,7 +112,21 @@ func TestModelAnswersAgreeWithHTML(t *testing.T) {
 			}
 			a[1]["answer_details"] = map[string]any{"validation": detail("uncertain", 0.12)}
 		}, func(l modelAnswerLine) bool {
-			return slices.Contains(l.rows, "protection|insufficient|0.44|0.23|sufficient|0.30")
+			return slices.ContainsFunc(l.rows, func(r string) bool {
+				f := strings.Split(r, "|")
+				return f[0] == "protection" && f[1] == "insufficient" && f[2] != "" && f[3] == "0.44" && f[4] == "0.23" && f[5] == "sufficient" && f[6] != "" && f[6] != f[2] && f[7] == "0.30"
+			})
+		}},
+		{"question version this build does not know", func(a, _ []map[string]any) {
+			for _, assessment := range a {
+				assessment["question_version"] = "sql-components-v1"
+			}
+			a[0]["answer_details"] = map[string]any{"protection": detail("insufficient", 0.5, "insufficient", 0.6, "sufficient", 0.4)}
+		}, func(l modelAnswerLine) bool {
+			return len(l.rows) == 3 && !slices.ContainsFunc(l.rows, func(r string) bool {
+				f := strings.Split(r, "|")
+				return f[2] != "" || f[6] != ""
+			})
 		}},
 		{"path groups", func(a, _ []map[string]any) {
 			a[0]["path_groups"] = []any{

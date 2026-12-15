@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 //go:embed report.html
@@ -19,10 +20,11 @@ var htmlSource string
 var sortSource string
 
 var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
-	"label":    displayLabel,
-	"assess":   assessmentLabel,
-	"score":    score,
-	"strategy": strategyTitle,
+	"label":              displayLabel,
+	"assess":             assessmentLabel,
+	"score":              score,
+	"strategy":           strategyTitle,
+	"answerMeaningsNote": func() string { return analysispacks.AnswerMeaningsNote },
 }).Parse(htmlSource))
 
 type htmlItem struct {

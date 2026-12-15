@@ -426,10 +426,14 @@ empty otherwise, even when a `failed` assessment holds answers.
 
 ```json
 "status_from_assessment": true,
+"question_version": "document-operation-v3",
 "model_answers_from": { "source": "record", "group_key": null },
 "model_answers": [
-  { "question": "request_control", "answer": "operator", "probability": 0.44,
-    "confidence": 0.23, "runner_up": { "answer": "data_only", "probability": 0.41 } }
+  { "question": "request_control", "answer": "operator",
+    "meaning": "Yes: a JSON object or array such as {\"$ne\": \"\"} arrives where ...",
+    "probability": 0.44, "confidence": 0.23,
+    "runner_up": { "answer": "data_only", "meaning": "No: on every path ...",
+      "probability": 0.41 } }
 ]
 ```
 
@@ -448,10 +452,28 @@ empty otherwise, even when a `failed` assessment holds answers.
   every group, while the rows show that one group's answers.
 - `status_from_assessment` is false when a scanner rule set the status, for
   example a poor-practice finding. Then the answers did not set it.
+- `meaning` says what the model claimed by choosing the answer, and
+  `runner_up.meaning` what the next choice would have claimed. The text
+  comes from a catalog built into `remediate` from the scanner's question
+  definitions; it is not in the saved report, so older reports get it too.
+  It is null when this build has no text for the item's `question_version`,
+  that question or that answer, as for a report of an older or newer
+  scanner. It never borrows the text of a similar entry.
+- `question_version` is the saved question version of a `completed`
+  assessment, otherwise null.
 
-Confidence changes no item, status, action, hold or order. Use it to decide
-what to check first, never to skip, close or rank down an item. The HTML
-report shows the same rows under each finding. No cut-off separates true
+The response also carries `answer_meanings`: a fixed `note`, that a meaning
+is a claim of the model and not proof and never closes an item, and
+`questions`, keyed by question version and then question. Each holds `asks`,
+the question in one short sentence, and `general_form`, true when the
+scanner adds record-specific text to the question, such as a declared
+requirement, so `asks` is its general form. Only questions that have a row in
+the response appear.
+
+Confidence and meanings change no item, status, action, hold or order. Use
+confidence to decide what to check first, never to skip, close or rank down
+an item. The HTML report shows the same rows under each finding, with the
+meanings in a closed note under each answer. No cut-off separates true
 findings from false ones.
 
 `finding.strategy` names the repair pattern the scanner chose from the finding

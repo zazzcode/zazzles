@@ -57,8 +57,12 @@ material, set the attempt aside and restart in a fresh context.
 Each `model_answers` row is one answer the decision model gave:
 
 ```json
-{ "question": "request_control", "answer": "operator", "probability": 0.44,
-  "confidence": 0.23, "runner_up": { "answer": "data_only", "probability": 0.41 } }
+{ "question": "request_control", "answer": "operator",
+  "meaning": "Yes: a JSON object or array such as {\"$ne\": \"\"} arrives where a compared value is expected, or the request supplies a top-level key or a whole filter, stage, pipeline or command.",
+  "probability": 0.44, "confidence": 0.23,
+  "runner_up": { "answer": "data_only",
+    "meaning": "No: on every path each request value arrives only as a compared primitive value, an operand of $eq, $in or $literal, a number, one complete literal, escaped or filtered text, or one of the alternatives the code lists.",
+    "probability": 0.41 } }
 ```
 
 Read it as: the model answered `operator`, the provider reported 0.44 for
@@ -79,12 +83,20 @@ call, and the provider's separate confidence figure was 0.23.
 - **`model_answers_from`** with `path_group` means the rows show the
   answers for one group of paths, while the status covers every group.
   Check the other paths in the code yourself.
-- **What a question asks.** The packet names each question and answer
-  but does not define them, and no installed file does either. Read their
-  meaning from the item's `finding` text and from the code the evidence
-  cites. `finding.use_protection` quotes these answers. `finding.summary`,
-  `finding.input_validation` and `finding.uncertainty` are partly fixed
-  text. When neither makes an answer clear, record that as an open
+- **What a question asks.** A row's `meaning` says what the model claimed
+  by its answer, and `runner_up.meaning` what the next choice would have
+  claimed. `answer_meanings.questions`, under the item's
+  `question_version` and the row's `question`, gives the question in one
+  short sentence. `general_form: true` means the request added text for
+  this record, so the sentence is the general form of the question.
+- **A meaning is a claim, not proof.** It is the model's reading of the
+  evidence it was sent and it never closes an item. "No: on every path"
+  is what the model answered, not a finding about the code. Check it
+  against the code the evidence cites.
+- **A null `meaning`**, or a question missing from `answer_meanings`, means
+  this tool has no text for that version or answer, as for a report of an
+  older or newer scanner. Read the answer from `finding.use_protection`
+  and the cited code. When that does not make it clear, record an open
   question instead of guessing.
 
 ## Triage investigation items

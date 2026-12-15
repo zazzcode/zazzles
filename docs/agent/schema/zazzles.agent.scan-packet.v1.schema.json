@@ -341,10 +341,11 @@
     "modelAnswer": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["question", "answer", "probability", "confidence", "runner_up"],
+      "required": ["question", "answer", "meaning", "probability", "confidence", "runner_up"],
       "properties": {
         "question": {"type": "string", "minLength": 1},
         "answer": {"type": "string"},
+        "meaning": {"$ref": "#/$defs/answerMeaning"},
         "probability": {"type": ["number", "null"], "description": "Saved probability the provider reported for this answer, or null."},
         "confidence": {"type": ["number", "null"], "description": "Saved provider figure for how sure the model was, or null. Independent of probability."},
         "runner_up": {
@@ -353,13 +354,42 @@
             {
               "type": "object",
               "additionalProperties": false,
-              "required": ["answer", "probability"],
+              "required": ["answer", "meaning", "probability"],
               "properties": {
                 "answer": {"type": "string"},
+                "meaning": {"$ref": "#/$defs/answerMeaning"},
                 "probability": {"type": "number"}
               }
             }
           ]
+        }
+      }
+    },
+    "answerMeaning": {
+      "anyOf": [{"type": "null"}, {"type": "string", "minLength": 1}],
+      "description": "What the decision model claimed by choosing this answer, from the catalog built into this tool. A claim, not proof; it never closes an item. Null when this build has no text for the item's question_version, this question or this answer."
+    },
+    "answerMeanings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["note", "questions"],
+      "properties": {
+        "note": {"type": "string", "minLength": 1},
+        "questions": {
+          "type": "object",
+          "description": "Keyed by question version, then by question. Holds each question that has a row in this response and a catalog entry.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["asks", "general_form"],
+              "properties": {
+                "asks": {"type": "string", "minLength": 1, "description": "The question in one short sentence."},
+                "general_form": {"type": "boolean", "description": "True when the request can add record-specific text to this question, so asks is its general form."}
+              }
+            }
+          }
         }
       }
     },
@@ -413,7 +443,7 @@
     "packet": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["work_id", "finding_id", "use_id", "status", "action", "assessment_state", "kind", "type_ids", "finding", "entry", "caller", "operation", "evidence", "evidence_omitted", "claim", "blockers", "holds", "judgment", "status_from_assessment", "model_answers_from", "model_answers", "group", "linked", "same_operation", "same_operation_omitted"],
+      "required": ["work_id", "finding_id", "use_id", "status", "action", "assessment_state", "kind", "type_ids", "finding", "entry", "caller", "operation", "evidence", "evidence_omitted", "claim", "blockers", "holds", "judgment", "status_from_assessment", "question_version", "model_answers_from", "model_answers", "group", "linked", "same_operation", "same_operation_omitted"],
       "properties": {
         "work_id": {"$ref": "#/$defs/workID"},
         "finding_id": {"$ref": "#/$defs/opaque512"},
@@ -434,6 +464,7 @@
         "holds": {"type": "array", "items": {"$ref": "#/$defs/hold"}},
         "judgment": {"$ref": "#/$defs/judgment"},
         "status_from_assessment": {"type": "boolean", "description": "True when the assessment is completed and its finding_status equals status. False when a scanner rule set the status."},
+        "question_version": {"anyOf": [{"type": "null"}, {"type": "string", "minLength": 1}], "description": "The saved question version of a completed assessment, otherwise null. Keys answer_meanings.questions."},
         "model_answers_from": {"$ref": "#/$defs/modelAnswersFrom"},
         "model_answers": {"type": "array", "items": {"$ref": "#/$defs/modelAnswer"}, "description": "The model's saved answers. probability is the probability the provider reported for this answer; confidence is the provider's separate figure for how sure it was. Neither is the probability that the code is vulnerable. Empty unless the assessment is completed."},
         "group": {
@@ -453,7 +484,7 @@
     "packetResponse": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["schema", "kind", "binding", "pins", "path_base", "holds", "judgment_ledger", "unassessed", "entries_without_items", "packets"],
+      "required": ["schema", "kind", "binding", "pins", "path_base", "holds", "judgment_ledger", "unassessed", "entries_without_items", "packets", "answer_meanings"],
       "properties": {
         "schema": {"$ref": "#/$defs/schema"},
         "kind": {"const": "packet"},
@@ -464,7 +495,8 @@
         "judgment_ledger": {"enum": ["present", "absent"]},
         "unassessed": {"$ref": "#/$defs/unassessed"},
         "entries_without_items": {"type": "array", "items": {"$ref": "#/$defs/opaque512"}, "maxItems": 256, "uniqueItems": true},
-        "packets": {"type": "array", "items": {"$ref": "#/$defs/packet"}, "maxItems": 256}
+        "packets": {"type": "array", "items": {"$ref": "#/$defs/packet"}, "maxItems": 256},
+        "answer_meanings": {"$ref": "#/$defs/answerMeanings"}
       },
       "allOf": [
         {

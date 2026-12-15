@@ -31,6 +31,7 @@ type packetResponse struct {
 	Unassessed         *unassessedCounts
 	EntriesWithoutItem []string
 	Packets            []packet
+	AnswerMeanings     packetAnswerMeanings
 }
 
 type captureHold struct {
@@ -66,6 +67,7 @@ type packet struct {
 	Judgment        *packetJudgment  `json:"judgment"`
 	// The model's saved answers, shown for reading only (spec 00).
 	StatusFromAssessment bool                `json:"status_from_assessment"`
+	QuestionVersion      *string             `json:"question_version"`
 	ModelAnswersFrom     packetAnswersFrom   `json:"model_answers_from"`
 	ModelAnswers         []packetModelAnswer `json:"model_answers"`
 	Group                packetGroup         `json:"group"`
@@ -194,6 +196,7 @@ func RunPacket(path string, out io.Writer) (int, error) {
 	if err != nil {
 		return 1, err
 	}
+	result.AnswerMeanings = responseAnswerMeanings(result.Packets)
 	raw, err := encodePacket(result, maxResponse)
 	if err != nil {
 		return 1, err
@@ -381,6 +384,7 @@ func (x packetIndex) packet(item Item, prose packetProse) packet {
 	p.Evidence, p.EvidenceOmitted = useEvidence(u)
 	answers := packetAnswers(u.Assessment, item.Status)
 	p.StatusFromAssessment, p.ModelAnswersFrom, p.ModelAnswers = answers.StatusFromAssessment, answers.From, answers.Rows
+	p.QuestionVersion = answers.Version
 	for _, blocker := range item.Blockers {
 		g, _ := claimGap(x.c.report, u, f, claimRef{blocker.Ledger, blocker.Index})
 		p.Blockers = append(p.Blockers, packetBlocker{blocker.Ledger, blocker.Index, blocker.Kind, nonempty(g.Detail), spanLocation(g.At, "")})
@@ -456,7 +460,9 @@ func (x packetIndex) sameOperation(item Item, u scanUse) ([]packetSibling, int) 
 
 func encodePacket(result packetResponse, limit int) ([]byte, error) {
 	b := &responseBuffer{limit: limit}
-	b.add(`{"binding":`)
+	b.add(`{"answer_meanings":`)
+	b.value(result.AnswerMeanings)
+	b.add(`,"binding":`)
 	b.value(result.Binding)
 	b.add(`,"entries_without_items":`)
 	responseRows(b, result.EntriesWithoutItem)

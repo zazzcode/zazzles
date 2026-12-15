@@ -124,7 +124,8 @@ item pages of the packet design proposal; card text.
   model chose from, so they are the closest reading of its claim. *Rejected:* rewriting every description, which would
   either change requests or create a second wording.
 - **D-3. Written short questions.** *Why:* the request text is long and written for a judge.
-- **D-4. Question text once per response.** See the change log for the measurement.
+- **D-4. Question text once per response.** *Why:* on three saved sample reports the short question on every row took
+  99 to 351 bytes per item, against 3.5 to 8.3 KB once per response for 54 to 256 items (change log).
 
 ## 7. Acceptance criteria
 
@@ -156,3 +157,33 @@ None.
 ## 11. Change log
 
 - 2026-12-15 · Drafted at the owner's request, from the measurements of the packet design proposal.
+- 2026-12-15 · Implemented. Readings chosen where the text left room, each keeping the invariants:
+  - The catalog has 26 versions, 91 questions and 339 answers. 82 descriptions only repeat their name: the 25 of the
+    cross-site scripting protocol and 57 of the code, redirect, deserialization and upload protocols, which share one
+    sentence after the name. The proposal counted 25 because the scan it measured judged none of the other four. All 82
+    have written meanings; the rest use their description.
+  - Those four protocols and the cross-site scripting protocol describe their answers only in the question's
+    instruction, often as a bare list of names. Their written meanings restate the instruction and the name. For
+    `deserialization_exposure`, whose instruction defines no answer, `protected` and `not_applicable` restate the
+    scanner's own consistency rule: a `protected` answer without a recorded control, or `not_applicable` on a raw request
+    path, contradicts the record. Each says what the model claimed and is held by the repeat and wording tests.
+  - The rendered-document and directory-listing protocols replace one question's instruction. That replacement moved
+    into `renderedDocumentQuestions` and `directoryListingQuestions`, which the request path and the catalog both call.
+    Request bytes are unchanged.
+  - Fifteen questions are general forms: the three of the SQL protocol, the eight of the NoSQL protocol, the three of
+    the standalone validation protocol and `guard_bypass`. The request comparison sees each sent with record-specific
+    text, and sees no other question sent so.
+  - The request comparison builds 1,566 requests offline from the fixture corpus and the built records of 01. Those
+    built records get their components selected, with an HTTP entry where they lack one, so that requests exist for the
+    response-disclosure, participation and configured-logging protocols; no fixture reaches them. A built record whose
+    selection fails is sent as built, as the operation protocols need no selection.
+  - The wording test forbids "close" only for an item or a finding: one existing description says a control closes a
+    prototype lookup.
+  - AC-5 is also covered by the extended `TestScanPacketFields`, which checks each row's meaning, `question_version` and
+    `answer_meanings` against the embedded file.
+  - **Size, D-4.** Measured by building packets offline from three saved reports of the documentation samples. A
+    JavaScript lab, 54 items in 7 versions: meanings 18.7 KB (346 bytes per item); the question on every row would be
+    10.1 KB, against 3.7 KB once. A larger JavaScript application, the first 256 items in 17 versions: 46.3 KB (181
+    bytes per item); 25.3 KB on rows against 8.3 KB once. A Python application, 64 items in 7 versions: 42.0 KB (657
+    bytes per item); 22.4 KB on rows against 3.5 KB once. Responses were 0.6 to 6.4 MB. No row of these older reports
+    had a null meaning.

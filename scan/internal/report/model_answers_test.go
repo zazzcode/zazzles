@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 const modelAnswerMeaning = "The first number is the probability the provider reported for this answer. Confidence is the provider's separate figure for how sure the model was. Neither is the probability that the code is vulnerable."
@@ -166,6 +167,33 @@ func TestHTMLModelAnswers(t *testing.T) {
 	t.Run("meaning", func(t *testing.T) {
 		if !strings.Contains(html, template.HTMLEscapeString(modelAnswerMeaning)) {
 			t.Error("the report does not say what confidence means")
+		}
+	})
+	t.Run("what the answer means", func(t *testing.T) {
+		const version = "document-operation-v3"
+		q, _ := analysispacks.QuestionMeaningOf(version, "request_control")
+		esc := template.HTMLEscapeString
+		b := block("document")
+		for _, want := range []string{
+			`data-meaning="` + esc(q.Answers["operator"]) + `"`,
+			`data-next-meaning="` + esc(q.Answers["data_only"]) + `"`,
+			"<summary>What this answer means</summary>",
+			"<p>Question: " + esc(q.Asks) + "</p>",
+			"<p><code>operator</code>: " + esc(q.Answers["operator"]) + "</p>",
+			"<p>Next, <code>data_only</code>: " + esc(q.Answers["data_only"]) + "</p>",
+			"<p>" + esc(analysispacks.AnswerMeaningsNote) + "</p>",
+		} {
+			if !strings.Contains(b, want) {
+				t.Errorf("document block lacks %q:\n%s", want, b)
+			}
+		}
+		// A version the catalog does not know shows the name and says so;
+		// it never borrows a similar version's text.
+		unknown := block("answered")
+		if strings.Contains(unknown, q.Answers["operator"]) || !strings.Contains(unknown, `data-meaning=""`) ||
+			!strings.Contains(unknown, "<p><code>operator</code>: No description in this build</p>") ||
+			!strings.Contains(unknown, "<p>Question: No description in this build</p>") {
+			t.Errorf("unknown version block:\n%s", unknown)
 		}
 	})
 	t.Run("technical list stays", func(t *testing.T) {

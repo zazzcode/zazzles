@@ -112,8 +112,13 @@ func TestInstallRepairBehaviorAndProof(t *testing.T) {
 // packet" that may hold digits; agent/cli validates the example against the
 // packet schema's row definition.
 const (
-	modelAnswerExample = "```json { \"question\": \"request_control\", \"answer\": \"operator\", \"probability\": 0.44, " +
-		"\"confidence\": 0.23, \"runner_up\": { \"answer\": \"data_only\", \"probability\": 0.41 } } ```"
+	modelAnswerExample = "```json { \"question\": \"request_control\", \"answer\": \"operator\", " +
+		"\"meaning\": \"yes: a json object or array such as {\\\"$ne\\\": \\\"\\\"} arrives where a compared value is expected, " +
+		"or the request supplies a top-level key or a whole filter, stage, pipeline or command.\", " +
+		"\"probability\": 0.44, \"confidence\": 0.23, \"runner_up\": { \"answer\": \"data_only\", " +
+		"\"meaning\": \"no: on every path each request value arrives only as a compared primitive value, an operand of $eq, " +
+		"$in or $literal, a number, one complete literal, escaped or filtered text, or one of the alternatives the code lists.\", " +
+		"\"probability\": 0.41 } } ```"
 	modelAnswerReading = "read it as: the model answered `operator`, the provider reported 0.44 for that answer and 0.41 " +
 		"for the next choice `data_only`, so it was a close call, and the provider's separate confidence figure was 0.23."
 )
@@ -211,10 +216,13 @@ func TestInstallPacketReading(t *testing.T) {
 				"**`status_from_assessment: false`** means a scanner rule set the status. the answers did not",
 				"**`model_answers_from`** with `path_group` means the rows show the answers for one group of paths, while the status covers every group",
 				"check the other paths in the code yourself",
-				"the packet names each question and answer but does not define them, and no installed file does either",
-				"read their meaning from the item's `finding` text and from the code the evidence cites",
-				"`finding.use_protection` quotes these answers",
-				"`finding.summary`, `finding.input_validation` and `finding.uncertainty` are partly fixed text", "record that as an open question instead of guessing")
+				"a row's `meaning` says what the model claimed by its answer, and `runner_up.meaning` what the next choice would have claimed",
+				"`answer_meanings.questions`, under the item's `question_version` and the row's `question`, gives the question in one short sentence",
+				"`general_form: true` means the request added text for this record, so the sentence is the general form of the question",
+				"**a meaning is a claim, not proof.** it is the model's reading of the evidence it was sent and it never closes an item",
+				"\"no: on every path\" is what the model answered, not a finding about the code",
+				"**a null `meaning`**, or a question missing from `answer_meanings`, means this tool has no text for that version or answer",
+				"read the answer from `finding.use_protection` and the cited code", "record an open question instead of guessing")
 			if text := packetReadingNumbers(section); text != "" {
 				t.Errorf("packet reading states an amount outside the example, which reads as a threshold: %q", text)
 			}

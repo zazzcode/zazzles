@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -71,48 +72,50 @@ func TestScanPacketModelAnswers(t *testing.T) {
 		fromAssessment           bool
 	}{
 		{"judged", "confirmed_vulnerability",
-			`[{"question":"injection_protection","answer":"vulnerable","probability":null,"confidence":null,"runner_up":null},` +
-				`{"question":"operation","answer":"read","probability":null,"confidence":null,"runner_up":null},` +
-				`{"question":"request_control","answer":"operator","probability":0.47,"confidence":0.45,"runner_up":{"answer":"data_only","probability":0.41}}]`,
+			`[{"question":"injection_protection","answer":"vulnerable","meaning":null,"probability":null,"confidence":null,"runner_up":null},` +
+				`{"question":"operation","answer":"read","meaning":null,"probability":null,"confidence":null,"runner_up":null},` +
+				`{"question":"request_control","answer":"operator","meaning":null,"probability":0.47,"confidence":0.45,"runner_up":{"answer":"data_only","meaning":null,"probability":0.41}}]`,
 			recordFrom, true},
 		{"reused", "confirmed_vulnerability",
-			`[{"question":"injection_protection","answer":"vulnerable","probability":null,"confidence":null,"runner_up":null},` +
-				`{"question":"operation","answer":"read","probability":null,"confidence":null,"runner_up":null},` +
-				`{"question":"request_control","answer":"operator","probability":0.47,"confidence":0.45,"runner_up":{"answer":"data_only","probability":0.41}}]`,
+			`[{"question":"injection_protection","answer":"vulnerable","meaning":null,"probability":null,"confidence":null,"runner_up":null},` +
+				`{"question":"operation","answer":"read","meaning":null,"probability":null,"confidence":null,"runner_up":null},` +
+				`{"question":"request_control","answer":"operator","meaning":null,"probability":0.47,"confidence":0.45,"runner_up":{"answer":"data_only","meaning":null,"probability":0.41}}]`,
 			recordFrom, true},
 		{"path groups, first confirmed", "confirmed_vulnerability",
-			`[{"question":"injection_protection","answer":"vulnerable","probability":null,"confidence":null,"runner_up":null},` +
-				`{"question":"operation","answer":"read","probability":null,"confidence":null,"runner_up":null},` +
-				`{"question":"request_control","answer":"operator","probability":0.47,"confidence":0.45,"runner_up":{"answer":"data_only","probability":0.41}}]`,
+			`[{"question":"injection_protection","answer":"vulnerable","meaning":null,"probability":null,"confidence":null,"runner_up":null},` +
+				`{"question":"operation","answer":"read","meaning":null,"probability":null,"confidence":null,"runner_up":null},` +
+				`{"question":"request_control","answer":"operator","meaning":null,"probability":0.47,"confidence":0.45,"runner_up":{"answer":"data_only","meaning":null,"probability":0.41}}]`,
 			`{"source":"path_group","group_key":"path-c"}`, true},
 		{"path groups, first completed", "needs_evidence",
-			`[{"question":"injection_protection","answer":"vulnerable","probability":null,"confidence":null,"runner_up":null},` +
-				`{"question":"operation","answer":"read","probability":null,"confidence":null,"runner_up":null},` +
-				`{"question":"request_control","answer":"operator","probability":0.47,"confidence":0.45,"runner_up":{"answer":"data_only","probability":0.41}}]`,
+			`[{"question":"injection_protection","answer":"vulnerable","meaning":null,"probability":null,"confidence":null,"runner_up":null},` +
+				`{"question":"operation","answer":"read","meaning":null,"probability":null,"confidence":null,"runner_up":null},` +
+				`{"question":"request_control","answer":"operator","meaning":null,"probability":0.47,"confidence":0.45,"runner_up":{"answer":"data_only","meaning":null,"probability":0.41}}]`,
 			`{"source":"path_group","group_key":"path-b"}`, true},
 		{"not run", "needs_evidence", `[]`, recordFrom, false},
 		{"failed with answers", "needs_evidence", `[]`, recordFrom, false},
 		{"scanner rule with a completed assessment", "poor_practice",
-			`[{"question":"validation","answer":"uncertain","probability":null,"confidence":null,"runner_up":null}]`, recordFrom, false},
+			`[{"question":"validation","answer":"uncertain","meaning":null,"probability":null,"confidence":null,"runner_up":null}]`, recordFrom, false},
 		{"scanner rule without an assessment", "poor_practice", `[]`, recordFrom, false},
 		{"document operation", "confirmed_vulnerability",
-			`[{"question":"operation","answer":"read","probability":null,"confidence":null,"runner_up":null},` +
-				`{"question":"request_control","answer":"operator","probability":0.47,"confidence":0.45,"runner_up":{"answer":"data_only","probability":0.41}}]`,
+			`[{"question":"operation","answer":"read","meaning":null,"probability":null,"confidence":null,"runner_up":null},` +
+				`{"question":"request_control","answer":"operator","meaning":OPERATOR,"probability":0.47,"confidence":0.45,"runner_up":{"answer":"data_only","meaning":DATA_ONLY,"probability":0.41}}]`,
 			recordFrom, true},
 		{"older document operation", "confirmed_vulnerability",
-			`[{"question":"operation","answer":"read","probability":null,"confidence":null,"runner_up":null},` +
-				`{"question":"request_control","answer":"operator","probability":0.47,"confidence":0.45,"runner_up":{"answer":"data_only","probability":0.41}}]`,
+			`[{"question":"operation","answer":"read","meaning":null,"probability":null,"confidence":null,"runner_up":null},` +
+				`{"question":"request_control","answer":"operator","meaning":null,"probability":0.47,"confidence":0.45,"runner_up":{"answer":"data_only","meaning":null,"probability":0.41}}]`,
 			recordFrom, true},
+		// operator is no answer of the SQL text protocol, so it has no
+		// meaning, while its runner-up has one.
 		{"sql text operation", "confirmed_vulnerability",
-			`[{"question":"operation","answer":"read","probability":null,"confidence":null,"runner_up":null},` +
-				`{"question":"request_control","answer":"operator","probability":0.47,"confidence":0.45,"runner_up":{"answer":"data_only","probability":0.41}}]`,
+			`[{"question":"operation","answer":"read","meaning":null,"probability":null,"confidence":null,"runner_up":null},` +
+				`{"question":"request_control","answer":"operator","meaning":null,"probability":0.47,"confidence":0.45,"runner_up":{"answer":"data_only","meaning":SQL_DATA_ONLY,"probability":0.41}}]`,
 			recordFrom, true},
 		{"detail shapes", "needs_evidence",
-			`[{"question":"a_confidence","answer":"yes","probability":null,"confidence":0.8,"runner_up":null},` +
-				`{"question":"b_probabilities","answer":"low","probability":0.5,"confidence":null,"runner_up":{"answer":"high","probability":0.3}},` +
-				`{"question":"c_neither","answer":"x","probability":null,"confidence":null,"runner_up":null},` +
-				`{"question":"d_tie","answer":"keep","probability":0.42,"confidence":0.4,"runner_up":{"answer":"alpha","probability":0.3}},` +
-				`{"question":"e_only_self","answer":"self","probability":1,"confidence":null,"runner_up":null}]`,
+			`[{"question":"a_confidence","answer":"yes","meaning":null,"probability":null,"confidence":0.8,"runner_up":null},` +
+				`{"question":"b_probabilities","answer":"low","meaning":null,"probability":0.5,"confidence":null,"runner_up":{"answer":"high","meaning":null,"probability":0.3}},` +
+				`{"question":"c_neither","answer":"x","meaning":null,"probability":null,"confidence":null,"runner_up":null},` +
+				`{"question":"d_tie","answer":"keep","meaning":null,"probability":0.42,"confidence":0.4,"runner_up":{"answer":"alpha","meaning":null,"probability":0.3}},` +
+				`{"question":"e_only_self","answer":"self","meaning":null,"probability":1,"confidence":null,"runner_up":null}]`,
 			recordFrom, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -124,8 +127,14 @@ func TestScanPacketModelAnswers(t *testing.T) {
 				"older document operation": documentV2, "sql text operation": sqlText, "detail shapes": shapes,
 			}[tc.name]
 			answers := packetAnswers(a, tc.status)
+			meaning := func(version, answer string) string {
+				raw, _ := json.Marshal(*answerMeaning(version, "request_control", answer))
+				return string(raw)
+			}
+			rows := strings.NewReplacer("SQL_DATA_ONLY", meaning("sql-text-operation-v1", "data_only"),
+				"OPERATOR", meaning("document-operation-v3", "operator"), "DATA_ONLY", meaning("document-operation-v3", "data_only")).Replace(tc.rows)
 			for label, pair := range map[string][2]any{
-				"model_answers": {answers.Rows, tc.rows}, "model_answers_from": {answers.From, tc.from},
+				"model_answers": {answers.Rows, rows}, "model_answers_from": {answers.From, tc.from},
 			} {
 				raw, err := json.Marshal(pair[0])
 				if err != nil {

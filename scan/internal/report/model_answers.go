@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // modelAnswerView is the line under a finding that shows the decision model's
@@ -25,11 +26,16 @@ type modelAnswerView struct {
 
 // modelAnswerRow holds two independent saved figures: Probability is the
 // probability the provider reported for this answer, and Confidence is the
-// provider's separate figure for how sure it was.
+// provider's separate figure for how sure it was. Asks, Meaning and
+// NextMeaning come from the answer-meaning catalog and are empty when it has
+// no entry; they are never saved.
 type modelAnswerRow struct {
 	Question, Answer        string
 	Probability, Confidence *float64
 	RunnerUp                *analysis.ChoiceProbability
+	Asks                    string
+	GeneralForm             bool
+	Meaning, NextMeaning    string
 }
 
 // scannerWrittenAnswers lists, by question-version prefix, the answers that
@@ -54,8 +60,14 @@ func modelAnswers(f *analysis.Finding, u *analysis.CandidateUse) modelAnswerView
 			continue
 		}
 		row := modelAnswerRow{Question: question, Answer: answer}
+		if q, ok := analysispacks.QuestionMeaningOf(a.QuestionVersion, question); ok {
+			row.Asks, row.GeneralForm, row.Meaning = q.Asks, q.GeneralForm, q.Answers[answer]
+		}
 		if detail, ok := a.AnswerDetails[question]; ok {
 			row.Probability, row.Confidence, row.RunnerUp = ownProbability(detail, answer), detail.Confidence, runnerUp(detail, answer)
+			if row.RunnerUp != nil {
+				row.NextMeaning, _ = analysispacks.AnswerMeaning(a.QuestionVersion, question, row.RunnerUp.Value)
+			}
 		}
 		v.Rows = append(v.Rows, row)
 	}

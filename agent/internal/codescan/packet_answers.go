@@ -10,10 +10,13 @@ import (
 // scores the provider reported for it. Probability is the probability the
 // provider reported for this answer; confidence is the provider's separate
 // figure for how sure it was. They are independent and shown as saved: not rescaled,
-// not calibrated and not comparable across providers or models.
+// not calibrated and not comparable across providers or models. Meaning is
+// what the model claimed by the answer, or nil when this build has no text
+// for it.
 type packetModelAnswer struct {
 	Question    string          `json:"question"`
 	Answer      string          `json:"answer"`
+	Meaning     *string         `json:"meaning"`
 	Probability *float64        `json:"probability"`
 	Confidence  *float64        `json:"confidence"`
 	RunnerUp    *packetRunnerUp `json:"runner_up"`
@@ -21,6 +24,7 @@ type packetModelAnswer struct {
 
 type packetRunnerUp struct {
 	Answer      string  `json:"answer"`
+	Meaning     *string `json:"meaning"`
 	Probability float64 `json:"probability"`
 }
 
@@ -32,6 +36,7 @@ type packetAnswersFrom struct {
 }
 
 type packetAnswerView struct {
+	Version              *string
 	Rows                 []packetModelAnswer
 	From                 packetAnswersFrom
 	StatusFromAssessment bool
@@ -52,6 +57,7 @@ func packetAnswers(a assessment, status string) packetAnswerView {
 		return v
 	}
 	v.StatusFromAssessment = a.FindingStatus == status
+	v.Version = nonempty(a.QuestionVersion)
 	if len(a.PathGroups) > 0 {
 		v.From.Source = "path_group"
 		v.From.GroupKey = answeredPathGroup(a.PathGroups)
@@ -60,10 +66,13 @@ func packetAnswers(a assessment, status string) packetAnswerView {
 		if scannerWrote(a.QuestionVersion, question) {
 			continue
 		}
-		row := packetModelAnswer{Question: question, Answer: answer}
+		row := packetModelAnswer{Question: question, Answer: answer, Meaning: answerMeaning(a.QuestionVersion, question, answer)}
 		if detail, ok := a.AnswerDetails[question]; ok {
 			row.Probability, row.Confidence = ownProbability(detail, answer), detail.Confidence
 			row.RunnerUp = runnerUp(detail, answer)
+			if row.RunnerUp != nil {
+				row.RunnerUp.Meaning = answerMeaning(a.QuestionVersion, question, row.RunnerUp.Answer)
+			}
 		}
 		v.Rows = append(v.Rows, row)
 	}

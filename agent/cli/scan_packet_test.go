@@ -147,6 +147,8 @@ func TestScanPacketFields(t *testing.T) {
 	for _, v := range manifest["claims"].([]any) {
 		claims[v.(map[string]any)["finding_id"].(string)] = v.(map[string]any)
 	}
+	catalog := embeddedAnswerMeanings(t)
+	wantQuestions := map[string]any{}
 	var representative string
 	for findingID, p := range packets {
 		f := saved.record("findings", findingID)
@@ -199,9 +201,12 @@ func TestScanPacketFields(t *testing.T) {
 		requireField(t, "claim.operands", operands, descriptor["operands"])
 		requireField(t, "claim.check_id", claim["check_id"], descriptor["check_id"])
 		requireField(t, "claim.operation_sha256", claim["operation_sha256"], descriptor["operation"].(map[string]any)["sha256"])
-		// The scanner's saved answers reach the packet as saved, in question order.
+		// The scanner's saved answers reach the packet as saved, in question
+		// order, each with the meaning the built-in catalog gives it.
 		a := u["assessment"].(map[string]any)
 		answers, details := a["answers"].(map[string]any), a["answer_details"].(map[string]any)
+		version := a["question_version"].(string)
+		requireField(t, "question_version", p["question_version"], version)
 		var want []any
 		for _, q := range slices.Sorted(maps.Keys(answers)) {
 			detail := details[q].(map[string]any)
@@ -211,7 +216,16 @@ func TestScanPacketFields(t *testing.T) {
 					own = v.(map[string]any)["probability"]
 				}
 			}
-			want = append(want, map[string]any{"question": q, "answer": answers[q], "probability": own, "confidence": detail["confidence"], "runner_up": nil})
+			question := catalog.Versions[version][q]
+			meaning, ok := question.Answers[answers[q].(string)]
+			if !ok {
+				t.Fatalf("catalog has no meaning for %s %s %v", version, q, answers[q])
+			}
+			want = append(want, map[string]any{"question": q, "answer": answers[q], "meaning": meaning, "probability": own, "confidence": detail["confidence"], "runner_up": nil})
+			if wantQuestions[version] == nil {
+				wantQuestions[version] = map[string]any{}
+			}
+			wantQuestions[version].(map[string]any)[q] = map[string]any{"asks": question.Asks, "general_form": question.GeneralForm}
 		}
 		if a["status"] != "completed" || len(want) == 0 {
 			t.Fatal("fixture use lacks completed saved answers")
@@ -223,6 +237,7 @@ func TestScanPacketFields(t *testing.T) {
 			representative = findingID
 		}
 	}
+	requireField(t, "answer_meanings", result["answer_meanings"], map[string]any{"note": catalog.Note, "questions": wantQuestions})
 	if representative == "" {
 		t.Fatal("fixture has no group representative")
 	}
@@ -834,7 +849,7 @@ func TestScanPacketSchema(t *testing.T) {
 			check("response", response, true)
 			packet := response["packets"].([]any)[0].(map[string]any)
 			row := packet["model_answers"].([]any)[0].(map[string]any)
-			row["probability"], row["confidence"], row["runner_up"] = 0.44, 0.23, map[string]any{"answer": "other", "probability": 0.37}
+			row["probability"], row["confidence"], row["runner_up"] = 0.44, 0.23, map[string]any{"answer": "other", "meaning": nil, "probability": 0.37}
 			packet["model_answers_from"] = map[string]any{"source": "path_group", "group_key": "group-a"}
 			check("response with scores and a path group", response, true)
 			for label, edit := range map[string]func(){
@@ -842,9 +857,17 @@ func TestScanPacketSchema(t *testing.T) {
 				"string confidence":          func() { row["confidence"] = "0.45" },
 				"missing probability":        func() { delete(row, "probability") },
 				"string probability":         func() { row["probability"] = "0.44" },
-				"runner_up without score":    func() { row["runner_up"] = map[string]any{"answer": "other"} },
+				"runner_up without score":    func() { row["runner_up"] = map[string]any{"answer": "other", "meaning": nil} },
 				"unknown answer source":      func() { packet["model_answers_from"] = map[string]any{"source": "guess", "group_key": nil} },
 				"missing status_from_assess": func() { delete(packet, "status_from_assessment") },
+				"missing meaning":            func() { delete(row, "meaning") },
+				"empty meaning":              func() { row["meaning"] = "" },
+				"runner_up without meaning":  func() { row["runner_up"] = map[string]any{"answer": "other", "probability": 0.37} },
+				"missing question_version":   func() { delete(packet, "question_version") },
+				"missing answer_meanings":    func() { delete(response, "answer_meanings") },
+				"question without asks": func() {
+					response["answer_meanings"] = map[string]any{"note": "n", "questions": map[string]any{"v": map[string]any{"q": map[string]any{"general_form": false}}}}
+				},
 			} {
 				saved := scanJSON(t, response)
 				edit()
@@ -884,11 +907,46 @@ func TestPacketGuideExampleMatchesSchema(t *testing.T) {
 	if !schemas.valid(name, rowSchema, row) {
 		t.Errorf("guide example is not a packet row: %s", block)
 	}
-	for key, value := range map[string]any{"confidence": "0.23", "runner_up": map[string]any{"answer": "data_only"}} {
+	// Its meanings are the built-in catalog's text for the document
+	// operation protocol, so the guide cannot state a meaning the tool lacks.
+	example := row.(map[string]any)
+	answers := embeddedAnswerMeanings(t).Versions["document-operation-v3"][example["question"].(string)].Answers
+	if example["meaning"] != answers[example["answer"].(string)] {
+		t.Errorf("guide example meaning %q differs from the catalog's %q", example["meaning"], answers[example["answer"].(string)])
+	}
+	next := example["runner_up"].(map[string]any)
+	if next["meaning"] != answers[next["answer"].(string)] {
+		t.Errorf("guide example runner-up meaning %q differs from the catalog's %q", next["meaning"], answers[next["answer"].(string)])
+	}
+	for key, value := range map[string]any{"confidence": "0.23", "runner_up": map[string]any{"answer": "data_only", "probability": 0.41}, "meaning": ""} {
 		changed := maps.Clone(row.(map[string]any))
 		changed[key] = value
 		if schemas.valid(name, rowSchema, changed) {
 			t.Errorf("schema row check accepts a broken %s", key)
 		}
 	}
+}
+
+// answerMeaningCatalog is the Agent's embedded answer-meaning catalog, read
+// from its source file so a packet can be checked against it.
+type answerMeaningCatalog struct {
+	Note     string `json:"note"`
+	Versions map[string]map[string]struct {
+		Asks        string            `json:"asks"`
+		GeneralForm bool              `json:"general_form"`
+		Answers     map[string]string `json:"answers"`
+	} `json:"versions"`
+}
+
+func embeddedAnswerMeanings(t *testing.T) answerMeaningCatalog {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("..", "internal", "codescan", "answer_meanings.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var c answerMeaningCatalog
+	if err := json.Unmarshal(raw, &c); err != nil {
+		t.Fatal(err)
+	}
+	return c
 }

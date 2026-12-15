@@ -185,7 +185,7 @@ unchanged.
 | Field | Values and interpretation |
 | --- | --- |
 | `uses[].protection_forms.language` | Language of the use's dispatch callable. JavaScript rows serve TypeScript. |
-| `uses[].protection_forms.contexts`, `context_source` | `xss_output_context`: the use's single XSS output context. `operand_slots`: the operand slots the family facts record, which are the slots request values reach for path, redirect and SSRF records, and the text and parameter slots of an SQL statement-text record. `none`: no context established and an empty list. |
+| `uses[].protection_forms.contexts`, `context_source` | `xss_output_context`: the use's single XSS output context, counted only when the saved evidence shows every request value reaching the output with no markup built around it on the way, and, in an attribute or a script, a quoted attribute that holds no URL, script or style, or a whole script expression. `operand_slots`: the operand slots the family facts record, which are the slots request values reach for path, redirect and SSRF records, and the text and parameter slots of an SQL statement-text record. `none`: no context established and an empty list, so no recognized form is listed; a rescan may still recognize some. |
 | `uses[].protection_forms.recognized`, `judged`, `not_recognized` | Sorted catalog row IDs by basis. A recognized row is listed only where a rescan records its protection for the form written at this operation: matching kind, language, environment, contexts and operation. A row with contexts is never listed under `none`. |
 | `protection_form_catalog.sha256` | Digest of the whole catalog that wrote the rows. |
 | `protection_form_catalog.rows` | Exactly the referenced rows, ascending by ID, each as the catalog states it: `summary`, `form`, `example`, `limit` and the other catalog fields. |
@@ -196,7 +196,9 @@ that names a row missing from the saved rows, a row of another basis or
 kind, unsorted or duplicate rows, a row no use references, a digest other
 than 64 lowercase hexadecimal characters, and a list without the saved
 rows. A finding's recommendation gains one action that names each listed
-row by its summary and ID; a protection record gets none.
+row by its summary and ID, forms that keep the value intact before forms that
+remove characters; a protection record gets none. An empty list means no
+recognized form is listed, not that a rescan recognizes none.
 
 `assessment.deduplicated_from` identifies a direct origin by Use ID. Both
 assessments must be completed with matching request digest, use kind, question

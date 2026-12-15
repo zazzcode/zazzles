@@ -422,7 +422,9 @@ decision model's answer. A rescan does not record a `not_recognized` form as
 protection. A listed form is how a rescan recognizes a repair, not proof
 that the route is safe, and an unlisted repair can be correct.
 `context_source` `none` means the scanner established no context, so no form
-with a context is listed. The field is null when the saved use has none,
+with a context is listed. That includes a value placed inside markup built
+from strings before an output the scanner labels as a whole. An empty list
+does not mean a rescan recognizes no form. The field is null when the saved use has none,
 including every report written before the catalog. The Agent rejects a
 report whose lists and saved rows disagree.
 

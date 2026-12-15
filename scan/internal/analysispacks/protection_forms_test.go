@@ -46,6 +46,11 @@ func TestProtectionCatalogWellFormed(t *testing.T) {
 		if p.Summary == "" || len(p.Summary) > 72 || strings.HasSuffix(p.Summary, ".") || strings.Contains(p.Summary, ". ") {
 			t.Errorf("%s: summary must be one short phrase: %q", p.ID, p.Summary)
 		}
+		// The action lists forms that remove characters last; the summary marks them.
+		removes := slices.Contains([]string{"xss.js.allowlist-replace", "xss.js.delete-angles", "path.js.component_sanitizer"}, p.ID)
+		if strings.Contains(p.Summary, "removes characters") != removes {
+			t.Errorf("%s: only a form that removes characters says so in its summary", p.ID)
+		}
 		if p.Form == "" || !strings.HasSuffix(p.Form, ".") {
 			t.Errorf("%s: form must be a sentence", p.ID)
 		}

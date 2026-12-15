@@ -16,14 +16,20 @@ func (p ProtectionForm) Row() analysis.ProtectionFormRow {
 		Contexts: p.Contexts, Effect: p.Effect, NeedsModel: p.NeedsModel, Limit: p.Limit, Recognizer: p.Recognizer}
 }
 
+// ProtectionProject holds project facts the report does not save. NextManifest
+// is true when a package manifest in the scan declares next.
+type ProtectionProject struct {
+	NextManifest bool
+}
+
 // AttachProtectionForms sets protection_forms on every use the catalog has rows
 // for and saves exactly the referenced rows on the report. It reads only the
 // report's own facts and changes nothing a request or a Use ID is built from.
-func AttachProtectionForms(r *analysis.AnalysisReport) {
+func AttachProtectionForms(r *analysis.AnalysisReport, project ProtectionProject) {
 	r.ProtectionFormCatalog = nil
 	referenced := map[string]bool{}
 	for i := range r.Uses {
-		p := SelectProtectionForms(r, r.Uses[i])
+		p := SelectProtectionForms(r, r.Uses[i], project)
 		r.Uses[i].ProtectionForms = p
 		if p == nil {
 			continue
@@ -53,7 +59,7 @@ func AttachProtectionForms(r *analysis.AnalysisReport) {
 // policy reads the form: a recognized ID promises that writing the form at the
 // reported operation makes a rescan record the row's protection fact. A row
 // with contexts is never listed when the scanner established no context.
-func SelectProtectionForms(r *analysis.AnalysisReport, u analysis.CandidateUse) *analysis.UseProtectionForms {
+func SelectProtectionForms(r *analysis.AnalysisReport, u analysis.CandidateUse, project ProtectionProject) *analysis.UseProtectionForms {
 	language := callableLanguage(r, u)
 	catalogLanguage := language
 	if language == "typescript" {
@@ -81,11 +87,11 @@ func SelectProtectionForms(r *analysis.AnalysisReport, u analysis.CandidateUse) 
 		}
 		switch p.Basis {
 		case ProtectionRecognized:
-			if formPlace(r, u, p.ID) {
+			if formPlace(r, u, p.ID, project) {
 				out.Recognized = append(out.Recognized, p.ID)
 			}
 		case ProtectionJudged:
-			if formPlace(r, u, p.ID) {
+			if formPlace(r, u, p.ID, project) {
 				out.Judged = append(out.Judged, p.ID)
 			}
 		case ProtectionNotRecognized:
@@ -118,10 +124,22 @@ func callableLanguage(r *analysis.AnalysisReport, u analysis.CandidateUse) strin
 }
 
 // useContexts returns the use's single XSS output context, or the operand
-// slots its family facts record, or none.
+// slots its family facts record, or none. An XSS context counts only when the
+// request values reach the output whole (wholeXSSValue).
 func useContexts(u analysis.CandidateUse) ([]string, string) {
 	if u.XSS != nil {
-		if slices.Contains(XSSOutputContexts(), u.XSS.OutputContext) {
+		context := u.XSS.OutputContext
+		shown := slices.Contains(XSSOutputContexts(), context) && wholeXSSValue(u)
+		// Inside an attribute or a script, the markup around the value decides
+		// what a form protects, so it must be in the saved evidence.
+		switch {
+		case !shown:
+		case context == "html_attribute" && u.Sink.Kind != "angular_output":
+			shown = attributeContextShown(u)
+		case context == "script":
+			shown = scriptExpressionShown(u)
+		}
+		if shown {
 			return []string{u.XSS.OutputContext}, analysis.ProtectionContextXSS
 		}
 		return []string{}, analysis.ProtectionContextNone
@@ -174,15 +192,15 @@ var routeParameter = regexp.MustCompile(`^[A-Za-z_$][\w$]*\.params\.[A-Za-z_$][\
 // formPlace reports whether the row's recognizer or policy reads its form at
 // the operation u records. Each place below is one an end-to-end test rescans
 // after writing the form there; a row without a case here is never listed.
-func formPlace(r *analysis.AnalysisReport, u analysis.CandidateUse, id string) bool {
+func formPlace(r *analysis.AnalysisReport, u analysis.CandidateUse, id string, project ProtectionProject) bool {
 	switch id {
 	case "xss.js.escape-html", "xss.js.he-encode", "xss.js.entities-encode", "xss.js.sanitize-html",
 		"xss.js.dompurify", "xss.js.isomorphic-dompurify", "xss.js.allowlist-replace", "xss.js.delete-angles":
 		// The value's own transfer chain reaches these outputs.
 		return slices.Contains([]string{"html_response", "browser_output", "vue_output"}, u.Sink.Kind) || templateOutput(u, ".ejs", ".hbs", ".handlebars")
 	case "xss.js.json-script-escape":
-		// A script element of a server HTML response or view.
-		return u.Sink.Kind == "html_response" || templateOutput(u, ".ejs", ".hbs", ".handlebars")
+		// A script element of a server HTML response.
+		return u.Sink.Kind == "html_response"
 	case "xss.js.ejs-escaped-output":
 		return templateOutput(u, ".ejs")
 	case "xss.js.handlebars-escaped-output":
@@ -190,9 +208,11 @@ func formPlace(r *analysis.AnalysisReport, u analysis.CandidateUse, id string) b
 	case "xss.js.vue-text-interpolation":
 		return u.Sink.Kind == "vue_output"
 	case "xss.js.react-text-child":
-		// In a Next.js project a React text child records nothing at all, so the
-		// row is listed only when the report shows no sign of one.
-		return u.Sink.Kind == "browser_output" && u.APIModel != nil && u.APIModel.Library == "react" && !maybeNextProject(r)
+		// In a Next.js project a React text child records nothing at all. The
+		// scanner's own project rule is not available here, so the row is
+		// withheld whenever a manifest declares next or the report shows any
+		// other sign of a Next.js project.
+		return u.Sink.Kind == "browser_output" && u.APIModel != nil && u.APIModel.Library == "react" && !project.NextManifest && !maybeNextProject(r)
 	case "xss.js.angular-default-sanitization":
 		return u.Sink.Kind == "angular_output"
 	case "path.js.allowlist", "path.js.prefix_boundary", "path.js.relative":

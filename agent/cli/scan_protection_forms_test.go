@@ -450,3 +450,90 @@ func TestScanPacketProtectionForms(t *testing.T) {
 		})
 	}
 }
+
+// TestProtectionFormsMarkupBuiltValue: where a request value is placed inside
+// markup built from strings before it reaches an output the scanner labels as
+// a whole, the context is not established, so no recognized form is listed.
+// The whole-value twins of each place list forms (TestProtectionFormsRescan).
+func TestProtectionFormsMarkupBuiltValue(t *testing.T) {
+	q := "new URLSearchParams(location.search).get('q')"
+	dom := func(body string) map[string]string {
+		return map[string]string{"browser.js": "const v = " + q + ";\n" + body}
+	}
+	for name, files := range map[string]map[string]string{
+		"concatenated href":                 dom("document.getElementById('p').innerHTML = '<a href=\"' + v + '\">x</a>';\n"),
+		"concatenated attribute":            dom("document.getElementById('p').innerHTML = '<a title=\"' + v + '\">x</a>';\n"),
+		"concatenated handler":              dom("document.querySelector('#p').innerHTML = '<b onclick=\"' + v + '\">x</b>';\n"),
+		"template attribute":                dom("document.getElementById('p').innerHTML = `<a title=\"${v}\">x</a>`;\n"),
+		"template url":                      dom("document.getElementById('p').outerHTML = `<a href=\"${v}\">x</a>`;\n"),
+		"local built":                       dom("const h = '<a href=\"' + v + '\">x</a>';\ndocument.getElementById('p').innerHTML = h;\n"),
+		"local built by +=":                 dom("let h = '<a href=\"';\nh += v;\nh += '\">x</a>';\ndocument.getElementById('p').innerHTML = h;\n"),
+		"helper builds markup":              dom("const link = (u) => '<a href=\"' + u + '\">x</a>';\ndocument.getElementById('p').innerHTML = link(v);\n"),
+		"insertAdjacentHTML":                dom("document.body.insertAdjacentHTML('beforeend', '<b onclick=\"' + v + '\">x</b>');\n"),
+		"document.write":                    dom("document.write('<a href=\"' + v + '\">x</a>');\n"),
+		"response prefix in a variable":     {"app.js": expressApp("app.get('/a', (req, res) => {\n  const pre = '<a href=\"';\n  res.send(pre + req.query.q + '\">x</a>');\n});\n")},
+		"response template prefix variable": {"app.js": expressApp("app.get('/a', (req, res) => {\n  const pre = '<a href=\"';\n  res.send(`${pre}${req.query.q}\">x</a>`);\n});\n")},
+		"response local built":              {"app.js": expressApp("app.get('/a', (req, res) => {\n  const h = '<a href=\"' + req.query.q + '\">x</a>';\n  res.send(`<div>${h}</div>`);\n});\n")},
+		"ejs locals built":                  view("ejs", "<p><%- name %></p>\n")("", "'<a href=\"' + req.query.q + '\">x</a>'"),
+		"hbs locals built":                  view("hbs", "<p>{{{name}}}</p>\n")("", "`<a href=\"${req.query.q}\">x</a>`"),
+		"vue value built":                   vueRaw("", "'<a href=\"' + "+q+" + '\">x</a>'"),
+		"react value built":                 reactRaw("", "'<a href=\"' + RAW + '\">x</a>'"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, report := scanFiles(t, files)
+			uses := usesOfKind(report, "xss_candidate")
+			if len(uses) == 0 {
+				t.Fatal("no XSS record")
+			}
+			for _, u := range uses {
+				p := u["protection_forms"].(obj)
+				if len(p["recognized"].([]any)) != 0 || p["context_source"] != "none" {
+					t.Fatalf("%v at %v lists %v from %v", u["sink"].(obj)["text"], u["xss"].(obj)["output_context"], p["recognized"], p["context_source"])
+				}
+			}
+		})
+	}
+}
+
+// TestProtectionFormsReactInNextManifest: a manifest that declares next
+// withholds the React text-child row even without a Next.js entry.
+func TestProtectionFormsReactInNextManifest(t *testing.T) {
+	files := reactRaw("", "RAW")
+	files["package.json"] = `{"dependencies": {"next": "15.2.2", "react": "19.2.0"}}`
+	_, report := scanFiles(t, files)
+	for _, u := range usesOfKind(report, "xss_candidate") {
+		if slices.Contains(stringList(u["protection_forms"].(obj)["recognized"]), "xss.js.react-text-child") {
+			t.Fatal("React text child listed in a project whose manifest declares next")
+		}
+	}
+}
+
+// TestProtectionFormsUnsafePositions: inside an attribute that holds a URL or
+// script, or inside a string or comment of a script, an encoder or the script
+// escape is recorded as protection but is not safe, so nothing is listed.
+func TestProtectionFormsUnsafePositions(t *testing.T) {
+	for name, files := range map[string]map[string]string{
+		"object data":              response(`<object data="VALUE"></object>`)("", "req.query.u"),
+		"svg xlink:href":           response(`<svg><a xlink:href="VALUE">x</a></svg>`)("", "req.query.u"),
+		"meta refresh":             response(`<meta http-equiv="refresh" content="0;url=VALUE">`)("", "req.query.u"),
+		"concatenated data":        {"app.js": expressApp("app.get('/a', (req, res) => {\n  res.send('<object data=\"' + req.query.u + '\"></object>');\n});\n")},
+		"view object data":         view("ejs", "<object data=\"<%- name %>\"></object>\n")("", "req.query.u"),
+		"script double quotes":     response(`<script>const data = "VALUE";</script>`)("", "req.query.q"),
+		"script single quotes":     response(`<script>const data = 'VALUE';</script>`)("", "req.query.q"),
+		"script line comment":      response("<script>// VALUE\n</script>")("", "req.query.q"),
+		"script inside JSON.parse": response(`<script>const data = JSON.parse('VALUE');</script>`)("", "req.query.q"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, report := scanFiles(t, files)
+			uses := usesOfKind(report, "xss_candidate")
+			if len(uses) == 0 {
+				t.Fatal("no XSS record")
+			}
+			for _, u := range uses {
+				if got := stringList(u["protection_forms"].(obj)["recognized"]); len(got) != 0 {
+					t.Fatalf("%v at %v lists %v", u["sink"].(obj)["text"], u["xss"].(obj)["output_context"], got)
+				}
+			}
+		})
+	}
+}

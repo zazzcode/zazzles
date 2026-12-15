@@ -2,11 +2,14 @@ package judge
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/pipeline"
 )
 
 func documentUse() analysis.CandidateUse {
@@ -220,7 +223,7 @@ func TestRequestIgnoresProtectionForms(t *testing.T) {
 		Callables:          []analysis.Callable{{ID: "callable", Language: "javascript"}},
 		InvocationContexts: []analysis.InvocationContext{{ID: "context", EntryID: "entry", DispatchBindingID: "dispatch"}},
 		Uses:               []analysis.CandidateUse{use}}
-	analysispacks.AttachProtectionForms(report)
+	analysispacks.AttachProtectionForms(report, analysispacks.ProtectionProject{})
 	with := report.Uses[0]
 	if with.ProtectionForms == nil || len(with.ProtectionForms.Judged) != 1 || with.ID != use.ID {
 		t.Fatalf("fixture did not get the field: %+v", with.ProtectionForms)
@@ -231,5 +234,75 @@ func TestRequestIgnoresProtectionForms(t *testing.T) {
 	}
 	if string(before) != string(after) || strings.Contains(string(after), "protection_forms") || strings.Contains(string(after), "mongodb-data-only") {
 		t.Fatal("protection forms changed the request bytes")
+	}
+}
+
+// TestRequestIgnoresProtectionFormsAnalyzed runs the same check over the uses
+// the analyzer records for a synthetic app, a file read and an SQL text call
+// among them, and over an SQL statement-text record.
+func TestRequestIgnoresProtectionFormsAnalyzed(t *testing.T) {
+	c, err := New("openai", "gpt-6-luna", "offline-no-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	app := "const express = require('express');\nconst fs = require('fs');\nconst db = require('./db');\nconst app = express();\n" +
+		"app.get('/file', (req, res) => { fs.readFile('/srv/files/' + req.query.name, () => res.end()); });\n" +
+		"app.get('/item', (req, res) => { db.query('SELECT * FROM items WHERE id = ' + req.query.id).then(r => res.json(r)); });\n" +
+		"app.get('/greet', (req, res) => { res.send(`<p>${req.query.name}</p>`); });\n"
+	if err := os.WriteFile(filepath.Join(root, "app.js"), []byte(app), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "db.js"), []byte("module.exports = { query: (sql) => Promise.resolve([]) };\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	report, err := pipeline.Analyze(root, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sql := sqlTextUse(false)
+	sql.ID, sql.EntryID, sql.InvocationContextID = "use:sql-text", report.Uses[0].EntryID, report.Uses[0].InvocationContextID
+	report.Uses = append(report.Uses, sql)
+	type sent struct {
+		id      string
+		payload []byte
+	}
+	var before []sent
+	var ids []string
+	built := map[string]bool{}
+	for _, u := range report.Uses {
+		ids = append(ids, u.ID)
+		payload, err := c.payloadForm(u, true)
+		if err != nil {
+			continue
+		}
+		before = append(before, sent{u.ID, payload})
+		built[u.Kind] = true
+	}
+	analysispacks.AttachProtectionForms(report, analysispacks.ProtectionProject{})
+	kinds := map[string]bool{}
+	for i, u := range report.Uses {
+		if u.ProtectionForms != nil {
+			kinds[u.Kind] = true
+		}
+		if u.ID != ids[i] {
+			t.Fatalf("Use ID changed at %d", i)
+		}
+	}
+	for _, want := range []string{"path_traversal_candidate", "sql_query_candidate", "xss_candidate"} {
+		if !kinds[want] || !built[want] {
+			t.Fatalf("no %s use has protection forms: %v", want, kinds)
+		}
+	}
+	for _, b := range before {
+		for _, u := range report.Uses {
+			if u.ID != b.id {
+				continue
+			}
+			after, err := c.payloadForm(u, true)
+			if err != nil || string(after) != string(b.payload) {
+				t.Fatalf("%s (%s): protection forms changed the request bytes", u.ID, u.Kind)
+			}
+		}
 	}
 }

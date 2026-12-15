@@ -33,7 +33,7 @@ A recognized row is listed there only where a rescan records it for the form
 written at that operation. A listed form is how a rescan recognizes a repair,
 not proof that the route is safe, and an unlisted repair can be correct.
 
-Catalog digest: `1a0a31d608b615db642b454773940b3be55d0369f2c744e20bcbfd5820170e21`.
+Catalog digest: `d56c30b45eb681fae81c854f27277f397244c3e7ee2ca78bf7ef0f94e92548a5`.
 
 ## Recognized forms
 
@@ -81,7 +81,7 @@ app.get('/file', (req, res) => {
 
 ### `path.js.component_sanitizer`
 
-- Summary: `replace(/[^a-zA-Z0-9_-]/g, '_')` in a Next.js project
+- Summary: `replace(/[^a-zA-Z0-9_-]/g, '_')` in Next.js; removes characters
 - Finding kind: path_traversal_candidate
 - Environment: server; contexts: path
 - Effect: contained; needs the decision model: yes
@@ -307,7 +307,7 @@ app.get('/continue', (req, res) => {
 
 ### `xss.js.allowlist-replace`
 
-- Summary: `value.replace(/[^\w-]/g, '')`
+- Summary: `value.replace(/[^\w-]/g, '')`, which removes characters
 - Finding kind: xss_candidate
 - Environment: any; contexts: html_text, html_attribute, unquoted_attribute, url
 - Effect: sanitized; needs the decision model: yes
@@ -359,7 +359,7 @@ export class Page {
 
 ### `xss.js.delete-angles`
 
-- Summary: `value.replace(/[<>"']/g, '')`
+- Summary: `value.replace(/[<>"']/g, '')`, which removes characters
 - Finding kind: xss_candidate
 - Environment: any; contexts: html_text, html_attribute
 - Effect: sanitized; needs the decision model: yes

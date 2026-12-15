@@ -40,7 +40,7 @@ var pathForms = []ProtectionForm{
 		Limit: "Also accepted, but not this form: the `/` test alone, which lets a name of `..` select the parent directory. " + symlinkNote + " " +
 			"Not recognized: `req.params.name` used inline, a destructured parameter, an `indexOf` or regular-expression test, a query or body value, and any file call other than `res.sendFile` or `res.download`.",
 		Recognizer: "langjs.pathComponentProof"},
-	{ID: "path.js.component_sanitizer", Summary: "`replace(/[^a-zA-Z0-9_-]/g, '_')` in a Next.js project", Kinds: []string{pathKind}, Languages: []string{javascript}, Basis: ProtectionRecognized,
+	{ID: "path.js.component_sanitizer", Summary: "`replace(/[^a-zA-Z0-9_-]/g, '_')` in Next.js; removes characters", Kinds: []string{pathKind}, Languages: []string{javascript}, Basis: ProtectionRecognized,
 		Form:        "In a Next.js project, reduce the name with exactly `const safe = value.replace(/[^a-zA-Z0-9_-]/g, '_')`. Use `safe` as one segment under a constant directory. Do not decode it afterwards.",
 		Example:     "// file: package.json\n{\"dependencies\": {\"next\": \"15.2.2\", \"react\": \"19.2.0\"}}\n// file: app/api/upload/route.ts\nimport { writeFile } from 'fs/promises';\nimport { join } from 'path';\nexport async function POST(request: Request) {\n  const form = await request.formData();\n  const file = form.get('file') as File;\n  const safe = file.name.replace(/[^a-zA-Z0-9_-]/g, '_');\n  await writeFile(join('/srv/uploads', safe), Buffer.from(await file.arrayBuffer()));\n}\n",
 		Environment: "server", Contexts: []string{analysis.PathSlotFile}, Effect: "contained", NeedsModel: true,

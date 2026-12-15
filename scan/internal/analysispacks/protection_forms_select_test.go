@@ -32,10 +32,20 @@ func serverXSSUse(context string) analysis.CandidateUse {
 		XSS: &analysis.XSSFacts{EntryKind: "server", OutputContext: context, Protection: "raw"}}
 }
 
+// scriptUse is a response that writes the value as a whole script expression.
+func scriptUse() analysis.CandidateUse {
+	u := serverXSSUse("script")
+	markup := "`<script>const data = ${req.query.q};</script>`"
+	u.Sink.Text = "res.send(" + markup + ")"
+	u.Dependencies = []analysis.Dependency{{Source: analysis.Evidence{Text: "req.query.q"},
+		Transfers: []analysis.Evidence{{Kind: "expression", Text: "${req.query.q}"}, {Kind: "expression", Text: markup}}}}
+	return u
+}
+
 // TestSelectProtectionForms is AC-1.
 func TestSelectProtectionForms(t *testing.T) {
 	sel := func(r *analysis.AnalysisReport) *analysis.UseProtectionForms {
-		return analysispacks.SelectProtectionForms(r, r.Uses[0])
+		return analysispacks.SelectProtectionForms(r, r.Uses[0], analysispacks.ProtectionProject{})
 	}
 	notRecognizedXSS := []string{"xss.js.encoder-with-options", "xss.js.script-serializer", "xss.js.unlisted-sanitizer"}
 
@@ -51,7 +61,10 @@ func TestSelectProtectionForms(t *testing.T) {
 		t.Fatalf("html_text lists %+v", text)
 	}
 
-	script := sel(selectionReport("javascript", "http", "express", serverXSSUse("script")))
+	script := sel(selectionReport("javascript", "http", "express", scriptUse()))
+	if p := sel(selectionReport("javascript", "http", "express", serverXSSUse("script"))); len(p.Recognized) != 0 || p.ContextSource != analysis.ProtectionContextNone {
+		t.Fatalf("script without saved markup lists %+v", p)
+	}
 	if !slices.Equal(script.Recognized, []string{"xss.js.json-script-escape"}) {
 		t.Fatalf("script lists %v", script.Recognized)
 	}
@@ -61,6 +74,16 @@ func TestSelectProtectionForms(t *testing.T) {
 	if unknown.ContextSource != analysis.ProtectionContextNone || len(unknown.Contexts) != 0 || unknown.Language != "typescript" ||
 		len(unknown.Recognized) != 0 || !slices.Equal(unknown.NotRecognized, notRecognizedXSS) {
 		t.Fatalf("unknown context lists %+v", unknown)
+	}
+
+	// Markup built around the value before a whole-output sink: no context.
+	built := serverXSSUse("html_text")
+	built.Sink = analysis.Evidence{Kind: "browser_output", Text: "el.innerHTML = '<a href=\"' + v + '\">x</a>'"}
+	built.XSS.EntryKind = "client"
+	built.Dependencies = []analysis.Dependency{{Source: analysis.Evidence{Text: "location.search"},
+		Transfers: []analysis.Evidence{{Kind: "assignment", Text: "v = location.search"}, {Kind: "expression", Text: "'<a href=\"' + v"}}}}
+	if p := sel(selectionReport("javascript", "browser", "", built)); len(p.Recognized) != 0 || p.ContextSource != analysis.ProtectionContextNone {
+		t.Fatalf("markup-built value lists %+v", p)
 	}
 
 	// Browser output: DOMPurify is listed, server-only rows are not.
@@ -147,8 +170,8 @@ func TestSelectProtectionForms(t *testing.T) {
 // TestAttachProtectionForms: the report saves exactly the referenced rows,
 // each equal to the catalog row's JSON, and the result validates.
 func TestAttachProtectionForms(t *testing.T) {
-	r := selectionReport("javascript", "http", "express", serverXSSUse("script"), analysis.CandidateUse{Kind: "log_sink_candidate"})
-	analysispacks.AttachProtectionForms(r)
+	r := selectionReport("javascript", "http", "express", scriptUse(), analysis.CandidateUse{Kind: "log_sink_candidate"})
+	analysispacks.AttachProtectionForms(r, analysispacks.ProtectionProject{})
 	c := r.ProtectionFormCatalog
 	if c == nil || c.SHA256 != analysispacks.ProtectionCatalogDigest() || r.Uses[1].ProtectionForms != nil {
 		t.Fatalf("catalog %+v", c)
@@ -167,7 +190,7 @@ func TestAttachProtectionForms(t *testing.T) {
 		t.Fatalf("rows %v", ids)
 	}
 	empty := selectionReport("javascript", "http", "express", analysis.CandidateUse{Kind: "log_sink_candidate"})
-	analysispacks.AttachProtectionForms(empty)
+	analysispacks.AttachProtectionForms(empty, analysispacks.ProtectionProject{})
 	if empty.ProtectionFormCatalog != nil {
 		t.Fatal("catalog saved with no referenced row")
 	}

@@ -2,6 +2,7 @@ package report
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -33,7 +34,11 @@ func protectionAction(u analysis.CandidateUse, f analysis.Finding, rows map[stri
 	if p == nil || rows == nil || f.RecordType == "protection" || f.Status == "not_applicable" {
 		return ""
 	}
-	name := func(ids []string) (string, bool) {
+	name := func(saved []string) (string, bool) {
+		// Forms that keep the value intact come first: encoders, sanitizers,
+		// then the others in ID order; forms that remove characters come last.
+		ids := slices.Clone(saved)
+		slices.SortStableFunc(ids, func(a, b string) int { return formRank(rows[a]) - formRank(rows[b]) })
 		var parts []string
 		needsModel := false
 		for i, id := range ids {
@@ -62,8 +67,8 @@ func protectionAction(u analysis.CandidateUse, f analysis.Finding, rows map[stri
 	var sentences []string
 	if len(p.Recognized) > 0 {
 		where := ""
-		if len(p.Contexts) > 0 {
-			where = " (" + strings.Join(p.Contexts, ", ") + ")"
+		if covered := coveredContexts(p, rows); len(covered) > 0 {
+			where = " (" + strings.Join(covered, ", ") + ")"
 		}
 		text, needsModel := name(p.Recognized)
 		sentence := "Forms a rescan recognizes here" + where + ", written as stated: " + text + "."
@@ -79,15 +84,10 @@ func protectionAction(u analysis.CandidateUse, f analysis.Finding, rows map[stri
 	// A context no recognized row covers is named, so a form for one slot is
 	// not read as covering another.
 	if len(p.Recognized) > 0 && len(p.Contexts) > 1 {
-		covered := map[string]bool{}
-		for _, id := range p.Recognized {
-			for _, c := range rows[id].Contexts {
-				covered[c] = true
-			}
-		}
+		covered := coveredContexts(p, rows)
 		var uncovered []string
 		for _, c := range p.Contexts {
-			if !covered[c] {
+			if !slices.Contains(covered, c) {
 				uncovered = append(uncovered, c)
 			}
 		}
@@ -97,9 +97,9 @@ func protectionAction(u analysis.CandidateUse, f analysis.Finding, rows map[stri
 	}
 	if len(p.Recognized) == 0 && len(p.Judged) == 0 {
 		if p.ContextSource == analysis.ProtectionContextNone {
-			sentences = append(sentences, "The scanner did not establish this operation's context, so no form a rescan recognizes is listed.")
+			sentences = append(sentences, "The scanner did not establish this operation's context, so no recognized form is listed; that does not mean a rescan recognizes none.")
 		} else {
-			sentences = append(sentences, "No form a rescan recognizes applies at this operation.")
+			sentences = append(sentences, "No recognized form is listed for this operation; that does not mean a rescan recognizes none.")
 		}
 	}
 	if len(p.NotRecognized) > 0 {
@@ -108,4 +108,32 @@ func protectionAction(u analysis.CandidateUse, f analysis.Finding, rows map[stri
 	}
 	sentences = append(sentences, "Recognition is not proof of safety, and an unlisted repair can be correct. Full forms, examples and limits: protection_form_catalog and the scan packet.")
 	return strings.Join(sentences, " ")
+}
+
+// coveredContexts are the use's contexts that a listed recognized row names.
+func coveredContexts(p *analysis.UseProtectionForms, rows map[string]analysis.ProtectionFormRow) []string {
+	var out []string
+	for _, c := range p.Contexts {
+		for _, id := range p.Recognized {
+			if slices.Contains(rows[id].Contexts, c) {
+				out = append(out, c)
+				break
+			}
+		}
+	}
+	return out
+}
+
+// formRank orders a list for reading: encoders, sanitizers, other forms, and
+// last the forms whose saved summary says they remove characters.
+func formRank(row analysis.ProtectionFormRow) int {
+	switch {
+	case strings.Contains(row.Summary, "removes characters"):
+		return 3
+	case row.Effect == "encoded":
+		return 0
+	case row.Effect == "sanitized":
+		return 1
+	}
+	return 2
 }

@@ -188,3 +188,19 @@ rescan records):
 - Tests outside §5's files: the scanner-side `TestSavedProtectionForms` runs in `scan/cli` on real scanner output;
   the Agent-side checks and the rescan test run in `agent/cli` (scanner output through `scan-inspect` and
   `scan-packet`); the installed guidance test is `TestInstallSourceProtectionForms`.
+
+2026-12-15 · Review r1 BLOCKING (2) resolved · An XSS output context counts only on positive evidence from the saved
+sink and transfers: every request value reaches the output with no markup built around it (no concatenation,
+template text, `+=`, joining or formatting call, or string literal that can carry markup), and a server response's
+own markup has only literals besides the request values. Otherwise `context_source` is `none` and no recognized
+form is listed; this covers element HTML assigned from strings, `insertAdjacentHTML`, `document.write`, helpers that
+return markup, Vue `v-html`, React `dangerouslySetInnerHTML`, view locals and response markup built in a variable.
+Attacking the same question further, an `html_attribute` context now also needs the markup to show a quoted
+attribute that holds no URL, script, style or document (`<object data>`, `xlink:href`, `content` and event
+handlers are excluded), and a `script` context a whole expression outside quotes and comments; the JSON script escape
+is listed at server responses only. The empty-list sentences say that no recognized form is listed and that this
+does not mean a rescan recognizes none. The React text-child row is withheld when a scanned package manifest
+declares `next` (the scanner's own project rule is not available at selection time). Sentence order: encoders,
+sanitizers, other forms, then forms whose summary says they remove characters; saved lists stay sorted. The
+parenthesised contexts are those the listed forms cover. The request-bytes test adds an analysed app with path, SQL
+text and XSS uses. Reader strictness is unchanged.

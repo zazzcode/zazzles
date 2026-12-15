@@ -46,3 +46,15 @@ Independent review identified possible confusion between regression failures
 and signed observations, and between source scope and dependency actions.
 `TestInstallRemediationProofBoundaries` checks the two passing signed runs,
 the source-only limits and final capture and Audit requirements in both copies.
+
+## Disappearing investigations
+
+Update `agent/assets/remediate/references/sources.md` to distinguish
+investigation review from removal and repair acceptance. Keep the original
+action and work ID. A missing Review claim must stay held even with a
+review disposition. Run `TestInstallSourceDisposition` in
+`agent/install/source_navigation_test.go` for both installed copies and
+`TestMissingInvestigationCredit` in the new
+`agent/internal/codescan/missing_investigation_test.go` against the existing
+verifier. Contrast absent and reviewed investigations with an eligible
+repair removal. Preserve coverage and proof gates. No verifier changes.

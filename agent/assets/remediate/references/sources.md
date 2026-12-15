@@ -57,9 +57,8 @@ Keep independent job records and original reports outside the target.
    registration, caller and claim before repeating a focused rescan.
 5. Use `scan-compare` on the original and trial evidence. Preserve remaining
    callers and new observations. For each disappearance retain the original
-   work ID and missing relation. Require independent removal evidence for
-   the intended change, verified caller coverage or authorized retirement,
-   and a reviewed disposition for the exact pair.
+   work ID and missing relation. Check the [original action](#review-a-missing-claim)
+   before requesting a disposition.
 6. Run `scan-verify` in `final` mode on the integrated revision. Require a
    fresh full capture of the original objective with independently recorded
    `purpose` set to `final`, plus independent behavior and review evidence.
@@ -68,3 +67,35 @@ Keep independent job records and original reports outside the target.
    commit and tree. Never reuse the integrated baseline execution.
    A recurrence requires prior acceptance and behavior
    proof under the original identity. An unaccepted repair stays open.
+
+## Review a missing claim
+
+Check coverage and lineage first. A scoped absence, ambiguous move or
+unbound report leaves work open. Keep independent application test results
+separate from verification credit. Follow the original intake action.
+
+### `investigate`
+
+A Review item needs an independent `investigation` disposition for the
+exact comparison that raised it. Retain every earlier unresolved review.
+If the observation simply disappears, `claim_missing` remains held even
+after that disposition. A passing test and a removal record earn no repair
+credit for this transition. Preserve the original classification.
+
+If the work later becomes actionable, retain that capture. Use it as the
+before side for discriminating caller tests against observed protection.
+Resolve earlier investigations, prove coverage and require independent
+acceptance for every affected caller before counting a repair.
+
+### `repair`
+
+For an eligible removal with measured coverage, require behavior proof for
+each caller and an independent `remove` disposition bound to the original
+finding, exact comparison, capture pair and behavior references. Verify
+any claimed replacements are protected. List continuing callers and require
+a separate `retire` disposition for each discontinued caller.
+
+A removal ready for review still needs independent `accept_repair` decisions
+for each caller on that evidence. Report the verifier's accepted count and
+remaining holds separately. A returning caller after an unaccepted trial
+cannot establish recurrence.

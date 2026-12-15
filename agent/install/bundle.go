@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
@@ -23,6 +24,7 @@ const (
 	guidesDir         = ".zazzles/docs/remediation"
 	builderSkill      = ".agents/skills/zazzles-spec-builder/SKILL.md"
 	builderGuide      = guidesDir + "/spec-builder.md"
+	strategiesDir     = "references/strategies"
 	setupPath         = ".zazzles/SETUP.md"
 	separateSetupPath = ".zazzles/REMEDIATION.md"
 )
@@ -157,16 +159,26 @@ func (b bundle) addGuides(assetDir string) error {
 			return fmt.Errorf("%s must be a real directory", dir)
 		}
 	}
-	references, err := os.ReadDir(filepath.Join(assetDir, "references"))
-	if err != nil {
-		return err
-	}
 	cards := []string{"SKILL.md"}
-	for _, reference := range references {
-		if !reference.Type().IsRegular() || !referenceName.MatchString(reference.Name()) {
-			return fmt.Errorf("invalid remediation reference %q", reference.Name())
+	for _, dir := range []string{"references", strategiesDir} {
+		entries, err := os.ReadDir(filepath.Join(assetDir, filepath.FromSlash(dir)))
+		if errors.Is(err, fs.ErrNotExist) && dir == strategiesDir {
+			break
 		}
-		cards = append(cards, path.Join("references", reference.Name()))
+		if err != nil {
+			return err
+		}
+		for _, entry := range entries {
+			name := path.Join(dir, entry.Name())
+			// One directory of strategy cards is the only place below references.
+			if name == strategiesDir && entry.Type() == fs.ModeDir {
+				continue
+			}
+			if !entry.Type().IsRegular() || !referenceName.MatchString(entry.Name()) {
+				return fmt.Errorf("invalid remediation reference %q", name)
+			}
+			cards = append(cards, name)
+		}
 	}
 	for _, card := range cards {
 		if err := b.addGuide(filepath.Join(assetDir, card), path.Join(skillDir, card), path.Join(guidesDir, card)); err != nil {
@@ -270,6 +282,9 @@ func managedFile(name string) (fs.FileMode, string, error) {
 	for _, dirs := range [][2]string{{skillDir, guidesDir}, {guidesDir, skillDir}} {
 		card, inGuide := strings.CutPrefix(name, dirs[0]+"/")
 		ref, inRefs := strings.CutPrefix(card, "references/")
+		if strategy, inStrategies := strings.CutPrefix(card, strategiesDir+"/"); inStrategies {
+			ref = strategy
+		}
 		if inGuide && (card == "SKILL.md" || inRefs && referenceName.MatchString(ref)) {
 			return 0o644, path.Join(dirs[1], card), nil
 		}

@@ -1,7 +1,7 @@
 # Decision-provider integration notes
 
 Operational instructions now live in the [decision-model user guide](../../docs/scan/decision-models.md).
-It owns credentials, environment loading, scanner commands, request caps, and troubleshooting.
+It owns credentials, environment loading, scanner commands, request pacing, and troubleshooting.
 [Getting started](../../docs/scan/getting-started.md) owns compilation and local setup. This retained path
 is for internal integration evidence and existing engineering links, not a second user setup guide.
 

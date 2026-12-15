@@ -294,6 +294,12 @@ func checkSharedHelperReference(t *testing.T, source, phase string, m analysis.R
 	m.Producer, ref.Producer = analysis.RunProducer{}, analysis.RunProducer{}
 	m.Limits = sharedHelperEvidenceLimits(m.Limits)
 	ref.Limits = sharedHelperEvidenceLimits(ref.Limits)
+	// The pinned capture predates 2026-12-15 and records the historical 25%
+	// follow-up share; current runs record 100, no share. Both validate above.
+	if m.Judgment == nil || ref.Judgment == nil || m.Judgment.Caps.FollowUpPercent != 100 || ref.Judgment.Caps.FollowUpPercent != 25 {
+		t.Fatalf("%s follow-up share: regenerated and pinned captures", phase)
+	}
+	ref.Judgment.Caps.FollowUpPercent = 100
 	if !reflect.DeepEqual(m, ref) {
 		t.Fatalf("%s regenerated receipt evidence differs from the pinned capture", phase)
 	}

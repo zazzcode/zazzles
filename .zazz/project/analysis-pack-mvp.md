@@ -198,7 +198,7 @@ Future standards integration and remediation contracts MUST address these bounda
   Reassessment uses that revision and the same effective standards, or explicitly records a policy
   change. Preserve prior evidence/answers and reject stale decision replay. Remediation success MUST
   NOT be inferred merely from fewer findings or removed/unexamined code.
-- **Bounded orchestration and review.** Future automation needs iteration/call budgets and explicit
+- **Bounded orchestration and review.** Future automation needs iteration bounds and explicit
   handling of unresolved findings, unsupported standards, regressions and failure to converge.
   Incomplete assessments cannot become compliance claims. Tests and human approval remain distinct
   from semantic judgment and automatic proposal generation.

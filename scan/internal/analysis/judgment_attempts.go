@@ -155,8 +155,10 @@ func indexFollowUpRequests(expected map[judgmentRequestKey]judgmentRequest, row 
 		followUp.PathGroups, digest, sent, true)
 }
 
-// The scheduler can describe further groups after the five it may assess.
-const judgmentPathGroupLimit = 5
+// legacyPathGroupLimit is how many groups a record was judged in before
+// 2026-12-15. Older reports record later groups as not_run with a null digest
+// and digest only the first five; current reports judge and digest every group.
+const legacyPathGroupLimit = 5
 
 func judgmentPrimarySlots(row JudgmentUse) int {
 	if len(row.PrimaryPathGroups) == 0 {
@@ -166,7 +168,7 @@ func judgmentPrimarySlots(row JudgmentUse) int {
 		return 0
 	}
 	slots := 0
-	for _, group := range row.PrimaryPathGroups[:min(len(row.PrimaryPathGroups), judgmentPathGroupLimit)] {
+	for _, group := range row.PrimaryPathGroups {
 		if group.RequestSHA256 != nil {
 			slots++
 		}
@@ -176,27 +178,28 @@ func judgmentPrimarySlots(row JudgmentUse) int {
 
 func indexJudgmentPathGroups(expected map[judgmentRequestKey]judgmentRequest, key judgmentRequestKey,
 	groups []JudgmentPathGroup, digest string, completed, index bool) error {
-	var digests [judgmentPathGroupLimit]string
-	n := min(len(groups), len(digests))
+	digests := make([]string, len(groups))
+	legacy := true // groups after the fifth were never sent
 	hasCompleted := false
 	for i, group := range groups {
 		groupDigest := inputString(group.RequestSHA256)
 		if group.Group != i || !savedAssessmentStateValid(group.Status) ||
-			group.RequestSHA256 != nil && !validSavedDigest(groupDigest) || group.Status == "completed" && groupDigest == "" ||
-			i >= n && (group.Status != "not_run" || groupDigest != "") {
+			group.RequestSHA256 != nil && !validSavedDigest(groupDigest) || group.Status == "completed" && groupDigest == "" {
 			return fmt.Errorf("judgment.uses: invalid %s path group", key.phase)
 		}
+		legacy = legacy && (i < legacyPathGroupLimit || group.Status == "not_run" && groupDigest == "")
 		hasCompleted = hasCompleted || group.Status == "completed"
-		if i < n {
-			digests[i] = groupDigest
-		}
+		digests[i] = groupDigest
 		if index && groupDigest != "" {
 			key.index = i
 			expected[key] = judgmentRequest{groupDigest, group.Status != "not_run"}
 		}
 	}
-	sum := sha256.Sum256([]byte("path-groups:" + strings.Join(digests[:n], ",")))
-	if digest != fmt.Sprintf("%x", sum) || hasCompleted != completed {
+	sum := fmt.Sprintf("%x", sha256.Sum256([]byte("path-groups:"+strings.Join(digests, ","))))
+	if legacy && len(digests) > legacyPathGroupLimit && digest != sum {
+		sum = fmt.Sprintf("%x", sha256.Sum256([]byte("path-groups:"+strings.Join(digests[:legacyPathGroupLimit], ","))))
+	}
+	if digest != sum || hasCompleted != completed {
 		return fmt.Errorf("judgment.uses: %s path-group digest or outcome disagrees with its records", key.phase)
 	}
 	return nil

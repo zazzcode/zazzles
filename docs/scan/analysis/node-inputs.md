@@ -70,7 +70,7 @@ this refactor was verified offline and does not fabricate new paid sample judgme
 
 ```bash
 ./bin/scan --analyze --json --judge openai --judge-model gpt-6-luna \
-  --judge-limit 10 --discover-routes --discovery-limit 3 --trace-dir /external/traces /path/to/app
+  --discover-routes --discovery-limit 3 --trace-dir /external/traces /path/to/app
 ```
 
 `--discovery-limit` bounds additional discovery attempts independently of security judgments. Discovery

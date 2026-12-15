@@ -68,6 +68,7 @@ type htmlView struct {
 	ClientRows                                     []*htmlRow
 	Gaps                                           []analysis.Gap
 	Limitations                                    []string
+	LimitedRun, LimitedRunTitle                    string
 	Practice                                       []analysis.PracticeObservation
 	Skipped                                        []string
 	Only                                           []string
@@ -118,7 +119,7 @@ func renderReviewHTML(w io.Writer, r *analysis.AnalysisReport, run *analysis.Run
 	v := htmlView{Counts: review.Counts, Run: review.Run, Rows: review.Rows, PresentationVersion: r.PresentationVersion, PresentationMode: mode, SourcePresentationVersion: sourcePresentation,
 		RendererProducer: currentRunProducer(), FullLabels: review.FullLabels,
 		Discovery: r.Discovery, CheckMatches: r.CheckMatches, Glossary: r.FindingTypes, Root: r.Root,
-		Gaps: r.Gaps, Limitations: r.Limitations, Practice: r.Practice, Skipped: r.SkippedFamilies, Only: r.OnlyFamilies}
+		Gaps: r.Gaps, Limitations: r.Limitations, LimitedRun: analysis.LimitedRunNotice(r), LimitedRunTitle: limitedRunTitle(r), Practice: r.Practice, Skipped: r.SkippedFamilies, Only: r.OnlyFamilies}
 	hash := sha256.Sum256([]byte(sortSource))
 	v.ScriptHash = base64.StdEncoding.EncodeToString(hash[:])
 	// Trust only the compiled-in script. Report/source values stay escaped.
@@ -222,4 +223,14 @@ func itemRank(f analysis.Finding) int {
 	default:
 		return 2
 	}
+}
+
+// limitedRunTitle heads the limited-run notice: a run with --judge-limit is a
+// limited test run; an older report whose records a request limit left
+// unjudged is a limited run.
+func limitedRunTitle(r *analysis.AnalysisReport) string {
+	if strings.HasPrefix(analysis.LimitedRunNotice(r), analysis.LimitedTestRunPrefix) {
+		return "Limited test run"
+	}
+	return "Limited run"
 }

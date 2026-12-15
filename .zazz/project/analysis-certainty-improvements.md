@@ -130,7 +130,7 @@ Increasing traversal limits can be a measured experiment; it is not a substitute
 Assemble a compact source-backed claim for the decision model to assess custom check adequacy
 or operation semantics. A semantic answer cannot prove an absent control-flow edge,
 identify an unresolved library by guessing, or turn missing source provenance into a trusted source.
-Keep the existing provider/model restrictions and small explicit request caps. This planning change
+Keep the existing provider/model restrictions, and scope live checks to one route or entry. This planning change
 makes no live calls and authorizes no target execution.
 
 Build paired vulnerable/protected/unknown cases and independent held-out labels for each increment.

@@ -67,7 +67,7 @@ From the scanner checkout, run this scoped scan after
 
 ```bash
 ./bin/scan --analyze --entry src/server.ts --route /api/ping \
-  --only-family command --judge openai --judge-limit 1 \
+  --only-family command --judge openai \
   --output-dir "$HOME/zazzles-findings" /path/to/vulnerable-typescript-app
 ```
 

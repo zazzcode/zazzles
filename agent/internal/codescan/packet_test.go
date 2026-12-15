@@ -139,7 +139,7 @@ func TestPacketJudgment(t *testing.T) {
 		{intakeJudgment{Outcome: "skipped", Reason: new("observation_only"), Gate: &judgmentGate{Code: "observation_only"}}, false,
 			"The use is an observation the scheduler does not send for assessment.", "Review the observation and determine whether equivalent judgment coverage is available."},
 		{intakeJudgment{Outcome: "skipped", Reason: new("request_cap"), Gate: capGate}, false,
-			"The use limit was reached before this use (available 3, required 4 use slots).", "Check the recorded budget and whether the intended current use was reached."},
+			"The use limit was reached before this use (available 3, required 4 use slots).", "A limited test run left this use unjudged; scan the same entry again without a limit."},
 		{intakeJudgment{Outcome: "skipped", Reason: new("request_preflight"), Gate: preflight}, false,
 			"The request for this use failed the request_bytes preflight (available 65536, required 70000).", "Check request eligibility and configured limits."},
 		{intakeJudgment{Outcome: "not_run", Reason: new("judge_disabled")}, false,

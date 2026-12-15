@@ -23,7 +23,7 @@ var inventoryIdentifier = regexp.MustCompile(`[a-z_]+:v1:[0-9a-f]{64}|instance_i
 // ZAZZLES_INVENTORY_OUT. It needs ZAZZLES_SAMPLE and never sends a request.
 //
 // Columns: record_id, kind, sink (file:line), entry_file, group_key (empty
-// for a single request; "<key> (path_group_cap)" for a group beyond the cap),
+// for a single request),
 // request_bytes (the request as sent; above the limit for evidence_too_large),
 // whole_bytes (the record's unbudgeted, ungrouped request), excerpt_bytes
 // (source_excerpts text), identifier_bytes (hash-based identifiers),
@@ -113,9 +113,6 @@ func TestRequestInventory(t *testing.T) {
 		for i, g := range trace.Groups {
 			groupRequests++
 			row(groups[i].key, g)
-		}
-		for i := maxPathGroups; i < len(groups); i++ {
-			row(groups[i].key+" ("+pathGroupCap+")", DecisionTrace{})
 		}
 	}
 	if err := os.WriteFile(out, []byte(strings.Join(rows, "\n")+"\n"), 0o644); err != nil {

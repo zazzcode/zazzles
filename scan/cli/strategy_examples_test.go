@@ -22,7 +22,6 @@ const strategyCardsDir = "../../agent/assets/remediate/references/strategies"
 // pendingStrategyExamples are cards not written yet (cards specification,
 // section 4.5). The list shrinks with each group.
 var pendingStrategyExamples = []string{
-	"remove-dynamic-code", "escape-or-compare-patterns", "restrict-stored-files", "keep-secrets-out-of-output",
 	"parse-plain-data", "guard-object-keys", "hide-account-existence", "protect-account-recovery",
 	"store-passwords-with-a-slow-hash", "secure-the-setting", "enforce-the-field-policy",
 }

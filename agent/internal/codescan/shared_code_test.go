@@ -139,6 +139,9 @@ var sharedCodeMalformed = []struct {
 		sharedPlaceOfRole(r, "operation")["siblings_without"] = []any{r["entries"].([]any)[0].(map[string]any)["id"]}
 	}},
 	{"title on two lines", func(r map[string]any) { sharedPlaceOfRole(r, "operation")["title"] = "first\nsecond" }},
+	{"title with a carriage return", func(r map[string]any) { sharedPlaceOfRole(r, "operation")["title"] = "first\rsecond" }},
+	{"title with a tab", func(r map[string]any) { sharedPlaceOfRole(r, "operation")["title"] = "first\tsecond" }},
+	{"title with a line separator", func(r map[string]any) { sharedPlaceOfRole(r, "operation")["title"] = "first\u2028second" }},
 	{"bad digest", func(r map[string]any) { sharedPlaceOfRole(r, "operation")["sha256"] = "123" }},
 	{"one entry", func(r map[string]any) {
 		p := sharedPlaceOfRole(r, "value_step")
@@ -164,6 +167,9 @@ func TestReadSharedCode(t *testing.T) {
 	}
 	if _, err := readSharedCodeReport(sharedCodeCapture(t, "next")); err != nil {
 		t.Fatalf("wrapper capture: %v", err)
+	}
+	if _, err := readSharedCodeReport(sharedCodeCapture(t, "hostile")); err != nil {
+		t.Fatalf("capture of source with hostile text: %v", err)
 	}
 	older, err := readSharedCodeReport(editSharedCode(t, raw, func(r map[string]any) { delete(r, "shared_code") }))
 	if err != nil || older.SharedCode != nil {

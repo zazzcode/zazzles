@@ -636,11 +636,11 @@
       "required": ["id", "role", "evidence_kind", "location", "sha256", "title", "counts", "entries", "siblings_without"],
       "properties": {
         "id": {"type": "string", "pattern": "^place:v[1-9][0-9]*:[0-9a-f]{64}$"},
-        "role": {"type": "string", "pattern": "^[a-z0-9_]+$", "maxLength": 64},
-        "evidence_kind": {"type": "string", "pattern": "^[a-z0-9_]+$", "maxLength": 64},
+        "role": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "maxLength": 64},
+        "evidence_kind": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "maxLength": 64},
         "location": {"$ref": "#/$defs/span"},
         "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-        "title": {"type": "string", "maxLength": 120},
+        "title": {"description": "One line without control characters or line or paragraph separators.", "type": "string", "maxLength": 120, "pattern": "^[^\u0000-\u001f\u007f-\u009f\u2028\u2029]*$"},
         "counts": {"$ref": "#/$defs/sharedCounts"},
         "entries": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/sharedEntry"}},
         "siblings_without": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}

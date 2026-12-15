@@ -343,12 +343,16 @@ func TestSharedCodeWrappers(t *testing.T) {
 
 var updateSharedCodeCapture = flag.Bool("update-shared-code-capture", false, "rewrite the pinned shared code captures")
 
-// sharedCodeCaptures are judged reports of this scanner for the JavaScript
-// and Next.js fixtures, pinned so that both saved-report readers read real
-// scanner output with operation, value step and wrapper places.
-var sharedCodeCaptures = []struct{ file, fixture, families string }{
-	{"testdata/shared-code-capture/js/findings.json", "js", "sql,xss"},
-	{"testdata/shared-code-capture/next/findings.json", "next", "command"},
+// sharedCodeCaptures are judged reports of this scanner for the JavaScript,
+// Next.js and hostile-text fixtures, pinned so that both saved-report readers
+// read real scanner output with operation, value step and wrapper places.
+var sharedCodeCaptures = []struct {
+	file, fixture, families string
+	files                   map[string]string
+}{
+	{"testdata/shared-code-capture/js/findings.json", "js", "sql,xss", nil},
+	{"testdata/shared-code-capture/next/findings.json", "next", "command", nil},
+	{"testdata/shared-code-capture/hostile/findings.json", "", "sql,xss", sharedHostileApp},
 }
 
 // TestSharedCodeCapture holds the pinned captures equal to the scanner's
@@ -364,7 +368,12 @@ func TestSharedCodeCapture(t *testing.T) {
 	}
 	for n, c := range sharedCodeCaptures {
 		file, path := c.file, paths[n]
-		raw, _ := scanSharedCodeFixture(t, c.fixture, c.families)
+		var raw []byte
+		if c.files != nil {
+			raw, _ = scanSharedCodeFiles(t, c.files, c.families)
+		} else {
+			raw, _ = scanSharedCodeFixture(t, c.fixture, c.families)
+		}
 		saved, err := analysis.ReadSaved(raw)
 		if err != nil {
 			t.Fatal(err)
@@ -590,7 +599,7 @@ func TestScanConsoleSharedCode(t *testing.T) {
 		t.Fatalf("stderr:\n%s", stderr)
 	}
 	raw, stderr := scanSharedCodeFiles(t, map[string]string{"server.js": `const express=require('express');const app=express();
-app.get('/ok',(req,res)=>{res.end('ok')});`})
+app.get('/ok',(req,res)=>{res.end('ok')});`}, "sql", "--run-manifest")
 	saved, err := analysis.ReadSaved(raw)
 	if err != nil || len(saved.SharedCode.Places) != 0 {
 		t.Fatalf("zero-place fixture: %v", err)
@@ -602,16 +611,75 @@ app.get('/ok',(req,res)=>{res.end('ok')});`})
 
 // scanSharedCodeFiles writes files into a fresh tree and scans it like
 // scanSharedCodeFixture, with a run manifest.
-func scanSharedCodeFiles(t *testing.T, files map[string]string) ([]byte, string) {
+func scanSharedCodeFiles(t *testing.T, files map[string]string, families string, extra ...string) ([]byte, string) {
 	t.Helper()
 	dir := t.TempDir()
 	for name, source := range files {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(source), 0o600); err != nil {
+		path := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(source), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
 	old := sharedFixtureRoot
 	sharedFixtureRoot = filepath.Dir(dir)
 	t.Cleanup(func() { sharedFixtureRoot = old })
-	return scanSharedCodeFixture(t, filepath.Base(dir), "sql", "--run-manifest")
+	return scanSharedCodeFixture(t, filepath.Base(dir), families, extra...)
+}
+
+// sharedHostileApp puts hostile text on the first line of each shared
+// function: a raw carriage return, a tab, NUL, a line separator and invalid
+// UTF-8 inside a string and a comment, and a file with carriage returns only.
+var sharedHostileApp = map[string]string{
+	"server.js": `const express = require('express');
+const { findByName } = require('./lib/store');
+const { themeName } = require('./lib/theme');
+const app = express();
+
+app.get('/one', (req, res) => {
+  findByName(req.query.name);
+  res.send('<p>' + themeName(req) + '</p>');
+});
+
+app.get('/two', (req, res) => {
+  findByName(req.query.title);
+  res.send('<div>' + themeName(req) + '</div>');
+});
+`,
+	"lib/store.js": "const mysql = require('mysql');\nconst pool = mysql.createPool({ host: 'localhost' });\n\n" +
+		"function findByName(name) { /* \xff\xfe */ const tag = `a\tb\x00c\x1bd\u2028e\rf`; return pool.query('SELECT * FROM items WHERE name = ?', [name]); }\n\n" +
+		"module.exports = { findByName };\n",
+	"lib/theme.js": "function themeName(req) {\r  const theme = req.cookies.theme;\r  return theme;\r}\r\rmodule.exports = { themeName };\r",
+}
+
+// TestSharedCodeHostileText scans source whose shared functions start with
+// hostile text, with a run manifest: the scan succeeds, every title is one
+// safe line, and the saved report passes the scanner's reader and its HTML
+// and SARIF exports. The pinned capture of this scan feeds the Agent's reader.
+func TestSharedCodeHostileText(t *testing.T) {
+	raw, _ := scanSharedCodeFiles(t, sharedHostileApp, "sql,xss", "--run-manifest")
+	saved, err := analysis.ReadSaved(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(saved.SharedCode.Places) < 2 {
+		t.Fatalf("hostile fixture places: %+v", saved.SharedCode.Places)
+	}
+	for _, p := range saved.SharedCode.Places {
+		if !analysis.SharedTitleValid(p.Title) || strings.ContainsAny(p.Title, "\r\n\t\x00 ") {
+			t.Fatalf("unsafe title %q", p.Title)
+		}
+	}
+	path := filepath.Join(t.TempDir(), "findings.json")
+	if err := os.WriteFile(path, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, mode := range []string{"--export-html", "--export-sarif"} {
+		var out, errOut bytes.Buffer
+		if code := run([]string{mode, path}, &out, &errOut); code != exitOK {
+			t.Fatalf("%s exit %d: %s", mode, code, errOut.String())
+		}
+	}
 }

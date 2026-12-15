@@ -7,8 +7,6 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
-	"strings"
-	"unicode/utf8"
 )
 
 var sharedPlaceIDPattern = regexp.MustCompile(`^place:v[1-9][0-9]*:[0-9a-f]{64}$`)
@@ -87,12 +85,12 @@ func validateSharedPlace(p SharedPlace, entries map[string]bool, useEntry, statu
 	if !sharedLabel(p.Role) || !sharedLabel(p.EvidenceKind) {
 		return errors.New("role: role and evidence kind must be lowercase labels")
 	}
-	if !sharedSpanValid(p.Location) || p.Location.StartLine < 1 || p.Location.EndLine < p.Location.StartLine ||
+	if !sharedSpanValid(p.Location) || !sharedPathSafe(p.Location.File) || p.Location.StartLine < 1 || p.Location.EndLine < p.Location.StartLine ||
 		!validSavedDigest(p.SHA256) {
 		return errors.New("location: invalid source span or digest")
 	}
-	if strings.ContainsAny(p.Title, "\r\n") || utf8.RuneCountInString(p.Title) > sharedTitleLimit || !utf8.ValidString(p.Title) {
-		return errors.New("title: expected one line of at most 120 characters")
+	if !SharedTitleValid(p.Title) {
+		return errors.New("title: expected one line of at most 120 characters without control characters")
 	}
 	if p.Entries == nil || p.SiblingsWithout == nil {
 		return errors.New("entries: non-null arrays are required")
@@ -156,7 +154,7 @@ func sharedLabel(s string) bool {
 		return false
 	}
 	for i := 0; i < len(s); i++ {
-		if c := s[i]; !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_') {
+		if c := s[i]; !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '-' || c == '.') {
 			return false
 		}
 	}

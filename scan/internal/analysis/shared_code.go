@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -123,9 +124,13 @@ func SharedCode(r *AnalysisReport) *SharedCodeReport {
 	}
 	excluded := sharedExcludedSpans(r)
 	usesByEntry, useEntry := map[string][]string{}, map[string]string{}
+	known := make(map[string]bool, len(r.Entries))
+	for _, e := range r.Entries {
+		known[e.ID] = true
+	}
 	for i := range r.Uses {
 		u := &r.Uses[i]
-		if _, ok := status[u.ID]; !ok {
+		if _, ok := status[u.ID]; !ok || !known[u.EntryID] {
 			continue
 		}
 		usesByEntry[u.EntryID] = append(usesByEntry[u.EntryID], u.ID)
@@ -170,7 +175,7 @@ func SharedCode(r *AnalysisReport) *SharedCodeReport {
 	cited := map[string][]sharedKey{}
 	for _, reg := range r.Registrations {
 		for _, e := range reg.DerivedFrom {
-			if e.Kind != "wrapper_definition" || !sharedSourceBacked(e) {
+			if e.Kind != "wrapper_definition" || !sharedSourceBacked(e) || !known[reg.EntryID] {
 				continue
 			}
 			c := add(SharedRoleWrapper, e, sharedTitle(e.Text))
@@ -312,20 +317,69 @@ func SharedStatusGroup(status string) string {
 	return ""
 }
 
+// sharedTitle is the first line of a text as one safe line: each invalid
+// byte becomes U+FFFD, the text ends at the first line break of any kind, every
+// other control character becomes a space, and the cut at 120 characters
+// never splits a character. Any source text gives a title both readers accept.
 func sharedTitle(text string) string {
-	line, _, _ := strings.Cut(text, "\n")
-	line = strings.TrimSpace(strings.TrimSuffix(line, "\r"))
-	if utf8.RuneCountInString(line) <= sharedTitleLimit {
-		return line
+	// Each invalid byte becomes one U+FFFD, as JSON encoding does, so a title
+	// recomputed from a saved report equals the title saved at scan time.
+	var b strings.Builder
+	for _, r := range text {
+		if sharedLineBreak(r) {
+			break
+		}
+		if unicode.IsControl(r) {
+			r = ' '
+		}
+		b.WriteRune(r)
 	}
-	return string([]rune(line)[:sharedTitleLimit])
+	text = b.String()
+	text = strings.TrimSpace(text)
+	if utf8.RuneCountInString(text) > sharedTitleLimit {
+		text = strings.TrimSpace(string([]rune(text)[:sharedTitleLimit]))
+	}
+	return text
+}
+
+func sharedLineBreak(r rune) bool {
+	switch r {
+	case '\n', '\r', '\v', '\f', 0x85, 0x2028, 0x2029:
+		return true
+	}
+	return false
+}
+
+// SharedTitleValid reports whether a title is one line of at most 120
+// characters of valid UTF-8 without control characters or line breaks.
+func SharedTitleValid(t string) bool {
+	return utf8.ValidString(t) && utf8.RuneCountInString(t) <= sharedTitleLimit &&
+		!strings.ContainsFunc(t, func(r rune) bool { return unicode.IsControl(r) || sharedLineBreak(r) })
+}
+
+// sharedPathSafe is the relative source path both readers accept: valid
+// UTF-8, so JSON keeps it as written, with no empty, dot or parent segment
+// and no backslash, colon or control character.
+func sharedPathSafe(path string) bool {
+	if path == "" || !utf8.ValidString(path) || strings.ContainsAny(path, "\\:\x00") {
+		return false
+	}
+	for part := range strings.SplitSeq(path, "/") {
+		if part == "" || part == "." || part == ".." || strings.ContainsFunc(part, func(r rune) bool { return r < ' ' || r == 127 }) {
+			return false
+		}
+	}
+	return true
 }
 
 func sharedSpanValid(s Span) bool { return s.File != "" && s.EndByte > s.StartByte && s.StartByte >= 0 }
 
 // sharedSourceBacked is a place span: a source span with a file digest.
+// It needs a span and digest the readers accept and an evidence kind that is
+// a label, so no source text can make a saved place invalid.
 func sharedSourceBacked(e Evidence) bool {
-	return sharedSpanValid(e.Span) && e.Span.StartLine > 0 && e.Span.EndLine >= e.Span.StartLine && validSavedDigest(e.SHA256)
+	return sharedSpanValid(e.Span) && sharedPathSafe(e.Span.File) && e.Span.StartLine > 0 && e.Span.EndLine >= e.Span.StartLine &&
+		validSavedDigest(e.SHA256) && sharedLabel(e.Kind)
 }
 
 func sharedSpanKey(s Span) [3]string {

@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -159,7 +160,9 @@ func validateSharedPlace(p savedSharedPlace, known bool, i reportIndex) error {
 	if !safePath(s.File) || s.StartLine < 1 || s.EndLine < s.StartLine || s.StartByte < 0 || s.EndByte <= s.StartByte || !isHex(p.SHA256, 64) {
 		return errors.New("invalid_schema: shared place needs a source span and digest")
 	}
-	if strings.ContainsAny(p.Title, "\r\n") || !utf8.ValidString(p.Title) || utf8.RuneCountInString(p.Title) > 120 {
+	if !utf8.ValidString(p.Title) || utf8.RuneCountInString(p.Title) > 120 || strings.ContainsFunc(p.Title, func(r rune) bool {
+		return unicode.IsControl(r) || r == 0x2028 || r == 0x2029
+	}) {
 		return errors.New("invalid_schema: shared place title is one line of at most 120 characters")
 	}
 	if p.Entries == nil || p.SiblingsWithout == nil || len(p.Entries) < 2 {
@@ -229,7 +232,7 @@ func sharedLabel(s string) bool {
 		return false
 	}
 	for k := 0; k < len(s); k++ {
-		if c := s[k]; !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_') {
+		if c := s[k]; !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '-' || c == '.') {
 			return false
 		}
 	}

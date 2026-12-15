@@ -30,7 +30,7 @@ This skill adapts the [Zazz upstream gh-stack skill](https://github.com/zazzcode
 2. Before switching layers or placing a commit, verify branch ownership and
    inspect the staged diff. After changing a lower branch, carry the change into the
    affected upper layers and rerun their gates: rebase layers that were never pushed,
-   and merge the lower branch into layers that have an open pull request. Never
+   and merge the lower branch into layers that were pushed. Never
    force-push those.
 3. Before publishing, inspect `gh stack view --json` and every consecutive
    parent-to-child diff. When publication is authorized, use the installed
@@ -38,7 +38,7 @@ This skill adapts the [Zazz upstream gh-stack skill](https://github.com/zazzcode
    that creates drafts by default. Verify the actual remote base of every PR and
    record a compact stack map and slice evidence.
 4. Verify `sync` effects before running it on shared state. It can rebase and push
-   stack branches, so do not run it on a stack with open pull requests. When multiple remotes are configured, name the intended remote
+   stack branches, so do not run it on a stack with pushed layers. When multiple remotes are configured, name the intended remote
    on commands that support it. Check `gh stack view --json` after synchronization
    because a successful exit alone does not establish that the stack was updated.
    Surface unexpected divergence without discarding work. The owner controls

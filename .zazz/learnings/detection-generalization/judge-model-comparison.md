@@ -6,8 +6,8 @@ Applies to native MongoDB driver records only unless a line says otherwise.
 
 ## The finding
 
-**On the native-driver lab Gemini was more accurate than gpt-6-luna on identical requests.** This is not shown for other
-applications or other families. OpenAI `gpt-6-luna` remains the project's standing judge until the owner decides otherwise.
+**On the native-driver lab Gemini was more accurate than gpt-6-luna on identical requests.** For other applications and
+families the evidence is [below](#four-applications-all-families-with-a-label-2026-12-15) and limited. OpenAI `gpt-6-luna` remains the project's standing judge until the owner decides otherwise.
 
 | Same requests | gpt-6-luna | Gemini |
 |---|---|---|
@@ -40,18 +40,21 @@ The `gpt-6-luna` answers are the saved ones from the same evidence. Counts are C
 | **All** | **True** | **131** | **123** | **123** |
 | | **False** | **87** | **22** | **6** |
 
-- **Same recall, about a quarter of the false findings.** Gemini confirmed no false finding that `gpt-6-luna` did not.
+- **On the lab: the same recall within one route (70 against 69 of 72), and 3 false findings against 13.**
+- **Outside the lab recall can hardly favor Gemini.** True and false records there were both chosen among what `gpt-6-luna`
+  confirmed or called poor practice. The totals carry that bias.
+- Gemini confirmed no false finding in these records that `gpt-6-luna` did not.
 - **No true finding was Protected** by Gemini.
-- **Gemini is surer when right.** Its confirmed true findings are below 0.70 in 10 of 124 answers, against 34 of 124.
+- **Gemini is surer when right.** Its confirmed true findings are below 0.70 in 10 of 113 answers, against 21 of 111. This leaves out
+  the 17 DVWA records chosen because `gpt-6-luna` was weak on them.
 - **Gemini is not stable near the line.** One neutral sentence changed the outcome of 5 of 54 weak records.
 - Two of its four misses against `gpt-6-luna` are XSS findings it called vulnerable at 0.76 and 0.80. The policy sent them
-  to Review because it answered the encoding question `unknown`. That is a policy rule written against the other model.
+  to Review because it answered the encoding question `unknown`, which contradicts the first answer.
 
-**Why this does not decide a switch.** Outside the lab, the false records were chosen among what `gpt-6-luna` confirmed. A
-false finding that only Gemini makes there is not counted. Only two groups have ten or more false records: MongoDB on the
-lab, and no other. The rule set before the run asked for at most 2% fewer true findings in every application and fewer
-false ones in each. DVWA lost one of 37, and two applications have too few false records to show anything. Juice Shop
-above still stands at 36 of 41 against 41.
+**The switch rule fixed before the run fails.** It asked, in every application, for at most 2% fewer true findings and for
+fewer false ones. DVWA lost one of 37. Two applications show no fewer false findings, because they have one false record
+between them. A false finding that only Gemini makes outside the lab is not counted at all. Only one family has ten or more
+false records: MongoDB on the lab. Juice Shop above still stands at 36 of 41 against 41.
 
 ## What makes the comparison fair, and what does not
 

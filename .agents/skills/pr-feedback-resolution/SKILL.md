@@ -58,7 +58,7 @@ checked out. No extra worktree and no cleanup step are needed. Skip the rest of 
 
 **A stacked PR where nothing else is running.** Switch the lane's one worktree to the head branch,
 resolve the feedback, then merge the fixed branch into the upper branches and rerun their gates, as the
-`gh-stack` skill describes. Never force-push a branch with an open pull request.
+`gh-stack` skill describes. Never force-push.
 
 **A stacked PR where another agent is working on a higher branch.** Read this only when it
 applies. A stacked lane normally keeps all its branches in one worktree. When another agent is
@@ -86,7 +86,7 @@ would break that agent's work. In that case:
 
 Prefer deferring a finding whose fix would rewrite large parts of files the upper branch is
 editing, such as a comment sweep or a file split. Record that in the challenge comment, so it is
-done once at the end of the lane instead of in every rebase.
+done once at the end of the lane instead of in every upper branch.
 
 ## Workflow
 

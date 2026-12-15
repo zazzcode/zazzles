@@ -77,7 +77,7 @@ var serverForms = map[string]struct{ imports, expr string }{
 	"xss.js.dompurify":            {"const DOMPurify=require('dompurify');", "DOMPurify.sanitize(req.query.q)"},
 	"xss.js.json-script-escape":   {"", `JSON.stringify(req.query.q).replace(/</g,'\\u003c')`},
 	"xss.js.allowlist-replace":    {"", `req.query.q.replace(/[^\w-]/g,'')`},
-	"xss.js.delete-angles":        {"", `req.query.q.replace(/[<"']/g,'')`},
+	"xss.js.delete-angles":        {"", `req.query.q.replace(/[<>"']/g,'')`},
 }
 
 // serverXSS runs one Express handler and returns its single XSS record.
@@ -177,25 +177,45 @@ func TestProtectionFormContexts(t *testing.T) {
 			})
 		}
 	}
-	// Template autoescape: escaped EJS output at every context a template
-	// position can have; template_code is never an escaped template position,
+	// Escaped template output: EJS and Handlebars at every context a template
+	// position can have. template_code is never an escaped template position,
 	// so the escaped branch of the production recognizer is called for it.
-	row := formRow(t, "xss.js.template-autoescape")
-	covered[row.ID] = true
-	for context, view := range templateContextPage {
-		t.Run(row.ID+"/"+context, func(t *testing.T) {
-			check(t, row, context, templateXSS(t, "ejs", view))
-		})
+	ejs := formRow(t, "xss.js.ejs-escaped-output")
+	for engine, row := range map[string]analysispacks.ProtectionForm{"ejs": ejs, "hbs": formRow(t, "xss.js.handlebars-escaped-output")} {
+		covered[row.ID] = true
+		for context, view := range templateContextPage {
+			if engine == "hbs" {
+				view = strings.ReplaceAll(strings.ReplaceAll(view, "<%= ", "{{"), " %>", "}}")
+			}
+			t.Run(row.ID+"/"+context, func(t *testing.T) {
+				check(t, row, context, templateXSS(t, engine, view))
+			})
+		}
 	}
 	for _, context := range contexts {
 		protection, _, _ := (&flow{}).xssPathProtection(value{}, context, true)
-		if got, want := protection == "encoded", slices.Contains(row.Contexts, context); got != want {
+		if got, want := protection == "encoded", slices.Contains(ejs.Contexts, context); got != want {
 			t.Errorf("escaped output in %s: %s, want protected=%v", context, protection, want)
 		}
 	}
+	// Pug, Vue and React rows promise HTML text only; their other recorded
+	// positions are stated in their limits and pinned in TestProtectionFormLimits.
+	pug := formRow(t, "xss.js.pug-escaped-text")
+	covered[pug.ID] = true
+	t.Run(pug.ID+"/html_text", func(t *testing.T) { check(t, pug, "html_text", templateXSS(t, "pug", "p #{value}")) })
+	for id, file := range map[string][2]string{
+		"xss.js.vue-text-interpolation": {"view.vue", `<script setup>const value=location.hash</script><template><div>{{value}}</div></template>`},
+		"xss.js.react-text-child":       {"browser.jsx", "import React from 'react';const value=location.hash;const View=()=> <p>{value}</p>"},
+	} {
+		row := formRow(t, id)
+		covered[id] = true
+		t.Run(id+"/html_text", func(t *testing.T) {
+			check(t, row, "html_text", onlyXSS(t, analyzeRoot(t, map[string]string{file[0]: file[1]}, "")))
+		})
+	}
 	// Angular default sanitization: the adapter records [innerHTML] as
 	// html_text and [href]/[src] as url, and no other context.
-	row = formRow(t, "xss.js.angular-default-sanitization")
+	row := formRow(t, "xss.js.angular-default-sanitization")
 	covered[row.ID] = true
 	for context, template := range map[string]string{"html_text": `<div [innerHTML]="value"></div>`, "url": `<a [href]="value">x</a>`} {
 		t.Run(row.ID+"/"+context, func(t *testing.T) {
@@ -329,63 +349,4 @@ func TestProtectionFormAcceptedShapes(t *testing.T) {
 			}
 		})
 	}
-}
-
-// TestProtectionFormLimits pins the recognizer behaviour each limit sentence
-// states, so a change to the recognizer forces the row to be rewritten.
-func TestProtectionFormLimits(t *testing.T) {
-	script := serverContextPage["script"]
-	for _, tt := range []struct{ name, row, keyword, page, expr string }{
-		{"sticky allow-list is still accepted", "xss.js.allowlist-replace", "y (sticky) flag", serverContextPage["html_text"], `req.query.q.replace(/[^\w-]/gy,'')`},
-		{"sticky angle deletion is still accepted", "xss.js.delete-angles", "y (sticky) flag", serverContextPage["html_text"], `req.query.q.replace(/</gy,'')`},
-		{"sticky script escape is still accepted", "xss.js.json-script-escape", "y flag", script, `JSON.stringify(req.query.q).replace(/</gy,'\\u003c')`},
-		// One backslash in the JS source: the replacement is the character '<'.
-		{"single-backslash escape is still accepted", "xss.js.json-script-escape", "single-backslash", script, "JSON.stringify(req.query.q).replace(/</g,'" + `\` + "u003c')"},
-		{"a call between JSON and the escape is still accepted", "xss.js.json-script-escape", "unchanged", script, `JSON.stringify(req.query.q).slice(1,-1).replace(/</g,'\\u003c')`},
-		{"a named binding's member chain is still accepted", "xss.js.he-encode", "member chain", serverContextPage["html_text"], `encode.bind(null)(req.query.q)`},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			row := formRow(t, tt.row)
-			if !strings.Contains(row.Limit, tt.keyword) {
-				t.Fatalf("%s limit does not state %q", row.ID, tt.keyword)
-			}
-			if u := serverXSS(t, "const {encode}=require('he');", fmt.Sprintf(tt.page, tt.expr), nil); !protectedXSS(u) {
-				t.Fatalf("protection %s: the limit sentence of %s is stale", u.XSS.Protection, row.ID)
-			}
-		})
-	}
-	t.Run("browser innerHTML ignores the template position", func(t *testing.T) {
-		u := browserXSS(t, "import DOMPurify from 'dompurify';document.body.innerHTML=`<input value=\"${DOMPurify.sanitize(location.hash)}\">`")
-		if u.XSS.OutputContext != "html_text" || !protectedXSS(u) {
-			t.Fatalf("%s/%s: the dompurify limit sentence is stale", u.XSS.OutputContext, u.XSS.Protection)
-		}
-	})
-	t.Run("new URL with a request base is suppressed", func(t *testing.T) {
-		r := analyzeRoot(t, map[string]string{"app.js": formPrelude + "app.get('/a',(req,res)=>{res.redirect(new URL('/p/'+req.query.to,req.query.base))});"}, "")
-		if n := len(usesOf(r, "open_redirect_candidate", "")); n != 0 {
-			t.Fatalf("%d redirect records: the fixed-origin limit sentence is stale", n)
-		}
-	})
-	t.Run("a separator alone is classified as a bounded prefix", func(t *testing.T) {
-		row := formRow(t, "path.js.prefix_boundary")
-		r := analyzeRoot(t, map[string]string{"app.js": formPrelude + "const fs=require('fs');const path=require('path');" +
-			"app.get('/a',(req,res)=>{const p=path.resolve('/srv',req.query.name);if(!p.startsWith(path.sep))return res.end();res.send(fs.readFileSync(p))});"}, "")
-		if !strings.Contains(row.Limit, "startsWith(path.sep)") || !slices.Contains(pathGuardKinds(r), analysis.PathGuardPrefixBoundary) {
-			t.Fatalf("guards %v: the prefix_boundary limit sentence is stale", pathGuardKinds(r))
-		}
-	})
-	t.Run("a line break after the leading slash is accepted as a fixed prefix", func(t *testing.T) {
-		row := formRow(t, "redirect.js.fixed-prefix")
-		r := analyzeRoot(t, map[string]string{"app.js": formPrelude + "app.get('/a',(req,res)=>{res.redirect(`/\n${req.query.to}`)});"}, "")
-		if !strings.Contains(row.Limit, "line break") || len(usesOf(r, "open_redirect_candidate", "")) != 0 {
-			t.Fatal("the fixed-prefix limit sentence is stale")
-		}
-	})
-	t.Run("sanitize-html version range is not matched", func(t *testing.T) {
-		u := serverXSS(t, "const sanitizeHtml=require('sanitize-html');", fmt.Sprintf(serverContextPage["html_text"], "sanitizeHtml(req.query.q)"),
-			map[string]string{"package.json": `{"dependencies":{"express":"4.18.2","sanitize-html":"^1.4.2"}}`})
-		if u.XSS.Protection != "sanitized" {
-			t.Fatalf("protection %s", u.XSS.Protection)
-		}
-	})
 }

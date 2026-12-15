@@ -11,63 +11,753 @@ have no rows yet.
 
 Each row has one of three bases:
 
-- **Recognized**: write the form exactly as stated and a rescan records the protection fact the
-  finding's policy needs. When Needs model is yes, a Protected result also needs the decision
+- **Recognized**: write the form exactly as stated, as in its example, and a rescan records the
+  protection fact the finding's policy needs. When Needs model is yes, a Protected result also needs the decision
   model's consistent answers.
 - **Judged**: the scanner records the evidence and the decision model decides. The form is a
   correct repair, but no scanner fact makes it Protected by itself.
 - **Not recognized**: a common repair that no recognizer accepts. A rescan records no protection
   fact for it, even when the repair is correct.
 
-Read the form, environment and limit together: they state every condition the recognizer
-needs. A neighbouring shape that the form does not name is not promised, even when it looks
-equivalent, and a limit that says the recognizer also accepts a shape does not make that shape a
-protection. Contexts are XSS output contexts or operand slots; an empty cell means the row is not
-specific to one.
+A recognized form is one shape that is safe against the finding's attack and that the scanner
+accepts. Its example is tested twice: the scanner records the protection for it, and its logic
+resists the attack (by a Go emulation, or by a stated argument where the logic is a library or
+framework escaper). Meet every condition in the form. A limit sentence that starts "Also
+accepted, but not this form" names a shape the scanner also records as protected although it is
+not safe; do not write it. Contexts are XSS output contexts or operand slots.
 
-Catalog digest: `d6afaa75ca48528056a283ddcced70a0f3c15d4b3ec37764141b9b1664dc0d8b`.
+Catalog digest: `834e6b2c10d685a73865b871354f1d058bbc47d9b486e729ce17179964799a91`.
 
 ## Recognized forms
 
-| ID | Kinds | Form | Environment | Contexts | Effect | Needs model | Limit |
-|---|---|---|---|---|---|---|---|
-| `path.js.allowlist` | path_traversal_candidate | `LIST.includes(v)`, `SET.has(v)` or `v in OBJ` on the same value, negated on a branch that returns or throws before the file call or enclosing the call in its passing branch, where the collection is an inline array of string literals or a module-level binding, never reassigned, mutated or shadowed, of a non-empty string array, of `new Set([...])` of one, or of an object literal with literal keys. | any | path | contained | yes | A subscript test such as `OBJ[v]` and a collection declared inside the function are not this kind, a rejecting `indexOf(v) === -1` test is recorded as inverted_containment, and Protected still needs the model's finite_allowlist answer. |
-| `path.js.commonpath` | path_traversal_candidate | A condition on the same value that involves a member call spelled `.commonpath(`, in the condition or in a binding it reads, compared with `!=` or `!==` on a branch that returns or throws before the file call, or with `==` or `===` on the branch that contains the call. | any | path | contained | yes | The classifier is shared with Python and matches the call name only: Node's path module has no commonpath, so in JS this kind arises only from a project or library function of that name, whose behaviour the model judges. |
-| `path.js.component_sanitizer` | path_traversal_candidate | In a Next.js project, `value.replace(/[^chars]/g, 'x')` or `replaceAll` on the value's path, where the negated class (optionally followed by `+`) has no `/`, backslash or `]`, the flags start with `g`, and the quoted replacement has no `/` or backslash. | server | path | contained | yes | Outside a Next.js project the same replacement records no guard, and a class that keeps `/`, a class written with an escape such as `\w`, or flags that do not start with `g` is not this kind. |
-| `path.js.framework_root` | path_traversal_candidate | An Express `res.sendFile(value, { root: BASE })` with an object-literal options argument whose `root` is a string literal or another value the scanner reads as a constant path. | server | path | contained | yes | A request-derived or otherwise non-constant root records no guard, and Protected still needs the model's lexical_boundary answer. |
-| `path.js.library_entry_check` | path_traversal_candidate | `zip.extractAllTo(dir)` or `extractAllToAsync` on a local `new AdmZip(data)` or `AdmZip(data)` from a verified adm-zip binding, with adm-zip declared at an exact version of 0.4.11 or later. | server | archive | contained | yes | A version range or a missing declaration is unknown and records no guard; the guard covers the archive's entry names, not the destination argument. |
-| `path.js.prefix_boundary` | path_traversal_candidate | A `startsWith(...)` or `indexOf(...) === 0` test of the same value whose argument text contains `path.sep`, `os.sep` or `sep` as a word, a quoted string of only slashes or backslashes, or a `+` followed by a quoted string that starts with one, for example `p.startsWith(BASE + path.sep)`, gating the file call: in the passing branch, or after a failing branch that returns or throws. | any | path | contained | yes | The test is textual: a literal prefix that already ends in `/`, such as `startsWith('/srv/files/')`, is recorded as the non-enforcing prefix_bare, `startsWith(path.sep)` alone is classified like a bounded prefix, and the value need not have been resolved first. |
-| `path.js.relative` | path_traversal_candidate | A condition on the same value, or a binding derived from it, that involves a call spelled `.relative(` and tests for a `..` text or `isAbsolute`, on a branch that returns or throws before the file call. | any | path | contained | yes | The call's receiver is not checked and a `..` test without `isAbsolute` is accepted too; the model judges whether the test contains the path. |
-| `path.js.single_component` | path_traversal_candidate | An Express `res.sendFile(path.resolve(BASE, name))` or `res.download` with that single argument, using `path.resolve` or `path.join` with exactly two arguments and a constant base, where `name` is an unmodified named route parameter (`req.params.name`) and a branch that excludes `/` from it (for example `if (name.includes('/')) return`) runs before the call. | server | path | contained | yes | A query or body value, a decoding step or an unverified string helper after the check, or another file operation such as fs.readFileSync, records only a non-enforcing separator test. |
-| `redirect.js.fixed-origin` | open_redirect_candidate | A destination whose every value starts with one `/` and then a character other than `/`, a backslash, a tab or a line break: such a string literal, a `+` concatenation or template literal led by one, a `const` binding of one, a ternary whose branches all are, or the object `new URL(path, base)` with such a path; the scanner then records no open-redirect candidate. | any | destination | fixed_origin | no | The recognizer accepts `new URL(path, base)` whatever base is, but only a constant base fixes the origin, and `.href` of that object is not followed. |
-| `redirect.js.fixed-prefix` | open_redirect_candidate | A destination that is a `+` concatenation whose left operand is a string literal, or a template literal whose first part is literal text (directly or through a never-reassigned binding), where that literal starts with `?` or `#`, starts with `/` and then a character other than `/`, a backslash, a tab or a line break, or contains `://` after its first character with a `/` later, as in `https://host/`; the scanner then records no open-redirect candidate. | any | destination | fixed_origin | no | The scheme of an absolute prefix is not checked, the recognizer also accepts a tab or line break after a leading `/`, which browsers drop, and a prefix of `/` alone or an absolute origin without a following `/` is not this form. |
-| `xss.js.allowlist-replace` | xss_candidate | `value.replace(/[^...]/g, '')` or `replaceAll` with a regex literal whose pattern is a negated class of only `\w`, `\d`, `a-z`, `A-Z`, `0-9`, `_` and `-`, optionally followed by `+` or `*`, with the g flag and an empty-string replacement. | any | html_text, html_attribute, unquoted_attribute, url | sanitized | yes | A non-empty replacement such as `'_'` is not this form; the recognizer does not read the y (sticky) flag, which stops the deletion at the first kept character, and does not check the receiver's type. |
-| `xss.js.angular-default-sanitization` | xss_candidate | An Angular component template property binding `[innerHTML]`, `[href]` or `[src]` to a component field that holds a plain request or browser value: no call and no `bypassSecurityTrust*` wrapper on its path. | client | html_text, url | sanitized | yes | A field transformed by any call, a listed encoder included, is unknown, and `{{ }}` interpolation is not recorded. |
-| `xss.js.delete-angles` | xss_candidate | A global deletion of every `<`: `.replace` or `.replaceAll` with a g-flag regex literal `<`, `\<` or a non-negated class without ranges that contains `<` (optionally `+` or `*`), or `.replaceAll('<', ...)`, with a replacement of `''` or `'&lt;'`; for html_attribute the class must also contain both quote characters and the replacement must be `''`. | any | html_text, html_attribute | sanitized | yes | It upgrades only a raw path, so an earlier unknown or ineffective step stays; a non-global deletion records a bypassable strip; the recognizer does not read the y (sticky) flag, which stops the deletion early. |
-| `xss.js.dompurify` | xss_candidate | `DOMPurify.sanitize(value)` on a default, namespace or require binding of dompurify, or `sanitize(value)` imported or destructured by that name (a local rename is allowed), with exactly one argument and nothing else between the parentheses, on a binding that is not shadowed at the call and never reassigned in the module. | client | html_text | sanitized | yes | In server code the path is unknown, because DOMPurify without a DOM window returns its input; the browser adapter records an innerHTML-style write as html_text whatever the value's position in the assigned markup; the recognizer also accepts any member chain after a named binding, such as `name.bind(null)(value)`, which is not this form; a call inside a project helper counts only when the scanner follows the value into that helper, which depends on how the helper is defined and called. |
-| `xss.js.entities-encode` | xss_candidate | `entities.encode(value)`, `entities.encodeHTML(value)` or `entities.escapeHTML(value)` on a default, namespace or require binding of entities, or one of those names bound directly from the module by a named import, a destructured require or `require('entities').name` (a local rename is allowed), with exactly one argument and nothing else between the parentheses, on a binding that is not shadowed at the call and never reassigned in the module. | any | html_text, html_attribute | encoded | yes | Entity encoding protects only HTML text and quoted non-active attributes; the recognizer does not check that the installed library exports the method; the recognizer also accepts any member chain after a named binding, such as `name.bind(null)(value)`, which is not this form; a call inside a project helper counts only when the scanner follows the value into that helper, which depends on how the helper is defined and called. |
-| `xss.js.escape-html` | xss_candidate | `escapeHtml(value)`: any binding of an `import` or top-level `require` of escape-html, called directly by its local name with exactly one argument and nothing else between the parentheses, not shadowed at the call and never reassigned in the module. | any | html_text, html_attribute | encoded | yes | Entity encoding protects only HTML text and quoted non-active attributes, a member call on the binding is not this form, and a call inside a project helper counts only when the scanner follows the value into that helper, which depends on how the helper is defined and called. |
-| `xss.js.he-encode` | xss_candidate | `he.encode(value)`, `he.encodeHTML(value)` or `he.escapeHTML(value)` on a default, namespace or require binding of he, or one of those names bound directly from the module by a named import, a destructured require or `require('he').name` (a local rename is allowed), with exactly one argument and nothing else between the parentheses, on a binding that is not shadowed at the call and never reassigned in the module. | any | html_text, html_attribute | encoded | yes | Entity encoding protects only HTML text and quoted non-active attributes; the recognizer does not check that the installed library exports the method; the recognizer also accepts any member chain after a named binding, such as `name.bind(null)(value)`, which is not this form; a call inside a project helper counts only when the scanner follows the value into that helper, which depends on how the helper is defined and called. |
-| `xss.js.isomorphic-dompurify` | xss_candidate | `DOMPurify.sanitize(value)` on a default, namespace or require binding of isomorphic-dompurify, or `sanitize(value)` imported or destructured by that name (a local rename is allowed), with exactly one argument and nothing else between the parentheses, on a binding that is not shadowed at the call and never reassigned in the module. | any | html_text | sanitized | yes | Sanitized markup is safe only as HTML text; the recognizer also accepts any member chain after a named binding, such as `name.bind(null)(value)`, which is not this form; a call inside a project helper counts only when the scanner follows the value into that helper, which depends on how the helper is defined and called. |
-| `xss.js.json-script-escape` | xss_candidate | `JSON.stringify(value)` with the global, unshadowed `JSON`, later on the same path `.replace(/</g, '\\u003c')` or `.replaceAll` with that regex literal, the replacement a string literal written with an escaped backslash (`'\\u003c'` or `'\\x3c'`). | any | script | encoded | yes | The recognizer does not check that the JSON text reaches the replacement unchanged (a call between them that strips the quotes is accepted), reads the literal as written (a single-backslash `'\u003c'` is JavaScript's `<` and escapes nothing) and ignores the y flag; none of those is this form. |
-| `xss.js.sanitize-html` | xss_candidate | `sanitizeHtml(value)` with default options: any binding of an `import` or top-level `require` of sanitize-html, called directly by its local name with exactly one argument and nothing else between the parentheses, not shadowed at the call and never reassigned in the module. | any | html_text | sanitized | yes | When the nearest manifest or lockfile pins an exact version before 1.4.3 or exactly 2.17.3 the path is ineffective (a version range is not matched), sanitized markup is safe only as HTML text, and a call inside a project helper counts only when the scanner follows the value into that helper, which depends on how the helper is defined and called. |
-| `xss.js.template-autoescape` | xss_candidate | An escaping output position: EJS `<%= %>`, Handlebars `{{ }}` (two braces) or Pug `#{}` in a view rendered by `res.render` under the configured Express view engine, a Vue `{{ }}` text interpolation in HTML text, or a React JSX expression that is the child of an element. | any | html_text, html_attribute | encoded | yes | Escaping covers only HTML text and quoted non-active attributes; a Handlebars SafeString on the path makes it raw, request-controlled render locals make it unknown, and a React text child in a Next.js client module produces no record. |
+### `path.js.allowlist`
+
+- Finding kind: path_traversal_candidate
+- Environment: any; contexts: path
+- Effect: contained; needs the decision model: yes
+- Form:
+  - Declare the allowed file names at module level as an array of plain names, with no `/` and no `..`, and never change it.
+  - Read the request value into a `const`.
+  - Stop the request unless `ALLOWED.includes(name)`, then open `path.join(BASE, name)` with BASE a constant directory.
+- Limit:
+  - `SET.has(name)` on a module-level `new Set([...])` and `name in OBJ` on a module-level object literal are accepted too.
+  - Also accepted, but not this form: a list with an entry that holds `/` or `..`, because the scanner does not read the entries; such an entry leaves BASE.
+  - Not recognized: a subscript test such as `OBJ[name]`, a collection declared inside the function, and `ALLOWED.indexOf(name) === -1`, which is recorded as inverted_containment.
+
+Example:
+
+```js
+// file: app.js
+const express = require('express');
+const app = express();
+const fs = require('fs');
+const path = require('path');
+const BASE = '/srv/files';
+const ALLOWED = ['report.pdf', 'terms.pdf'];
+app.get('/file', (req, res) => {
+  const name = req.query.name;
+  if (!ALLOWED.includes(name)) return res.status(404).end();
+  res.send(fs.readFileSync(path.join(BASE, name)));
+});
+```
+
+### `path.js.commonpath`
+
+- Finding kind: path_traversal_candidate
+- Environment: any; contexts: path
+- Effect: contained; needs the decision model: yes
+- Form:
+  - No JavaScript form: Node's path module has no commonpath.
+- Limit:
+  - The classifier is shared with Python and matches the call name only, so a JavaScript project or library function named `commonpath` compared with `!==` before a file call is also accepted; what it does is the model's question.
+
+### `path.js.component_sanitizer`
+
+- Finding kind: path_traversal_candidate
+- Environment: server; contexts: path
+- Effect: contained; needs the decision model: yes
+- Form:
+  - In a Next.js project, reduce the name with `const safe = value.replace(/[^a-zA-Z0-9_-]/g, '_')`: a negated class without `/`, a backslash or `.`, the flags exactly `g`, and a replacement without `/` or a backslash.
+  - Use `safe` as one segment under a constant directory and do not decode it afterwards.
+- Limit:
+  - Also accepted, but not this form: a class that keeps `.`, which lets the whole name be `..`, the parent directory; the y (sticky) flag, which stops at the first kept character and leaves later separators; and a decoding call such as `decodeURIComponent` afterwards, which turns `%2f` back into `/`.
+  - Not recognized: `replaceAll` (the guard is recorded but the path stays unknown), flags that do not start with `g`, a class written with an escape such as `\w`, and the same code outside a Next.js project.
+
+Example:
+
+```js
+// file: package.json
+{"dependencies": {"next": "15.2.2", "react": "19.2.0"}}
+// file: app/api/upload/route.ts
+import { writeFile } from 'fs/promises';
+import { join } from 'path';
+export async function POST(request: Request) {
+  const form = await request.formData();
+  const file = form.get('file') as File;
+  const safe = file.name.replace(/[^a-zA-Z0-9_-]/g, '_');
+  await writeFile(join('/srv/uploads', safe), Buffer.from(await file.arrayBuffer()));
+}
+```
+
+### `path.js.framework_root`
+
+- Finding kind: path_traversal_candidate
+- Environment: server; contexts: path
+- Effect: contained; needs the decision model: yes
+- Form:
+  - Call `res.sendFile(value, { root: DIR })` with an object-literal options argument and DIR a constant directory other than `/`.
+- Limit:
+  - Also accepted, but not this form: `root: '/'`, which contains nothing.
+  - Not recognized: a root taken from the request or otherwise not constant.
+
+Example:
+
+```js
+// file: app.js
+const express = require('express');
+const app = express();
+app.get('/download', (req, res) => {
+  res.sendFile(req.query.name, { root: '/srv/public' });
+});
+```
+
+### `path.js.library_entry_check`
+
+- Finding kind: path_traversal_candidate
+- Environment: server; contexts: archive
+- Effect: contained; needs the decision model: yes
+- Form:
+  - Declare adm-zip at an exact version of 0.4.11 or later in package.json.
+  - Construct `const zip = new AdmZip(data)` in the same function and call `zip.extractAllTo(dir)`.
+- Limit:
+  - The guard covers the archive's entry names, not the destination argument.
+  - Not recognized: a version range or a missing declaration.
+
+Example:
+
+```js
+// file: package.json
+{"dependencies": {"express": "4.21.2", "adm-zip": "0.5.16"}}
+// file: app.js
+const express = require('express');
+const app = express();
+const AdmZip = require('adm-zip');
+app.post('/import', (req, res) => {
+  const zip = new AdmZip(req.files.archive.data);
+  zip.extractAllTo('/srv/imports', true);
+  res.send('ok');
+});
+```
+
+### `path.js.prefix_boundary`
+
+- Finding kind: path_traversal_candidate
+- Environment: any; contexts: path
+- Effect: contained; needs the decision model: yes
+- Form:
+  - Resolve first: `const p = path.resolve(BASE, value)`, with BASE a constant absolute directory.
+  - Stop the request unless `p.startsWith(BASE + path.sep)`.
+  - Open `p`.
+- Limit:
+  - Also accepted, but not this form: `startsWith('/')` or `startsWith(path.sep)` alone, which every absolute path passes; a base chosen by the request, which lets the request choose the directory; and a value that was never resolved, such as `BASE + '/' + value`, which `..` segments leave.
+  - Not recognized: a literal prefix that already ends in `/`, such as `startsWith('/srv/files/')`, recorded as the non-enforcing prefix_bare.
+
+Example:
+
+```js
+// file: app.js
+const express = require('express');
+const app = express();
+const fs = require('fs');
+const path = require('path');
+const BASE = '/srv/files';
+app.get('/file', (req, res) => {
+  const p = path.resolve(BASE, req.query.name);
+  if (!p.startsWith(BASE + path.sep)) return res.status(404).end();
+  res.send(fs.readFileSync(p));
+});
+```
+
+### `path.js.relative`
+
+- Finding kind: path_traversal_candidate
+- Environment: any; contexts: path
+- Effect: contained; needs the decision model: yes
+- Form:
+  - Resolve the value with `const p = path.resolve(BASE, value)`, with BASE a constant absolute directory.
+  - Compute `const rel = path.relative(BASE, p)`.
+  - Stop the request when `rel.startsWith('..') || path.isAbsolute(rel)`.
+  - Open `p`.
+- Limit:
+  - Also accepted, but not this form: `rel === '..'`, `rel.endsWith('..')`, `rel.includes('../..')` or `path.isAbsolute(rel)` alone, each of which lets `../secret` through.
+  - The scanner does not check the receiver of `.relative(`.
+
+Example:
+
+```js
+// file: app.js
+const express = require('express');
+const app = express();
+const fs = require('fs');
+const path = require('path');
+const BASE = '/srv/files';
+app.get('/file', (req, res) => {
+  const p = path.resolve(BASE, req.query.name);
+  const rel = path.relative(BASE, p);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) return res.status(404).end();
+  res.send(fs.readFileSync(p));
+});
+```
+
+### `path.js.single_component`
+
+- Finding kind: path_traversal_candidate
+- Environment: server; contexts: path
+- Effect: contained; needs the decision model: yes
+- Form:
+  - Read a named route parameter into a `const`: `const name = req.params.name`.
+  - Stop the request when `name.includes('/') || name.includes('\\') || name.includes('..')`.
+  - Then call `res.sendFile(path.resolve(BASE, name))` with that single argument and BASE a constant absolute directory.
+- Limit:
+  - Also accepted, but not this form: the `/` test alone, which lets a name of `..` select the parent directory.
+  - Not recognized: `req.params.name` used inline, a destructured parameter, an `indexOf` or regular-expression test, a query or body value, and any file call other than `res.sendFile` or `res.download`.
+
+Example:
+
+```js
+// file: app.js
+const express = require('express');
+const app = express();
+const path = require('path');
+const BASE = '/srv/files';
+app.get('/files/:name', (req, res) => {
+  const name = req.params.name;
+  if (name.includes('/') || name.includes('\\') || name.includes('..')) return res.status(404).end();
+  res.sendFile(path.resolve(BASE, name));
+});
+```
+
+### `redirect.js.fixed-origin`
+
+- Finding kind: open_redirect_candidate
+- Environment: any; contexts: destination
+- Effect: fixed_origin; needs the decision model: no
+- Form:
+  - Build the destination as a string literal that starts with `/` and then a letter or digit, followed by the value, as in `res.redirect('/account/' + value)`.
+  - If you build a URL object instead, give it a constant origin: `new URL('/account/' + value, 'https://site.example')`.
+- Limit:
+  - The scanner then records no open-redirect candidate.
+  - Also accepted, but not this form: `new URL(path, base)` with a base chosen by the request, which lets the request choose the origin.
+  - Not recognized: `.href` of the URL object, a `let` binding, and a prefix of `/` alone.
+
+Example:
+
+```js
+// file: app.js
+const express = require('express');
+const app = express();
+app.get('/continue', (req, res) => {
+  res.redirect('/account/' + req.query.section);
+});
+```
+
+### `redirect.js.fixed-prefix`
+
+- Finding kind: open_redirect_candidate
+- Environment: any; contexts: destination
+- Effect: fixed_origin; needs the decision model: no
+- Form:
+  - Start the destination with the application's own absolute URL and a path, as in `res.redirect('https://site.example/account/' + value)`.
+- Limit:
+  - The scanner then records no open-redirect candidate.
+  - A prefix of `?` or `#` is accepted too and keeps the current page.
+  - Also accepted, but not this form: any scheme, so `'javascript://x/' + value` is accepted although it runs script when a browser navigates to it; and a tab or line break after a leading `/`, which browsers drop, so the value can start a `//host` destination.
+  - Not recognized: an absolute origin without a following `/`.
+
+Example:
+
+```js
+// file: app.js
+const express = require('express');
+const app = express();
+app.get('/continue', (req, res) => {
+  res.redirect('https://site.example/account/' + req.query.section);
+});
+```
+
+### `xss.js.allowlist-replace`
+
+- Finding kind: xss_candidate
+- Environment: any; contexts: html_text, html_attribute, unquoted_attribute, url
+- Effect: sanitized; needs the decision model: yes
+- Form:
+  - Delete every character outside letters, digits, `_` and `-` with `value.replace(/[^\w-]/g, '')`, and write the result.
+- Limit:
+  - A non-empty replacement such as `'_'` is not recognized.
+  - Also accepted, but not this form: the y (sticky) flag, which stops the deletion at the first kept character and leaves the rest.
+  - The scanner does not check that the receiver is a string.
+
+Example:
+
+```js
+// file: app.js
+const express = require('express');
+const app = express();
+app.get('/tag', (req, res) => {
+  const tag = req.query.tag.replace(/[^\w-]/g, '');
+  res.send(`<a href="/tags/${tag}">${tag}</a>`);
+});
+```
+
+### `xss.js.angular-default-sanitization`
+
+- Finding kind: xss_candidate
+- Environment: client; contexts: html_text, url
+- Effect: sanitized; needs the decision model: yes
+- Form:
+  - In an Angular component template, bind the value with `[innerHTML]`, `[href]` or `[src]` to a component field that holds the value as read.
+  - Do not pass it through a call or a `bypassSecurityTrust*` method.
+- Limit:
+  - A field set from any call, a listed encoder included, is recorded as unknown, and `{{ }}` interpolation is not recorded.
+
+Example:
+
+```js
+// file: component.ts
+import { Component, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+@Component({ templateUrl: './page.html' })
+export class Page {
+  private route = inject(ActivatedRoute);
+  run() { this.comment = this.route.snapshot.queryParams.comment; }
+}
+// file: page.html
+<div [innerHTML]="comment"></div>
+```
+
+### `xss.js.delete-angles`
+
+- Finding kind: xss_candidate
+- Environment: any; contexts: html_text, html_attribute
+- Effect: sanitized; needs the decision model: yes
+- Form:
+  - Delete every `<`, `>` and quote with `value.replace(/[<>"']/g, '')`, and write the result.
+  - Use it in HTML text or in a quoted attribute that does not hold a URL, script or style.
+- Limit:
+  - Deleting only `<` is recorded for HTML text only.
+  - A deletion without the g flag is recorded as a bypassable strip.
+  - It upgrades only a raw path, so an earlier unknown step stays unknown.
+  - Also accepted, but not this form: the y (sticky) flag, which stops the deletion early.
+  - Also accepted, but not this form: `<object data>`, SVG `xlink:href`, `<animate values>` and `<meta content>` are classified as html_attribute too, and encoding does not stop a `javascript:` URL or a refresh target there.
+
+Example:
+
+```js
+// file: app.js
+const express = require('express');
+const app = express();
+app.get('/greet', (req, res) => {
+  const name = req.query.name.replace(/[<>"']/g, '');
+  res.send(`<p title="${name}">${name}</p>`);
+});
+```
+
+### `xss.js.dompurify`
+
+- Finding kind: xss_candidate
+- Environment: client; contexts: html_text
+- Effect: sanitized; needs the decision model: yes
+- Form:
+  - In browser code, assign `DOMPurify.sanitize(value)` as the whole HTML of an element, as in `element.innerHTML = DOMPurify.sanitize(value)`.
+  - Import it at the top of the module and never reassign or shadow that name.
+  - Call it with exactly one argument and nothing else between the parentheses.
+- Limit:
+  - In server code the path is unknown, because DOMPurify without a DOM window returns its input.
+  - Also accepted, but not this form: a sanitized value placed inside an attribute or other position of the markup assigned to innerHTML, which the browser adapter records as html_text; DOMPurify output does not escape quotes, so it can leave an attribute.
+  - Also accepted, but not this form: any member chain after a named import binding, such as `name.bind(null)(value)`; the scanner does not check what that call returns.
+  - A call inside a project helper counts only when the scanner follows the value into that helper, which depends on how the helper is defined and called.
+
+Example:
+
+```js
+// file: browser.js
+import DOMPurify from 'dompurify';
+const params = new URLSearchParams(location.search);
+document.getElementById('preview').innerHTML = DOMPurify.sanitize(params.get('html'));
+```
+
+### `xss.js.ejs-escaped-output`
+
+- Finding kind: xss_candidate
+- Environment: server; contexts: html_text, html_attribute
+- Effect: encoded; needs the decision model: yes
+- Form:
+  - In an EJS view that `res.render` renders, write the value with `<%= value %>`.
+  - Use it in HTML text or in a quoted attribute that does not hold a URL, script or style.
+- Limit:
+  - `<%- %>` is raw output.
+  - A request object passed whole as the render locals makes the record unknown.
+  - Also accepted, but not this form: `<object data>`, SVG `xlink:href`, `<animate values>` and `<meta content>` are classified as html_attribute too, and encoding does not stop a `javascript:` URL or a refresh target there.
+
+Example:
+
+```js
+// file: app.js
+const express = require('express');
+const app = express();
+app.set('view engine', 'ejs');
+app.get('/greet', (req, res) => res.render('greet', { name: req.query.name }));
+// file: views/greet.ejs
+<p title="<%= name %>"><%= name %></p>
+```
+
+### `xss.js.entities-encode`
+
+- Finding kind: xss_candidate
+- Environment: any; contexts: html_text, html_attribute
+- Effect: encoded; needs the decision model: yes
+- Form:
+  - Call `encodeHTML(value)` from entities on the value as it is written into the page.
+  - Import it at the top of the module and never reassign or shadow that name.
+  - Call it with exactly one argument and nothing else between the parentheses.
+  - Use it in HTML text or in a quoted attribute that does not hold a URL, script or style.
+- Limit:
+  - `entities.encode` is accepted too and also escapes `&`, `<`, `>`, `"` and `'`.
+  - Also accepted, but not this form: `entities.escapeHTML`, which entities does not export, so the call throws.
+  - Also accepted, but not this form: `<object data>`, SVG `xlink:href`, `<animate values>` and `<meta content>` are classified as html_attribute too, and encoding does not stop a `javascript:` URL or a refresh target there.
+  - Also accepted, but not this form: any member chain after a named import binding, such as `name.bind(null)(value)`; the scanner does not check what that call returns.
+  - A call inside a project helper counts only when the scanner follows the value into that helper, which depends on how the helper is defined and called.
+
+Example:
+
+```js
+// file: app.js
+const express = require('express');
+const app = express();
+const { encodeHTML } = require('entities');
+app.get('/greet', (req, res) => {
+  res.send(`<p>${encodeHTML(req.query.name)}</p>`);
+});
+```
+
+### `xss.js.escape-html`
+
+- Finding kind: xss_candidate
+- Environment: any; contexts: html_text, html_attribute
+- Effect: encoded; needs the decision model: yes
+- Form:
+  - Call `escapeHtml(value)` from escape-html on the value as it is written into the page.
+  - Import it at the top of the module and never reassign or shadow that name.
+  - Call it with exactly one argument and nothing else between the parentheses.
+  - Use it in HTML text or in a quoted attribute that does not hold a URL, script or style.
+- Limit:
+  - Entity encoding does not protect script, style, URL, unquoted, event-handler or tag positions.
+  - Also accepted, but not this form: `<object data>`, SVG `xlink:href`, `<animate values>` and `<meta content>` are classified as html_attribute too, and encoding does not stop a `javascript:` URL or a refresh target there.
+  - A call inside a project helper counts only when the scanner follows the value into that helper, which depends on how the helper is defined and called.
+
+Example:
+
+```js
+// file: app.js
+const express = require('express');
+const app = express();
+const escapeHtml = require('escape-html');
+app.get('/greet', (req, res) => {
+  res.send(`<p title="${escapeHtml(req.query.name)}">${escapeHtml(req.query.name)}</p>`);
+});
+```
+
+### `xss.js.handlebars-escaped-output`
+
+- Finding kind: xss_candidate
+- Environment: server; contexts: html_text, html_attribute
+- Effect: encoded; needs the decision model: yes
+- Form:
+  - In a Handlebars view that `res.render` renders, write the value with two braces, `{{value}}`.
+  - Use it in HTML text or in a quoted attribute that does not hold a URL, script or style.
+- Limit:
+  - Three braces are raw output, and a Handlebars SafeString on the path makes the record raw.
+  - A request object passed whole as the render locals makes the record unknown.
+  - Also accepted, but not this form: `<object data>`, SVG `xlink:href`, `<animate values>` and `<meta content>` are classified as html_attribute too, and encoding does not stop a `javascript:` URL or a refresh target there.
+
+Example:
+
+```js
+// file: app.js
+const express = require('express');
+const app = express();
+app.set('view engine', 'hbs');
+app.get('/greet', (req, res) => res.render('greet', { name: req.query.name }));
+// file: views/greet.hbs
+<p title="{{name}}">{{name}}</p>
+```
+
+### `xss.js.he-encode`
+
+- Finding kind: xss_candidate
+- Environment: any; contexts: html_text, html_attribute
+- Effect: encoded; needs the decision model: yes
+- Form:
+  - Call `he.encode(value)` on the value as it is written into the page.
+  - Import it at the top of the module and never reassign or shadow that name.
+  - Call it with exactly one argument and nothing else between the parentheses.
+  - Use it in HTML text or in a quoted attribute that does not hold a URL, script or style.
+- Limit:
+  - Also accepted, but not this form: `he.encodeHTML` and `he.escapeHTML`, which he does not export, so the call throws.
+  - `he.escape`, which he exports, is not recognized.
+  - Also accepted, but not this form: `<object data>`, SVG `xlink:href`, `<animate values>` and `<meta content>` are classified as html_attribute too, and encoding does not stop a `javascript:` URL or a refresh target there.
+  - Also accepted, but not this form: any member chain after a named import binding, such as `name.bind(null)(value)`; the scanner does not check what that call returns.
+  - A call inside a project helper counts only when the scanner follows the value into that helper, which depends on how the helper is defined and called.
+
+Example:
+
+```js
+// file: app.js
+const express = require('express');
+const app = express();
+const he = require('he');
+app.get('/greet', (req, res) => {
+  res.send(`<p>${he.encode(req.query.name)}</p>`);
+});
+```
+
+### `xss.js.isomorphic-dompurify`
+
+- Finding kind: xss_candidate
+- Environment: any; contexts: html_text
+- Effect: sanitized; needs the decision model: yes
+- Form:
+  - Call `DOMPurify.sanitize(value)` from isomorphic-dompurify and put the result in HTML text.
+  - Import it at the top of the module and never reassign or shadow that name.
+  - Call it with exactly one argument and nothing else between the parentheses.
+- Limit:
+  - Sanitized markup is safe only as HTML text.
+  - Also accepted, but not this form: in browser code, a sanitized value inside an attribute of the markup assigned to innerHTML, recorded as html_text; the output does not escape quotes.
+  - Also accepted, but not this form: any member chain after a named import binding, such as `name.bind(null)(value)`; the scanner does not check what that call returns.
+  - A call inside a project helper counts only when the scanner follows the value into that helper, which depends on how the helper is defined and called.
+
+Example:
+
+```js
+// file: app.js
+const express = require('express');
+const app = express();
+const DOMPurify = require('isomorphic-dompurify');
+app.post('/preview', (req, res) => {
+  res.send(`<div>${DOMPurify.sanitize(req.query.html)}</div>`);
+});
+```
+
+### `xss.js.json-script-escape`
+
+- Finding kind: xss_candidate
+- Environment: any; contexts: script
+- Effect: encoded; needs the decision model: yes
+- Form:
+  - Write `JSON.stringify(value).replace(/</g, '\\u003c')` in a `<script>` element as a complete JavaScript expression, as in `const data = …;`.
+  - Do not put it inside quotes, inside `JSON.parse('…')` or inside a template literal.
+  - Write the replacement with two backslashes so the page receives the six characters \u003c.
+- Limit:
+  - Also accepted, but not this form: the same text inside single or double quotes, in `JSON.parse('…')` or in a template literal, where a quote or backtick in the value ends the string and runs script.
+  - Also accepted, but not this form: a single-backslash `'\u003c'`, which JavaScript reads as `<` and so escapes nothing; a y (sticky) flag, which stops after the first match; and any call between `JSON.stringify` and the replacement, such as `.slice(1, -1)`, which can remove the JSON quotes.
+
+Example:
+
+```js
+// file: app.js
+const express = require('express');
+const app = express();
+app.get('/page', (req, res) => {
+  const data = JSON.stringify(req.query.q).replace(/</g, '\\u003c');
+  res.send(`<script>const data = ${data};</script>`);
+});
+```
+
+### `xss.js.pug-escaped-text`
+
+- Finding kind: xss_candidate
+- Environment: server; contexts: html_text
+- Effect: encoded; needs the decision model: yes
+- Form:
+  - In a Pug view that `res.render` renders, write the value with `#{value}` as the text content of a Pug element, as in `p #{value}`.
+- Limit:
+  - `!{}` is raw output.
+  - Also accepted, but not this form: `#{}` on a line of inline HTML, inside an attribute or an inline `<script>`, which is recorded as HTML text; Pug's escaper leaves `'` alone, so a single-quoted attribute can be left, and script text is not escaped for script.
+  - Also accepted, but not this form: `#{}` inside a Pug attribute list, recorded as an attribute value.
+
+Example:
+
+```js
+// file: app.js
+const express = require('express');
+const app = express();
+app.set('view engine', 'pug');
+app.get('/greet', (req, res) => res.render('greet', { name: req.query.name }));
+// file: views/greet.pug
+p Hello #{name}
+```
+
+### `xss.js.react-text-child`
+
+- Finding kind: xss_candidate
+- Environment: client; contexts: html_text
+- Effect: encoded; needs the decision model: yes
+- Form:
+  - In a React component, show the value as the child of an element, as in `<p>{value}</p>`.
+- Limit:
+  - `dangerouslySetInnerHTML` is raw output, and attribute values such as `href={value}` are not covered.
+  - In a Next.js client module this form produces no record at all.
+
+Example:
+
+```js
+// file: browser.jsx
+import React from 'react';
+const name = new URLSearchParams(location.search).get('name');
+export const Greeting = () => <p>{name}</p>;
+```
+
+### `xss.js.sanitize-html`
+
+- Finding kind: xss_candidate
+- Environment: any; contexts: html_text
+- Effect: sanitized; needs the decision model: yes
+- Form:
+  - Call `sanitizeHtml(value)` with default options and put the result in HTML text.
+  - Import it at the top of the module and never reassign or shadow that name.
+  - Call it with exactly one argument and nothing else between the parentheses.
+  - Declare sanitize-html at an exact version of 2.17.4 or later in package.json.
+- Limit:
+  - An exact version before 1.4.3, or exactly 2.17.3, makes the path ineffective.
+  - Also accepted, but not this form: a version range, which the scanner does not resolve, so an installed release with a bypass is still recorded as sanitized.
+  - Sanitized markup is safe only as HTML text.
+  - A call inside a project helper counts only when the scanner follows the value into that helper, which depends on how the helper is defined and called.
+
+Example:
+
+```js
+// file: package.json
+{"dependencies": {"express": "4.21.2", "sanitize-html": "2.17.4"}}
+// file: app.js
+const express = require('express');
+const app = express();
+const sanitizeHtml = require('sanitize-html');
+app.post('/preview', (req, res) => {
+  res.send(`<div>${sanitizeHtml(req.query.html)}</div>`);
+});
+```
+
+### `xss.js.vue-text-interpolation`
+
+- Finding kind: xss_candidate
+- Environment: client; contexts: html_text
+- Effect: encoded; needs the decision model: yes
+- Form:
+  - In a Vue single-file component, show the value as element text with `{{ value }}`.
+- Limit:
+  - `v-html` is raw output.
+  - Interpolation outside HTML text is not recorded.
+
+Example:
+
+```js
+// file: view.vue
+<script setup>
+const name = new URLSearchParams(location.search).get('name');
+</script>
+<template><p>{{ name }}</p></template>
+```
 
 ## Judged forms
 
-| ID | Kinds | Form | Environment | Contexts | Effect | Needs model | Limit |
-|---|---|---|---|---|---|---|---|
-| `command.js.guard-contracts` | command_execution_candidate | A control that dominates the process call on every request-derived operand path and stops the request for values it does not allow; the scanner records the control and, for a recognised guard (numeric test, integer conversion, anchored or unanchored regex, allow-list membership), what it accepts. | server |  | model_judged | yes | The scanner never decides adequacy: Protected needs every applicable facet answered protected or constrained with complete coverage, and an allow-list contract is recognised by its call text, not by the list's content. |
-| `nosql.js.mongodb-data-only` | nosql_query_candidate | A native MongoDB driver operation (receiver derived from the mongodb package) where each request value arrives only as a compared primitive, an operand of $eq, $in or $literal, a number, one complete literal or one of the alternatives the code lists. | server |  | model_judged | yes | Protection rests entirely on the model answering request_control data_only and operation database_query; the scanner's operand facts are evidence, not a protection fact. |
-| `redirect.js.parsed-origin-compare` | open_redirect_candidate | `new URL(value, base)` or `new URL(value)` whose `origin` or `host` is compared with a fixed value on a branch that returns or throws before the redirect of the same value; the scanner records the guarded path and any predicate bypass facts. | any | destination | model_judged | yes | Protected needs the model's parsed_origin_check answer with complete coverage and no recorded predicate bypass, such as a comparison with a request value. |
-| `sql.js.bound-parameters` | sql_query_candidate | A SQL statement-text record (contract sql-text-v1) whose request values reach only the sql_parameters slot, the arguments passed apart from the statement text, with no interpolation in that text. | any | sql_parameters | bound_parameter | yes | Bound values keep the record from being Confirmed on an injection answer alone, and Protected needs the model's runs_sql and data_only answers. |
-| `ssrf.js.host-allowlist` | ssrf_candidate | The same destination value parsed as a URL with its scheme and host compared against trusted constants on a branch that stops the request before the outbound call, with redirects disabled or unable to leave the permitted hosts. | server | destination | model_judged | yes | The scanner records the guarded paths; whether the check restricts the host, and how redirects are configured, are the model's answers. |
+### `command.js.guard-contracts`
+
+- Finding kind: command_execution_candidate
+- Environment: server; contexts: not specific
+- Effect: model_judged; needs the decision model: yes
+- Form:
+  - A control that dominates the process call on every request-derived operand path and stops the request for values it does not allow; the scanner records the control and, for a recognised guard (numeric test, integer conversion, anchored or unanchored regex, allow-list membership), what it accepts.
+- Limit:
+  - The scanner never decides adequacy: Protected needs every applicable facet answered protected or constrained with complete coverage, and an allow-list contract is recognised by its call text, not by the list's content.
+
+### `nosql.js.mongodb-data-only`
+
+- Finding kind: nosql_query_candidate
+- Environment: server; contexts: not specific
+- Effect: model_judged; needs the decision model: yes
+- Form:
+  - A native MongoDB driver operation (receiver derived from the mongodb package) where each request value arrives only as a compared primitive, an operand of $eq, $in or $literal, a number, one complete literal or one of the alternatives the code lists.
+- Limit:
+  - Protection rests on the model answering request_control data_only and operation database_query; the scanner's operand facts are evidence, not a protection fact.
+
+### `redirect.js.parsed-origin-compare`
+
+- Finding kind: open_redirect_candidate
+- Environment: any; contexts: destination
+- Effect: model_judged; needs the decision model: yes
+- Form:
+  - `new URL(value, base)` or `new URL(value)` whose `origin` or `host` is compared with a fixed value on a branch that returns or throws before the redirect of the same value; the scanner records the guarded path and any predicate bypass facts.
+- Limit:
+  - Protected needs the model's parsed_origin_check answer with complete coverage and no recorded predicate bypass, such as a comparison with a request value.
+
+### `sql.js.bound-parameters`
+
+- Finding kind: sql_query_candidate
+- Environment: any; contexts: sql_parameters
+- Effect: bound_parameter; needs the decision model: yes
+- Form:
+  - A SQL statement-text record (contract sql-text-v1) whose request values reach only the sql_parameters slot, the arguments passed apart from the statement text, with no interpolation in that text.
+- Limit:
+  - Bound values keep the record from being Confirmed on an injection answer alone, and Protected needs the model's runs_sql and data_only answers.
+
+### `ssrf.js.host-allowlist`
+
+- Finding kind: ssrf_candidate
+- Environment: server; contexts: destination
+- Effect: model_judged; needs the decision model: yes
+- Form:
+  - The same destination value parsed as a URL with its scheme and host compared against trusted constants on a branch that stops the request before the outbound call, with redirects disabled or unable to leave the permitted hosts.
+- Limit:
+  - The scanner records the guarded paths; whether the check restricts the host, and how redirects are configured, are the model's answers.
 
 ## Forms not recognized
 
-| ID | Kinds | Form | Environment | Contexts | Effect | Needs model | Limit |
-|---|---|---|---|---|---|---|---|
-| `redirect.js.table-lookup` | open_redirect_candidate | A destination read from a constant object or `Map` by a request key. | any |  | none | no | The lookup is not read as a fixed set of destinations; the path stays raw or unknown. |
-| `xss.js.encoder-with-options` | xss_candidate | A listed encoder or sanitizer called with more than one argument, such as an options object, or with a comment between the parentheses. | any |  | none | no | The recognizer reads only the default behaviour of a one-argument call. |
-| `xss.js.script-serializer` | xss_candidate | A serializer package for script context, not a project file, other than the `JSON.stringify` row, for example `serialize-javascript`. | any |  | none | no | No recognizer reads a serializer package; the path stays unknown. |
-| `xss.js.unlisted-sanitizer` | xss_candidate | A sanitizer or encoder package, not a project file, that no recognized row names, for example `xss`. | any |  | none | no | No recognizer reads an unlisted package; the path stays unknown. |
+### `redirect.js.table-lookup`
+
+- Finding kind: open_redirect_candidate
+- Environment: any; contexts: not specific
+- Effect: none; needs the decision model: no
+- Form:
+  - A destination read from a constant object or `Map` by a request key.
+- Limit:
+  - The lookup is not read as a fixed set of destinations; the path stays raw or unknown.
+
+### `xss.js.encoder-with-options`
+
+- Finding kind: xss_candidate
+- Environment: any; contexts: not specific
+- Effect: none; needs the decision model: no
+- Form:
+  - A listed encoder or sanitizer called with more than one argument, such as an options object, or with a comment between the parentheses.
+- Limit:
+  - The recognizer reads only the default behaviour of a one-argument call.
+
+### `xss.js.script-serializer`
+
+- Finding kind: xss_candidate
+- Environment: any; contexts: not specific
+- Effect: none; needs the decision model: no
+- Form:
+  - A serializer package for script context, not a project file, other than the `JSON.stringify` row, for example `serialize-javascript`.
+- Limit:
+  - No recognizer reads a serializer package; the path stays unknown.
+
+### `xss.js.unlisted-sanitizer`
+
+- Finding kind: xss_candidate
+- Environment: any; contexts: not specific
+- Effect: none; needs the decision model: no
+- Form:
+  - A sanitizer or encoder package, not a project file, that no recognized row names, for example `xss`.
+- Limit:
+  - No recognizer reads an unlisted package; the path stays unknown.

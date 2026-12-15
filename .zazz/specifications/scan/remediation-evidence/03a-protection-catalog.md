@@ -244,3 +244,19 @@ disagree, keeping the invariants (no outcome change, rows no wider than the reco
   a tab or line break after a leading `/`, `startsWith(path.sep)` alone. `TestProtectionFormLimits` pins each, so a
   recognizer fix forces the row to change. These are reported as recognizer defects; none is fixed here because
   this slice changes no outcome.
+
+2026-12-15 · Review r1 BLOCKING (7, all row text) resolved · Rule for every recognized row: `form` is one canonical
+shape that is safe against the finding's attack and that the recognizer accepts, in short sentences; every other
+shape the recognizer accepts is named in `limit` as "also accepted, but not this form", with its danger; `limit` may
+be several sentences. Each recognized row carries an `example` (a new field; files marked `// file: <path>`).
+`TestProtectionFormExamples` runs every example through the analyzer; `TestProtectionFormExampleLogic` emulates the
+example's logic in Go against the attack for the replacement, path and redirect rows and records a reasoned argument
+for library and framework escapers; `TestProtectionFormLimits` pins each limit statement. Changes:
+JSON script escape only as a complete expression; canonical prefix_boundary, relative and single_component shapes
+with their accepted unsafe neighbours named; component_sanitizer `replace` with flags exactly `g`, no `.` in the kept
+class, no later decoding; template row split into EJS, Handlebars, Pug (text only), Vue and React rows; html_attribute
+rows restricted to quoted attributes that hold no URL, script or style, with `<object data>`, `xlink:href`,
+`<animate values>` and `<meta content>` named; only existing library methods named in forms (the recognizer's method
+table is unchanged, so `he.encodeHTML`, `he.escapeHTML` and `entities.escapeHTML` are named in limits); framework
+root `/` named; constant base in the fixed-origin form. `path.js.commonpath` has no JavaScript form and no language.
+The catalog is split into four files by area to stay under the file-size threshold.

@@ -259,12 +259,50 @@ Selector identities are HTTP `method`/`path`, GraphQL `type`/`field`, gRPC fully
 `service`/`method`, or browser `category`/`name` with optional `event`. Optional
 `registration_file` narrows any selector to that relative registration file. Selection
 never creates an adapter or an operation: discovery requires the supported source bindings in the
-adapter subsets below. Check kinds remain `sql_query`, `nosql_query`, and `account_creation`.
-Field names retain their source roles, such as `args.email` or `request.email`.
+adapter subsets below. Existing check kinds are `sql_query`, `nosql_query`,
+and `account_creation`. Field names retain their source roles, such as
+`args.email` or `request.email`.
 
 Every matched invocation context is evaluated separately. JSON `check_matches` records
 entry/context IDs and use counts; `selected_scope` records CLI filters. Zero matches and
 matched contexts without supported operations remain explicit gaps, never protection.
+
+### Record a declared logging regression
+
+Use `logging_privacy` to check a known direct logging call in a selected
+JavaScript, TypeScript, Python or PHP caller. Give the check an ID beginning
+with `logging-privacy:`. Require an exact HTTP method, path and registration
+file. For a PHP file entry use `FILE` and the slash-prefixed file path.
+Declare one to twelve distinct literal request field keys. The keys can
+include local names for authentication secrets, Social Security numbers,
+ITINs, EINs or other tax IDs. Their spelling alone supplies no data
+classification. Where the login policy does not need usernames in logs,
+emitting a raw username is poor practice. Omit authentication secrets
+and government or tax ID values from logs.
+
+The approved event is an exact one-argument string literal, up to 128
+characters, with no interpolation, formatting arguments or dynamic content.
+Use a fixed message or fixed redaction markers such as `[REDACTED]`.
+This example contains only synthetic field names and no submitted values.
+
+```json
+[{
+  "id": "logging-privacy:login",
+  "selector": {"kind": "http", "method": "POST", "path": "/login", "registration_file": "routes/auth.js"},
+  "kind": "logging_privacy",
+  "fields": ["login_name", "secret"],
+  "logging_privacy": {"approved_event": "[auth] login attempt user=[REDACTED] password=[REDACTED]"}
+}]
+```
+
+A complete row identifies either the direct observed transfer of all
+declared inputs to a verified logger or the exact approved literal event.
+Additional arguments rule out the approved event. If those arguments carry
+the declared inputs, the row can still show a complete transfer observation.
+A missing log, conditional or ambiguous call, and unresolved provenance
+leave the check incomplete. Inspect the saved witness under `check_matches`
+to distinguish a direct source operation from unresolved middleware and log destinations.
+Keep independent execution, behavior and review evidence for repair verification.
 
 ### Rescan one caller during a repair
 

@@ -56,6 +56,7 @@ func openJavaScriptSet(inv parse.Inventory) (*moduleSet, []string, error) {
 }
 
 func (s *moduleSet) javascriptReport(selected []string, entry string, checks []analysis.Check, options parse.Options) (*analysis.AnalysisReport, error) {
+	logging, checks := analysis.SplitLoggingChecks(checks)
 	root := s.root
 	out0 := &analysis.AnalysisReport{}
 	s.detectNextProjects(selected)
@@ -82,6 +83,7 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 		"Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
 		"SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
 	}}
+	out.LoggingPrivacyChecks = logging
 	out.Gaps = append(out.Gaps, out0.Gaps...)
 	s.findStorePackages()
 	s.passReceivers(selected)

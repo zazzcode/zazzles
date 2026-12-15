@@ -90,7 +90,7 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 		invocation := parse.RegisterInvocation(out, e, &evidence, mechanism, inputs, e.Gaps)
 		invocation.Closures = registrationClosures(m, seeds)
 		out.InvocationContexts[len(out.InvocationContexts)-1] = invocation
-		f := flow{module: hm, set: s, entry: e, invocation: invocation, registration: owner,
+		f := flow{loggingReport: out, module: hm, set: s, entry: e, invocation: invocation, registration: owner,
 			constants: seeds, env: map[string]value{}, context: append([]analysis.Evidence{m.evidence("registration", call), evidence}, context...),
 			gaps: append([]analysis.Gap{}, e.Gaps...), helpers: &helperExpansion{budget: 24, stack: map[string]bool{}}, facts: newInputFacts(), parts: parts}
 		f.configuredLogs = &parse.ConfiguredLogging{}

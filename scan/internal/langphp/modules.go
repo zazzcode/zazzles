@@ -382,6 +382,7 @@ func (s *phpSet) constant(m *phpModule, name string) (string, bool) {
 }
 
 func (s *phpSet) report(entry string, checks []analysis.Check) (*analysis.AnalysisReport, error) {
+	logging, checks := analysis.SplitLoggingChecks(checks)
 	if entry != "" && s.modules[entry] == nil {
 		return nil, fmt.Errorf("entry must be a selected JS/TS/Python/PHP file relative to target root: %s", entry)
 	}
@@ -390,6 +391,7 @@ func (s *phpSet) report(entry string, checks []analysis.Check) (*analysis.Analys
 		fmt.Sprintf("PHP helper expansion is bounded to depth %d and %d calls per entry; framework adapters and template engines are not modeled", phpHelperDepthLimit, phpHelperWorkLimit),
 		"PHP SQL text, command strings, output rendering and file operands are candidate findings, not confirmed vulnerabilities",
 	}}
+	out.LoggingPrivacyChecks = logging
 	before := len(s.gaps)
 	if len(s.symfony) > 0 {
 		out.Limitations = append(out.Limitations, "Symfony route discovery covers source-backed attributes, annotations and YAML registrations")

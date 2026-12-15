@@ -380,6 +380,7 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 	if entry != "" && s.modules[entry] == nil {
 		return nil, fmt.Errorf("entry must be a selected JS/TS/Python file relative to target root: %s", entry)
 	}
+	logging, checks := analysis.SplitLoggingChecks(checks)
 	routes := s.routeEntries()
 	dynamic := s.dynamicRouteEntries()
 	routes = append(routes, dynamic...)
@@ -400,6 +401,7 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 		"Python helper expansion is bounded to depth 3 and 24 calls per route; loops, comprehensions, mutation, exceptions and external dispatch are conservative",
 		"Jinja output requires a verified Flask template binding; unresolved configuration, includes/macros and stored origins remain Review; no runtime execution or SCA",
 	}}
+	out.LoggingPrivacyChecks = logging
 	for _, r := range routes {
 		if entry != "" && r.module.file != entry {
 			s.acquisition.RecordPathExclusion(r.module.file, "registration", "entry_not_selected")

@@ -58,10 +58,11 @@ type EntrySelection struct {
 
 // CheckMatch records every matched entry/context, including zero-use contexts.
 type CheckMatch struct {
-	CheckID             string `json:"check_id"`
-	EntryID             string `json:"entry_id"`
-	InvocationContextID string `json:"invocation_context_id,omitempty"`
-	UseCount            int    `json:"use_count"`
+	LoggingPrivacy      *LoggingPrivacyWitness `json:"logging_privacy,omitempty"`
+	CheckID             string                 `json:"check_id"`
+	EntryID             string                 `json:"entry_id"`
+	InvocationContextID string                 `json:"invocation_context_id,omitempty"`
+	UseCount            int                    `json:"use_count"`
 }
 
 // NormalizedSelector converts old method/path requirements at the boundary.
@@ -157,7 +158,7 @@ func (r *AnalysisReport) RecordCheckMatches(checks []Check) {
 		selector := check.NormalizedSelector()
 		matched := false
 		for _, e := range r.Entries {
-			if !selector.Matches(e) {
+			if !check.MatchesEntry(e) {
 				continue
 			}
 			for _, ctx := range r.InvocationContexts {
@@ -166,6 +167,12 @@ func (r *AnalysisReport) RecordCheckMatches(checks []Check) {
 				}
 				matched = true
 				m := CheckMatch{CheckID: check.ID, EntryID: e.ID, InvocationContextID: ctx.ID}
+				if check.LoggingPrivacy != nil {
+					m.LoggingPrivacy = r.loggingPrivacyWitness(check, ctx)
+					if m.LoggingPrivacy.UseID != "" {
+						m.UseCount++
+					}
+				}
 				for _, u := range r.Uses {
 					if u.EntryID == e.ID && u.InvocationContextID == ctx.ID && u.Check != nil && u.Check.ID == check.ID {
 						m.UseCount++
@@ -183,6 +190,30 @@ func (r *AnalysisReport) RecordCheckMatches(checks []Check) {
 			if !found {
 				r.Gaps = append(r.Gaps, gap)
 			}
+		}
+	}
+	counts := map[string]int{}
+	for _, match := range r.CheckMatches {
+		if match.LoggingPrivacy != nil {
+			counts[match.CheckID]++
+		}
+	}
+	for id, count := range counts {
+		if count > 1 {
+			if r.AmbiguousLoggingChecks == nil {
+				r.AmbiguousLoggingChecks = map[string]bool{}
+			}
+			r.AmbiguousLoggingChecks[id] = true
+		}
+	}
+	for i := range r.CheckMatches {
+		m := &r.CheckMatches[i]
+		if m.LoggingPrivacy != nil && r.AmbiguousLoggingChecks[m.CheckID] {
+			if m.LoggingPrivacy.UseID != "" {
+				m.UseCount--
+			}
+			m.LoggingPrivacy.Outcome, m.LoggingPrivacy.UseID = "", ""
+			m.LoggingPrivacy.Operation = nil
 		}
 	}
 	sort.Slice(r.CheckMatches, func(i, j int) bool {
@@ -235,7 +266,7 @@ func (r *AnalysisReport) ObserveCoverageScope(checks []Check) []Observation {
 		events = append(events, event)
 		matched[m.CheckID] = true
 		context := catalog.contexts[m.InvocationContextID]
-		if slices.Contains(context.CompletedChecks, m.CheckID) {
+		if slices.Contains(context.CompletedChecks, m.CheckID) || m.LoggingPrivacy != nil && m.LoggingPrivacy.Outcome != "" {
 			event.State = "completed"
 			events = append(events, event)
 		}

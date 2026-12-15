@@ -56,7 +56,15 @@ func loadChecks(path string, observed ...*string) ([]analysis.Check, error) {
 		c.Selector = &selector
 		c.Method = ""
 		c.Path = ""
-		if c.ID == "" || ids[c.ID] || len(c.Fields) == 0 || c.Validation == "" || c.Protection == "" || (c.Kind != "sql_query" && c.Kind != "nosql_query" && c.Kind != "account_creation") {
+		if c.Kind == analysis.LoggingPrivacyKind {
+			if c.Selector == nil || hasMethod || hasPath || len(raw[i]) != 5 || !c.ValidLoggingPrivacy() || ids[c.ID] ||
+				!analysis.CheckLoggingDeclarationsJSON(data) {
+				return nil, errors.New("invalid or duplicate logging privacy declaration")
+			}
+			ids[c.ID] = true
+			continue
+		}
+		if c.LoggingPrivacy != nil || strings.HasPrefix(c.ID, analysis.LoggingPrivacyIDPrefix) || c.ID == "" || ids[c.ID] || len(c.Fields) == 0 || c.Validation == "" || c.Protection == "" || (c.Kind != "sql_query" && c.Kind != "nosql_query" && c.Kind != "account_creation") {
 			return nil, errors.New("invalid or duplicate check; require id, a valid selector, kind, fields and explicit requirements")
 		}
 		ids[c.ID] = true

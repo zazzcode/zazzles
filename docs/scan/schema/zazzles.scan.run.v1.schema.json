@@ -377,6 +377,31 @@
         }
       ]
     },
+    "loggingPrivacyChecks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "sha256", "selector"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^logging-privacy:.+$", "maxLength": 128},
+          "sha256": {"$ref": "#/$defs/sha256"},
+          "selector": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "method", "path", "registration_file"],
+            "properties": {
+              "kind": {"const": "http"},
+              "method": {"type": "string", "pattern": "^[A-Z]{1,12}$"},
+              "path": {"type": "string", "pattern": "^/(?!/)", "maxLength": 256},
+              "registration_file": {"$ref": "#/$defs/inputPath"}
+            }
+          }
+        }
+      }
+    },
     "requestedInputScope": {
       "type": "object",
       "additionalProperties": false,
@@ -409,6 +434,7 @@
         "entry_id": {"anyOf": [{"$ref": "#/$defs/entryID"}, {"type": "null"}]},
         "checks_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
         "check_ids": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "uniqueItems": true, "maxItems": 20},
+        "logging_privacy_checks": {"$ref": "#/$defs/loggingPrivacyChecks"},
         "only_families": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "uniqueItems": true},
         "skip_families": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "uniqueItems": true},
         "discover_routes": {"type": "boolean"},
@@ -486,6 +512,7 @@
         "entry_id": {"anyOf": [{"$ref": "#/$defs/entryID"}, {"type": "null"}]},
         "checks_sha256": {"anyOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
         "check_ids": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "uniqueItems": true, "maxItems": 20},
+        "logging_privacy_checks": {"$ref": "#/$defs/loggingPrivacyChecks"},
         "only_families": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "uniqueItems": true},
         "skip_families": {"type": "array", "items": {"$ref": "#/$defs/inputLabel"}, "uniqueItems": true},
         "discover_routes": {"type": "boolean"},

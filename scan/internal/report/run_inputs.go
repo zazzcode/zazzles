@@ -257,7 +257,7 @@ func validInputDirectory(entries []analysis.InputDirectoryEntry) bool {
 func validateRunInputScope(s analysis.RunScope, references bool) error {
 	a := s.Applied
 	effective := analysis.RunSelectors{
-		Entry: a.Entry, Route: a.Route, EntryKind: a.EntryKind, EntryID: a.EntryID, ChecksSHA256: a.ChecksSHA256, CheckIDs: a.CheckIDs,
+		Entry: a.Entry, Route: a.Route, EntryKind: a.EntryKind, EntryID: a.EntryID, ChecksSHA256: a.ChecksSHA256, CheckIDs: a.CheckIDs, LoggingPrivacy: a.LoggingPrivacy,
 		OnlyFamilies: a.OnlyFamilies, SkipFamilies: a.SkipFamilies, DiscoverRoutes: a.DiscoverRoutes, DiscoveryLimit: a.DiscoveryLimit,
 	}
 	if !validRunSelectors(s.Requested) || !validRunSelectors(effective) || !runDigestValid(s.RequestedSHA256) ||
@@ -280,6 +280,7 @@ func validateRunInputScope(s analysis.RunScope, references bool) error {
 	}
 	if !ptrEqual(a.Entry, s.Requested.Entry) || !ptrEqual(a.Route, s.Requested.Route) || !ptrEqual(a.EntryKind, s.Requested.EntryKind) ||
 		!ptrEqual(a.EntryID, s.Requested.EntryID) || !ptrEqual(a.ChecksSHA256, s.Requested.ChecksSHA256) || !slices.Equal(a.CheckIDs, s.Requested.CheckIDs) ||
+		!slices.Equal(a.LoggingPrivacy, s.Requested.LoggingPrivacy) ||
 		a.DiscoverRoutes != s.Requested.DiscoverRoutes || !ptrEqual(a.DiscoveryLimit, s.Requested.DiscoveryLimit) {
 		return runFormat("invalid_reference", "applied selectors disagree with recorded declarations")
 	}
@@ -391,6 +392,7 @@ func validRunSelectors(s analysis.RunSelectors) bool {
 		s.EntryID != nil && !validRunEntryID(*s.EntryID) || s.EntryKind != nil && !analysis.KnownEntryKind(*s.EntryKind) ||
 		s.ChecksSHA256 != nil && !runDigestValid(*s.ChecksSHA256) || s.ChecksSHA256 == nil && len(s.CheckIDs) > 0 ||
 		len(s.CheckIDs) > 20 || !safeRunSet(s.CheckIDs, func(x string) bool { return analysis.SafeInputLabel(x, 128) }) ||
+		!analysis.ValidLoggingCheckPins(s.CheckIDs, s.LoggingPrivacy) ||
 		!safeRunSet(s.OnlyFamilies, analysispacks.ValidCLIFamily) ||
 		!safeRunSet(s.SkipFamilies, analysispacks.ValidCLIFamily) || len(s.OnlyFamilies) > 0 && len(s.SkipFamilies) > 0 {
 		return false

@@ -164,26 +164,29 @@ type EvidenceOmission struct {
 
 // AnalysisReport contains bounded security analysis, separate from the route inventory.
 type AnalysisReport struct {
-	Discovery           []DiscoveryProposal `json:"discovery_proposals,omitempty"`
-	FindingTypes        []FindingType       `json:"finding_types,omitempty"`
-	PresentationVersion int                 `json:"presentation_version,omitempty"`
-	Findings            []Finding           `json:"findings,omitempty"`
-	SelectedScope       *EntrySelection     `json:"selected_scope,omitempty"`
-	CheckMatches        []CheckMatch        `json:"check_matches,omitempty"`
-	SelectedRoute       string              `json:"selected_route,omitempty"`
-	SchemaVersion       int                 `json:"schema_version"`
-	Root                string              `json:"root"`
-	SourceSchemaVersion int                 `json:"source_schema_version,omitempty"`
-	Registrations       []EntryRegistration `json:"registrations"`
-	DispatchBindings    []DispatchBinding   `json:"dispatch_bindings"`
-	Callables           []Callable          `json:"callables"`
-	InvocationContexts  []InvocationContext `json:"invocation_contexts"`
-	Entries             []EntryPoint        `json:"entries"`
-	Uses                []CandidateUse      `json:"uses"`
-	Gaps                []Gap               `json:"gaps"`
-	Files               []Evidence          `json:"files"`
-	Limitations         []string            `json:"limitations"`
-	AnalysisGuidelines  []GuidelinesRef     `json:"analysis_guidelines,omitempty"`
+	AmbiguousLoggingChecks map[string]bool               `json:"-"`
+	LoggingPrivacyChecks   []Check                       `json:"-"`
+	LoggingOperations      map[string][]LoggingOperation `json:"-"`
+	Discovery              []DiscoveryProposal           `json:"discovery_proposals,omitempty"`
+	FindingTypes           []FindingType                 `json:"finding_types,omitempty"`
+	PresentationVersion    int                           `json:"presentation_version,omitempty"`
+	Findings               []Finding                     `json:"findings,omitempty"`
+	SelectedScope          *EntrySelection               `json:"selected_scope,omitempty"`
+	CheckMatches           []CheckMatch                  `json:"check_matches,omitempty"`
+	SelectedRoute          string                        `json:"selected_route,omitempty"`
+	SchemaVersion          int                           `json:"schema_version"`
+	Root                   string                        `json:"root"`
+	SourceSchemaVersion    int                           `json:"source_schema_version,omitempty"`
+	Registrations          []EntryRegistration           `json:"registrations"`
+	DispatchBindings       []DispatchBinding             `json:"dispatch_bindings"`
+	Callables              []Callable                    `json:"callables"`
+	InvocationContexts     []InvocationContext           `json:"invocation_contexts"`
+	Entries                []EntryPoint                  `json:"entries"`
+	Uses                   []CandidateUse                `json:"uses"`
+	Gaps                   []Gap                         `json:"gaps"`
+	Files                  []Evidence                    `json:"files"`
+	Limitations            []string                      `json:"limitations"`
+	AnalysisGuidelines     []GuidelinesRef               `json:"analysis_guidelines,omitempty"`
 	// SkippedFamilies lists analyzer families deliberately not judged in this run
 	// (--skip-family). Their records stay in the report as not_run Review.
 	OnlyFamilies []string `json:"only_families,omitempty"`
@@ -204,14 +207,15 @@ type GuidelinesRef struct {
 
 // Check declares a security requirement independently of the expected test answer.
 type Check struct {
-	Selector   *EntrySelector `json:"selector,omitempty"`
-	ID         string         `json:"id"`
-	Method     string         `json:"method,omitempty"`
-	Path       string         `json:"path,omitempty"`
-	Kind       string         `json:"kind"`
-	Fields     []string       `json:"fields"`
-	Validation string         `json:"validation"`
-	Protection string         `json:"protection"`
+	LoggingPrivacy *LoggingPrivacyPolicy `json:"logging_privacy,omitempty"`
+	Selector       *EntrySelector        `json:"selector,omitempty"`
+	ID             string                `json:"id"`
+	Method         string                `json:"method,omitempty"`
+	Path           string                `json:"path,omitempty"`
+	Kind           string                `json:"kind"`
+	Fields         []string              `json:"fields"`
+	Validation     string                `json:"validation"`
+	Protection     string                `json:"protection"`
 }
 
 // Completeness separates claim blockers from unrelated coverage limitations.

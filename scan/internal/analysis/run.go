@@ -74,16 +74,17 @@ type RunTarget struct {
 }
 
 type RunSelectors struct {
-	Entry          *string  `json:"entry"`
-	Route          *string  `json:"route"`
-	EntryKind      *string  `json:"entry_kind"`
-	EntryID        *string  `json:"entry_id"`
-	ChecksSHA256   *string  `json:"checks_sha256"`
-	CheckIDs       []string `json:"check_ids"`
-	OnlyFamilies   []string `json:"only_families"`
-	SkipFamilies   []string `json:"skip_families"`
-	DiscoverRoutes bool     `json:"discover_routes"`
-	DiscoveryLimit *int     `json:"discovery_limit"`
+	Entry          *string           `json:"entry"`
+	Route          *string           `json:"route"`
+	EntryKind      *string           `json:"entry_kind"`
+	EntryID        *string           `json:"entry_id"`
+	ChecksSHA256   *string           `json:"checks_sha256"`
+	CheckIDs       []string          `json:"check_ids"`
+	LoggingPrivacy []LoggingCheckPin `json:"logging_privacy_checks,omitempty"`
+	OnlyFamilies   []string          `json:"only_families"`
+	SkipFamilies   []string          `json:"skip_families"`
+	DiscoverRoutes bool              `json:"discover_routes"`
+	DiscoveryLimit *int              `json:"discovery_limit"`
 }
 
 type RunScope struct {
@@ -93,20 +94,21 @@ type RunScope struct {
 }
 
 type AppliedRunScope struct {
-	Entry           *string          `json:"entry"`
-	Route           *string          `json:"route"`
-	EntryKind       *string          `json:"entry_kind"`
-	EntryID         *string          `json:"entry_id"`
-	ChecksSHA256    *string          `json:"checks_sha256"`
-	CheckIDs        []string         `json:"check_ids"`
-	OnlyFamilies    []string         `json:"only_families"`
-	SkipFamilies    []string         `json:"skip_families"`
-	DiscoverRoutes  bool             `json:"discover_routes"`
-	DiscoveryLimit  *int             `json:"discovery_limit"`
-	Runners         []string         `json:"runners"`
-	EligibleEntries []string         `json:"eligible_entries"`
-	SelectedEntries []string         `json:"selected_entries"`
-	Exclusions      []InputExclusion `json:"exclusions"`
+	Entry           *string           `json:"entry"`
+	Route           *string           `json:"route"`
+	EntryKind       *string           `json:"entry_kind"`
+	EntryID         *string           `json:"entry_id"`
+	ChecksSHA256    *string           `json:"checks_sha256"`
+	CheckIDs        []string          `json:"check_ids"`
+	LoggingPrivacy  []LoggingCheckPin `json:"logging_privacy_checks,omitempty"`
+	OnlyFamilies    []string          `json:"only_families"`
+	SkipFamilies    []string          `json:"skip_families"`
+	DiscoverRoutes  bool              `json:"discover_routes"`
+	DiscoveryLimit  *int              `json:"discovery_limit"`
+	Runners         []string          `json:"runners"`
+	EligibleEntries []string          `json:"eligible_entries"`
+	SelectedEntries []string          `json:"selected_entries"`
+	Exclusions      []InputExclusion  `json:"exclusions"`
 }
 
 type InputExclusion struct {

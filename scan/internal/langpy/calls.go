@@ -137,6 +137,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 
 	if f.logger(q, name, receiver, method, n) {
+		f.recordLoggingPrivacy(n, append(append([]*sitter.Node{}, nodes...), kwNodes...), append(append([]pythonValue{}, values...), kwValues...), len(kwNodes) != 0 || method == "log" || q == "logging.log")
 		if len(all.configuration) > 0 {
 			f.configuredLogEmission(n, method == "log" || q == "logging.log", nodes, values, kwNodes, kwValues)
 		}
@@ -501,4 +502,23 @@ func (f *pythonFlow) regexMatchTest(text string) bool {
 		}
 	}
 	return false
+}
+
+func (f *pythonFlow) recordLoggingPrivacy(n *sitter.Node, nodes []*sitter.Node, values []pythonValue, keyword bool) {
+	if !f.report.WantsLoggingOperation(parse.HTTPEntry(f.route.route, analysis.Evidence{}, ""), f.route.module.file) {
+		return
+	}
+	op := parse.LoggingOperation(n, nodes, f.module.evidence("logger_binding", n.ChildByFieldName("function")), f.module.evidence, func(i int) []analysis.LoggingInput {
+		var sources []analysis.LoggingInput
+		if i < len(values) {
+			for _, d := range values[i].deps {
+				if d.dep.Source.Kind == "input_source" && d.container != "" && d.key != "" && (d.protection == "" || d.protection == "raw") && len(d.dep.Transforms) == 0 {
+					sources = append(sources, parse.LoggingInput(d.key, d.dep))
+				}
+			}
+		}
+		return sources
+	})
+	op.Direct = op.Direct && f.depth == 0 && !keyword
+	f.report.RecordLoggingOperation(f.invocation.ID, op)
 }

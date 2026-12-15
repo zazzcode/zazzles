@@ -74,6 +74,10 @@ func validateCoverageEvents(recorded []CoverageEvent, r *AnalysisReport, scope A
 	events := make([]Observation, 0, len(recorded))
 	seenExcluded := map[string]bool{}
 	operationEvidence := indexCoverageOperationEvidence(r, catalog)
+	logging, err := validateLoggingMatches(r, scope, catalog)
+	if err != nil {
+		return nil, err
+	}
 	completedChecks := map[string]bool{}
 	for _, event := range recorded {
 		if event.CheckID != nil && (*event.CheckID == "" || !declared[*event.CheckID]) ||
@@ -127,7 +131,8 @@ func validateCoverageEvents(recorded []CoverageEvent, r *AnalysisReport, scope A
 			potential, precise := operationEvidence.forCaller(key, catalog)
 			if o.State == "operation_unresolved" && !precise ||
 				o.State == "completed" && (potential || catalog.bindingFor(key).Resolution != "resolved" ||
-					pythonOutcomes[key].seen && !pythonOutcomes[key].complete) {
+					pythonOutcomes[key].seen && !pythonOutcomes[key].complete ||
+					scope.isLoggingCheck(o.CheckID) && !logging[key]) {
 				return nil, errors.New("coverage check outcome contradicts saved operation evidence")
 			}
 			outcomes[key] = true
@@ -159,6 +164,14 @@ func SelectCoverageObservations(r *AnalysisReport, events []Observation) []Obser
 		}
 	}
 	pythonOutcomes := indexCoveragePythonOutcomes(r, catalog, completed, true)
+	logging := map[coverageKey]bool{}
+	for _, m := range r.CheckMatches {
+		if m.LoggingPrivacy != nil && m.LoggingPrivacy.Outcome != "" {
+			key := catalog.entryKey(m.EntryID, m.InvocationContextID)
+			key.check = m.CheckID
+			logging[key] = true
+		}
+	}
 	out := events[:0]
 	for _, event := range events {
 		switch event.State {
@@ -166,7 +179,7 @@ func SelectCoverageObservations(r *AnalysisReport, events []Observation) []Obser
 			key := coverageKey{surface: event.Surface, entry: event.EntryID, context: event.InvocationContextID, check: event.CheckID}
 			potential, precise := evidence.forCaller(key, catalog)
 			if _, picked := catalog.entries[key.entry]; !picked ||
-				event.State == "operation_unresolved" && !precise || event.State == "completed" && (potential || !pythonOutcomes[key].complete) {
+				event.State == "operation_unresolved" && !precise || event.State == "completed" && (potential || !pythonOutcomes[key].complete && !logging[key]) {
 				continue
 			}
 		}
@@ -270,7 +283,11 @@ func coverageMatches(r *AnalysisReport, catalog coverageCatalog) (map[coverageKe
 			key := catalog.entryKey(match.EntryID, match.InvocationContextID)
 			key.check = match.CheckID
 			context, known := catalog.contexts[key.context]
-			if !known || context.EntryID != key.entry || matched[key] || match.UseCount != useCounts[key] {
+			count := useCounts[key]
+			if match.LoggingPrivacy != nil && match.LoggingPrivacy.UseID != "" {
+				count++
+			}
+			if !known || context.EntryID != key.entry || matched[key] || match.UseCount != count {
 				return nil, nil, errors.New("check match contradicts its caller or counted uses")
 			}
 			matched[key], expected[key] = true, true

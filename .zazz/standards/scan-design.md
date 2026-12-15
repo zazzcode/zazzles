@@ -110,8 +110,8 @@ with the change off and on
 
 ```text
 Every record of the scan with the lookup off is still there with it on, with the same or more sources and no status
-closer to Protected.
-# scan/internal/langjs/module_lookup_property_test.go
+closer to Protected. Only a validation record may fold into the new operation record of its field.
+# scan/internal/langjs/module_lookup_property_test.go (PR #231)
 ```
 
 ## One rule for every language

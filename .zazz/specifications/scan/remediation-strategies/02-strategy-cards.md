@@ -38,6 +38,14 @@ result, in any supported language. Every application that installs the Remediati
 
 - Cards: `agent/assets/remediate/references/strategies/<id>.md`. Index: `references/strategies/index.md` with ID, title,
   pattern, and kinds and answers that select it. `TestStrategyCatalogFiles` of 01 writes and checks the index.
+- Data-layer notes, one per language, beside the cards: `references/strategies/data-layers-javascript.md`,
+  `data-layers-python.md` and `data-layers-php.md`. They are not cards and have no catalog entry. They hold the correct
+  use and the raw escape hatches of the common data layers, so that no card repeats a library (4.2). They are managed
+  files like the cards, at most 120 lines each.
+- The shared-code guide `references/shared-code.md` of [06](06-shared-code.md#62-installed-guide-referencesshared-codemd)
+  lands with the cards, so that every card's link to it resolves. It describes what an engineer can use today: the saved
+  report's shared code list and the packet's `group`, `same_operation` and `linked`. The packet field `shared_places`
+  and its tests stay in 06b.
 - `SKILL.md` gets one row: a Code Scan item with a `strategy.primary` opens the card named in `cards`. An item without a
   strategy or card path opens the index and matches by pattern. The row for `references/strategy.md` is renamed
   "Dependency upgrade strategy" so that the two meanings of "strategy" stay apart.
@@ -59,16 +67,42 @@ At most 120 lines, in this order:
 | Looks fixed, is not | Partial repairs that leave the weakness, each with the input that still works |
 | Find the intended limit | What to compare in this project for this pattern: routes, defaults, seeds, response shapes |
 | Prove it | The attack inputs, the ordinary inputs and the unaffected control for this pattern |
-| Language notes | JavaScript and TypeScript, Python, PHP: the usual API, its safe form and one trap each. A language with nothing particular is left out |
+| Language notes | JavaScript and TypeScript, Python, PHP: the usual API, its safe form and one trap each. Every card has an entry for each of the three languages: a note, or one line that says why none is needed |
 
 Rules:
 
-- The rule sections name no language, framework or package. Language notes may.
+- **Neutral strategy, language-specific implementation** (owner, 2026-12-15). The rule sections state the rule once for
+  every language, so that an engineer in a language without a note can still act on them. They name no language,
+  framework or package. Language notes may. The test's word list targets languages, frameworks and packages, not
+  algorithms, HTTP terms or attack syntax.
+- **Language-specific classes.** A card whose weakness exists only in one language or ecosystem says so in its first line
+  and may name it in every section. The test holds the exceptions in a list with one reason per card. Today that is
+  `guard-object-keys` (object prototypes). Deserialization is neutral as a pattern and differs by runtime in the notes.
+- **Data layers.** First rule, stated once in each data-layer note: find the data layer the project already uses and
+  repair with it; do not add a library or mix in a second one, and hold work that needs an unauthorized dependency. The
+  notes give, per layer, the safe form and the raw escape hatch that brings the weakness back, checked against the
+  layer's documentation, source or a local run, with the version. The cards that touch a store link the notes instead of
+  repeating a library: JavaScript and TypeScript plain drivers, Drizzle, TypeORM, Prisma, Knex, Sequelize and Mongoose;
+  Python DB-API drivers, SQLAlchemy, the Django ORM and PyMongo; PHP PDO, mysqli, Doctrine DBAL and ORM, and Eloquent.
+  A layer that a note leaves out was not checked.
+- **Every language.** The three entries are the same in every card, whatever each analyzer reports today, because the
+  analyzers are matched across languages over time. "None needed" is accepted only with its reason.
 - Every example in a language note is complete enough to parse on its own. Safe and unsafe forms are marked in the text.
 - A JavaScript form that the protection catalog recognizes is linked by its ID. The card says that an unlisted repair can
   still be correct.
 - A card that needs a decision the project does not show uses `needs_owner` and the question to ask.
-- Cards that name two repairs for one kind (`bind-values` and `map-names-to-a-list`) link to each other.
+- Cards that name two repairs for one kind (`bind-values` and `map-names-to-a-list`) link to each other. So do the pairs
+  that can meet in one value, each saying which comes first: `remove-dynamic-code` and `map-names-to-a-list` (a
+  request-chosen name that the store evaluates as a field path), and `build-structure-in-code` and `copy-named-fields`
+  (a request that shapes a whole update).
+- "Repair" has one fixed sentence that sends the engineer to the shared-code guide when the weak place has more than one
+  caller, and "Prove it" requires a check for each caller. Neither repeats the guide's rules.
+- "Prove it" ends with one fixed last step, the same in every card: an item whose reach question is open or answered yes
+  for any caller, or whose notes name an unresolved doubt, is not `repaired`. `sources.md` says the same in "Prove the
+  result". The second pilot run showed why: in all nine incomplete repairs the engineer's own report already named the
+  gap, and the item was still marked `repaired`.
+- A card never repeats the rules of `sources.md` on record access, team preferences, the reach question, dispositions or
+  shared operations. It links them.
 
 ### 4.3 Reproduce first
 
@@ -181,15 +215,21 @@ file and its test only), `scan/cli/` (tests), `docs/agent/`. One draft pull requ
   reported that the one long source guide was hard to sift.
 - **D-4. Cards are managed files.** A refresh updates them and refuses to overwrite a local edit, like every other guide.
   Project rules belong in the standards.
+- **D-5. Neutral strategy, language-specific implementation** (owner, 2026-12-15). The rule is stated once for every
+  language; the way a library does it is a language note or a data-layer note. *Why:* a SQL injection is repaired the same
+  way in every language, but each data layer has its own safe form and its own raw escape hatch, and using an ORM does not
+  make a query safe by itself. *Rejected:* one card per language, which would split one pattern into three places to look.
+- **D-6. Data-layer notes beside the cards.** *Why:* five cards touch a store; repeating a library in each would pass
+  120 lines and let the copies drift. *Rejected:* a deeper directory, which the installer refuses (4.4).
 
 ## 8. Acceptance criteria
 
 | AC | Criterion | Verified by |
 | --- | --- | --- |
 | AC-1 | Catalog, cards and index match one to one | `TestStrategyCatalogFiles` in `scan/internal/analysispacks` |
-| AC-2 | Every card has the seven sections in order, is at most 120 lines and names no language, framework or package outside Language notes | `TestStrategyCardShape` in `agent/install` |
+| AC-2 | Every card has the seven sections in order, is at most 120 lines and names no language, framework or package outside Language notes, except a card on the test's list of language-specific classes. Its Language notes have an entry for JavaScript and TypeScript, Python and PHP, each a note or one line with the reason none is needed. The last step of "Prove it" and the shared-code sentence of "Repair" are the fixed text. Each data-layer note has the first rule and is at most 120 lines | `TestStrategyCardShape` in `agent/install` |
 | AC-3 | `SKILL.md` routes an item with a strategy to its card and one without to the index. Dependency routes are unchanged | `TestInstallRemediationRoutes` |
-| AC-4 | Every language example parses. An unsafe example creates a candidate of a kind the card serves when Code Scan analyzes that family in that language; otherwise the note says that it does not. A safe example records the slot, guard or protection that the note names, or the note says that a rescan may still report it. Assertions read scanner facts, never a stubbed verdict | `TestStrategyExamples` in `scan/cli` |
+| AC-4 | Every language example parses. An unsafe example creates a candidate of a kind the card serves when Code Scan analyzes that family in that language; otherwise the note says that it does not. A safe example records the slot, guard or protection that the note names, or the note says that a rescan may still report it or that the form is not recorded. A note for a data layer that Code Scan does not record says that a rescan neither finds nor confirms the repair, so behavior tests decide. Assertions read scanner facts, never a stubbed verdict | `TestStrategyExamples` in `scan/cli` |
 | AC-5 | Removing the reproduction table, any "looks fixed" entry, the limit section or "Failing to reproduce alone never supports `no_change`" from a card fails a test | `TestStrategyCardRules`; each removal is tried in review |
 | AC-6 | `sources.md` is shorter. The pull request lists every moved sentence with its card. The four rules that stay are still in `sources.md` | `TestInstallSourceRulesStay`, diff review |
 | AC-7 | **Fresh install.** Into an empty JavaScript, an empty Python and an empty PHP application (a Git repository with only its package manifest), the installer adds the same files. The list equals a golden file that names every managed file and starter, and holds every card and the index in both copies. Each installed link between guides resolves | `TestInstallFileList` |
@@ -220,3 +260,12 @@ None.
 - 2026-12-15 · Independent check. `installing.md` did not say what 4.4 claimed; an older installer refuses card paths, so
   the guide gets that sentence. Set B is exactly five, chosen by one order. Engineers use the compared run's model, so A
   and B compare like with like. Examples must parse, which AC-4 can test, not run.
+- 2026-12-15 · Owner direction: neutral strategy, language-specific implementation (4.2, D-5). Rule sections name no
+  language, framework or package; language-specific classes are a listed exception with a reason; three data-layer notes
+  beside the cards hold the libraries (4.1, D-6). Every card has an entry for each supported language, a note or one line
+  with the reason none is needed, replacing "a language with nothing particular is left out": the owner wants the same
+  coverage in every language. AC-2 and AC-4 follow.
+- 2026-12-15 · The last step of "Prove it" is fixed text, held by a test, after the packet design study of the second
+  pilot run. Each card links the shared-code guide of 06 in one fixed sentence. The guide lands on this branch so that
+  the links resolve; the packet field `shared_places` stays in 06b (4.1). The link from `sources.md` sits in "Choose the
+  repair", not "Read the packet", to stay clear of the open change near `model_answers`.

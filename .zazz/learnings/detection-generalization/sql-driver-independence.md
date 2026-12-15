@@ -1,7 +1,8 @@
 # SQL driver independence: recording SQL without naming a driver
 
 **Finding.** Recognizing SQL by the text in the argument, whatever is called, finds raw SQL for any driver in JavaScript, Python and
-PHP. With it the judge got 26 of 27 injectable driver forms right, against 8 before, and confirmed no bound twin. Package origin
+PHP. With it Gemini got 26 of 27 injectable driver forms right, against 8 before, and confirmed no bound twin, on forms the
+implementers wrote; `gpt-6-luna` needed the bound parameter guard for that. Package origin
 complements it for calls that have no SQL text; in the scanner it covers MongoDB only. A driver needs no code. Supports
 [the goal](../../standards/scan-design.md#the-goal-general-patterns-and-the-decision-model).
 

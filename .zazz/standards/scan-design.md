@@ -29,7 +29,7 @@ to generalize ([boundary](../learnings/detection-generalization/README.md#bounda
 
 First find the stage that fails: no entry, no record, a record that is not sent, or a wrong answer. A wrong answer is
 handled under [requests to the decision model](decision-model-requests.md). For a missing entry or record, use the first step
-that works:
+that works, in this order (owner, 2026-12-15):
 
 1. **What the language or a public standard defines:** a call, an assignment, an import, statement text in a query
    language, a cookie attribute.
@@ -39,7 +39,7 @@ that works:
    fact. The model says what the operation does. A package costs one table line and no list of its methods.
 4. **Specific code for one framework, library or database.** The specification MUST say why steps 1 to 3 do not do it.
    Accepted reasons are a connector, evidence that a question cannot compute, such as which argument is bound, and a
-   rule that stands only in a configuration file.
+   rule that stands only in a configuration file (lead default, 2026-12-15, open to the owner's revision).
 
 [What each step has given so far](../learnings/detection-generalization/README.md#when-something-is-not-detected-how-to-decide)
 is in the learnings.
@@ -105,6 +105,14 @@ only by a named other record that carries the same fact. Less uncertainty about 
 with the change off and on
 ([how to compare](../learnings/detection-generalization/experiment-method.md#compare-with-the-change-off-and-on)).
 
+### Desired ✅
+
+```text
+Every record of the scan with the lookup off is still there with it on, with the same or more sources and no status
+closer to Protected. Only a validation record may fold into the new operation record of its field.
+# scan/internal/langjs/module_lookup_property_test.go (PR #231)
+```
+
 ## One rule for every language
 
 Here "language" means programming language. Records, questions, answers, strategies and recommendations MUST state
@@ -128,8 +136,8 @@ Every fact MUST be literally true of the lines it cites. A fact about an absence
 within which bound: "not found within the bound" is a different record from "absent". When syntax cannot prove a
 fact, a saved record says unknown. A fact records. It MUST NOT give, remove or suppress a verdict, and MUST NOT lean a
 record toward safe. Protected needs evidence the scanner read: code the scanner could not follow is shown to the model
-and bars Protected. A limit of the scanner is not a limit of a reader, so it SHOULD NOT by itself keep a record from
-being judged
+and bars Protected. A limit of the scanner is not a limit of a reader: it MUST NOT by itself keep a record from being
+judged, and such a record is never Protected
 ([package origin](../learnings/detection-generalization/database-package-operations.md#recording-what-worked);
 [SQL without a contract](../learnings/detection-generalization/sql-request-without-contract.md#what-it-shows);
 [remediation evidence, rule 2](../specifications/scan/remediation-evidence/README.md#binding-owner-direction);
@@ -187,8 +195,12 @@ change by its rule ([experiment method](../learnings/detection-generalization/ex
 
 A result names the application, language, model and denominator; an unmeasured cell stays unmeasured. Applications
 used in development are not evidence that a change generalizes, and a result says which were read during development.
-Forms that the implementer wrote show that a path works, not how accurate it is
+Forms that the implementer wrote show that a path works, not how accurate it is. A change in recognition SHOULD be
+tested on forms that another session wrote. The earlier rule also asked for an application nobody tuned for; the owner
+dropped that part on 2026-11-27
 ([what does not count](../learnings/detection-generalization/experiment-method.md#what-does-not-count-as-evidence);
+[forms another session wrote](../learnings/detection-generalization/database-package-operations.md#recording-what-worked);
+[series contract §3](../specifications/scan/detection-generalization/contract.md#3-held-out-protocol);
 [remediation strategies, rule 6](../specifications/scan/remediation-strategies/README.md#rules-for-every-specification-here)).
 Take one full baseline first. Then, while iterating, scan one route or resolver (`--route`, or `--entry-kind` with
 `--entry-id`), not the whole application (owner direction, 2026-12-15;

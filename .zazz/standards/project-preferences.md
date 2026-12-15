@@ -46,6 +46,12 @@ Questions that exist only in a chat report get lost. They belong in the log and 
 # .zazz/learnings/remediation-framework/working-with-agents.md, unattended runs
 ```
 
+### The design of a measured detection change
+
+The design of a Code Scan detection change that passes its measurement MUST be written in `.zazz/architecture/`, in the
+document that owns the topic, with the tested benefit: what changed, why, the measured result per family and the limits.
+Write it with the change that passes, not before (owner direction, 2026-11-25).
+
 ## Specifications and review
 
 - A specification comes first: scope and acceptance are recorded in a tracked contract before implementation

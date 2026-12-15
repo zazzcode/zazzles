@@ -46,7 +46,8 @@ records in PHP and Python a limit elsewhere in the flow no longer holds the reco
 
 ## What lists of libraries cost (2026-12-15)
 
-Twelve applications were scanned and compared with 446 known weaknesses:
+Twelve applications were scanned and compared with 446 known weaknesses, from keys written before this run's results were read
+([record](../../evaluation/application-scans-20261215.md)):
 
 | Result | Count |
 |---|---:|
@@ -61,7 +62,7 @@ Twelve applications were scanned and compared with 446 known weaknesses:
   and 17 plain misses.
 - **Checks tied to a list of libraries are a repeated cause.** Checks for record access, for request-chosen fields and for account
   lookups accept only listed ORM libraries. Records written with raw SQL, with another ORM or kept in memory then give no record.
-- **How firm.** One count, `gpt-6-luna`, applications used in development; a second reader checked each one. How many of the 67 come from a
+- **How firm.** One count, `gpt-6-luna`, applications used in development; a second agent checked each key and table. How many of the 67 come from a
   library list, and not from another missing form, was not counted.
 
 ## NoSQL databases

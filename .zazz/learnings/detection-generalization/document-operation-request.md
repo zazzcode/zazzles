@@ -8,7 +8,7 @@ questions, flow facts and a confidence cut-off did not help.
 `vuln-nextjs` lab at `aeae20a` (57 vulnerable routes, 71 controls) unless NodeGoat is named. The lab was read during development.
 [Results](../../evaluation/detection-generalization-results/19.md). How the records are found is in
 [recording by package origin](database-package-operations.md). Supports [one purpose for each
-request](../../standards/decision-model-requests.md#one-purpose-for-each-request) and [send everything the answer depends
+request](../../standards/decision-model-requests.md#a-request-for-one-purpose) and [send everything the answer depends
 on](../../standards/decision-model-requests.md#send-everything-the-answer-depends-on).
 
 **What is newer.** The request built here was protocol v2. Since 2026-12-14 the scanner sends `document-operation-v3`: the same

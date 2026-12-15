@@ -4,7 +4,7 @@
 records. It missed its pass rule by one lost true finding. Adding a sentence about the one missed case made things worse;
 later, evidence about where the value lands settled that form. This supports
 [sending a reading limit as code](../../standards/scan-design.md#facts-are-true-of-the-lines-they-cite) and
-[one purpose for each request](../../standards/decision-model-requests.md#one-purpose-for-each-request).
+[a request for one purpose](../../standards/decision-model-requests.md#a-request-for-one-purpose).
 
 2026-11-26, Gemini `gemini-decision-1`, development samples. How the records are found is in
 [SQL driver independence](sql-driver-independence.md). "Today" means before

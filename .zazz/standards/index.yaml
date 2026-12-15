@@ -62,6 +62,9 @@ standards:
         - scan/internal/judge/
         - scan/internal/analysispacks/
         - scan/internal/analysis/
+        - scan/internal/guidelines/
+        - docs/scan/analysis/
+        - .zazz/specifications/scan/
       activities:
         - writing or changing a judge request, question, answer choice or contract text
         - deciding what source, facts or notes a request carries
@@ -69,7 +72,7 @@ standards:
     purpose: >-
       What Code Scan sends to the decision model and how it asks: state the binding and ask about the
       operation, send everything the answer depends on and nothing that contradicts the question, keep
-      proven facts in the record unless a measured specification sends them, one purpose for each request,
+      proven facts in the record unless a measured specification sends them, a request for one purpose,
       closed questions and how their choices are written, and how a change to them is measured. Each rule
       links the learning that supports it.
 

@@ -89,8 +89,9 @@ One application (54 vulnerable, 67 safe routes in this count), `gpt-6-luna`, rea
 
 Facts read from the flow's conclusions were unsound repeatedly. Two independent reviews show the same:
 
-- **PHP.** All 89 forms of the review stated a fact that the code did not prove. After the rewrite none does, and 210 traps state
-  none ([results 17](../../evaluation/detection-generalization-results/17.md#soundness)).
+- **PHP.** All 89 forms of the review stated a fact that the code did not prove. After the rewrite none does. The tests add 210
+  traps that each must make a record; a later re-review still found forms where a fact was wrong, and they were fixed
+  ([results 17](../../evaluation/detection-generalization-results/17.md#soundness)).
 - **MongoDB.** Every review found one more form where a sentence was false, each in a sentence that states a consequence
   ([rounds 4 to 7](../../specifications/scan/sql-nosql-judgment.md#rule-for-observations)).
 

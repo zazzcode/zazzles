@@ -1,0 +1,32 @@
+# Repository settings read by Zazzles' own development tools. Each top-level
+# key belongs to one tool. This file is the only place these values are set:
+# standards, guides, skills and workflows name a setting and never repeat it.
+
+# Pull request size, read by tools/prsize from a pull request's base commit.
+# The rules are in .zazz/standards/pr-slices.md. The owner's decisions behind
+# the numbers are in .zazz/specifications/pr-size-limits.md.
+pull_request_size:
+  # The cap. At or over this many counted files a pull request is split or
+  # declares an exception, and the size check is red until then.
+  max_files_per_pr: 75
+
+  # Counted files at which the author plans a split at the next green
+  # checkpoint.
+  warn_files_per_pr: 50
+
+  # Fixture files at which the report warns. Fixtures never fail the check.
+  warn_fixtures_per_pr: 150
+
+  # Directory names that mark fixture inputs, wherever they appear in a path.
+  fixture_dirs:
+    - testdata
+
+  # Files that are listed and never counted.
+  excluded_files:
+    - go.sum
+
+  # Published copies and their sources. A copy counts as a mirror only while
+  # it is identical to its source.
+  mirrors:
+    - copies: docs/audit/schema/
+      sources: audit/schema/

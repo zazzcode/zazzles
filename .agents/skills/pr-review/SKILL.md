@@ -94,6 +94,15 @@ Use the changed-file count from step 3 as a cheap sizing gate before reading bro
 read the diff stat and the commit list first, group the changed files by area, and give each sub-agent the groups it
 needs. Record the count in the preamble.
 
+When the standards index lists `pr-slices.md`, size the review with
+`go run ./tools/prsize -base $MERGE_BASE -body <pr-body-file>` instead of the raw count, record its summary line and
+signals, and assign review areas as that standard describes. Report the size result on the Standards axis as that
+standard's "Review of a draft pull request" section requires: a pull request over the cap without a declared
+exception, or with an exception its specification did not plan, is a `[rock]`; a `generated` declaration that covers
+a hand-written file, or whose command or check does not hold, is a `[rock]`; a count in the warning band with no
+recorded split plan or reason is a `[pebble]`. Run the counter without the body too, so declarations that keep the
+pull request under the cap are visible.
+
 ### 5. Gather Governing Context
 
 Collect the inputs each sub-agent will need.

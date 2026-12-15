@@ -12,9 +12,11 @@ unit for one independent review agent in one pass, not just for a file count.
 Give a unit one review area where the prerequisites allow: runtime pins and
 CI, lock evidence, caller behavior, or documentation and configuration. A
 draft that mixes areas overloads review. Record a unit table with branch,
-parent, prerequisites, review areas, estimated counted files and checks. A refactor keeps it in its [specification](migration.md). Routine
-work keeps it in the work record. Repeat each unit's row in
-its draft PR body. Estimate from Audit's runtime layer, `dependent` and
+parent, prerequisites, review areas, estimated counted files, checks and any
+planned exception. A refactor keeps it in its [specification](migration.md).
+Routine work keeps it in the work record: the lead's plan for the run, kept
+with its other run records and outside tracked target files unless the target
+tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's runtime layer, `dependent` and
 `independent` actions, `relations` and the caller inventory. Aim for under
 70 counted files per unit where the prerequisites allow.
 
@@ -150,13 +152,15 @@ remote state.
 Use the target's stack workflow where available. Check installed command
 help and preview effects. With a shared branch lane, inspect `gh stack view --json`.
 With independent checkouts or no stack support, use explicit parent bases.
+Before opening a draft, run `remediate stack` on its committed head. If it
+has 100 or more counted files, reflect on whether it can be sliced into
+smaller installable heads. If it can, follow
+[slice an oversized layer](#slice-an-oversized-layer) instead of opening it.
+If not, confirm the exception and its reason in the PR body.
 Under separate publication authority, open drafts bottom up. Record parent
 links, remaining findings, commands and results. Keep every PR in draft.
 Before requesting independent review, rerun `remediate stack` on the final
-heads. If a draft has 100 or more counted files, reflect on whether it can
-be sliced into smaller installable heads. If it can, follow
-[slice an oversized layer](#slice-an-oversized-layer) before review. If not,
-confirm the exception and its reason in the PR body.
+heads and repeat the reflection for any head that changed.
 Request independent agent review of the exact diff and evidence. Address
 findings, rerun affected checks and obtain passing re-review on the final
 head. Record unresolved checks and blockers. Only the owner marks a draft
@@ -193,9 +197,13 @@ interruption, inspect live state before retrying a write.
 ## Slice an oversized layer
 
 Slicing a finished branch is a last resort when planning went wrong. It
-applies when a committed layer reports `exceeds`, or `warn` without a
+applies when a committed layer has 100 or more counted files without a
 fitting exception, re-planning the remaining work cannot fix it and smaller
-installable heads exist. Otherwise record an `atomic` exception.
+installable heads exist without added adapters, throwaway states or fragile
+ordering. When no such heads exist, keep the layer and record an `atomic`
+exception: no smaller head installs and passes checks, or a split would only
+overcomplicate the change. A layer with a fitting exception keeps it. A
+`warn` layer is not sliced. Record its reason.
 
 Record the planning miss in the unit table and the PR body: the estimate
 and actual count, the cause, such as missed callers, undeclared generated
@@ -206,4 +214,6 @@ compatibility, then caller groups, then the final bump. Rebuild each slice
 on its parent on new branches and leave the original branch untouched.
 Verify every head with a clean install, tests and both Audit scopes.
 Require that the top slice's tree equals the original head's tree. Renew
-reviews. Never force-update a published branch.
+reviews. Never force-update a published branch. If the original draft is
+already published, state in its PR body that the slices supersede it, link
+them and leave closing it to the owner.

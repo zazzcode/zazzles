@@ -271,7 +271,8 @@ it is merged. Record approval and merge separately.
    through implementation and publication within the grant unless an
    explicit target rule requires earlier approval.
    Before writing code, [plan the review units](planning-review-units.md):
-   each draft's parent, prerequisites, estimated size and checks.
+   each draft's branch, parent, prerequisites, review areas, estimated
+   counted files, checks and any planned exception.
 2. Implement one planned unit per isolated branch. Address end-of-life runtimes first,
    then compatible packages. Stack dependent changes on their immediate
    parent. Run clean installs, behavior
@@ -282,8 +283,9 @@ it is merged. Record approval and merge separately.
    Cross-link the drafts. Compare the pros and cons, compatibility, remaining
    findings, tests and rollback for each. Recommend one. Never combine them.
 4. Verify the remote base and head. Check hosted CI and request independent
-   agent review of the exact changes and evidence. Before that review,
-   reflect on whether any draft with 100 or more counted files can be sliced. Fix findings, rerun affected
+   agent review of the exact changes and evidence. Before opening a draft
+   and before that review, reflect on whether any draft with 100 or more
+   counted files can be sliced. Fix findings, rerun affected
    checks and obtain passing re-review on the final head. Repeat when the
    base or head changes. Report missing checks and unresolved findings.
 5. **Only the owner marks a PR ready** after reviewing the implementation,

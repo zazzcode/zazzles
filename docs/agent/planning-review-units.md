@@ -26,7 +26,9 @@ Before the first edit, the agent records a unit table. Each row is one draft:
 
 A refactor keeps the table in its target-owned specification under
 `.zazzles/specs/`, and the independent design review checks it. Routine
-dependency work keeps it in the work record. Each draft PR body repeats its row.
+dependency work keeps it in the work record: the agent's plan for the run, kept
+with its other run records and outside tracked files unless the target tracks
+plans. Each draft PR body repeats its row.
 
 The agent groups work by prerequisite. Independent changes become siblings on
 the original base. Dependent changes stack on their immediate parent. A runtime
@@ -80,7 +82,7 @@ PR body.
 
 | Class | Use |
 | --- | --- |
-| `atomic` | No smaller revision can install and pass checks |
+| `atomic` | No smaller revision can install and pass checks, or a split would only overcomplicate the change |
 | `mechanical` | A generated or tool-driven move that is reviewed by its command |
 | `generated` | A regenerated output with reproduction and parity evidence |
 | `depth` | More than three dependent layers to keep each layer small |
@@ -89,18 +91,21 @@ An exception never relaxes evidence, independent review or owner approval.
 
 ## Before independent review
 
-When the drafts are ready, the agent reruns `remediate stack` on the final heads.
-For any draft with 100 or more counted files, it reflects on whether the draft
-can be sliced into smaller installable heads before requesting independent
-review. If it can, it slices. If not, it confirms the exception and its reason
-in the PR body. Each PR body also records the planned estimate, the actual
+Before it opens a draft, the agent runs `remediate stack` on the committed
+head. For a head with 100 or more counted files, it reflects on whether the
+unit can be sliced into smaller installable heads. If it can, it slices instead
+of opening the large draft. If not, it confirms the exception and its reason
+in the PR body. It reruns the check on the final heads before requesting
+independent review and repeats the reflection for any head that changed. Each PR body also records the planned estimate, the actual
 count and the reason for any difference.
 
 ## Last resort: slice an oversized layer
 
-Slicing applies only when a committed layer is over the limits without a
-fitting exception, re-planning the remaining work cannot fix it, and smaller
-installable heads exist. The agent:
+Slicing applies only when a committed layer has 100 or more counted files
+without a fitting exception, re-planning the remaining work cannot fix it, and
+smaller installable heads exist without added adapters, throwaway states or
+fragile ordering. A layer at 70 to 99 files is not sliced; the agent records
+its reason. The agent:
 
 1. Records the planning miss: the estimate and the actual count, the cause and
    the correction to the plan.
@@ -112,6 +117,8 @@ installable heads exist. The agent:
 4. Verifies every head with a clean install, tests and both Audit scopes,
    confirms that the top slice matches the original head's tree, and renews
    reviews.
+5. If the original draft was already published, states in its PR body that the
+   slices supersede it and links them. Closing it is left to the owner.
 
 ## Example: a runtime-dependent refactor
 
@@ -124,9 +131,11 @@ newer runtime. The reviewed specification plans three layers:
 | 2 | Layer 1 | Runtime pin and the minimum lockfile changes to install, verified in its environments | 12 |
 | 3 | Layer 2 | Dependent package bump, adapter removal, scope comparisons and behavior checks | 20 |
 
-An independent workspace cleanup is a sibling of layer 1 on `main`. With more
-callers, layer 1 would hold only the adapter and its tests, and each caller
-group would get its own chained layer, with a `depth` exception instead of one
+The two caller groups share layer 1 only because, with the adapter, they fit
+one review pass. An independent workspace cleanup is a sibling of layer 1 on
+`main`. When the caller groups do not fit one review pass with the adapter,
+layer 1 holds only the adapter and its tests, and each caller group gets its
+own chained layer, with a `depth` exception instead of one
 large caller layer.
 
 ## Check the layers
@@ -140,7 +149,8 @@ commit and runs:
 ```
 
 The result lists each layer's changed paths. Under `sizes` it gives each layer's
-`counted` files, `lockfiles`, `generated` paths, `depth` and `signal`. Under
-`advisories` it lists `size_warn`, `size_exceeds` and `depth_exceeds`, each
-marked `excepted` when the layer's exception covers it. The check reads only
+`counted` files, `lockfiles`, `generated` paths, `depth`, `signal` and any
+declared `exception`. Under `advisories` it lists each `size_warn`,
+`size_exceeds` and `depth_exceeds` with its `branch`, `kind`, `value`, `limit`
+and `excepted`, which is true when the layer's exception covers it. The check reads only
 local commits and grants no permission to publish.

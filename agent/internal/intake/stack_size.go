@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Advisory review-unit limits shared with the Zazzles development pilot. At
+// Advisory review-unit limits for target applications. At
 // warnFiles the agent considers a split; staying below limitFiles is desired
 // but never at the cost of an overcomplicated split. Nothing here holds work.
 const (
@@ -50,7 +50,7 @@ type LayerSize struct {
 	Exception *Exception `json:"exception,omitempty"`
 }
 
-// Advisory flags a layer at or over a pilot threshold. Excepted means the
+// Advisory flags a layer at or over an advisory threshold. Excepted means the
 // layer declared a matching exception; review and evidence gates still apply.
 type Advisory struct {
 	Branch   string `json:"branch"`

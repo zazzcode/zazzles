@@ -104,6 +104,13 @@ references. Preserve pending reconciliation when evidence is unavailable.
 | `not_applicable` | Retain as context outside the repair queue |
 | Separate `practice_observations` | Count separately, never mint a vulnerability ID |
 
+In both modes, flag each paired claim with an active blocker, unclassified
+gap or unresolved judged limit. Use the same claim evidence predicate as
+comparison. Report one `coverage_incomplete` hold per affected work ID
+(`sc-…`), alongside existing coverage-row diagnostics (`row:…`).
+A resolved judged limit alone does not trigger that hold. These diagnostics
+leave the saved classification, identities, binding and exit rules intact.
+
 Exit 0 returns the requested inspection or a bound result. Exit 2 returns diagnostic
 JSON on requested binding with a hold, including `pin_mismatch`, `unbound_tree`,
 `inputs_changed`, `scope_unknown` or `profile_incomplete`. Exit 1 reports invalid
@@ -147,6 +154,11 @@ Map diagnostic results to exit 2 only for new commands, preserving existing exit
    `git diff --exit-code scan-review-evidence...HEAD -- scan audit agent/internal/control agent/internal/intake agent/internal/comparison` and inspect
    `git diff --name-status scan-review-evidence...HEAD` against the allowlist.
    Use the [post-merge rule](README.md#cross-branch-acceptance) after the parent lands.
+
+6. **AC6 — Claim evidence diagnostics.** A regression test must fail on the
+   original implementation, then pass unchanged. Exercise inspection and
+   successful binding, each claim evidence trigger and resolved controls.
+   Verify the original status and action and distinguish work from row holds.
 
 ## Test strategy and execution sequence
 
@@ -290,3 +302,8 @@ selection that differs from the approved evidence. Apply the 64-capture
 limit to the current capture and distinct origin captures. Many work
 references may share a single origin. Retest the request schema and CLI
 with both shared references and a genuine overflow of distinct captures.
+
+The remediation pilot exposed incomplete baseline claims only during later
+comparison. [The intake contract](#intake-contract) now projects the existing
+comparison predicate as a work-level diagnostic. [AC6](#acceptance-criteria)
+covers the diagnostic in both modes.

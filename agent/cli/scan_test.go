@@ -86,6 +86,144 @@ func TestScanInspectCorpus(t *testing.T) {
 	}
 }
 
+func TestScanInspectClaimCoverage(t *testing.T) {
+	for _, tc := range []struct {
+		name, label, status, action string
+		held                        bool
+	}{
+		{"blocker", "before", "confirmed_vulnerability", "repair", true},
+		{"unclassified", "before", "confirmed_vulnerability", "repair", true},
+		{"unresolved limit", "before", "confirmed_vulnerability", "repair", true},
+		{"resolved limit", "before", "confirmed_vulnerability", "repair", false},
+		{"protected control", "after", "protected_for_claim", "preserve", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bind := scanFixtureBinding(t, tc.label)
+			base := bind["bundle_dir"].(string)
+			_, report := savedScanObject(t, base, "findings.json")
+			_, manifest := savedScanObject(t, base, "scan-run.json")
+			claim := manifest["claims"].([]any)[0].(map[string]any)
+			for _, row := range report["findings"].([]any) {
+				finding := row.(map[string]any)
+				if finding["id"] == claim["finding_id"] {
+					editIntakeClaimCoverage(tc.name, finding, claim, report, manifest)
+				}
+			}
+			dir := writeScanPair(t, scanJSON(t, report), manifest)
+			for field, file := range map[string]string{"findings_sha256": "findings.json", "manifest_sha256": "scan-run.json"} {
+				raw, _ := savedScanObject(t, dir, file)
+				bind[field] = fmt.Sprintf("%x", sha256.Sum256(raw))
+			}
+			bind["bundle_dir"] = dir
+			inspect := map[string]any{"schema": bind["schema"], "mode": "inspect", "bundle_dir": dir}
+			for _, mode := range []struct {
+				req     map[string]any
+				binding string
+			}{{inspect, "inspection"}, {bind, "bound"}} {
+				t.Run(mode.binding, func(t *testing.T) {
+					result := runScanInspect(t, mode.req, 0)
+					if result["binding"] != mode.binding {
+						t.Fatalf("binding = %v, want %q", result["binding"], mode.binding)
+					}
+					var workID string
+					for _, value := range result["items"].([]any) {
+						item := value.(map[string]any)
+						if item["finding_id"] == claim["finding_id"] {
+							if item["status"] != tc.status || item["action"] != tc.action || item["assessment_state"] != "completed" {
+								t.Fatalf("diagnostic changed saved status, action or assessment")
+							}
+							workID = item["work_id"].(string)
+						}
+					}
+					if !strings.HasPrefix(workID, "sc-") {
+						t.Fatal("original claim has no work ID")
+					}
+					rowID := claim["coverage_row_ids"].([]any)[0].(string)
+					var workHolds []string
+					var rowHeld bool
+					for _, value := range result["holds"].([]any) {
+						hold := value.(map[string]any)
+						subject := hold["subject"].(string)
+						if hold["reason"] != "coverage_incomplete" {
+							continue
+						}
+						if strings.HasPrefix(subject, "sc-") {
+							workHolds = append(workHolds, subject)
+						}
+						rowHeld = rowHeld || subject == rowID
+					}
+					var want []string
+					if tc.held {
+						want = []string{workID}
+					}
+					if !slices.Equal(workHolds, want) {
+						t.Errorf("claim evidence work holds = %v, want %v", workHolds, want)
+					}
+					if strings.HasSuffix(tc.name, " limit") && (!strings.HasPrefix(rowID, "row:") || !rowHeld) {
+						t.Errorf("missing coverage row hold for %s", rowID)
+					}
+				})
+			}
+		})
+	}
+}
+
+func editIntakeClaimCoverage(name string, finding, claim, report, manifest map[string]any) {
+	for _, row := range report["uses"].([]any) {
+		u := row.(map[string]any)
+		if u["id"] != finding["use_id"] {
+			continue
+		}
+		gaps := u["gaps"].([]any)
+		sample := gaps[0].(map[string]any)
+		gap := map[string]any{"kind": "fixture_evidence_gap", "detail": "Synthetic missing claim evidence", "at": sample["at"]}
+		ref := func(ledger string, index int) map[string]any {
+			return map[string]any{"ledger": ledger, "index": index}
+		}
+		switch name {
+		case "blocker":
+			finding["blocking_evidence"] = []any{gap}
+			claim["blockers"] = []any{ref("finding_blocking_evidence", 0)}
+			manifest["coverage"].(map[string]any)["counts"].(map[string]any)["blocked_claims"] = 1
+		case "unclassified":
+			gap["kind"] = sample["kind"]
+			u["gaps"] = append(gaps, gap)
+			claim["unclassified_gaps"] = []any{ref("use_gaps", len(gaps))}
+			for _, value := range manifest["coverage"].(map[string]any)["rows"].([]any) {
+				row := value.(map[string]any)
+				if row["id"] == claim["coverage_row_ids"].([]any)[0] {
+					row["gap_refs"] = append(row["gap_refs"].([]any), map[string]any{
+						"ledger": "use", "use_id": u["id"], "index": len(gaps), "dispatch_binding_id": nil,
+					})
+				}
+			}
+		case "unresolved limit", "resolved limit":
+			coverage := manifest["coverage"].(map[string]any)
+			for _, value := range coverage["rows"].([]any) {
+				row := value.(map[string]any)
+				if row["id"] != claim["coverage_row_ids"].([]any)[0] {
+					continue
+				}
+				row["complete"] = false
+				row["reasons"] = []any{"check_completion_unrecorded"}
+				coverage["events"] = slices.DeleteFunc(coverage["events"].([]any), func(value any) bool {
+					event := value.(map[string]any)
+					return event["state"] == "completed" && event["invocation_context_id"] == row["invocation_context_id"] &&
+						event["check_id"] == row["check_id"]
+				})
+			}
+			completeness := u["completeness"].(map[string]any)
+			completeness["judged_limits"] = []any{gap}
+			claim["coverage_gaps"] = append(claim["coverage_gaps"].([]any), ref("completeness_judged_limits", 0))
+			if name == "resolved limit" {
+				completeness["resolved_gaps"] = []any{gap}
+				claim["resolved_gaps"] = []any{ref("completeness_resolved_gaps", 0)}
+			}
+		}
+		return
+	}
+}
+
 func scanReference(t *testing.T, label string) string {
 	t.Helper()
 	path, err := filepath.Abs(filepath.Join("..", "..", "scan", "testdata", "remediation", "shared-helper", "reference", label))

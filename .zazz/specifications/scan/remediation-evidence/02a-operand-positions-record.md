@@ -74,7 +74,7 @@ decision model.
 | `key_path` | array of string or null | literal keys from the argument root to the value, at most 8 segments of at most 64 bytes; computed key `[computed]`; array index as decimal; null for projected and context entries |
 | `at` | evidence | the dependency's source or one of its transfers, byte-identical to the saved one (§4.3) |
 | `read` | string | `literal_argument`, `xss_context` or `existing_fact` |
-| `reason` | string or null | non-null only when `position` is `unknown`: `argument_not_literal`, `walk_limit`, `slot_unknown` |
+| `reason` | string or null | non-null only when `position` is `unknown`: `argument_not_literal`, `walk_limit`, `slot_unknown`, `key_or_value_ambiguous` |
 
 Several entries per dependency are allowed. Entries are ordered by `dependency`, then `at.span.start_byte`,
 `at.span.end_byte`, `slot`, `position`.
@@ -117,35 +117,47 @@ Argument slots by method (method from the call's member name):
 | `distinct` | 0 → `field`, 1 → `filter` |
 | every listed method | the argument after the last listed one, when it is an object literal → `options` |
 
-**Occurrences.** For each dependency, the occurrences are its source and transfers whose span lies inside the call's
-argument list. For each argument, keep the innermost occurrence. A dependency with no occurrence inside the argument
-list gets one entry with `slot: null`, `position: unknown`, `reason: slot_unknown`.
+**Occurrences.** The JS flow engine records no transfer where an identifier is read (a reference returns the stored
+value), none for an object literal, and one `expression` transfer spanning a whole `pair`. So an occurrence of a
+dependency inside the call's argument list is either:
 
-**Position.** Walk the argument's syntax from its root to the occurrence node (the node whose byte range equals the
-occurrence span). The first rule that holds, by the nearest enclosing construct:
+1. **Direct:** the dependency's source, or one of its transfers, whose span lies inside the argument list; or
+2. **Bound reference:** an identifier, shorthand property identifier or spread operand inside the argument list that
+   resolves lexically (through the module's binding index, never by comparing names) to a declaration whose node span
+   equals a saved transfer of that dependency of kind `assignment`, `field_projection` or `parameter_binding`.
+
+For each argument keep the innermost occurrence. A dependency with no occurrence in any argument gets one entry with
+`slot: null`, `position: unknown`, `reason: slot_unknown`. If any occurrence of a dependency would get `slot: null`,
+the walk emits only that single null-slot entry for the dependency.
+
+**Position.** The occurrence node is the node whose byte range equals the occurrence span. When it is a `pair`, the
+position is taken at the pair's value: walk to the value node with the pair's key appended to the key path. A pair with
+a computed key gives `unknown`/`key_or_value_ambiguous`, unless the pair's value subtree holds no identifier or member
+expression, in which case the request value is in the key and the position is `key`. Then the first rule that holds,
+by the nearest enclosing construct:
 
 | Position | Rule |
 | --- | --- |
-| `whole` | the occurrence is the whole argument and is the source or a transfer that `unchanged` accepts |
-| `unknown`, `argument_not_literal` | the occurrence is the whole argument otherwise (for example an identifier bound to an object built elsewhere) |
+| `whole` | the occurrence is the whole argument and is the request value itself: a direct occurrence that is the source, or a bound reference whose declaration's initializer is not an object or array literal and whose transfers from the source to that declaration are only `field_projection`, `parameter_binding`, `await`, `return_value` or `assignment` of a non-container |
+| `unknown`, `argument_not_literal` | the occurrence is the whole argument otherwise, for example an identifier bound to an object or array literal; the slot is still recorded |
 | `code_text` | under `$where`, `$function.body` or `$accumulator` |
 | `literal` | under `$literal` |
 | `expression` | under `$expr`, or in an `expressionStages` stage of an `aggregate` pipeline or of an update whose argument 1 is an array |
 | `pattern` | under `$regex`, or the argument of a `RegExp` constructor whose result is placed in the argument |
-| `key` | a computed key |
+| `key` | a computed key (see the pair rule above) |
 | `keys_and_values` | a spread element, or the operand of an update operator in a non-pipeline update (`$set`, `$setOnInsert`, `$inc`, `$push`, `$addToSet`, `$unset`, `$rename`, `$min`, `$max`, `$mul`, `$pull`) |
 | `operator_value` | the operand of `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$all`, `$size` |
 | `field_value` | the value of a literal key with only `$and`, `$or` or `$nor` arrays above it |
-| `field_name` | the whole `field` argument |
+| `field_name` | the whole `field` argument and the request value itself (as for `whole`) |
 | `unknown`, `walk_limit` | depth over 12 or more than 256 nodes visited |
 
-If any occurrence of a dependency would get `slot: null`, the walk emits only the single null-slot entry for that
-dependency. Reading local objects and helper parameters (the document scope 1 reader) is a later phase; until then such
-values are `unknown` with `argument_not_literal`.
+Reading the contents of local objects and helper parameters (the document scope 1 reader) is a later phase; until then
+a value inside such an object is `unknown` with `argument_not_literal`, with the slot recorded.
 
 ### 4.4 Projection and XSS context
 
-`analysis.ProjectOperandPositions(report)` runs in `scan/cli/analysis.go` immediately before `reportpkg.Enrich(report)`
+`analysis.ProjectOperandPositions(report)` runs in `scan/cli/analysis.go` immediately before `reportpkg.Enrich(report)`,
+called through the package variable `prepareOperandPositions` (§9),
 and adds, for uses without document entries: one `existing_fact` entry per value `claimOperands` adds today, with `at`
 the dependency's last transfer (or source); and, for an XSS use with no `XSSFacts.Paths` and a single listed output
 context, one `xss_context` entry per dependency with that context. `analysis.ValidateOperandPositions(report)` runs
@@ -231,21 +243,32 @@ other checks).
 
 | AC | Criterion | Verified by |
 | --- | --- | --- |
-| AC-1 | Positions and twins: `find({ k: v })` `field_value` vs `find({ k: { $eq: v } })` `operator_value`; `find(v)` `whole`; `find(f)` with `f` a local object `unknown`/`argument_not_literal` and slot `filter`; `find({ [v]: 1 })` `key`; `$where` string `code_text`; `$regex: v` and `new RegExp(v)` `pattern`; `$expr` `expression` vs `$literal` `literal`; `updateOne(f, { $set: v })` `keys_and_values` in `update`; `insertOne(v)` `whole` in `document`; `distinct(v)` `field_name`; `updateOne({ _id: v }, { $set: { owner: v } })` with occurrences in both arguments yields two entries when both are saved transfers | `TestDocumentOperandPositions` |
-| AC-2 | Same-name twin: a helper parameter named like an unrelated handler variable is not attributed; renamed copies of AC-1 rows give the same result | `TestDocumentOperandPositions` |
+| AC-1 | Positions, each fixture a handler `(req, res) => { … }` with `const c = db.collection('items')` (inline = the request member expression in the argument; variable = a `const` bound before the call). Inline `c.find({ k: req.body.k })`: `filter`/`field_value`, key path `["k"]`. Variable `const { k } = req.body; c.find({ k })`: `filter`/`field_value`. Inline `c.find({ k: { $eq: req.body.k } })`: `operator_value`. Inline `c.find(req.body)` and variable `const q = req.body; c.find(q)`: `filter`/`whole`. Variable `const f = { k: req.body.k }; c.find(f)`: `filter`/`unknown`/`argument_not_literal`. Inline `c.find({ [req.query.f]: 1 })`: `key`. Variable `const w = req.body.w; c.find({ $where: "this.a == '" + w + "'" })`: `code_text`. Inline `c.find({ k: { $regex: req.query.q } })` and variable `const q = req.query.q; c.find({ k: new RegExp(q) })`: `pattern`. Inline `c.aggregate([{ $match: { $expr: { $eq: ['$k', req.body.k] } } }])`: `pipeline`/`expression`, and with `{ $literal: req.body.k }`: `literal`. Variable `const u = req.body; c.updateOne({ _id: 1 }, { $set: u })`: `update`/`keys_and_values`. Inline `c.insertOne(req.body)`: `document`/`whole`. Inline `c.distinct(req.query.f)`: `field`/`field_name`. Variable `const v = req.body.v; c.updateOne({ _id: v }, { $set: { owner: v } })`: two entries, `filter`/`field_value` and `update`/`field_value` | `TestDocumentOperandPositions` |
+| AC-2 | Same-name twin: a handler variable `k` from the request and an inner-scope variable `k` bound to a constant, with the call using the inner `k`, gives no entry attributed to the request dependency (lexical resolution, not names); a computed-key pair whose value holds an identifier gives `key_or_value_ambiguous`; renamed copies of AC-1 rows give the same result | `TestDocumentOperandPositions` |
 | AC-3 | Projection: SQL, command (including `argument:*` with no entry), path and XSS per-path entries equal today's roles; single-context XSS uses gain their context role; no dependency rewrite after the walk breaks validation on the existing JS suite | `TestOperandPositionProjection` |
 | AC-4 | `operand_unrecorded` is absent where every dependency has a role and present for a dependency with only a null-slot entry or no dependency | `TestClaimDescriptors` (new rows) |
 | AC-5 | Request bytes and Use IDs equal those with `OperandPositions` cleared for every AC-1 and AC-3 record | `TestRequestIgnoresOperandPositions` |
 | AC-6 | Validation, both readers: out-of-range dependency, unknown value (`invalid_schema`), changed slot (descriptor check), `at` not a transfer or source, wrong order, edited `existing_fact` entry; a report without the field derives today's roles and validates | `TestSavedOperandPositions`, `TestDescriptorOperandPositions` |
 | AC-7 | Vocabulary parity with the schema enums in both packages | `TestOperandVocabularySchemaParity` |
-| AC-8 | Comparison on `scan/testdata/remediation/operand-roles`: (a) the same tree captured without and with `operand_positions` (receipts with distinct scanner versions): relation `matched`, basis `snapshot`, hold `scanner_changed`, outcome from `successorOutcome` (`held` for the fixture's investigate item); (b) a capture where one dependency's recorded roles differ on both sides does not match by snapshot; (c) `find({ k: v })` repaired to `find({ k: { $eq: String(v) } })`: relation `moved`, basis `logical`; (d) the value moved from `filter` to `update`: original `missing`, candidate `new`, and a reviewed `moved` edge is rejected; (e) a removed `find` plus a new unrelated operation with a filter dependency on the same collection binding in the same handler: relation `moved`, and `candidate_resolved` when the new one is protected (a known property of the fingerprint, which has no method name for document operations); (f) two such operations on both sides: `ambiguous` | `TestOperandRoleComparison` |
+| AC-8 | Comparison on `scan/testdata/remediation/operand-roles`: (a) the same tree captured without and with `operand_positions` (receipts with distinct scanner versions): relation `matched`, basis `snapshot`, hold `scanner_changed`, outcome from `successorOutcome` (`held` for the fixture's investigate item); (b) a capture where one dependency's recorded roles differ on both sides does not match by snapshot; (c) `c.find({ k: req.body.k })` repaired to `c.find({ k: { $eq: String(req.body.k) } })`: relation `moved`, basis `logical`, outcome `held` (`review_disposition_required`); (d) the value moved from `filter` to `update`: original `missing`, candidate `new`, and a reviewed `moved` edge is rejected; (e) a removed `find` plus a new unrelated operation with a filter dependency on the same collection binding in the same handler: relation `moved` (a known property of the fingerprint, which has no method name for document operations); outcome `held` because judgment is disabled in the fixture; (f) two such operations on both sides: `ambiguous` | `TestOperandRoleComparison` |
 | AC-9 | Gates in the README pass | Run log |
 
 ## 9. Test strategy
 
 Synthetic JS fixtures with `operandRecord` (`document_operand_facts_test.go`) and `nextRepo` (`nextjs_test.go`). The
-comparison fixture is generated by `scan/cli/operand_role_fixture_test.go -update` with judgment disabled and
-committed with its Git materialization script, following `scan/testdata/remediation/shared-helper/README.md`.
+comparison fixture is generated by `scan/cli/operand_role_fixture_test.go -update`, following
+`scan/cli/shared_helper_test.go` and `scan/testdata/remediation/shared-helper/README.md` (fixed Git dates, a Git
+materialization script, `SHA256SUMS`), with judgment disabled (no `--judge` flag), so every item is `investigate`.
+
+- **Pair without `operand_positions`.** `scan/cli/analysis.go` calls the projection and validation through a package
+  variable `prepareOperandPositions func(*analysis.AnalysisReport) error`, following the existing `newJudgeClient`
+  seam. The generator replaces it, for the old pair only, with a function that sets every use's `OperandPositions` to
+  nil before `Enrich` and `DescribeClaims`. Both pairs come from the same source tree and Git commit.
+- **Distinct producers.** One test binary writes the same producer into both manifests, so the generator rewrites each
+  saved manifest's `producer.scanner_version` to `fixture-without-positions` and `fixture-with-positions`, removes
+  `scanner_version_unknown` from `limits` as the run validation requires, re-encodes with `analysis.RunCanonicalJSON`,
+  and checks each pair with `validateCoveragePair`. `findings.json` bytes are not touched, so the artifact digest in
+  the manifest still holds.
 
 ## 10. TDD entry point and execution sequence
 
@@ -300,3 +323,8 @@ Report an agent/role/model table with explicit models. Append evidence to .zazz/
 saved record; span containment only; a named final call point and remap; closed vocabularies in the schema with parity
 tests; the comparison rule of §4.6 and its acceptance case; no new reviewed transitions; exact AC-8 outcomes including
 the fingerprint property; scope 1 reader deferred.
+
+2026-12-14 · Confirmation review r2 · §4.3: bound-reference occurrences resolved lexically, pair positions taken at
+the value, `whole` and `field_name` only for the request value itself, new reason `key_or_value_ambiguous`; AC-1 rows
+written as full source; AC-8 outcomes stated for a judge-disabled fixture and the `candidate_resolved` clause dropped;
+§9 states how the generator produces the pair without the field and distinct producers.

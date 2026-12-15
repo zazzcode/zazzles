@@ -45,8 +45,8 @@ original had no complete judgment to lose.
 
 ## 3. Invariants
 
-1. Exactly one judgment reason is added per row in every case, as today. The set of rows with holds, every outcome,
-   relation, basis, history and verification result is unchanged.
+1. The switch adds at most one reason, as today. The set of rows with holds, every outcome, relation, basis, history
+   and verification result is unchanged.
 2. No other comparison reason changes. `scan-inspect`, `scan-locate` and `scan-verify` are untouched.
 
 ## 4. Contract
@@ -103,14 +103,15 @@ the whole slice; the lead reviews. Halt if any existing comparison test other th
 | AC | Criterion | Verified by |
 | --- | --- | --- |
 | AC-1 | Original complete, candidate skipped at a cap: `judgment_lost` (the existing row) | `TestComparisonCoverageLocal` |
-| AC-2 | Original and candidate both skipped (both rows edited to `outcome: skipped`, reason and gate as the existing row): `judgment_incomplete_both`, and not `judgment_lost` | `TestComparisonCoverageLocal` (new row) |
-| AC-3 | Original partial (a primary path group `failed`), candidate complete: `judgment_unrecorded`, unchanged from today | `TestComparisonCoverageLocal` (new row) |
+| AC-2 | Original and candidate both skipped (in each capture, the judgment row whose `use_id` is the `/one` item's use edited to `outcome: skipped`, reason and gate as the existing row): `judgment_incomplete_both`, and not `judgment_lost` | `TestComparisonCoverageLocal` (new row) |
+| AC-3 | Original partial (a primary path group `failed` on the `/one` item's judgment row in the original capture), candidate complete: `judgment_unrecorded`, unchanged from today | `TestComparisonCoverageLocal` (new row) |
 | AC-4 | Every other comparison test passes unchanged | `go test ./agent/... -count=1` |
 
 ## 9. Test strategy
 
-Table rows in the existing `TestComparisonCoverageLocal`, editing both captures through the existing `boundCapture`
-mutation helpers. No new fixture.
+Table rows in the existing `TestComparisonCoverageLocal`. Its cases mutate only the candidate (`change`); add a
+`changeBefore func(*boundCapture)` field to the case struct, applied to the original capture, and in both captures
+edit the judgment row whose `use_id` is the `/one` item's use, not `Uses[0]`. No new fixture.
 
 ## 10. TDD entry point and execution sequence
 
@@ -144,3 +145,6 @@ Append evidence to .zazz/ephemeral/remediation-evidence-run-log.md. Prepare a dr
 `judgment_incomplete_both` because an incomplete judgment can be a partial or failed one, not only an absent one.
 Specified as the first case of the existing switch so one reason is added. The packet's judgment view moved to
 [01](01-work-item-packet.md#45-judgment).
+
+2026-12-14 · Confirmation review r2 · Invariant 1 restated for the switch; the test harness gains `changeBefore` and
+edits the `/one` item's judgment row.

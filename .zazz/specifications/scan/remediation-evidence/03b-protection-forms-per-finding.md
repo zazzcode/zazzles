@@ -48,7 +48,9 @@ field and render as before. Nothing is sent to the model.
 ### 4.2 Recommendation action
 
 `report/protection_guidance.go`, called by `guidance`, `scopedGuidance` and the investigation guidance in `Enrich`,
-appends at most one action when the use has the field and the finding is not a protection record:
+appends at most one action when the use has the field and the finding is not a protection record. `Enrich` passes
+the report's saved `protection_form_catalog` rows down to `guidance`, `scopedGuidance` and `investigationGuidance`
+(today they receive only the use), so the text is built from the saved rows:
 
 "A rescan can record these protections for this operation: FORM (CONTEXTS), …[; Protected also needs complete claim
 evidence and a consistent assessment]. The decision model weighs these from the evidence: FORM, …. A rescan cannot
@@ -143,3 +145,6 @@ Report an agent/role/model table with explicit models.
 
 2026-12-14 · Independent review r1 · Split from the former 03. Renamed to `protection_forms`; rows saved at report
 level; field only in reports from this build; action wording names complete claim evidence.
+
+2026-12-14 · Confirmation review r2 · Stated that `Enrich` passes the saved catalog rows to the three guidance
+functions.

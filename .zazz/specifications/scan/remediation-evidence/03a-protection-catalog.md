@@ -60,6 +60,7 @@ type ProtectionForm struct {
 	NeedsModel  bool     `json:"needs_model"` // Protected also needs complete claim evidence and a consistent assessment
 	Limit       string   `json:"limit"`       // one sentence
 	Recognizer  string   `json:"recognizer"`  // owning accessor or test table; "" for not_recognized
+	mode        string   // unexported: mode verifiedOutputProtection returns for a library row
 }
 
 func ProtectionForms() []ProtectionForm // sorted by ID, defensive copy
@@ -79,6 +80,7 @@ func ProtectionCatalogDigest() string    // lowercase hex SHA-256 of canonical J
 | `xss.js.json-script-escape` | recognized | `JSON.stringify(value)` then a replacement that `replacementMode` classifies as escaping every `<`; any | `script` | encoded |
 | `xss.js.allowlist-replace` | recognized | a replacement that `replacementMode` classifies as keeping only allow-listed characters; any | `html_text`, `html_attribute`, `unquoted_attribute`, `url` | sanitized |
 | `xss.js.delete-angles` | recognized | a replacement deleting every `<` (with quotes also deleted for `html_attribute`); any | `html_text`, `html_attribute` | sanitized |
+| `xss.js.template-autoescape` | recognized | an output position the JS template adapters record as escaped (`recordXSS` with `escaped` true): Vue text interpolation, Angular interpolation or binding without a trust bypass, and server template expressions `xss_templates.go` classifies as escaped; any | `html_text`, `html_attribute` | encoded |
 | `path.js.<kind>` (one row per `pathEnforcingKind` kind) | recognized | the guard kind on the same value, on a rejecting branch that terminates before use; any | `path`, `destination` | contained |
 | `redirect.js.fixed-origin` | recognized | a destination whose origin `fixedOriginDestination` shows fixed by construction; any | `destination` | fixed_origin |
 | `redirect.js.origin-prefix` | recognized | a literal full-origin prefix test with a trailing slash on every path; any | `destination` | fixed_origin |
@@ -103,11 +105,21 @@ fact):
 | `redirect.js.parsed-origin-compare` | `open_redirect_candidate` | `new URL(value)` followed by a comparison of its `origin` or `host` with a fixed value |
 | `redirect.js.table-lookup` | `open_redirect_candidate` | a destination read from a constant object or `Map` by a request key |
 
-### 4.3 Catalog-driven recognizer
+### 4.3 Contexts
 
-`verifiedOutputProtection` reads its module and method table from the `recognized` XSS rows (`Library` plus the method
-names in a row field `Methods []string`, added for this purpose), instead of its `switch`. The returned mode strings
-are unchanged.
+The XSS output contexts for this slice are `html_text`, `html_attribute`, `unquoted_attribute`, `url` and `script`,
+declared as `XSSOutputContexts` in `protection_forms.go`. Phase 1 confirms from the JS XSS adapters that they emit no
+other single context (`mixed` and `unknown` are not single contexts); an unlisted value halts the slice. 02a uses the
+same list for its `xss_context` slots.
+
+### 4.4 Catalog-driven recognizer
+
+`verifiedOutputProtection` reads its module and method table from the `recognized` XSS rows that have a `Library`
+(`Library` plus `Methods`). Each such row carries an unexported mode (`encode`, `sanitize_html`, `sanitize_dom`,
+`sanitize`) that the function returns, so the returned mode strings are unchanged. The `marked` case stays in code,
+returns `markdown` as today (which leads to `ineffective`, not a protection), and is excluded from the bijection. The
+replacement, `JSON.stringify` and template rows are tested by fixtures and the context matrix, not by the table
+bijection.
 
 ## 5. Scope and review shape
 
@@ -146,10 +158,10 @@ and record it).
 | AC | Criterion | Verified by |
 | --- | --- | --- |
 | AC-1 | Phase 1 census in the run log lists each recognizer in §2 with its accepted shapes; each recognized row cites one | Run log, review |
-| AC-2 | Context matrix: for each recognized XSS row, a synthetic fixture applying the form is run through the production flow for every XSS output context in the 02a list; the path protection is `encoded` or `sanitized` exactly for the row's contexts | `TestProtectionFormContexts` |
+| AC-2 | Context matrix: for each recognized XSS row, a synthetic fixture applying the form is run through the production flow for every context in `XSSOutputContexts` (§4.3); the path protection is `encoded` or `sanitized` exactly for the row's contexts | `TestProtectionFormContexts` |
 | AC-3 | Negative shapes: two-argument call, aliased or reassigned import, wrapper helper, a later unknown transform, server-side `dompurify` give no protection | `TestProtectionFormNegativeShapes` |
 | AC-4 | All existing `scan/...` tests pass unchanged | `go test ./scan/... -count=1` |
-| AC-5 | Bijections: XSS modules and methods equal the catalog rows; `EnforcingPathGuardKinds()` equals the set of path row kinds; each redirect row has a fixture the redirect policy accepts | `TestProtectionCatalogBijection` |
+| AC-5 | Bijections: the XSS modules and methods `verifiedOutputProtection` accepts, other than `marked`, equal the recognized rows with a `Library`, each returning its row's mode; `EnforcingPathGuardKinds()` equals the set of path row kinds; each redirect row has a fixture the redirect policy accepts | `TestProtectionCatalogBijection` |
 | AC-6 | Each not-recognized row's fixture records no protection fact for its kinds | `TestNotRecognizedForms` |
 | AC-7 | Catalog well-formed and the doc page current | `TestProtectionCatalogWellFormed`, `TestProtectionFormsDocCurrent` |
 | AC-8 | Gates in the README pass | Run log |
@@ -195,3 +207,6 @@ basis; `guardSemantics` rows judged.
 
 Out of scope, recorded from the pilot: the not-recognized rows above are the candidate recognizers. Each needs its own
 specification with twin fixtures; when one lands, its row moves to `recognized` and AC-6 enforces the move.
+
+2026-12-14 · Confirmation review r2 · `marked` stays in code outside the bijection; each library row carries its
+unexported mode; template auto-escaping row added; contexts enumerated in §4.3.

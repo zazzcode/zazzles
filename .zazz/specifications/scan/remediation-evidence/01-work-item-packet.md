@@ -82,9 +82,13 @@ after `scan-inspect` and the case `case "scan-packet": return runScanEvidence(ar
 | `work_ids` | array of string | optional; 1 to 256 values, distinct, bytewise ascending; each must be a work ID of this capture |
 | `entry_ids` | array of string | optional; 1 to 256 values, distinct, bytewise ascending; each must be an `entries[].id` of this report |
 
-Exactly one of `work_ids` and `entry_ids` is present. Read the file with `readEvidenceRequest`; check keys with
-`checkExactKeys(raw, reflect.TypeFor[packetRequest](), true)`. Every violation is exit 1 with
-`invalid_schema: invalid packet request` on stderr and empty stdout. A `work_id` that is not in the capture is
+Exactly one of `work_ids` and `entry_ids` is present. `entry_ids` selects every item whose `entry_id` is in the set,
+folded members included. Read the file with `readEvidenceRequest`, then, as `readLocationRequest` does, decode the
+whole document with `strictJSON` (which rejects duplicate keys) and check keys with
+`checkExactKeys(raw, reflect.TypeFor[packetRequest](), true)`. A violation of the rules in this table is exit 1 with
+`invalid_schema: invalid packet request` on stderr and empty stdout. File errors from `readEvidenceRequest` and errors
+from `strictJSON`, `checkRequestKeys` and `validateRequest` on the nested capture keep their existing messages, also
+with exit 1 and empty stdout. A `work_id` that is not in the capture is
 `invalid_schema: unknown work ID`; an unknown entry ID is `invalid_schema: unknown entry ID`. When `entry_ids`
 selects more than 256 items in total, the command exits 1 with `size_limit: packet selection exceeds 256 items`.
 
@@ -100,7 +104,7 @@ through `canonical`, one trailing LF. Exceeding the limit is exit 1 with `size_l
 | `binding` | string | `inspection`, `bound` or `held`, exactly as 06 computes it |
 | `pins` | object | the 06 `Pins` of the capture |
 | `path_base` | string | `repository` when `binding` is `bound`, else `scan_root`. Paths are the saved span paths unchanged in both cases; 06 binding succeeds only when the scan root is the repository top level |
-| `holds` | array | the 06 holds whose subject is `binding` or `coverage`, each with `subject`, `reason`, `meaning` (§4.6, table C) |
+| `holds` | array | the 06 holds whose subject is `binding` or `coverage`, each with `subject`, `reason`, `to_verify` (§4.6, table C) |
 | `judgment_ledger` | string | `present` when the manifest has a judgment section, else `absent` |
 | `unassessed` | object or null | null when `judgment_ledger` is `absent`; else `{ "total": n, "by_outcome": {...}, "by_reason": {...} }` over every judgment row of the capture (not only the selection): rows whose `assessed` (§4.5) is false, counted by `outcome` and by `reason`; maps omit zero counts |
 | `entries_without_items` | array of string | selected entry IDs with no item, ascending; always `[]` for `work_ids` |
@@ -172,7 +176,8 @@ that type, otherwise null. `finding` is `{ "title", "summary", "input_validation
   and carries `execution_complete: false`, matching the installed triage rule.
 - `meaning`: the table D sentence for (`outcome`, `reason`), or for a partial judgment the partial sentence; null for a
   complete judgment.
-- `to_verify`: the table D text, or null.
+- `to_verify`: the saved-findings judgment-reason cell for `reason`; null when `reason` is null (completed and reused
+  rows, including partial ones).
 
 ### 4.6 Hold triggers and fixed texts
 
@@ -190,16 +195,20 @@ type HoldTrigger struct {
 	Failed   []string `json:"failed"`  // row predicates that failed, table A order
 	Reasons  []string `json:"reasons"` // saved row reasons, ascending
 	Kind     *string  `json:"kind"`    // gap kind for claim triggers
-	Ref      *Blocker `json:"ref"`     // ledger reference for claim triggers
-	Meaning  string   `json:"meaning"`
-	ToVerify []string `json:"to_verify"` // table B texts for the row reasons, or [] for claim triggers
+	Ref      *Blocker  `json:"ref"`     // ledger reference for gap triggers
+	Detail   *string   `json:"detail"`  // saved gap detail for gap triggers
+	At       *location `json:"at"`      // saved gap location for gap triggers (a 01 location)
+	Meaning  string    `json:"meaning"`
+	ToVerify []string  `json:"to_verify"` // table B texts for the row reasons, or [] for claim triggers
 }
 ```
+
+`failed`, `reasons` and `to_verify` encode as `[]` when empty, never null. Pointer fields that do not apply are null.
 
 Triggers, in this order: `coverage_missing` (claim has no row), `row_unmeasured` (one per row failing
 `measuredCoverageRow`, ascending by row ID), `active_blocker` (one per claim blocker), `unclassified_gap` (one per
 unclassified gap), `judged_limit_unresolved` (one per judged limit without a resolved counterpart). A `row:` hold's
-`triggers` is that row's single `row_unmeasured` trigger, or for `caller_excluded` a trigger with `failed: ["state:excluded"]`.
+`triggers` is that row's single `row_unmeasured` trigger, for both `coverage_incomplete` and `caller_excluded`.
 
 **Table A — row predicates** (`failed` values) and meanings, all describing `measuredCoverageRow`:
 
@@ -211,7 +220,7 @@ unclassified gap), `judged_limit_unresolved` (one per judged limit without a res
 | `no_invocation_id` | `invocation_context_id` is null |
 | `state:<state>` | `state` is not `observed` or `checked_zero` |
 
-`row_unmeasured.meaning` is "Comparison counts a coverage row as measured only when it is complete, records a check ID,
+`row_unmeasured.meaning` is "The intake and comparison count a coverage row as measured only when it is complete, records a check ID,
 an entry and an invocation, and has state observed or checked_zero. This row fails: FAILED." with FAILED the
 comma-joined `failed` values.
 
@@ -231,17 +240,17 @@ contributes no text.
 | `unclassified_gap` | "The claim lists an unclassified gap: KIND." |
 | `judged_limit_unresolved` | "A judged limit of this claim has no matching resolved gap: KIND." |
 
-For the three gap triggers `Ref` names the saved ledger and index; the gap's `detail` and `at` are in `blockers` (for
-active blockers) or resolved by `claimGap` and added as `detail` and `at` keys on the trigger.
+For the three gap triggers, `Ref` names the saved ledger and index, and `Detail` and `At` hold the gap's saved
+`detail` and `at` as resolved by `claimGap` (null when the saved detail is empty or the span has no file).
 
-**Table C — capture-level hold meanings**, quoted from the Agent guide's exit section: `pin_mismatch` "Compare
+**Table C — capture-level `to_verify` texts**, recast from the Agent guide's exit section: `pin_mismatch` "Compare
 independently retained pins."; `unbound_tree` "Establish the clean immutable source."; `inputs_changed` "Reacquire
 authorized inputs."; `scope_unknown` "Recover the approved selection."; `profile_incomplete` "Obtain a full
 coverage-profile run."; `manifest_missing` "The bundle has no run manifest; coverage and judgment records are
 unavailable."
 
-**Table D — judgment meanings** (literal descriptions of the validated row) and `to_verify` (quoted from the
-saved-findings judgment-reason table):
+**Table D — judgment meanings** (literal descriptions of the validated row). The judgment's `to_verify` is defined in
+§4.5:
 
 | Outcome, reason | `meaning` |
 | --- | --- |
@@ -252,8 +261,8 @@ saved-findings judgment-reason table):
 | `skipped`, `request_preflight` | "The request for this use failed the BASIS preflight (available A, required R)." |
 | `not_run`, `judge_disabled` | "Judgment was disabled for this run." |
 | `not_run`, `judge_stopped` | "The run's judgment stopped before this use." |
-| `not_run`, `not_reached` | "The run ended before this use was reached." |
-| `failed`, `assessment_failed` | "An assessment was attempted and returned no usable result." |
+| `not_run`, `not_reached` | "No request was sent for this use, and the run records no gate, failure or stop for it." |
+| `failed`, `assessment_failed` | "The assessment for this use is recorded as failed; no completed result was saved." |
 | `completed` or `reused`, `execution_complete: false` | "The assessment completed, but a split group or follow-up of this use or its reuse origin did not complete." |
 
 A, R and BASIS are the saved `gate.available`, `gate.required` and `gate.basis`.
@@ -349,7 +358,7 @@ the pair.
 | AC-5 | Isolation: a bundle directory that also holds a file named like each cited source path containing a marker string yields identical packet bytes with and without those files, and the marker never appears; no packet contains `root`, evidence `text` or `model_text`; a pair with an absolute or `..` span path exits 1 | `TestScanPacketIsolation` |
 | AC-6 | Caps: 128 and 129 evidence entries; 64 and 65 same-site items; response limit exceeded gives exit 1 `size_limit` | `TestScanPacketLimits` (unit, with constructed captures) |
 | AC-7 | Judgment: for each table D row, `assessed`, `meaning` and `to_verify` are as stated; the row keys equal the `--evidence` row; `unassessed` counts over the capture; no manifest gives the §4.8 shape | `TestPacketJudgment`, `TestScanPacketWithoutManifest` |
-| AC-8 | Every table B and table D key appears in `docs/scan/findings-schema.md` and every table C key in `docs/agent/code-scan-evidence.md`; each quoted text equals the document cell | `TestHoldTextsMatchDocs` |
+| AC-8 | Every table B row reason and table D reason appears in `docs/scan/findings-schema.md`, and each quoted table B and judgment `to_verify` text equals the document cell; every table C key appears in `docs/agent/code-scan-evidence.md` | `TestHoldTextsMatchDocs` |
 | AC-9 | Request and response validate against the schema file; shared positive and negative vectors | `TestScanPacketSchema` |
 | AC-10 | Both installed copies name `scan-packet` in the selection section; existing triage tests pass unchanged | `TestInstallSourceNavigation`, `TestInstallInvestigationTriageEligibility` |
 | AC-11 | Gates in the README pass | Run log |
@@ -376,6 +385,14 @@ const packetSchema = "zazzles.agent.scan-packet/v1"
 const maxPacketItems = 256
 const maxPacketEvidence = 128
 const maxSameOperation = 64
+
+type location struct {
+	Path      string  `json:"path"`
+	FileID    string  `json:"file_id"`
+	StartLine int     `json:"start_line"`
+	EndLine   int     `json:"end_line"`
+	SHA256    *string `json:"sha256"`
+}
 
 type packetRequest struct {
 	Schema   string          `json:"schema"`
@@ -429,3 +446,9 @@ tables, with no predictions; prose decoded in a packet-only struct; golden `scan
 over-cap selection fails with `size_limit`; capped-list order stated; behaviour without a manifest stated; hold
 predicate extracted from intake only; judgment row built by `intakeJudgments` and merged with the assessment view;
 triage text kept. Retest scope: all ACs.
+
+2026-12-14 · Confirmation review r2 · §4.6: a `row:` hold has one `row_unmeasured` trigger for both reasons; `Detail`
+and `At` added to `HoldTrigger`; empty lists encode as `[]`. Table D: the `failed` and `not_reached` sentences now
+describe only the saved row; judgment `to_verify` defined in §4.5. §4.1: `entry_ids` rule, `strictJSON` on the whole
+request, existing messages kept for file and nested-capture errors. Table C key renamed to `to_verify`; AC-8 relaxed for
+table C. Table A sentence names intake and comparison.

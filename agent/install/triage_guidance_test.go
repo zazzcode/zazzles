@@ -63,6 +63,15 @@ func TestInstallInvestigationTriageEligibility(t *testing.T) {
 				"record it as a limit", "cover the paths the judgment did not examine",
 				"check `holds` and the item's `blockers` for its `work_id`", "`coverage_incomplete`",
 				"record each with the disposition")
+			requirePhrases(t, "review meaning", section,
+				"a review item is not probably safe: the scan could not settle it",
+				"`blockers` and `finding.use_protection` say which",
+				"an item with no saved answer has `assessment_state` `not_run` or `failed`, and `finding.uncertainty` and its `judgment` row's `outcome` and `reason` say why",
+				"a probability limit exists only between review and protected",
+				"it never moves a finding to review and sets no limit for your own reading")
+			if strings.Contains(section, "0.95") {
+				t.Error("triage states the probability limit, which reads as a threshold for the agent")
+			}
 			requirePhrases(t, "operation scope", section,
 				"only place that sets the scope", "product decisions dated 2026-12-14 limit triage to these operations",
 				"extends it by adding an entry here", "the kind alone is not enough",

@@ -130,10 +130,11 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   No sentence says what this program does as a result. Tests reject consequence words ("stops the request",
   "still holds", "only if", "unless" and others) in (a) and (b), after the rules of (c) are taken out. A
   line in another file than the fact's own is named with its file. A long quote keeps the part that names
-  the value and puts the ellipsis outside the backticks. No record may lose its facts: the operand tests
-  compare each record's fact count with a stored baseline. The facts:
+  the value and puts the ellipsis outside the backticks. A sentence that cannot be stated truthfully is
+  dropped or replaced by a true one; the fact about the value itself stays. No record may lose its facts:
+  the operand tests compare each record's fact count with a stored baseline. The facts:
   - a check of a value with no `else` whose branch contains no `return`, `throw`, `break` or `continue`
-    statement outside nested functions and calls a response method by name (`res.status(400)`): "The `if`
+    statement outside nested functions and calls only response methods by name (`res.status(400)`): "The `if`
     statement at line N tests `<condition>`; its branch contains no `return`, `throw`, `break` or `continue`
     statement." (with "outside nested functions" when one contains such a statement), then the rule "After a
     branch without such a statement, the statements that follow run as well, unless a call in the branch
@@ -141,12 +142,17 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   - a check that tests a converted copy (`String(x).length`, an unshadowed native conversion) of a value, when
     the test has no identifier outside native conversion calls, no read statement assigns the value, and the
     steps read from the value to the call do not apply that conversion ("not the identifier `x` itself");
-  - a `try` whose block writes a value's name, with a catch block that contains no `return` or `throw`
-    statement and no write of the name outside nested functions (assignments, updates, declarations,
-    `for … of`/`in` targets, catch and function parameters all count): "The catch block at line N contains no
-    `return` or `throw` statement and no assignment to `x`.", then the rule "After such a block the
-    statements that follow the try statement run as well, unless a call in the block throws or ends the
-    process." Nothing is said about what `x` holds;
+  - a `try` whose block writes a value's name, with a catch block that contains no write of the name
+    outside nested functions (assignments, updates, declarations, `for … of`/`in` targets, catch and
+    function parameters all count) and either no `return` or `throw` statement: "The catch block at line N
+    contains no `return` or `throw` statement and no assignment to `x`.", then the rule "After such a block
+    the statements that follow the try statement run as well, unless a call in the block throws or ends the
+    process."; or each one only inside an `if` with no `else`: "The catch block at line N contains a
+    `return` only inside the `if` statement at line M, which tests `<condition>`, and no assignment to
+    `x`.", then "When that condition is false, the statements that follow the try statement run as well,
+    unless a call in the block throws or ends the process." (several `if` statements are named in order,
+    "When those conditions are false"). An exit under an `else` gets no catch sentence. Nothing is said about
+    what `x` holds;
   - a value in the call's own literal arguments inside `$expr`, or in an expression stage (`$set`,
     `$addFields`, `$project`, `$group`, `$replaceWith`, `$replaceRoot`) of an update or aggregation pipeline,
     not under `$literal` and not a number or boolean conversion, named by a variable of the function that
@@ -161,9 +167,20 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
     the one with the call) and that they contain no `typeof` test of the value, calls there that take it or
     its source object and were not read (the list stops at five items and counts the rest), whether the
     function that holds the call and route middleware are not covered, and the rule that a field of a JSON
-    request body, or a `JSON.parse` result, can hold any JSON value. The sentence about the lines is checked
-    against every node on those lines, parameters and code after the call on the same line included; when
-    it is not true there, it is left out and the value keeps the rest of its fact;
+    request body, or a `JSON.parse` result, can hold any JSON value. A step read by a computed key of the
+    value itself (`req.body?.[field]` in a loop, or `body[k]` where `body` holds the body) is a read; a
+    lookup by the value in another object (`TABLE[value]`) is not. The sentence about the lines is checked
+    against every node on those lines, parameters and code after the call on the same line included. When
+    it is not true there, each `typeof` the lines contain is quoted instead ("A `typeof` test is at line N:
+    `<statement>`."), with nothing about whether it covers the value. A `typeof` whose operand is spelled as
+    a name or path of the value, outside an `if` with no `else` whose branch has no `return` or `throw` and
+    only calls response methods, withholds the fact (as since agent-scan-packet);
+  - for a value of known origin (request body, query, route parameters or `JSON.parse`) that a selection
+    rule chose (a check, catch, converted-copy or position fact names it, or a prior `if` with no `else`,
+    no direct exit and only response calls tests it) but whose own sentence was not stated: "`x` is read from
+    the request body at line N: `<statement>`.", then the first traced step that is not a read, an
+    assignment, an await, an argument or return, a default or a choice, with its line, or the statement
+    that assigns the name again. It never says the value reaches the call without a conversion;
   - a helper whose every return is `Object.fromEntries(Object.entries(p).filter(([k]) => !k.startsWith('$')))`
     on its parameter, without a self-call on the remaining values: it removes such keys only at that level;
   - a `JSON.parse` call passed a reviver function that contains the expression `new RegExp(...)`, as text:

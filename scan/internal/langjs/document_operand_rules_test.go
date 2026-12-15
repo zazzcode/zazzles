@@ -46,9 +46,10 @@ func TestOperandRulesPinned(t *testing.T) {
 		"After a branch without such a statement, the statements that follow run as well, unless a call in the branch throws or ends the process.",
 		"After such a block the statements that follow the try statement run as well, unless a call in the block throws or ends the process.",
 		"What a reviver returns replaces the parsed value, and MongoDB matches a regular expression object as a pattern.",
+		"When that condition is false, the statements that follow the try statement run as well, unless a call in the block throws or ends the process.",
+		"When those conditions are false, the statements that follow the try statement run as well, unless a call in the block throws or ends the process.",
 	}
 	if !slices.Equal(operandRules, want) {
 		t.Errorf("operandRules changed:\n%q", operandRules)
 	}
 }
-

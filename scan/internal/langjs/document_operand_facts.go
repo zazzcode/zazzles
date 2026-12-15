@@ -2,10 +2,10 @@ package langjs
 
 import (
 	"regexp"
-	"unicode/utf8"
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -91,8 +91,16 @@ func (s *moduleSet) documentOperandFacts(u *analysis.CandidateUse) {
 		p.prior, p.site, p.siteCall, p.located = operandCallSite(hm, body, sm, call, u.Context)
 	}
 	// Facts about positions at the call hold wherever the call is.
+	p.chosen = map[string]bool{}
 	for _, f := range expressionPositions(sm, call, values) {
 		add(sm, f.node, f.text)
+		for _, v := range values {
+			for _, name := range append(append([]string{}, v.names...), v.callNames...) {
+				if strings.HasPrefix(f.text, "`"+name+"` (line") {
+					p.choose(v)
+				}
+			}
+		}
 	}
 	if len(p.prior) > 0 {
 		for _, f := range p.checkFacts(values) {
@@ -105,6 +113,11 @@ func (s *moduleSet) documentOperandFacts(u *analysis.CandidateUse) {
 	// Facts about what a value can be at the call, and about helpers whose
 	// effect on keys the syntax shows.
 	for _, f := range p.valueShapeFacts(values) {
+		add(f.m, f.node, f.text)
+	}
+	// A value that another fact names, but whose own sentence could not be
+	// stated, still gets a true sentence about where it comes from.
+	for _, f := range p.provenanceFacts(values, facts) {
 		add(f.m, f.node, f.text)
 	}
 	if len(facts) == 0 {
@@ -434,25 +447,39 @@ func (p *operandProof) checkFacts(values []operandValue) []operandFact {
 			if !named {
 				continue
 			}
-			// Selected: a branch with no else that answers the request
-			// (res.status(400)) and contains no statement that leaves it. The
-			// sentence says what the branch contains, then a rule of JavaScript.
-			if st.ChildByFieldName("alternative") == nil && !containsKindOutside(cons, exitKinds) && answers(m, cons) {
-				label := ""
+			// A branch with no else that does not end in a return or throw and
+			// only calls response methods chooses the values its test names
+			// (selection only, as on 3bd4741e).
+			answerOnlyBranch := st.ChildByFieldName("alternative") == nil && onlyAnswerCalls(m, cons)
+			if answerOnlyBranch && !exitsBlock(m, cons) {
 				for i, v := range values {
-					if refs[i].containsStrict(test) && len(v.names) > 0 {
-						label = v.names[len(v.names)-1]
-						break
+					if refs[i].containsStrict(test) {
+						p.choose(v)
 					}
 				}
-				out = append(out, operandFact{m, st, "The `if` statement at line " + lineOf(st) + " tests " + codeTextNaming(m, unwrapParens(test), label) + "; its branch contains no `return`, `throw`, `break` or `continue` statement" + outsideFunctions(containsKind(cons, exitKinds)) + ". " + ruleBranchContinues})
+			}
+			// Selected: such a branch that answers the request (res.status(400))
+			// and contains no statement that leaves it. The sentence says what
+			// the branch contains, then a rule of JavaScript.
+			if answerOnlyBranch && !containsKindOutside(cons, exitKinds) && answers(m, cons) {
+				label := ""
+				for i, v := range values {
+					if refs[i].containsStrict(test) && label == "" && len(v.names) > 0 {
+						label = v.names[len(v.names)-1]
+					}
+				}
+				out = append(out, operandFact{m, st, "The `if` statement at line " + lineOf(st) + " tests " + codeTextNaming(m, unwrapParens(test), label) + "; its branch contains no `return`, `throw`, `break` or `continue` statement" + outsideFunctions(inFunctions(cons, func(f *sitter.Node) bool { return containsKind(f, exitKinds) })) + ". " + ruleBranchContinues})
 				continue
 			}
 			if !mayExit(m, cons) || hasFunction(test) {
 				continue
 			}
 			for i, v := range values {
-				if copyCall := convertedCopy(m, refs[i], test); copyCall != nil && !v.converted() && len(v.names) > 0 && !assignsAny(m, p.read(), v.names) {
+				if copyCall := convertedCopy(m, refs[i], test); copyCall != nil && !v.converted() && len(v.names) > 0 {
+					p.choose(v)
+					if assignsAny(m, p.read(), v.names) {
+						continue // the value's own provenance sentence stands in
+					}
 					name := v.names[len(v.names)-1]
 					out = append(out, operandFact{m, test, "The check " + codeTextNaming(m, test, name) + " (line " + lineOf(st) + ") tests " + codeText(m, copyCall) + ", a converted copy, not the identifier `" + name + "` itself, and the steps read from `" + name + "` to the call do not apply that conversion to it."})
 				}
@@ -523,22 +550,102 @@ func hasFunction(n *sitter.Node) bool {
 
 var conversionCallees = map[string]bool{"String": true, "Number": true, "Boolean": true, "parseInt": true, "parseFloat": true, "JSON.stringify": true}
 
+// onlyAnswerCalls reports a branch whose every call is a response method by
+// name (res.status(400).json(...)); selection only.
+func onlyAnswerCalls(m *sourceModule, n *sitter.Node) bool {
+	ok := true
+	var walk func(*sitter.Node)
+	walk = func(x *sitter.Node) {
+		if !ok {
+			return
+		}
+		if x.Kind() == "call_expression" || x.Kind() == "new_expression" {
+			fn := x.ChildByFieldName("function")
+			if fn == nil || fn.Kind() != "member_expression" || !answerMethods[memberName(m, fn)] {
+				ok = false
+				return
+			}
+		}
+		for i := uint(0); i < x.NamedChildCount(); i++ {
+			walk(x.NamedChild(i))
+		}
+	}
+	walk(n)
+	return ok
+}
+
 // catchShape reports a try statement whose block writes name and whose catch
-// block contains no return or throw statement and no write of name outside
-// nested functions, as text. It selects the catch fact and keeps such a try
-// from counting as a reassignment of the value. It accepts every try that the
-// earlier rule (one assignment by a call, a catch block that is empty or only
-// calls response methods) accepted.
+// block, outside nested functions, contains no write of name and either no
+// return or throw statement or each one only inside the consequence of an if
+// statement with no else (catchExitIfs). It selects the catch fact.
 func catchShape(m *sourceModule, st *sitter.Node, name string) bool {
 	block, handler := st.ChildByFieldName("body"), st.ChildByFieldName("handler")
 	if block == nil || handler == nil || !writesNameText(m, block, name) {
 		return false
 	}
 	cbody := handler.ChildByFieldName("body")
-	return cbody != nil && !containsKindOutside(cbody, catchExitKinds) && !writesNameOutside(m, cbody, name)
+	if cbody == nil || writesNameOutside(m, cbody, name) {
+		return false
+	}
+	_, _, ok := catchExitIfs(cbody)
+	return ok
+}
+
+// catchKeepsValue reports a try statement that does not count as a
+// reassignment of name for the body-value fact (selection only): the catch
+// shape above, or a catch block that does not end in a return or throw and
+// does not assign name, with no finally block.
+func catchKeepsValue(m *sourceModule, st *sitter.Node, name string) bool {
+	if catchShape(m, st, name) {
+		return true
+	}
+	h := st.ChildByFieldName("handler")
+	return h != nil && h.ChildByFieldName("body") != nil && !exitsBlock(m, h.ChildByFieldName("body")) && !assigns(m, h, name) && st.ChildByFieldName("finalizer") == nil
 }
 
 var catchExitKinds = map[string]bool{"return_statement": true, "throw_statement": true}
+
+// catchExitIfs finds the return and throw statements of cbody outside nested
+// functions. ok is false when one is not inside the consequence of an if
+// statement of cbody, or when the nearest such if has an else. ifs are those
+// if statements in order; kinds are the exit statements found.
+func catchExitIfs(cbody *sitter.Node) (ifs []*sitter.Node, kinds map[string]bool, ok bool) {
+	kinds = map[string]bool{}
+	ok = true
+	var walk func(*sitter.Node)
+	walk = func(x *sitter.Node) {
+		if !ok || isFunctionNode(x) {
+			return
+		}
+		if catchExitKinds[x.Kind()] {
+			kinds[x.Kind()] = true
+			var q *sitter.Node
+			for a := x.Parent(); a != nil && !sameNode(a, cbody); a = a.Parent() {
+				if a.Kind() == "if_statement" {
+					q = a
+					break
+				}
+			}
+			cons := (*sitter.Node)(nil)
+			if q != nil {
+				cons = q.ChildByFieldName("consequence")
+			}
+			if q == nil || q.ChildByFieldName("alternative") != nil || cons == nil || x.StartByte() < cons.StartByte() || x.EndByte() > cons.EndByte() {
+				ok = false
+				return
+			}
+			if !slices.ContainsFunc(ifs, func(n *sitter.Node) bool { return sameNode(n, q) }) {
+				ifs = append(ifs, q)
+			}
+			return
+		}
+		for i := uint(0); i < x.NamedChildCount(); i++ {
+			walk(x.NamedChild(i))
+		}
+	}
+	walk(cbody)
+	return ifs, kinds, ok
+}
 
 // outsideFunctions qualifies a "contains no" sentence when nested functions
 // in the block contain what the sentence names.
@@ -550,9 +657,8 @@ func outsideFunctions(nested bool) string {
 }
 
 // catchFacts: a try whose block writes a name of the value, with a catch
-// block that contains no return or throw statement and no write of that name.
-// The sentence says what the block contains, then a rule of JavaScript;
-// nothing about what the name holds.
+// block of the catch shape. The sentence says what the block contains, then
+// a rule of JavaScript; nothing about what the name holds.
 func (p *operandProof) catchFacts(st *sitter.Node, values []operandValue) []operandFact {
 	m := p.hm
 	handler := st.ChildByFieldName("handler")
@@ -562,9 +668,35 @@ func (p *operandProof) catchFacts(st *sitter.Node, values []operandValue) []oper
 			if !plainName.MatchString(name) || !catchShape(m, st, name) {
 				continue
 			}
+			p.choose(v)
 			cbody := handler.ChildByFieldName("body")
-			nested := containsKind(cbody, catchExitKinds) || writesNameText(m, cbody, name)
-			out = append(out, operandFact{m, st, "The catch block at line " + lineOf(handler) + " contains no `return` or `throw` statement and no assignment to `" + name + "`" + outsideFunctions(nested) + ". " + ruleCatchContinues})
+			nested := inFunctions(cbody, func(f *sitter.Node) bool { return containsKind(f, catchExitKinds) || writesNameText(m, f, name) })
+			ifs, kinds, _ := catchExitIfs(cbody)
+			if len(ifs) == 0 {
+				out = append(out, operandFact{m, st, "The catch block at line " + lineOf(handler) + " contains no `return` or `throw` statement and no assignment to `" + name + "`" + outsideFunctions(nested) + ". " + ruleCatchContinues})
+				continue
+			}
+			exit := "a `return`"
+			switch {
+			case kinds["return_statement"] && kinds["throw_statement"]:
+				exit = "a `return` or `throw`"
+			case kinds["throw_statement"]:
+				exit = "a `throw`"
+			}
+			var lines, tests []string
+			for _, q := range ifs {
+				lines = append(lines, lineOf(q))
+				tests = append(tests, codeTextNaming(m, unwrapParens(q.ChildByFieldName("condition")), name))
+			}
+			where, rule := "the `if` statement at line "+lines[0]+", which tests "+tests[0], ruleCatchWhenFalse
+			if len(ifs) > 1 {
+				where, rule = "the `if` statements at lines "+andList(lines)+", which test "+andList(tests)+" in that order", ruleCatchWhenAllFalse
+			}
+			text := "The catch block at line " + lineOf(handler) + " contains " + exit + " only inside " + where + ", and no assignment to `" + name + "`. " + rule
+			if nested {
+				text = "Outside nested functions, the catch block at line " + lineOf(handler) + " contains " + exit + " only inside " + where + ", and no assignment to `" + name + "`. " + rule
+			}
+			out = append(out, operandFact{m, st, text})
 		}
 	}
 	return out
@@ -757,20 +889,186 @@ func (p *operandProof) parsedValueFacts(values []operandValue) []operandFact {
 	return out
 }
 
+// requestOrigin names where a request source comes from, or "".
+func requestOrigin(source string) string {
+	switch {
+	case requestBody.MatchString(source):
+		return "the request body"
+	case requestQuery.MatchString(source):
+		return "the request query"
+	case requestParams.MatchString(source):
+		return "the route parameters"
+	}
+	return ""
+}
+
+var (
+	requestQuery  = regexp.MustCompile(`^[A-Za-z_$][\w$]*\.query\b`)
+	requestParams = regexp.MustCompile(`^[A-Za-z_$][\w$]*\.params\b`)
+)
+
+// valueKey identifies a value of the record.
+func valueKey(v operandValue) string {
+	return v.dep.Source.Span.File + ":" + strconv.Itoa(v.dep.Source.Span.StartByte) + ":" + v.label + ":" + strconv.Itoa(len(v.dep.Transfers))
+}
+
+// choose records that a selection rule (a check, catch, converted-copy or
+// position fact) chose the value.
+func (p *operandProof) choose(v operandValue) {
+	if p.chosen != nil {
+		p.chosen[valueKey(v)] = true
+	}
+}
+
+// inFunctions reports a function nested in n for which f is true.
+func inFunctions(n *sitter.Node, f func(*sitter.Node) bool) bool {
+	if n == nil {
+		return false
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		c := n.NamedChild(i)
+		if isFunctionNode(c) {
+			if f(c) {
+				return true
+			}
+			continue
+		}
+		if inFunctions(c, f) {
+			return true
+		}
+	}
+	return false
+}
+
+// parseTransfer is the last JSON.parse transfer of dep, or nil.
+func parseTransfer(dep analysis.Dependency) *analysis.Evidence {
+	var parsed *analysis.Evidence
+	for i, t := range dep.Transfers {
+		if strings.HasPrefix(strings.TrimSpace(t.Text), "JSON.parse(") {
+			parsed = &dep.Transfers[i]
+		}
+	}
+	return parsed
+}
+
+// statementOf is the innermost statement or declaration that holds n.
+func statementOf(n *sitter.Node) *sitter.Node {
+	st := n
+	for st.Parent() != nil && !strings.HasSuffix(st.Kind(), "_statement") && st.Kind() != "lexical_declaration" && st.Kind() != "variable_declaration" {
+		st = st.Parent()
+	}
+	return st
+}
+
+// provenanceFacts gives a value of known origin (request body, query, route
+// parameters, or JSON.parse) a sentence on where it comes from when another
+// fact of the record names it and its own value sentence was not stated
+// (gate: a selection rule already chose the value). It says only what was
+// traced: the statement with the source, and the first traced step that is
+// not a read or an assignment of the value itself, or a later assignment of
+// its name. It never says the value reaches the call without a conversion.
+func (p *operandProof) provenanceFacts(values []operandValue, facts []analysis.Evidence) []operandFact {
+	var out []operandFact
+	for _, v := range values {
+		if len(v.names) == 0 {
+			continue
+		}
+		own := false
+		for _, f := range facts {
+			own = own || strings.HasPrefix(f.ModelText, "`"+v.label+"` is read from the request body and reaches") || strings.HasPrefix(f.ModelText, "`"+v.label+"` comes from")
+		}
+		if own || !p.chosen[valueKey(v)] {
+			continue
+		}
+		sm := p.s.modules[v.dep.Source.Span.File]
+		if sm == nil {
+			continue
+		}
+		src := parseNodeAt(sm, v.dep.Source.Span.StartByte, v.dep.Source.Span.EndByte)
+		if src == nil {
+			continue
+		}
+		var text string
+		if origin := requestOrigin(strings.TrimSpace(v.dep.Source.Text)); origin != "" {
+			text = "`" + v.label + "` is read from " + origin + " at line " + lineOf(src) + ": " + codeTextNaming(sm, statementOf(src), v.names[0]) + "."
+		} else if parsed := parseTransfer(v.dep); parsed != nil {
+			pm := p.s.modules[parsed.Span.File]
+			if pm == nil {
+				continue
+			}
+			pn := parseNodeAt(pm, parsed.Span.StartByte, parsed.Span.EndByte)
+			if pn == nil {
+				continue
+			}
+			sm, src = pm, pn
+			text = "`" + v.label + "` comes from " + codeText(pm, pn) + " at line " + lineOf(pn) + ": " + codeTextNaming(pm, statementOf(pn), "JSON.parse") + "."
+		} else {
+			continue
+		}
+		steps := v.dep
+		if parsed := parseTransfer(v.dep); parsed != nil {
+			for i := range v.dep.Transfers {
+				if &v.dep.Transfers[i] == parsed {
+					steps.Source, steps.Transfers = *parsed, v.dep.Transfers[i+1:]
+				}
+			}
+		}
+		if t := p.firstChangingStep(steps); t != nil {
+			if tm := p.s.modules[t.Span.File]; tm != nil {
+				// An argument list is the value passed as an argument; name the
+				// step after it.
+				for n := parseNodeAt(tm, t.Span.StartByte, t.Span.EndByte); n != nil && n.Kind() == "arguments"; n = parseNodeAt(tm, t.Span.StartByte, t.Span.EndByte) {
+					rest := steps
+					for i := range steps.Transfers {
+						if &steps.Transfers[i] == t {
+							rest.Transfers = steps.Transfers[i+1:]
+						}
+					}
+					if t = p.firstChangingStep(rest); t == nil {
+						break
+					}
+					if tm = p.s.modules[t.Span.File]; tm == nil {
+						break
+					}
+				}
+			}
+			if t == nil {
+				// every step after the argument list keeps the value
+			} else if tm := p.s.modules[t.Span.File]; tm != nil {
+				if n := parseNodeAt(tm, t.Span.StartByte, t.Span.EndByte); n != nil {
+					text += " The first traced step that is not a read, an assignment, an await, an argument or return, a default or a choice is at line " + lineOf(n) + inFile(tm, sm) + ": " + codeText(tm, n) + "."
+				}
+			}
+		} else if p.hm != nil {
+			for _, st := range p.prior {
+				for _, name := range v.names {
+					if assigns(p.hm, st, name) && !strings.Contains(text, "assigned again") {
+						text += " `" + name + "` is assigned again in the statement at line " + lineOf(st) + inFile(p.hm, sm) + "."
+					}
+				}
+			}
+		}
+		out = append(out, operandFact{sm, src, text})
+	}
+	return out
+}
+
 // Rules of JavaScript, JSON and MongoDB that hold in any program. A sentence
 // about the cited lines may be followed by one; they are the only sentences
 // that are not about the lines (owner rule, 2026-12-15), and
 // TestOperandRulesPinned pins this list.
 const (
-	ruleBodyJSON        = "A field of a JSON request body can hold any JSON value, an object or an array included."
-	ruleParseAny        = "JSON.parse returns any JSON value, an object or an array included."
-	ruleFieldPath       = "there a string that begins with $ is read as a field path or variable, not as data; only `$literal` keeps it data."
-	ruleBranchContinues = "After a branch without such a statement, the statements that follow run as well, unless a call in the branch throws or ends the process."
-	ruleCatchContinues  = "After such a block the statements that follow the try statement run as well, unless a call in the block throws or ends the process."
-	ruleReviver         = "What a reviver returns replaces the parsed value, and MongoDB matches a regular expression object as a pattern."
+	ruleBodyJSON          = "A field of a JSON request body can hold any JSON value, an object or an array included."
+	ruleParseAny          = "JSON.parse returns any JSON value, an object or an array included."
+	ruleFieldPath         = "there a string that begins with $ is read as a field path or variable, not as data; only `$literal` keeps it data."
+	ruleBranchContinues   = "After a branch without such a statement, the statements that follow run as well, unless a call in the branch throws or ends the process."
+	ruleCatchContinues    = "After such a block the statements that follow the try statement run as well, unless a call in the block throws or ends the process."
+	ruleReviver           = "What a reviver returns replaces the parsed value, and MongoDB matches a regular expression object as a pattern."
+	ruleCatchWhenFalse    = "When that condition is false, the statements that follow the try statement run as well, unless a call in the block throws or ends the process."
+	ruleCatchWhenAllFalse = "When those conditions are false, the statements that follow the try statement run as well, unless a call in the block throws or ends the process."
 )
 
-var operandRules = []string{ruleBodyJSON, ruleParseAny, ruleFieldPath, ruleBranchContinues, ruleCatchContinues, ruleReviver}
+var operandRules = []string{ruleBodyJSON, ruleParseAny, ruleFieldPath, ruleBranchContinues, ruleCatchContinues, ruleReviver, ruleCatchWhenFalse, ruleCatchWhenAllFalse}
 
 // spaced is " "+s, or "" for an empty s.
 func spaced(s string) string {

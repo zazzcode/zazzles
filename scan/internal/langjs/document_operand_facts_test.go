@@ -137,13 +137,13 @@ func TestDocumentOperandFacts(t *testing.T) {
   catch { res.status(400); }
   return res.json(await items.findOne({ _id: key }));
 }`, "The catch block at line 6 contains no `return` or `throw` statement and no assignment to `key`. After such a block the statements that follow the try statement run as well, unless a call in the block throws or ends the process."},
-		// A catch with a return at any depth may stop the request: no sentence.
+		// A catch with a return only inside an if: the sentence names the if.
 		{"catch with a conditional return", `export default async function handler(req, res) {
   let key = req.body?.id;
   try { key = new ObjectId(key); }
   catch { if (!key) return res.status(400).json({}); }
   return res.json(await items.findOne({ _id: key }));
-}`, ""},
+}`, "The catch block at line 6 contains a `return` only inside the `if` statement at line 6, which tests `!key`, and no assignment to `key`. When that condition is false, the statements that follow the try statement run as well, unless a call in the block throws or ends the process."},
 		{"catch stops, safe twin", `export default async function handler(req, res) {
   let key = req.body?.id;
   try { key = new ObjectId(key); }

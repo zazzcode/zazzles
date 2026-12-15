@@ -3,6 +3,8 @@ package langjs
 import (
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 func joinedFacts(t *testing.T, handler string, extra map[string]string) string {
@@ -32,7 +34,9 @@ const (
 // TestDocumentOperandTextOnly: the review of 4c3ed07e found three sentences
 // that stated a consequence the lines cannot show (a for-of with var in the
 // try, a response call whose argument throws, a reviver whose RegExp is
-// rebound). The text sentence and a rule of JavaScript stay true on them.
+// rebound). The text sentence and a rule of JavaScript stay true on them. A
+// branch that calls a function other than a response method is not selected
+// (as on 3bd4741e), so the if form gets no sentence.
 func TestDocumentOperandTextOnly(t *testing.T) {
 	cases := []struct {
 		name, handler string
@@ -48,7 +52,7 @@ export default async function handler(req, res) {
   const { name } = req.body || {};
   if (typeof name !== 'string') res.status(400).json(fail());
   return res.json(await items.findOne({ name }));
-}`, []string{"The `if` statement at line 6 tests `typeof name !== 'string'`; " + branchRule}},
+}`, nil},
 		{"response call whose argument throws, catch form", `function fail() { throw new Error('x'); }
 export default async function handler(req, res) {
   let key = req.body?.id;
@@ -76,20 +80,20 @@ export default async function handler(req, res) {
 
 // TestDocumentOperandLineScope: the sentence names whole lines, so every node
 // on them is searched: a typeof after the call on the same line, or in a
-// parameter default on the first line, removes the sentence about typeof, and
-// the value still gets its sentence about where it comes from.
+// parameter default on the first line, replaces the absence sentence by a
+// quote of the typeof, and the value keeps its sentence about its source.
 func TestDocumentOperandLineScope(t *testing.T) {
-	cases := []struct{ name, handler string }{
+	cases := []struct{ name, handler, quote string }{
 		{"typeof after the call on the same line", `export default async function handler(req, res) {
   const { b } = req.body;
   const r = await items.findOne({ b }); if (typeof b !== 'string') throw new Error('x');
   return res.json(r);
-}`},
-		{"typeof in a parameter default", `export default async function handler(req, res, t = typeof req.body.b) { const { b } = req.body; return res.json(await items.findOne({ b })); }`},
+}`, "A `typeof` test is at line 5: `if (typeof b !== 'string') throw new Error('x');`."},
+		{"typeof in a parameter default", `export default async function handler(req, res, t = typeof req.body.b) { const { b } = req.body; return res.json(await items.findOne({ b })); }`, "A `typeof` test is at line 3: `export default async function handler(req, res, t = typeof req.body.b) {"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			wantFacts(t, joinedFacts(t, c.handler, nil), []string{"`b` is read from the request body and reaches the call without a conversion"}, []string{"typeof` test", "typeof` expression"})
+			wantFacts(t, joinedFacts(t, c.handler, nil), []string{"`b` is read from the request body and reaches the call without a conversion", c.quote}, []string{"no `typeof` test", "typeof` expression"})
 		})
 	}
 	// Ordinary one-line code keeps the sentence.
@@ -202,6 +206,160 @@ func TestDocumentOperandLostFactShapes(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			wantFacts(t, joinedFacts(t, c.handler, nil), c.want, nil)
+		})
+	}
+}
+
+// operandPage analyzes one Next.js Pages API module (and extra files) and
+// returns the fact texts of its MongoDB driver find or update record, with
+// the same checks as operandRecord.
+func operandPage(t *testing.T, page string, extra map[string]string) []string {
+	t.Helper()
+	files := map[string]string{"pages/api/r.js": "import { MongoClient, ObjectId } from 'mongodb';\nconst db = new MongoClient('mongodb://x').db('d');\n" + page}
+	for k, v := range extra {
+		files[k] = v
+	}
+	r, err := Analyze(nextRepo(t, files), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range r.Uses {
+		if u.APIModel != nil && u.APIModel.ID == analysispacks.MongoDBDocumentContract && (strings.Contains(u.Sink.Text, "find") || strings.Contains(u.Sink.Text, "update")) {
+			facts := operandFactTexts(u)
+			for _, check := range operandFactChecks {
+				check(t, facts)
+			}
+			checkFactBaseline(t, len(facts))
+			return facts
+		}
+	}
+	t.Fatal("no MongoDB driver operation recorded")
+	return nil
+}
+
+// TestDocumentOperandRealShapes: three structures from real code whose records
+// had facts on 3bd4741e and none from e5890379 to 306f5a96, each with two
+// variations. Each fact text is pinned; every record keeps at least one.
+func TestDocumentOperandRealShapes(t *testing.T) {
+	wrap := map[string]string{"lib/db.js": "import { MongoClient } from 'mongodb';\nconst client = new MongoClient('mongodb://x');\nexport async function open() { await client.connect(); return client.db('d'); }\nexport const wrap = (fn) => async (req, res) => fn(req, res);\nexport const send = (res, v) => res.json(v);\n"}
+	cases := []struct {
+		name, page string
+		extra      map[string]string
+		want       []string
+	}{
+		// A. A conversion in a try whose catch exits only inside an if.
+		{"A conditional return in the catch", `export default async function handler(req, res) {
+  let id = req.body?.ref;
+  try { id = new ObjectId(id); }
+  catch { if (!id) return res.status(400).json({ error: 'ref is required.' }); }
+  const rows = await db.collection('rows');
+  const row = await rows.findOne({ _id: id }, { projection: { _id: 0, name: 1 } });
+  return res.json(row);
+}`, nil, []string{
+			"The catch block at line 6 contains a `return` only inside the `if` statement at line 6, which tests `!id`, and no assignment to `id`. When that condition is false, the statements that follow the try statement run as well, unless a call in the block throws or ends the process.",
+			"`id` is read from the request body and reaches the call without a conversion: each step traced after it is a read, an assignment, an await, an argument or return, a default (`??` or `||`), a choice between it and null or between two objects, or an object or array that holds it or its fields. The handler statements read, lines 4 to 8 (those before the call and the one with it), contain no `typeof` test of `id`. A field of a JSON request body can hold any JSON value, an object or an array included.",
+		}},
+		{"A conditional throw in a block", `export default async function handler(req, res) {
+  let key = req.body.key;
+  try {
+    key = ObjectId.createFromHexString(key);
+  } catch (err) {
+    if (key == null) {
+      throw new Error('key missing');
+    }
+  }
+  return res.json(await db.collection('keys').findOne({ _id: key }));
+}`, nil, []string{
+			"The catch block at line 7 contains a `throw` only inside the `if` statement at line 8, which tests `key == null`, and no assignment to `key`. When that condition is false, the statements that follow the try statement run as well, unless a call in the block throws or ends the process.",
+		}},
+		{"A two conditions in the catch", `export default async function handler(req, res) {
+  let ref = req.body?.ref;
+  try { ref = new ObjectId(ref); } catch (e) {
+    if (!ref) return res.status(400).end();
+    if (ref.length > 64) return res.status(413).end();
+  }
+  return res.json(await db.collection('rows').findOne({ _id: ref }));
+}`, nil, []string{
+			"The catch block at line 5 contains a `return` only inside the `if` statements at lines 6 and 7, which test `!ref` and `ref.length > 64` in that order, and no assignment to `ref`. When those conditions are false, the statements that follow the try statement run as well, unless a call in the block throws or ends the process.",
+		}},
+		// B. A copy of the body whose members a callback tests with typeof.
+		{"B member test in a callback", `export default async function handler(req, res) {
+  const patch = { ...req.body };
+  const ok = Object.entries(patch).every(([k, v]) => ['name', 'mail'].includes(k) && typeof v === 'string');
+  if (!ok || !Object.keys(patch).length) return res.status(400).json({ error: 'Unknown option.' });
+  const rows = await db.collection('rows');
+  const result = await rows.updateOne({ name: 'x' }, { $set: patch });
+  return res.json(result);
+}`, nil, []string{
+			"`patch` is read from the request body and reaches the call without a conversion: each step traced after it is a read, an assignment, an await, an argument or return, a default (`??` or `||`), a choice between it and null or between two objects, or an object or array that holds it or its fields. A `typeof` test is at line 5: `const ok = Object.entries(patch).every(([k, v]) => ['name', 'mail'].includes(k) && typeof v === 'string');`. A field of a JSON request body can hold any JSON value, an object or an array included.",
+		}},
+		{"B values tested with Object.values", `export default async function handler(req, res) {
+  const update = { ...req.body };
+  const valid = Object.values(update).every((x) => typeof x === 'number');
+  if (!valid) return res.status(400).end();
+  return res.json(await db.collection('scores').updateOne({ owner: 'me' }, { $set: update }));
+}`, nil, []string{
+			"`update` is read from the request body and reaches the call without a conversion: each step traced after it is a read, an assignment, an await, an argument or return, a default (`??` or `||`), a choice between it and null or between two objects, or an object or array that holds it or its fields. A `typeof` test is at line 5: `const valid = Object.values(update).every((x) => typeof x === 'number');`. A field of a JSON request body can hold any JSON value, an object or an array included.",
+		}},
+		{"B member test in a loop", `export default async function handler(req, res) {
+  const filter = { ...req.body };
+  for (const [k, v] of Object.entries(filter)) {
+    if (typeof v !== 'string') return res.status(400).end();
+  }
+  return res.json(await db.collection('people').findOne(filter));
+}`, nil, []string{
+			"`filter` is read from the request body and reaches the call without a conversion: each step traced after it is a read, an assignment, an await, an argument or return, a default (`??` or `||`), a choice between it and null or between two objects, or an object or array that holds it or its fields. A `typeof` test is at line 6: `if (typeof v !== 'string') return res.status(400).end();`. A field of a JSON request body can hold any JSON value, an object or an array included.",
+		}},
+		// C. Values read by a computed key in a loop.
+		{"C loop with a bound method defined later", `import { open, wrap, send } from '../../lib/db.js';
+const FIELDS = ['name', 'mail'];
+export default wrap(async (req, res) => {
+  const wanted = {};
+  for (const field of FIELDS) {
+    const value = req.body?.[field];
+    if (value === undefined || value === '') return res.status(400).json({ error: ` + "`${field} is required.`" + ` });
+    wanted[field] = value;
+  }
+  const { findOne } = bound((await open()).collection('rows'));
+  return send(res, await findOne(wanted));
+});
+const bound = (target) => ({ findOne: target.findOne.bind(target) });
+`, wrap, []string{
+			"`value` is read from the request body and reaches the call without a conversion: each step traced after it is a read, an assignment, an await, an argument or return, a default (`??` or `||`), a choice between it and null or between two objects, or an object or array that holds it or its fields. The handler statements read, lines 6 to 13 (those before the call and the one with it), contain no `typeof` test of `value`. A field of a JSON request body can hold any JSON value, an object or an array included.",
+		}},
+		{"C loop in a plain handler", `const KEYS = ['team', 'site'];
+export default async function handler(req, res) {
+  const where = {};
+  for (const key of KEYS) {
+    const v = req.body[key];
+    if (!v) return res.status(400).end();
+    where[key] = v;
+  }
+  return res.json(await db.collection('teams').findOne(where));
+}`, nil, []string{
+			"`v` is read from the request body and reaches the call without a conversion: each step traced after it is a read, an assignment, an await, an argument or return, a default (`??` or `||`), a choice between it and null or between two objects, or an object or array that holds it or its fields. The handler statements read, lines 5 to 11 (those before the call and the one with it), contain no `typeof` test of `v`. A field of a JSON request body can hold any JSON value, an object or an array included.",
+		}},
+		{"C loop through a name of the body", `const KEYS = ['a', 'b'];
+export default async function handler(req, res) {
+  const body = req.body ?? {};
+  const q = {};
+  for (const k of KEYS) {
+    const item = body[k];
+    if (item === '') return res.status(400).end();
+    q[k] = item;
+  }
+  return res.json(await db.collection('items').findOne(q));
+}`, nil, []string{
+			"`item` is read from the request body and reaches the call without a conversion: each step traced after it is a read, an assignment, an await, an argument or return, a default (`??` or `||`), a choice between it and null or between two objects, or an object or array that holds it or its fields. The handler statements read, lines 5 to 12 (those before the call and the one with it), contain no `typeof` test of `item`. A field of a JSON request body can hold any JSON value, an object or an array included.",
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			facts := operandPage(t, c.page, c.extra)
+			if len(facts) == 0 {
+				t.Fatal("the record has no fact")
+			}
+			wantFacts(t, strings.Join(facts, "\n"), c.want, nil)
 		})
 	}
 }

@@ -28,6 +28,7 @@ type operandProof struct {
 	siteCall *sitter.Node  // the handler's call of the function that holds the call
 	prior    []*sitter.Node
 	located  bool
+	chosen   map[string]bool // values a selection rule chose (valueKey)
 }
 
 // allowedCall reports the database call and the handler's call of its function.
@@ -356,12 +357,25 @@ func (p *operandProof) readObservation(v operandValue, ref *sourceModule) (strin
 		}
 		rec(m.tree.RootNode())
 	}
-	if blocked, _, _ := scan(inStatements); blocked {
+	// Selection: a typeof whose operand is spelled as a name or path of the
+	// value (in any scope), outside an if exempted above, withholds the fact.
+	selBlocked := false
+	inStatements(func(x *sitter.Node) {
+		if selBlocked || x.Kind() != "unary_expression" || !strings.HasPrefix(x.Utf8Text(m.src), "typeof") || x.NamedChildCount() != 1 {
+			return
+		}
+		op := unwrapParens(x.NamedChild(0))
+		if t := normText(op.Utf8Text(m.src)); (r.paths[t] || r.plain[t]) && !selectionExempt(m, x) {
+			selBlocked = true
+		}
+	})
+	if selBlocked {
 		return "", false
 	}
 	blocked, exempt, siblings := scan(onLines)
-	if blocked {
-		return "", true
+	if decl := p.valuePattern(v); blocked || (len(siblings) > 0 && (decl == nil || valueBinding(m, decl, r) == "")) {
+		// The sentence about typeof cannot be stated: say what is there.
+		return typeofQuotes(m, onLines, ref), true
 	}
 	var walk func(*sitter.Node)
 	walk = func(x *sitter.Node) {
@@ -400,8 +414,6 @@ func (p *operandProof) readObservation(v operandValue, ref *sourceModule) (strin
 		// Syntax only: which names typeof is applied to. However the values
 		// were assigned, the words stay true.
 		text += "apply `typeof` to " + siblingWords(m, decl, siblings) + " of the object pattern at line " + lineOf(decl) + " that binds `" + valueBinding(m, decl, r) + "`, and not to `" + label + "`"
-	} else if len(siblings) > 0 {
-		return "", true
 	} else {
 		text += "contain no `typeof` test of `" + label + "`"
 	}
@@ -455,6 +467,61 @@ func andList(items []string) string {
 		return strings.Join(items, "")
 	}
 	return strings.Join(items[:len(items)-1], ", ") + " and " + items[len(items)-1]
+}
+
+// selectionExempt reports a typeof in the condition of an if statement with
+// no else whose branch contains no return or throw statement outside nested
+// functions and only calls response methods (selection only, as on
+// 3bd4741e: a break or continue there leaves a loop, not the request).
+func selectionExempt(m *sourceModule, n *sitter.Node) bool {
+	for q := n.Parent(); q != nil; q = q.Parent() {
+		switch q.Kind() {
+		case "if_statement":
+			c, cons := q.ChildByFieldName("condition"), q.ChildByFieldName("consequence")
+			if c == nil || cons == nil || n.StartByte() < c.StartByte() || n.EndByte() > c.EndByte() {
+				return false
+			}
+			return q.ChildByFieldName("alternative") == nil && !containsKindOutside(cons, catchExitKinds) && onlyAnswerCalls(m, cons)
+		case "statement_block", "expression_statement", "lexical_declaration", "variable_declaration":
+			return false
+		}
+		if isFunctionNode(q) {
+			return false
+		}
+	}
+	return false
+}
+
+// typeofQuotes quotes each typeof the lines contain, by line: "A `typeof`
+// test is at line N: `<statement>`." It says nothing about what the test
+// covers. At most maxListed lines are quoted; the rest are listed by number.
+func typeofQuotes(m *sourceModule, visit func(func(*sitter.Node)), ref *sourceModule) string {
+	var out []string
+	seen := map[string]bool{}
+	var more []string
+	visit(func(x *sitter.Node) {
+		if x.Kind() != "unary_expression" || !strings.HasPrefix(x.Utf8Text(m.src), "typeof") || x.NamedChildCount() != 1 {
+			return
+		}
+		st := x
+		for st.Parent() != nil && !strings.HasSuffix(st.Kind(), "_statement") && st.Kind() != "lexical_declaration" && st.Kind() != "variable_declaration" {
+			st = st.Parent()
+		}
+		line := lineOf(x)
+		if seen[line] {
+			return
+		}
+		seen[line] = true
+		if len(out) == maxListed {
+			more = append(more, line)
+			return
+		}
+		out = append(out, "A `typeof` test is at line "+line+inFile(m, ref)+": "+codeTextNaming(m, st, "typeof")+".")
+	})
+	if len(more) > 0 {
+		out = append(out, "Lines "+strings.Join(more, ", ")+inFile(m, ref)+" also contain a `typeof` test.")
+	}
+	return strings.Join(out, " ")
 }
 
 // inFile is " of `file`" when m is not the module ref of the fact, else "".

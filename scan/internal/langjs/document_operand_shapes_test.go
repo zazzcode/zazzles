@@ -96,20 +96,20 @@ export default async function handler(req, res) {
   if (!claims?.sub) return res.status(401).json({});
   return res.json(await items.findOne({ login: claims.sub }));
 }`, "JSON.parse returns any JSON value", "which was not read", map[string]string{"lib/token.js": "export function decode(token) {\n  return JSON.parse(Buffer.from(String(token), 'base64url').toString());\n}\n"}},
-		// Item 4: a typeof branch that calls a function: the sentences say what
-		// the branch contains as text, then a rule of JavaScript.
+		// Item 4: a typeof branch that calls a function other than a response
+		// method is not selected (as on 3bd4741e): no sentence.
 		{"typeof branch that calls a function", `import { fail } from '../../lib/check.js';
 export default async function handler(req, res) {
   const { name } = req.body || {};
   if (typeof name !== 'string') fail();
   return res.json(await items.findOne({ name }));
-}`, "contain no `typeof` test of `name` outside the condition of the if statement at line 6.", "", map[string]string{"lib/check.js": check}},
+}`, "", "can hold any JSON value", map[string]string{"lib/check.js": check}},
 		{"typeof branch that answers and calls a function", `import { fail } from '../../lib/check.js';
 export default async function handler(req, res) {
   const { name } = req.body || {};
   if (typeof name !== 'string') { res.status(400); fail(); }
   return res.json(await items.findOne({ name }));
-}`, "The `if` statement at line 6 tests `typeof name !== 'string'`; its branch contains no `return`, `throw`, `break` or `continue` statement. After a branch without such a statement, the statements that follow run as well, unless a call in the branch throws or ends the process.", "", map[string]string{"lib/check.js": check}},
+}`, "", "its branch contains", map[string]string{"lib/check.js": check}},
 		// Item 5: long lists are capped.
 		{"long lists are capped", `import { a, b, c, d, e, f, g } from '../../lib/many.js';
 export default async function handler(req, res) {

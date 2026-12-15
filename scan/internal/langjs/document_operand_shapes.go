@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -38,7 +39,7 @@ func (p *operandProof) bodyValueFacts(values []operandValue) []operandFact {
 	}
 	var out []operandFact
 	for _, v := range values {
-		if !requestBody.MatchString(v.dep.Source.Text) || (len(v.names) == 0 && len(v.callNames) == 0) || v.converted() || !p.movesUnchanged(v.dep.Transfers) {
+		if !requestBody.MatchString(v.dep.Source.Text) || (len(v.names) == 0 && len(v.callNames) == 0) || v.converted() || !p.movesUnchanged(v.dep) {
 			continue
 		}
 		if p.reassigned(v.names) {
@@ -54,18 +55,72 @@ func (p *operandProof) bodyValueFacts(values []operandValue) []operandFact {
 }
 
 // movesUnchanged reports transfers that keep the value as it is, and that do
-// not place it under a comparison operator, $in, $nin or $literal.
-func (p *operandProof) movesUnchanged(ts []analysis.Evidence) bool {
-	for _, t := range ts {
+// not place it under a comparison operator, $in, $nin or $literal. A read of
+// a field of the value itself by a computed key (req.body?.[field], or
+// body[k] where body holds the value) is a read: the value is the object
+// read from, not the key. A lookup by the value in another object
+// (TABLE[value]) is not.
+func (p *operandProof) movesUnchanged(dep analysis.Dependency) bool {
+	return p.firstChangingStep(dep) == nil
+}
+
+// firstChangingStep is the first transfer of dep that does not keep the
+// value as it is, or nil.
+func (p *operandProof) firstChangingStep(dep analysis.Dependency) *analysis.Evidence {
+	carriers := []string{normText(dep.Source.Text)}
+	for i, t := range dep.Transfers {
 		text := strings.TrimSpace(t.Text)
 		if t.Kind == "conditional_value" && p.s.objectChoice(t) {
 			continue
 		}
-		if !p.s.unchanged(t) || comparedOperand(text) != "" || strings.HasPrefix(text, "$in:") || strings.HasPrefix(text, "$nin:") || strings.HasPrefix(text, "$literal:") {
-			return false
+		if comparedOperand(text) != "" || strings.HasPrefix(text, "$in:") || strings.HasPrefix(text, "$nin:") || strings.HasPrefix(text, "$literal:") {
+			return &dep.Transfers[i]
+		}
+		if !p.s.unchanged(t) && !p.s.computedReadOf(t, carriers) {
+			return &dep.Transfers[i]
+		}
+		switch t.Kind {
+		case "assignment":
+			if left, _, ok := strings.Cut(t.Text, "="); ok {
+				carriers = append(carriers, normText(strings.TrimSpace(left)))
+			}
+		case "field_projection", "property_read":
+			carriers = append(carriers, normText(t.Text))
 		}
 	}
-	return true
+	return nil
+}
+
+// computedReadOf reports an assignment or read whose value is a computed-key
+// read (x[k]) that is the source itself, or whose object is one of carriers
+// (the source and the names the value took).
+func (s *moduleSet) computedReadOf(t analysis.Evidence, carriers []string) bool {
+	if t.Kind != "assignment" && t.Kind != "property_read" && t.Kind != "expression" {
+		return false
+	}
+	m := s.modules[t.Span.File]
+	if m == nil {
+		return false
+	}
+	n := parseNodeAt(m, t.Span.StartByte, t.Span.EndByte)
+	if n == nil {
+		return false
+	}
+	switch n.Kind() {
+	case "variable_declarator":
+		n = n.ChildByFieldName("value")
+	case "assignment_expression":
+		n = n.ChildByFieldName("right")
+	}
+	n = unwrapParens(n)
+	if n == nil || n.Kind() != "subscript_expression" {
+		return false
+	}
+	if len(carriers) > 0 && normText(n.Utf8Text(m.src)) == carriers[0] {
+		return true // the read is the source itself
+	}
+	obj := normText(unwrapParens(n.ChildByFieldName("object")).Utf8Text(m.src))
+	return slices.Contains(carriers, obj)
 }
 
 // operandFunction is the function that contains n.
@@ -192,7 +247,7 @@ func (p *operandProof) reassigned(names []string) bool {
 				continue
 			}
 			if st.Kind() == "try_statement" {
-				if catchShape(p.hm, st, name) {
+				if catchKeepsValue(p.hm, st, name) {
 					continue
 				}
 			}

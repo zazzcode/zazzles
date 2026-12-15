@@ -80,7 +80,7 @@ const repo = { async get(id) { return items.findOne({ _id: id }); } };`, nil, []
   const { name } = req.body;
   if (typeof name !== "string") { res.status(400); console.log("bad"); }
   return res.json(await items.findOne({ name }));
-}`, []string{"The `if` statement at line 5 tests `typeof name !== \"string\"`; its branch contains no `return`, `throw`, `break` or `continue` statement. After a branch without such a statement, the statements that follow run as well, unless a call in the branch throws or ends the process."}, nil, nil},
+}`, nil, []string{"its branch contains"}, nil},
 		{"answer method on another object", `export default async function handler(req, res) {
   const { name } = req.body;
   if (typeof name !== "string") stream.end();

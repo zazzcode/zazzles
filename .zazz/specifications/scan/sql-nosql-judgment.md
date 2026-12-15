@@ -55,7 +55,10 @@ observation (`scanner_facts`) sentence is one of:
   `operandRules` in `scan/internal/langjs/document_operand_facts.go`, pinned by `TestOperandRulesPinned`;
 - (d) what the statement does not cover.
 
-No sentence says what this program does as a result. `checkNoConsequence` applies the consequence-word test
+No sentence says what this program does as a result. A sentence that cannot be stated truthfully is
+dropped or replaced by a true one; the fact about the value itself stays. A replacement or fallback
+fires only where a selection rule already chose the value, so no record that had no fact on
+`3bd4741e` (agent-scan-packet) gets one. `checkNoConsequence` applies the consequence-word test
 to (a) and (b) on every record the operand tests build, after the rules of (c) are taken out. A line in
 another file than the fact's own is named with its file. No record may lose its facts:
 `checkFactBaseline` compares each record's fact count with `testdata/operand_fact_counts.json`.
@@ -550,3 +553,54 @@ checks `checkNoConsequence` and `checkFactBaseline` in `operandRecord`.
 | N34 | No fixture record has fewer facts than on `4c3ed07e`, except a false sentence removed | Met: baseline |
 | N35 | Rules of (c) are a pinned list; consequence words absent from (a) and (b) | Met |
 | N36 | Gates green | Met offline; free real-code scan and paid result to be run by the lead |
+
+### 2026-12-15 — Round 7, r7: no record loses its facts since agent-scan-packet
+
+The free real-code check of `306f5a96` found three records with facts on `3bd4741e` and none since
+`e5890379`. The causes, each fixed as a general rule:
+
+- **A. A catch that exits only inside an `if`** (`catch { if (!id) return … }`): `catchShape` refused any
+  exit, so the catch fact was withheld and `reassigned` withheld the body fact. Now the catch sentence names
+  each such `if` and its condition, with the rule "When that condition is false, the statements that follow
+  the try statement run as well, unless a call in the block throws or ends the process." An exit under an
+  `else` gets no catch sentence. The `reassigned` exception also takes the agent-scan-packet rule (a catch
+  that does not end in a return or throw and does not assign the name, no finally).
+- **B. A typeof of the members in a callback** (`.every(([k, v]) => … typeof v === 'string')`): any typeof
+  in the read statements withheld the body fact. Now only a typeof whose operand is spelled as a name or path
+  of the value withholds it (outside an `if` with no `else`, no return or throw, only response calls: the
+  agent-scan-packet selection). Any other typeof replaces the absence sentence by a quote: "A `typeof` test
+  is at line N: `<statement>`."
+- **C. Values read by a computed key in a loop** (`const value = req.body?.[field]`): `e5890379` made every
+  computed subscript a lookup. Now a computed read of the value itself (the source, or a name that holds the
+  value) is a read; a lookup by the value in another object is not.
+
+**Provenance fallback.** A value of known origin chosen by a selection rule (a check, catch, converted-copy or
+position fact names it, or a prior answer-only `if` tests it) whose own sentence was not stated gets "`x` is
+read from the request body at line N: `<statement>`." and the first step not traced as unchanged, or the
+statement that assigns it again. The converted-copy selection chooses the value even when a later
+statement assigns it; the sentence then stands in for the withheld converted-copy sentence.
+
+**Selection also returned to agent-scan-packet** for the `if` fact and the absence exception: the branch must
+only call response methods (a call of any other function, `fail()` or `console.log`, may stop the request).
+
+**Records against `3bd4741e`** (180 fixture records): 5 have fewer facts. `helper call anchored on the
+resolved call`, `helper defined in the handler` and `typeof of a bracketed field` (1 to 0): the old sentence
+said no stopping `typeof` test of the value while the lines hold `typeof id` or `typeof req.body["name"]`;
+the same rule that withholds every visibly type-tested value withholds them. `nested return in the branch`
+(2 to 1): the old non-stopping sentence was false (a `return` in the branch); the provenance sentence stays.
+`$set nested under $match` (2 to 1): a false stage sentence. 2 records that had none now have one, both body
+value facts: a value with a converted copy beside it (`const text = String(name)`) and a computed read
+through a name of the body (`body[k]`). The provenance fallback adds no fact to a record that had none.
+Against `306f5a96`, 4 records have fewer, all facts that `306f5a96` added beyond agent-scan-packet on
+branches that call other functions.
+
+**Tests:** `TestDocumentOperandRealShapes` (A, B and C with two variations each; exact text pinned; all fail
+on `306f5a96` with no fact), the stored fact-count baseline, and `TestOperandRulesPinned` with the two catch
+rules. "stops the request" was already in the consequence-word list.
+
+| AC | Criterion | Status |
+|---|---|---|
+| N37 | A, B, C and variations have pinned facts and fail on `306f5a96` | Met |
+| N38 | Every record with fewer facts than on `3bd4741e` is listed with its reason | Met |
+| N39 | The fallback fires only where a selection rule chose the value | Met: no record goes from 0 by it |
+| N40 | Gates green | Met offline; free real-code scan by the lead |

@@ -101,6 +101,9 @@ func index(r report) (i reportIndex, err error) {
 		if !validSavedResult(u, f, i.entries[u.EntryID].Access) {
 			return i, referenceError("presented finding status lacks saved support")
 		}
+		if !validSavedStrategy(f.Strategy, f.Status, u.Assessment) {
+			return i, errors.New("invalid_schema: finding strategy does not fit its status and answers")
+		}
 	}
 	for k, count := range matches {
 		if tagged[k] != count {

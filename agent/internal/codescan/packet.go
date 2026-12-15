@@ -377,6 +377,7 @@ func (x packetIndex) packet(item Item, prose packetProse) packet {
 		Blockers: []packetBlocker{}, Holds: []packetHold{}, Linked: []packetLink{},
 		Group: packetGroup{Members: []packetMember{}},
 	}
+	p.Finding.Strategy = packetStrategyOf(f.Strategy)
 	p.Evidence, p.EvidenceOmitted = useEvidence(u)
 	answers := packetAnswers(u.Assessment, item.Status)
 	p.StatusFromAssessment, p.ModelAnswersFrom, p.ModelAnswers = answers.StatusFromAssessment, answers.From, answers.Rows

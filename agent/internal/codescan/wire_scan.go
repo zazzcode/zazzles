@@ -121,6 +121,8 @@ type scanFinding struct {
 	LinkedUseIDs     []string `json:"linked_use_ids"`
 	RelatedFindings  []string `json:"related_findings"`
 	BlockingEvidence []gap    `json:"blocking_evidence"`
+	// Strategy is absent in a report from a build before strategies.
+	Strategy *savedStrategy `json:"strategy"`
 }
 
 type scanUse struct {

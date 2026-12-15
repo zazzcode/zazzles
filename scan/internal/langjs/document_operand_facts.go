@@ -95,7 +95,15 @@ func (s *moduleSet) documentOperandFacts(u *analysis.CandidateUse) {
 	if hm != nil && body != nil {
 		prior, site, located = operandCallSite(hm, body, sm, call, u.Sink.Span)
 		if len(prior) > 0 {
-			for _, f := range checkFacts(hm, prior, values) {
+			// The sibling fact compares values that move unchanged or through a
+			// conversion to a primitive; any other step leaves it unstated.
+			allPlain := true
+			for _, v := range values {
+				for _, t := range v.dep.Transfers {
+					allPlain = allPlain && (s.unchanged(t) || primitiveConversion(t))
+				}
+			}
+			for _, f := range checkFacts(hm, prior, values, allPlain) {
 				add(hm, f.node, f.text)
 			}
 		}
@@ -201,6 +209,21 @@ func (v operandValue) plain() bool {
 		}
 	}
 	return true
+}
+
+// primitiveConversion reports a transfer that converts the value to a string
+// or a number: String(x), Number(x), `${x}` and their parts.
+func primitiveConversion(t analysis.Evidence) bool {
+	text := strings.TrimSpace(t.Text)
+	if t.Kind == "string_conversion" || bareTemplate.MatchString(text) || (strings.HasPrefix(text, "${") && strings.HasSuffix(text, "}")) {
+		return true
+	}
+	for _, p := range []string{"String(", "Number(", "parseInt(", "parseFloat("} {
+		if strings.HasPrefix(text, p) && strings.HasSuffix(text, ")") {
+			return true
+		}
+	}
+	return false
 }
 
 // operandCallSite finds the top-level statements of the handler body that run before
@@ -359,40 +382,49 @@ func quoteNames(names []string) string {
 	return strings.Join(q, ", ")
 }
 
-// typeofGuard reports a test that compares typeof name with a primitive type
-// name by !== or != (the failing arm of a type check).
+// typeofGuard reports a test that is, or has as a top-level || disjunct, a
+// comparison of typeof name with a primitive type name by !== or != (the
+// failing arm of a type check). Only then does the stopping branch run for
+// every value of another type.
 func typeofGuard(m *sourceModule, test *sitter.Node, name string) bool {
-	found := false
-	var walk func(*sitter.Node)
-	walk = func(x *sitter.Node) {
-		if found {
-			return
+	for _, x := range disjuncts(m, test) {
+		if x.Kind() != "binary_expression" {
+			continue
 		}
-		if x.Kind() == "binary_expression" {
-			op := x.ChildByFieldName("operator")
-			left, right := x.ChildByFieldName("left"), x.ChildByFieldName("right")
-			if op != nil && left != nil && right != nil && (op.Utf8Text(m.src) == "!==" || op.Utf8Text(m.src) == "!=") {
-				for _, pair := range [][2]*sitter.Node{{left, right}, {right, left}} {
-					u, lit := unwrapParens(pair[0]), pair[1]
-					if u.Kind() == "unary_expression" && strings.HasPrefix(u.Utf8Text(m.src), "typeof") && u.NamedChildCount() == 1 {
-						arg := unwrapParens(u.NamedChild(0))
-						if arg.Utf8Text(m.src) == name {
-							switch strings.Trim(lit.Utf8Text(m.src), "'\"`") {
-							case "string", "number", "boolean", "bigint":
-								found = true
-								return
-							}
-						}
-					}
-				}
+		op := x.ChildByFieldName("operator")
+		left, right := x.ChildByFieldName("left"), x.ChildByFieldName("right")
+		if op == nil || left == nil || right == nil || (op.Utf8Text(m.src) != "!==" && op.Utf8Text(m.src) != "!=") {
+			continue
+		}
+		for _, pair := range [][2]*sitter.Node{{left, right}, {right, left}} {
+			u, lit := unwrapParens(pair[0]), unwrapParens(pair[1])
+			if u.Kind() != "unary_expression" || !strings.HasPrefix(u.Utf8Text(m.src), "typeof") || u.NamedChildCount() != 1 || lit.Kind() != "string" {
+				continue
+			}
+			if unwrapParens(u.NamedChild(0)).Utf8Text(m.src) != name {
+				continue
+			}
+			switch strings.Trim(lit.Utf8Text(m.src), "'\"`") {
+			case "string", "number", "boolean", "bigint":
+				return true
 			}
 		}
-		for i := uint(0); i < x.NamedChildCount(); i++ {
-			walk(x.NamedChild(i))
+	}
+	return false
+}
+
+// disjuncts splits a test into its top-level || operands.
+func disjuncts(m *sourceModule, n *sitter.Node) []*sitter.Node {
+	n = unwrapParens(n)
+	if n == nil {
+		return nil
+	}
+	if n.Kind() == "binary_expression" {
+		if op := n.ChildByFieldName("operator"); op != nil && op.Utf8Text(m.src) == "||" {
+			return append(disjuncts(m, n.ChildByFieldName("left")), disjuncts(m, n.ChildByFieldName("right"))...)
 		}
 	}
-	walk(test)
-	return found
+	return []*sitter.Node{n}
 }
 
 func unwrapParens(n *sitter.Node) *sitter.Node {
@@ -403,10 +435,13 @@ func unwrapParens(n *sitter.Node) *sitter.Node {
 }
 
 // checkFacts reads the if and try statements that run before the call.
-func checkFacts(m *sourceModule, prior []*sitter.Node, values []operandValue) []operandFact {
+func checkFacts(m *sourceModule, prior []*sitter.Node, values []operandValue, allPlain bool) []operandFact {
 	var out []operandFact
 	limited := map[int]string{}
-	for _, st := range prior {
+	// checked: values another stopping check tests (an allow-list, a pattern):
+	// the sibling fact leaves them out rather than call them unlimited.
+	checked := map[int]bool{}
+	for si, st := range prior {
 		switch st.Kind() {
 		case "if_statement":
 			test, cons := st.ChildByFieldName("condition"), st.ChildByFieldName("consequence")
@@ -438,6 +473,11 @@ func checkFacts(m *sourceModule, prior []*sitter.Node, values []operandValue) []
 					if typeofGuard(m, test, name) {
 						limited[i] = "a `typeof` check that returns (line " + lineOf(st) + ")"
 					}
+					for _, use := range mentions(m, test, name) {
+						if !emptinessTest(m, use, test) {
+							checked[i] = true
+						}
+					}
 				}
 			}
 			// A test of a converted copy (String(x).length) does not limit x.
@@ -466,7 +506,7 @@ func checkFacts(m *sourceModule, prior []*sitter.Node, values []operandValue) []
 				}
 			}
 		case "try_statement":
-			out = append(out, catchFacts(m, st, values)...)
+			out = append(out, catchFacts(m, st, prior[si+1:], values)...)
 		}
 	}
 	// A value whose type is limited next to one that is not.
@@ -475,10 +515,6 @@ func checkFacts(m *sourceModule, prior []*sitter.Node, values []operandValue) []
 			limited[i] = "a conversion on the way"
 		}
 	}
-	allPlain := true
-	for _, v := range values {
-		allPlain = allPlain && v.plain()
-	}
 	if allPlain && len(limited) > 0 && len(limited) < len(values) {
 		var lim, open []string
 		how := map[string]bool{}
@@ -486,7 +522,7 @@ func checkFacts(m *sourceModule, prior []*sitter.Node, values []operandValue) []
 			if l, ok := limited[i]; ok {
 				lim = append(lim, v.label)
 				how[l] = true
-			} else {
+			} else if !checked[i] {
 				open = append(open, v.label)
 			}
 		}
@@ -542,7 +578,7 @@ func conversionCallAround(m *sourceModule, n, test *sitter.Node) *sitter.Node {
 
 // catchFacts: a try that converts a value in place, with a catch that neither
 // stops the request nor replaces the value, lets the raw value through.
-func catchFacts(m *sourceModule, st *sitter.Node, values []operandValue) []operandFact {
+func catchFacts(m *sourceModule, st *sitter.Node, later []*sitter.Node, values []operandValue) []operandFact {
 	block, handler := st.ChildByFieldName("body"), st.ChildByFieldName("handler")
 	if block == nil || handler == nil {
 		return nil
@@ -581,13 +617,28 @@ func catchFacts(m *sourceModule, st *sitter.Node, values []operandValue) []opera
 				}
 			}
 			walk(block)
-			if conv == nil || assigns(m, cbody, name) {
+			if conv == nil || assigns(m, cbody, name) || testedLater(m, later, name) {
 				continue
 			}
 			out = append(out, operandFact{m, st, "If " + codeText(m, conv) + " throws, the catch block (line " + lineOf(handler) + ") neither stops the request nor replaces `" + name + "`: the call can receive the request value unconverted."})
 		}
 	}
 	return out
+}
+
+// testedLater reports a stopping check in later statements that tests name
+// beyond whether it is empty (instanceof, typeof, a pattern).
+func testedLater(m *sourceModule, later []*sitter.Node, name string) bool {
+	for _, st := range later {
+		for _, test := range stoppingTests(m, st) {
+			for _, use := range mentions(m, test, name) {
+				if !emptinessTest(m, use, test) {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 func assigns(m *sourceModule, n *sitter.Node, name string) bool {
@@ -709,8 +760,9 @@ func parsedValueFacts(s *moduleSet, values []operandValue) []operandFact {
 			if strings.HasPrefix(strings.TrimSpace(t.Text), "JSON.parse(") {
 				parsed, conv = &v.dep.Transfers[i], false
 			} else if parsed != nil {
-				one := operandValue{dep: analysis.Dependency{Transfers: v.dep.Transfers[i : i+1]}}
-				conv = conv || one.converted()
+				// Only reads, assignments, returns and choices keep the parsed value
+				// as it is; a call, a constructor or an operator may change it.
+				conv = conv || !(s.unchanged(t) || assignsCall(t, *parsed))
 			}
 		}
 		if parsed == nil || conv {
@@ -731,6 +783,15 @@ func parsedValueFacts(s *moduleSet, values []operandValue) []operandFact {
 		out = append(out, operandFact{m, n, "`" + v.label + "` comes from " + codeText(m, n) + " (line " + lineOf(n) + ") with no conversion after it: it can be any JSON value, an object or an array included."})
 	}
 	return out
+}
+
+// assignsCall reports an assignment whose value is exactly the given call.
+func assignsCall(t, call analysis.Evidence) bool {
+	if t.Kind != "assignment" {
+		return false
+	}
+	_, right, ok := strings.Cut(t.Text, "=")
+	return ok && strings.TrimSpace(right) == strings.TrimSpace(call.Text)
 }
 
 // textSubstitutions reads the template literals in the call's own arguments
@@ -776,7 +837,7 @@ func textSubstitutions(m *sourceModule, call *sitter.Node, values []operandValue
 						}
 					}
 				}
-			case e.Kind() == "call_expression" && native(e, "JSON.stringify"):
+			case e.Kind() == "call_expression" && native(e, "JSON.stringify") && !insideQuotes(m, x):
 				if a := e.ChildByFieldName("arguments"); a != nil && len(namedArgs(a)) == 1 {
 					arg := unwrapParens(namedArgs(a)[0])
 					if isValue(arg) {
@@ -792,6 +853,33 @@ func textSubstitutions(m *sourceModule, call *sitter.Node, values []operandValue
 	}
 	walk(args)
 	return out
+}
+
+// insideQuotes reports a template substitution that may sit inside a quoted
+// literal of the template's own text: an odd number of ' or " in the text
+// before it, or a backslash there, which makes the count unreliable.
+func insideQuotes(m *sourceModule, sub *sitter.Node) bool {
+	tpl := sub.Parent()
+	if tpl == nil || tpl.Kind() != "template_string" {
+		return true
+	}
+	var text strings.Builder
+	at := tpl.StartByte() + 1
+	for i := uint(0); i < tpl.NamedChildCount(); i++ {
+		c := tpl.NamedChild(i)
+		if c.Kind() != "template_substitution" {
+			continue
+		}
+		if c.StartByte() >= sub.StartByte() {
+			break
+		}
+		// The code of an earlier substitution is not template text.
+		text.Write(m.src[at:c.StartByte()])
+		at = c.EndByte()
+	}
+	text.Write(m.src[at:sub.StartByte()])
+	before := text.String()
+	return strings.Contains(before, "\\") || strings.Count(before, "'")%2 == 1 || strings.Count(before, "\"")%2 == 1
 }
 
 // nativeCall reports a call of the named native function (Number,

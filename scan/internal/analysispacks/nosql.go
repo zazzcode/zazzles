@@ -79,7 +79,13 @@ func NoSQLCoverageChoices() []map[string]string {
 // DocumentOperationProtocol is the question protocol of a database package
 // operation judged by its query language (contract MongoDBDocumentContract). It
 // is selected by the record's contract, never for the NoSQL family as a whole.
-const DocumentOperationProtocol = "document-operation-v2"
+//
+// v3 (2026-12-14) keeps v2's questions and choices and adds the scanner's
+// operand facts (scanner_facts) and definitions read through a member. The
+// request bytes of records with such evidence moved, so the batch takes one
+// version (request-size rule 7); saved v2 answers stay readable, and are not
+// replayed onto v3 requests.
+const DocumentOperationProtocol = "document-operation-v3"
 
 // DocumentOperationQuestions asks what the call is, and whether an input exists
 // that changes the operation beyond what the code lists. The request is small

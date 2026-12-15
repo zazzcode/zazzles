@@ -130,3 +130,45 @@ query-language note is unchanged, so 96 of 128 requests stay byte-identical. Req
 |---|---|---|
 | N9 | The narrowed facts have twins; the six changed requests equal their round-1 bytes | Met offline |
 | N10 | Gates green | Met |
+| N11 | Paid check of round 3 (lead's run N3, head `1592e667`; one application, one model, gpt-6-luna) | Met: vulnerable Confirmed 51 of 54, safe Confirmed 8 of 67, `members/settings` Confirmed again, 6 Protected controls |
+
+### 2026-12-14 — Round 4: review r1, only facts the code proves
+
+An independent review found facts that can be false for the code; five leaned safe. Rule: when a fact cannot be
+proven for the exact code, the scanner states none. Changes, each with a twin built from the reviewer's
+counter-example (`TestDocumentOperandFactsNotProvable`, `TestDocumentOperandFactsStillStated`,
+`TestDocumentOperandFactsDeterministic`):
+
+- `JSON.stringify` in a template only when the text before it has balanced quotes and no backslash.
+- Lookup fact only for the variable the conditional is assigned to, carried to the call unchanged; the constant
+  is not exported and is only read (no alias, no other argument).
+- Key-filter helpers matched by structure: the filter callback tests its key, the self-call maps the filtered
+  entries' values, every return is the pruned entries, the parameter under a non-object test, or its elements
+  mapped through the helper. Revivers: `key.startsWith('$') ? undefined : value` on the first parameter.
+- Zod fact only for the whole parse output, with the schema resolved in scope and the zod name taken from the
+  schema expression (deterministic).
+- `$in`/`$nin`: object elements other than regular expressions are documents; "no regular expression" only
+  when every step is unchanged.
+- Body-value fact: unchanged steps only (a lookup `C[value]` or a choice of a constant is a change); conditions
+  in the statement that reaches the call count; a call in a helper with a branch, throw or try gets no fact;
+  wording conditioned on a JSON request body.
+- `JSON.parse` fact: only unchanged steps after the parse.
+- `typeof` limits only as the whole test or a top-level `||` operand; the sibling fact leaves out values another
+  stopping check tests; the catch fact yields to a later stopping check of the value.
+
+**Protocol version.** [Request size rule 7](../../architecture/request-size-and-evidence-relevance.md) batches
+byte-moving changes into one versioned bump. Rounds 1–4 move bytes for MongoDB driver records only, so they take
+one bump together: `document-operation-v3`, same questions and choices. Saved `document-operation-v2` reports
+stay readable; their answers are not replayed onto v3 requests, so the next judged scan resends every MongoDB
+driver record.
+
+**Offline against N3.** 21 of 128 requests change, 107 are byte-identical. Thirteen change only the body-value
+wording, and three (`$in`/`$nin` twice, lookup once) change only their fact text. Facts removed on measured
+records: the body-value fact on three expression-text findings whose value is placed in JavaScript text, the
+sibling fact on one operator finding whose key is built from the request, and the `JSON.parse` fact on one
+operator finding whose value passes an equality check. All five were Confirmed in N3.
+
+| AC | Criterion | Status |
+|---|---|---|
+| N12 | Every review item B1–B7 and S1–S5 has a twin that fails on `1592e667` and passes now | Met offline |
+| N13 | Paid check: no true finding lost, none Protected; false Confirmed not above N3 | Pending the lead's run |

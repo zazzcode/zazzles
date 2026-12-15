@@ -130,7 +130,7 @@ export default async function handler(req, res) {
   const { name, secret, invite } = req.body || {};
   if (typeof name !== 'string' || typeof secret !== 'string') return res.status(400).json({});
   return res.json(await items.findOne(invite ? { name, invite } : { name, secret }));
-}`, "`invite` is a value of the JSON request body", "`name` is a value of the JSON request body"},
+}`, "`invite` is read from the request body", "`name` is read from the request body"},
 		{"empty test is not a type test", `export default async function handler(req, res) {
   const { name } = req.body ?? {};
   if (!name) return res.status(400).json({});
@@ -141,7 +141,7 @@ export default async function handler(req, res) {
   try { key = new ObjectId(key); }
   catch { if (!key) return res.status(400).json({}); }
   return res.json(await items.findOne({ _id: key }));
-}`, "`key` is a value of the JSON request body", ""},
+}`, "`key` is read from the request body", ""},
 		{"catch stops, safe twin", `export default async function handler(req, res) {
   let key = req.body?.id;
   try { key = new ObjectId(key); }

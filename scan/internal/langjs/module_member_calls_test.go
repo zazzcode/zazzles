@@ -421,3 +421,28 @@ func TestModuleMemberKeepsEarlierTargets(t *testing.T) {
 		})
 	}
 }
+
+// TestHelperResultCarryLimits covers what does not make a helper's result carry
+// its arguments: an unmodeled result passed in as an argument, and a helper
+// whose arguments carry nothing.
+func TestHelperResultCarryLimits(t *testing.T) {
+	const pg = "const { Pool } = require('pg');\nconst pool = new Pool();\n"
+	for _, c := range []struct{ name, helper, body string }{
+		{"result passed in", "function wrap(data, id) { return { status: 'ok', data, id }; }\n",
+			"res.json(wrap(pool.query('SELECT * FROM items WHERE id = $1', [req.params.id]), req.params.id));"},
+		{"no request argument", "function all() { return pool.query('SELECT * FROM items'); }\n",
+			"const result = await all();\n  res.json({ items: result.rows, id: req.params.id });"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			r := analyzeMemberFiles(t, map[string]string{"app.js": "const express = require('express');\n" + pg + c.helper +
+				"const app = express();\napp.get('/items/:id', async (req, res) => {\n  " + c.body + "\n});\napp.listen(3000);\n"})
+			for _, u := range r.Uses {
+				for _, g := range u.Gaps {
+					if strings.HasPrefix(g.Detail, "helper result ends in a call") {
+						t.Fatalf("%s carries its arguments: %+v", u.Kind, g)
+					}
+				}
+			}
+		})
+	}
+}

@@ -73,11 +73,11 @@ func (f *flow) instantiateJSWitness(call *sitter.Node, plan *jsWitnessPlan, args
 			f.gaps = append(f.gaps, g)
 		}
 	}
-	if !returnsModeled(child.returns) {
-		return value{}, true, false
-	}
 	for _, v := range child.returns {
 		ret = combine(ret, v)
 	}
-	return ret, true, true
+	if fn := call.ChildByFieldName("function"); fn != nil {
+		ret = f.carryUnmodeledArguments(ret, child.returns, hm, helper, args, call, fn.Utf8Text(f.module.src))
+	}
+	return ret, true, len(child.returns) > 0
 }

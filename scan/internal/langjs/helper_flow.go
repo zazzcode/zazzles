@@ -155,7 +155,7 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 			f.gaps = append(f.gaps, g)
 		}
 	}
-	precise = returnsModeled(child.returns) && !unbound
+	precise = len(child.returns) > 0 && !unbound
 	for _, g := range child.gaps[before:] {
 		switch g.Kind {
 		case "unsupported_control_flow":
@@ -187,6 +187,7 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		ret = combine(ret, r)
 	}
 	ret.outboundLiterals, ret.outboundUnresolved = destinationAlternatives(child.returns, nil)
+	ret = f.carryUnmodeledArguments(ret, child.returns, hm, helper, args, call, name)
 	if len(child.returns) > 1 {
 		ret.gaps = append(ret.gaps, f.gap("conditional_merge", "multiple helper returns merged without path feasibility: "+name, call))
 	}
@@ -196,19 +197,36 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 	return ret, true, true
 }
 
-// returnsModeled reports helper returns that state the call's value. A return
-// that ends in a call the scanner does not model, such as a query's result
-// rows, is not a known harmless value: the caller keeps what the arguments may
-// carry into it, as for a call it does not follow.
-func returnsModeled(returns []value) bool {
+// carryUnmodeledArguments adds what the arguments may carry to a helper's
+// return value when a return ends in a call in the helper's own body that the
+// scanner does not model, such as a query's result rows. That value is not
+// known to be harmless: as for a call the scanner does not follow, it keeps a
+// may-dependency on the arguments, with an unknown_transfer gap. The returned
+// value and its gaps are kept. The same gap carried in by an argument does not
+// count.
+func (f *flow) carryUnmodeledArguments(ret value, returns []value, hm *sourceModule, helper *sitter.Node, args []value, call *sitter.Node, name string) value {
+	unmodeled := false
 	for _, r := range returns {
 		for _, g := range r.gaps {
-			if g.Kind == "unknown_call_result" {
-				return false
-			}
+			unmodeled = unmodeled || g.Kind == "unknown_call_result" && g.At.File == hm.file && g.At.StartByte >= int(helper.StartByte()) && g.At.EndByte <= int(helper.EndByte())
 		}
 	}
-	return len(returns) > 0
+	if !unmodeled {
+		return ret
+	}
+	carried := value{}
+	for _, a := range args {
+		carried = combine(carried, a)
+	}
+	if len(carried.deps) == 0 && len(carried.gaps) == 0 {
+		return ret
+	}
+	ret = combine(ret, f.transfer(carried, "call_argument_dependency", call))
+	if len(carried.deps) == 0 {
+		return ret
+	}
+	ret.gaps = append(ret.gaps, f.gap("unknown_transfer", "helper result ends in a call that is not modeled and may carry its arguments: "+name, call))
+	return ret
 }
 
 // summaryShadow, when set by a test, observes every inline expansion so the

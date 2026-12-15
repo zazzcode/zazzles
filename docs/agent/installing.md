@@ -83,14 +83,16 @@ own Git ignore rules before committing.
 
 ## Customize remediation policy
 
-Start with four editable standards for sensitive logging, input validation,
-query binding and text output. Set conventions for your architecture, tools,
-directories and tests under `.zazzles/standards/`. Add a file and route it by
-path or activity in `index.yaml` following the
+Start with five editable standards for sensitive logging, input validation,
+SQL query binding, document database queries and text output. Set
+conventions for your architecture, tools, directories and tests under
+`.zazzles/standards/`. Add a file and route it by path or activity in
+`index.yaml` following the
 [customization example](../../agent/assets/remediate/references/project-settings.md#customize-project-standards).
 When an upgrade adds standards beside an existing index, the installer asks
-you to review the routes and leaves that index intact. No package is selected
-or installed by these templates.
+you to review the routes and leaves that index intact. Add a route for the
+new file yourself. An upgrade never replaces a standard that already exists,
+edited or not. No package is selected or installed by these templates.
 
 The installer seeds missing project settings, field names and standards.
 Existing regular files survive updates, rollback and removal. Verify checks

@@ -170,9 +170,8 @@ func TestInstallInvestigationTriageDispositions(t *testing.T) {
 		}
 		t.Run(dir+"/scope", func(t *testing.T) {
 			requirePhrases(t, "scope question", normalizedGuide(section),
-				"for each caller", "plain, well-typed request value", "meant to restrict",
-				"another user's records", "if the intended scope is unclear, the disposition is `needs_owner`",
-				"adds no work to the scan")
+				"for each caller", "[reach question](#check-what-a-plain-value-reaches)",
+				"record the answer with the disposition")
 		})
 	}
 }

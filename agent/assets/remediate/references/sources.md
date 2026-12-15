@@ -33,6 +33,20 @@ change, rebuild it, repeat reporting on the original inputs and recheck
 the new inventory. Keep the old evidence. If an implementer sees evaluation
 material, set the attempt aside and restart in a fresh context.
 
+## Read the packet
+
+- **`coverage_incomplete`** in `holds` or `blockers` means the scanner did
+  not cover all the code this item depends on. Record it with your result.
+  Recovering coverage is the operator's work. The hold stays in force for
+  verification.
+- **`group`** and **`same_operation`** members share a representative or an
+  operation, not a repair. Members can need different repairs, or none.
+  Read and prove each caller separately.
+- **`linked`** items on one handler can depend on each other. A repair of
+  one can change the value, filter or result another sees. Plan them
+  together, change them in order and rerun every linked item's tests after
+  each change.
+
 ## Triage investigation items
 
 Code Scan surfaces potential vulnerabilities. Triage decides whether each
@@ -105,12 +119,9 @@ one disposition and attach its proof:
   business rules. The evidence and project standards do not state them.
   Record the question. Do not guess.
 
-For each caller, also state whether a plain, well-typed request value can
-still reach data or effects that the route appears meant to restrict, such
-as another user's records. Removing injection can leave this open. Record
-the answer with the disposition. If the intended scope is unclear, the
-disposition is `needs_owner`. Report reachable restricted data as a separate
-observation with a failing test. It adds no work to the scan.
+For each caller, also answer the
+[reach question](#check-what-a-plain-value-reaches) and record the answer
+with the disposition.
 
 Keep the original `work_id`, `status` and `action` in the triage record.
 Triage never rewrites scanner evidence. It never turns an investigation
@@ -130,7 +141,9 @@ In the private plan, map the affected operation and each caller to an
 expected result, a control and a rollback. Keep unrelated changes separate.
 For shared code or contract changes, follow the [refactor design](migration.md)
 and return here for source verification. Use the [regression checklist](behavior.md)
-before editing.
+before editing. Every item, repair or triage, ends with one of the
+[triage dispositions](#triage-investigation-items): `repaired`, `no_change`
+or `needs_owner`.
 
 - **Logging**. Follow `.zazzles/standards/sensitive-data-logging.md` via the
   project index and [settings guide](project-settings.md). Keep the event useful with a fixed message or approved fields.
@@ -142,14 +155,61 @@ before editing.
   `input-validation.md`. For a new framework, use `zazzles-spec-builder`
   and record the choice in the project standard. In `source_only`, hold
   work requiring a new dependency until authorized and verified.
-- **Query parameters**. Follow the indexed database rule (starter
-  `query-binding.md`). Check the same query, user boundaries, intended results
+- **Query parameters**. Follow the indexed database rule: starter
+  `query-binding.md` for SQL and `document-queries.md` for document
+  databases. Check the same query, user boundaries, intended results
   and rendered form. Record whether the original finding remains.
 - **Text output**. Follow the indexed renderer rule (starter `text-output.md`).
   Check literal text, normal interaction and every variant sharing the renderer.
 
 Keep independent proof for other operations. A test for one route cannot
 establish the behavior of a sibling.
+
+### Check what a plain value reaches
+
+For every item, repair and triage, ask for each caller whether a plain,
+well-typed request value can still reach data or effects the route appears
+meant to restrict, such as another user's records. Removing the injection
+can leave this open.
+
+- If it can, look for the intended limit in the project's own code before
+  asking: another route on the same collection, table or resource that
+  fixes the owner, a flag or the returned fields; a response shape that
+  leaves a field out; a check on a sibling route. Cite it.
+- When the project's code shows one consistent limit, apply it as part of
+  the same repair with its own failing test, and name the route it came from.
+- When the evidence is missing or contradictory, keep the injection repair.
+  The disposition is `needs_owner`. State the question with the two or three
+  plausible answers. Keep an expected-fail test that shows what is still
+  reachable. Never report such an item as simply repaired.
+- Safe controls and comparable routes are ordinary project source. Answer
+  keys, expected results and scanner evaluation stay off limits, as above.
+
+Record the answer with the item. It adds no work to the scan.
+
+### Keep ordinary input working
+
+Before limiting names, fields, stages or formats, collect what the project
+itself sends and stores (callers, pages, seeds, defaults, sibling routes)
+and keep all of it working. Add a test for each distinct ordinary form.
+When the accepted set has to be a guess, prefer the rule that blocks the
+weakness over a list of allowed values. For example, refuse names of
+existing collections and operator characters instead of inventing a prefix.
+Record the question.
+
+### Prove the result
+
+- `no_change` is allowed on a bound repair item, with the same proof as in
+  triage: a test that pins the protection, a negative control and one
+  paragraph citing the protective lines. The item stays open until
+  independent verification.
+- When no harmless input shows the weakness, as for poor practice or a
+  value already converted, a structural test that the dangerous construct
+  is gone plus a behavior test of the ordinary result is enough.
+- For a negative control, stash nothing and leave saved copies alone. Copy
+  the working file just before, remove the protection, see the named test
+  fail, restore the working file from that copy and record the result.
+  Never restore from Git while uncommitted work exists.
 
 ## Follow a caller through an edit
 

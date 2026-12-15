@@ -261,6 +261,62 @@ defines it as a NoSQL contract (`analysispacks/nosql.go`) and its report
 and judge code handle it for that kind, so a saved report can carry it.
 `TestInstallInvestigationTriageKindScope` asserts the exact eligible set.
 
+## Repair scope, ordinary input and document queries
+
+Update `agent/assets/remediate/references/sources.md`, the source of both
+installed copies:
+
+- Add "Read the packet" before triage: record `coverage_incomplete` as the
+  operator's work, give `group` and `same_operation` members their own
+  repairs and plan `linked` items on one handler together.
+- Move the reach question from triage into "Choose the repair" so it
+  applies to every item. The agent looks for the intended limit in the
+  project's own code, applies one consistent limit with its own failing
+  test and names the route it came from. Missing or contradictory evidence
+  keeps the injection repair, gives `needs_owner` with the plausible answers
+  and an expected-fail test, and never reports the item as simply repaired.
+  Every item ends with a triage disposition. Triage links to the rule.
+- Add "Keep ordinary input working": collect what the project sends and
+  stores before limiting it, test each ordinary form and prefer a rule that
+  blocks the weakness over a guessed allow-list.
+- Add "Prove the result": `no_change` on a bound repair item with the
+  triage proof, structural plus ordinary-behavior proof when no harmless
+  input shows the weakness, and how to run a negative control.
+- Route "Query parameters" to a new starter standard,
+  `agent/install/standards/document-queries.md`, embedded, seeded and
+  indexed like the others. Each rule has one desired and one not-desired
+  example with illustrative names. Its value rules agree with the scanner's
+  MongoDB recommendation in `scan/internal/report/answer_guidance.go`: a
+  type check before every compared or stored value, `$eq` protects only in
+  a query filter, and inside an aggregation or update-pipeline expression
+  the value is wrapped in `$literal` even after the type check.
+
+The installer seeds only missing starters. A refresh of an earlier
+installation adds `document-queries.md`, asks the owner to review routes and
+leaves the existing index and every existing standard unchanged, edited or
+not. No installer code changes beyond embedding the file.
+
+Acceptance: `TestInstallRepairScopeQuestion`,
+`TestInstallRepairBehaviorAndProof`, `TestInstallPacketReading`,
+`TestInstallDocumentQueryStandard` and
+`TestDocumentStandardRefreshKeepsProjectStandards` in
+`agent/install/repair_scope_guidance_test.go` fail on the assets before this
+change and pass after it for both installed copies.
+`TestInstallInvestigationTriageDispositions` now checks the triage link to
+the reach question. The standards tests include the new file. Update
+`docs/agent/installing.md` and the triage path in
+`docs/agent/code-scan-evidence.md`.
+
+2026-12-15 · Engineer reports · Engineers who used the installed guidance
+on scanner packets differed on bound repair items whose scope was unclear:
+one applied the limit a comparable route showed, others left an open
+question although such a route existed. Two chose allow-lists narrower than
+what existing callers send. Add the rules above. Reading: the brief's
+`needs_owner` and `no_change` for repair items use the triage disposition
+vocabulary, so every item now ends with one of the three dispositions; the
+negative-control wording is read as "stash nothing and leave saved copies
+alone; edit the working file and restore it from a copy made just before".
+
 ## Build tools and reconcile the baseline
 
 Route the product's `AGENTS.md` to a repository-only exercise. Build

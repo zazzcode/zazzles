@@ -78,8 +78,7 @@ func strategyGuideFiles(t *testing.T, source string) []string {
 
 // guideLinksResolve checks that every relative link of every installed guide
 // names an installed file, and an existing heading when it has an anchor.
-// Links to other sites are not links between guides. A link to a card that is
-// not written yet is skipped while the card is pending.
+// Links to other sites are not links between guides.
 func guideLinksResolve(t *testing.T, target string) {
 	t.Helper()
 	for _, dir := range []string{skillDir, guidesDir} {
@@ -98,9 +97,6 @@ func guideLinksResolve(t *testing.T, target string) {
 				dest := rel
 				if file != "" {
 					dest = path.Join(path.Dir(rel), file)
-				}
-				if slices.Contains(pendingStrategyCards, strings.TrimSuffix(path.Base(dest), ".md")) {
-					continue
 				}
 				if !strings.HasPrefix(dest, dir+"/") {
 					t.Errorf("%s links outside its guides: %s", rel, ref)

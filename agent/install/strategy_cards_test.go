@@ -12,14 +12,6 @@ import (
 
 const strategyCardsDir = "../assets/remediate/references/strategies"
 
-// pendingStrategyCards are catalog IDs whose card is not written yet. The
-// list shrinks with each group of 02 section 4.5 and is empty when the
-// branch is complete.
-var pendingStrategyCards = []string{
-	"parse-plain-data", "guard-object-keys", "hide-account-existence", "protect-account-recovery",
-	"store-passwords-with-a-slow-hash", "secure-the-setting", "enforce-the-field-policy",
-}
-
 // dataLayerNotes are not cards: no catalog entry, no seven sections.
 var dataLayerNotes = []string{"data-layers-javascript.md", "data-layers-php.md", "data-layers-python.md"}
 
@@ -68,7 +60,9 @@ var looksFixedEntries = map[string]int{
 	"bind-values": 8, "build-structure-in-code": 6, "copy-named-fields": 7, "limit-records-to-the-caller": 8,
 	"map-names-to-a-list": 7, "encode-for-the-output": 8, "constrain-the-process-call": 6, "contain-file-paths": 7,
 	"restrict-destination": 6, "remove-dynamic-code": 8, "escape-or-compare-patterns": 6, "restrict-stored-files": 7,
-	"keep-secrets-out-of-output": 6,
+	"keep-secrets-out-of-output": 6, "parse-plain-data": 5, "guard-object-keys": 5, "hide-account-existence": 6,
+	"protect-account-recovery": 7, "store-passwords-with-a-slow-hash": 5, "secure-the-setting": 6,
+	"enforce-the-field-policy": 5,
 }
 
 type strategyEntry struct{ ID, Title, Pattern string }
@@ -89,22 +83,16 @@ func strategyCatalog(t *testing.T) []strategyEntry {
 	return catalog
 }
 
-// writtenCards returns the catalog entries whose card exists, and fails for
-// a missing card that is not pending.
+// writtenCards returns the catalog entries and fails for a missing card.
 func writtenCards(t *testing.T) []strategyEntry {
 	t.Helper()
 	var out []strategyEntry
 	for _, s := range strategyCatalog(t) {
-		_, err := os.Stat(filepath.Join(strategyCardsDir, s.ID+".md"))
-		pending := slices.Contains(pendingStrategyCards, s.ID)
-		switch {
-		case err == nil && pending:
-			t.Errorf("%s is written; remove it from pendingStrategyCards", s.ID)
-		case err == nil:
-			out = append(out, s)
-		case !pending:
+		if _, err := os.Stat(filepath.Join(strategyCardsDir, s.ID+".md")); err != nil {
 			t.Errorf("%s has no card: %v", s.ID, err)
+			continue
 		}
+		out = append(out, s)
 	}
 	return out
 }
@@ -287,9 +275,6 @@ func TestDataLayerNotes(t *testing.T) {
 	}
 	for _, id := range []string{"bind-values", "map-names-to-a-list", "build-structure-in-code", "copy-named-fields",
 		"limit-records-to-the-caller", "remove-dynamic-code"} {
-		if slices.Contains(pendingStrategyCards, id) {
-			continue
-		}
 		notes, _ := cardSection(readCard(t, id), "Language notes")
 		for _, name := range dataLayerNotes {
 			if !strings.Contains(notes, "]("+name+")") {
@@ -310,9 +295,6 @@ func TestPairedStrategyCards(t *testing.T) {
 		{"build-structure-in-code", "copy-named-fields", "build its structure here first"},
 		{"copy-named-fields", "build-structure-in-code", "build its structure in code first"},
 	} {
-		if slices.Contains(pendingStrategyCards, pair.from) || slices.Contains(pendingStrategyCards, pair.to) {
-			continue
-		}
 		repair, _ := cardSection(readCard(t, pair.from), "Repair")
 		flat := strings.Join(strings.Fields(repair), " ")
 		if !strings.Contains(repair, "("+pair.to+".md)") || !strings.Contains(flat, pair.first) {

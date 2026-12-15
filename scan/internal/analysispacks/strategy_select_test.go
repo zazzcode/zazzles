@@ -182,23 +182,13 @@ func TestStrategyCatalogFiles(t *testing.T) {
 		}
 	}
 	for _, s := range analysispacks.Strategies() {
-		if !cards[s.ID] && !slices.Contains(pendingStrategyCards, s.ID) {
+		if !cards[s.ID] {
 			t.Errorf("strategy %s has no card", s.ID)
-		}
-		if cards[s.ID] && slices.Contains(pendingStrategyCards, s.ID) {
-			t.Errorf("strategy %s has a card; remove it from pendingStrategyCards", s.ID)
 		}
 	}
 }
 
 const strategyCardDir = "../../../agent/assets/remediate/references/strategies/"
-
-// pendingStrategyCards are catalog IDs whose card is not written yet. The
-// list shrinks with each group of the cards specification, section 4.5.
-var pendingStrategyCards = []string{
-	"parse-plain-data", "guard-object-keys", "hide-account-existence", "protect-account-recovery",
-	"store-passwords-with-a-slow-hash", "secure-the-setting", "enforce-the-field-policy",
-}
 
 // strategyIndex renders the installed card index from the catalog: each
 // strategy's ID, title and pattern, and the kinds and answers that select it.

@@ -19,13 +19,6 @@ import (
 
 const strategyCardsDir = "../../agent/assets/remediate/references/strategies"
 
-// pendingStrategyExamples are cards not written yet (cards specification,
-// section 4.5). The list shrinks with each group.
-var pendingStrategyExamples = []string{
-	"parse-plain-data", "guard-object-keys", "hide-account-existence", "protect-account-recovery",
-	"store-passwords-with-a-slow-hash", "secure-the-setting", "enforce-the-field-policy",
-}
-
 var exampleGrammars = map[string]unsafe.Pointer{"js": js.Language(), "python": python.Language(), "php": php.LanguagePHP()}
 
 // cardExample is one fenced example of a card or data-layer note.
@@ -131,6 +124,40 @@ var exampleClaims = []struct {
 				t.Errorf("no terminating guard of the example recorded: %v", guards)
 			}
 		}},
+	// A second route with a loader that can build objects is the control:
+	// the scanner records it in the same application, and not the example.
+	{"parse-plain-data", "**JavaScript and TypeScript.**", "Safe form: `JSON.parse`, which a rescan does not report",
+		func(example string) map[string]string {
+			return map[string]string{"server.js": "const express = require('express');\nconst serialize = require('node-serialize');\n" +
+				"const app = express();\napp.use(express.text());\n" + example +
+				"app.post('/settings', (req, res) => { res.json(parseSettings(req.body)); });\n" +
+				"app.post('/legacy', (req, res) => { res.json(serialize.unserialize(req.body)); });\n"}
+		},
+		onlyControlDeserialized("serialize.unserialize(req.body)")},
+	{"parse-plain-data", "**Python.**", "Safe form: `json.loads` or `yaml.safe_load`; a rescan reports neither.",
+		func(example string) map[string]string {
+			return map[string]string{"app.py": "import pickle\nfrom flask import Flask, request\n" + example +
+				"app = Flask(__name__)\n@app.route('/settings', methods=['POST'])\ndef settings():\n" +
+				"    return parse_settings(request.data.decode())\n@app.route('/legacy', methods=['POST'])\ndef legacy():\n" +
+				"    return pickle.loads(request.data)\n"}
+		},
+		onlyControlDeserialized("pickle.loads(request.data)")},
+}
+
+// onlyControlDeserialized checks that the one deserialization record of a
+// harness is its control loader, so the card's parser records none.
+func onlyControlDeserialized(control string) func(t *testing.T, uses []map[string]any) {
+	return func(t *testing.T, uses []map[string]any) {
+		t.Helper()
+		var sinks []string
+		for _, u := range usesOfKind(uses, "deserialization_candidate") {
+			text, _ := u["sink"].(map[string]any)["text"].(string)
+			sinks = append(sinks, text)
+		}
+		if !slices.Equal(sinks, []string{control}) {
+			t.Errorf("deserialization records at %q, want only the control %q", sinks, control)
+		}
+	}
 }
 
 // TestStrategyExamples is AC-4: every example of every card and data-layer
@@ -192,9 +219,6 @@ func TestStrategyExamples(t *testing.T) {
 		}
 	}
 	for _, claim := range exampleClaims {
-		if slices.Contains(pendingStrategyExamples, claim.id) {
-			continue
-		}
 		t.Run(claim.id+" "+strings.Trim(claim.entry, "*."), func(t *testing.T) {
 			notes := strings.Join(strings.Fields(readStrategyCard(t, claim.id)), " ")
 			if !strings.Contains(notes, claim.note) {

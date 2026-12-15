@@ -146,6 +146,36 @@ The recommendation is unchanged and stays the short version for a reader. The sa
 SARIF's `scan.strategy` property and the Agent packet carry the same choice; the
 [findings schema](findings-schema.md) describes the field.
 
+<a id="shared-code"></a>
+
+### Shared code
+
+The "Shared code" section, directly after the whole-report totals, lists the places in the code that two
+or more entries reach:
+
+- **Operation**: the same operation, such as one query in a helper that several routes call.
+- **Function the input passes through**: a function on the path of a request value, such as a helper that
+  reads a cookie and returns it. Each entry line says whether the analyzer recorded the input inside that
+  function ("input recorded here"), outside it, or both. That is where the read was recorded, not
+  necessarily where the code reads it.
+- **Wrapper**: a function that the framework analysis recorded around several handlers. The row also
+  names the entries in the same folders without this wrapper recorded, leaving out entries that record
+  another listed wrapper.
+
+Each row names the file, line and first line of the place and how many entries, findings and Review
+items reach it. Expanded, it lists the entries with a finding first, then those without one, each linked
+to its record; an entry folded into a group links to its line in the group's caller list. Each record in
+turn links to its places, at most five.
+
+Read it as a map, not as advice. Sharing is a fact: it does not show that one repair is enough. Callers of
+one place can need different repairs, an item can meet several places, and a repair at one place covers
+only the values that pass through it. An entry without a finding is listed so that it is checked, not
+because it is safe. Rule version 1 lists no middleware, so a missing middleware proves nothing.
+Connection and session helpers that only hold the object an operation runs on are not listed as
+functions the input passes through. A report written before this list was saved says so in its
+Scope section. SARIF names each result's places as related locations, and the saved `shared_code`
+object is described in the [findings schema](findings-schema.md#shared-code).
+
 ## Remediation workflow
 
 - For Findings, identify the named practice/weakness and its source evidence. Apply the smallest

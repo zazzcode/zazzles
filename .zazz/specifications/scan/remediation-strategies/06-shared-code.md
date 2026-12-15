@@ -532,3 +532,34 @@ files, 06b about 15, 06c about 12.
   operation, `read`, `middleware_recorded`, `middleware_listed` and the include marker removed; the middleware sentence
   keyed on the rule version; 06c builds on 06a only. Response-helper figures corrected; the text output added to the
   paths that run `Enrich`; one sentence on siblings that use another wrapper.
+- 2026-12-15 · Implemented 06a (sections 3 to 5, AC-1 to AC-10) on `scan-shared-code`. Readings chosen where the text
+  left room, each keeping the invariants:
+  - The "Findings there" and "Review there" columns of 2.1 count distinct uses over the places of a role; the other
+    columns are sums per place. With that reading the rule reproduces every count of 2.1, the three wrapper sizes and
+    the 180 of 4.7, offline over the four saved reports (`TestSharedCodeSavedReports`). It differs from no row.
+  - "The use's handler" is the definition of the callable its dispatch binding names and any evidence of kind
+    `handler`; "entry registration" is the entry's location and its registrations' origins. Spans are compared by
+    file and byte range. A place needs a source-backed span: file, lines and a file digest.
+  - An operation's `evidence_kind` is the sink evidence kind. Its title comes from the smallest function holding the
+    sink over all uses at the place, smaller span first, then earlier.
+  - Siblings leave out entries that cite another listed wrapper place (4.2 step 7, D-6). An entry whose only wrapper
+    is reached by no other entry is listed. 8.5's sentence for 06b, "leave out entries that use any other wrapper",
+    must say "another listed wrapper".
+  - `input_source_here` must be present on every entry and is null except for value steps. Both readers reject a
+    missing member. Unknown members inside a place are accepted, as elsewhere in `findings.json`.
+  - 4.5 said places of skipped families "are not listed". That is false: records of a skipped or unselected family
+    stay in the report with their unjudged status and are counted there. The section names the families and says
+    so.
+  - HTML place anchors start with `review-place-`, so the report's existing script opens a place and the closed
+    "more places" list around it when a link is followed. Entry lines are sorted by label for reading; the saved
+    order stays by entry ID.
+  - The console line follows the bundle write, the only path that writes `findings.html`; with `--run-manifest` and
+    a judge that is after the judgment line. Counts are pluralized ("1 value step").
+  - The text output computes the list through `Enrich` and prints nothing new.
+  - Scope beyond 9: the shared-helper fixture README in `scan/testdata/` names the list beside strategies, because
+    `TestSharedHelperBundle` now removes both before comparing with the older pinned pair; the outbound parity test
+    in `scan/internal/judge` hashes its report without the list, as it does without strategies.
+  - `TestArchitectureBaseline` hashes reports and SARIF without the list and pins it in `shared_code_sha256`; the
+    golden changed only by that added line per fixture. The strategy capture was regenerated and gains an empty list.
+    Two judged captures under `scan/cli/testdata/shared-code-capture/` feed both readers' tests.
+

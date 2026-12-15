@@ -115,6 +115,17 @@ Discovery or failed requests may still have used the provider. A missing candida
 requires a separate check of caller coverage and behavior. For a skipped
 use, resolve the recorded gate and repeat the authorized check when eligible.
 
+After the bundle is saved, and after the judgment line when there is one, stderr
+shows one shared code line, also when nothing is shared:
+
+```text
+scan: shared code: 2 operations and 1 value step reached by 2+ entries hold 2 findings; 0 wrappers; middleware not listed; see Shared code in findings.html
+```
+
+It counts the operations and the functions on a value's path that two or more
+entries reach, the distinct findings at those places, and wrappers. It names a
+place to read, not a repair; see [Shared code](interpreting-results.md#shared-code).
+
 When uses were skipped, `skipped_by_reason` breaks down the `skipped` total.
 For example, `skipped_by_reason[family_filter=4]` means the family selection
 excluded four recorded uses from assessment. A missing candidate contributes

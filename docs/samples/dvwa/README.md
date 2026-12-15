@@ -189,7 +189,7 @@ The reference checkout stayed clean during this evaluation.
   view_help eval — and no record whose dependency sources are exclusively impossible-level is red.
   Impossible-level controls are sibling paths inside dispatch-merged records with their own
   recorded protections, plus standalone Protected/Review outcomes (upload basename control,
-  PDO prepare/bind, escapeshellarg).
+  PDO prepare/bind, numeric address parts).
 - The final run `run-1226915911` replayed 292/292 exactly offline.
 
 Publication replaces only the JSON root with the public sample label and exports HTML/SARIF

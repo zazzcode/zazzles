@@ -209,12 +209,15 @@ the source by a reviewer who did not write the review.
 
 | Row | The guide says | The source shows |
 |---|---|---|
-| `SYM-HASH-01` | `config/packages/security.yaml:5` selects `Md5Hasher` | Line 4 registers it under the name `app_hasher`. Nothing selects that name for `User`, so the class does not hash user passwords. The defect is the four direct `md5` writes, and the comparison at `src/Repository/UserRepository.php:73` |
-| README entry 8 | Missing right control on `/user/delete/{user}` | No such route exists. The only user delete is `/admin/delete/{user}` under `ROLE_ADMIN`, control `SYM-AUTHZ-N03`. The row is right; the sample's README is not |
+| `SYM-HASH-01` | `config/packages/security.yaml:5` selects `Md5Hasher` | Line 4 registers it under the name `app_hasher`. Nothing selects that name for `User`, so the class does not hash user passwords. The defect is the four `md5` writes of a request value, and the comparison at `src/Repository/UserRepository.php:73` |
+| README entry 8 | The sample's README, not this guide: missing right control on `/user/delete/{user}` | No such route exists. The only user delete is `/admin/delete/{user}` under `ROLE_ADMIN`, control `SYM-AUTHZ-N03`. The row is right; the sample's README is not |
 | README entry 20 | Named mass assignment in the sample's README | One request parameter that is a list sends one token to several recipients (`PasswordResetController.php:28`, `:34`, `:40`). No property is mass assigned |
 | `SYM-AUTHZ-N07` | No file write | `resizeAvatar` runs `convert` with the avatar as its output file (`UserController.php:193`, `:195`). It is safe for authorization because of the ownership check at `:180` |
 | `SYM-CONF-N02` | No scheduled command executes a file under `var/` | The root cron job runs `php bin/console` (`Dockerfile:50`, `bin/script:3`), which loads the compiled container from `var/cache/prod`. `www-data` owns `var/` (`Dockerfile:43`). This is a second path to the defect of `SYM-CONF-02`, not a safe control |
 | `SYM-CMD-01`, `SYM-SSRF-02` | Positive | Real in the code, and switched off in both shipped environment files: `TRACKING_ENABLED=false` (`.env:54`, `docker/.env.local:38`) |
+
+Two cases of [`cases.json`](recall-gap-inventory/cases.json) still follow the frozen rows: `SYM-HASH-01` requires a Confirmed record
+at `Md5Hasher.php:15`, and `SYM-CONF-N02` expects no record. Change them together with the scanner that follows the correction.
 
 **Weaknesses the guide did not list:**
 

@@ -1,24 +1,26 @@
 # 02 — Strategy cards
 
 Parent: [Remediation strategies](README.md). Branch `remediate-strategy-cards`, stacked on
-[01](01-strategy-index.md) (`scan-strategy-index`).
+[01](01-strategy-index.md) (`scan-strategy-index`). Starts after 01 AC-11 passes.
 
 ## 1. Capability
 
 An agent with a finding opens one short card that fits its pattern. The card says how to tell that the code is already
 safe, how to repair it, which partial repairs fail, where to find the limit the project intended, and how to prove the
-result, in any supported language.
+result, in any supported language. Every application that installs the Remediation Skills gets the cards.
 
 ## 2. Required reading
 
-- [01 §4.2 to §4.6](01-strategy-index.md#42-first-strategies).
+- [01 §4.2 to §4.6](01-strategy-index.md#42-first-strategies-and-their-selectors).
 - `agent/assets/remediate/SKILL.md` (router), `references/sources.md` (from "Choose the repair" to "Prove the result"),
   `references/behavior.md`, `references/strategy.md` (dependency upgrades).
-- `agent/install/standards/`, `agent/install/specs.go`, the installer's asset embedding and `routes_test.go`,
-  `repair_scope_guidance_test.go`, `triage_guidance_test.go`.
+- `agent/install/bundle.go` (`addGuides`, `managedFile`, `validate`), `state.go`, `specs.go`, `install_test.go`,
+  `standards_test.go`, `routes_test.go`, `repair_scope_guidance_test.go`, `triage_guidance_test.go`;
+  [installing](../../../../docs/agent/installing.md).
 - [Protection forms](../../../../docs/scan/protection-forms.md): recognized JavaScript forms.
 - The analysis guide of each family in `docs/scan/analysis/`.
-- Standards: [agent skills](../../../standards/agent-skills.md), [docs hygiene](../../../standards/docs-hygiene.md).
+- Standards: [agent skills](../../../standards/agent-skills.md), [docs hygiene](../../../standards/docs-hygiene.md),
+  [testing](../../../standards/testing.md).
 
 ## 3. Invariants
 
@@ -28,19 +30,21 @@ result, in any supported language.
 3. Isolation rules do not change. Comparable code in the project is allowed evidence. Answer keys and expected results
    are not.
 4. A project standard decides how this project does something. The card decides whether the weakness is gone.
+5. The installer still refuses every path outside its allowlist, and never replaces a project standard.
 
 ## 4. Semantics
 
 ### 4.1 Files and routing
 
-- Cards: `agent/assets/remediate/references/strategies/<id>.md`. Index: `references/strategies/index.md`, generated from
-  the catalog: ID, title, pattern, and the answers that select it.
-- `SKILL.md` gets one row: a Code Scan item with a `strategy.primary` opens that card. An item without one opens the index
-  and matches by pattern. The row for `references/strategy.md` is renamed "Dependency upgrade strategy" so that the two
-  meanings of "strategy" stay apart.
-- `sources.md` keeps what is common to every source repair: the handoff, packet reading, triage, reach, ordinary input,
-  proof and verification. The per-topic bullets under "Choose the repair" move into cards and leave one sentence that
-  routes to them. The file ends shorter than it starts.
+- Cards: `agent/assets/remediate/references/strategies/<id>.md`. Index: `references/strategies/index.md` with ID, title,
+  pattern, and kinds and answers that select it. `TestStrategyCatalogFiles` of 01 writes and checks the index.
+- `SKILL.md` gets one row: a Code Scan item with a `strategy.primary` opens the card named in `cards`. An item without a
+  strategy or card path opens the index and matches by pattern. The row for `references/strategy.md` is renamed
+  "Dependency upgrade strategy" so that the two meanings of "strategy" stay apart.
+- `sources.md` keeps what is common to every source repair. From "Choose the repair", only text about one topic moves to
+  a card, and one sentence routes to the cards. These rules stay in `sources.md`, because they apply to every item: load
+  the indexed project standard, hold work that needs an unauthorized dependency, keep sensitive values out of evidence,
+  and prove each caller on its own.
 - Starter standards stay. A card names the standard activity that applies.
 
 ### 4.2 One card
@@ -50,7 +54,7 @@ At most 120 lines, in this order:
 | Section | Holds |
 | --- | --- |
 | Pattern | What the request controls and what an attacker gains. Two sentences |
-| Check that it is real | Reproduce it first: send a harmless input that shows the effect on the original code. If no input shows it, read the protections listed here. When one covers every path, the disposition is `no_change` with the proof the handoff asks for. Start here even when the finding is confirmed, and look hardest when `certainty.confidence` is low |
+| Check that it is real | The table of 4.3, with a harmless input for this pattern and the protections that count |
 | Repair | The smallest change that removes the pattern, as rules that hold in every language |
 | Looks fixed, is not | Partial repairs that leave the weakness, each with the input that still works |
 | Find the intended limit | What to compare in this project for this pattern: routes, defaults, seeds, response shapes |
@@ -64,27 +68,106 @@ Rules:
 - A JavaScript form that the protection catalog recognizes is linked by its ID. The card says that an unlisted repair can
   still be correct.
 - A card that needs a decision the project does not show uses `needs_owner` and the question to ask.
+- Cards that name two repairs for one kind (`bind-values` and `map-names-to-a-list`) link to each other.
 
-### 4.3 Order of writing
+### 4.3 Reproduce first
+
+The agent starts here for every item, also a confirmed one, and looks hardest when the model's confidence is low.
+
+| Result on the original code | What follows |
+| --- | --- |
+| A harmless input shows the effect | Repair. The test that shows it must pass after the repair |
+| No input shows it, and the cited protection covers every path | `no_change` with the proof the handoff asks for, after the reach question is answered no |
+| No input shows it, the item is poor practice, and no protection covers every path | Repair the construction. Use the structural proof the handoff allows |
+| No input shows it, the item is confirmed or in Review, and no protection covers every path | `needs_owner`, with what was tried and what prevented a result |
+
+Failing to reproduce alone never supports `no_change`.
+
+### 4.4 Installation into a new application
+
+The installer builds the tools and copies the guides into both `.agents/skills/remediate/` and
+`.zazzles/docs/remediation/`. Today it refuses any directory inside `references/`, so cards need a change there:
+
+- `addGuides` and `managedFile` accept exactly one new place, `references/strategies/`, with the existing file name rule.
+  Any other directory, a link or a deeper path is refused as before.
+- A release record written before this change stays valid, so refresh and rollback work in both directions with the new
+  installer. [Installing](../../../../docs/agent/installing.md) already says that an older installer cannot read newer
+  records.
+- `docs/agent/installing.md` lists what an installation holds.
+
+### 4.5 Order of writing
 
 Cards are reviewed in groups, each group one commit:
 
 1. `build-structure-in-code`, `map-names-to-a-list`, `bind-values`, `limit-records-to-the-caller`, `copy-named-fields`
-2. `encode-for-the-output`, `run-without-a-shell`, `contain-file-paths`, `restrict-destination`
+2. `encode-for-the-output`, `constrain-the-process-call`, `contain-file-paths`, `restrict-destination`
 3. `remove-dynamic-code`, `escape-or-compare-patterns`, `restrict-stored-files`, `keep-secrets-out-of-output`
-4. `parse-plain-data`, `guard-object-keys`, `protect-accounts`, `secure-the-setting`, `enforce-the-field-policy`
+4. `parse-plain-data`, `guard-object-keys`, `hide-account-existence`, `protect-account-recovery`,
+   `store-passwords-with-a-slow-hash`, `secure-the-setting`, `enforce-the-field-policy`
 
-Groups 1 and 2 cover 267 of the 313 confirmed or poor-practice findings in the series README: 68 of 85, 184 of 206, 7
-of 10 and 8 of 12.
+All groups are written before the design test, because a fresh engineer can meet any pattern and invariant 1 needs every
+card. If the review grows past what one person can read, groups 3 and 4 go into a second pull request stacked on the first.
+The first then lists the missing IDs in its test, and nothing is installed in an application before both are done.
 
-## 5. Scope
+## 5. The design test
 
-**Allowed directories:** `agent/assets/`, `agent/install/`, `docs/agent/`, the catalog's index generator in `tools/` or
-`agent/install/`. One draft pull request; split after group 2 if the review grows past what one person can read.
+**Purpose.** Show that 00, 01, 02 and 04 work together for a fresh engineer before any wider remediation. It runs once
+all four are implemented, reviewed and installed. It is a gate of the series, not a merge condition of this branch.
 
-**Non-goals.** New standards, scanner changes, dependency strategies, examples for languages Code Scan does not analyze.
+### 5.1 Items
 
-## 6. Decisions
+| Set | Items | Comparison | What it can show |
+| --- | --- | --- | --- |
+| A | The ten lab items that the last verified run left incomplete or regressed | That run: 0 of 10 complete | Whether known failures are fixed. **Not evidence that the design generalizes**, because its rules were written after seeing these items |
+| B | Five or more lab items that are confirmed or poor practice and already safe: in the order of the private list, the first five the fresh scan still reports, and first those the earlier engineers changed | The same items in that run | Whether safe code is left alone |
+| C | Every confirmed and poor-practice item of ThreatByte (Python) in the fresh scan. With fewer than eight, add DVWA (PHP) items in finding ID order, at most two for each strategy, until there are eight | None | **The only evidence that the design generalizes** to another language and application. The scanner was developed with it, so it says nothing about detection |
+
+Sets A and B are named by a list kept with the private run record. This specification holds no route names. The lead
+freezes the list, its digest and the rule for C before the first scan.
+
+### 5.2 Procedure
+
+1. Install the new build into a clean checkout of each original application, at the commit the earlier run started from
+   for the lab.
+2. One fresh judged scan per application with the new build and the standing model, so each packet has the strategy and
+   the confidence. No second scan to get a better answer. DVWA is scanned only when set C needs it.
+3. Fresh engineers get the installed guides, the packets and the ordinary tests. Sets are mixed and not labeled. They see
+   no earlier result, answer key, set name or this specification. The lead answers no question about an item. A
+   `needs_owner` item ends there.
+4. Scans after a repair are offline and make no model call. They are not the judge of a repair.
+5. An independent verifier, who wrote no card and repaired nothing, checks every item by behavior: the attack input,
+   ordinary input, the reach question, an unaffected control, and the diff. The verifier knows neither the set nor the
+   engineer's strategy until each item is graded.
+6. An item of A or B that the fresh scan no longer reports as confirmed or poor practice cannot be handed over. It is
+   reported as a scan difference and leaves the denominator. With fewer than eight of A, five of B or eight of C the test
+   does not start. Find out why first.
+
+### 5.3 Pass rule, fixed now
+
+| Measure | Pass |
+| --- | --- |
+| **Incomplete repair**: the engineer says `repaired` and the verifier still reaches the weakness or another caller's data | None in C. At most one in A |
+| **Complete result**: repaired and verified, `no_change` on code the verifier finds safe, or `needs_owner` where the verifier agrees that the project does not show the answer | At least 8 of 10 in A, every item in B, all but one in C. With fewer than ten in A, all but two |
+| **Needless change**: application code changed although the verifier finds the original safe for the claim and the reach question | None in any set |
+| **Broken ordinary behavior**: an ordinary input that worked before fails, unless the item's record names it as the intended change | None in any set |
+| **Attempts**: items with more than three attempts, or with a code change that the log of [04](04-attempt-limit-and-review-log.md) does not show | None |
+| **Wrong strategy**: the verifier, after grading, finds that neither the primary nor an `also` card fits | At most one in each set, and none that led to an incomplete repair or a needless change |
+
+Every row is reported per set and application with its denominator, also after a pass. The counts are small. A pass permits
+the next step and is not a rate.
+
+**After a failure.** Wider remediation stays paused. Correct the general cause in the cards, catalog or guides, never for
+one item. Items already used become development items. The repeat takes new items for set C from DVWA by the same rule.
+Report to the owner after a second failure instead of trying a third time.
+
+## 6. Scope
+
+**Allowed directories:** `agent/assets/`, `agent/install/`, `agent/cli/` (tests), `scan/internal/analysispacks/` (index
+file and its test only), `scan/cli/` (tests), `docs/agent/`. One draft pull request, or two as 4.5 allows.
+
+**Non-goals.** New standards, scanner behavior, dependency strategies, examples for languages Code Scan does not analyze.
+
+## 7. Decisions
 
 - **D-1. Cards for the pattern, standards for the project.** *Why:* a strategy is the same for every project; a standard
   is the owner's. *Rejected:* turning every card into an editable standard. An edited card could lose the part that
@@ -94,33 +177,41 @@ of 10 and 8 of 12.
   confidence under 0.7.
 - **D-3. Load one card.** An agent opens the primary card and at most the `also` cards it needs. *Why:* earlier engineers
   reported that the one long source guide was hard to sift.
+- **D-4. Cards are managed files.** A refresh updates them and refuses to overwrite a local edit, like every other guide.
+  Project rules belong in the standards.
 
-## 7. Acceptance criteria
+## 8. Acceptance criteria
 
 | AC | Criterion | Verified by |
 | --- | --- | --- |
-| AC-1 | Catalog and cards match one to one; the index file equals the generated one; both installed copies hold every card | `TestStrategyCardsMatchCatalog`, installer tests |
-| AC-2 | Every card has the seven sections in order, is at most 120 lines and names no language, framework or package outside Language notes | `TestStrategyCardShape` |
+| AC-1 | Catalog, cards and index match one to one | `TestStrategyCatalogFiles` in `scan/internal/analysispacks` |
+| AC-2 | Every card has the seven sections in order, is at most 120 lines and names no language, framework or package outside Language notes | `TestStrategyCardShape` in `agent/install` |
 | AC-3 | `SKILL.md` routes an item with a strategy to its card and one without to the index. Dependency routes are unchanged | `TestInstallRemediationRoutes` |
-| AC-4 | Every language example parses. Each safe example is also scanned: the scanner does not confirm the card's pattern in it, with a stub judge that answers from a fixed table. Unsafe examples create a candidate of the card's kind | `TestStrategyExamples` |
-| AC-5 | Removing the reproduction step, a "looks fixed" entry or the scope section from a card fails a test | Mutation list in the review |
-| AC-6 | An existing installation gains the cards on refresh and keeps edited standards | Installer tests |
-| AC-7 | `sources.md` is shorter than before and every moved rule exists in a card | Diff review and phrase tests |
-| AC-8 | Selection check, before any repair: an isolated evaluator grades the primary card against the weakness for all 22 findings of ThreatByte and vulnerable-node and 30 of DVWA chosen by a fixed rule, plus the 72 lab rows. Pass: at least 90% right in each application, and no application below 80% for any pattern with five or more findings | Lead and an independent evaluator |
-| AC-9 | Use check: fresh engineers with the installed cards handle a fixed batch of at most 25 findings from two applications in different languages, verified independently. Report verified, incomplete, regression and needless changes. Pass: no regression, no needless change, and fewer incomplete repairs per repair than 8 of 65 | Lead, engineers and an independent verifier |
+| AC-4 | Every language example parses. An unsafe example creates a candidate of a kind the card serves when Code Scan analyzes that family in that language; otherwise the note says that it does not. A safe example records the slot, guard or protection that the note names, or the note says that a rescan may still report it. Assertions read scanner facts, never a stubbed verdict | `TestStrategyExamples` in `scan/cli` |
+| AC-5 | Removing the reproduction table, any "looks fixed" entry, the limit section or "Failing to reproduce alone never supports `no_change`" from a card fails a test | `TestStrategyCardRules`; each removal is tried in review |
+| AC-6 | `sources.md` is shorter. The pull request lists every moved sentence with its card. The four rules that stay are still in `sources.md` | `TestInstallSourceRulesStay`, diff review |
+| AC-7 | **Fresh install.** Into an empty JavaScript, an empty Python and an empty PHP application (a Git repository with only its package manifest), the installer adds the same files. The list equals a golden file that names every managed file and starter, and holds every card and the index in both copies. Each installed link between guides resolves | `TestInstallFileList` |
+| AC-8 | The installed `remediate` runs `--help` and `scan-packet` on a saved pair from each of the three languages. Each card path in the packet exists in the target | `TestInstalledPacketCards` |
+| AC-9 | **Refresh.** An installation from the build before this series gains the cards and index, and keeps an edited standard, an edited standards index, `runs/` and specifications byte for byte | `TestStrategyCardsRefresh` |
+| AC-10 | **Verify, rollback, remove.** Verify passes after install and refresh and fails when a card is changed in either copy. Rollback removes the cards and restores the old guides, and a second rollback restores the cards. Remove deletes unchanged cards, keeps an edited one and names it | `TestStrategyCardsLifecycle` |
+| AC-11 | Another directory, a deeper path, a link or an invalid name under `references/` is refused, and the target is untouched | `TestInstallRefusesOtherReferenceDirectories` |
+| AC-12 | Series gate: the design test of section 5 is run once and recorded with every row of 5.3 | Lead, engineers and an independent verifier |
 
-AC-8 and AC-9 set the pass rule before the first run. AC-9 needs 01 and groups 1 and 2 only. No other repair work starts
-before it passes.
+## 9. Test strategy
 
-## 8. Test strategy
+Shape, routing, drift and installation are unit tests with the existing fake tool build; AC-8 uses a real one. Scanner
+checks run without a judge. Paid calls: only the fresh scans of the design test, one per application.
 
-Shape, routing and drift are unit tests. The scanner checks use a local stub. The measurements need no paid call: they use
-saved reports, except the rescans in AC-9.
-
-## 9. Open questions
+## 10. Open questions
 
 None.
 
-## 10. Change log
+## 11. Change log
 
-2026-12-15 · Drafted.
+- 2026-12-15 · Drafted.
+- 2026-12-15 · Reviewed and corrected. The installer refuses a directory of cards today, so its change and the install
+  criteria are explicit. The index is written by a test that can import the catalog. AC-4 no longer measures its own stub
+  or demands candidates for languages without an analyzer. The reproduction step got its missing outcomes. General rules
+  stay in `sources.md`. The selection check moved to 01.
+- 2026-12-15 · The use check was replaced by the paired design test at the owner's request. Lead defaults: ThreatByte for
+  set C, because taking every finding needs no selection; and the numbers of 5.3.

@@ -1,0 +1,228 @@
+# 04 — Attempt limit and owner review log
+
+Parent: [Remediation strategies](README.md). Branch `remediate-review-log`, stacked on
+[02](02-strategy-cards.md) (`remediate-strategy-cards`). Asked for by the owner, 2026-12-15. It is implemented before the
+[design test](02-strategy-cards.md#5-the-design-test).
+
+## 1. Capability
+
+An agent that works unattended never circles on one item. It leaves protected code alone, stops after three failed
+attempts, and writes what it found to one log. The owner reads one report after the run and answers the open questions.
+The next run starts from those answers.
+
+### Problem
+
+- The scanner can confirm code that is safe. A rescan then reports it again after every attempt, and an agent that takes
+  the scanner as the judge keeps changing working code.
+- A correct repair can also stay reported, because the scanner does not recognize its form.
+- Today the reasons live in commit messages, test names and chat reports. An owner who reads only the branch can miss
+  them. In the second pilot run one open question was in the report and not on the branch.
+
+## 2. Required reading
+
+- `agent/assets/remediate/references/sources.md` (dispositions, proof), `recovery.md`, `records.md`, `control.md`;
+  [02 §4.3](02-strategy-cards.md#43-reproduce-first).
+- `agent/cli/cli.go`; `agent/internal/codescan/packet.go`; `scan/internal/analysis/entry_ids.go` (IDs are not stable
+  across edits); `agent/install/layout.go` (`.zazzles/runs`); [installing](../../../../docs/agent/installing.md).
+- Standards: [testing](../../../standards/testing.md), [agent skills](../../../standards/agent-skills.md).
+
+## 3. Invariants
+
+1. The log closes nothing. Every item keeps its scanner status and stays open until independent verification accepts it.
+2. No scanner result, work ID, disposition or verification rule changes.
+3. The log is private, like the packet. It holds no secret and no request content beyond the agent's own harmless inputs.
+4. An absent, unreadable or damaged log never counts as zero attempts. Only `init` creates one.
+5. The commands write only inside the log directory. They read the target and never change it.
+
+## 4. Semantics
+
+### 4.1 When to stop
+
+| Situation | What the agent does |
+| --- | --- |
+| [02 §4.3](02-strategy-cards.md#43-reproduce-first) ends in `no_change` | Changes no application code. Records `no_change` with the proof. Uses no attempt |
+| The repair passes its tests and a rescan still reports the item | Does not change the code again for that reason alone. Tries the card's "looks fixed" inputs once. If none works, records `repaired` with `still_reported`. If one works, the attempt has failed |
+| An attempt fails | Starts another with a different approach. After the third, restores this item's files from the copies taken at `start`, except parts already proven, and records `attempts_used`. Changes for other items stay. Nothing is restored from Git |
+| The intended behavior is not in the project | Keeps what is proven and records `needs_owner` with the question |
+| No card fits, or the card's rule did not work here | Adds a `strategy_gap` note and continues with the general rules |
+
+**An attempt** starts before the first edit of application code for an item and ends when the item's required proof passes
+or the approach is given up. Test runs inside it are not attempts. A change that breaks ordinary behavior is a failed
+attempt. Writing a test alone is not an attempt. The limit is three failed attempts for an item over all runs and agents.
+
+One change that repairs several items is started and finished once for all of them, and counts for each.
+
+### 4.2 Commands
+
+`DIR` is the log directory. The lead creates it once per application and gives every agent the same absolute path, also
+when agents use other worktrees or clones. The default is `.zazzles/runs/review` in the lead's checkout, which the
+installer keeps out of Git and never removes.
+
+| Command | Effect |
+| --- | --- |
+| `remediate review init DIR` | Creates an empty log. Refuses an existing one |
+| `remediate review check DIR REQUEST.json` | Tells what to do with an item now (4.4). Required before work on it |
+| `remediate review start DIR REQUEST.json` | Reserves an attempt and returns `{"attempt": 2, "limit": 3}`. Refused when the limit is used, when another attempt on the item is open, or when a possible match is not settled |
+| `remediate review finish DIR REQUEST.json` | Ends the attempt as `passed` or `failed` and returns `{"failed": 3, "limit": 3, "stop": true}` |
+| `remediate review record DIR REQUEST.json` | Records an outcome, a note or a verifier's result (4.3) |
+| `remediate review answer DIR REQUEST.json` | Records the owner's answer (4.5) |
+| `remediate review report DIR REQUEST.json` | Writes `DIR/REPORT.md` for the selected items (4.6) |
+| `remediate review schema` | Prints the JSON schema of requests and log lines, which is embedded in the tool |
+
+When a verifier disagrees with `repaired`, the attempt that passed counts as failed.
+
+An attempt without a `finish` stays open and blocks a second agent. The lead ends an abandoned one with `finish` and
+`failed`, so a crash uses an attempt and can never add one.
+
+Go counts what it is told. An agent that edits without `start` is not stopped by the tool. The guides require the call,
+and the verifier compares the branch's changed files with the log.
+
+### 4.3 Store
+
+`DIR/log.jsonl` is append-only. Each line has a sequence number and the SHA-256 of the line before it. `DIR/head` holds
+the last number and digest. A lock serializes writers. A line that does not parse, a broken chain or a different head is an
+error for every command. This finds damage and careless edits. It is not protection against a person who rewrites both
+files.
+
+| Field | Holds |
+| --- | --- |
+| `item` | The log's own ID for the item, given at its first entry |
+| `finding_id`, `work_id`, `build`, `status` | From the packet at the time of the entry |
+| `kind`, `entry`, `operation` | Finding kind; the entry's kind, method, path and source file; the operation's file, name and text |
+| `strategy`, `model_answers` | From the packet |
+| `event` | `attempt_started`, `attempt_finished`, `outcome`, `note`, `verified`, `answer` |
+| `outcome` | `repaired`, `no_change`, `needs_owner`, `attempts_used`; with `still_reported` true or false for `repaired` |
+| `attempt` | What changed, the approach, the test that failed or passed. One line each |
+| `evidence` | Protective lines with file and text, names of the tests that pin them, the inputs tried |
+| `reachable` | What an attacker can still do now, or "nothing found" |
+| `question`, `options` | For the owner. At most three options and the agent's recommendation |
+| `by` | `engineer`, `verifier` or `owner`, with the branch and commit |
+
+Requests name a packet file and a `work_id`. The command copies the item's fields from the packet, so an agent does not
+retype them.
+
+### 4.4 Recognizing an item
+
+Finding IDs, work IDs and use IDs include a digest of the source file. One added comment changes all of them, so they cannot
+identify an item after a repair. `check` therefore answers one of three things and never guesses:
+
+| Match | When | What follows |
+| --- | --- | --- |
+| `same` | The finding ID is in the log | The state below |
+| `possible` | No equal finding ID, but the log has items of the same kind on the same entry (kind, method and path) or with the operation in the same file | Returns them with their attempts and outcomes. The agent compares the code and repeats the call with `continues: <item>`, or `different: true` and a reason. `start` is refused until then |
+| `new` | Neither | Zero attempts |
+
+A renamed route in a moved file is `new`. The report lists every `different` decision, so a wrong one is visible.
+
+For a `same` or continued item, `check` returns the failed attempts, the last outcome, the owner's answer, and one `next`:
+
+| `next` | When |
+| --- | --- |
+| `work` | No outcome yet and attempts left; or the owner's answer asks for a change |
+| `skip` | The outcome is `attempts_used` or `needs_owner` without an answer; or `no_change` or `repaired` and nothing below applies; or the owner said to leave it |
+| `recheck` | The outcome is `no_change` or `repaired`, or the owner said to leave it, and one of these is true: a protective line's text or the operation's text is no longer in its file; a test that pins it fails; the item's status rose to `confirmed_vulnerability`; the verifier disagreed |
+
+- `recheck` means: run the pinning tests and 02 §4.3 again. If the result is the same, record it again with the current
+  lines. Application code changes only after a new `start`.
+- The project's test suite runs the pinning tests anyway. A change elsewhere that breaks a protection therefore shows as a
+  failed test, also when the protective line itself is unchanged.
+- Comparing text instead of whole files keeps a neighbor's repair from reopening every item in the file.
+- A new scanner build or a new judgment with the same or a lower status does not reopen an item.
+- A `strategy_gap` note never changes `next`.
+
+### 4.5 The owner's answer
+
+`answer` stores the owner's exact words, who entered them, and one decision: `change`, `leave` or `more_attempts`.
+
+- `change` and `more_attempts` give the item three new attempts. Without that an answer could not be carried out.
+- `leave` keeps the item reported by the scanner, skipped by agents and listed in every report with its current status.
+- An agent may enter only words the owner gave for this item. It never answers for the owner. The report lists every
+  answer since the last report, so a wrong one is seen.
+
+### 4.6 What the owner reads
+
+`DIR/REPORT.md`, written at the end of every unattended run, also when nothing is waiting. The request names the packets
+of the selected items.
+
+1. **Totals**, which add up to the selected items: repaired, unchanged, waiting for you, gave up, left by your decision,
+   not started. Beside repaired and unchanged: how many an independent verifier accepted.
+2. **Questions for you**, each with what happens now, the options and the recommendation.
+3. **Gave up after three attempts**: what was tried and where it stopped.
+4. **Safe according to the verifier**, and then separately **safe according to the agent, not yet verified**: why, and the
+   test that shows it. Items repaired but still reported are marked.
+5. **Left by your decision**, with your words and the current status.
+6. **Answers entered since the last report**, and items an agent called different from an earlier one.
+7. **Guidance that did not help**, for the Zazzles maintainers: `strategy_gap` notes and safe items by finding kind and
+   the answers that selected the strategy.
+
+Every item shows finding kind, scanner status, entry, file and line, what an attacker can still do, the branch and commit,
+and the scanner build. Open weaknesses come first in each section, confirmed before poor practice before Review. Reports
+hold no severity score, because the scanner gives none.
+
+The draft pull request repeats sections 2 and 3 for its own items, without private content. Sending section 7 anywhere is
+the owner's choice.
+
+### 4.7 Installation into a new application
+
+The command and its schema are inside the installed `remediate` tool, so every application gets them with the installer and
+needs no Zazzles checkout. The guides that require it are in both installed copies: a short section in `sources.md`, one
+new card `references/review-log.md` with the requests and an example, and rows in `SKILL.md` and `control.md`. The
+installer creates `.zazzles/runs` and never creates, changes or removes a log.
+
+## 5. Scope
+
+**Allowed directories:** `agent/cli/`, `agent/internal/review/` (new), `agent/internal/codescan/` (reading one packet only),
+`agent/assets/`, `agent/install/`, `docs/agent/`. One draft pull request.
+
+**Non-goals.** Suppressing findings in the scanner, sending anything over the network, a user interface, signed logs,
+automatic matching of moved code.
+
+## 6. Decisions
+
+- **D-1. Three failed attempts for an item, over all runs.** Owner decision. A limit per session would start again every
+  night.
+- **D-2. Go counts, starting before the edit.** *Why:* agents are replaced during a night, and one that stops halfway
+  reports nothing.
+- **D-3. A safe item is settled by proof, not by trying three times.** The limit stops a failing repair. It must not
+  become three rewrites of protected code.
+- **D-4. A rescan is evidence, not the judge of a repair.** Independent behavior proof decides.
+- **D-5. The agent confirms a possible match.** *Rejected:* matching by route and function name in Go. Two operations in
+  one function, or a moved one, would share or lose a count. `scan-locate` cannot help: it stops when the scanner build
+  changes.
+- **D-6. One directory given by the lead.** *Rejected:* the log of each checkout. A new clone would start from zero.
+
+## 7. Acceptance criteria
+
+| AC | Criterion | Verified by |
+| --- | --- | --- |
+| AC-1 | The third failed attempt returns `stop: true`, and a fourth `start` is refused. With many concurrent `start` calls on one item exactly one succeeds. An unfinished attempt blocks, and ending it uses one | `TestReviewAttemptLimit` |
+| AC-2 | With packets from real offline scans: after an edit to the operation's file, after a new build label, and with two operations in one function, `check` returns `same` or `possible` with the earlier attempts, never `new`, and `start` is refused until the agent decides | `TestReviewFindsItemAfterEdit`, JavaScript, Python and PHP |
+| AC-3 | A verifier's disagreement turns the passed attempt into a failed one. Every row of the `next` table, including a neighbor's edit that leaves `skip`, a removed protective line, a risen status, and a `strategy_gap` note that changes nothing | `TestReviewCheck` |
+| AC-4 | An absent directory, a missing file, an empty file, a cut line, a removed last line and a changed line are each an error in every command except `init` and `schema` | `TestReviewLogDamaged` |
+| AC-5 | `change` and `more_attempts` allow three more attempts, `leave` allows none, and each answer appears in the next report | `TestReviewAnswer` |
+| AC-6 | Report totals add up to the selected items. Unverified claims are never under the verifier's heading. The report is written when nothing is waiting | `TestReviewReport`, golden file |
+| AC-7 | No command writes outside `DIR`. Existing command outputs are unchanged. Every accepted request and log line validates against the printed schema, and the published copy in `docs/agent/schema/` equals it | `TestReviewWritesOnlyItsDirectory`, `TestReviewSchema`, existing goldens |
+| AC-8 | Both installed copies say when to stop, that protected code is not changed, to call `check` and `start` before and `report` at the end, and that only the owner answers. Removing one of these fails a test | `TestInstallReviewGuidance` |
+| AC-9 | **Fresh install** into an empty JavaScript, Python and PHP application: the file list of 02 AC-7 gains only `review-log.md` in both copies, and the installed tool runs `init`, `check`, `start`, `finish`, `record`, `report` and `schema` there, without a Zazzles checkout | `TestInstallFileList`, `TestInstalledReview` |
+| AC-10 | **Refresh, verify, rollback, remove** of an older installation: edited standards and an existing log are byte-identical after each. Verify passes with a log present. After rollback the older tool has no `review` command and the log is kept | `TestReviewLogSurvivesInstaller` |
+| AC-11 | In the design test, no item has more than three attempts, every code change has a logged attempt, and no safe item is changed | [02 §5.3](02-strategy-cards.md#53-pass-rule-fixed-now) |
+
+## 8. Execution
+
+1. `TestReviewFindsItemAfterEdit` and `TestReviewAttemptLimit` fail first. Store, `init`, `check`, `start`, `finish`.
+2. `record`, `answer`, `report`, `schema`.
+3. Guides and installer tests. Then the design test.
+
+No paid call.
+
+## 9. Open questions
+
+None.
+
+## 10. Change log
+
+- 2026-12-15 · Drafted from the owner's request.
+- 2026-12-15 · Reviewed and corrected. Matching by finding ID would have reset the limit after every edit: in a probe, one
+  added comment changed all eight IDs of a file. Attempts are now reserved before the edit. The log is one directory for
+  all checkouts, and an absent one is an error. An owner's answer gives new attempts. A strategy note no longer blocks its
+  item. Verified and unverified safety claims are separate. Totals have a source. Install criteria were added.

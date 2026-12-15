@@ -1,6 +1,7 @@
 # 01 — Strategy index
 
-Parent: [Remediation strategies](README.md). Branch `scan-strategy-index`, stacked on this specification's branch.
+Parent: [Remediation strategies](README.md). Branch `scan-strategy-index`, stacked on
+[00](00-model-confidence.md) (`scan-show-model-confidence`).
 
 ## 1. Capability
 
@@ -14,21 +15,23 @@ remediation packet, so an agent opens the right card without interpreting prose.
 - [08 Advice follows the judgment](../remediation-evidence/08-advice-follows-judgment.md): the recommendation is built
   after the final status.
 - [01 Work-item packet](../remediation-evidence/01-work-item-packet.md#43-one-packet).
-- Code: `scan/internal/analysispacks/families.go` (`Families`, question names), the `*Questions` and choice functions
-  beside it, `scan/internal/report/findings.go` (`describe`), `answer_guidance.go`, `scoped_guidance.go`, `sarif.go`,
-  `html.go`; `scan/internal/analysis/findings.go`, `saved_evidence.go`; `agent/internal/codescan/wire_report.go`,
-  `packet.go`, `packet_prose.go`.
+- Code: `scan/internal/analysispacks/families.go`, the question and choice functions beside it,
+  `DocumentOperationQuestions`, `SQLTextOperationQuestions` and the other protocols chosen per record in
+  `protocolVersion` (`scan/internal/judge/validation.go`); every `apply…Policy` in `scan/internal/judge/`;
+  `scan/internal/report/findings.go` (`describe`), `sarif.go`, `report.html`; `scan/internal/analysis/findings.go`,
+  `saved.go`; `agent/internal/codescan/wire_report.go`, `packet.go`, `packet_prose.go`.
+- Pattern to follow for a generated file: `scan/internal/analysispacks/protection_forms_test.go` (`-update`).
 - Standards: [testing](../../../standards/testing.md), [code structure](../../../standards/code-structure.md),
   [docs hygiene](../../../standards/docs-hygiene.md).
 
 ## 3. Invariants
 
 1. No status, policy, request byte, Finding ID, Use ID or work ID changes.
-2. Selection reads only the finding's kind, final status and saved answers. It reads no source text, path, language,
-   package or contract ID.
-3. Selection is a pure function. The same saved finding always gives the same result, so SARIF export and the packet
-   agree with the report.
+2. Selection reads only the finding's kind, final status, saved answers and the closed codes of 4.1. It reads no source
+   text, path, language, package or contract ID, and no confidence.
+3. Selection is a pure function of those inputs and the catalog.
 4. A finding the catalog cannot place says so. It never gets a near match.
+5. A published strategy ID is never removed or given another meaning.
 
 ## 4. Semantics
 
@@ -38,60 +41,132 @@ remediation packet, so an agent opens the right card without interpreting prose.
 
 ```go
 type Strategy struct {
-	ID        string     `json:"id"`      // "restrict-destination"
-	Title     string     `json:"title"`   // imperative, at most 60 characters
-	Pattern   string     `json:"pattern"` // one sentence: what the request controls
-	Selectors []Selector `json:"selectors"`
+	ID      string `json:"id"`      // "restrict-destination"
+	Title   string `json:"title"`   // imperative, at most 60 characters
+	Pattern string `json:"pattern"` // one sentence: what the request controls
 }
 
+// A selector matches when the kind is equal, every named answer is one of the
+// listed values, every question in Absent has no saved answer, and Code, when
+// set, is one of the finding's codes.
 type Selector struct {
-	Kinds    []string            `json:"kinds"`    // finding kinds
-	Answers  map[string][]string `json:"answers"`  // every named question must have one of these answers; {} = any
-	Priority int                 `json:"priority"` // lower wins as primary
+	Kind     string
+	Order    int                 // unique within a kind; lower is tried first
+	Answers  map[string][]string
+	Absent   []string
+	Code     string
+	Strategy string
+}
+
+type StrategyInput struct {
+	Kind, Status string
+	Answers      map[string]string // empty unless the assessment is completed
+	Codes        []string
+	PracticeRule bool // poor_practice set by a scanner rule, not by the assessment
 }
 
 func Strategies() []Strategy // sorted by ID, defensive copy
-func SelectStrategies(kind, status string, answers map[string]string) StrategyChoice
+func SelectStrategy(in StrategyInput) StrategyChoice
 ```
 
-### 4.2 First strategies
+**Codes**, a closed list built by the report package from facts already saved:
 
-The implementer confirms each question and answer against the registered choices and records any difference. An answer
-that no family offers is an error in the catalog test.
+| Code | Set when |
+| --- | --- |
+| `interpolated_query_text` | The use has the gap `query_text_interpolated` |
+| `response_fields` | The authorization facts list response fields |
+| `data_exposure` | The authorization facets hold `data_exposure` |
 
-| ID | Pattern | Selected by |
-| --- | --- | --- |
-| `build-structure-in-code` | The request supplies operators, keys or a whole filter, stage or command document | NoSQL `request_control=operator` |
-| `map-names-to-a-list` | The request chooses a field, table, collection, sort or keyword | NoSQL and SQL `request_control=name` |
-| `bind-values` | Request text becomes part of a query statement | SQL `request_control=statement_text`, or `injection_protection=vulnerable` with no `request_control` answer |
-| `remove-dynamic-code` | Request text becomes code, a template or a database-side script | code and template kinds; NoSQL `request_control=expression_text` |
-| `escape-or-compare-patterns` | The request supplies pattern syntax | NoSQL `request_control=pattern` |
-| `copy-named-fields` | The request chooses which fields are written | NoSQL `request_control=written_fields`; mass assignment `key_control=request_chosen` |
-| `run-without-a-shell` | Request text reaches a shell, a program name or its options | command execution |
-| `contain-file-paths` | The request chooses a file | path traversal |
-| `restrict-destination` | The request chooses where the server connects or the browser goes | SSRF; open redirect |
-| `encode-for-the-output` | Request text becomes markup or script | XSS |
-| `restrict-stored-files` | The request chooses a stored file's type or content | file upload |
-| `limit-records-to-the-caller` | An ordinary request value chooses someone else's record | authorization; [03](03-record-reach-question.md) |
-| `parse-plain-data` | Request bytes are turned into objects | deserialization |
-| `guard-object-keys` | The request chooses a property path | prototype pollution |
-| `keep-secrets-out-of-output` | Secrets or internal state reach a log or a response | logging; information exposure |
-| `protect-accounts` | Account lookup, recovery or password storage is weak | account kinds |
-| `secure-the-setting` | A deployed setting weakens the application | configuration |
-| `enforce-the-field-policy` | A declared field rule is not enforced on the server | input validation |
+The codes are needed because the kind and the answers are the same for different repairs: an `authorization_candidate`
+can be a write without an owner check or a response that returns stored credentials.
+
+### 4.2 First strategies and their selectors
+
+| ID | Pattern |
+| --- | --- |
+| `build-structure-in-code` | The request supplies operators, keys or a whole filter, stage or command document |
+| `map-names-to-a-list` | The request chooses a field, table, collection, sort or keyword |
+| `bind-values` | Request text becomes part of a query statement |
+| `remove-dynamic-code` | Request text becomes code, a template or a database-side script |
+| `escape-or-compare-patterns` | The request supplies pattern syntax |
+| `copy-named-fields` | The request chooses which fields are written |
+| `constrain-the-process-call` | Request text reaches a shell, chooses the program or becomes an option |
+| `contain-file-paths` | The request chooses a file |
+| `restrict-destination` | The request chooses where the server connects or the browser goes |
+| `encode-for-the-output` | Request text becomes markup or script |
+| `restrict-stored-files` | The request chooses a stored file's type or content |
+| `limit-records-to-the-caller` | An ordinary request can act on a record or use a function meant for someone else |
+| `parse-plain-data` | Request bytes are turned into objects |
+| `guard-object-keys` | The request chooses a property path |
+| `keep-secrets-out-of-output` | Secrets or internal state reach a log or a response |
+| `hide-account-existence` | A response shows whether an account exists |
+| `protect-account-recovery` | The request chooses who gets a recovery secret, or the secret can be guessed |
+| `store-passwords-with-a-slow-hash` | A password is stored as a fast digest |
+| `secure-the-setting` | A deployed setting weakens the application |
+| `enforce-the-field-policy` | A declared field rule is not enforced on the server |
+
+| Kind | Order | Condition | Strategy |
+| --- | --- | --- | --- |
+| `nosql_query_candidate` | 10 | `request_control=operator` | `build-structure-in-code` |
+| | 11 | `request_control=expression_text` | `remove-dynamic-code` |
+| | 12 | `request_control=pattern` | `escape-or-compare-patterns` |
+| | 13 | `request_control=name` | `map-names-to-a-list` |
+| | 14 | `request_control=written_fields` | `copy-named-fields` |
+| | 20 | code `interpolated_query_text` | `remove-dynamic-code` |
+| | 30 | `injection_protection=vulnerable`, `request_control` absent | `build-structure-in-code` |
+| | default | | `build-structure-in-code` |
+| `sql_query_candidate` | 10 | `request_control=statement_text` | `bind-values` |
+| | 11 | `request_control=name` | `map-names-to-a-list` |
+| | 20 | `injection_protection=vulnerable`, `request_control` absent | `bind-values` |
+| | 21 | The same condition as 20 | `map-names-to-a-list` |
+| | default | | `bind-values` |
+| `code_execution_candidate`, `template_injection_candidate` | 10 | `code_control` is `whole_program` or `inside_string_literal` | `remove-dynamic-code` |
+| `command_execution_candidate` | 10 | `shell_syntax_protection=vulnerable` | `constrain-the-process-call` |
+| | 11 | `executable_control=unsafe` | `constrain-the-process-call` |
+| | 12 | `argument_control=unsafe` | `constrain-the-process-call` |
+| `path_traversal_candidate` | 10 | `path_traversal=vulnerable` | `contain-file-paths` |
+| `ssrf_candidate` | 10 | `destination_control` is `full_url` or `host` | `restrict-destination` |
+| `open_redirect_candidate` | 10 | `destination_control` is `full_url`, `host` or `path_only` | `restrict-destination` |
+| `xss_candidate` | 10 | `xss_exposure=vulnerable` | `encode-for-the-output` |
+| `file_upload_candidate` | 10 | `execution_exposure=served_executable` | `restrict-stored-files` |
+| `authorization_candidate` | 10 | code `response_fields` | `keep-secrets-out-of-output` |
+| | 20 | `access_adequacy=inadequate` | `limit-records-to-the-caller` |
+| | 30 | code `data_exposure` | `keep-secrets-out-of-output` |
+| | default | | `limit-records-to-the-caller` |
+| Deserialization kind | 10 | `deserialization_exposure=vulnerable` | `parse-plain-data` |
+| Prototype pollution kind | 10 | `prototype_key_control=vulnerable` | `guard-object-keys` |
+| Mass assignment kind | 10 | `key_control=request_chosen` | `copy-named-fields` |
+| `log_sink_candidate` | 10 | `log_exposure=vulnerable` | `keep-secrets-out-of-output` |
+| Information exposure kind | 10 | `exposure_output=internal_state` | `keep-secrets-out-of-output` |
+| Account enumeration kind | 10 | `existence_disclosure=discloses` | `hide-account-existence` |
+| Recovery delivery kind | 10 | `recipient_control=request_controlled` | `protect-account-recovery` |
+| | 11 | `secret_quality=weak` | `protect-account-recovery` |
+| Password hash kind | 10 | `hash_strength=fast_digest` | `store-passwords-with-a-slow-hash` |
+| Configuration kind | 10 | `weakness=weakens` | `secure-the-setting` |
+| `input_validation_candidate` | 10 | `validation=insufficient` | `enforce-the-field-policy` |
+
+A kind without a default row in the table uses the strategy of its other rows as its default. `outbound_http_candidate`,
+`xss_data_candidate` and `account_creation_candidate` are observations with no repair pattern. They have no selector.
+
+Document and SQL text policies write `injection_protection` themselves beside `request_control`. `Absent` keeps that
+value from adding "bind the value" to a finding about a name, which cannot be bound. A contract record has no
+`request_control`, so it names both strategies: the scanner does not know whether the text is a value or a name.
 
 ### 4.3 Selection
 
-- **Status.** `confirmed_vulnerability` and `poor_practice` get strategies with `basis: "answer"`. Review statuses get
-  them with `basis: "candidate"`: the pattern to check, not an established defect. `protected_for_claim` and
-  `not_applicable` get none.
-- **Match.** A selector matches when the kind is listed and every named question has one of the listed answers. A
-  missing, `unknown` or `cannot_tell` answer does not match a named question.
-- **Primary.** Among matching selectors the lowest priority wins; ties are a catalog error caught by a test.
-- **Also.** Other matching strategies are listed as `also`, in priority order, at most two.
-- **Kind default.** Each kind has one selector with no named question, at the highest priority number, so a finding
-  without usable answers still gets its family's general strategy. Its basis is `kind`.
-- **No match.** `primary` is null with `reason: "no_strategy_for_kind"`.
+- **Status.** `confirmed_vulnerability`, `poor_practice`, `needs_review`, `needs_evidence` and `supported_potential` get
+  a strategy. `protected_for_claim` and `not_applicable` get none, with `reason: "no_repair_for_status"`.
+- **Established.** `established` is true for `confirmed_vulnerability` and `poor_practice`. For the others the strategy is
+  the pattern to check, not an established defect.
+- **Primary.** The matching selector with the lowest order. When none matches, the kind default.
+- **Basis.** `practice_rule` when `PracticeRule` is true, also when an answer matched too. Otherwise `answer` when the
+  primary selector names an answer, `fact` when it names only a code, and `kind` for the default.
+- **Also.** Strategies of the other matching selectors, without repeats and without the primary, in order, at most two.
+  The kind default is never listed here.
+- **Matched.** The answers the primary selector named, with their saved values. Empty for `fact` and `kind`.
+- **No selector for the kind.** `primary` is null with `reason: "no_strategy_for_kind"`.
+
+`unknown`, `cannot_tell` and missing answers match nothing.
 
 ### 4.4 Saved field
 
@@ -101,48 +176,69 @@ On the finding, next to `recommendations`:
 "strategy": {
   "primary": "restrict-destination",
   "also": [],
+  "established": true,
   "basis": "answer",
   "matched": { "destination_control": "full_url" },
-  "certainty": { "question": "destination_control", "answer": "full_url", "confidence": 0.93,
-                 "runner_up": { "answer": "host", "probability": 0.05 } },
   "reason": null
 }
 ```
 
-It is optional and additive. `describe` sets it where it sets the recommendation, after the final status. SARIF export
-re-runs `Enrich` and rebuilds it from saved answers. A report written before this field has none and stays readable. Both
-readers accept its absence and reject an unknown strategy ID, a basis outside the list, or a `matched` answer that
-differs from the saved answer. `certainty` is checked the same way. The implementer checks whether the saved finding object accepts an additive field in both
-readers. If not, the field moves to the use and the change log says why.
+It is optional and additive. The finding object in the saved schema is open and neither reader refuses an extra field, so
+`schema_version` and `presentation_version` stay. `describe` sets it last, after the final status.
 
-### 4.5 Certainty travels with the strategy
+Both readers accept its absence. When present they reject:
 
-Some confirmed findings are false: the code was safe before anyone touched it. On the lab, the model's confidence in the
-deciding answer had a median of 0.45 on 13 such MongoDB findings and 0.85 on 58 true ones. The saved report holds that
-confidence and the packet drops it, so an engineer sees both as equally certain.
+- an ID that is not lowercase words joined by hyphens, at most 64 characters;
+- a basis or reason outside the lists, or more than two `also`;
+- a `matched` answer that differs from the saved answer;
+- an `established` value that does not fit the status.
 
-`strategy.certainty` copies from `answer_details` of the deciding question: `confidence`, the chosen answer, and the
-runner-up with its probability. It is null when the provider returned no detail or no question decided. The packet carries
-it with the sentence: "How sure the model was of its answer. It is not a probability that the code is vulnerable."
+A well-formed ID that the reader does not know is accepted, so that a report from another build stays readable. The packet
+gives it no card. SARIF export re-runs `Enrich` and therefore selects with the current catalog, as it already does for
+recommendations. Invariant 5 keeps older IDs valid.
 
-It changes no status, hides nothing and sets no threshold. Earlier work found that no cut-off separates true from false
-([learnings, rule 19](../../../learnings/detection-generalization/README.md#the-working-rules-what-to-send-the-judge-and-what-to-ask)).
-The agent uses it to decide what to check first. What stops a needless change is the reproduction step in
-[02](02-strategy-cards.md#42-one-card).
+### 4.5 One catalog for both modules
+
+The Agent cannot import `scan/internal`, and `analysis` cannot import `analysispacks`. So:
+
+- `agent/internal/codescan/strategies.json` holds ID, title and pattern. It is embedded in `remediate`.
+- `go test ./scan/internal/analysispacks -run TestStrategyCatalogFiles -update` writes it. Without `-update` the same test
+  fails when the file differs from the Go catalog. [02](02-strategy-cards.md) adds its index file to this test.
+- The scanner's structural checks live in `analysis` beside the other finding checks and need no catalog.
 
 ### 4.6 Presentation and packet
 
-- **HTML and SARIF.** The report names the strategy title and ID above the recommendation. SARIF gets
-  `scan.strategy` on the result.
-- **Recommendation.** Unchanged in this slice. It stays the short version for a person reading the report.
-- **Packet.** `finding.strategy` is copied from the saved finding, plus `card`, the relative path
-  `references/strategies/<id>.md`, for the primary and each `also`.
+- **HTML and SARIF.** The report names the strategy title and ID above the recommendation, with "pattern to check" when
+  `established` is false. SARIF gets `scan.strategy` on the result.
+- **Recommendation.** Unchanged. It stays the short version for a person reading the report.
+- **Packet.** `finding.strategy` is a required field of the packet schema. It is null for an older report. Otherwise it is
+  the saved object plus `cards`: for the primary and each `also`, the ID, the title and the path
+  `references/strategies/<id>.md`, or a null path for an unknown ID. The confidence of a matched answer is in
+  `model_answers` ([00](00-model-confidence.md)) under the same question. The card files arrive with 02. A build between
+  the two is not installed in an application.
 - **Intake.** `scan-inspect` output stays byte-identical.
+
+### 4.7 Selection check
+
+No model call and no repair. An isolated evaluator reads the source and the pattern sentences of 4.2, not the scanner's
+choice, and names the fitting strategy for each sampled finding. The lead then compares.
+
+- **Sample.** Every confirmed and poor-practice finding of ThreatByte and vulnerable-node (22). From DVWA 30: sort by
+  finding ID, take the first two of each pair of kind and primary strategy, then fill from the start of the list. From the
+  lab, every confirmed finding that belongs to one of the 72 vulnerable routes, one per route.
+- **Count.** A primary is right when it equals the evaluator's choice. A finding whose code is safe is graded by the
+  pattern it claims and is also counted on its own. A route without a finding is a detection miss, reported apart.
+- **Pass.** At most one wrong primary in ThreatByte and one in vulnerable-node, at least 27 of 30 in DVWA and at least 90%
+  in the lab. No strategy with five or more sampled findings in one application is below 80%.
+- **On failure.** Correct the selector by its general cause, and repeat on DVWA findings not sampled before.
+
+All four applications were used in development, so this shows that selection works here, not that it generalizes.
 
 ## 5. Scope
 
-**Allowed directories:** `scan/internal/analysispacks/`, `scan/internal/report/`, `scan/internal/analysis/`,
-`agent/internal/codescan/`, `agent/cli/`, `docs/scan/`, `docs/agent/`. One draft pull request.
+**Allowed directories:** `scan/internal/analysispacks/`, `scan/internal/judge/` (tests only), `scan/internal/report/`,
+`scan/internal/analysis/`, `scan/cli/` (tests), `agent/internal/codescan/`, `agent/cli/`, `docs/scan/`, `docs/agent/`. One
+draft pull request.
 
 **Non-goals.** Card text (02), new questions (03), any change to recommendation text, per-language or per-driver
 selectors, agent triage scope.
@@ -150,42 +246,45 @@ selectors, agent triage scope.
 ## 6. Decisions
 
 - **D-1. Select by answer, not by recommendation text or finding type.** One finding type covers several repairs: a NoSQL
-  finding can need a fixed list, an escape or named fields. *Rejected:* matching on type ID, which is what the prose
-  index amounts to today.
-- **D-2. Go selects, the agent may disagree.** The agent reads the code and can choose an `also` strategy or record that
-  none fits. It names the reason. *Rejected:* asking the model to name the strategy. It would add a question to every
-  request, and earlier measurements show that added questions move other answers.
-- **D-3. No language field.** *Why:* the same answers occur in all three languages. Language differences live in the card.
-- **D-4. Review items get a candidate strategy.** Triage starts from the same pattern, and the card's first section is
-  how to tell that the code is already safe.
+  finding can need a fixed list, an escape or named fields.
+- **D-2. Go selects, the agent may disagree.** The agent reads the code and can choose another strategy or record that
+  none fits. It names the reason. *Rejected:* asking the model to name the strategy. Added questions move other answers.
+- **D-3. No language field.** The same answers occur in all three languages. Language differences live in the card.
+- **D-4. Review items get a strategy too,** marked as not established. Triage starts from the same pattern, and the card's
+  first section tells how to see that the code is already safe.
+- **D-5. Three scanner codes beside the answers.** *Why:* without them a response that leaks credentials would be told to
+  limit records. *Rejected:* reading finding types or contract IDs.
+- **D-6. Accept unknown IDs.** *Why:* rejecting them would make a whole report unreadable after a catalog addition.
 
 ## 7. Acceptance criteria
 
 | AC | Criterion | Verified by |
 | --- | --- | --- |
-| AC-1 | Every kind of every registered family, under every answer set its policy can confirm, gets exactly one primary strategy. No two selectors tie | `TestEveryConfirmedAnswerHasOneStrategy` over `Families()` |
-| AC-2 | Every kind, question and answer in the catalog is registered. No selector or strategy text holds a language, framework, package or driver name from a closed list in the test | `TestStrategyCatalogWellFormed` |
-| AC-3 | Review gets `candidate`, missing answers fall to `kind`, protected and not applicable get none, an unknown kind gets `no_strategy_for_kind` | `TestSelectStrategies` |
-| AC-4 | Synthetic JavaScript, Python and PHP findings with the same kind and answers get the same strategy through the real scanner with a local stub judge | `TestStrategyIsLanguageNeutral` |
-| AC-5 | Both readers accept new and old reports and reject an unknown ID, an unknown basis and an edited `matched` answer | `TestSavedStrategy` in both modules |
-| AC-6 | Request bytes, IDs, statuses and recommendation text are unchanged on the architecture baseline fixtures | `TestArchitectureBaseline`, request-byte test |
-| AC-7 | The packet carries the strategy and card path and validates against its schema; `scan-inspect` goldens are unchanged | `TestScanPacketStrategy` |
-| AC-8 | `certainty` equals the saved answer detail, is null without one, and a low value changes neither status nor strategy | `TestStrategyCertainty` |
-| AC-9 | Offline measurement: over the four saved reports in the series README, every confirmed and poor-practice finding has a primary strategy. The table per application and strategy is recorded here | Lead, no model call |
+| AC-1 | For every registered kind with a policy and every protocol chosen per record, each combination of registered choices that the policy makes `confirmed_vulnerability` or `poor_practice` gets exactly one primary, with the basis of 4.3. The test lists each kind and protocol it ran and fails when one has no confirming combination | `TestEveryConfirmedAnswerHasOneStrategy` in `scan/internal/judge` |
+| AC-2 | Each practice rule (SQL and NoSQL query text, XSS raw output, two logging rules, upload type) gets its strategy with `practice_rule`, with no judgment and with an answer that says protected | `TestPracticeRuleStrategy` in `scan/internal/report` |
+| AC-3 | Every kind, question and answer in a selector is registered in some protocol. Orders are unique within a kind. No text names a language, framework, package or driver from the list in the test | `TestStrategyCatalogWellFormed` |
+| AC-4 | Every row of 4.2, the five rules of 4.3, a name finding without `bind-values`, and a contract SQL finding with both | `TestSelectStrategy` |
+| AC-5 | Synthetic JavaScript, Python and PHP findings with the same kind and answers get the same strategy through the real scanner with a local stub judge | `TestStrategyIsLanguageNeutral` |
+| AC-6 | Both readers accept new and old reports and an unknown ID, and reject each malformed case of 4.4 | `TestSavedStrategy` in both modules |
+| AC-7 | `strategies.json` equals the Go catalog | `TestStrategyCatalogFiles` |
+| AC-8 | Request bytes, IDs, statuses and recommendation text are unchanged on the architecture baseline fixtures | `TestArchitectureBaseline`, request-byte test |
+| AC-9 | The packet carries the strategy and card paths, null for an older report, and validates against its schema. `scan-inspect` goldens are unchanged | `TestScanPacketStrategy` |
+| AC-10 | Coverage over the four saved reports of the series README: every confirmed and poor-practice finding has a primary. The table per application and strategy is recorded here | Lead, offline |
+| AC-11 | Selection check of 4.7 passes before cards are written | Independent evaluator |
 
 ## 8. Test strategy
 
-Table tests over the registered families instead of one test per strategy. One end-to-end test with a local HTTP stub for
-the three languages. No paid call.
+Table tests over the protocols instead of one test per strategy. One end-to-end test with a local HTTP stub for the three
+languages. No paid call.
 
 ## 9. Execution
 
 1. `TestEveryConfirmedAnswerHasOneStrategy` fails first. Add the catalog and selection.
 2. Saved field, both readers, SARIF and HTML.
-3. Packet and schema. Docs.
+3. `strategies.json`, packet and schema. Docs.
+4. AC-10 and AC-11.
 
-Halt when a family can confirm with an answer set that fits no strategy in 4.2: report it with the answer set, do not
-stretch a strategy.
+Halt when a policy can confirm a combination that fits no strategy in 4.2: report it, do not stretch a strategy.
 
 ## 10. Open questions
 
@@ -193,4 +292,9 @@ None. The strategy list in 4.2 is a lead default that the owner may revise.
 
 ## 11. Change log
 
-2026-12-15 · Drafted.
+- 2026-12-15 · Drafted.
+- 2026-12-15 · Reviewed and corrected. Confidence moved to [00](00-model-confidence.md). Every kind now names the answers
+  that select, because twelve strategies had none. Added `Absent` and three codes: without them name findings also got
+  "bind the value", and credential responses and `$where` text got the wrong strategy. Split account security into three.
+  Renamed `run-without-a-shell`, which did not fit program and option control. Placed tests and the shared file where the
+  packages can be imported. Unknown IDs are accepted. The selection check moved here from 02, because it needs no card.

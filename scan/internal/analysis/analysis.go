@@ -195,6 +195,9 @@ type AnalysisReport struct {
 	// never use a model request.
 	Practice        []PracticeObservation `json:"practice_observations,omitempty"`
 	SkippedFamilies []string              `json:"skipped_families,omitempty"`
+	// SharedCode lists the places in the code that several entries reach,
+	// computed from the final statuses. Older reports have none.
+	SharedCode *SharedCodeReport `json:"shared_code,omitempty"`
 }
 
 // GuidelinesRef identifies the embedded language analysis guidelines used for a report.

@@ -33,6 +33,10 @@ type htmlItem struct {
 	Caller  *reviewCaller
 	Anchor  string
 	Callers []*reviewCaller
+	// SharedLinks name the shared places of the item's use, at most five,
+	// and SharedMore counts the rest.
+	SharedLinks []htmlSharedLink
+	SharedMore  int
 }
 type htmlRow struct {
 	ID, Anchor, SourceType, Signature          string
@@ -67,6 +71,8 @@ type htmlView struct {
 	Practice                                       []analysis.PracticeObservation
 	Skipped                                        []string
 	Only                                           []string
+	SharedCode                                     *htmlSharedCode
+	SharedCodeMissing                              bool
 	EntryCount                                     int
 	Findings, Review, Protected, NotApplicable     int
 }
@@ -117,7 +123,13 @@ func renderReviewHTML(w io.Writer, r *analysis.AnalysisReport, run *analysis.Run
 	v.ScriptHash = base64.StdEncoding.EncodeToString(hash[:])
 	// Trust only the compiled-in script. Report/source values stay escaped.
 	v.SortScript = template.JS(sortSource)
+	shared, links, more := buildSharedCodeView(r)
+	v.SharedCode = shared
+	v.SharedCodeMissing = shared == nil && mode == "saved"
 	for _, row := range v.Rows {
+		for i := range row.Items {
+			row.Items[i].SharedLinks, row.Items[i].SharedMore = links[row.Items[i].Use.ID], more[row.Items[i].Use.ID]
+		}
 		for _, item := range row.Items {
 			f := item.Finding
 			switch {

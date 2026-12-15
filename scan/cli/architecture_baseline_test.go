@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"testing"
 
@@ -48,13 +49,16 @@ type baselineFixture struct {
 	// SARIF digests, which are taken without it: a strategy change cannot
 	// hide a change to a status or a recommendation, nor be hidden by one.
 	StrategySHA256 string `json:"strategy_sha256"`
-	Entries        int    `json:"entries"`
-	Registrations  int    `json:"registrations"`
-	Dispatch       int    `json:"dispatch_bindings"`
-	Callables      int    `json:"callables"`
-	Invocations    int    `json:"invocation_contexts"`
-	UsesCount      int    `json:"uses_count"`
-	Gaps           int    `json:"gaps"`
+	// SharedCodeSHA256 pins the shared code list in the same way: the report
+	// and SARIF digests are taken without it and its related locations.
+	SharedCodeSHA256 string `json:"shared_code_sha256"`
+	Entries          int    `json:"entries"`
+	Registrations    int    `json:"registrations"`
+	Dispatch         int    `json:"dispatch_bindings"`
+	Callables        int    `json:"callables"`
+	Invocations      int    `json:"invocation_contexts"`
+	UsesCount        int    `json:"uses_count"`
+	Gaps             int    `json:"gaps"`
 }
 
 func TestArchitectureBaseline(t *testing.T) {
@@ -213,8 +217,22 @@ func architectureSnapshot(t *testing.T, root, logicalRel string) baselineFixture
 	for i := range report.Findings {
 		strategies[i], report.Findings[i].Strategy = report.Findings[i].Strategy, nil
 	}
+	shared := report.SharedCode
+	report.SharedCode = nil
 	for _, run := range sarif["runs"].([]any) {
+		delete(run.(map[string]any)["properties"].(map[string]any), "zazzles_shared_code")
 		for _, result := range run.(map[string]any)["results"].([]any) {
+			if related, ok := result.(map[string]any)["relatedLocations"].([]any); ok {
+				related = slices.DeleteFunc(related, func(loc any) bool {
+					props, ok := loc.(map[string]any)["properties"].(map[string]any)
+					return ok && props["scan.sharedPlaceId"] != nil
+				})
+				if len(related) == 0 {
+					delete(result.(map[string]any), "relatedLocations")
+				} else {
+					result.(map[string]any)["relatedLocations"] = related
+				}
+			}
 			props := result.(map[string]any)["properties"].(map[string]any)
 			delete(props, "scan.strategy")
 			finding := props["scan.finding"].(analysis.Finding)
@@ -225,6 +243,7 @@ func architectureSnapshot(t *testing.T, root, logicalRel string) baselineFixture
 	out.ReportSHA256 = sha256Hex(mustJSON(t, report))
 	out.SARIFSHA256 = sha256Hex(mustJSON(t, sarif))
 	out.StrategySHA256 = sha256Hex(mustJSON(t, strategies))
+	out.SharedCodeSHA256 = sha256Hex(mustJSON(t, shared))
 	return out
 }
 

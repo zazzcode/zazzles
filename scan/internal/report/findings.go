@@ -11,6 +11,14 @@ import (
 // Enrich adds deterministic display records while preserving raw evidence and assessments.
 // Rebuilding from uses also lets older saved reports use the current presentation guidelines.
 func Enrich(r *analysis.AnalysisReport) {
+	enrichFindings(r)
+	// Shared code reads the final statuses, so it runs last and changes
+	// nothing else.
+	r.SharedCode = analysis.SharedCode(r)
+}
+
+// enrichFindings builds every display record except the shared code list.
+func enrichFindings(r *analysis.AnalysisReport) {
 	r.PresentationVersion = 7
 	r.FindingTypes = append([]analysis.FindingType(nil), findingTypes...)
 	for _, t := range interpreterFindingTypes {

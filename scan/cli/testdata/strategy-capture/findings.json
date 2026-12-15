@@ -2117,5 +2117,9 @@
   "only_families": [
     "command",
     "sql"
-  ]
+  ],
+  "shared_code": {
+    "version": 1,
+    "places": []
+  }
 }

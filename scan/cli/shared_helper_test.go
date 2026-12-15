@@ -282,10 +282,10 @@ func checkSharedHelperReference(t *testing.T, source, phase string, m analysis.R
 	if code := Run([]string{"--validate-run", dir}, &out, &stderr); code != 0 {
 		t.Fatalf("reference capture exit %d: %s", code, &stderr)
 	}
-	// The pinned pair is a capture of a build before strategies: it stays the
-	// older report that intake and packet tests read. The regenerated report
-	// equals it byte for byte once its strategies are removed.
-	if !bytes.Equal(refFindings, sharedHelperWithoutStrategies(t, findings)) || m.Artifact.SHA256 != fmt.Sprintf("%x", sha256.Sum256(findings)) ||
+	// The pinned pair is a capture of a build before strategies and shared
+	// code: it stays the older report that intake and packet tests read. The
+	// regenerated report equals it byte for byte once both are removed.
+	if !bytes.Equal(refFindings, sharedHelperWithoutStrategies(t, findings, phase == "before")) || m.Artifact.SHA256 != fmt.Sprintf("%x", sha256.Sum256(findings)) ||
 		ref.Artifact.SHA256 != fmt.Sprintf("%x", sha256.Sum256(refFindings)) {
 		t.Fatalf("%s regenerated findings differ from the pinned capture", phase)
 	}
@@ -299,10 +299,12 @@ func checkSharedHelperReference(t *testing.T, source, phase string, m analysis.R
 	}
 }
 
-// sharedHelperWithoutStrategies removes every finding's strategy and writes
-// the report as the bundle writer does, after checking that each finding
-// has a strategy that fits its status and answers.
-func sharedHelperWithoutStrategies(t *testing.T, findings []byte) []byte {
+// sharedHelperWithoutStrategies removes every finding's strategy and the
+// shared code list and writes the report as the bundle writer does, after
+// checking that each finding has a strategy that fits its status and answers
+// and, when both callers were scanned, that the shared helper's query is
+// listed as a shared operation.
+func sharedHelperWithoutStrategies(t *testing.T, findings []byte, bothCallers bool) []byte {
 	t.Helper()
 	saved, err := analysis.DecodeRunFindings(findings)
 	if err != nil {
@@ -325,6 +327,12 @@ func sharedHelperWithoutStrategies(t *testing.T, findings []byte) []byte {
 	for i := range saved.Findings {
 		saved.Findings[i].Strategy = nil
 	}
+	if saved.SharedCode == nil || bothCallers != slices.ContainsFunc(saved.SharedCode.Places, func(p analysis.SharedPlace) bool {
+		return p.Role == analysis.SharedRoleOperation && p.Counts.Entries == 2
+	}) {
+		t.Fatalf("regenerated shared code: %+v", saved.SharedCode)
+	}
+	saved.SharedCode = nil
 	// The same encoder settings as the bundle writer.
 	var out bytes.Buffer
 	enc := json.NewEncoder(&out)

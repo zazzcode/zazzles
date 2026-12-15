@@ -1,7 +1,13 @@
 package langjs
 
 import (
+	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -16,86 +22,163 @@ var statusDistance = map[string]int{
 	"supported_potential": 3, "poor_practice": 3, "confirmed_vulnerability": 4,
 }
 
-type lookupRecord struct {
-	deps   map[string]bool
-	status string
+type lookupCase struct {
+	name  string
+	files map[string]string
 }
 
-// lookupRecords indexes a scan's records by route, kind and sink, with their
-// dependency sources and offline status.
-func lookupRecords(t *testing.T, files map[string]string, off bool) map[string][]lookupRecord {
+// lookupCallers reach the helper greet of store.js in every way a caller can.
+const lookupCallers = "const express = require('express');\nconst store = require('./store');\nconst { greet } = require('./store');\n" +
+	"import * as ns from './store.js';\nimport def from './store.js';\nconst app = express();\n" +
+	"app.get('/m', async (req, res) => {\n  const r = await store.greet(req.query.m);\n  res.send('<p>' + READ + '</p>');\n});\n" +
+	"app.get('/d', async (req, res) => {\n  const r = await greet(req.query.d);\n  res.json({ out: READ });\n});\n" +
+	"app.get('/n', async (req, res) => {\n  const r = await ns.greet(req.query.n);\n  res.send('<p>' + READ + '</p>');\n});\n" +
+	"app.get('/f', async (req, res) => {\n  const r = await def.greet(req.query.f);\n  res.send('<p>' + READ + '</p>');\n});\napp.listen(3000);\n"
+
+// lookupCases are helper bodies of every shape and source, and holder objects
+// of every member form, each exported from store.js and called in every way.
+func lookupCases() []lookupCase {
+	var cases []lookupCase
+	add := func(name, store, read string) {
+		cases = append(cases, lookupCase{name, map[string]string{
+			"store.js": unmodeledPrelude + store,
+			"app.js":   strings.ReplaceAll(lookupCallers, "READ", read),
+		}})
+	}
+	for _, src := range unmodeledSources {
+		for _, shape := range resultShapes {
+			b := strings.Replace(shape.body, "greet(name) { ", "greet(name) { "+src.setup, 1)
+			add(src.name+"/"+shape.name, strings.ReplaceAll(b, "SRC", src.expr)+"\nmodule.exports = { greet };\n", shape.read)
+		}
+	}
+	query := "pool.query(" + unmodeledSQL + ")"
+	for _, extra := range []struct{ name, store, read string }{
+		{"lookup by comparison", "function greet(name) { return users.find((u) => u.name === name); }\nmodule.exports = { greet };\n", "r"},
+		{"constant", "function greet(name) { return 'hello'; }\nmodule.exports = { greet };\n", "r"},
+		{"concatenated query", "function greet(name) { return pool.query(\"SELECT '\" + name + \"'\"); }\nmodule.exports = { greet };\n", "r.rows[0]"},
+		{"holder with an inline arrow", "const store = { greet: async (name) => " + query + " };\nmodule.exports = store;\n", "r.rows[0].n"},
+		{"holder with a function", "const store = { greet: async function (name) { return " + query + "; } };\nmodule.exports = store;\n", "r.rows[0].n"},
+		{"holder with a method", "const store = { async greet(name) { return " + query + "; } };\nmodule.exports = store;\n", "r.rows[0].n"},
+		{"holder with a shorthand", "async function greet(name) { return " + query + "; }\nconst store = { greet };\nmodule.exports = store;\n", "r.rows[0].n"},
+	} {
+		add(extra.name, extra.store, extra.read)
+	}
+	return cases
+}
+
+// lookupSignatures scans a case and lists each record as route, kind, sink,
+// dependency sources and offline status, sorted.
+func lookupSignatures(t *testing.T, files map[string]string, off bool) []string {
 	t.Helper()
-	moduleLookupOff = off
-	defer func() { moduleLookupOff = false }()
+	newModuleSetHook = func(s *moduleSet) { s.lookupOff = off }
+	defer func() { newModuleSetHook = nil }()
 	r := analyzeMemberFiles(t, files)
 	report.Enrich(r)
 	status := map[string]string{}
 	for _, f := range r.Findings {
 		status[f.UseID] = f.Status
 	}
-	routes := map[string]string{}
+	names := map[string]string{}
 	for _, e := range r.Entries {
-		routes[e.ID] = e.HTTPRoute().Method + " " + e.HTTPRoute().PathPattern
+		names[e.ID] = e.Name
 	}
-	out := map[string][]lookupRecord{}
+	var out []string
 	for _, u := range r.Uses {
-		k := fmt.Sprintf("%s|%s|%s:%d-%d", routes[u.EntryID], u.Kind, u.Sink.Span.File, u.Sink.Span.StartByte, u.Sink.Span.EndByte)
-		deps := map[string]bool{}
+		var deps []string
 		for _, d := range u.Dependencies {
-			deps[fmt.Sprintf("%s@%s:%d", d.Source.Text, d.Source.Span.File, d.Source.Span.StartByte)] = true
+			deps = append(deps, fmt.Sprintf("%s@%s:%d", d.Source.Text, d.Source.Span.File, d.Source.Span.StartByte))
 		}
-		out[k] = append(out[k], lookupRecord{deps, status[u.ID]})
+		sort.Strings(deps)
+		deps = slices.Compact(deps)
+		out = append(out, fmt.Sprintf("%s|%s|%s:%d-%d|%s|%s", names[u.EntryID], u.Kind, u.Sink.Span.File, u.Sink.Span.StartByte, u.Sink.Span.EndByte, strings.Join(deps, ","), status[u.ID]))
 	}
+	sort.Strings(out)
 	return out
 }
 
-// TestModuleLookupOnlyAdds is the property of the shared module lookup: for
-// helper bodies of every shape, each record of the scan with the lookup
-// switched off is still there with the lookup on, with the same or more
-// dependency sources and a status no closer to Protected. Only validation
-// records of fields that now reach an operation may fold into it.
-func TestModuleLookupOnlyAdds(t *testing.T) {
-	type body struct{ name, helper, read string }
-	var bodies []body
-	for _, src := range unmodeledSources {
-		for _, shape := range resultShapes {
-			b := strings.Replace(shape.body, "greet(name) { ", "greet(name) { "+src.setup, 1)
-			bodies = append(bodies, body{src.name + "/" + shape.name, strings.ReplaceAll(b, "SRC", src.expr), shape.read})
+var caseDirName = regexp.MustCompile(`[^a-z0-9]+`)
+
+// TestWriteLookupCases writes every case into the directory named by
+// ZAZZLES_LOOKUP_CASES, so the stage build can scan them for the golden file.
+func TestWriteLookupCases(t *testing.T) {
+	dir := os.Getenv("ZAZZLES_LOOKUP_CASES")
+	if dir == "" {
+		t.Skip("set ZAZZLES_LOOKUP_CASES to write the cases")
+	}
+	for _, c := range lookupCases() {
+		root := filepath.Join(dir, caseDirName.ReplaceAllString(strings.ToLower(c.name), "_"))
+		writeSource(t, root, "package.json", memberPackage)
+		for f, src := range c.files {
+			writeSource(t, root, f, src)
 		}
 	}
-	bodies = append(bodies,
-		body{"lookup by comparison", "function greet(name) { return users.find((u) => u.name === name); }", "r"},
-		body{"constant", "function greet(name) { return 'hello'; }", "r"},
-		body{"concatenated query", "function greet(name) { return pool.query(\"SELECT '\" + name + \"'\"); }", "r.rows[0]"},
-		body{"method", "const api = { greet(name) { return pool.query(" + unmodeledSQL + "); } };\nconst greet = api.greet;", "r"},
-	)
-	for _, b := range bodies {
-		t.Run(b.name, func(t *testing.T) {
-			files := map[string]string{
-				"store.js": unmodeledPrelude + b.helper + "\nmodule.exports = { greet };\n",
-				"app.js": "const express = require('express');\nconst store = require('./store');\nconst { greet } = require('./store');\nconst app = express();\n" +
-					"app.get('/m', async (req, res) => {\n  const r = await store.greet(req.query.name);\n  res.send('<p>' + " + b.read + " + '</p>');\n});\n" +
-					"app.get('/d', async (req, res) => {\n  const r = await greet(req.query.id);\n  res.json({ out: " + b.read + " });\n});\napp.listen(3000);\n",
+}
+
+// TestModuleLookupOffEqualsStage checks the switch: with the shared module
+// lookup off, every case gives exactly the records the stage build gives
+// (testdata/module_lookup_stage.json, written from the stage binary over the
+// cases TestWriteLookupCases writes).
+func TestModuleLookupOffEqualsStage(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("testdata", "module_lookup_stage.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stage map[string][]string
+	if err := json.Unmarshal(data, &stage); err != nil {
+		t.Fatal(err)
+	}
+	cases := lookupCases()
+	if len(stage) != len(cases) {
+		t.Fatalf("golden file has %d cases, want %d", len(stage), len(cases))
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			want := stage[caseDirName.ReplaceAllString(strings.ToLower(c.name), "_")]
+			if got := lookupSignatures(t, c.files, true); strings.Join(got, "\n") != strings.Join(want, "\n") {
+				t.Fatalf("records with the lookup off differ from stage\n got: %q\nwant: %q", got, want)
 			}
-			before, after := lookupRecords(t, files, true), lookupRecords(t, files, false)
-			for k, olds := range before {
-				news := after[k]
-				if len(news) < len(olds) {
+		})
+	}
+}
+
+// TestModuleLookupOnlyAdds is the property of the shared module lookup: for
+// every case, each record of the scan with the lookup switched off is still
+// there with it on, with the same or more dependency sources and a status no
+// closer to Protected. Only validation records of fields that now reach an
+// operation may fold into it.
+func TestModuleLookupOnlyAdds(t *testing.T) {
+	parse := func(sig string) (key string, deps []string, status string) {
+		p := strings.Split(sig, "|")
+		if p[3] != "" {
+			deps = strings.Split(p[3], ",")
+		}
+		return strings.Join(p[:3], "|"), deps, p[4]
+	}
+	for _, c := range lookupCases() {
+		t.Run(c.name, func(t *testing.T) {
+			after := map[string][]string{}
+			for _, sig := range lookupSignatures(t, c.files, false) {
+				k, _, _ := parse(sig)
+				after[k] = append(after[k], sig)
+			}
+			used := map[string]int{}
+			for _, sig := range lookupSignatures(t, c.files, true) {
+				k, deps, status := parse(sig)
+				if used[k] >= len(after[k]) {
 					if strings.Contains(k, "|input_validation_candidate|") {
 						continue
 					}
-					t.Fatalf("record lost: %s", k)
+					t.Fatalf("record lost: %s", sig)
 				}
-				for i, o := range olds {
-					n := news[i]
-					for d := range o.deps {
-						if !n.deps[d] {
-							t.Fatalf("%s lost dependency %s", k, d)
-						}
+				_, newDeps, newStatus := parse(after[k][used[k]])
+				used[k]++
+				for _, d := range deps {
+					if !strings.Contains(","+strings.Join(newDeps, ",")+",", ","+d+",") {
+						t.Fatalf("%s lost dependency %s", k, d)
 					}
-					if statusDistance[n.status] < statusDistance[o.status] {
-						t.Fatalf("%s status %s -> %s", k, o.status, n.status)
-					}
+				}
+				if statusDistance[newStatus] < statusDistance[status] {
+					t.Fatalf("%s status %s -> %s", k, status, newStatus)
 				}
 			}
 		})

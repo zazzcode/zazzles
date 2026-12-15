@@ -60,7 +60,7 @@ func (s *moduleSet) moduleMember(target *sourceModule, key string, access member
 		}
 		return s.moduleMember(s.importModule(target, target.requireExport), key, accessRequire, hops+1)
 	}
-	obj := target.exports["default"]
+	obj := defaultObject(target)
 	if obj == nil || obj.Kind() != "object" || (access == accessNamespace && !commonJSExport(obj)) || exportedObjectWritten(target, obj, key) {
 		return nil, nil
 	}
@@ -80,13 +80,22 @@ func (s *moduleSet) moduleMember(target *sourceModule, key string, access member
 	return nil, nil
 }
 
+// defaultObject is the object module.exports holds: the exports table's
+// literal, or the top-level object a `module.exports = store` names.
+func defaultObject(m *sourceModule) *sitter.Node {
+	if obj := m.exports["default"]; obj != nil {
+		return obj
+	}
+	return m.exportHolder
+}
+
 // memberModule resolves a member of a module's exported object that is itself a
 // scanned module: `{ users: require('./users') }`.
 func (s *moduleSet) memberModule(target *sourceModule, key string, access memberAccess) *sourceModule {
 	if target == nil || target.requireExport != "" {
 		return nil
 	}
-	obj := target.exports["default"]
+	obj := defaultObject(target)
 	if obj == nil || obj.Kind() != "object" || (access == accessNamespace && !commonJSExport(obj)) || exportedObjectWritten(target, obj, key) {
 		return nil
 	}
@@ -310,13 +319,14 @@ func objectMember(obj *sitter.Node, key string, src []byte) *sitter.Node {
 	return found
 }
 
-// exportedMember is the result a destructured or default-import caller had
-// before moduleMember: the first property of an object literal assigned to the
-// export, an inline function or a top-level function it names. It applies only
-// where moduleMember refuses, so such a caller keeps the target it had.
+// exportedMember is the resolution destructured and default-import callers
+// had before moduleMember, kept unchanged: a property of the exported object
+// literal (`module.exports = { endpoint }` or `export default { endpoint }`)
+// resolves to an inline function, or a top-level function or const function
+// the shorthand or identifier names. It applies where moduleMember refuses.
 func exportedMember(target *sourceModule, key string) *sitter.Node {
 	obj := target.exports["default"]
-	if obj == nil || obj.Kind() != "object" || (obj.Parent() != nil && obj.Parent().Kind() == "variable_declarator") {
+	if obj == nil || obj.Kind() != "object" {
 		return nil
 	}
 	v := property(obj, key, target.src)
@@ -327,7 +337,9 @@ func exportedMember(target *sourceModule, key string) *sitter.Node {
 		return v
 	}
 	if v.Kind() == "shorthand_property_identifier" || v.Kind() == "identifier" {
-		return target.funcs[v.Utf8Text(target.src)]
+		if fn := target.funcs[v.Utf8Text(target.src)]; fn != nil {
+			return fn
+		}
 	}
 	return nil
 }

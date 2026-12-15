@@ -95,7 +95,7 @@ func (m *sourceModule) readCommonJSExport(n *sitter.Node) {
 	delete(m.exports, key)
 	if key == "default" {
 		m.exports = map[string]*sitter.Node{}
-		m.requireExport = ""
+		m.requireExport, m.exportHolder = "", nil
 		// module.exports = require('./x') exposes that module's exports.
 		if path, member, ok := requireBinding(m, right); ok && member == "*" {
 			m.requireExport = path
@@ -104,9 +104,10 @@ func (m *sourceModule) readCommonJSExport(n *sitter.Node) {
 	if isFunction(right) || right.Kind() == "object" {
 		m.exports[key] = right
 	} else if right.Kind() == "identifier" {
-		// module.exports = store, where store is a top-level object literal.
+		// module.exports = store, where store is a top-level object literal. Only
+		// the shared module lookup reads it; the exports table stays as before.
 		if v := topVariable(m, right.Utf8Text(m.src)); key == "default" && v != nil && v.Kind() == "object" && !bindingReassigned(m, right.Utf8Text(m.src)) {
-			m.exports[key] = v
+			m.exportHolder = v
 		}
 		root := m.tree.RootNode()
 		for i := uint(0); i < root.NamedChildCount(); i++ {

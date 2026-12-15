@@ -38,8 +38,12 @@ type sourceModule struct {
 	tree           *sitter.Tree
 	funcs          map[string]*sitter.Node
 	exports        map[string]*sitter.Node
-	// requireExport is the module path of `module.exports = require('./x')`.
+	// requireExport is the module path of `module.exports = require('./x')`, and
+	// exportHolder the top-level object literal of `module.exports = store`.
+	// Only the shared module lookup (moduleMember) reads them; every older
+	// reader sees the exports table as it was.
 	requireExport string
+	exportHolder  *sitter.Node
 	// soleExport caches soleExportWrite: 0 unknown, 1 yes, -1 no.
 	soleExport int8
 	imports    map[string]importBinding
@@ -114,6 +118,9 @@ type moduleSet struct {
 	// summaryNoLoad is set while summaries are built: a summary never loads a
 	// module, so it cannot change which files a scan reports.
 	summaryNoLoad bool
+	// lookupOff, set only by tests, resolves every name as resolveBase does and
+	// records nothing the shared module lookup alone reads.
+	lookupOff bool
 	// storeActive is set when a scanned file names a database package of
 	// storePackages; without one no call can derive from it (package_origin.go).
 	storeActive bool
@@ -260,6 +267,9 @@ func (s *moduleSet) load(file string) (*sourceModule, error) {
 			}
 		}
 	}
+	if s.lookupOff {
+		m.requireExport, m.exportHolder = "", nil
+	}
 	// `export default name` refers to a function declared in this module.
 	if fn := m.funcs[defaultName]; fn != nil && m.exports["default"] == nil {
 		m.exports["default"] = fn
@@ -312,7 +322,7 @@ func (m *sourceModule) readImport(n *sitter.Node) {
 }
 
 func (s *moduleSet) resolve(m *sourceModule, name string) (*sourceModule, *sitter.Node) {
-	if moduleLookupOff {
+	if s.lookupOff {
 		return s.resolveBase(m, name)
 	}
 	parts := strings.Split(name, ".")
@@ -420,8 +430,9 @@ func (s *moduleSet) resolve(m *sourceModule, name string) (*sourceModule, *sitte
 	return nil, nil
 }
 
-// moduleLookupOff, set only by tests, resolves every name as resolveBase does.
-var moduleLookupOff bool
+// newModuleSetHook, set only by tests, adjusts each module set when it is made
+// (for example to switch the shared module lookup off).
+var newModuleSetHook func(*moduleSet)
 
 // resolveBase is the resolution that held before the shared module lookup
 // (moduleMember). A call that resolves only through the lookup is entered so

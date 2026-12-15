@@ -1,8 +1,16 @@
-# SQL driver independence: what the scanner recognizes today, and what package origin adds
+# SQL driver independence: recording SQL without naming a driver
 
-2026-11-26, branch `detgen-02-1-check-fields` at `stage` `a5fe8c9`. Findings 1 to 6 are offline; findings 7 and 8 used about
-480 paid Gemini requests in three rounds. Evidence is in
-`_test-findings/detgen-sql-origin/` (diagnostic build by `go build -overlay`, fixtures, run outputs, `compare.py`).
+**Finding.** Recognizing SQL by the text in the argument, whatever is called, finds raw SQL for any driver in JavaScript, Python and
+PHP. With it Gemini got 26 of 27 injectable driver forms right, against 8 before, and confirmed no bound twin, on forms the
+implementers wrote; `gpt-6-luna` needed the bound parameter guard for that. Package origin
+complements it for calls that have no SQL text; in the scanner it covers MongoDB only. A driver needs no code. Supports
+[the goal](../../standards/scan-design.md#the-goal-general-patterns-and-the-decision-model).
+
+2026-11-26. The measurements were made with overlays on `stage` `a5fe8c9`, so **"today" in a section below means before
+[specification 21](../../specifications/scan/detection-generalization/21-sql-text-records.md)**, which built the recorder
+([PR #56](https://github.com/zazzcode/zazzles/pull/56)) and holds its results. Findings 1 to 6 are offline; findings 7 and 8 used about
+480 paid Gemini requests in three rounds. Evidence is in `_test-findings/detgen-sql-origin/` (diagnostic build by
+`go build -overlay`, fixtures, run outputs, `compare.py`).
 
 **The goal (owner, 2026-11-26).** Code Scan stays accurate with no code or rule change for a new database version or a
 different driver (Oracle, MySQL, PostgreSQL, SQL Server). Working across application languages is a plus. Options are judged
@@ -10,25 +18,23 @@ on accuracy equal to or better than today's, with a strategy that is less fragil
 
 ## The findings
 
-1. **Recognition is per driver in every language, and most drivers are not recognized.** The same injectable handler,
-   written once per driver, is judgeable for 9 of 27 driver forms.
+1. **Recognition was per driver in every language, and most drivers were not recognized.** The same injectable handler,
+   written once per driver, was judgeable for 9 of 27 driver forms. *Replaced:* with specification 21, 26 of 27 are Confirmed.
 2. **Package origin finds the SQL call for every JavaScript driver tried, with no driver code.** 10 of 10 forms, against 2
-   judgeable today.
+   judgeable before.
 3. **On real samples origin matches the contracts where the client comes from a package import, and misses two shapes**: a
    model class that inherits from a package class, and Prisma raw calls on the reserved control (cause not confirmed).
 4. **Origin as written is too slow to switch on for a large application.** Juice Shop took 128 s with the SQL packages in the
    table; specification 19 records 28 s for `stage`. Not timed side by side.
-5. **Python and PHP have no origin search.** Each lists its drivers by name.
+5. **Python and PHP have no origin search.** Each lists its drivers by name. Still so on 2026-12-15.
 6. **Recognizing SQL by the text in the argument, whatever the callee, found every contract record that carries request data
    in its SQL text**: 159 of 159 across twelve samples and three languages, and 27 of 27 driver forms. It also logged one
    call that is not a database call. See [the section below](#recognition-by-the-sql-text-in-the-argument).
-7. **A judge request that carries nothing from a driver contract gave the same outcome on 131 of 164 records compared, and missed the pass rule by one record** (Gemini, paid). It lost one true finding to Review, confirmed two the
-   contract path blocks, cleared five false findings and made three of another kind. It kept fewer safe records Protected.
-   A second round kept one fix (stored values named as such) and reverted one (a rewording that lost two more).
-   See [judged without a contract](#judged-without-a-contract).
-8. **A recorder that names no driver made records for all 18 driver forms missed today, and the judge got 26 of 27
+7. **A judge request that carries nothing from a driver contract gave the same outcome on 131 of 164 records compared, and
+   missed the pass rule by one record** (Gemini, paid). See [judged without a contract](#judged-without-a-contract).
+8. **A recorder that names no driver made records for all 18 driver forms missed before, and the judge got 26 of 27
    injectable forms right, with no bound twin Confirmed** (Gemini, paid, forms written by the implementers). A file nobody
-   here wrote, missed today, was Confirmed. See [records made with no contract](#records-made-with-no-contract-judged).
+   here wrote, missed before, was Confirmed. See [records made with no contract](#records-made-with-no-contract-judged).
 
 ## Driver swap (forms the author of this page wrote)
 
@@ -120,97 +126,13 @@ test is a short list of patterns; it was not tried on stored procedures, dialect
 
 ## Judged without a contract
 
-The first paid comparison (2026-11-26, Gemini `gemini-decision-1`, SQL family only, about 280 requests). The records are the
-ones the contracts make today. Each was judged twice: with today's contract request, and with a request that sends no
-contract text, no binding evidence and no blocker. Evidence: `_test-findings/detgen-sql-origin/runs-judged/` (reports,
-traces, `PASS-RULE.md` written before the first request) and `ov-judge/` (the overlay).
+The contract is not what makes most SQL records judgeable. A request with no contract text, no binding evidence and no blocker gave
+the same outcome on 131 of 164 records (Gemini). It lost one true finding to Review, confirmed two the contract path blocks,
+cleared five false findings and made three of another kind. It kept fewer safe records Protected: 20 fell to Review. It missed the
+pass rule by the one lost finding. A second round kept one fix (stored values named as such) and reverted one (a rewording that
+lost two more). So contract records keep their contract request, and only records without a contract use the general one.
 
-**The driver-free request** (`sql-text-operation-v1`, modelled on protocol v2 for MongoDB): notes on SQL as a query language
-that name no driver; the entry note where one exists; the call; the request values; the handler, the functions the values
-pass through and the file of the call when it is under 16 KB; two closed questions (`operation`, `request_control`).
-Protected needs `data_only` at 0.95 or more. Scanner blockers of the contract path are not applied.
-
-| Sample | Records compared | Same outcome | Different |
-|---|---:|---:|---:|
-| vulnerable-flask-app, vuln-demo-app, vuln-nextjs, vuln-symfony, Juice Shop, oss-oopssec-store (counts only) | 27 | 27 | 0 |
-| ThreatByte | 29 | 16 | 13 |
-| DVWA (75 sent driver-free, 53 by contract; 33 not sent either way) | 108 | 88 | 20 |
-| vulnpy, driver-free only; all 78 injectable by construction | 78 | 78 Confirmed | |
-
-**The 33 disagreements, each labelled from the source**
-
-| Contract request | Driver-free request | Records | Truth | Reading |
-|---|---|---:|---|---|
-| Confirmed | Review | 1 | Injectable | `sqli/source/medium.php`: the value is escaped and placed unquoted. Answered `data_only` at 0.74. **A true finding lost** |
-| Confirmed | Review 4, Protected 1 | 5 | Safe | `login.php`, `xss_s` medium and high: escaped inside a quoted literal. Five false findings of the contract request gone |
-| Review, blocked | Confirmed | 2 | Injectable | `bac` low and medium: `X-Forwarded-For` inside a quoted literal of an `INSERT`. Two true findings gained |
-| Review, blocked | Confirmed | 3 | Not a request injection | `bac`: the session user name concatenated into the text. The request listed a session value as a request value |
-| Review | Protected | 2 | Safe | A digits check with `intval`; bound values |
-| Protected | Review | 20 | Safe | `data_only` chosen at 0.62 to 0.94, below the floor. 12 in ThreatByte are plain bound values |
-
-**Against the pass rule**
-
-1. *No true finding lost*: **failed by one record** (`sqli/source/medium.php:12`). The twin in `sqli_blind` was Confirmed.
-2. *No injectable record Protected*: held.
-3. *False findings not up*: held, 3 against 5, and of a different kind.
-
-**What it shows**
-
-- **The contract is not what makes most SQL records judgeable.** With no contract text, 27 of 27 records in six samples and
-  78 of 78 in vulnpy have the right outcome, including eight safe controls whose request data is only in bound values. The
-  judge read the placeholder and the separate argument from the source.
-- **Whole categories of scanner blocker were not needed by a reader.** The contract path withholds 22 DVWA records before
-  sending (`php_loop_unresolved`, `storage_origin_unresolved`). Sent, two are true findings. This is rule 10 again.
-- **The contract request confirms escaped quoted literals; the driver-free one does not.** Five against none. The same
-  sentence about escaping is the likely cause of the one loss: the model accepted escaping where there are no quotes.
-- **Protected is weaker.** 20 safe records fell to Review because the answer was not certain enough. The 0.95 floor was set
-  for MongoDB documents; it was not tuned here. The weight left over went to `statement_text` in 40 of 44 such answers.
-- **The request must say what kind of value it lists.** A session value sent as a "request value" was judged as one.
-- **The requests are a quarter of the size where the handler is a function** (median 4 to 9 KB against 15 to 36 KB). On
-  DVWA, whole included files make them 14 KB against 26 KB.
-
-**How firm.** One run, one model, one wording. These are development samples. The 131 agreements were not labelled one by
-one, so an outcome both requests share can still be wrong. DVWA and ThreatByte carry every disagreement; the other samples
-are easy. The policy floor and the question were written once and not iterated.
-
-### Round 2: one fix kept, one reverted
-
-104 requests (DVWA 75, ThreatByte 29), pass rule written first. Two changes in one request version:
-
-| Change | Result | Keep |
-|---|---|---|
-| Session and database values sent as `stored_values`; a record with only stored values is Review by policy | The three session records are no longer Confirmed. Both `X-Forwarded-For` findings stayed Confirmed. ThreatByte Protected went from 12 to 15 of 24 | **Yes** |
-| "Escaping does not help outside a quoted literal" written into the `statement_text` and `data_only` choices | The target (`sqli/source/medium.php:12`) stayed `data_only` at 0.75, and two near twins that were Confirmed fell to Review (0.68 to 0.32, 0.62 to 0.46 for `statement_text`) | **No**, reverted |
-
-- **Round 2 failed its pass rule**: three true findings in Review against one in round 1. No injectable record is Protected.
-- **The escaped, unquoted number is a weak answer for this model, not a missing sentence.** The same call at the same line
-  is Confirmed in one entry and Review in another, and a wording change moved two of five such records. This is rule 16
-  and rule 18 again: a wording change reshuffles the weak answers and need not hit its target.
-- **Today's contract request confirms all of them**, and also confirms the five escaped *quoted* values, which are safe. It
-  does not tell the two cases apart either; it answers "vulnerable" to both.
-- The five escaped quoted records stayed out of Confirmed in both rounds (two are now Protected, correctly).
-
-**State of the overlay after round 2:** round 1 wording with `stored_values`. That combination was not sent as such.
-
-### The Protected floor, from the answers collected
-
-No new request. All `data_only` answers of the driver-free request for a record with a request value: 79 on a safe record,
-3 on an injectable one (the `sqli` medium records, at 0.48, 0.67 and 0.75).
-
-| Floor for Protected | Safe records Protected, of 79 | Injectable records Protected |
-|---:|---:|---:|
-| 0.95 (in use) | 43 | 0 |
-| 0.90 | 58 | 0 |
-| 0.85 | 67 | 0 |
-| 0.80 | 74 | 0 |
-| 0.76 | 76 | 0 |
-| 0.70 | 76 | 1 |
-
-- **A lower floor would keep most safe records Protected**: 0.85 keeps 67 of 79 with 0.10 above the worst wrong answer.
-- **It is not a reason to lower it yet.** Three wrong answers in one run, one model and one wording set that margin, and
-  rule 19 stands: on the MongoDB lab a wrong answer reached 0.98. The lowest safe answers (0.65) are plain bound values in
-  ThreatByte, below the highest wrong one (0.75), so no floor separates the two.
-- The floor is a cost setting, not an accuracy fix. What would move it is the injectable answers leaving `data_only`.
+The comparison, both rounds and the Protected floor are in [SQL without a contract](sql-request-without-contract.md).
 
 ## Records made with no contract, judged
 
@@ -264,11 +186,12 @@ uses the driver-free request for these records and today's request for contract 
 Confirmed; the non-database calls are not Confirmed. **Passed.**
 
 **How firm.** The fixtures and twins were written by the implementers, so this shows the path works end to end and not
-how accurate it is on code in the wild (rule 20). One held-out file is one file. The development samples add almost no
+how accurate it is on code in the wild. One held-out file is one file. The development samples add almost no
 records, so they cannot measure it either. What is still needed is an application nobody here tuned for that uses an
 uncontracted driver; none is on this machine.
 
-**What the recorders do not do, as built**
+**What the overlay recorders did not do.** Specification 21 and its follow-up closed part of this list: text built by `join`, by one
+helper, from a constant or another module, values bound in a different call, tagged templates, the duplicates and the registration.
 
 - Text built by `join`, a helper that returns SQL, a class constant or another module is not followed.
 - Statements outside a short list (`PRAGMA`, `SET`, `SHOW`, `TRUNCATE`) are not recognized.
@@ -277,11 +200,14 @@ uncontracted driver; none is on this machine.
 - PHP: one record per bind call, and duplicates of contract records at `prepare`. Both need removing.
 - The contract id is not registered: outside the overlay the standard judge path rejects it.
 
-**Next, in order.** (1) Specify and build the recorder in the repository: one shared SQL-text test and record shape, three
-thin language hooks, the `sql-text-operation` request and its policy in the judge, with the duplicates above removed.
-(2) Judge the contract-less JavaScript `query` records the same way; that alone covers pg, mysql2, mysql and mssql.
-(3) Find a held-out application with an uncontracted driver before any accuracy claim. (4) The same shape for other sinks
-that pass text to an interpreter (commands, templates, LDAP, XPath) is untested.
+**Next steps written then, and their state on 2026-12-15:**
+
+| Step | State |
+|---|---|
+| Specify and build the recorder in the repository: one shared SQL-text test and record shape, three thin language hooks, the `sql-text-operation` request and its policy in the judge, with the duplicates above removed | Done, specification 21 |
+| Judge the contract-less JavaScript `query` records the same way; that alone covers pg, mysql2, mysql and mssql | Done, specification 21 |
+| Find a held-out application with an uncontracted driver before any accuracy claim | Not found. No longer required (2026-11-27); accuracy on such code is not measured |
+| The same shape for other sinks that pass text to an interpreter (commands, templates, LDAP, XPath) | Untested |
 
 ### In the repository (specification 21)
 
@@ -293,37 +219,19 @@ gpt-6-luna, no bound twin Confirmed on either. Three things the overlays did not
 - **gpt-6-luna Confirmed two bound forms** until the existing `bound_parameters_only` guard was applied to these records.
   The scanner knew the value was in the parameter list; the model's answer had no witness.
 - **gpt-6-luna keeps 5 of 19 bound twins Protected, Gemini 16.** The rest are Review.
-- **Holding a record at Review for a limit on its own text lost a true form** (SQLAlchemy `text()`). Rule 10 applies to
-  the text's own limits too: show the code, bar only Protected.
+- **Holding a record at Review for a limit on its own text lost a true form** (SQLAlchemy `text()`). The rule that
+  [a reading limit bars only Protected](../../standards/scan-design.md#facts-are-true-of-the-lines-they-cite) applies to the text's
+  own limits too.
 
-### Where the value lands: evidence worked where wording did not
+Also learned from the follow-up:
 
-Round 2 tried to fix the escaped, unquoted value with a sentence and made things worse. The follow-up of specification
-21 sent the scanner's own reading instead: the literal statement text with each non-literal part numbered and placed
-inside a quoted literal or outside quotes.
-
-| | Wording (round 2) | Placement evidence |
-|---|---|---|
-| Escaped value outside quotes | Target stayed `data_only`; two near twins fell to Review | 8 of 8 Confirmed; the coin flip (0.49) went to 0.95 |
-| Escaped value inside quotes | Not measured | The one false Confirmed (0.77) went to Review |
-| Records that were already right | Two moved | 49 re-sent, none changed outcome |
-
-- **A fact the scanner can read from the literal is worth more than a sentence about the general case.** The fact is
-  about quotes in the text only; the model still works out what was done to the value.
 - **Tagged templates: the model's knowledge of a library is good enough to clear, not to accuse.** It marked the
   postgres.js tag Protected at 0.98 and confirmed two local concatenating tags, but it also called
   `sql-template-strings` injectable at 0.56. A finding now needs the tag function in the scanned source.
 - **Hooks reading more text added nothing on the twelve samples.** None of them builds SQL by join, helper or another
   module in a call no contract records. The forms are proven on fixtures only.
-
-### Earlier next steps, still open
-
-(1) The escaped-unquoted case needs evidence, not wording: whether the value sits inside quotes in the
-statement text is something a recorder can read from the literal. Record it and try it as the scanner's statement of where
-the value lands, replacing the model's reading of it, on the six `sqli` medium records only. (2) Set the Protected floor
-from the answers collected (the weight below 0.95 goes to `statement_text` on plain bound values). (3) Done for the loop gap in
-[specification 20](../../specifications/scan/detection-generalization/20-sql-flow-wide-limits.md): the two real findings are Confirmed by the contract request, with one new false finding. (4) Then build the recorder for
-drivers with no contract, which no run here tested: every record was made by a contract.
+- **Where the value lands in the text** is sent as evidence since the follow-up:
+  [facts in a request](facts-in-requests.md#where-the-value-lands-in-sql-text-2026-11-26-kept).
 
 ## What this means
 
@@ -335,8 +243,9 @@ drivers with no contract, which no run here tested: every record was made by a c
   ([request wording and agreement](request-wording-and-agreement.md)).
 - The origin search is the part that already works across drivers. For SQL it needs three things first: a superclass step,
   a client generated outside its package, and a cost that does not grow with every call of a large application.
-- "A method named `query`" is today's fallback in JavaScript. It records four common drivers and then blocks them, so a real
-  injection through `pg` or `mysql2` can at best be Review.
+- "A method named `query`" was the fallback in JavaScript. It recorded four common drivers and then blocked them, so a real
+  injection through `pg` or `mysql2` could at best be Review. *Replaced:* with SQL text in the argument these records now take
+  the general request.
 - A table of packages is still a list. It is one line per package and not one adapter per driver, and it does not help PHP's
   built-in functions, which have no import.
 - The origin-only calls are the kind a judge has to sort: a bound value, an ORM write. They are few here (2 in six samples).
@@ -350,3 +259,5 @@ new driver is found. A held-out control is only useful for A4 if its driver list
 
 A held-out application with an uncontracted driver (`oss-oopssec-store` has none). gpt-6-luna is measured on fixtures only.
 Origin for Python or PHP. The scan-time cost of the text probe. Scan time side by side. An application nobody tuned for that uses an uncontracted SQL driver.
+Since 2026-11-27 the owner no longer requires a held-out application
+([series contract §3](../../specifications/scan/detection-generalization/contract.md#3-held-out-protocol)).

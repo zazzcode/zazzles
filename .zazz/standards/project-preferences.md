@@ -16,6 +16,9 @@ Experiments follow [scan design §Experiments](scan-design.md#experiments-and-me
 documented rules and defaults, and report the decision afterward. Ask the owner only when a choice changes policy and
 has two or three valid answers (owner direction, 2026-12-15).
 
+Detection work prefers general patterns and the decision model over framework or database specific code
+([scan design, the goal](scan-design.md#the-goal-general-patterns-and-the-decision-model)).
+
 ### Desired ✅
 
 ```text
@@ -42,6 +45,12 @@ tables of runs go to `.zazz/evaluation/`
 Questions that exist only in a chat report get lost. They belong in the log and on the branch.
 # .zazz/learnings/remediation-framework/working-with-agents.md, unattended runs
 ```
+
+### The design of a measured detection change
+
+The design of a Code Scan detection change that passes its measurement MUST be written in `.zazz/architecture/`, in the
+document that owns the topic, with the tested benefit: what changed, why, the measured result per family and the limits.
+Write it with the change that passes, not before (owner direction, 2026-11-25).
 
 ## Specifications and review
 

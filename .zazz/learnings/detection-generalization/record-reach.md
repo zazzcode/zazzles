@@ -9,6 +9,9 @@ The question comes from [specification 03](../../specifications/scan/remediation
 It asks, for a recorded database operation in any language, which stored records an ordinary request can make it read,
 change or confirm, with eight closed answers. Scanner build `38642830`, one attempt for each request, none failed.
 
+Supports [measure before a question is built in](../../standards/scan-design.md#experiments-and-measurement). It is a failed experiment and
+gives no rule of its own.
+
 ## Result
 
 Labels: two Opus readers for each record, separately, from the source of the request, finished before the requests

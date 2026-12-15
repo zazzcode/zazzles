@@ -24,13 +24,14 @@ Each file has one type. Put a new rule into the type that matches the question i
 
 | Type | Holds | Files |
 | --- | --- | --- |
-| Design and project preferences | How the product decides, records and recommends, and how the project prefers work to be done | [`scan-design.md`](scan-design.md), [`project-preferences.md`](project-preferences.md) |
+| Design and project preferences | How the product decides, records and recommends, and how the project prefers work to be done | [`scan-design.md`](scan-design.md), [`decision-model-requests.md`](decision-model-requests.md), [`project-preferences.md`](project-preferences.md) |
 | Code and tests | How code is laid out and tested | [`code-structure.md`](code-structure.md), [`testing.md`](testing.md) |
 | Process | How pull requests are titled, scoped, reviewed and merged | [`pr-process.md`](pr-process.md) |
 | Documents and specifications | How standards, guides and specifications are written, cited and split | [`docs-hygiene.md`](docs-hygiene.md), [`docs-hygiene-reference-structure.md`](docs-hygiene-reference-structure.md), [`spec-hygiene.md`](spec-hygiene.md), [`contextual-split.md`](contextual-split.md) |
 | Agent skills | How shared and shipped agent skills are shaped | [`agent-skills.md`](agent-skills.md) |
 
-A rule about what the scanner records, asks or recommends goes into design. A rule about how the team works, decides or
+A rule about what the scanner records or recommends goes into `scan-design.md`, and one about what is sent to the
+decision model or how a question is written goes into `decision-model-requests.md`. A rule about how the team works, decides or
 measures goes into project preferences, unless a process or document standard already owns it.
 
 ## Not the same as a target application's standards

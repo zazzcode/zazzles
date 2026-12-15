@@ -91,6 +91,9 @@ type CandidateUse struct {
 	Context             []Evidence         `json:"context"`
 	Gaps                []Gap              `json:"gaps"`
 	Assessment          Assessment         `json:"assessment"`
+	// OperandPositions records where each dependency lands in the operation.
+	// It is reported and saved, never sent in a request, and outside the Use ID.
+	OperandPositions []OperandPosition `json:"operand_positions,omitempty"`
 }
 
 // Assessment preserves the judge's result independently from structural evidence.

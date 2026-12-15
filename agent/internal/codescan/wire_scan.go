@@ -201,6 +201,8 @@ type scanUse struct {
 	Recovery       *savedRecovery       `json:"recovery"`
 	PasswordHash   *savedPasswordHash   `json:"password_hash"`
 	MassAssignment *savedMassAssignment `json:"mass_assignment"`
+	// OperandPositions are reported where each dependency lands.
+	OperandPositions []savedOperandPosition `json:"operand_positions"`
 }
 
 type assessment struct {

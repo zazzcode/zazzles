@@ -169,7 +169,36 @@ func sameSnapshotContext(a, z identity) bool {
 	return x.FindingID == y.FindingID && x.UseID == y.UseID && x.EntryID == y.EntryID &&
 		x.InvocationContextID == y.InvocationContextID && x.DispatchBindingID == y.DispatchBindingID &&
 		a.ingress == z.ingress && a.ingressDigest == z.ingressDigest && a.callerAvailable == z.callerAvailable &&
-		sameCaller(a, z) && slices.Equal(a.instance, z.instance) && sameOperation(a, z) && a.roles == z.roles
+		sameCaller(a, z) && slices.Equal(a.instance, z.instance) && sameOperation(a, z) && operandRolesUnchanged(a, z)
+}
+
+// operandRolesUnchanged accepts equal operand roles, and also roles that one
+// side did not record: both sides list the same dependencies and, for each,
+// the role sets are equal or exactly one is empty. Then the descriptors'
+// unknowns may differ only by operand_unrecorded. A baseline from a scanner
+// that recorded fewer roles thus still relates to a rescan of the same tree;
+// two recorded, different role sets never do.
+func operandRolesUnchanged(a, z identity) bool {
+	if a.roles == z.roles {
+		return true
+	}
+	left, right := a.review.Operands, z.review.Operands
+	if len(left) != len(right) {
+		return false
+	}
+	for n := range left {
+		x, y := left[n], right[n]
+		if x.DependencyIndex != y.DependencyIndex {
+			return false
+		}
+		if !slices.Equal(x.Roles, y.Roles) && len(x.Roles) > 0 && len(y.Roles) > 0 {
+			return false
+		}
+	}
+	other := func(unknowns []string) []string {
+		return slices.DeleteFunc(slices.Clone(unknowns), func(u string) bool { return u == "operand_unrecorded" })
+	}
+	return slices.Equal(other(a.unknowns), other(z.unknowns))
 }
 
 func fingerprint(i identity, hash func(...string) string) string {

@@ -354,14 +354,31 @@ func claimOperation(u CandidateUse) ClaimOperation {
 }
 
 func claimOperands(u CandidateUse) []ClaimOperand {
+	base := baseClaimRoles(u)
+	slots := operandSlotRoles(u)
 	operands := make([]ClaimOperand, len(u.Dependencies))
+	for i := range operands {
+		roles := base[i]
+		for _, slot := range slots[i] {
+			if SafeInputLabel(slot, 128) {
+				roles = append(roles, slot)
+			}
+		}
+		operands[i] = ClaimOperand{DependencyIndex: i, Roles: sortedClaimSet(roles)}
+	}
+	return operands
+}
+
+// baseClaimRoles is the role derivation that predates saved operand
+// positions: per dependency, the sorted labels its family facts record.
+func baseClaimRoles(u CandidateUse) [][]string {
+	roles := make([][]string, len(u.Dependencies))
 	add := func(index int, value string) {
-		if index >= 0 && index < len(operands) && SafeInputLabel(value, 128) {
-			operands[index].Roles = append(operands[index].Roles, value)
+		if index >= 0 && index < len(roles) && SafeInputLabel(value, 128) {
+			roles[index] = append(roles[index], value)
 		}
 	}
 	for i, d := range u.Dependencies {
-		operands[i].DependencyIndex = i
 		add(i, d.SinkSlot)
 	}
 	addPaths := func(paths []CommandPath) {
@@ -389,10 +406,10 @@ func claimOperands(u CandidateUse) []ClaimOperand {
 		}
 	}
 	addPaths(u.CodePaths())
-	for i := range operands {
-		operands[i].Roles = sortedClaimSet(operands[i].Roles)
+	for i := range roles {
+		roles[i] = sortedClaimSet(roles[i])
 	}
-	return operands
+	return roles
 }
 
 func (c *RunClaim) recordGaps(u CandidateUse, f Finding) {

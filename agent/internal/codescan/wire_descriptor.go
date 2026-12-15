@@ -245,14 +245,31 @@ func deriveDescriptorOperation(u scanUse) descriptorOperation {
 }
 
 func deriveDescriptorOperands(u scanUse) []descriptorOperand {
+	base, slots := baseDescriptorRoles(u), operandSlotRoles(u)
 	operands := make([]descriptorOperand, len(u.Dependencies))
+	for n := range operands {
+		roles := slices.Clone(base[n])
+		for _, slot := range slots[n] {
+			if safeLabel(slot, 128) {
+				roles = append(roles, slot)
+			}
+		}
+		operands[n] = descriptorOperand{DependencyIndex: n, Roles: canonicalSet(append([]string{}, roles...))}
+	}
+	return operands
+}
+
+// baseDescriptorRoles is the role derivation that predates saved operand
+// positions: per dependency, the sorted labels its family facts record.
+func baseDescriptorRoles(u scanUse) [][]string {
+	roles := make([][]string, len(u.Dependencies))
 	add := func(n int, role string) {
-		if n >= 0 && n < len(operands) && safeLabel(role, 128) {
-			operands[n].Roles = append(operands[n].Roles, role)
+		if n >= 0 && n < len(roles) && safeLabel(role, 128) {
+			roles[n] = append(roles[n], role)
 		}
 	}
 	for n, d := range u.Dependencies {
-		operands[n] = descriptorOperand{DependencyIndex: n, Roles: []string{}}
+		roles[n] = []string{}
 		add(n, d.SinkSlot)
 	}
 	addPaths := func(payload controlPayload) {
@@ -279,10 +296,10 @@ func deriveDescriptorOperands(u scanUse) []descriptorOperand {
 			}
 		}
 	}
-	for n := range operands {
-		operands[n].Roles = canonicalSet(operands[n].Roles)
+	for n := range roles {
+		roles[n] = canonicalSet(roles[n])
 	}
-	return operands
+	return roles
 }
 
 func validDescriptorComponent(ref componentRef) bool {

@@ -179,6 +179,9 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 	// explicit check must keep matching the entries registered in source.
 	s.generatedResources(out, selected)
 	s.nextPractice(out, selected)
+	// After every dependency rewrite in this package: check assembly gives a
+	// document operation its contract after the cross-tier links.
+	s.documentOperandPositions(out)
 	keys := make([]string, 0, len(s.modules))
 	for k := range s.modules {
 		keys = append(keys, k)

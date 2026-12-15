@@ -202,6 +202,7 @@ var savedRequired = map[reflect.Type][]string{
 	reflect.TypeFor[CommandPath]():            {"dependency"},
 	reflect.TypeFor[XSSPath]():                {"dependency"},
 	reflect.TypeFor[InputValueFact]():         {"dependency"},
+	reflect.TypeFor[OperandPosition]():        {"dependency", "position", "at", "read"},
 }
 
 type savedWireField struct {
@@ -286,6 +287,10 @@ func (r *savedWireReader) value(path string, ty reflect.Type, depth int, require
 func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error {
 	fields := r.structFields(ty)
 	seen := map[string]bool{}
+	var vocabulary *operandWireVocabulary
+	if ty == reflect.TypeFor[OperandPosition]() && !r.wireOnly {
+		vocabulary = &operandWireVocabulary{}
+	}
 	for r.decoder.More() {
 		keyToken, err := r.decoder.Token()
 		if err != nil {
@@ -311,6 +316,16 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 			ty == reflect.TypeFor[CandidateUse]() && (key == "route_id" || key == "client_id")) {
 			return fmt.Errorf("%s: native report includes a legacy field", path)
 		}
+		if vocabulary != nil && known && vocabulary.scalar(field.name) {
+			token, err := r.decoder.Token()
+			if err != nil {
+				return fmt.Errorf("%s: malformed JSON value", child)
+			}
+			if err := vocabulary.record(child, field.name, token); err != nil {
+				return err
+			}
+			continue
+		}
 		required := savedFieldRequired(ty, key) || ty == reflect.TypeFor[map[string]string]() ||
 			ty == reflect.TypeFor[map[string]int64]()
 		if r.runManifest && runCoverageWirePath(path) {
@@ -322,6 +337,11 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 	}
 	if _, err := r.decoder.Token(); err != nil {
 		return fmt.Errorf("%s: malformed object", path)
+	}
+	if vocabulary != nil {
+		if err := vocabulary.check(path); err != nil {
+			return err
+		}
 	}
 	if !r.wireOnly {
 		for _, key := range savedRequired[ty] {

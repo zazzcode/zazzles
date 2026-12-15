@@ -556,3 +556,39 @@ func TestComparisonUnchangedIdentityFlipIsNotHistoryHold(t *testing.T) {
 		t.Fatalf("history turned the informational reason into a hold: %v", obs.Holds)
 	}
 }
+
+// TestOperandRolesUnchanged: the unchanged-identity rule accepts equal roles
+// and roles that exactly one side did not record, and nothing else.
+func TestOperandRolesUnchanged(t *testing.T) {
+	side := func(unknowns []string, roles ...[]string) identity {
+		var operands []descriptorOperand
+		for n, r := range roles {
+			operands = append(operands, descriptorOperand{DependencyIndex: n, Roles: r})
+		}
+		i := identity{roles: comparisonValue(operands), unknowns: unknowns}
+		i.review.Operands = operands
+		return i
+	}
+	none, filter, update := []string{}, []string{"filter"}, []string{"update"}
+	unrecorded := []string{"operand_unrecorded"}
+	for _, tc := range []struct {
+		name string
+		a, z identity
+		want bool
+	}{
+		{"equal roles", side(nil, filter), side(nil, filter), true},
+		{"recorded on one side only", side(unrecorded, none), side(nil, filter), true},
+		{"recorded on the other side only", side(nil, filter), side(unrecorded, none), true},
+		{"one-sided per dependency", side(unrecorded, none, update), side(nil, filter, update), true},
+		{"different recorded roles", side(nil, filter), side(nil, update), false},
+		{"one recorded role set differs", side(unrecorded, none, filter), side(nil, filter, update), false},
+		{"different dependency count", side(unrecorded, none), side(nil, filter, filter), false},
+		{"other unknown differs", side([]string{"caller_unrecorded", "operand_unrecorded"}, none), side(nil, filter), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := operandRolesUnchanged(tc.a, tc.z); got != tc.want {
+				t.Fatalf("operandRolesUnchanged = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}

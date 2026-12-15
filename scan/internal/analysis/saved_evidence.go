@@ -37,6 +37,9 @@ func validateSavedEvidence(r *AnalysisReport, uses map[string]int) error {
 		if u.Sink.Span.File == "" {
 			return fmt.Errorf("uses[%d].sink.span.file: sink file is required", i)
 		}
+		if err := validateUseOperandPositions(u); err != nil {
+			return fmt.Errorf("uses[%d].operand_positions%w", i, err)
+		}
 	}
 	return index.walk(reflect.ValueOf(r), "$", -1)
 }

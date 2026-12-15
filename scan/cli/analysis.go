@@ -101,6 +101,10 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 			report.Limitations = append(report.Limitations, summary)
 		}
 	}
+	if err := prepareOperandPositions(report); err != nil {
+		fmt.Fprintf(stderr, "scan: internal error: %v\n", err)
+		return exitError
+	}
 	reportpkg.Enrich(report)
 	bundleDir := ""
 	if outputDir != "" {
@@ -354,6 +358,14 @@ func parseSkipFamilies(value string) ([]string, error) {
 
 // newJudgeClient builds the selected provider client; tests replace it with a stub.
 var newJudgeClient = judge.New
+
+// prepareOperandPositions projects the operand positions of every use and
+// checks them against the final dependencies. Fixture generators replace it to
+// write a report as an earlier scanner did.
+var prepareOperandPositions = func(r *analysis.AnalysisReport) error {
+	analysis.ProjectOperandPositions(r)
+	return analysis.ValidateOperandPositions(r)
+}
 
 // writeTrace saves one exact request/response trace. Traces contain the
 // transmitted source and no credentials; the directory is private.

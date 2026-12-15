@@ -1,10 +1,13 @@
 package codescan
 
 import (
+	"bytes"
 	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
+	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"testing"
@@ -200,5 +203,60 @@ func TestPacketJudgment(t *testing.T) {
 		ByReason: map[string]int{"evidence_gate": 1, "request_cap": 1, "not_reached": 1, "assessment_failed": 1}}
 	if !reflect.DeepEqual(counts, want) {
 		t.Errorf("unassessed = %+v", counts)
+	}
+}
+
+// TestScanPacketOperandRolePairs: the packet keeps working on a pair written
+// without operand positions and on pairs that carry them, and its operands
+// are the derived claim roles.
+func TestScanPacketOperandRolePairs(t *testing.T) {
+	for _, phase := range []string{"before-without", "before", "after"} {
+		t.Run(phase, func(t *testing.T) {
+			dir, err := filepath.Abs(filepath.Join("..", "..", "..", "scan", "testdata", "remediation", "operand-roles", "reference", phase))
+			if err != nil {
+				t.Fatal(err)
+			}
+			c := operandRoleCapture(t, phase).capture
+			var work []string
+			for _, item := range c.items {
+				if item.Kind == "nosql_query_candidate" {
+					work = append(work, item.WorkID)
+				}
+			}
+			slices.Sort(work)
+			request, err := json.Marshal(map[string]any{"schema": packetSchema, "work_ids": work,
+				"capture": map[string]any{"schema": Schema, "mode": "inspect", "bundle_dir": dir}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			path := filepath.Join(t.TempDir(), "request.json")
+			if err := os.WriteFile(path, request, 0600); err != nil {
+				t.Fatal(err)
+			}
+			var out bytes.Buffer
+			code, err := RunPacket(path, &out)
+			if err != nil || code == 1 {
+				t.Fatalf("packet exit %d: %v", code, err)
+			}
+			var result struct {
+				Packets []struct {
+					Claim struct {
+						Operands []descriptorOperand `json:"operands"`
+					} `json:"claim"`
+				} `json:"packets"`
+			}
+			if err := json.Unmarshal(out.Bytes(), &result); err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Packets) != len(work) {
+				t.Fatalf("%d packets for %d work items", len(result.Packets), len(work))
+			}
+			for _, p := range result.Packets {
+				roles := p.Claim.Operands[0].Roles
+				if phase == "before-without" && len(roles) != 0 || phase != "before-without" && len(roles) != 1 {
+					t.Errorf("packet operand roles %v", roles)
+				}
+			}
+		})
 	}
 }

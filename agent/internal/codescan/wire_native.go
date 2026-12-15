@@ -34,6 +34,7 @@ var nativeRequiredFields = map[reflect.Type][]string{
 	reflect.TypeFor[savedPathGroup]():                             {"group", "key", "dependencies", "status"},
 	reflect.TypeFor[savedResolution]():                            {"question", "question_version", "answer", "verified"},
 	reflect.TypeFor[savedOmission]():                              {"kind", "span", "bytes"},
+	reflect.TypeFor[savedOperandPosition]():                       {"dependency", "position", "at", "read"},
 }
 
 func nativeListElement(t reflect.Type, name string) reflect.Type {

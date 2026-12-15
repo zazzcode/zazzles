@@ -1,0 +1,47 @@
+import express from 'express'
+import { MongoClient } from 'mongodb'
+import { exec } from 'child_process'
+
+const db = new MongoClient('mongodb://localhost:27017').db('fixture')
+const app = express()
+app.use(express.json())
+
+async function lookup(req, res) {
+  const c = db.collection('items')
+  res.json(await c.findOne({ k: req.body.k }))
+}
+
+async function assign(req, res) {
+  const c = db.collection('items')
+  await c.updateOne({ k: req.body.k }, { $set: { done: true } })
+  res.json({})
+}
+
+async function count(req, res) {
+  const c = db.collection('items')
+  res.json(await c.findOne({ k: req.body.k }))
+}
+
+async function pair(req, res) {
+  const c = db.collection('items')
+  const a = await c.findOne({ k: req.body.k })
+  const b = await c.findOne({ j: req.body.j })
+  res.json({ a, b })
+}
+
+function list(req, res) {
+  exec('ls ' + req.query.dir)
+  res.json({})
+}
+
+function greet(req, res) {
+  res.send('<p>' + req.query.name + '</p>')
+}
+
+app.post('/lookup', lookup)
+app.post('/assign', assign)
+app.post('/count', count)
+app.post('/pair', pair)
+app.get('/list', list)
+app.get('/greet', greet)
+app.listen(3000)

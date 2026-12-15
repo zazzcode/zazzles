@@ -92,6 +92,7 @@ type identity struct {
 	component       string
 	operation       operationKey
 	roles           string
+	unknowns        []string
 	callerAvailable bool
 	complete        bool
 	review          RelationshipEndpoint
@@ -170,7 +171,7 @@ func (m *identityBuilder) makeIdentity(item Item, desc scanDescriptor) (identity
 		item: item, ingress: obs.ingress.key, ingressDigest: obs.ingress.digest, caller: callerHash, callerFacts: caller,
 		instance: obs.caller.parts, invocationProof: obs.proof, useReceiver: useReceiver,
 		language: obs.c.Language, claim: claim, check: str(desc.CheckID),
-		component: pack, operation: operation, roles: roles, callerAvailable: caller != nil, complete: completed,
+		component: pack, operation: operation, roles: roles, unknowns: desc.Unknowns, callerAvailable: caller != nil, complete: completed,
 		cited: cited, inputs: m.inputs,
 	}
 	id.review = RelationshipEndpoint{

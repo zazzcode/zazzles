@@ -3,6 +3,7 @@ package langjs
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -50,6 +51,15 @@ func AnalyzeWithOptions(root, entry string, checks []analysis.Check, options par
 	out.RecordCheckMatches(checks)
 	for i := range out.Uses {
 		analysispacks.Attach(&out.Uses[i])
+	}
+	// Every analysis in this suite checks that no dependency rewrite after the
+	// operand position walk breaks the saved-position rules, with the CLI's
+	// projection applied to a copy.
+	projected := *out
+	projected.Uses = slices.Clone(out.Uses)
+	analysis.ProjectOperandPositions(&projected)
+	if err := analysis.ValidateOperandPositions(&projected); err != nil {
+		return nil, err
 	}
 	return out, nil
 }

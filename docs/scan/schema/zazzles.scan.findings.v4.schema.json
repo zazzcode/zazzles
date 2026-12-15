@@ -519,6 +519,55 @@
         }}, {"type": "null"}]}
       }
     },
+    "operandPosition": {
+      "description": "Where one dependency lands in its operation. Only slot can become a claim role; the entry is never sent to the decision model.",
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["dependency", "slot", "position", "key_path", "at", "read", "reason"],
+          "properties": {
+            "dependency": {"type": "integer", "minimum": 0},
+            "read": {"const": "literal_argument"},
+            "slot": {"anyOf": [{"$ref": "#/$defs/operandDocumentSlot"}, {"type": "null"}]},
+            "position": {"$ref": "#/$defs/operandDocumentPosition"},
+            "key_path": {"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "null"}]},
+            "at": {"$ref": "#/$defs/evidence"},
+            "reason": {"anyOf": [{"$ref": "#/$defs/operandUnknownReason"}, {"type": "null"}]}
+          }
+        },
+        {
+          "type": "object",
+          "required": ["dependency", "slot", "position", "key_path", "at", "read", "reason"],
+          "properties": {
+            "dependency": {"type": "integer", "minimum": 0},
+            "read": {"const": "xss_context"},
+            "slot": {"$ref": "#/$defs/operandOutputContext"},
+            "position": {"$ref": "#/$defs/operandOutputContext"},
+            "key_path": {"type": "null"},
+            "at": {"$ref": "#/$defs/evidence"},
+            "reason": {"type": "null"}
+          }
+        },
+        {
+          "type": "object",
+          "required": ["dependency", "slot", "position", "key_path", "at", "read", "reason"],
+          "properties": {
+            "dependency": {"type": "integer", "minimum": 0},
+            "read": {"const": "existing_fact"},
+            "slot": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"},
+            "position": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"},
+            "key_path": {"type": "null"},
+            "at": {"$ref": "#/$defs/evidence"},
+            "reason": {"type": "null"}
+          }
+        }
+      ]
+    },
+    "operandRead": {"enum": ["literal_argument", "xss_context", "existing_fact"]},
+    "operandDocumentSlot": {"enum": ["filter", "update", "document", "pipeline", "field", "options"]},
+    "operandOutputContext": {"enum": ["html_text", "html_attribute", "unquoted_attribute", "url", "script", "style", "html_tag", "active_attribute", "template_code"]},
+    "operandDocumentPosition": {"enum": ["whole", "field_value", "operator_value", "keys_and_values", "key", "expression", "literal", "code_text", "pattern", "field_name", "unknown"]},
+    "operandUnknownReason": {"enum": ["argument_not_literal", "walk_limit", "slot_unknown", "key_or_value_ambiguous"]},
     "use": {
       "type": "object",
       "required": ["id", "entry_id", "invocation_context_id", "kind", "sink", "assessment"],
@@ -566,6 +615,9 @@
         },
         "authorization": {
           "anyOf": [{"type": "object", "properties": {"server_side_requests": {"anyOf": [{"type": "array", "items": {"type": "string", "minLength": 1}}, {"type": "null"}]}}}, {"type": "null"}]
+        },
+        "operand_positions": {
+          "anyOf": [{"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/operandPosition"}}, {"type": "null"}]
         },
         "route_id": false,
         "client_id": false

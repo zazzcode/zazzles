@@ -150,6 +150,9 @@ func validateNativeEvidence(r report) error {
 		if err := validateNativeUseIndices(u); err != nil {
 			return err
 		}
+		if err := validateOperandPositions(u); err != nil {
+			return err
+		}
 	}
 	if !idx.walk(reflect.ValueOf(r)) {
 		return referenceError("saved source evidence disagrees with file inventory")

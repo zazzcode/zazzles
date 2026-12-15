@@ -2,11 +2,18 @@ package judge
 
 import (
 	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/langjs"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
+	"github.com/zazzcode/zazzles/scan/internal/pipeline"
+	"github.com/zazzcode/zazzles/scan/internal/walk"
 )
 
 func documentUse() analysis.CandidateUse {
@@ -198,5 +205,130 @@ func TestDocumentOperationScannerFacts(t *testing.T) {
 				t.Errorf("%s (facts %v): %s, want %s", control, i == 0, a.FindingStatus, want)
 			}
 		}
+	}
+}
+
+// operandPositionApp is a synthetic Express application: one route per
+// document-operation shape of the operand position tests, and one route for
+// each projected family.
+func operandPositionApp(t *testing.T) string {
+	t.Helper()
+	bodies := []string{
+		"c.find({ k: req.body.k })",
+		"const { k } = req.body; c.find({ k })",
+		"c.find({ k: { $eq: req.body.k } })",
+		"c.find(req.body)",
+		"const q = req.body; c.find(q)",
+		"const f = { k: req.body.k }; c.find(f)",
+		"c.find({ [req.query.f]: 1 })",
+		`const w = req.body.w; c.find({ $where: "this.a == '" + w + "'" })`,
+		"c.find({ k: { $regex: req.query.q } })",
+		"const q = req.query.q; c.find({ k: new RegExp(q) })",
+		"c.aggregate([{ $match: { $expr: { $eq: ['$k', req.body.k] } } }])",
+		"c.aggregate([{ $match: { $expr: { $eq: ['$k', { $literal: req.body.k }] } } }])",
+		"const u = req.body; c.updateOne({ _id: 1 }, { $set: u })",
+		"c.insertOne(req.body)",
+		"c.distinct(req.query.f)",
+		"const v = req.body.v; c.updateOne({ _id: v }, { $set: { owner: v } })",
+	}
+	var b strings.Builder
+	b.WriteString("import express from 'express'\nimport { MongoClient } from 'mongodb'\nimport { exec } from 'child_process'\nimport fs from 'fs'\n" +
+		"const db = new MongoClient('mongodb://x').db('d')\nconst app = express()\napp.use(express.json())\n")
+	for i, body := range bodies {
+		fmt.Fprintf(&b, "app.post('/d%d', async (req, res) => {\n  const c = db.collection('items')\n  %s\n  res.json({})\n})\n", i, body)
+	}
+	b.WriteString("app.get('/page', (req, res) => { res.send('<p>' + req.query.q + '</p>') })\n" +
+		"app.get('/cmd', (req, res) => { exec('ping ' + req.query.h); res.json({}) })\n" +
+		"app.get('/file', (req, res) => { res.json(fs.readFileSync(req.query.p)) })\n" +
+		"app.listen(3000)\n")
+	root := t.TempDir()
+	for name, text := range map[string]string{"package.json": `{"type":"module","dependencies":{"express":"5.1.0","mongodb":"7.0.0"}}`, "app.js": b.String()} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root
+}
+
+// TestRequestIgnoresOperandPositions: operand positions are reported only.
+// Request bytes and Use IDs equal those of the same records without them.
+func TestRequestIgnoresOperandPositions(t *testing.T) {
+	root := operandPositionApp(t)
+	report, err := pipeline.Analyze(root, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	analysis.ProjectOperandPositions(report)
+	if err := analysis.ValidateOperandPositions(report); err != nil {
+		t.Fatal(err)
+	}
+	c, err := New("openai", "gpt-6-luna", "offline-no-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	located, families := 0, map[string]int{}
+	for _, u := range report.Uses {
+		if len(u.OperandPositions) == 0 {
+			continue
+		}
+		located++
+		families[u.Kind]++
+		bare := u
+		bare.OperandPositions = nil
+		for _, compact := range []bool{true, false} {
+			with, err := c.payloadForm(u, compact)
+			if err != nil {
+				t.Fatal(err)
+			}
+			without, err := c.payloadForm(bare, compact)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(with) != string(without) {
+				t.Errorf("%s %s: request bytes depend on operand positions", u.Kind, u.Sink.Text)
+			}
+		}
+	}
+	if families["nosql_query_candidate"] != 16 {
+		t.Errorf("document operations with positions: %d, want one per route", families["nosql_query_candidate"])
+	}
+	for _, kind := range []string{"xss_candidate", "command_execution_candidate", "path_traversal_candidate"} {
+		if families[kind] == 0 {
+			t.Errorf("no %s record carries operand positions; records with positions: %d", kind, located)
+		}
+	}
+	// Use IDs are assigned after the walk. Two independent analyses, one with
+	// the positions removed before assembly, give the same IDs.
+	ids := func(clear bool) []string {
+		files, err := walk.Walk(root, walk.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		js, err := langjs.Run(parse.Inventory{Root: root, Files: files.Files}, "", nil, parse.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		positions := 0
+		for i := range js.Uses {
+			positions += len(js.Uses[i].OperandPositions)
+			if clear {
+				js.Uses[i].OperandPositions = nil
+			}
+		}
+		if positions == 0 {
+			t.Fatal("the walk recorded no positions before assembly")
+		}
+		out, err := parse.Assemble("", js, nil, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var list []string
+		for _, u := range out.Uses {
+			list = append(list, u.ID)
+		}
+		return list
+	}
+	if with, without := ids(false), ids(true); strings.Join(with, ",") != strings.Join(without, ",") {
+		t.Error("Use IDs depend on operand positions")
 	}
 }

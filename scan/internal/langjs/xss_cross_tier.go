@@ -218,6 +218,17 @@ func remapDependencies(u *analysis.CandidateUse, moved map[int][]int) {
 	if o := u.Outbound; o != nil {
 		o.Paths = commandPaths(o.Paths, moved)
 	}
+	var positions []analysis.OperandPosition
+	for _, p := range u.OperandPositions {
+		for _, n := range moved[p.Dependency] {
+			p.Dependency = n
+			positions = append(positions, p)
+		}
+	}
+	if len(positions) > 0 {
+		analysis.SortOperandPositions(positions)
+	}
+	u.OperandPositions = positions
 	if x := u.XSS; x != nil && len(x.Paths) > 0 {
 		var paths []analysis.XSSPath
 		for _, p := range x.Paths {

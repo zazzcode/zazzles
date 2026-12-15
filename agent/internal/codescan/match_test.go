@@ -600,3 +600,171 @@ func TestComparisonDirectRequestValidation(t *testing.T) {
 		})
 	}
 }
+
+// operandRoleCapture loads one pair of the operand-roles fixture: the before
+// tree from a scanner without operand positions (before-without) and from this
+// scanner (before), and the after tree. Judgment is disabled in every pair.
+func operandRoleCapture(t *testing.T, phase string) boundCapture {
+	t.Helper()
+	path := filepath.Join("..", "..", "..", "scan", "testdata", "remediation", "operand-roles", "reference", phase)
+	c, err := loadCapture(path, new(budget))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pin := c.pins()
+	pin.RunID, pin.ObjectiveSHA256 = nonempty("test-"+phase), nonempty(strings.Repeat("a", 64))
+	return boundCapture{capture: c, pin: pin, carry: []CarryResult{}}
+}
+
+// documentRows keys each document-operation row by its route and call text.
+func documentRows(t *testing.T, side boundCapture, result Comparison) map[string]ComparisonRow {
+	t.Helper()
+	rows := map[string]ComparisonRow{}
+	for _, row := range result.Rows {
+		for _, item := range side.items {
+			if item.WorkID == row.WorkID && item.Kind == "nosql_query_candidate" {
+				u := side.index.uses[item.UseID]
+				rows[side.index.entries[u.EntryID].HTTP.Path+" "+u.Sink.Text] = row
+			}
+		}
+	}
+	if len(rows) != 5 {
+		t.Fatalf("want 5 document operation rows, got %d", len(rows))
+	}
+	return rows
+}
+
+func operandFindingFor(t *testing.T, side boundCapture, route, sink string) string {
+	t.Helper()
+	for _, item := range side.items {
+		u := side.index.uses[item.UseID]
+		if item.Kind == "nosql_query_candidate" && side.index.entries[u.EntryID].HTTP.Path == route && u.Sink.Text == sink {
+			return item.FindingID
+		}
+	}
+	t.Fatalf("no %s %s", route, sink)
+	return ""
+}
+
+// TestOperandRoleComparison: the comparison rule widened by one-sided role
+// absence relates a baseline from the scanner without operand positions to a
+// rescan of the same tree, and nothing else.
+func TestOperandRoleComparison(t *testing.T) {
+	without, with, after := operandRoleCapture(t, "before-without"), operandRoleCapture(t, "before"), operandRoleCapture(t, "after")
+	reconcileCaptures := func(left, right boundCapture) Comparison {
+		t.Helper()
+		result, err := reconcile(RequestPair{Schema: ComparisonSchema}, left, right, new(budget))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result
+	}
+	t.Run("a same tree across the scanner upgrade", func(t *testing.T) {
+		for _, pair := range [][2]boundCapture{{without, with}, {with, without}} {
+			result := reconcileCaptures(pair[0], pair[1])
+			for key, row := range documentRows(t, pair[0], result) {
+				if row.Relation != "matched" || len(row.Successors) != 1 || row.Successors[0].Basis != "snapshot" ||
+					row.Outcome != "held" || !slices.Contains(row.Reasons, "scanner_changed") {
+					t.Errorf("%s: %+v", key, row)
+				}
+			}
+		}
+	})
+	t.Run("b recorded roles that differ on both sides", func(t *testing.T) {
+		changed := operandRoleCapture(t, "before")
+		finding := operandFindingFor(t, changed, "/lookup", "c.findOne({ k: req.body.k })")
+		var useID string
+		for _, item := range changed.items {
+			if item.FindingID == finding {
+				useID = item.UseID
+			}
+		}
+		u := changed.index.uses[useID]
+		u.OperandPositions = slices.Clone(u.OperandPositions)
+		slot := "update"
+		u.OperandPositions[0].Slot = &slot
+		changed.index.uses[useID] = u
+		changed.manifest.Claims = slices.Clone(changed.manifest.Claims)
+		for n, claim := range changed.manifest.Claims {
+			if claim.FindingID == finding {
+				claim.Descriptor.Operands = []descriptorOperand{{DependencyIndex: 0, Roles: []string{"update"}}}
+				changed.manifest.Claims[n] = claim
+			}
+		}
+		if !matchesClaimDescriptor(changed.manifest.Claims[slices.IndexFunc(changed.manifest.Claims, func(c scanClaim) bool { return c.FindingID == finding })].Descriptor, u, changed.index) {
+			t.Fatal("the changed capture must stay internally consistent")
+		}
+		row := documentRows(t, with, reconcileCaptures(with, changed))["/lookup c.findOne({ k: req.body.k })"]
+		for _, s := range row.Successors {
+			if s.Basis == "snapshot" {
+				t.Fatalf("different recorded roles matched by snapshot: %+v", row)
+			}
+		}
+	})
+	result := reconcileCaptures(with, after)
+	rows := documentRows(t, with, result)
+	successor := func(route, sink string) string { return operandFindingFor(t, after, route, sink) }
+	t.Run("c repair to an operator operand", func(t *testing.T) {
+		// A JavaScript callable has no comparison caller identity, so a changed
+		// call relates only through the weak edge: one possible successor.
+		row := rows["/lookup c.findOne({ k: req.body.k })"]
+		want := successor("/lookup", "c.findOne({ k: { $eq: String(req.body.k) } })")
+		if row.Relation != "ambiguous" || !slices.Equal(row.CandidateIDs, []string{want}) || row.Successors[0].Basis != "possible" || row.Outcome != "held" {
+			t.Errorf("%+v", row)
+		}
+	})
+	t.Run("d value moved from filter to update", func(t *testing.T) {
+		row := rows["/assign c.updateOne({ k: req.body.k }, { $set: { done: true } })"]
+		moved := successor("/assign", "c.updateOne({ done: false }, { $set: { k: req.body.k } })")
+		if row.Relation != "missing" || !slices.ContainsFunc(result.New, func(n NewObservation) bool { return n.FindingID == moved }) {
+			t.Fatalf("original %+v; new %+v", row, result.New)
+		}
+		left, right := identitiesOf(t, with), identitiesOf(t, after)
+		l := slices.IndexFunc(left, func(i identity) bool { return i.item.WorkID == row.WorkID })
+		r := slices.IndexFunc(right, func(i identity) bool { return i.item.FindingID == moved })
+		hints, review := independentGraphReview(t, left, right, with.pin, after.pin, []matchPair{{l, r}}, "moved")
+		if err := graphReviewScenario(t, left, right, with.pin, after.pin, hints, review, "moved"); err == nil {
+			t.Fatal("a reviewed edge between different operand roles was accepted")
+		}
+		// A JavaScript identity has no caller, which alone rejects the review
+		// above. With a caller supplied on both sides, the roles still reject
+		// it, while the same treatment of an equal-role pair is accepted.
+		withCaller := func(i identity) identity {
+			i.complete, i.caller, i.callerFacts = true, "fixture-caller", nil
+			return i
+		}
+		if mappingCompatible(withCaller(left[l]), withCaller(right[r]), "moved") {
+			t.Fatal("a moved edge between filter and update roles is compatible")
+		}
+		lookup := slices.IndexFunc(left, func(i identity) bool { return i.item.WorkID == rows["/lookup c.findOne({ k: req.body.k })"].WorkID })
+		repaired := slices.IndexFunc(right, func(i identity) bool {
+			return i.item.FindingID == successor("/lookup", "c.findOne({ k: { $eq: String(req.body.k) } })")
+		})
+		if !mappingCompatible(withCaller(left[lookup]), withCaller(right[repaired]), "moved") {
+			t.Fatal("control: a moved edge between equal filter roles is incompatible")
+		}
+	})
+	t.Run("e unrelated operation on the same collection binding", func(t *testing.T) {
+		row := rows["/count c.findOne({ k: req.body.k })"]
+		want := successor("/count", "c.countDocuments({ j: req.body.j })")
+		if row.Relation != "ambiguous" || !slices.Equal(row.CandidateIDs, []string{want}) || row.Outcome != "held" {
+			t.Errorf("%+v", row)
+		}
+	})
+	t.Run("f two such operations on both sides", func(t *testing.T) {
+		for _, key := range []string{"/pair c.findOne({ k: req.body.k })", "/pair c.findOne({ j: req.body.j })"} {
+			if row := rows[key]; row.Relation != "ambiguous" || len(row.CandidateIDs) != 2 {
+				t.Errorf("%s: %+v", key, row)
+			}
+		}
+	})
+}
+
+func identitiesOf(t *testing.T, side boundCapture) []identity {
+	t.Helper()
+	result, err := identities(side, new(budget))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return result
+}

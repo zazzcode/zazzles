@@ -38,6 +38,9 @@ func TestSharedHelperBundle(t *testing.T) {
 	t.Setenv("JUDGE_ONLY_FAMILY", "")
 	old := newJudgeClient
 	t.Cleanup(func() { newJudgeClient = old })
+	// The pinned pairs come from the scanner before operand positions; the
+	// regeneration writes them as that scanner did.
+	emulateScannerWithoutOperandPositions(t)
 	git, err := exec.LookPath("git")
 	if err != nil {
 		t.Fatal(err)

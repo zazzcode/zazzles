@@ -187,3 +187,10 @@ None.
     bytes per item); 25.3 KB on rows against 8.3 KB once. A Python application, 64 items in 7 versions: 42.0 KB (657
     bytes per item); 22.4 KB on rows against 3.5 KB once. Responses were 0.6 to 6.4 MB. No row of these older reports
     had a null meaning.
+- 2026-12-15 · **AC-9 recorded.** `agent/install/install.sh install --detected` into a new Git repository holding only a
+  `package.json`, from a temporary directory outside the checkout. The pinned strategy capture was copied into that
+  repository. The installed `.zazzles/bin/remediate` ran `scan-inspect` and then `scan-packet` on it with an empty
+  environment, `PATH=/usr/bin:/bin` and the repository as working directory; the launcher names no checkout path. Both
+  exited 0. All three items printed `question_version`; the two judged items printed a meaning on every row, for
+  example `shell_syntax_protection = vulnerable` under `command-components-v5`; `answer_meanings` carried the note and
+  the questions of both versions, with `guard_bypass` as a general form.

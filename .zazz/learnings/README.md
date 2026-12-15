@@ -7,7 +7,7 @@ states the verdicts first.
 | Topic | Read it for |
 |---|---|
 | [Detection generalization](detection-generalization/README.md) | Finding vulnerabilities without a hand-written analyzer per driver, ORM, validator and version: what to record, what to send the judge, what to ask, and which strategies were accepted |
-| [Remediation review workload](remediation-framework/plan-review-gate-validation-2026-12-10.md) | Historical measurements of planning effort, revisions and independent review |
+| [Remediation framework](remediation-framework/README.md) | Turning scan findings into verified repairs: outcomes of the pilots, why repairs stay incomplete, reviews, stacks, isolation and unattended runs |
 
 ## How to add to this
 

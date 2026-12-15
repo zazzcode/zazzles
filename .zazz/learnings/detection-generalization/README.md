@@ -47,6 +47,7 @@ When a finding gets its own page is stated in the [learnings root](../README.md#
 | [Judge requests](judge-requests.md) | What to send, what not to trim, certainty and stability |
 | [Package and library knowledge](package-knowledge.md) | Drivers, ORMs, versions, validators, NoSQL: what generalizes and what is specific |
 | [Experiment method](experiment-method.md) | How to test a change so that the result can be believed, and the mistakes made |
+| [False confirmations](false-confirmations.md) | Why the scan confirms safe code, how confidence relates to it in three languages, and the leads to reduce it (2026-12-15) |
 | [Open leads](open-leads.md) | What could become a change, in order, and what a pull request needs |
 | [Judge model comparison](judge-model-comparison.md) | Gemini and gpt-6-luna on identical requests: what differs, what makes the comparison fair, what is not measured (2026-11-26) |
 | [Request wording and agreement](request-wording-and-agreement.md) | Why text changes reshuffle answers, why added facts and two-wording agreement were not kept (2026-11-26) |

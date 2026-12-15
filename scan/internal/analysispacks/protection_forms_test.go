@@ -1,0 +1,213 @@
+package analysispacks_test
+
+import (
+	"encoding/hex"
+	"flag"
+	"os"
+	"slices"
+	"sort"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+)
+
+var updateDocs = flag.Bool("update", false, "rewrite docs/scan/protection-forms.md from the catalog")
+
+const protectionFormsDoc = "../../../docs/scan/protection-forms.md"
+
+// TestProtectionCatalogWellFormed is AC-7: unique sorted IDs, closed
+// vocabularies, disjoint bases and a one-sentence limit on every row.
+func TestProtectionCatalogWellFormed(t *testing.T) {
+	forms := analysispacks.ProtectionForms()
+	if len(forms) == 0 {
+		t.Fatal("empty catalog")
+	}
+	contexts := analysispacks.XSSOutputContexts()
+	effects := []string{"encoded", "sanitized", "contained", "fixed_origin", "bound_parameter", "model_judged", "none"}
+	seen := map[string]bool{}
+	for i, p := range forms {
+		if i > 0 && forms[i-1].ID >= p.ID {
+			t.Errorf("IDs not sorted and unique at %s", p.ID)
+		}
+		if seen[p.ID] {
+			t.Errorf("duplicate ID %s", p.ID)
+		}
+		seen[p.ID] = true
+		if len(p.Kinds) == 0 || !slices.Equal(p.Languages, []string{"javascript"}) {
+			t.Errorf("%s: kinds %v languages %v (phase A is JS/TS only)", p.ID, p.Kinds, p.Languages)
+		}
+		if p.Form == "" || !strings.HasSuffix(p.Form, ".") {
+			t.Errorf("%s: form must be a sentence", p.ID)
+		}
+		if p.Limit == "" || !strings.HasSuffix(p.Limit, ".") || strings.Count(p.Limit, ". ") > 0 {
+			t.Errorf("%s: limit must be one sentence: %q", p.ID, p.Limit)
+		}
+		if !slices.Contains([]string{"any", "client", "server"}, p.Environment) {
+			t.Errorf("%s: environment %q", p.ID, p.Environment)
+		}
+		if !slices.Contains(effects, p.Effect) {
+			t.Errorf("%s: effect %q", p.ID, p.Effect)
+		}
+		if p.Methods == nil || p.Contexts == nil {
+			t.Errorf("%s: methods and contexts are lists, never null", p.ID)
+		}
+		if len(p.Methods) > 0 && p.Library == "" {
+			t.Errorf("%s: methods without a library", p.ID)
+		}
+		switch p.Basis {
+		case analysispacks.ProtectionRecognized:
+			if p.Recognizer == "" || p.Effect == "none" || p.Effect == "model_judged" {
+				t.Errorf("%s: a recognized row names its recognizer and a protection effect", p.ID)
+			}
+		case analysispacks.ProtectionJudged:
+			if p.Recognizer == "" || !p.NeedsModel || p.Effect == "none" || p.RecognizerMode() != "" {
+				t.Errorf("%s: a judged row names its policy and needs the model", p.ID)
+			}
+		case analysispacks.ProtectionNotRecognized:
+			if p.Recognizer != "" || p.Effect != "none" || p.NeedsModel || len(p.Contexts) != 0 || p.RecognizerMode() != "" {
+				t.Errorf("%s: a not-recognized row has no recognizer, context or effect", p.ID)
+			}
+		default:
+			t.Errorf("%s: basis %q", p.ID, p.Basis)
+		}
+		if slices.Contains(p.Kinds, "xss_candidate") {
+			for _, c := range p.Contexts {
+				if !slices.Contains(contexts, c) {
+					t.Errorf("%s: context %s is not an XSS output context", p.ID, c)
+				}
+			}
+			if p.Basis == analysispacks.ProtectionRecognized && (len(p.Contexts) == 0 || !p.NeedsModel) {
+				t.Errorf("%s: XSS protection names its contexts and needs the model's answers", p.ID)
+			}
+		}
+	}
+	// A row's lists are copies: changing one changes nothing in the catalog.
+	forms[0].Kinds[0] = "changed"
+	if analysispacks.ProtectionForms()[0].Kinds[0] == "changed" {
+		t.Fatal("ProtectionForms shares its slices")
+	}
+	digest := analysispacks.ProtectionCatalogDigest()
+	if _, err := hex.DecodeString(digest); err != nil || len(digest) != 64 || strings.ToLower(digest) != digest {
+		t.Fatalf("digest %q", digest)
+	}
+	if digest != analysispacks.ProtectionCatalogDigest() {
+		t.Fatal("digest is not stable")
+	}
+	if row, ok := analysispacks.LookupProtectionForm("xss.js.he-encode"); !ok || row.Library != "he" {
+		t.Fatal("lookup by ID")
+	}
+	if _, ok := analysispacks.LookupProtectionForm("absent"); ok {
+		t.Fatal("lookup of an absent ID")
+	}
+}
+
+// TestXSSOutputContextsMatchQuestion keeps the declared contexts equal to the
+// single contexts the output_context question offers.
+func TestXSSOutputContextsMatchQuestion(t *testing.T) {
+	var choices []string
+	for _, c := range analysispacks.XSSChoices("output_context") {
+		if c["value"] != "unknown" {
+			choices = append(choices, c["value"])
+		}
+	}
+	got, want := append([]string{}, analysispacks.XSSOutputContexts()...), choices
+	sort.Strings(got)
+	sort.Strings(want)
+	if !slices.Equal(got, want) {
+		t.Fatalf("contexts %v, question choices %v", got, want)
+	}
+}
+
+// TestProtectionPathRowsMatchEnforcingKinds is the path half of AC-5 at the
+// catalog level; langjs runs a fixture for each JS row.
+func TestProtectionPathRowsMatchEnforcingKinds(t *testing.T) {
+	var kinds []string
+	for _, p := range analysispacks.ProtectionForms() {
+		if kind, ok := strings.CutPrefix(p.ID, "path.js."); ok {
+			kinds = append(kinds, kind)
+		}
+	}
+	want := analysis.EnforcingPathGuardKinds()
+	sort.Strings(kinds)
+	sort.Strings(want)
+	if !slices.Equal(kinds, want) {
+		t.Fatalf("path rows %v, enforcing kinds %v", kinds, want)
+	}
+}
+
+// TestProtectionFormsDocCurrent is AC-7: the user page is the catalog rendered.
+func TestProtectionFormsDocCurrent(t *testing.T) {
+	want := renderProtectionForms()
+	if *updateDocs {
+		if err := os.WriteFile(protectionFormsDoc, []byte(want), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := os.ReadFile(protectionFormsDoc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != want {
+		t.Fatal("docs/scan/protection-forms.md is stale; run go test ./scan/internal/analysispacks -run TestProtectionFormsDocCurrent -update")
+	}
+}
+
+func renderProtectionForms() string {
+	var b strings.Builder
+	b.WriteString(`# Protection forms for JavaScript and TypeScript
+
+[Code Scan documentation](README.md) · [Analysis rules](analysis/README.md) · [Interpreting results](interpreting-results.md)
+
+This page lists the JavaScript and TypeScript repair shapes Code Scan knows, by finding kind, and
+what a rescan records for each. It is generated from the catalog in
+` + "`scan/internal/analysispacks/protection_forms.go`" + `; do not edit it by hand. Tests run the
+rows through the scanner: a row the scanner stops accepting fails the build, and so does a module
+added to the XSS encoder table or an enforcing path guard kind added without a row. Python and PHP
+have no rows yet.
+
+Each row has one of three bases:
+
+- **Recognized**: write the form exactly as stated and a rescan records the protection fact the
+  finding's policy needs. When Needs model is yes, a Protected result also needs the decision
+  model's consistent answers.
+- **Judged**: the scanner records the evidence and the decision model decides. The form is a
+  correct repair, but no scanner fact makes it Protected by itself.
+- **Not recognized**: a common repair that no recognizer accepts. A rescan records no protection
+  fact for it, even when the repair is correct.
+
+Read the form, environment and limit together: they state every condition the recognizer
+needs. A neighbouring shape that the form does not name is not promised, even when it looks
+equivalent, and a limit that says the recognizer also accepts a shape does not make that shape a
+protection. Contexts are XSS output contexts or operand slots; an empty cell means the row is not
+specific to one.
+
+`)
+	b.WriteString("Catalog digest: `" + analysispacks.ProtectionCatalogDigest() + "`.\n")
+	sections := []struct{ basis, title string }{
+		{analysispacks.ProtectionRecognized, "Recognized forms"},
+		{analysispacks.ProtectionJudged, "Judged forms"},
+		{analysispacks.ProtectionNotRecognized, "Forms not recognized"},
+	}
+	for _, s := range sections {
+		b.WriteString("\n## " + s.title + "\n\n")
+		b.WriteString("| ID | Kinds | Form | Environment | Contexts | Effect | Needs model | Limit |\n")
+		b.WriteString("|---|---|---|---|---|---|---|---|\n")
+		for _, p := range analysispacks.ProtectionForms() {
+			if p.Basis != s.basis {
+				continue
+			}
+			model := "no"
+			if p.NeedsModel {
+				model = "yes"
+			}
+			cells := []string{"`" + p.ID + "`", strings.Join(p.Kinds, ", "), p.Form, p.Environment, strings.Join(p.Contexts, ", "), p.Effect, model, p.Limit}
+			for i, c := range cells {
+				cells[i] = strings.ReplaceAll(c, "|", `\|`)
+			}
+			b.WriteString("| " + strings.Join(cells, " | ") + " |\n")
+		}
+	}
+	return b.String()
+}

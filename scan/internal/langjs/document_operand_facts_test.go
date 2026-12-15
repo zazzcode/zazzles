@@ -129,9 +129,16 @@ func TestDocumentOperandFacts(t *testing.T) {
 		{"catch keeps the raw value", `export default async function handler(req, res) {
   let key = req.body?.id;
   try { key = new ObjectId(key); }
+  catch { res.status(400); }
+  return res.json(await items.findOne({ _id: key }));
+}`, "only calls response methods and does not replace `key`"},
+		// A catch with a return at any depth may stop the request: no sentence.
+		{"catch with a conditional return", `export default async function handler(req, res) {
+  let key = req.body?.id;
+  try { key = new ObjectId(key); }
   catch { if (!key) return res.status(400).json({}); }
   return res.json(await items.findOne({ _id: key }));
-}`, "neither stops the request nor replaces `key`"},
+}`, ""},
 		{"catch stops, safe twin", `export default async function handler(req, res) {
   let key = req.body?.id;
   try { key = new ObjectId(key); }

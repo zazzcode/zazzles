@@ -130,7 +130,7 @@ func TestDocumentOperandFactsNonStoppingWording(t *testing.T) {
   return res.json(await items.findOne({ name }));
 }`
 	joined := strings.Join(operandFactTexts(operandRecord(t, handler, nil)), "\n")
-	if !strings.Contains(joined, "so this statement does not stop the request when its test is true") {
+	if !strings.Contains(joined, "so when its test is true this statement stops the request only if one of those calls throws") {
 		t.Errorf("the non-stopping check is not described:\n%s", joined)
 	}
 	if strings.Contains(joined, "still run") {

@@ -30,23 +30,23 @@ func (p *operandProof) valueShapeFacts(values []operandValue) []operandFact {
 // the statement with the call contain no type test of it that returns or throws
 // and no conversion of it. It says what was read, not that nothing checks it.
 func (p *operandProof) bodyValueFacts(values []operandValue) []operandFact {
-	m, prior, site := p.hm, p.prior, p.site
+	m, site := p.hm, p.site
 	if site == nil {
 		return nil
 	}
 	var out []operandFact
 	for _, v := range values {
-		if !requestBody.MatchString(v.dep.Source.Text) || len(v.names) == 0 || v.converted() || !p.movesUnchanged(v.dep.Transfers) {
+		if !requestBody.MatchString(v.dep.Source.Text) || (len(v.names) == 0 && len(v.callNames) == 0) || v.converted() || !p.movesUnchanged(v.dep.Transfers) {
 			continue
 		}
-		if reassigned(m, prior, v.names) {
+		if p.reassigned(v.names) {
 			continue
 		}
 		read, ok := p.readObservation(v)
 		if !ok {
 			continue
 		}
-		out = append(out, operandFact{m, site, "`" + v.label + "` is read from the request body and reaches the call through reads and assignments only. " + read + " A field of a JSON request body can hold any JSON value, an object or an array included."})
+		out = append(out, operandFact{m, site, "`" + v.label + "` is read from the request body and reaches the call without a conversion: " + unchangedSteps + " " + read + " A field of a JSON request body can hold any JSON value, an object or an array included."})
 	}
 	return out
 }
@@ -147,8 +147,14 @@ func keepsValue(m *sourceModule, n *sitter.Node) bool {
 		return false
 	}
 	switch n.Kind() {
-	case "identifier", "shorthand_property_identifier", "member_expression", "subscript_expression", "object", "array", "pair", "spread_element", "ternary_expression":
+	case "identifier", "shorthand_property_identifier", "member_expression", "object", "array", "pair", "spread_element":
 		return true
+	case "subscript_expression":
+		// C[value] returns what C holds; only a fixed key reads the value.
+		idx := unwrapParens(n.ChildByFieldName("index"))
+		return idx != nil && (idx.Kind() == "string" || idx.Kind() == "number")
+	case "ternary_expression":
+		return nullChoice(m, n) // the value or nothing; any other choice may pick another value
 	case "await_expression":
 		return n.NamedChildCount() == 1 && keepsValue(m, n.NamedChild(0))
 	case "binary_expression":
@@ -212,17 +218,16 @@ func emptinessTest(m *sourceModule, use, test *sitter.Node) bool {
 }
 
 // reassigned reports a prior statement that assigns one of names again, so the
-// value at the call may not be the one read. A try whose catch neither stops
-// the request nor assigns the name still lets the value read through.
-func reassigned(m *sourceModule, prior []*sitter.Node, names []string) bool {
-	for _, st := range prior {
+// value at the call may not be the one read. A try after which the name may
+// still hold its earlier value (catchKeeps) still lets the value read through.
+func (p *operandProof) reassigned(names []string) bool {
+	for _, st := range p.prior {
 		for _, name := range names {
-			if !assigns(m, st, name) {
+			if !assigns(p.hm, st, name) {
 				continue
 			}
 			if st.Kind() == "try_statement" {
-				h := st.ChildByFieldName("handler")
-				if h != nil && h.ChildByFieldName("body") != nil && !exitsBlock(m, h.ChildByFieldName("body")) && !assigns(m, h, name) && st.ChildByFieldName("finalizer") == nil {
+				if _, _, ok := p.catchKeeps(st, name); ok {
 					continue
 				}
 			}
@@ -640,8 +645,7 @@ func (p *operandProof) helperKeyFacts(values []operandValue) []operandFact {
 				continue
 			}
 			if reviver {
-				text := body.Utf8Text(fm.src)
-				if strings.Contains(text, "new RegExp(") {
+				if constructsRegExp(fm, body) {
 					out = append(out, operandFact{fm, f, "The JSON.parse reviver " + name + " (line " + lineOf(f) + ") contains `new RegExp(...)`. What a reviver returns replaces the parsed value, so where it returns that expression the parsed value holds a regular expression object, which MongoDB matches as a pattern where a value is compared."})
 				}
 				continue
@@ -672,4 +676,19 @@ func comparedOperand(text string) string {
 		}
 	}
 	return ""
+}
+
+// constructsRegExp reports a new RegExp(...) expression in n.
+func constructsRegExp(m *sourceModule, n *sitter.Node) bool {
+	if n.Kind() == "new_expression" {
+		if c := n.ChildByFieldName("constructor"); c != nil && c.Utf8Text(m.src) == "RegExp" {
+			return true
+		}
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if constructsRegExp(m, n.NamedChild(i)) {
+			return true
+		}
+	}
+	return false
 }

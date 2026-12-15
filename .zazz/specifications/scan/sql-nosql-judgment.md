@@ -233,3 +233,71 @@ fixed, each with a test in `TestDocumentOperandObservations`, `TestDocumentOpera
 | AC | Criterion | Status |
 |---|---|---|
 | N16 | Each round-6 item has a test; gates green | Met offline |
+
+### 2026-12-14 — Round 7: observations literally true (branch `scan-operand-observation-truth`)
+
+**Request.** An independent review reproduced false operand observations. Rule applied: prefer withholding a
+sentence or clause over cleverer analysis; withhold only for inputs where the sentence could be false.
+
+**Changes.**
+
+- Scope: a value's names come only from transfers in the handler's own scope (`names`) or in the function
+  that holds the call (`callNames`); names bound before a field read are containers, not the value. A listed
+  check or call needs a whole identifier or access path of the value, not rebound below the handler body
+  (block, loop, catch, callback parameter). Nested functions are not read for checks or calls.
+- Call site: the handler statement is the one holding the call, a callback passed in it, or the resolved
+  `helper_call` the scanner followed; a method of the same name elsewhere no longer anchors it. Otherwise
+  the site is not located and no read observation is sent.
+- Branches: "only answers" means every statement is a call chain of response methods on the handler's
+  response parameter. "Can stop" means a `return` or `throw` at any depth outside nested functions.
+- Wording made literal (bytes change on every record with these sentences): the non-stopping check now says
+  "neither returns nor throws: its branch only calls methods of the response `res`, so when its test is true
+  this statement stops the request only if one of those calls throws"; the absence sentence drops "that can
+  stop the request" and "no conversion of it" (a conversion of a copy does not change the value at the call,
+  so it no longer withholds the sentence) and names any exempt `if` line; "reads and assignments only" became
+  "without a conversion" plus the exact list of steps `unchanged` accepts. `keepsValue` no longer accepts a
+  computed lookup `C[x]` or a choice other than value-or-null in an assignment.
+- Catch: the catch block must be empty or only call response methods, with no `return`/`throw` at any depth;
+  the `try` must assign the value exactly once; no `finally` may assign it. "The request value" only when the
+  value was bound by a plain read and not assigned again; otherwise "the value it had before the try
+  statement". `reassigned` uses the same rule.
+- Absence sentence withheld when any `typeof` operand may be the value: its path in any spelling
+  (`req.body["name"]`, `req.body?.name`), another object's field of that name (`body.name`) unless rooted at
+  the request object with a different path (`req.query.name`), a local assigned from the value or a renaming
+  pattern, a computed access, a callback parameter, or any such `typeof` in a nested function.
+- Item 7: a shadowed `String` (or other conversion) is not a native conversion (`nativeCall`). Middleware in
+  an array or a fastify options object was already named through middleware evidence; regression tests added.
+- Reviver fact: syntax `new RegExp(...)`, not text (a comment no longer matches).
+
+**Sentences attacked** (A aliasing, S shadowing, N nested functions, L loops/labels, W switch, T ternary,
+O logical short-circuit, C async callbacks, Q optional chaining, R early returns):
+
+| Sentence | Tried | Result |
+|---|---|---|
+| `$expr` / expression stage | A, S, N, T, Q | names only from the call's function, not rebound; functions skipped |
+| Non-stopping check | L, W, O, R, nested exit, other receiver | whitelist of response calls on `res`; else none |
+| Converted copy | A, S (shadowed `String`), N, O, typeof sibling | every may-be-value part inside a native conversion; no function in the test |
+| Catch keeps value | nested exit, call in catch, finally, two assignments, inner `let`, defaults | withheld or "value before the try" |
+| Body value / `JSON.parse` steps | computed lookup, ternary choice, defaults | step list stated; lookups and choices excluded |
+| No `typeof` test | A, S, N, L, W, T, O, C, Q, R, computed key | withheld (`TestDocumentOperandAbsenceWithheld`) |
+| Other checks that test it | S, N, member property of another object, containers | whole name/path in handler scope only |
+| Passed to unread call | S, N (callback parameter), native conversions | callbacks skipped; conversions not listed |
+| Function holding the call; route middleware | array, fastify options | unchanged; vacuously true when absent |
+| Key filter one level; reviver `RegExp` | comment text | structural match; syntax match |
+
+Known limits: a check through an alias is not listed under "Other checks" (incomplete list, not false); a
+`typeof` of an unrelated local whose name ends in the field name withholds the absence sentence.
+
+**Protocol version.** The wire rule in [interpreting results](../../../docs/scan/interpreting-results.md#evidence-wire-versions-and-historical-judgments)
+says representation changes invalidate exact replay and need a fresh judgment; it does not require a new
+protocol ID for fact text. `document-operation-v3` is unreleased and lives only in this draft stack, so it
+stays v3. `TestDocumentProtocolAcrossReaders` (in `agent/cli`, where both public CLIs can run; Go's internal
+rule blocks one package importing both readers) saves a judged record through the real scanner with a local
+stub judge and reads it with the agent reader; a one-sided bump fails it.
+
+| AC | Criterion | Status |
+|---|---|---|
+| N17 | Each reviewer input fails on `3bd4741e` and passes now | Met: `TestDocumentOperandFactsLiterallyTrue` |
+| N18 | Typeof forms the absence sentence must not deny | Met: `TestDocumentOperandAbsenceWithheld` |
+| N19 | A fresh judged document report passes both readers; a one-sided protocol change fails | Met: `TestDocumentProtocolAcrossReaders` |
+| N20 | Gates green | Met offline; paid result to be re-measured by the lead |

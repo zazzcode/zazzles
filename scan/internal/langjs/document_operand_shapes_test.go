@@ -21,7 +21,7 @@ func TestDocumentOperandObservations(t *testing.T) {
   const { name } = req.body || {};
   if (typeof name !== 'string') res.status(400);
   return res.json(await items.findOne({ name }));
-}`, "contain no `typeof` test of `name` that can stop the request", "", nil},
+}`, "contain no `typeof` test of `name` outside the condition of the if statement at line 5", "", nil},
 		{"body value after an emptiness test", `export default async function handler(req, res) {
   const { name } = req.body ?? {};
   if (!name) return res.status(400).json({});
@@ -65,11 +65,13 @@ export default async function handler(req, res) {
   if (typeof name === 'string') { return res.json(await items.findOne({ name })); }
   return res.status(400).json({});
 }`, "", "can hold any JSON value", nil},
+		// A converted copy does not change the value the call receives: the
+		// sentence about the raw value stays true; the copy gets none.
 		{"body value converted before the call", `export default async function handler(req, res) {
   const { name } = req.body || {};
   const text = String(name);
   return res.json(await items.findOne({ name, text }));
-}`, "", "`name` is read from the request body", nil},
+}`, "`name` is read from the request body", "`text` is read from the request body", nil},
 		{"body value under $eq", `export default async function handler(req, res) {
   const { name } = req.body || {};
   return res.json(await items.findOne({ name: { $eq: name } }));

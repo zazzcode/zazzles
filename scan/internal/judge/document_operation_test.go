@@ -151,7 +151,7 @@ func TestDocumentOperationScannerFacts(t *testing.T) {
 	}
 	use := documentUse()
 	fact := analysis.Evidence{Kind: analysis.DocumentOperandFacts, Text: "if (typeof name !== 'string') res.status(400);",
-		ModelText: "`if (typeof name !== 'string') res.status(400);` (line 8) answers the request but neither returns nor throws",
+		ModelText: "`if (typeof name !== 'string') res.status(400);` (line 8) neither returns nor throws: its branch only calls methods of the response `res`",
 		Span:      analysis.Span{File: "app.js", StartLine: 8, EndLine: 8}}
 	use.Completeness.Evidence[analysis.DocumentOperandFacts] = []analysis.Evidence{fact}
 	payload, err := c.payloadForm(use, true)

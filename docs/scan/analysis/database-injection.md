@@ -124,28 +124,43 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   first. A fact only exposes a possible weakness; none leans toward `data_only` or Protected. Each sentence cites
   its line and is literally true of the lines it cites; a fact about what is absent says only what the scanner
   read. A record with no fact keeps its request byte for byte. The facts:
-  - a check of a value whose branch only answers the request (`res.status(400)`) and neither returns nor
-    throws: this statement does not stop the request;
-  - a check that tests a converted copy (`String(x).length`) of a value, when the steps read from the value
+  - a check of a value with no `else` whose branch only calls methods of the response parameter
+    (`res.status(400)`): it neither returns nor throws, so when its test is true it stops the request only if
+    one of those calls throws;
+  - a check that tests a converted copy (`String(x).length`, an unshadowed native conversion) of a value, when
+    every part of the test that may be the value is inside the conversion and the steps read from the value
     to the call do not apply that conversion;
-  - a `try` that converts a value in place, with a `catch` that neither stops the request nor replaces it;
+  - a `try` that assigns a value once, by a call that takes it, with a `catch` that does not assign it and is
+    empty or only calls methods of the response, and no `finally` that assigns it: after it the value still
+    holds what it held before the `try` (the request value when it was bound by a plain read);
   - a value in the call's own literal arguments inside `$expr`, or in an expression stage (`$set`,
     `$addFields`, `$project`, `$group`, `$replaceWith`, `$replaceRoot`) of an update or aggregation pipeline,
-    not under `$literal` and not a number or boolean conversion;
-  - a request-body value, or a `JSON.parse` result with no reviver, that reaches the call through reads,
-    assignments and returns only (not under a comparison operator, `$in`, `$nin` or `$literal`): the sentence
-    says which handler lines were read (those before the call and the one with it), that they contain no
-    `typeof` test of the value that can stop the request and no conversion of it, lists other stopping checks
-    there that test it and calls there that take it or its source object and were not read (standard-library
-    calls are not listed; each list stops at five items and counts the rest), and says when the function that
-    holds the call is not covered, and when route middleware is not covered (middleware or validation
-    evidence on the record, or a route registration that passes callables before its handler). The value is
-    named by its local names and by its source path with each field projection (`req.body.name`). It is not
-    stated when the lines read contain such a `typeof` test or conversion; a `typeof` test in an `if` whose
-    branch calls anything other than a response method counts as one that can stop the request;
+    not under `$literal` and not a number or boolean conversion, named by a variable of the function that
+    holds the call;
+  - a request-body value, or a `JSON.parse` result with no reviver, that reaches the call without a
+    conversion (each traced step is a read, an assignment, an await, an argument or return, a `??` or `||`
+    default, a choice between the value and null or between two objects, or a literal that holds it; not under
+    a comparison operator, `$in`, `$nin` or `$literal`): the sentence says which handler lines were read
+    (those before the call and the one with it) and that they contain no `typeof` test of the value, lists
+    other checks there that can stop the request (a `return` or `throw` at any depth) and test it, and calls
+    there that take it or its source object and were not read (standard-library calls and native conversions
+    are not listed; each list stops at five items and counts the rest), and says when the function that holds
+    the call is not covered, and when route middleware is not covered (middleware or validation evidence on
+    the record, or a route registration that passes callables before its handler).
+  Scope rules keep these sentences literal. The value is named only by names bound in the handler's own scope
+  (a name of the function that holds the call says nothing about the handler) and by its source path with
+  each field projection (`req.body.name`); a listed check or call must contain that whole name or path, not
+  rebound in a block, loop, catch or callback below the handler. Nested functions are not read for checks or
+  calls. The handler statement that reaches the call is the one holding the call itself, a callback passed in
+  it, or the resolved helper call the scanner followed; otherwise no such sentence is sent. The absence
+  sentence is withheld when any `typeof` operand there may be the value: another name of the field
+  (`body.name`, `req.body["name"]`), a local assigned from the value, a computed access, a parameter of a
+  callback, or any `typeof` in a nested function. A `typeof` test in the condition of an `if` with no `else`
+  whose branch only calls methods of the response is named instead ("outside the condition of the if
+  statement at line N");
   - a helper whose every return is `Object.fromEntries(Object.entries(p).filter(([k]) => !k.startsWith('$')))`
     on its parameter, without a self-call on the remaining values: it removes such keys only at that level;
-  - a `JSON.parse` reviver whose body contains `new RegExp(...)`.
+  - a `JSON.parse` reviver whose body contains a `new RegExp(...)` expression.
   Removed, because they lean safe: a number or JSON placed in JavaScript text, the output of a closed schema,
   `$in`/`$nin` and comparison operands, constant-table lookups, literal computed keys, recursive key filters,
   revivers that remove keys, and the comparison of type-limited and unlimited sibling values.

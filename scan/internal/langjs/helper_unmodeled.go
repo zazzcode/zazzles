@@ -52,6 +52,9 @@ func (f *flow) carryUnmodeledInputs(ret value, child *flow, hm *sourceModule, he
 	for _, a := range args {
 		carried = combine(carried, a)
 	}
+	// The result may hold what the arguments carry, not their member
+	// structure: only the dependencies and gaps travel.
+	carried = value{deps: carried.deps, gaps: carried.gaps}
 	if len(carried.deps) == 0 && len(carried.gaps) == 0 {
 		return ret
 	}
@@ -117,12 +120,43 @@ func (f *flow) localReceives(fn *sitter.Node, values []value) {
 	changed := false
 	for _, v := range values {
 		if holdsUnmodeled(v, 0) {
-			local, changed = combine(local, v), true
+			if added, ok := newToLocal(local, v); ok {
+				local, changed = combine(local, added), true
+			}
 		}
 	}
 	if changed {
 		f.env[name] = local
 	}
+}
+
+// newToLocal keeps the part of a received value that the local does not
+// already hold: dependencies on a source it has no dependency on, and
+// unmodeled results it does not carry. A source the local already depends on
+// adds no second path.
+func newToLocal(local, v value) (value, bool) {
+	sources := map[analysis.Span]bool{}
+	for _, d := range local.deps {
+		sources[d.Source.Span] = true
+	}
+	results := map[analysis.Span]bool{}
+	for _, g := range unmodeledResults(local, 0) {
+		results[g.At] = true
+	}
+	var out value
+	for _, d := range v.deps {
+		if !sources[d.Source.Span] {
+			sources[d.Source.Span] = true
+			out.deps = append(out.deps, d)
+		}
+	}
+	for _, g := range unmodeledResults(v, 0) {
+		if !results[g.At] {
+			results[g.At] = true
+			out.gaps = append(out.gaps, g)
+		}
+	}
+	return out, len(out.deps)+len(out.gaps) > 0
 }
 
 // holdsUnmodeled reports a value that is, or depends on, a result the scanner

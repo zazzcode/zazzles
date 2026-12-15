@@ -57,7 +57,8 @@ applications were used to develop the scanner.
 | 3 | [02 Strategy cards](02-strategy-cards.md) | One installed card per strategy, the router and the installer support | 01, with its selection check passed |
 | 4 | [04 Attempt limit and review log](04-attempt-limit-and-review-log.md) | At most three failed attempts for an item over all runs, and a report for the owner | 02 |
 | 4a | [05 Answer meanings](05-answer-meanings.md) | What each model question asks and what each answer claims, in the packet and the HTML report, from one catalog beside the scanner's questions | 01 for the branch |
-| 5 | [The design test](02-strategy-cards.md#5-the-design-test) | Proof that 00, 01, 02 and 04 work together, with the pass rule fixed now | 00, 01, 02, 04, 05 installed |
+| 4b | [06 Shared code](06-shared-code.md) | Which places in the code several entries reach, saved by the scanner (06a), carried in the packet with a guide for deciding (06b), and middleware definitions (06c). Reviewed twice, accepted by the lead 2026-12-15 | 01 for 06a; 02 for 06b |
+| 5 | [The design test](02-strategy-cards.md#5-the-design-test) | Proof that 00, 01, 02 and 04 work together, with the pass rule fixed now | 00, 01, 02, 04, 05, 06a and 06b installed |
 | Beside | [03 Record reach question](03-record-reach-question.md) | One model question about which records an ordinary request can reach. **Its experiment failed on 2026-12-15; it does not ship** | None |
 
 No other repair work on applications starts before the design test passes. 03 is not part of that test and does not ship. The
@@ -116,3 +117,5 @@ refresh of an older installation with edited standards, verify, rollback and rem
   table above said to revisit document scopes 2 and 3 if 03 failed. Changed to stay stopped (lead default, open to the
   owner's revision), because three reviews of that approach failed on their own grounds.
 - 2026-12-15 · Added 05, at the owner's decision to say what each question and answer means before the design test.
+- 2026-12-15 · Added 06, at the owner's request to state shared code in the scanner and decide repairs in the guide.
+  Reviewed twice and accepted by the lead. The design test gains set D (06 section 10).

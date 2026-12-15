@@ -298,3 +298,50 @@ func markFixtureRoot(t *testing.T, dir string) {
 		t.Fatal(err)
 	}
 }
+
+func TestPortableSetupGuide(t *testing.T) {
+	for _, tc := range []struct {
+		path string
+		args string
+	}{
+		{setupPath, "install --target ."},
+		{separateSetupPath, "install --separate-setup --target ."},
+	} {
+		t.Run(filepath.Base(tc.path), func(t *testing.T) {
+			var first string
+			for range 2 {
+				source, target := fixtureSource(t), fixtureTarget(t)
+				invoke(t, source, target, strings.Fields(tc.args)...)
+				guide := readFixture(t, target, tc.path)
+				if strings.Contains(guide, source) || strings.Contains(guide, target) {
+					t.Fatal("shareable setup embeds a local checkout path")
+				}
+				if first != "" && guide != first {
+					t.Fatal("setup changed between equivalent installations")
+				}
+				first = guide
+				start := strings.LastIndex(guide, "\n```sh\n")
+				if start < 0 {
+					t.Fatal("missing refresh example")
+				}
+				command, _, ok := strings.Cut(guide[start+len("\n```sh\n"):], "\n```")
+				if !ok {
+					t.Fatal("unterminated refresh command")
+				}
+				const script = "trusted tool's installer"
+				writeFixture(t, source, script, "#!/bin/sh\nprintf '%s\\n' \"$@\"\n", 0o700)
+				unset := exec.Command("/bin/sh", "-c", command)
+				unset.Dir, unset.Env = target, []string{}
+				if out, err := unset.CombinedOutput(); err == nil || !bytes.Contains(out, []byte("ZAZZLES_INSTALLER")) {
+					t.Fatalf("missing installer diagnostic = %q, err = %v", out, err)
+				}
+				cmd := exec.Command("/bin/sh", "-c", command)
+				cmd.Dir = target
+				cmd.Env = []string{"ZAZZLES_INSTALLER=" + filepath.Join(source, script)}
+				if got, err := cmd.CombinedOutput(); err != nil || string(got) != strings.ReplaceAll(tc.args, " ", "\n")+"\n" {
+					t.Fatalf("refresh arguments = %q, err = %v", got, err)
+				}
+			}
+		})
+	}
+}

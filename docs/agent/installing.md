@@ -30,7 +30,8 @@ manifest. When multiple skill generations coexist, explicitly select
 ## Check the target layout
 
 Review the files you intend to share. The installer never stages them.
-Inspect your own ignore rules and any local paths in generated setup instructions.
+Inspect your own ignore rules. Older setup guides can contain local paths.
+Refresh the installation before sharing those guides.
 
 | Under `.zazzles/` | Purpose | Git policy |
 |---|---|---|
@@ -126,9 +127,14 @@ and service permissions belong to the operator. See the [workflow design](how-it
 
 ## Update, roll back and remove
 
-The setup guide records the exact install command. Repeat it from the same trusted
-source path to refresh the target. An identical bundle results in no changed managed
-files. The installer stores the active bundle and one previous bundle for rollback.
+The generated setup guide omits local checkout paths. Set `ZAZZLES_INSTALLER`
+in your shell to the absolute path of `agent/install/install.sh` in your
+trusted Zazzles checkout. Run the guide's refresh command from the application
+directory containing `.zazzles/`. It targets that directory directly and
+preserves `--separate-setup` when used. Keep the variable out of shared files.
+An identical bundle leaves managed files unchanged. The installer stores
+the active bundle and one previous bundle for rollback. Rolling back to an
+older guide can restore local paths.
 `verify` checks managed paths, modes, hashes and the rollback archive.
 
 ```sh

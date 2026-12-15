@@ -39,8 +39,24 @@ detection unchanged. Run `TestInstallerFixtureInsideRepository` and the
 installer suite with a temporary enclosing Git marker. Check that the
 enclosing directory receives no guides, commands or installation state.
 
+## Portable setup instructions
+
+Keep local source and target paths out of both generated guide variants.
+For the same inputs and setup mode, require identical guide bytes across
+install directories. Run the documented refresh command from the target
+directory with a trusted installer path supplied by the operator. Exercise
+spaces and quotes in that path, refuse an unset path and preserve the
+separate guide option. Check preview, upgrade, verification and rollback
+with existing ownership rules. Keep project files and caller evidence intact.
+Run `go test ./agent/install -count=1` for `TestPortableSetupGuide` and
+the lifecycle checks, including `TestUpdateAndRollback`.
+
 ## Implementation and review change log
 
 The installed guide test selected its enclosing repository when the
 temporary directory was inside that checkout. Mark disposable test roots
 before invoking the installer, including failure and recovery paths.
+
+December 14, 2026. Setup review found machine paths in the generated
+refresh command. The portable setup checks above cover both guide names
+and the operator-supplied path so equivalent installs can share the guide.

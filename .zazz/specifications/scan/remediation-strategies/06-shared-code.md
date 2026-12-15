@@ -190,7 +190,8 @@ facts.
   equality. Otherwise apply the shape checks and render "recorded by another rule version".
 - **Agent reader** (`agent/internal/codescan/wire_scan.go`): applies the shape checks. When `version` is above the
   reader's rule version, places with an unknown `role` are skipped, not rejected, and the packet says "These places were
-  recorded by a newer rule version than this build knows. Places of a role this build does not know are not shown." All other shape checks apply. Absent means an older build: the packet says so (6.1).
+  recorded by a newer rule version than this build knows. Places of a role this build does not know are not shown."
+  All other shape checks apply. Absent means an older build: the packet says so (6.1).
 - Schema `docs/scan/schema/zazzles.scan.findings.v4.schema.json` gains the object; the schema test reads the Go types.
 
 **Which paths compute the object for an older report.** `Enrich` runs at scan time; in the text output
@@ -289,8 +290,9 @@ experiment. Neither is a condition of these drafts.
 
 ### 6.2 Installed guide `references/shared-code.md`
 
-At most 120 lines, language neutral, examples only in a short language-notes part. It holds section 8 and the fixed
-middleware sentence until 06c. The guide lands first, with the cards of [02](02-strategy-cards.md) on
+At most 120 lines, language neutral, examples only in a short language-notes part. It holds section 8 and the
+middleware rule ("That no middleware is listed proves nothing about an entry"); the packet's notes carry the fixed
+sentence of 4.5 for rule version 1. The guide lands first, with the cards of [02](02-strategy-cards.md) on
 `remediate-strategy-cards`, so that their links resolve. Until the packet field of 6.1 lands, it names what an engineer
 can use today: the saved report's shared code list and the packet's `group`, `same_operation` and `linked`. 06b then
 adds the packet field to the guide and to `sources.md`. Links to it:
@@ -507,7 +509,7 @@ question failed on 2026-12-15 (16 of 32 reachable records found, 80% needed). Do
 | AC-9 | Console line as 4.7 for a fixture and for zero places | `TestScanConsoleSharedCode` |
 | AC-10 | **Offline check** over the four saved reports of 2.1 reproduces every count of the rule table, or the pull request lists each difference with its cause. The paths are private; the test reads them from `ZAZZLES_SHARED_CODE_REPORTS` and is skipped without it. No paid call and no fresh scan: the rule reads saved fields only | `TestSharedCodeSavedReports`, result in the PR |
 | AC-11 | Packet: places once per response, referenced from each item, callers outside the selection listed with work IDs, null for an older report, the version-1 middleware sentence. Where an operation place exists and `same_operation_omitted` is 0, the place's use work IDs equal the item plus its `same_operation` entries. `scan-inspect` goldens unchanged | `TestScanPacketSharedPlaces` (06b) |
-| AC-12 | Installed guide in both copies with 8.1 to 8.7 and the middleware sentence; removing the every-caller rule, the several-places rule, the two-part rule or the one-by-one closing fails a test. Every card links it; `SKILL.md` and `sources.md` route to it; fresh install, refresh, verify, rollback and remove as 02 AC-7 to AC-10 | `TestInstallSharedCodeGuidance`, `TestInstallFileList` (06b) |
+| AC-12 | Installed guide in both copies with 8.1 to 8.7 and the sentence that no listed middleware proves nothing about an entry; removing the every-caller rule, the several-places rule, the two-part rule or the one-by-one closing fails a test. Every card links it; `SKILL.md` and `sources.md` route to it; fresh install, refresh, verify, rollback and remove as 02 AC-7 to AC-10 | `TestInstallSharedCodeGuidance`, `TestInstallFileList` (06b) |
 | AC-13 | 06c criteria AC-M1 to AC-M4 | Section 7.4 |
 | AC-14 | Design test set D run and recorded with section 10's pass rows | Lead, engineers, independent verifier |
 

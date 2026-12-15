@@ -9,7 +9,8 @@ starter documents and preserves existing documents and local edits.
 
 Write one when a repair changes callers, runtime behavior, data ownership,
 trust boundaries or a public contract. A routine compatible dependency update
-or CI repair that preserves those contracts can use its plan and PR description.
+or CI repair that preserves those contracts can use the agent's work record,
+its plan for the run, and the PR description.
 The repository's own review and authorization rules still apply.
 
 ## How to propose a refactor
@@ -22,8 +23,8 @@ The repository's own review and authorization rules still apply.
    Include acceptance tests for normal and error cases, a failing control,
    rollout and rollback. Identify decisions that require an owner.
    Plan the implementation as review units before writing code. List each
-   draft's branch, parent, prerequisites, review areas, estimated counted files
-   and checks. Keep each draft reviewable by one independent review agent in
+   draft's branch, parent, prerequisites, review areas, estimated counted
+   files, checks and any planned exception. Keep each draft reviewable by one independent review agent in
    one pass, with one review area where the prerequisites allow.
    Estimate from the caller inventory. Aim for under 70 counted files per
    draft where the prerequisites allow, without splits that overcomplicate

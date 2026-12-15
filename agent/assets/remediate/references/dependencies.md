@@ -35,9 +35,9 @@
 4. Implement and test authorized branch proposals without waiting for owner
    approval unless stricter instructions apply. Preserve signed gates. Keep all PRs
    in draft through fixes and passing independent agent review of the final
-   head. Only the owner marks a PR ready when satisfied. Before requesting
-   review, reflect on whether a draft with 100 or more counted files can be
-   sliced ([branch management](stack.md#publish-and-maintain)).
+   head. Only the owner marks a PR ready when satisfied. Before opening a
+   draft and before requesting review, reflect on whether a draft with 100 or
+   more counted files can be sliced ([branch management](stack.md#publish-and-maintain)).
    The draft PR is the owner review gate. Obtain independent review of the exact group,
    changes and assertions. For signed dispatch, use the controller and collect any
    approvals it requires. Have the verifier

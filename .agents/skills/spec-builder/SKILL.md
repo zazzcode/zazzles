@@ -112,7 +112,9 @@ template):
 4. **Scope and review shape** — file list (path + new/modified + reason), strict scope
    constraint naming the allowed directory, explicit out-of-scope list, and the
    human-approved decomposition/review shape: one PR, one milestone PR, sibling PRs,
-   stacked PRs, or a large exception.
+   stacked PRs, or a large exception. A specification that plans more than one pull
+   request carries the slice table the repository's `pr-slices.md` standard defines,
+   when the standards index lists one.
 5. **Decisions** — each with "why this over the alternative" rationale. 3-8 typical.
 6. **Agent implementation rules** — shared behavior for implementation: branch/PR
    integration rule, commit/push guidance, scope verification topology, autonomy

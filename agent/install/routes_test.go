@@ -8,7 +8,7 @@ import (
 
 // Follow the situation column, so a link elsewhere cannot mask a misrouted task.
 func TestInstallRemediationRoutes(t *testing.T) {
-	target := t.TempDir()
+	target := fixtureTarget(t)
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
 	routes := []struct {
 		task, card string
@@ -56,7 +56,7 @@ func TestInstallRemediationRoutes(t *testing.T) {
 
 // Keep regression failures separate from the controller's two successful runs.
 func TestInstallRemediationProofBoundaries(t *testing.T) {
-	target := t.TempDir()
+	target := fixtureTarget(t)
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
 	for _, dir := range []string{skillDir, guidesDir} {
 		for _, check := range []struct {

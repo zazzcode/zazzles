@@ -132,7 +132,7 @@ func TestInstallTargetLayoutRejectsUnsafePaths(t *testing.T) {
 	for _, path := range []string{targetRuns, targetEphemeral, ignore} {
 		for _, kind := range []string{"file", "symlink", "directory"} {
 			t.Run(path+"/"+kind, func(t *testing.T) {
-				dir, source, outside := t.TempDir(), fixtureSource(t), t.TempDir()
+				dir, source, outside := fixtureTarget(t), fixtureSource(t), t.TempDir()
 				full := filepath.Join(dir, path)
 				if err := os.Mkdir(filepath.Dir(full), 0o755); err != nil {
 					t.Fatal(err)
@@ -188,7 +188,7 @@ func TestTargetLayoutIgnoreModeDiagnostic(t *testing.T) {
 	} {
 		for _, action := range []string{"install", "rollback"} {
 			t.Run(action+"/"+tc.name, func(t *testing.T) {
-				dir, source := t.TempDir(), fixtureSource(t)
+				dir, source := fixtureTarget(t), fixtureSource(t)
 				var manifest string
 				if action == "rollback" {
 					invoke(t, source, dir, "install", "--detected")
@@ -245,7 +245,7 @@ func assertLayoutIgnore(t *testing.T, dir, rules string, mode fs.FileMode) {
 }
 
 func TestTargetLayoutRechecksIgnoreBeforeWriting(t *testing.T) {
-	dir, source := t.TempDir(), fixtureSource(t)
+	dir, source := fixtureTarget(t), fixtureSource(t)
 	writeFixture(t, dir, ignore, oldIgnoreRules, 0o644)
 	chmodFixture(t, dir, ignore, 0o644)
 	const modified = oldIgnoreRules + "# edit during compilation\n"

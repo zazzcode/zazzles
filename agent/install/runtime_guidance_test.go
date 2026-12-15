@@ -10,7 +10,7 @@ import (
 )
 
 func TestInstallRuntimeLifecycleGuidance(t *testing.T) {
-	target := t.TempDir()
+	target := fixtureTarget(t)
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
 
 	checks := []struct {
@@ -117,7 +117,7 @@ func TestMovedRuntimeSelectionScope(t *testing.T) {
 }
 
 func TestInstallRuntimeTargetGuidance(t *testing.T) {
-	target := t.TempDir()
+	target := fixtureTarget(t)
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
 	checks := []struct {
 		path string

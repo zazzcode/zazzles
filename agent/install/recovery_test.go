@@ -11,7 +11,7 @@ import (
 )
 
 func TestRecoverPartialUpdateAndRefuseConcurrentEdit(t *testing.T) {
-	dir, source := t.TempDir(), fixtureSource(t)
+	dir, source := fixtureTarget(t), fixtureSource(t)
 	invoke(t, source, dir, "install", "--detected")
 	const changed = "references/recovery.md"
 	const old, next = "# Recover the run\n", "# Revised instructions\n"
@@ -68,7 +68,7 @@ func TestRecoverPartialUpdateAndRefuseConcurrentEdit(t *testing.T) {
 }
 
 func TestLockBlocksCompetingUpdate(t *testing.T) {
-	dir, source := t.TempDir(), fixtureSource(t)
+	dir, source := fixtureTarget(t), fixtureSource(t)
 	invoke(t, source, dir, "install", "--detected")
 	target, err := openTarget(dir)
 	if err != nil {
@@ -87,7 +87,7 @@ func TestLockBlocksCompetingUpdate(t *testing.T) {
 }
 
 func TestDamagedAllowlistCannotClaimUserFiles(t *testing.T) {
-	dir, source := t.TempDir(), fixtureSource(t)
+	dir, source := fixtureTarget(t), fixtureSource(t)
 	invoke(t, source, dir, "install", "--detected")
 	const rules = "local operator rules"
 	writeFixture(t, dir, "AGENTS.md", rules, 0o644)
@@ -124,7 +124,7 @@ func TestExecutableAndRunsIgnoredInTarget(t *testing.T) {
 }
 
 func TestInstalledLauncherRunsExternalCopy(t *testing.T) {
-	target, source := t.TempDir(), fixtureSource(t)
+	target, source := fixtureTarget(t), fixtureSource(t)
 	build := func(string, string) ([]byte, error) {
 		return []byte("#!/bin/sh\nprintf '%s\\n' \"$0\"\n"), nil
 	}
@@ -146,7 +146,7 @@ func TestInstalledLauncherRunsExternalCopy(t *testing.T) {
 }
 
 func TestBuildFailureLeavesTargetUntouched(t *testing.T) {
-	target, source := t.TempDir(), fixtureSource(t)
+	target, source := fixtureTarget(t), fixtureSource(t)
 	builder := func(source, tool string) ([]byte, error) {
 		if tool == "remediate" {
 			return nil, os.ErrNotExist
@@ -177,7 +177,7 @@ func TestNewFileAppearsBeforePublication(t *testing.T) {
 }
 
 func TestRecoverAfterNewManagedFilePublication(t *testing.T) {
-	dir, source := t.TempDir(), fixtureSource(t)
+	dir, source := fixtureTarget(t), fixtureSource(t)
 	target, err := openTarget(dir)
 	if err != nil {
 		t.Fatal(err)

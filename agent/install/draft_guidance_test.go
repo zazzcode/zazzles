@@ -7,7 +7,7 @@ import (
 )
 
 func TestInstallDraftImplementationGuidance(t *testing.T) {
-	target := t.TempDir()
+	target := fixtureTarget(t)
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
 
 	type guidanceCheck struct {

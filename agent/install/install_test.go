@@ -13,7 +13,7 @@ import (
 )
 
 func TestInstallRepeatVerifyAndRemove(t *testing.T) {
-	target, source := t.TempDir(), fixtureSource(t)
+	target, source := fixtureTarget(t), fixtureSource(t)
 	writeFixture(t, target, "AGENTS.md", "private rules", 0o640)
 	writeFixture(t, target, ".zazzles/runs/example/events.jsonl", "run", 0o600)
 	invoke(t, source, target, "install", "--detected", "--dry-run")
@@ -59,7 +59,7 @@ func TestInstallRepeatVerifyAndRemove(t *testing.T) {
 }
 
 func TestUpdateAndRollback(t *testing.T) {
-	target, source := t.TempDir(), fixtureSource(t)
+	target, source := fixtureTarget(t), fixtureSource(t)
 	const card = ".zazzles/docs/remediation/references/recovery.md"
 	invoke(t, source, target, "install", "--detected")
 	writeFixture(t, source, "agent/assets/remediate/references/recovery.md", "# Updated recovery\n", 0o644)
@@ -84,7 +84,7 @@ func TestUpdateAndRollback(t *testing.T) {
 func TestInstallRefusesUnownedFileOrSymlink(t *testing.T) {
 	for _, name := range []string{"unowned identical file", "symlink file", "symlink directory"} {
 		t.Run(name, func(t *testing.T) {
-			target, source, external := t.TempDir(), fixtureSource(t), t.TempDir()
+			target, source, external := fixtureTarget(t), fixtureSource(t), t.TempDir()
 			switch name {
 			case "unowned identical file":
 				writeFixture(t, target, ".agents/skills/remediate/SKILL.md", "# Remediation\n", 0o644)
@@ -114,7 +114,7 @@ func TestInstallRefusesUnownedFileOrSymlink(t *testing.T) {
 func TestLauncherRejectsSubstitution(t *testing.T) {
 	for _, name := range []string{"bytes", "mode", "symlink", "hardlink"} {
 		t.Run(name, func(t *testing.T) {
-			target, source := t.TempDir(), fixtureSource(t)
+			target, source := fixtureTarget(t), fixtureSource(t)
 			invoke(t, source, target, "install", "--detected")
 			const payload = ".zazzles/bin/.remediate"
 			full := filepath.Join(target, payload)
@@ -243,7 +243,7 @@ func assertContents(t *testing.T, root, name, want string) {
 }
 
 func TestSeparateSetupPreservesTargetGuide(t *testing.T) {
-	target, source := t.TempDir(), fixtureSource(t)
+	target, source := fixtureTarget(t), fixtureSource(t)
 	const existing = ".zazzles/SETUP.md"
 	const setup = ".zazzles/REMEDIATION.md"
 	writeFixture(t, target, existing, "legacy guide", 0600)
@@ -262,4 +262,38 @@ func TestSeparateSetupPreservesTargetGuide(t *testing.T) {
 	writeFixture(t, target, setup, "user notes", 0644)
 	invokeFailure(t, source, target, "REMEDIATION.md", "install", "--detected", "--separate-setup")
 	assertContents(t, target, setup, "user notes")
+}
+
+func TestInstallerFixtureInsideRepository(t *testing.T) {
+	outer := t.TempDir()
+	writeFixture(t, outer, ".git", "gitdir: /unused/worktree\n", 0o644)
+	writeFixture(t, outer, "AGENTS.md", "owner rules", 0o644)
+	target := filepath.Join(outer, "target")
+	if err := os.Mkdir(target, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	markFixtureRoot(t, target)
+	if got := detectRoot(target); got != target {
+		t.Fatalf("installer would leave the test target %s for %s", target, got)
+	}
+	invoke(t, fixtureSource(t), target, "install", "--detected")
+	assertContents(t, target, skillDir+"/SKILL.md", "# Remediation\n")
+	assertContents(t, outer, "AGENTS.md", "owner rules")
+	assertAbsent(t, outer, ".agents")
+	assertAbsent(t, outer, ".zazzles")
+}
+
+// Do not let --detected walk from a nested TMPDIR into the developer's checkout.
+func fixtureTarget(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	markFixtureRoot(t, dir)
+	return dir
+}
+
+func markFixtureRoot(t *testing.T, dir string) {
+	t.Helper()
+	if err := os.Mkdir(filepath.Join(dir, ".git"), 0o700); err != nil {
+		t.Fatal(err)
+	}
 }

@@ -39,8 +39,8 @@ When the repo's PR process standard has rules for review passes, follow them. Ot
   really fixed; a reply that says so is not evidence. Then review what changed since the last reviewed commit, and what
   earlier passes may have missed.
 - A pass with a `[boulder]` or `[rock]` is followed by another pass after the fixes.
-- When this is the third pass that finds one more form of the same problem, say so in the summary and recommend another
-  approach instead of a fix for this one form.
+- When this is the third pass that finds one more form of the same problem, say so in the summary. Do not ask for a fix of that
+  form: recommend another approach.
 
 ## Startup Sequence
 

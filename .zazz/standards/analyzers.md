@@ -10,14 +10,15 @@ must touch. How the analyzers work today and which ones exist is in
 [scan design](scan-design.md); rules for requests and questions are in
 [requests to the decision model](decision-model-requests.md). This standard links them and does not repeat them.
 
-File names below were read on `origin/stage` at `d644a960`. Where the code has moved, follow the code and correct this page.
+File names below were read on `origin/stage` at `85ba6329`. Where the code has moved, follow the code and correct this page.
 
 ## What an analyzer is
 
 An **analyzer** is the capability to find and judge one weakness, such as mass assignment, in every supported language. It is
 not a Go package and not an engine. A language, a framework or a library is not an analyzer: its adapter supplies facts to the
 analyzers ([terms](../architecture/README.md#analyzer-terminology)). One **family** registers one analyzer, or a few weaknesses
-that share a pack and a policy; its name is what `--only-family` accepts.
+that share a pack and a policy. `--only-family` accepts its CLI name from `FamilySlugForKind`: the family name, except
+`input-validation` for the family `validation`.
 
 | Part | What it does | Where |
 | --- | --- | --- |
@@ -51,7 +52,7 @@ download command became a contract of `ssrf` and not a family
 ([extend before adding](../specifications/scan/symfony-more-analyzers.md#26-extend-before-adding)). A second claim that shares the
 pack and the evidence becomes a kind of the existing family with its own questions, as `account` does with `KindQuestions`.
 
-Before a new analyzer, its specification MUST answer:
+Before a new analyzer, its specification MUST answer (lead default, 2026-12-15, open to the owner's revision):
 
 - What is the claim in one sentence, and which CWE names it? Has the owner asked for this weakness?
 - Which existing family comes closest, and why can its questions not ask this?
@@ -85,7 +86,8 @@ adapter.
 } else if use.EntryFacts != nil && use.EntryFacts.HTTP != nil && use.EntryFacts.HTTP.Framework == "express" {
 	auth = analysis.AccessNone // an Express entry with no stored access record
 }
-// scan/internal/judge/authorization.go at d644a960: the policy fills in what the adapter did not record
+// scan/internal/judge/authorization.go at 85ba6329, still there: the policy fills in what the adapter did not record.
+// Remove it with the next change that lets the adapter record the missing access.
 ```
 
 ### Adapters bind, they do not judge
@@ -155,11 +157,16 @@ called supported ([experiments](scan-design.md#experiments-and-measurement);
 ## Change an existing analyzer
 
 - [ ] **Facts.** Change the type and its `Validate` in `analysis/<weakness>.go`, then every producer. A new saved field is optional, and
-  both readers accept it ([saved records](scan-design.md#saved-records-are-contracts)).
-- [ ] **Question, choice, contract or instruction text.** Take a new protocol version, chosen for each record in `protocolVersion`
-  (`judge/validation.go`). Choose the same question set in `questionsFor` (`judge/injection.go`) and in `ForUse`
-  (`analysispacks/material.go`). Register the version in `meaningSources` and write its answer texts. The old version stays
-  readable.
+  both readers accept it ([saved records](scan-design.md#saved-records-are-contracts)). A new fact goes into the report first. It goes
+  to the model only when the specification says so, with a new protocol version and a paid measurement
+  ([requests](decision-model-requests.md#keep-proven-facts-in-the-record)).
+- [ ] **Question, choice, contract or instruction text.** Take a new protocol version and write its answer texts. The old version stays
+  readable. Which step follows depends on who gets the new text:
+  - *Every record of the family:* raise the family's protocol constant, for example `AuthorizationProtocol` in
+    `analysispacks/authorization.go`. `familyProtocol` and `meaningSources` pick it up.
+  - *Only some records:* add a protocol of their own, as `MassAssignmentProtocolV2` is. Choose it in `protocolVersion`
+    (`judge/validation.go`), choose the same questions in `questionsFor` (`judge/injection.go`) and in `ForUse`
+    (`analysispacks/material.go`), and register it in `meaningSources` (`analysispacks/answer_meanings.go`).
 - [ ] **Policy.** Add a row to the policy test. When the Protected rule changes, change `saved_protection.go` and
   `agent/internal/codescan/wire_protection.go` with it.
 - [ ] **Strategy.** Check the selectors when an answer is added or renamed.
@@ -171,19 +178,32 @@ called supported ([experiments](scan-design.md#experiments-and-measurement);
   reach is an engine change, made first.
 - [ ] **Family.** Add the language to `Languages` in `families.go`. Set `PythonHTTPOnly` or `PHPHTTPOnly` when only HTTP entries are
   read.
-- [ ] **Guidance.** Add the component `language.<family>.<language>` in `descriptors.go`. Without it the catalog is invalid and every
-  scan fails.
+- [ ] **Guidance and input copy.** Add the component `language.<family>.<language>` and the family's own input component, in the place
+  that the [table below](#where-guidance-and-input-components-live) names. Without the guidance the catalog is invalid and every scan
+  fails.
 - [ ] **Contracts.** One for the operation, not one for each library, unless the order of decisions ended at specific code.
   `select.go` checks the `python-` and `php-` prefixes. Some policies list accepted contracts by name (`judge/exposure.go`,
   `authorization.go`, `account.go`); add the new one there.
-- [ ] **Input component.** A copy with its own ID, chosen in `select.go`.
 - [ ] **Source language.** Extend `sourceLanguage` in `xss_selection.go` when the record can sit in a template or a configuration
   file.
 - [ ] **Requests of the others unchanged.** `TestExistingFamilyRequestsUnchanged`, `TestFamilyDigestIsolation` and the predecessor
   tests stay green without new goldens.
-- [ ] **Tests** in the language package, a new entry in `scan/cli/testdata/architecture-baseline.json`, and the paid check.
+- [ ] **Tests** in the language package, a new entry in `scan/cli/testdata/architecture-baseline.json`
+  (`go test ./scan/cli -run TestArchitectureBaseline -update-architecture-baseline`), and the paid check.
 - [ ] **Documents.** Analysis guide, coverage page, language support page, and the language row in
   `docs/scan/detection-capabilities.md`.
+
+### Where guidance and input components live
+
+| Families | Guidance | Input component |
+| --- | --- | --- |
+| `sql`, `nosql`, `xss`, `logging`, `validation` | A section of `guidelines/<language>.md`, cut out by `FamilyBody` in `guidelines/families.go`. `nosql` refuses every language except JavaScript and TypeScript there | The shared component of the language |
+| `command`, `path`, `ssrf`, `pollution` | `guidelines/<family>_<language>.md`, registered in `command_descriptors.go`, `path_descriptors.go`, `ssrf.go` and `pollution.go` | Own copies for `path`, `ssrf` and `pollution` in JavaScript and for `ssrf` in PHP; otherwise the shared one |
+| `exposure`, `mass-assignment`, `authorization`, `account`, `configuration` | `applicationDescriptors` in `descriptors.go`. It has no Python branch yet | Own copies for PHP and Symfony, from the same function; the shared one in JavaScript |
+| `code`, `redirect`, `upload`, `deserialization` (`operandFamily`) | Their own descriptors, reached from `descriptors.go` | Own copies in JavaScript and Python. In PHP only `upload`, `deserialization` and template records have one |
+
+`select.go` chooses the input component for each record. For Python it takes the shared `source.python-input-v1` unless the family is
+an operand family, so a new Python binding of another family needs its own case there.
 
 ## Add a form
 
@@ -213,9 +233,12 @@ Each hit gets a sibling, or the pull request says why not.
 - [ ] **Specification** with the answers to [the questions above](#decide-change-bind-add-a-form-or-create).
 - [ ] **Record.** `analysis/<weakness>.go`: kind, facts, `Validate`. The field in `analysis.go`.
 - [ ] **Producers** in every language that has the operation, in the same deliverable or with the missing languages named.
-- [ ] **Family.** `families.go`: the entry in `Families`, `familyProtocol`, `familyContract` and `contractIDs`.
+- [ ] **Family.** `families.go`: the entry in `Families`, `familyProtocol`, `familyContract` and `contractIDs`. A family
+  that is missing in `contractIDs` silently gets the NoSQL contracts; return `nil` when it has none.
 - [ ] **Pack.** `analysispacks/<weakness>.go` with protocol, questions, choices, required roles and contracts. Its components in
-  `descriptors.go`, all with their own IDs. `select.go` when the contract is optional or the input component differs.
+  `descriptors.go`, all with their own IDs. Name the family in `applicationFamily` or in `ownsComponents`; otherwise the shared loop
+  builds its components and `flowID` silently gives `flow.local`. `select.go` when the contract is optional or the input
+  component differs.
 - [ ] **Request.** `questionsFor` in `judge/injection.go`; the instruction in `judge/client.go`; the facts in `judge/bundle.go` and
   `wire_facts.go`. A role that the policy reads and that is not a required role goes into `gateRoles` of `judge/budget.go`, so that a
   large request keeps it.
@@ -246,7 +269,9 @@ tests were run.
 | Answer meanings | `TestAnswerMeaningsComplete`, `TestWrittenTextsReviewed` and `TestAnswerMeaningCatalogFile` fail |
 | A fixture that sends its questions | `TestAnswerMeaningsMatchRequests` fails |
 | A fixture, policy and strategy that give a finding | `TestEveryConfirmedAnswerHasOneStrategy` fails |
-| Finding type, text, advice, SARIF rule, either reader, documents | **No test failed.** Check them by hand, and write a test for each |
+| Finding type, text, advice, SARIF rule, either reader, documents | **No test failed.** Check them by hand |
+
+Whether tests are added for the last row is open: the owner decides.
 
 ## Merge or remove an analyzer
 
@@ -254,8 +279,9 @@ Merge two analyzers when they ask the same question on the same evidence. Remove
 records. Remove an analyzer when its weakness is covered by another one, or when the owner drops the check.
 
 - The comparison is made record by record. No record may be lost, except one that the specification names.
-- The owner decides, because the family name, the finding type and the coverage are visible to users.
+- The owner decides, because the family name, the finding type and the coverage are visible to users
+  (lead default, 2026-12-15, open to the owner's revision).
 - Saved reports stay readable. Both readers keep the kind, the protocol and the answers. A published finding type or strategy ID is
-  never reused for another meaning.
+  never reused for another meaning (lead default, 2026-12-15, open to the owner's revision).
 - The same change removes the old code, its components, its tests and its documents. Two ways to make the same record do not stay
   side by side, unless one adds evidence that the other cannot.

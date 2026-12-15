@@ -38,8 +38,8 @@ it, then decide.
 - **Close the pass before the next review.** Resolve the findings of one review pass completely: fixed or challenged,
   committed, pushed and posted. Only then may the next pass on this PR start, and it starts from the fixed head. Do not ask
   for, or start, a second review while findings are being fixed. Other PRs are independent.
-- **Change the approach instead of chasing forms.** When three passes each found one more form of the same problem, do not
-  patch the next form. Propose a simpler rule that accepts only known safe forms, a smaller change, or splitting the part
+- **Change the approach instead of chasing forms.** When a third pass finds one more form of the same problem, do not
+  fix that form. Propose a simpler rule that accepts only known safe forms, a smaller change, or splitting the part
   off. Record the decision on the PR. If it changes the scope of the specification, the owner decides.
 - **Fix valid feedback without asking.** When a finding holds and its fix is in scope, fix it.
   Do not ask the owner for permission to fix it. Questions are for challenges.

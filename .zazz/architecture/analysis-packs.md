@@ -62,6 +62,8 @@ input components of their own, and several families use copies with their own ID
 verified pinned default-ObjectId operation; the historical Express-coupled contract remains readable.
 Neither a framework name nor a schema declaration establishes protection.
 
+A request that the browser sends is not server-side request forgery. The `ssrf` family therefore has no browser entry.
+
 Acquisition adapters lower bounded syntax/configuration into common evidence. The judge reasons
 about supplied application logic; Go requires complete witnesses and consistent outcomes. The
 separate `node-route-discovery-v1` protocol selects source-backed binding proposals under an explicit
@@ -202,8 +204,8 @@ The path family follows the command pattern: path-only embedded guidance (`scan/
 default language selection), catalog-owned contracts selected only after a verified `fs`/`open`/`pathlib` binding,
 reused `entry.http/graphql/grpc` descriptors, and `PathFacts` (operation, role, operand slots, per-flow protection,
 transformations, base, classified guards) in the wire bundle. Two decisions are architectural. First, the shared
-`source.node-input-v1` component is not widened: adding the path kind to its applicability would change its digest and
-therefore every existing Node family's selected request, so a path-only twin `source.node-input-path-v1` shares the
+`source.node-input-v2` component is not widened: adding the path kind to its applicability would change its digest and
+therefore every existing Node family's selected request, so a path-only twin `source.node-input-path-v2` shares the
 same material constant. Second, claim assembly (entry scoping, supplied route/middleware context, handler control flow,
 guards, completeness) is now one hook-driven routine (`scan/internal/langjs/claim_assembly.go`) used by the command and path
 families; the command tests, including the source cases on the pinned targets, are unchanged by the refactor. Only request
@@ -214,7 +216,8 @@ mounted router parameters extend path coverage without altering any existing ana
 ## Code and redirect components
 
 The `code` and `redirect` families select independent packs, claim questions, evidence obligations,
-language guidance and verified API contracts under `code-components-v1` / `redirect-components-v1`.
+language guidance and verified API contracts. Their current protocols are in the
+[table of analyzers](#current-implementation-status).
 Their Node/Python input components and browser-entry capabilities have family-specific identities,
 so adding these families preserves previously selected component bytes. The decoder retains the
 selected protocol's choices even where question names overlap with SSRF. Operand paths preserve

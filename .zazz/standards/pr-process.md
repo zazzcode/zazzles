@@ -191,10 +191,11 @@ Standards and Spec axes of one pass may run side by side. Different pull request
 - **The next pass starts from the fixed head.** Its reviewer reads the posted findings of all earlier passes, checks in the code that
   each is really fixed, and then reviews what changed since the last pass and what earlier passes may have missed.
 - **A pass that found something blocking is followed by another one.** The reviews end with a pass that has no blocking finding.
-- **After three passes that each find one more form of the same problem, change the approach.** Do not fix the fourth form. Use a
+  There is no maximum number of passes (lead default, 2026-12-15, open to the owner's revision).
+- **When a third pass finds one more form of the same problem, do not fix that form: change the approach.** Use a
   simpler rule that accepts only known safe forms, record less, or split that part off, and post the decision. A fix that had to prove
   what a function's result contains lost one more form in each of three passes; the version that stopped proving it lost none in the
-  forms and applications that were compared ([following more code](../learnings/detection-generalization/following-calls.md);
+  forms and applications that were compared, after one fix in its implementation ([following more code](../learnings/detection-generalization/following-calls.md);
   [working with agents](../learnings/remediation-framework/working-with-agents.md#reviews)).
 
 ### Desired ✅
@@ -204,25 +205,18 @@ Pass 1 at commit A: two blocking findings, posted. Fixes pushed as commit B, out
 Pass 2 at commit B: checks both fixes, then reviews A..B and what pass 1 may have missed.
 ```
 
-### Not desired ❌
-
-```text
-Seven had no review, and one conflict with `stage` sat under every later branch.
-# .zazz/learnings/remediation-framework/working-with-agents.md
-```
-
 ## Review before stacking
 
 - Every draft gets at least one independent review, by someone who did not write the change. Findings and fixes are posted as
   comments on that pull request.
-- Fix the draft before starting the next branch on top of it. Do not stack several unreviewed drafts.
+- Finish the passes of a draft, up to one without a blocking finding, before starting the next branch on top of it. Do not stack several unreviewed drafts.
 - Before starting a branch, check that the lowest open draft still merges with `stage`. A stacked pull request is compared
   with its parent and can look clean while it conflicts with `stage`.
 - Resolve such a conflict once, on the lowest affected branch, with a merge of `stage`. Run the tests before pushing and
   trial-merge the branches above it.
 - Agents MUST NOT force-push, with or without an open pull request. Carry a lower fix upward by merging the lower branch into
   the one above it. Rebase only branches that were never pushed. This rule takes precedence over the stack guides.
-- A pull request is ready for the owner when its review is posted, its gates passed and it has no conflict. Say which of
+- A pull request is ready for the owner when its last review pass is posted without a blocking finding, its gates passed and it has no conflict. Say which of
   the three is missing.
 
 ## Codex contribution credit

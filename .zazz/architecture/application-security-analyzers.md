@@ -103,7 +103,8 @@ enclosing conditions.
 Each family is wired like `deserialization` but owns every component it selects:
 `pack.<family>`, `claim.<family>`, `evidence.<family>`, `flow.<family>`,
 `language.<family>.php` and `language.<family>.javascript`, its contracts (one for PHP and one for Node.js in exposure and
-authorization; mass assignment and configuration have none), and its own copies of the PHP and Symfony input components
+authorization; two for PHP mail and one password digest each for PHP and Node.js in account; mass assignment and configuration
+have none), and its own copies of the PHP and Symfony input components
 (`source.php-input-<family>-v1`, `source.symfony-input-<family>-v1`). No shared component gains a
 compatibility entry, so no existing selected digest or request changes.
 

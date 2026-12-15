@@ -196,7 +196,6 @@ const strategyCardDir = "../../../agent/assets/remediate/references/strategies/"
 // pendingStrategyCards are catalog IDs whose card is not written yet. The
 // list shrinks with each group of the cards specification, section 4.5.
 var pendingStrategyCards = []string{
-	"encode-for-the-output", "constrain-the-process-call", "contain-file-paths", "restrict-destination",
 	"remove-dynamic-code", "escape-or-compare-patterns", "restrict-stored-files", "keep-secrets-out-of-output",
 	"parse-plain-data", "guard-object-keys", "hide-account-existence", "protect-account-recovery",
 	"store-passwords-with-a-slow-hash", "secure-the-setting", "enforce-the-field-policy",

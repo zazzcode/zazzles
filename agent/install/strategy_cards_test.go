@@ -16,7 +16,6 @@ const strategyCardsDir = "../assets/remediate/references/strategies"
 // list shrinks with each group of 02 section 4.5 and is empty when the
 // branch is complete.
 var pendingStrategyCards = []string{
-	"encode-for-the-output", "constrain-the-process-call", "contain-file-paths", "restrict-destination",
 	"remove-dynamic-code", "escape-or-compare-patterns", "restrict-stored-files", "keep-secrets-out-of-output",
 	"parse-plain-data", "guard-object-keys", "hide-account-existence", "protect-account-recovery",
 	"store-passwords-with-a-slow-hash", "secure-the-setting", "enforce-the-field-policy",
@@ -68,7 +67,8 @@ const lastStep = "- **Last step.** Before you choose the disposition, reread you
 // removing one fails (AC-5). Add an entry by raising the count.
 var looksFixedEntries = map[string]int{
 	"bind-values": 8, "build-structure-in-code": 6, "copy-named-fields": 7, "limit-records-to-the-caller": 8,
-	"map-names-to-a-list": 7,
+	"map-names-to-a-list": 7, "encode-for-the-output": 8, "constrain-the-process-call": 6, "contain-file-paths": 7,
+	"restrict-destination": 6,
 }
 
 type strategyEntry struct{ ID, Title, Pattern string }

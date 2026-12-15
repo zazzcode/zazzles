@@ -22,7 +22,6 @@ const strategyCardsDir = "../../agent/assets/remediate/references/strategies"
 // pendingStrategyExamples are cards not written yet (cards specification,
 // section 4.5). The list shrinks with each group.
 var pendingStrategyExamples = []string{
-	"encode-for-the-output", "constrain-the-process-call", "contain-file-paths", "restrict-destination",
 	"remove-dynamic-code", "escape-or-compare-patterns", "restrict-stored-files", "keep-secrets-out-of-output",
 	"parse-plain-data", "guard-object-keys", "hide-account-existence", "protect-account-recovery",
 	"store-passwords-with-a-slow-hash", "secure-the-setting", "enforce-the-field-policy",
@@ -102,6 +101,35 @@ var exampleClaims = []struct {
 			slots := dependencySlots(usesOfKind(uses, "sql_query_candidate"))
 			if len(slots) == 0 || slices.ContainsFunc(slots, func(s string) bool { return s != "sql_parameters" }) {
 				t.Errorf("request value slots = %v, want only sql_parameters", slots)
+			}
+		}},
+	{"encode-for-the-output", "**PHP.**", "A rescan records the encoding; the decision model judges the context.",
+		func(example string) map[string]string {
+			return map[string]string{"page.php": example + "echo greeting($_GET['name']);\n"}
+		},
+		func(t *testing.T, uses []map[string]any) {
+			xss := usesOfKind(uses, "xss_candidate")
+			if len(xss) != 1 {
+				t.Fatalf("xss candidates = %d, want 1", len(xss))
+			}
+			if got, _ := xss[0]["xss"].(map[string]any)["protection"].(string); got != "encoded" {
+				t.Errorf("recorded protection = %q, want encoded", got)
+			}
+		}},
+	{"constrain-the-process-call", "**JavaScript and TypeScript.**", "The scanner records the guard and the decision model judges it",
+		func(example string) map[string]string {
+			return map[string]string{"server.js": "const express = require('express');\nconst app = express();\n" + example +
+				"app.get('/lookup', (req, res) => { lookup(req.query.host, () => res.end()); });\n"}
+		},
+		func(t *testing.T, uses []map[string]any) {
+			commands := usesOfKind(uses, "command_execution_candidate")
+			if len(commands) != 1 {
+				t.Fatalf("command candidates = %d, want 1", len(commands))
+			}
+			evidence, _ := commands[0]["completeness"].(map[string]any)["evidence"].(map[string]any)
+			guards, _ := evidence["terminating_guard"].([]any)
+			if len(guards) == 0 || !strings.Contains(guards[0].(map[string]any)["text"].(string), "host.startsWith('-')") {
+				t.Errorf("no terminating guard of the example recorded: %v", guards)
 			}
 		}},
 }

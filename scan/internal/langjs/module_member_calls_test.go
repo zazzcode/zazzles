@@ -271,3 +271,41 @@ func TestModuleMemberHandler(t *testing.T) {
 		})
 	}
 }
+
+// TestModuleMemberPollution covers a vulnerable function reached through a
+// re-export or its module object: the write evidence stays in its own file.
+func TestModuleMemberPollution(t *testing.T) {
+	merge := "function merge(target, source) {\n  for (const key in source) {\n    if (source[key] && typeof source[key] === 'object') merge(target[key], source[key]);\n    else target[key] = source[key];\n  }\n  return target;\n}\n"
+	server := func(imports, call string) string {
+		return imports + "const app = express();\napp.use(express.json());\napp.post('/s', (req, res) => { " + call + "; res.end(); });\n"
+	}
+	for _, c := range []struct {
+		name  string
+		files map[string]string
+	}{
+		{"export from", map[string]string{"lib/tiny.js": "export " + merge, "lib/index.js": "export { merge } from './tiny.js';\n",
+			"server.js": server("import express from 'express';\nimport { merge } from './lib/index.js';\n", "merge({}, req.body)")}},
+		{"export star", map[string]string{"lib/tiny.js": "export " + merge, "lib/index.js": "export * from './tiny.js';\n",
+			"server.js": server("import express from 'express';\nimport * as lib from './lib/index.js';\n", "lib.merge({}, req.body)")}},
+		{"module object", map[string]string{"lib/tiny.js": merge + "module.exports = { merge };\n",
+			"server.js": server("const express = require('express');\nconst tiny = require('./lib/tiny');\n", "tiny.merge({}, req.body)")}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root := t.TempDir()
+			for f, src := range c.files {
+				writeSource(t, root, f, src)
+			}
+			r, err := Analyze(root, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			uses := usesOf(r, analysis.PollutionKind, "")
+			if len(uses) != 1 {
+				t.Fatalf("pollution candidates = %d, want 1", len(uses))
+			}
+			if writes := uses[0].Completeness.Evidence["prototype_write"]; len(writes) != 1 || writes[0].Span.File != "lib/tiny.js" {
+				t.Fatalf("write evidence %+v, want lib/tiny.js", writes)
+			}
+		})
+	}
+}

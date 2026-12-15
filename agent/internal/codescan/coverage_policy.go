@@ -26,7 +26,7 @@ func (c *coverageComparison) comparePolicies() {
 	c.policy.caps = !maps.Equal(left.Caps, right.Caps)
 	c.policy.discovery = !sameCoverageDiscovery(a.Scope.Requested, b.Scope.Requested) ||
 		!sameCoverageDiscovery(leftScope.ScopePolicy, rightScope.ScopePolicy) || left.Discovery != right.Discovery
-	c.policy.runners = !slices.Equal(leftScope.Runners, rightScope.Runners)
+	c.policy.runners = !sameCoverageRunners(c.before.capture, c.after.capture)
 	c.evaluatorChanged = c.policy.scanner || c.policy.checks || c.policy.judgment || c.policy.caps || c.policy.discovery
 	for _, policy := range []struct {
 		subject, reason string
@@ -47,6 +47,84 @@ func (c *coverageComparison) comparePolicies() {
 		c.recordCoverage("scope", coverageSelectionState(leftScope), coverageSelectionState(rightScope), "scope_targeted", true)
 	}
 	c.compareJudgmentWorkload()
+}
+
+// Full scans schedule a JavaScript base report even for a repository with no
+// JS/TS. A Python or PHP registration selection omits that empty runner.
+func sameCoverageRunners(before, after capture) bool {
+	full, scoped := before.manifest.Scope.Applied, after.manifest.Scope.Applied
+	if slices.Equal(full.Runners, scoped.Runners) {
+		return true
+	}
+	if full.Entry != nil {
+		before, after = after, before
+		full, scoped = scoped, full
+	}
+	if !sameCoverageProducer(before.manifest.Producer, after.manifest.Producer) ||
+		!fullCoverageSelection(full) || before.manifest.Scope.Requested.Entry != nil || scoped.Entry == nil ||
+		full.DiscoverRoutes || scoped.DiscoverRoutes {
+		return false
+	}
+	file := *scoped.Entry
+	runner := manifestRunner(file)
+	if !oneOf(runner, "php", "python") || str(after.manifest.Scope.Requested.Entry) != file ||
+		after.report.SelectedScope == nil || after.report.SelectedScope.File != file ||
+		before.report.SelectedScope != nil && before.report.SelectedScope.File != "" ||
+		!slices.Equal(full.Runners, []string{"javascript", runner}) || !slices.Equal(scoped.Runners, []string{runner}) {
+		return false
+	}
+	return coverageShowsEmptyJavaScript(before, runner, "") && coverageShowsEmptyJavaScript(after, runner, file)
+}
+
+func coverageShowsEmptyJavaScript(c capture, runner, selectedFile string) bool {
+	m := c.manifest
+	t := m.Target
+	if m.Profile != "coverage" || m.Coverage == nil || len(m.Coverage.Events) == 0 ||
+		t == nil || t.Worktree != "clean" || t.RootChildren == nil || t.Inputs == nil ||
+		!validTargetPins(t.targetState) || !sameTargetPins(t.targetState, t.Before) || !sameTargetPins(t.targetState, t.After) ||
+		!oneOf(t.Before.Worktree, "clean", "unknown") || !oneOf(t.After.Worktree, "clean", "unknown") {
+		return false
+	}
+	for _, limit := range m.Limits {
+		if !oneOf(limit, "build_revision_unknown", "scanner_version_unknown", "entry_inventory_unrecorded") {
+			return false
+		}
+	}
+	if (selectedFile != "") != slices.Contains(m.Limits, "entry_inventory_unrecorded") ||
+		selectedFile != "" && !completeRegistrationInputReads(selectedFile, t.Inputs) {
+		return false
+	}
+	for _, o := range t.Inputs {
+		if o.Path == ".git" && o.State == "excluded" && str(o.Reason) == "skipped_directory" {
+			continue
+		}
+		switch o.State {
+		case "read":
+			if o.Children != nil {
+				continue
+			}
+			if o.Digest == nil || o.Size == nil {
+				return false
+			}
+			if sourceRunner := manifestRunner(o.Path); sourceRunner != "" && sourceRunner != runner {
+				return false
+			}
+		case "missing":
+		case "excluded":
+			if selectedFile == "" || !registrationInputExclusion(o) || o.Roles[0] != "registration" {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return completeCleanInputMembership(*t) &&
+		!slices.ContainsFunc(c.report.Entries, func(e entry) bool {
+			return e.Kind == "browser" || e.Browser != nil || manifestRunner(e.Location.Span.File) == "javascript"
+		}) &&
+		!slices.ContainsFunc(m.Coverage.Events, func(e coverageEvent) bool {
+			return e.Surface == "browser" || e.State == "unsupported"
+		})
 }
 
 func sameCoverageProducer(before, after producer) bool {

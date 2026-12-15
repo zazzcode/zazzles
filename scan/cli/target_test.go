@@ -95,7 +95,7 @@ func TestPassiveTargetObservation(t *testing.T) {
 		before := observeTarget(root)
 		targetTestGit(t, root, git, "commit", "--quiet", "--allow-empty", "-m", "Synthetic later revision")
 		after := observeTarget(root)
-		got := finalizeTarget(before, after, nil, analysis.InputSet{})
+		got := finalizeTarget(before, after, nil, analysis.InputSet{}, "")
 		if got.Worktree != "changed" || !slices.Contains(got.Limits, "git_target_changed") {
 			t.Fatalf("moved HEAD lost: state=%q limits=%v", got.Worktree, got.Limits)
 		}

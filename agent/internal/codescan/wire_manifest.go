@@ -86,7 +86,7 @@ func validateManifest(m manifest, r report, i reportIndex, count Counts) error {
 				}
 			}
 		}
-		if err := validateTarget(*m.Target, r, m.Limits); err != nil {
+		if err := validateTarget(*m.Target, r, m.Limits, str(app.Entry)); err != nil {
 			return err
 		}
 	}
@@ -99,7 +99,7 @@ func validateManifest(m manifest, r report, i reportIndex, count Counts) error {
 	return nil
 }
 
-func validateTarget(t target, r report, limits []string) error {
+func validateTarget(t target, r report, limits []string, entry string) error {
 	if t.RepositoryID != nil && !safeLabel(*t.RepositoryID, 128) || (t.RepositoryID == nil) != slices.Contains(limits, "repository_id_unrecorded") {
 		return errors.New("invalid_schema: invalid repository identity")
 	}
@@ -119,7 +119,7 @@ func validateTarget(t target, r report, limits []string) error {
 		return errors.New("invalid_schema: missing worktree observation limit")
 	}
 
-	return validateInputObservations(t, r.Files, limits)
+	return validateInputObservations(t, r.Files, limits, entry)
 }
 
 func sameTargetPins(a, b targetState) bool {

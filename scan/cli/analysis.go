@@ -166,7 +166,7 @@ func buildInputsRunManifest(options runInputOptions, inputs *analysis.InputRecor
 	requested := selectRunPolicy(inputs, checks, checksSHA, scope, discovery, options.requestedSkip, options.requestedOnly)
 	repository := safeRunDeclaration(inputs, options.repository, func(s string) bool { return analysis.SafeInputLabel(s, 128) })
 	observed := inputs.Snapshot()
-	target := finalizeTarget(before, after, inputs, observed)
+	target := finalizeTarget(before, after, inputs, observed, targetValue(requested.Entry))
 	beforeState, afterState := before.TargetState, after.TargetState
 	m := reportpkg.NewReportRunManifest()
 	m.Profile = analysis.RunInputsProfile

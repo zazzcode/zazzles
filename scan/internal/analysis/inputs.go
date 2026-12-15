@@ -467,6 +467,36 @@ func RunInputPathExclusions(inputs []InputObservation) []InputExclusion {
 	return exclusions
 }
 
+// CompleteRegistrationInputReads checks that a registration selection and its
+// acquisition cuts still have full file observations. Callers verify tree
+// membership and Git identity separately.
+func CompleteRegistrationInputReads(entry string, inputs []InputObservation) bool {
+	if !SafeInputPath(entry) {
+		return false
+	}
+	required := map[string]bool{entry: true}
+	for _, o := range inputs {
+		if o.State != "excluded" {
+			continue
+		}
+		reason := inputString(o.Reason)
+		if o.Path == ".git" && reason == "skipped_directory" {
+			continue
+		}
+		if len(o.Roles) != 1 || (o.Roles[0] != "registration" || reason != "entry_not_selected") &&
+			(o.Roles[0] != "runner" || reason != "runner_not_selected") {
+			return false
+		}
+		required[o.Path] = true
+	}
+	for _, o := range inputs {
+		if o.State == "read" && o.SHA256 != nil && o.Bytes != nil {
+			delete(required, o.Path)
+		}
+	}
+	return len(required) == 0
+}
+
 // InputRunner maps a recognized source language to its analysis runner.
 func InputRunner(language lang.Language) string {
 	switch language {

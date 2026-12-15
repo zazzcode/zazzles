@@ -328,6 +328,13 @@ list retains `walk_config_truncated` or `walk_deploy_truncated`. A shortened
 store package probe retains `source_probe_truncated`. Recorded size or depth
 cuts keep their limiting reason.
 
+A clean target can carry `entry_inventory_unrecorded` when the requested,
+applied and saved registration file agree. The selected file and each file
+excluded by registration or runner selection require complete byte
+observations. Directory membership and Git checks still apply. A narrower
+entry inventory leaves the unselected callers outside the verified scope.
+Previously saved `unknown` targets remain unqualified.
+
 Pair validation checks the saved selectors, effective family sets, entry
 catalog and applicable runners. Check matches link to declared checks and
 selected entries. The reader compares available whole-file digests and length

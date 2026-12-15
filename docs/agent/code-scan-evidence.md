@@ -93,6 +93,14 @@ worktrees, shallow repositories, object alternates, submodules and
 tracked symlinks cannot establish this binding. You can still inspect
 a valid saved pair without accessing the source repository.
 
+For a registration-file scan, `entry_inventory_unrecorded` limits the
+caller inventory. Binding still requires the selected file and the full
+source tree to match the independent Git evidence, including file contents
+for every excluded registration or runner path. If the worktree is unknown,
+repeat the scan with a scope that can establish those observations. A valid
+binding qualifies the recorded selection only. It cannot resolve omitted
+callers or satisfy a final full-scope check.
+
 Scanner version and build revision may be null when
 the independently retained executable SHA-256 matches. Keep the exact
 baseline pair, independent job record, controlled ticket references and
@@ -556,10 +564,15 @@ For each edit, [rescan the affected entry](../scan/running-scans.md#rescan-one-c
 and repeat its behavior test. Use the registration file to narrow local
 analysis and the exact entry to focus model judgment. If the file-scoped
 run cannot bind, retain it for inspection and retry with the route or entry
-ID alone. Check the applied
-scope, original caller identity and completed checks before interpreting a
-changed result. Save the new pair and independent job record at each step.
+ID alone. Check the applied scope, original caller identity and completed
+checks before interpreting a changed result. Save the new pair and independent job record at each step.
 A batch can qualify selected work while other callers stay open.
+
+A full scan includes a default JavaScript runner, even on a Python-only
+or PHP-only tree. A file-scoped run may omit that idle runner. The
+comparison requires evidence from both runs that it had no work before
+treating the runner sets as equivalent. Keep the original and selected
+scope records even in that case.
 
 In the [shared-helper fixture](../../scan/testdata/remediation/shared-helper/README.md),
 the baseline has two actionable callers. In `private/batch-verify.json`

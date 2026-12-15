@@ -9,6 +9,22 @@ import (
 )
 
 func (s *moduleSet) resolveCall(m *sourceModule, call *sitter.Node) (*sourceModule, *sitter.Node) {
+	return s.resolveCallWith(m, call, s.resolve)
+}
+
+// resolveCallBase resolves a call as resolveBase does.
+func (s *moduleSet) resolveCallBase(m *sourceModule, call *sitter.Node) (*sourceModule, *sitter.Node) {
+	return s.resolveCallWith(m, call, s.resolveBase)
+}
+
+// lookupOnlyCall reports a call whose callee only the shared module lookup
+// finds: resolveBase gives no function a helper could be entered for.
+func (s *moduleSet) lookupOnlyCall(m *sourceModule, call *sitter.Node) bool {
+	_, fn := s.resolveCallBase(m, call)
+	return fn == nil || !supportedCallee(fn)
+}
+
+func (s *moduleSet) resolveCallWith(m *sourceModule, call *sitter.Node, resolve func(*sourceModule, string) (*sourceModule, *sitter.Node)) (*sourceModule, *sitter.Node) {
 	fn := call.ChildByFieldName("function")
 	if fn == nil {
 		return nil, nil
@@ -18,7 +34,7 @@ func (s *moduleSet) resolveCall(m *sourceModule, call *sitter.Node) (*sourceModu
 		return nil, nil
 	}
 	if fn.Kind() != "identifier" {
-		return s.resolve(m, name)
+		return resolve(m, name)
 	}
 	for p := call.Parent(); p != nil; p = p.Parent() {
 		if p.Kind() != "function_declaration" {
@@ -36,7 +52,7 @@ func (s *moduleSet) resolveCall(m *sourceModule, call *sitter.Node) (*sourceModu
 			}
 		}
 	}
-	return s.resolve(m, name)
+	return resolve(m, name)
 }
 
 func (s *moduleSet) inputHelperGaps(m *sourceModule, body *sitter.Node, req string, fields []string) []analysis.Gap {

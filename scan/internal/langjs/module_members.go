@@ -55,6 +55,9 @@ func (s *moduleSet) moduleMember(target *sourceModule, key string, access member
 		}
 	}
 	if target.requireExport != "" {
+		if !soleExportWrite(target) {
+			return nil, nil
+		}
 		return s.moduleMember(s.importModule(target, target.requireExport), key, accessRequire, hops+1)
 	}
 	obj := target.exports["default"]
@@ -179,33 +182,70 @@ func memberWritten(m *sourceModule, root, member string) bool {
 	return false
 }
 
-// exportedObjectWritten reports a write anywhere in the module that may replace
-// the member key of the exported object: through module.exports or exports, a
-// second assignment of module.exports, or a write through the binding that
-// holds the object.
+// exportedObjectWritten reports that a member of the exported object may not
+// be the one the literal names: module.exports is not written exactly once
+// (soleExportWrite), or the binding that holds the object is reassigned,
+// written through, aliased or passed on.
 func exportedObjectWritten(m *sourceModule, obj *sitter.Node, key string) bool {
-	holder := ""
-	if p := obj.Parent(); p != nil && p.Kind() == "variable_declarator" {
-		if id := p.ChildByFieldName("name"); id != nil {
-			holder = id.Utf8Text(m.src)
-		}
+	if commonJSExport(obj) && !soleExportWrite(m) {
+		return true
 	}
-	whole := 0
-	for _, t := range m.bindingWrites().targets {
+	p := obj.Parent()
+	if p == nil || p.Kind() != "variable_declarator" || p.ChildByFieldName("name") == nil {
+		return false
+	}
+	holder := p.ChildByFieldName("name").Utf8Text(m.src)
+	idx := m.bindingWrites()
+	if idx.aliased[holder] || len(idx.escapes[holder]) > 0 {
+		return true
+	}
+	for _, t := range idx.targets {
 		text := strings.Join(strings.Fields(t.Utf8Text(m.src)), "")
-		if text == "module.exports" {
-			whole++
-		}
-		for _, base := range []string{"module.exports", "exports", holder} {
-			if base != "" && (text == base+"."+key || strings.HasPrefix(text, base+"[")) {
-				return true
-			}
-		}
-		if holder != "" && text == holder {
+		if text == holder || text == holder+"."+key || strings.HasPrefix(text, holder+"[") {
 			return true
 		}
 	}
-	return whole > 1
+	return false
+}
+
+// soleExportWrite reports a CommonJS module whose only reference to
+// module.exports or exports is one top-level assignment of module.exports. Any
+// other write, a member of either at any depth, an alias, or either passed to a
+// call such as Object.assign may change what the module exports.
+func soleExportWrite(m *sourceModule) bool {
+	if m.soleExport != 0 {
+		return m.soleExport > 0
+	}
+	refs := 0
+	var only *sitter.Node
+	var visit func(*sitter.Node)
+	visit = func(n *sitter.Node) {
+		switch {
+		case n.Kind() == "identifier" && n.Utf8Text(m.src) == "exports":
+			refs++
+			only = n
+		case n.Kind() == "member_expression" && strings.Join(strings.Fields(n.Utf8Text(m.src)), "") == "module.exports":
+			refs++
+			only = n
+			return
+		}
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			visit(n.NamedChild(i))
+		}
+	}
+	visit(m.tree.RootNode())
+	sole := false
+	if refs == 1 && only.Kind() == "member_expression" {
+		if a := only.Parent(); a != nil && a.Kind() == "assignment_expression" && a.ChildByFieldName("left") != nil && a.ChildByFieldName("left").Id() == only.Id() {
+			st := a.Parent()
+			sole = st != nil && st.Kind() == "expression_statement" && st.Parent() != nil && st.Parent().Kind() == "program"
+		}
+	}
+	m.soleExport = -1
+	if sole {
+		m.soleExport = 1
+	}
+	return sole
 }
 
 // objectMember returns the value an object literal holds under key: a pair's

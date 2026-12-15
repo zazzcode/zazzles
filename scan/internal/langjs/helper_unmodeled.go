@@ -2,11 +2,11 @@ package langjs
 
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
-	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-// unmodeledCall keeps what entered a call in a helper body whose result the
-// scanner does not model: its argument nodes and their values.
+// unmodeledCall keeps what entered a call or construction in a helper body
+// whose result the scanner does not model: its argument nodes and, for a call,
+// their values.
 type unmodeledCall struct {
 	args   *sitter.Node
 	values []value
@@ -14,37 +14,72 @@ type unmodeledCall struct {
 
 type callSpan struct{ start, end int }
 
-// noteUnmodeledCall records the inputs of a call whose result is not modeled.
-// Only a helper body's flow records them; see carryUnmodeledInputs.
+// noteUnmodeledCall records a call or construction whose result is not
+// modeled. Only a helper body's flow records them; see carryUnmodeledInputs.
 func (f *flow) noteUnmodeledCall(n, args *sitter.Node, values []value) {
-	if f.unmodeled == nil || args == nil {
+	if f.unmodeled == nil {
 		return
 	}
 	f.unmodeled[callSpan{int(n.StartByte()), int(n.EndByte())}] = unmodeledCall{args, append([]value{}, values...)}
 }
 
-// carryUnmodeledInputs adds to a helper's return value what entered a call in
-// the helper's own body whose result the scanner does not model, such as a
-// query's result rows. That result is not known to be harmless: it may carry
-// the call's direct arguments, and what a callback passed to it returns. A
-// value only read inside such a callback, for example in a comparison, does not
-// enter the result through it. The returned value and its gaps are kept, the
-// carried value gets the call transfer and, with a dependency, an
-// unknown_transfer gap, as for a call that is not followed. A receiver needs no
-// entry: a call with a dependency in its receiver is not an unmodeled result.
-func (f *flow) carryUnmodeledInputs(ret value, child *flow, hm *sourceModule, helper *sitter.Node, call *sitter.Node, name string) value {
-	carried := value{}
+// carryUnmodeledInputs keeps a helper's return value and its gaps, and adds
+// what may enter it when the helper returns the result of a call or a
+// construction in its own body that the scanner does not model, such as a
+// query's rows or a promise around one. Such a result is not known to be
+// harmless, so by default it may carry every argument of the helper, with the
+// call transfer and an unknown_transfer gap, as for a call that is not
+// followed. Only a form proven narrower carries less: a call whose function
+// arguments are all predicates (predicateCallback) carries its direct
+// argument values.
+func (f *flow) carryUnmodeledInputs(ret value, child *flow, hm *sourceModule, helper, call *sitter.Node, name string, args []value) value {
 	seen := map[callSpan]bool{}
+	unmodeled, broad := false, false
+	carried := value{}
+	consider := func(k callSpan, known bool) {
+		if seen[k] || k.start < int(helper.StartByte()) || k.end > int(helper.EndByte()) {
+			return
+		}
+		c, recorded := child.unmodeled[k]
+		if !recorded && !known {
+			return
+		}
+		seen[k] = true
+		unmodeled = true
+		if !recorded {
+			broad = true
+			return
+		}
+		for i := uint(0); i < c.args.NamedChildCount(); i++ {
+			arg := c.args.NamedChild(i)
+			switch {
+			case isFunction(arg):
+				if !predicateCallback(arg, hm.src) {
+					broad = true
+				}
+			case int(i) < len(c.values):
+				carried = combine(carried, c.values[i])
+			default:
+				broad = true
+			}
+		}
+	}
 	for _, r := range child.returns {
 		for _, g := range r.gaps {
-			k := callSpan{g.At.StartByte, g.At.EndByte}
-			if g.Kind != "unknown_call_result" || g.At.File != hm.file || k.start < int(helper.StartByte()) || k.end > int(helper.EndByte()) || seen[k] {
-				continue
+			if g.Kind == "unknown_call_result" && g.At.File == hm.file {
+				consider(callSpan{g.At.StartByte, g.At.EndByte}, true)
 			}
-			seen[k] = true
-			if c, ok := child.unmodeled[k]; ok {
-				carried = combine(carried, child.unmodeledInputs(c))
-			}
+		}
+	}
+	for _, n := range returnedExpressions(helper) {
+		consider(callSpan{int(n.StartByte()), int(n.EndByte())}, false)
+	}
+	if !unmodeled {
+		return ret
+	}
+	if broad {
+		for _, a := range args {
+			carried = combine(carried, a)
 		}
 	}
 	if len(carried.deps) == 0 && len(carried.gaps) == 0 {
@@ -57,51 +92,96 @@ func (f *flow) carryUnmodeledInputs(ret value, child *flow, hm *sourceModule, he
 	return ret
 }
 
-// unmodeledInputs combines a recorded call's direct argument values and the
-// dependencies of what its callback arguments return.
-func (f *flow) unmodeledInputs(c unmodeledCall) value {
-	v := value{}
-	for i := uint(0); i < c.args.NamedChildCount(); i++ {
-		arg := c.args.NamedChild(i)
-		if isFunction(arg) {
-			v = combine(v, value{deps: f.callbackReturn(arg).deps})
-		} else if int(i) < len(c.values) {
-			v = combine(v, c.values[i])
+func hasFunctionArgument(args *sitter.Node) bool {
+	for i := uint(0); i < args.NamedChildCount(); i++ {
+		if isFunction(args.NamedChild(i)) {
+			return true
 		}
 	}
-	return v
+	return false
 }
 
-// callbackReturn evaluates the one expression a callback returns, in a scratch
-// copy of the flow that records nothing, with the callback's parameters bound
-// to nothing. A callback with any other body, or one whose result the
-// language defines as a boolean, contributes nothing.
-func (f *flow) callbackReturn(fn *sitter.Node) value {
+// returnedExpressions lists the expressions a function returns directly: its
+// expression body, or the value of each return statement outside nested
+// functions, without await or parentheses.
+func returnedExpressions(fn *sitter.Node) []*sitter.Node {
 	body := fn.ChildByFieldName("body")
 	if body == nil {
-		return value{}
+		return nil
 	}
-	expr := body
-	if body.Kind() == "statement_block" {
-		if body.NamedChildCount() != 1 || body.NamedChild(0).Kind() != "return_statement" || body.NamedChild(0).NamedChildCount() != 1 {
-			return value{}
+	if body.Kind() != "statement_block" {
+		return []*sitter.Node{unwrapReturned(body)}
+	}
+	var out []*sitter.Node
+	var visit func(*sitter.Node)
+	visit = func(n *sitter.Node) {
+		if n.Kind() == "return_statement" && n.NamedChildCount() > 0 {
+			out = append(out, unwrapReturned(n.NamedChild(0)))
+			return
 		}
-		expr = body.NamedChild(0).NamedChild(0)
+		if isFunctionNode(n) && n != fn {
+			return
+		}
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			visit(n.NamedChild(i))
+		}
 	}
-	params, ok := functionParameters(fn, f.module.src)
-	if !ok || booleanResult(expr, f.module.src) {
-		return value{}
+	visit(body)
+	return out
+}
+
+func unwrapReturned(n *sitter.Node) *sitter.Node {
+	for n != nil && (n.Kind() == "await_expression" || n.Kind() == "parenthesized_expression") && n.NamedChildCount() == 1 {
+		n = n.NamedChild(0)
 	}
-	scratch := *f
-	scratch.env = copyValues(f.env)
-	for _, p := range params {
-		scratch.env[p.name] = value{}
+	return n
+}
+
+// predicateCallback reports a function the language guarantees to return
+// only a boolean or nothing, and that neither assigns nor passes on a value:
+// every return is a boolean expression (booleanResult), and its body holds no
+// assignment, update, call, construction or nested function. Such a callback,
+// for example a lookup by comparison, cannot put a captured value into the
+// result of the call that receives it.
+func predicateCallback(fn *sitter.Node, src []byte) bool {
+	body := fn.ChildByFieldName("body")
+	if body == nil {
+		return false
 	}
-	scratch.uses, scratch.returns, scratch.heapWrites = nil, nil, nil
-	scratch.gaps = append([]analysis.Gap{}, f.gaps...)
-	scratch.context = append([]analysis.Evidence{}, f.context...)
-	scratch.helpers, scratch.facts, scratch.conditions, scratch.unmodeled = nil, newInputFacts(), nil, nil
-	return scratch.eval(expr)
+	if body.Kind() != "statement_block" {
+		return booleanResult(body, src) && !writesOrPasses(body, fn)
+	}
+	if writesOrPasses(body, fn) {
+		return false
+	}
+	ok := true
+	var visit func(*sitter.Node)
+	visit = func(n *sitter.Node) {
+		if n.Kind() == "return_statement" {
+			ok = ok && (n.NamedChildCount() == 0 || booleanResult(n.NamedChild(0), src))
+		}
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			visit(n.NamedChild(i))
+		}
+	}
+	visit(body)
+	return ok
+}
+
+func writesOrPasses(n, fn *sitter.Node) bool {
+	switch n.Kind() {
+	case "assignment_expression", "augmented_assignment_expression", "update_expression", "call_expression", "new_expression", "yield_expression", "await_expression":
+		return true
+	}
+	if isFunctionNode(n) && n != fn {
+		return true
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if writesOrPasses(n.NamedChild(i), fn) {
+			return true
+		}
+	}
+	return false
 }
 
 // booleanResult reports an expression the language defines to produce a

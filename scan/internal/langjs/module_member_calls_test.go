@@ -517,3 +517,167 @@ func TestHelperCallbackResultCarried(t *testing.T) {
 	}
 	t.Fatal("no response record depends on the value the callback returns")
 }
+
+// helperGreetForms are helpers whose result comes from an unmodeled call with
+// a callback, or from a construction that runs one. The scanner proves no
+// narrower form, so the result may carry every argument of the helper.
+var helperGreetForms = []struct{ name, helper string }{
+	{"then with one expression", "function greet(name) { return pool.connect().then((c) => c.query('SELECT $1::text AS n', [name])); }\n"},
+	{"then with a block", "function greet(name) { return pool.connect().then((c) => { const p = c.query('SELECT $1::text AS n', [name]); return p; }); }\n"},
+	{"promise around a query", "function greet(name) { return new Promise((resolve) => pool.query('SELECT $1::text AS n', [name], (e, r) => resolve(r))); }\n"},
+	{"client wrapper", "function greet(name) { return withClient(async (c) => { return c.query('SELECT $1::text AS n', [name]); }); }\n"},
+	{"then with statements", "function greet(name) { return pool.query('SELECT $1::text AS n', [name]).then((r) => { const rows = r.rows; rows.sort(); return { rows }; }); }\n"},
+}
+
+// TestHelperUnmodeledCallbackResult covers B1 of the first review: such a
+// helper keeps the response record that a call it does not follow had.
+func TestHelperUnmodeledCallbackResult(t *testing.T) {
+	const pg = "const { Pool } = require('pg');\nconst pool = new Pool();\n"
+	for _, form := range helperGreetForms {
+		for _, caller := range []struct{ name, imports, callee string }{
+			{"module member", "const store = require('./store');\n", "store.greet"},
+			{"destructured", "const { greet } = require('./store');\n", "greet"},
+		} {
+			for _, out := range []struct{ kind, write string }{
+				{"xss_candidate", "res.send('<p>' + r.rows[0].n + '</p>');"},
+				{"xss_data_candidate", "res.json({ rows: r.rows });"},
+			} {
+				t.Run(form.name+"/"+caller.name+"/"+out.kind, func(t *testing.T) {
+					r := analyzeMemberFiles(t, map[string]string{
+						"store.js": pg + form.helper + "module.exports = { greet };\n",
+						"app.js": "const express = require('express');\n" + caller.imports + "const app = express();\n" +
+							"app.get('/hello', async (req, res) => {\n  const r = await " + caller.callee + "(req.query.name);\n  " + out.write + "\n});\napp.listen(3000);\n",
+					})
+					for _, u := range r.Uses {
+						if u.Kind != out.kind {
+							continue
+						}
+						for _, d := range u.Dependencies {
+							if d.Source.Text == "req.query.name" {
+								return
+							}
+						}
+					}
+					t.Fatalf("no %s record carries the helper's argument", out.kind)
+				})
+			}
+		}
+	}
+}
+
+// TestHelperDirectArgumentsOnly covers the narrower form: an unmodeled call
+// with no function argument carries its own arguments, not every argument of
+// the helper.
+func TestHelperDirectArgumentsOnly(t *testing.T) {
+	r := analyzeMemberFiles(t, map[string]string{"app.js": "const express = require('express');\nconst { Pool } = require('pg');\nconst pool = new Pool();\n" +
+		"function pick(a, b) { return pool.query('SELECT $1::text AS n', [a]); }\n" +
+		"const app = express();\napp.get('/p', async (req, res) => {\n  const r = await pick(req.query.a, req.query.b);\n  res.json({ rows: r.rows });\n});\napp.listen(3000);\n"})
+	var deps []string
+	for _, u := range r.Uses {
+		if u.Kind == "xss_data_candidate" {
+			for _, d := range u.Dependencies {
+				deps = append(deps, d.Source.Text)
+			}
+		}
+	}
+	if strings.Join(deps, ",") != "req.query.a" {
+		t.Fatalf("response dependencies %v, want only req.query.a", deps)
+	}
+}
+
+// TestHelperCallbackWriteStaysUnlinked covers B3 of the first review: a store
+// write inside a callback the scanner does not traverse is not recorded, so
+// the list route keeps the unlinked stored read it had, in either route order.
+func TestHelperCallbackWriteStaysUnlinked(t *testing.T) {
+	const store = "const mongoose = require('mongoose');\nconst Item = mongoose.model('Item', new mongoose.Schema({ title: String }));\n" +
+		"function add(name) { return retry(() => Item.create({ title: name })); }\nasync function list() { return Item.find({}); }\nmodule.exports = { add, list, Item };\n"
+	const add = "app.post('/add', async (req, res) => {\n  await add(req.body.title);\n  res.end('ok');\n});\n"
+	const list = "app.get('/list', async (req, res) => {\n  const items = await list();\n  res.send('<ul>' + items.map((i) => '<li>' + i.title + '</li>').join('') + '</ul>');\n});\n"
+	for _, c := range []struct{ name, routes string }{{"write route first", add + list}, {"list route first", list + add}} {
+		t.Run(c.name, func(t *testing.T) {
+			root := t.TempDir()
+			writeSource(t, root, "package.json", `{"dependencies":{"express":"4","mongoose":"6"}}`)
+			writeSource(t, root, "store.js", store)
+			writeSource(t, root, "app.js", "const express = require('express');\nconst app = express();\nconst { add, list } = require('./store');\n"+c.routes+"app.listen(3000);\n")
+			r, err := Analyze(root, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, u := range r.Uses {
+				if u.Kind != "xss_candidate" {
+					continue
+				}
+				for _, d := range u.Dependencies {
+					got = append(got, d.Source.Kind+":"+d.Source.Text)
+				}
+				for _, b := range u.Completeness.Blockers {
+					got = append(got, "blocker:"+b.Kind)
+				}
+			}
+			if strings.Join(got, ",") != "storage_read:i.title,blocker:storage_origin_unresolved" {
+				t.Fatalf("list record %v, want the unlinked stored read", got)
+			}
+		})
+	}
+}
+
+// TestModuleReexportReplaced covers B2 of the first review: a module that
+// re-exports another or exports an object literal and then changes its exports
+// gives no new target, however the caller imports it.
+func TestModuleReexportReplaced(t *testing.T) {
+	const pg = "const { Pool } = require('pg');\nconst pool = new Pool();\n"
+	const bound = "async function find(name) { return pool.query('SELECT * FROM items WHERE name = $1', [name]); }\n"
+	const raw = "async (name) => pool.query(\"SELECT * FROM items WHERE name = '\" + name + \"'\")"
+	stores := []struct{ name, store string }{
+		{"object after the re-export", pg + "async function find(name) { return pool.query(\"SELECT * FROM items WHERE name = '\" + name + \"'\"); }\nmodule.exports = require('./other');\nif (process.env.X) { module.exports = { find }; }\n"},
+		{"member through an alias", pg + "module.exports = require('./other');\nconst api = module.exports;\napi.find = " + raw + ";\n"},
+		{"Object.assign after the re-export", pg + "module.exports = require('./other');\nObject.assign(module.exports, { find: " + raw + " });\n"},
+		{"Object.assign after the literal", pg + bound + "module.exports = { find };\nObject.assign(module.exports, { find: " + raw + " });\n"},
+	}
+	callers := []struct{ name, imports, callee string }{
+		{"require", "const store = require('./store');\n", "store.find"},
+		{"default import", "import store from './store.js';\n", "store.find"},
+		{"destructured", "const { find } = require('./store');\n", "find"},
+	}
+	for _, s := range stores {
+		for _, c := range callers {
+			t.Run(s.name+"/"+c.name, func(t *testing.T) {
+				r := analyzeMemberFiles(t, map[string]string{
+					"other.js": pg + bound + "module.exports = { find };\n",
+					"store.js": s.store,
+					"app.js":   memberRoute(c.imports, c.callee+"(req.query.name)"),
+				})
+				for _, u := range r.Uses {
+					if u.Kind == "sql_query_candidate" && u.Sink.Span.File == "other.js" {
+						t.Fatalf("bound query of the other file followed for a replaced member: %s", u.Sink.Text)
+					}
+					if u.Kind == "sql_query_candidate" && c.name == "require" && strings.Contains(u.Sink.Text, "$1") {
+						t.Fatalf("replaced member followed through the module object: %s", u.Sink.Text)
+					}
+				}
+			})
+		}
+	}
+}
+
+// TestMethodThisUnknown covers O1 of the first review: this in an entered
+// object method is an unresolved value, not an empty one.
+func TestMethodThisUnknown(t *testing.T) {
+	r := analyzeMemberFiles(t, map[string]string{
+		"store.js": "const { Pool } = require('pg');\nconst pool = new Pool();\nmodule.exports = { table: 'items', async find(name) { return pool.query('SELECT * FROM ' + this.table + ' WHERE name = $1', [name]); } };\n",
+		"app.js":   requireStore,
+	})
+	for _, u := range r.Uses {
+		if u.Kind != "sql_query_candidate" {
+			continue
+		}
+		for _, g := range u.Gaps {
+			if g.Kind == "unknown_value" && strings.HasSuffix(g.Detail, ": this") {
+				return
+			}
+		}
+		t.Fatalf("query record lacks the unresolved this: %+v", u.Gaps)
+	}
+	t.Fatal("no query record")
+}

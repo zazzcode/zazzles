@@ -93,14 +93,15 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		module:         hm,
 		set:            f.set,
 		entry:          f.entry, invocation: f.invocation,
-		env:       map[string]value{},
-		context:   append(append([]analysis.Evidence{}, f.context...), f.module.evidence("helper_call", call)),
-		gaps:      append([]analysis.Gap{}, f.gaps...),
-		depth:     f.depth + 1,
-		helpers:   f.helpers,
-		unmodeled: map[callSpan]unmodeledCall{},
-		facts:     f.facts,
-		web:       f.web,
+		env:        map[string]value{},
+		context:    append(append([]analysis.Evidence{}, f.context...), f.module.evidence("helper_call", call)),
+		gaps:       append([]analysis.Gap{}, f.gaps...),
+		depth:      f.depth + 1,
+		helpers:    f.helpers,
+		unmodeled:  map[callSpan]unmodeledCall{},
+		methodThis: helper.Kind() == "method_definition",
+		facts:      f.facts,
+		web:        f.web,
 	}
 	var conditions []modeledCondition
 	child.conditions = &conditions
@@ -188,7 +189,7 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		ret = combine(ret, r)
 	}
 	ret.outboundLiterals, ret.outboundUnresolved = destinationAlternatives(child.returns, nil)
-	ret = f.carryUnmodeledInputs(ret, &child, hm, helper, call, name)
+	ret = f.carryUnmodeledInputs(ret, &child, hm, helper, call, name, args)
 	if len(child.returns) > 1 {
 		ret.gaps = append(ret.gaps, f.gap("conditional_merge", "multiple helper returns merged without path feasibility: "+name, call))
 	}

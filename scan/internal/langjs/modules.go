@@ -40,9 +40,11 @@ type sourceModule struct {
 	exports        map[string]*sitter.Node
 	// requireExport is the module path of `module.exports = require('./x')`.
 	requireExport string
-	imports       map[string]importBinding
-	express       map[string]bool
-	receivers     map[string]bool
+	// soleExport caches soleExportWrite: 0 unknown, 1 yes, -1 no.
+	soleExport int8
+	imports    map[string]importBinding
+	express    map[string]bool
+	receivers  map[string]bool
 	// bindings is the lazily built write index; see binding_index.go.
 	bindings *bindingIndex
 	// calls caches call-site resolutions by node; see call_index.go.

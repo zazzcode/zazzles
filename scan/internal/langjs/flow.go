@@ -85,6 +85,9 @@ type flow struct {
 	// unmodeled, set in a helper body's flow, records the inputs of calls whose
 	// result is not modeled (helper_unmodeled.go).
 	unmodeled map[callSpan]unmodeledCall
+	// methodThis marks the flow of an entered object method, where this is the
+	// object it was called on and is not modeled.
+	methodThis bool
 }
 
 // modeledCondition is one conditional the flow modeled precisely: its test and
@@ -567,6 +570,11 @@ func (f *flow) eval(n *sitter.Node) value {
 		}
 	}
 	switch n.Kind() {
+	case "this":
+		if f.methodThis {
+			return value{gaps: []analysis.Gap{f.gap("unknown_value", "unresolved local value: this", n)}}
+		}
+		return value{}
 	case "identifier", "shorthand_property_identifier":
 		if v, ok := f.env[n.Utf8Text(src)]; ok {
 			return v
@@ -748,6 +756,10 @@ func (f *flow) eval(n *sitter.Node) value {
 			return v
 		}
 		v := f.transfer(f.children(n), "expression", n)
+		if args := n.ChildByFieldName("arguments"); args != nil && hasFunctionArgument(args) {
+			// A construction that runs a callback, such as a promise, is not modeled.
+			f.noteUnmodeledCall(n, args, nil)
+		}
 		if len(v.configuration) > 0 {
 			v.configuredURL = f.boundURL(n)
 			if !v.configuredURL {

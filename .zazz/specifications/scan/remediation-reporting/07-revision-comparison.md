@@ -17,7 +17,8 @@ and claim outcomes in `comparison_outcome.go`. Keep typed matching in
 reciprocal edges in `comparison_graph.go`, and independent review in
 `relationships.go`. Keep bounded partial-ingress lookup and caller evidence
 compatibility in `comparison_weak.go` so the lookup can be reviewed
-separately from edge selection. Keep bounded proof-group compatibility in
+separately from edge selection. Keep the cited-source inventory behind an
+unchanged identity in `comparison_citations.go`. Keep bounded proof-group compatibility in
 `comparison_proofs.go` so group matching can be reviewed independently.
 Separate scope reconciliation, policy and
 claim-local coverage into `coverage.go`, `coverage_policy.go` and
@@ -26,7 +27,8 @@ graph checks, evidence policy and result encoding independently reviewable.
 
 Add `match_test.go`, `comparison_coverage_test.go`,
 `comparison_inventory_test.go`, `comparison_limits_test.go`,
-`comparison_weak_test.go` and `comparison_proofs_test.go` in that package.
+`comparison_weak_test.go`, `comparison_proofs_test.go` and
+`comparison_unchanged_test.go` in that package.
 Check partial relationships against an all-pairs reference, and test
 proof-group matching, contradictory members and expansion limits.
 Use `agent/cli/scan_compare_test.go`
@@ -154,6 +156,7 @@ compatible graph before choosing edges. Prefer a compatible exact ID only
 when independent typed evidence distinguishes that occurrence on both sides.
 Otherwise require unique reciprocal equivalence. A duplicate same-operand
 operation without a discriminator holds all competitors even if one ID survived.
+Unchanged cited source under a unique surviving ID is such a discriminator.
 Do not persist another ID. Reconcile the union of expected and observed
 contexts even when both inventories are empty. Report scope holds separately.
 
@@ -175,7 +178,20 @@ contexts even when both inventories are empty. Report scope holds separately.
    discovery row as informational when completed declared checks cover the
    same context on both sides and their coverage remains comparable.
    Discovery without measured checks keeps the scope uncertain.
-2. Match identical snapshot ID plus compatible claim and caller first. For changed
+2. Match identical snapshot ID plus compatible claim and caller first. An
+   unchanged identity needs the same Finding ID and Use ID, each unique on
+   its side. It also needs equal entry, invocation and dispatch IDs and equal
+   typed ingress, caller, operation and operand roles. The other recorded
+   facts must be compatible. Every repository file cited by either side's
+   finding, descriptor, use, grouped or linked use, entry, registration,
+   dispatch, callable, invocation or related entry needs one read inventory
+   digest. That digest must agree with each cited digest and be equal on
+   both sides. The scanner's IDs bind the entry and callable file digests but
+   only the sink's path and offset, so the inventory supplies the missing
+   evidence. Such an edge is `matched` with basis `snapshot` even when claim
+   evidence is incomplete. It removes every other edge of both endpoints,
+   including logical duplicates and possible links. Its row keeps the
+   coverage delta and successor outcome of any matched row. For changed
    IDs use a unique, reciprocal logical match with typed entry, caller, check,
    operation and operand evidence. Label `matched` or `moved` and retain the basis.
    Tied or weak candidates without a known contradiction are `ambiguous`.
@@ -260,7 +276,18 @@ comparison with open work but no comparison hold exits 0 and stays advisory.
 4. **AC4** — `TestScanWholeRegression` reports a new finding and lost protection
    outside the requested subset even when total counts fall. Include zero-to-zero,
    zero-to-new and equal-count replacement cases. No result is a signed clearance.
-5. **AC5 — Parent diff.** Only the scope above may change. Run
+5. **AC5 — Unchanged identity.** `comparison_unchanged_test.go` relates
+   claims with unrecorded operands across two captures of the same source as
+   `matched` with basis `snapshot` and no `relationship_ambiguous`. The rows
+   keep `unchanged`, `open` or `held` for preserve, repair and investigate
+   items, with no addition or resolution. A weak-compatible decoy original or
+   candidate neither steals the link nor makes it ambiguous. A changed,
+   unread, unstable or disagreeing cited file digest leaves the link to the
+   typed and weak rules, as do duplicate Finding or Use IDs. An operation
+   whose IDs and text change stays `missing` and its successor stays `new`.
+   Two identical complete operations in unchanged source each match their
+   own ID.
+6. **AC6 — Parent diff.** Only the scope above may change. Run
    `git diff --exit-code agent-scan-intake...HEAD -- scan audit agent/internal/codescan/intake.go agent/internal/control` and inspect
    `git diff --name-status agent-scan-intake...HEAD` against the allowlist.
    Use the [post-merge rule](README.md#cross-branch-acceptance) after the parent lands.
@@ -289,7 +316,7 @@ Keep the baseline immutable. A smaller report never substitutes for verified res
 ## Definition of done
 
 - [ ] Reading and standards checked, no unresolved scope decisions.
-- [ ] AC1–AC5 demonstrated, including `go test ./agent/internal/codescan ./agent/cli -count=1` and the shared gates.
+- [ ] AC1–AC6 demonstrated, including `go test ./agent/internal/codescan ./agent/cli -count=1` and the shared gates.
 - [ ] Evidence, review notes and parent diff recorded for the draft PR.
 
 ## Agent implementation prompt
@@ -406,3 +433,18 @@ dispatch conditions, registration and a named callable definition. Retest
 fieldwise related evidence, one or two recorded blanks, absent collections,
 known callable names, both graph directions, forced collisions and whole
 additions. Repeat the portable comparison and scoped race checks.
+
+2026-12-14 · Unchanged identity · [Matching and outcome rules](#matching-and-outcome-rules)
+and [acceptance criteria](#acceptance-criteria). A real full-scope comparison
+of a descendant commit that edited three files held 432 of 435 claims as
+`ambiguous`. Their Finding and Use IDs were unchanged, but incomplete operand
+evidence kept them out of the typed buckets and the weak path only adds
+possible links. Relate an unchanged identity first and let it remove the
+competing edges of both endpoints. The scanner IDs omit the sink file digest,
+so require equal inventory digests for every file the saved records cite.
+Keep the outcome and every coverage and judgment hold unchanged. Retest
+incomplete claims, weak decoys on both sides, changed or unstable cited
+digests, duplicate IDs, a changed operation and identical complete
+operations. Repeat the existing comparison suite, the race check and the
+portable comparison. The new code and tests live in
+`comparison_citations.go` and `comparison_unchanged_test.go`.

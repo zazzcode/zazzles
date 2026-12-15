@@ -99,6 +99,8 @@ type identityBuilder struct {
 	dispatches  map[string]dispatchProof
 	invocations map[string]identityObservation
 	sources     map[sourceFactKey]*identityFact
+	inputs      map[string]string
+	cites       map[string]citedInputs
 }
 
 type sourceFactKey struct{ Kind, File, Text string }
@@ -108,6 +110,7 @@ func newIdentityBuilder(index reportIndex, b *budget, pool *identityFactPool) *i
 		index: index, budget: b, pool: pool, entries: map[string]ingressFact{},
 		related: map[string]*relatedEntryProof{}, dispatches: map[string]dispatchProof{},
 		invocations: map[string]identityObservation{}, sources: map[sourceFactKey]*identityFact{},
+		inputs: map[string]string{}, cites: map[string]citedInputs{},
 	}
 }
 

@@ -40,7 +40,8 @@ under another caller's group. Items retain the contextual Use ID and
 join to typed entry, invocation and operation evidence. Practice
 observations remain a separate count. The saved `confirmed_vulnerability`
 and `poor_practice` statuses enter the repair list. `needs_review`,
-`needs_evidence` and `supported_potential` enter investigation. Preserve
+`needs_evidence` and `supported_potential` enter investigation. Eligible
+investigation items go to [triage](#triage-investigation-items). Preserve
 protected claims as regression controls and retain inapplicable claims as
 context. Look up `coverage_incomplete` by the item's `work_id` (`sc-…`).
 A paired claim gets this hold for an active blocker, unclassified gap,
@@ -59,6 +60,59 @@ strict validation because two outbound folds lack supporting proof. The
 separately named corrected test derivative removes those folds
 and preserves all 772 contextual records across the corpus.
 
+### Triage investigation items
+
+Code Scan surfaces potential vulnerabilities. The remediation agent reads
+the code and decides whether each one needs a change. The installed
+[source handoff](../../agent/assets/remediate/references/sources.md#triage-investigation-items)
+defines this triage. The agent meets it before selecting work.
+
+Triage reads `scan-inspect --evidence` and joins each item's `use_id` to
+its `judgments` row. An item is eligible when all of these hold:
+
+- Its `kind` is `nosql_query_candidate` and the row's `api_model_id` is
+  `mongodb-document-query-v1`, the MongoDB document operation.
+- The intake is bound and the item's `action` is `investigate`.
+- Its `status` is `needs_review`, `needs_evidence` or `supported_potential`.
+- Its `assessment_state` is `completed` and the row shows `completed`, or
+  `reused` from a completed origin.
+
+By owner decision on 2026-12-14, triage covers only this operation. The
+kind alone is not enough: the scanner also uses `nosql_query_candidate`
+for ORM filter objects, which carry a different `api_model_id`, such as
+`prisma-filter-object-v1`. Those items, items of other kinds such as judged
+SQL or XSS Review items, and rows with a null `api_model_id` stay open until
+fresh Scan evidence supports a repair. A later decision adds an entry to
+the single triage operation list in the source handoff.
+
+A false `execution_complete` means the judgment is partial. It stays
+inconclusive for verification. For triage the agent records it as a limit
+and covers the unexamined paths in its own reading. The agent also records
+the item's holds and blockers, including `coverage_incomplete`, with the
+disposition. An item whose assessment did not run stays an investigation.
+This covers `not_run`, `failed` and skipped uses such as `evidence_gate` or
+`observation_only`. To make it eligible, resolve the recorded reason and
+run the eligible judgment within the grant, then inspect the fresh capture.
+
+The agent records one disposition per eligible item:
+
+| Disposition | Required proof |
+|---|---|
+| `repaired` | The repair rules: permission, a behavior test that fails before and passes after, and the smallest supported change |
+| `no_change` | A test pinning the protective behavior, a negative control that fails without the protection, and a short reason citing the protective lines |
+| `needs_owner` | The open question about intended scope, ownership or business rules |
+
+For each caller the agent also states whether an ordinary, well-typed
+request value can reach data or effects the route appears meant to
+restrict. An unclear intended scope gives `needs_owner`. The triage record
+keeps the original `work_id`, `status` and `action`. Triage never rewrites
+scanner evidence or turns an investigation into a repair item. A
+disposition is the agent's claim. Every triaged item stays open, with its
+disposition attached, until an independent disposition, independent
+verification and a comparable rescan accept it. An item the scanner still
+reports stays open regardless, and a missing report closes nothing.
+Evaluation material stays out of triage, as it does for repairs.
+
 ### Check judgment for one caller
 
 Run `remediate scan-inspect --evidence REQUEST.json` in either mode.
@@ -74,6 +128,10 @@ requires complete execution for that use and any reuse origin. Treat
 false as inconclusive. For `skipped`, `failed` or `not_run`, check the
 `reason` and any `gate` against the [run ledger](../scan/findings-schema.md#coverage-and-judgment-evidence)
 before an authorized retry. Check run-wide stops and policy separately.
+
+Each row also carries `api_model_id`, the operation contract saved on that
+use in `findings.json`, or null when the use has none. Two uses of one
+kind can name different contracts.
 
 Each row counts logical `requests` across primary, split and follow-up
 work. `transport_attempts` includes `retries`. Discovery has no caller.

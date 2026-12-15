@@ -110,7 +110,9 @@ with `TestInstallRemediationProofBoundaries` and replay the verification cases.
 ## Select work independently of evaluation
 
 For Code Scan, restrict implementation to authorized repair items from
-[bound intake](../../scan/remediation-reporting/06-agent-intake.md#intake-contract).
+[bound intake](../../scan/remediation-reporting/06-agent-intake.md#intake-contract)
+and eligible investigation items that [triage](#triage-investigation-items)
+found need a change.
 Keep evaluation material separate before loading project context. Require a
 fresh implementation context after exposure. Rebuild and rerun reporting
 after scanner changes. Preserve earlier evidence and all caller obligations.
@@ -134,6 +136,112 @@ fresh design context after exposure.
 2026-12-14 · Owner review · The previous guidance assumed an evaluation
 environment. Require a source-backed handoff for ordinary projects and
 repeat the installed and native controls above.
+
+## Triage investigation items
+
+Code Scan surfaces potential vulnerabilities. The remediation agent decides
+during remediation whether each surfaced item needs a change. Add a triage
+section to `agent/assets/remediate/references/sources.md` before repair
+selection, link it from work selection and the intake step, and route
+`SKILL.md` and `agent/assets/zazzles-spec-builder/SKILL.md` to it. Both
+installed copies come from these assets. Keep the guidance generic.
+
+Decide eligibility from saved Scan evidence only. Triage requires
+`scan-inspect --evidence`; the agent joins each item's `use_id` to its
+`judgments` row. By owner decision on 2026-12-14 the scope is deliberately
+limited to the MongoDB document operation: the item's `kind` is
+`nosql_query_candidate` and the row's `api_model_id` is
+`mongodb-document-query-v1`. The kind alone is not enough, because the
+scanner also gives that kind to verified ORM filter-object calls
+(`prisma-filter-object-v1`). Those items, every other kind (including judged
+SQL and XSS Review items) and rows with a null `api_model_id` keep the
+earlier rule and stay open until fresh Scan evidence supports a repair.
+
+The triage operation list in `sources.md` is the only place that sets the
+scope. A later per-analyzer decision adds an entry there and updates
+`TestInstallInvestigationTriageKindScope`, `docs/agent/code-scan-evidence.md`
+and this contract.
+
+An item of that operation is eligible when binding is `bound`, `action` is
+`investigate`, `status` is `needs_review`, `needs_evidence` or
+`supported_potential`, `assessment_state` is `completed` and the row shows
+`completed` or `reused` from a completed origin. A false
+`execution_complete` means a partial judgment. It stays inconclusive for
+verification; triage records it as a limit and the agent's own reading
+covers the unexamined paths. The agent records the item's holds and
+blockers, including `coverage_incomplete`, with the disposition. Items whose
+assessment did not run (`not_run`, `failed`, any skip gate including
+`evidence_gate` and `observation_only`) are not eligible by default. The
+operator makes them eligible by resolving the recorded reason and running
+the eligible judgment, then triaging the fresh capture.
+
+Each eligible item gets one disposition. `repaired` follows the repair-item
+rules: permission, a behavior test that fails before and passes after, and
+the smallest supported change. `no_change` needs a test pinning the
+protective behavior, a negative control that fails without the protection
+and a one-paragraph reason citing lines. `needs_owner` records a question
+about intended scope, ownership or business rules that the evidence and
+project standards do not state. For each caller the agent also states
+whether a plain, well-typed request value can reach data or effects the
+route appears meant to restrict. An unclear intended scope is `needs_owner`.
+A reachable restricted value is a separate observation and adds no scan work.
+
+Keep the original `work_id`, `status` and `action`. Triage never rewrites
+scanner evidence and never makes an investigation a repair item. A
+disposition is the agent's claim. Every triaged item stays open, with the
+disposition attached, until the independent `investigation` disposition,
+independent verification and a comparable rescan accept it. An item the
+scanner still reports stays open regardless; a missing report closes nothing.
+Evaluation isolation, protected controls and the rule that a missing finding
+or zero count closes nothing stay unchanged.
+
+The default intake does not expose the operation contract, so add one
+additive field under `--evidence` only: each `judgments` row carries
+`api_model_id`, the `api_model.id` saved on that use in `findings.json`, or
+null when absent or not a safe label. Default output bytes stay identical
+under [06](../../scan/remediation-reporting/06-agent-intake.md#per-use-judgment-evidence).
+The schema lists the field as optional so earlier saved responses stay
+valid. `SKILL.md` keeps repair eligibility with Go; triage eligibility
+follows the source handoff using the fields Go reports.
+
+Acceptance: run `TestInstallInvestigationTriageEligibility`,
+`TestInstallInvestigationTriageKindScope`,
+`TestInstallInvestigationTriageDispositions` and
+`TestInstallInvestigationTriageRecord` in
+`agent/install/triage_guidance_test.go` against both installed copies and
+both spec-builder copies. Run `TestIntakeJudgmentOperationContract` in
+`agent/internal/codescan/intake_judgment_test.go` for a MongoDB document
+use, an ORM filter use of the same kind, an unmodeled use and an unsafe
+label, and `TestScanInspectJudgments` in `agent/cli/scan_test.go` for the
+field on saved evidence and unchanged default output. Each fails on the assets before this change. They
+pin the eligibility rule and its placement before repair selection, the
+operation list read from its bullets only, with an ORM filter of the same
+kind, an unmodeled use and judged SQL and XSS Review items excluded, the
+not-eligible-by-default rule and operator step, each disposition's proof,
+the scope question, the triage record, verification wording and the
+existing isolation rules. Existing installed-content tests stay green.
+Update the triage path in `docs/agent/code-scan-evidence.md`.
+
+2026-12-14 · Owner decision · Code Scan should surface potential
+vulnerabilities rather than suppress them for fewer false positives. The
+remediation agent decides whether a surfaced item needs a repair. A pilot
+surfaced every known vulnerable NoSQL route in one application, but about
+a fifth stayed in Review and never reached an engineer. Clean repair
+agents given five actually safe items declined to change all five and
+proved it with tests. Repairs that removed operator injection still left
+another user's records reachable with an ordinary value, which the scanner
+evidence did not mention. Add the triage path above.
+
+2026-12-14 · Owner decision · Limit triage to NoSQL document-operation
+findings for now. Other finding types keep the earlier rule until each
+analyzer is tuned. Express the limit from saved evidence in one list.
+
+2026-12-14 · Independent review · `nosql_query_candidate` also covers ORM
+filter objects, which are outside the owner's scope. Gate on the use's
+saved operation contract, exposed as `api_model_id` under `--evidence`.
+Require `--evidence` for triage, treat partial judgment as a recorded limit,
+record holds and blockers, keep every triaged item open until independent
+acceptance, and qualify Go's eligibility role in `SKILL.md`.
 
 ## Build tools and reconcile the baseline
 

@@ -6,7 +6,8 @@ description: "Draft or revise a target application's remediation spec when a sec
 # Design a remediation in the target
 
 For Code Scan work, follow the `remediate` skill's source handoff before
-opening project files. Start from the bound repair item. If project rules
+opening project files. Start from the bound repair item, or from an
+eligible investigation item that triage found needs a change. If project rules
 or tests contain evaluation material, require clean extracts from an
 independent custodian or hold the design. After exposure to evaluation
 material or prior solutions, set the proposal aside and restart in a fresh

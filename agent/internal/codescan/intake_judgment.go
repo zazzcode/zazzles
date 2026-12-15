@@ -2,6 +2,7 @@ package codescan
 
 type intakeJudgment struct {
 	UseID             string        `json:"use_id"`
+	APIModelID        *string       `json:"api_model_id"`
 	Outcome           string        `json:"outcome"`
 	ExecutionComplete bool          `json:"execution_complete"`
 	Reason            *string       `json:"reason"`
@@ -13,14 +14,20 @@ type intakeJudgment struct {
 }
 
 // Preserve the validated use order. Discovery has no caller and a reused
-// assessment does not inherit the origin's transport.
-func intakeJudgments(j *scanJudgment) []intakeJudgment {
+// assessment does not inherit the origin's transport. Each row names the
+// saved operation contract of its use so triage can tell operations of one
+// kind apart without reading the report.
+func intakeJudgments(j *scanJudgment, uses map[string]scanUse) []intakeJudgment {
 	rows := make([]intakeJudgment, len(j.Uses))
 	byUse := make(map[string]*intakeJudgment, len(rows))
 	for i, u := range j.Uses {
 		rows[i] = intakeJudgment{
 			UseID: u.UseID, Outcome: u.Outcome, Reason: u.Reason,
 			Gate: u.Gate, ReusedFrom: u.ReusedFrom, ExecutionComplete: completeComparisonJudgment(u),
+		}
+		if model := uses[u.UseID].APIModel; model != nil && safeLabel(model.ID, 128) {
+			id := model.ID
+			rows[i].APIModelID = &id
 		}
 		byUse[u.UseID] = &rows[i]
 	}

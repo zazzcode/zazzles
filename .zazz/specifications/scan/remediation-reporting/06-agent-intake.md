@@ -136,7 +136,10 @@ direct origin meet the comparison predicate for complete execution,
 including all split groups and follow-ups. Count logical requests,
 transport attempts and retries by use, excluding discovery. Keep the
 original holds, classifications, binding, exit rules and size limits.
-This projection cannot grant acceptance or change verification.
+This projection cannot grant acceptance or change verification. Each row
+also carries `api_model_id`, the use's saved `api_model.id`, or null when
+absent or not a safe label. It lets triage tell apart operation contracts
+of one kind ([08](../../agent/framework-rebuild/08-skills.md#triage-investigation-items)).
 
 ### Shared Agent limits and results
 
@@ -351,3 +354,6 @@ Reject contradictory proof, changed policy and naked completion. Preserve both
 the generic finding and its holds. An observed constant without a finding
 carries no repair or acceptance credit. Test both positive outcomes, unknown
 operations and forged evidence through independent intake. Replay prior inputs.
+
+2026-12-14 · Triage scope review · Judgment rows add `api_model_id` under
+`--evidence` only. Default bytes, holds, exits and limits are unchanged.

@@ -90,13 +90,15 @@ is a last resort when planning went wrong. Publish only authorized
 agent review, fixes and passing re-review on the final head. Only the owner
 marks it ready when satisfied. Never merge or close. Preserve signed gates.
 
-Use `./.zazzles/bin/remediate --help` from the target root. Go owns eligibility,
-grouping, verification and local effects. Never approximate a missing tool or a
+Use `./.zazzles/bin/remediate --help` from the target root. Go owns repair
+eligibility, grouping, verification and local effects. Triage eligibility
+follows the source handoff, using fields that Go reports. Never approximate a missing tool or a
 rejected decision with shell commands. Retain the last accepted head independently.
 
 ## Load the current task
 
-Start Code Scan repairs with the source handoff, including refactors.
+Start Code Scan repairs and investigation triage with the source
+handoff, including refactors.
 Use the shared design card only for the refactor steps. Choose the upgrade
 card for package parents and branch management for draft parents. Before an implementation edit, use the
 [regression and PR checklist](references/behavior.md) for the selected strategy.

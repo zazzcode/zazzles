@@ -611,7 +611,8 @@ func TestScanInspectJudgments(t *testing.T) {
 			for _, raw := range rows {
 				row := raw.(map[string]any)
 				uses[row["use_id"]] = true
-				if row["outcome"] != "completed" || row["transport_attempts"] != float64(1) || row["gate"] != nil {
+				if row["outcome"] != "completed" || row["transport_attempts"] != float64(1) || row["gate"] != nil ||
+					row["api_model_id"] != "python-sqlite3-dbapi-v1" {
 					t.Fatalf("unexpected direct judgment %v", row)
 				}
 			}

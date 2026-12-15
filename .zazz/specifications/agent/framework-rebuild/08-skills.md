@@ -36,7 +36,23 @@ Review mixed cases with and without the integrated handoff. Require the
 original backlog and fresh final evidence for combined work. Explicit
 source-only work cannot establish dependency readiness.
 
+## Batch review before integration
+
+Both installed source guides must distinguish the selected batch from the
+full verification history. Require independent job records, preserve each
+pinned checkout and read the original work state before reporting credit.
+Keep final verification on a separate integrated execution. Preserve the
+[verification contract](../../scan/remediation-reporting/08-rescan-verification.md)
+and existing receipt format. Exercise both installed copies with
+`TestInstallRemediationProofBoundaries` and replay
+`TestScanRepairRescanIndependentAcceptance` for exit zero without credit
+and a held selection with an accepted repair elsewhere.
+
 ## Implementation and review change log
+
+Pilot review showed that the source guide went directly from comparison to
+final verification. An accepted item elsewhere in history can make the
+total positive. Require the batch and per-item checks above.
 
 The owner requested focused instructions by change type. Share refactor
 design and test evidence across strategies so each path keeps the same

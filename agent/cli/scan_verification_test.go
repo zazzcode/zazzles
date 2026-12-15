@@ -70,6 +70,10 @@ func TestScanRepairRescanIndependentAcceptance(t *testing.T) {
 		"before_ref": refs[0], "after_ref": refs[1], "reviewer": "fixture-acceptance-reviewer", "behavior_refs": []string{proof}})}
 	verify(t, 0, "exact independent disposition accepts the selected repair", "accepted", 1)
 
+	request["work_ids"] = []string{two}
+	verify(t, 2, "the selected caller stays held despite acceptance outside the selection", "accepted", 1)
+	request["work_ids"] = []string{one}
+
 	delete(request, "disposition_refs")
 	for _, test := range []struct {
 		name    string

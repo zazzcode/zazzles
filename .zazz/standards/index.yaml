@@ -15,15 +15,64 @@
 #   purpose     - concise description of decisions governed by the file, naming
 #                 sections written for only one area where a standard has them
 #
+# Purpose and types (see README.md): a standard is a rule for work on zazzles that
+# holds across deliverables, unlike a specification (one deliverable), a learning
+# (what was tried) or architecture (how the system works now). Each file has one
+# type: design and project preferences; code and tests; process; documents and
+# specifications; agent skills. These are not the editable standards the installer
+# puts into a target application under .zazzles/standards/.
+#
 # Curation policy: only stack-agnostic methodology standards are vendored from
 # zazz-skills/docs/standards, and the two that described the upstream repo's own
 # stack (contextual-split, pr-process) were rewritten for zazzles. zazzles is one Go
 # module; Code Scan adds Tree-sitter, bounded flow, Jev Assessment and Findings
 # Review. This directory deliberately does NOT vendor the upstream stack-specific
 # baselines (Python/Flask, SQL Server sprocs, React/Next, Lambda, Drizzle/Neon).
-# Stack standards are authored for this repo with the standard-builder skill and
-# appended here as they land.
+# Code and test standards are authored for this repo with the standard-builder
+# skill against real code; design and preference standards record decisions that
+# are already made, with their sources. Each is appended here as it lands.
 standards:
+  - file: scan-design.md
+    applies_to:
+      paths:
+        - scan/
+        - docs/scan/
+        - .zazz/specifications/scan/
+        - agent/assets/remediate/references/
+      activities:
+        - adding or changing detection, records, connectors or facts in Code Scan
+        - writing or changing a judge request, question or answer choices
+        - changing saved fields, schemas, the packet or another saved-record contract
+        - writing recommendations, strategies or strategy cards
+        - designing, running or reporting a scanner experiment or paid measurement
+    purpose: >-
+      Rules across weakness families for how Code Scan is designed: general patterns instead of sample
+      fixes, Go establishes facts and the decision model judges, one rule for every programming language,
+      facts literally true of the cited lines and kept out of requests unless a specification sends them,
+      recall first with confidence that informs and never decides, the working rules for questions,
+      experiment method, one judge per scan, findings.json as an additive contract for both readers,
+      delivery through the installer, and naming the database. The analysis guides own per-family rules.
+
+  - file: project-preferences.md
+    applies_to:
+      paths:
+        - .zazz/learnings/
+        - .zazz/evaluation/
+      activities:
+        - planning how to do a task, trying a change, or deciding whether to ask the owner
+        - recording a decision, a learning or an experiment result
+        - writing or reviewing a specification or pull request
+        - delegating work to agents or reviewing their work
+        - remediating findings in a target application
+        - evaluating Code Scan or comparing scanners
+        - spending paid model calls
+    purpose: >-
+      The owner's preferences for how work is done: try, measure, keep or revert; where decisions and
+      learnings live; specification first and sequential independent review; separate implementing and
+      reviewing agents; dependency advisory severity, Code Scan triage and attempt limits; evaluation isolation and the
+      scanner comparison shape; small paid counts; plain writing. Links the standard or guide that owns
+      each rule where one exists.
+
   - file: code-structure.md
     applies_to:
       paths:
@@ -75,21 +124,6 @@ standards:
       Bracketed scope labels that map to the package layout, one-logical-change-per-PR, no transitional
       cruft on merge, CVE identifiers in titles, and the draft-first human-merge workflow. Integration
       branch is stage; release PRs target main and are tagged on merge.
-
-  - file: pr-slices.md
-    applies_to:
-      paths: []
-      activities:
-        - planning how a deliverable or initiative is split into pull requests
-        - counting a draft pull request or declaring a size exception
-        - reviewing a draft pull request
-        - planning or counting stacked pull requests
-        - assigning review areas for a large or cross-area pull request
-    purpose: >-
-      Rules for reviewable pull requests: the slice table a multi-PR specification carries, the
-      tools/prsize file classes, the warning limit and the cap set in .zazz/settings.yaml, the size
-      finding a draft review reports, the pr-size block for generated output and exceptions,
-      counting stacked layers, and review areas.
 
   - file: agent-skills.md
     applies_to:

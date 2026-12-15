@@ -1,0 +1,97 @@
+---
+last_updated_at: 2026-12-15
+---
+
+# Project preferences
+
+This standard records how work on Zazzles is done: the work method, where decisions live, specifications and review,
+agents, remediation, evaluation, paid model calls and writing. Where another document owns a rule, this standard gives
+one line and the link. Where no tracked document owned it, this standard is its home and cites the owner's direction
+with its date. How Code Scan itself is designed is in [scan design](scan-design.md).
+
+## Work method
+
+Try a change early: checkpoint, make the change, measure it, then keep it or revert it (owner direction, 2026-11-25).
+Experiments follow [scan design §Experiments](scan-design.md#experiments-and-measurement). Decide small things by the
+documented rules and defaults, and report the decision afterward. Ask the owner only when a choice changes policy and
+has two or three valid answers (owner direction, 2026-12-15).
+
+### Desired ✅
+
+```text
+Decision (lead default, 2026-12-15, open to the owner's revision)
+# .zazz/specifications/scan/remediation-strategies/README.md, effect on earlier work
+```
+
+```text
+Round 2: one fix kept, one reverted
+# .zazz/learnings/detection-generalization/sql-driver-independence.md
+```
+
+## Where decisions live
+
+Framework and process decisions, and what worked or failed, MUST go into tracked documents. A chat report or a
+private note is not a home. Learnings go to `.zazz/learnings/<topic>/`, a failed experiment as much as a passed one;
+tables of runs go to `.zazz/evaluation/`
+([how to add learnings](../learnings/README.md#how-to-add-to-this); owner direction, recorded 2026-12-15). The
+[record reach page](../learnings/detection-generalization/record-reach.md) is a failed experiment recorded this way.
+
+### Not desired ❌
+
+```text
+Questions that exist only in a chat report get lost. They belong in the log and on the branch.
+# .zazz/learnings/remediation-framework/working-with-agents.md, unattended runs
+```
+
+## Specifications and review
+
+- A specification comes first: scope and acceptance are recorded in a tracked contract before implementation
+  ([AGENTS.md](../../AGENTS.md#authorization-and-delivery); [spec hygiene](spec-hygiene.md)).
+- Review, stacking, drafts, merging and pushing follow [PR process](pr-process.md#review-before-stacking).
+- Review passes run one at a time. Fix and commit the findings of one pass before the next pass starts (owner
+  direction, recorded 2026-12-15).
+
+## Agents
+
+Implementation and review are done by different agents. An independent review of real code paths found defects that
+tests and implementers missed in almost every slice
+([working with agents](../learnings/remediation-framework/working-with-agents.md)). Every agent's model is visible
+([AGENTS.md](../../AGENTS.md#delegated-agents)). Which models to use is the owner's personal configuration, not a rule of
+this repository.
+
+## Remediation
+
+- Dependency advisories: the framework clears every critical or high finding, and MAY close a moderate or low one
+  with a written explanation only when the vulnerable code is not reachable
+  ([Audit 13, decision 29](../specifications/audit/13-agent-ready-output/README.md#15-decisions-made-while-drafting),
+  owner, 2026-12-08).
+- Code Scan items follow the rules below, not the severity rule.
+- Agents triage judged Review items and decide whether the code needs a change
+  ([remediation learnings](../learnings/remediation-framework/README.md)).
+- A Code Scan item gets at most three failed attempts over all runs. Then it is logged for the owner
+  ([attempt limit](../specifications/scan/remediation-strategies/04-attempt-limit-and-review-log.md#6-decisions);
+  owner direction, 2026-12-15).
+- A repair uses the libraries and layers the project already uses, and uses them correctly. Where a strategy and the
+  project's standard differ, follow the standard unless it leaves the weakness open
+  ([remediation strategies, rule 4](../specifications/scan/remediation-strategies/README.md#rules-for-every-specification-here);
+  owner direction, recorded 2026-12-15).
+
+## Evaluation
+
+- Answer keys stay away from anyone who repairs. The evaluator and the verifiers may read a key; the engineers never do
+  ([working with agents](../learnings/remediation-framework/working-with-agents.md#isolation);
+  [keep evaluation separate](../../docs/agent/scan-remediation-iterative-improvment-guide.md#keep-evaluation-separate)).
+- A comparison of scanners lists every known vulnerability of an application, shows every miss, gives each false
+  positive its own row, and holds Code Scan to the same standard (owner direction, 2026-11-24;
+  [scanner comparison](../../docs/scan/scanner-comparison.md)).
+
+## Paid model calls
+
+Keep paid request counts small and explicit
+([AGENTS.md](../../AGENTS.md#credentials-and-live-model-calls)). An approval the owner gives for one session is not a
+standing rule.
+
+## Writing
+
+Use plain words and short sentences, and say what a change means for the reader (owner direction, recorded
+2026-12-15). Voice, examples and links follow [docs hygiene](docs-hygiene.md).

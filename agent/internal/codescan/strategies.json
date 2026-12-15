@@ -1,0 +1,102 @@
+[
+  {
+    "id": "bind-values",
+    "title": "Bind request values apart from the statement",
+    "pattern": "Request text becomes part of a query statement."
+  },
+  {
+    "id": "build-structure-in-code",
+    "title": "Build query structure in code",
+    "pattern": "The request supplies operators, keys or a whole filter, stage or command document."
+  },
+  {
+    "id": "constrain-the-process-call",
+    "title": "Constrain the process call",
+    "pattern": "Request text reaches a shell, chooses the program or becomes an option."
+  },
+  {
+    "id": "contain-file-paths",
+    "title": "Contain file paths under a fixed root",
+    "pattern": "The request chooses a file."
+  },
+  {
+    "id": "copy-named-fields",
+    "title": "Copy only named fields",
+    "pattern": "The request chooses which fields are written."
+  },
+  {
+    "id": "encode-for-the-output",
+    "title": "Encode for the output context",
+    "pattern": "Request text becomes markup or script."
+  },
+  {
+    "id": "enforce-the-field-policy",
+    "title": "Enforce the field policy on the server",
+    "pattern": "A declared field rule is not enforced on the server."
+  },
+  {
+    "id": "escape-or-compare-patterns",
+    "title": "Escape patterns or compare plain values",
+    "pattern": "The request supplies pattern syntax."
+  },
+  {
+    "id": "guard-object-keys",
+    "title": "Guard object keys from prototype paths",
+    "pattern": "The request chooses a property path."
+  },
+  {
+    "id": "hide-account-existence",
+    "title": "Answer the same whether an account exists",
+    "pattern": "A response shows whether an account exists."
+  },
+  {
+    "id": "keep-secrets-out-of-output",
+    "title": "Keep secrets out of logs and responses",
+    "pattern": "Secrets or internal state reach a log or a response."
+  },
+  {
+    "id": "limit-records-to-the-caller",
+    "title": "Limit records and functions to the caller",
+    "pattern": "An ordinary request can act on a record or use a function meant for someone else."
+  },
+  {
+    "id": "map-names-to-a-list",
+    "title": "Map request names to a fixed list",
+    "pattern": "The request chooses a field, table, collection, sort or keyword."
+  },
+  {
+    "id": "parse-plain-data",
+    "title": "Parse request bytes as plain data",
+    "pattern": "Request bytes are turned into objects."
+  },
+  {
+    "id": "protect-account-recovery",
+    "title": "Protect account recovery",
+    "pattern": "The request chooses who gets a recovery secret, or the secret can be guessed."
+  },
+  {
+    "id": "remove-dynamic-code",
+    "title": "Remove dynamically built code",
+    "pattern": "Request text becomes code, a template or a database-side script."
+  },
+  {
+    "id": "restrict-destination",
+    "title": "Restrict where requests and redirects go",
+    "pattern": "The request chooses where the server connects or the browser goes."
+  },
+  {
+    "id": "restrict-stored-files",
+    "title": "Restrict stored file types and content",
+    "pattern": "The request chooses a stored file's type or content."
+  },
+  {
+    "id": "secure-the-setting",
+    "title": "Secure the deployed setting",
+    "pattern": "A deployed setting weakens the application."
+  },
+  {
+    "id": "store-passwords-with-a-slow-hash",
+    "title": "Store passwords with a slow hash",
+    "pattern": "A password is stored as a fast digest."
+  }
+]

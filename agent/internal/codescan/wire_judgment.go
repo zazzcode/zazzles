@@ -406,20 +406,22 @@ func sameSavedGroups(gs []judgmentPathGroup, a assessment) bool {
 }
 
 func indexJudgmentGroups(dst map[judgmentKey]observedRequest, use, phase string, groups []judgmentPathGroup, aggregate string, completed, transport bool) (int, error) {
-	const maxJudgedGroups = 5
-	var digests [maxJudgedGroups]string
-	n, slots := min(len(groups), maxJudgedGroups), 0
+	// Before 2026-12-15 a record was judged in at most five groups: later
+	// groups are not_run with a null digest and only the first five are
+	// digested. Current reports judge and digest every group.
+	const legacyJudgedGroups = 5
+	digests := make([]string, len(groups))
+	legacy, slots := true, 0
 	sawComplete := false
 	for i, g := range groups {
 		sha := str(g.Digest)
 		if g.Group != i || !oneOf(g.Status, "completed", "failed", "not_run") || g.Digest != nil && !isHex(sha, 64) ||
-			g.Status == "completed" && sha == "" || i >= n && (g.Status != "not_run" || sha != "") {
+			g.Status == "completed" && sha == "" {
 			return 0, referenceError("invalid judgment group proof")
 		}
+		legacy = legacy && (i < legacyJudgedGroups || g.Status == "not_run" && sha == "")
 		sawComplete = sawComplete || g.Status == "completed"
-		if i < n {
-			digests[i] = sha
-		}
+		digests[i] = sha
 		if sha != "" {
 			slots++
 			if transport {
@@ -427,7 +429,11 @@ func indexJudgmentGroups(dst map[judgmentKey]observedRequest, use, phase string,
 			}
 		}
 	}
-	if completed != sawComplete || aggregate != digest([]byte("path-groups:"+strings.Join(digests[:n], ","))) {
+	want := digest([]byte("path-groups:" + strings.Join(digests, ",")))
+	if legacy && len(digests) > legacyJudgedGroups && aggregate != want {
+		want = digest([]byte("path-groups:" + strings.Join(digests[:legacyJudgedGroups], ",")))
+	}
+	if completed != sawComplete || aggregate != want {
 		return 0, referenceError("judgment group aggregate disagrees")
 	}
 	return slots, nil

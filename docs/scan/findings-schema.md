@@ -463,10 +463,12 @@ failed job. Its status, digest when available and path groups stay in
 A null value means no job was dispatched. A follow-up requires prior transport
 for a completed primary assessment or completed primary split group. A zero
 base or share permits zero jobs. Primary and follow-up split
-requests can dispatch groups 0–4. Later groups retain `not_run` and a null digest.
+requests dispatch every group, and the aggregate digest covers every group. Reports written before
+2026-12-15 dispatched groups 0–4 only: later groups keep `not_run`, a null digest and the reason
+`path_group_cap`, and the aggregate covers the first five.
 
 A skipped use records the matching typed `gate`. A `request_cap` gate, written
-only by a limited test run, records available and required use slots. Preflight records bytes or tokens per minute. Other
+since 2026-12-15 only by a limited test run, records available and required use slots. Preflight records bytes or tokens per minute. Other
 gates have null quantities, and other outcomes have a null gate. See the saved
 assessment for the model answer and the finding for the presented status.
 
@@ -480,7 +482,7 @@ assessment for the model answer and the finding for the presented status.
 | `family_filter` | Include the intended family in the effective judgment policy. |
 | `evidence_gate` | Resolve the recorded missing evidence for the same use. |
 | `observation_only` | Review the observation and determine whether equivalent judgment coverage is available. |
-| `request_cap` | Check the recorded budget and whether the intended current use was reached. |
+| `request_cap` | A limited test run left this use unjudged; scan the same entry again without a limit. |
 | `request_preflight` | Check request eligibility and configured limits. |
 | `assessment_failed` | Resolve the recorded failure before comparing judgment outcomes. |
 | `not_reached`, `judge_stopped` | Check the stop state and establish coverage for the affected use. |

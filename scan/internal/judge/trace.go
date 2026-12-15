@@ -131,10 +131,7 @@ func sameComponents(a, b *analysis.ComponentSelection) bool {
 func (c *Client) previewGroups(use analysis.CandidateUse, groups []pathGroup) DecisionTrace {
 	out := DecisionTrace{QuestionVersion: protocolVersion(use), Components: cloneComponents(use.Components)}
 	var digests []string
-	for i, g := range groups {
-		if i >= maxPathGroups {
-			break
-		}
+	for _, g := range groups {
 		t, _ := c.Preview(groupUse(use, g, groups))
 		out.Groups = append(out.Groups, t)
 		digests = append(digests, t.RequestDigest)

@@ -460,11 +460,9 @@ func sectionSizes(payload []byte) string {
 // source (its file), split by storage key only when a file group alone is
 // over the limit.
 
-// maxPathGroups bounds the group requests of one record (D-15).
-const maxPathGroups = 5
-
-// pathGroupCap is the reason of a group beyond maxPathGroups.
-const pathGroupCap = "path_group_cap"
+// Every path group of a record is judged. Until 2026-12-15 a record was
+// judged in at most five groups, and older reports record later groups as
+// not_run with the reason path_group_cap.
 
 // pathGroupFamilies are the families whose policy combines path groups
 // (D-17: XSS first).
@@ -478,7 +476,6 @@ type pathGroup struct {
 
 // planPathGroups returns the groups of an over-limit record in send order,
 // or false when the record fits or its family does not combine groups.
-// Groups beyond maxPathGroups are still returned, so callers report them.
 func (c *Client) planPathGroups(use analysis.CandidateUse) ([]pathGroup, bool) {
 	if !pathGroupFamilies[familyOf(use)] || len(use.Dependencies) < 2 {
 		return nil, false
@@ -535,7 +532,7 @@ func (c *Client) planPathGroups(use analysis.CandidateUse) ([]pathGroup, bool) {
 // packPathGroups merges whole structural groups into one request while the
 // merged request still fits, in key order (first fit). A merged request
 // carries every path of the groups it holds, so it stays lossless; packing
-// only lowers the request count and keeps more paths under maxPathGroups.
+// only lowers the request count.
 func (c *Client) packPathGroups(use analysis.CandidateUse, groups []pathGroup) []pathGroup {
 	var bins []pathGroup
 	for _, g := range groups {

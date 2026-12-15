@@ -1345,7 +1345,7 @@
         },
         {
           "if": {"properties": {"phase": {"enum": ["split", "follow_up"]}}},
-          "then": {"properties": {"request_index": {"maximum": 4}}}
+          "then": {"properties": {"request_index": {"minimum": 0}}}
         }
       ]
     },

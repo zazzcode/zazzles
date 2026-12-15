@@ -213,11 +213,12 @@ A section "Shared code" directly after "Whole-report totals", present when the o
   F findings, R to review".
 - Expanded: entries with a finding first, each linked to its finding anchor (a folded member links to its caller line in
   the representative's "All callers" list), then entries with only Review or protected uses, at most 25 each with a
-  "show all" `details`. For value steps per entry "input recorded here", "input recorded outside" or "both". For wrappers:
-  "Entries in the same folder without this wrapper recorded: …" with at most 25 and the count.
+  "show all" `details`. For value steps per entry "input recorded here", "input recorded outside" or "both". For wrappers
+  two lists, each with its count and at most 25 visible: "Entries in the same folder with no listed wrapper" (the saved
+  field) and "Entries in the same folder with a different listed wrapper" (computed for the view).
 - Each finding article gets one line "Shared code:" with links to its places, at most five, and "and N more".
-- When the run skipped analyzer families (`skipped_families`, `only_families`), the section names them: places of those
-  families are not listed.
+- When the run skipped analyzer families (`skipped_families`, `only_families`), the section names them. Their records
+  stay in the report with an unjudged status and are counted.
 - A saved object of another rule version: the places of known roles are shown with the line "recorded by another rule
   version".
 
@@ -239,7 +240,7 @@ values that pass through it. Check every entry listed, also those without a find
 <h3>Entries without a finding (0)</h3></details>
 <details class="place" id="place-81c0…"><summary><span class="role">Wrapper</span> <code>lib/endpoint.js:1</code>
 <code>function endpoint(methods, run)</code> · reached by 159 entries · 74 findings · 295 to review</summary>
-<p>Entries in the same folder without this wrapper recorded (3): <code>GET /api/items/export</code> …</p></details>
+<p>Entries in the same folder with no listed wrapper (3): <code>GET /api/items/export</code> …</p></details>
 </section>
 <p class="sub">Inside a finding article:</p>
 <p class="shared-links">Shared code: <a href="#place-3f2a…">Function the input passes through, src/theme.php:12</a></p>
@@ -259,7 +260,7 @@ role. Code-scanning hosts show related locations beside the alert.
 One stderr line after the judgment line, also when the count is zero. For the PHP report of 2.1:
 
 ```text
-scan: shared code: 57 operations and 3 value steps reached by 2+ entries hold 180 findings; 0 wrappers; middleware not listed; see Shared code in findings.html
+scan: shared code: 57 operations and 3 functions the input passes through, reached by 2+ entries, hold 180 findings; 0 wrappers; middleware not listed; see Shared code in findings.html
 ```
 
 The finding count is of distinct findings over all use-level places: 180 in that report, because one finding meets a

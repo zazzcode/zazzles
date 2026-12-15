@@ -83,7 +83,7 @@ func ValidateSharedCodeShape(r *AnalysisReport, s *SharedCodeReport) error {
 func validateSharedPlace(p SharedPlace, entries map[string]bool, useEntry, status map[string]string) error {
 	known := SharedRoleKnown(p.Role)
 	if !sharedLabel(p.Role) || !sharedLabel(p.EvidenceKind) {
-		return errors.New("role: role and evidence kind must be lowercase labels")
+		return errors.New("role: role and evidence kind must be labels of letters, digits, underscores, hyphens and periods")
 	}
 	if !sharedSpanValid(p.Location) || !sharedPathSafe(p.Location.File) || p.Location.StartLine < 1 || p.Location.EndLine < p.Location.StartLine ||
 		!validSavedDigest(p.SHA256) {

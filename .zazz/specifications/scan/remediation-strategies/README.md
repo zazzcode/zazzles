@@ -56,7 +56,8 @@ applications were used to develop the scanner.
 | 2 | [01 Strategy index](01-strategy-index.md) | A catalog that maps saved answers to strategy IDs, the IDs on each finding and in the packet, and an offline selection check | 00 for the branch |
 | 3 | [02 Strategy cards](02-strategy-cards.md) | One installed card per strategy, the router and the installer support | 01, with its selection check passed |
 | 4 | [04 Attempt limit and review log](04-attempt-limit-and-review-log.md) | At most three failed attempts for an item over all runs, and a report for the owner | 02 |
-| 5 | [The design test](02-strategy-cards.md#5-the-design-test) | Proof that 00, 01, 02 and 04 work together, with the pass rule fixed now | 00, 01, 02, 04 installed |
+| 4a | [05 Answer meanings](05-answer-meanings.md) | What each model question asks and what each answer claims, in the packet and the HTML report, from one catalog beside the scanner's questions | 01 for the branch |
+| 5 | [The design test](02-strategy-cards.md#5-the-design-test) | Proof that 00, 01, 02 and 04 work together, with the pass rule fixed now | 00, 01, 02, 04, 05 installed |
 | Beside | [03 Record reach question](03-record-reach-question.md) | One model question about which records an ordinary request can reach. **Its experiment failed on 2026-12-15; it does not ship** | None |
 
 No other repair work on applications starts before the design test passes. 03 is not part of that test and does not ship. The
@@ -114,3 +115,4 @@ refresh of an older installation with edited standards, verify, rollback and rem
 - 2026-12-15 · The 03 experiment failed and 03 does not ship. The build order and the design test do not depend on it. The
   table above said to revisit document scopes 2 and 3 if 03 failed. Changed to stay stopped (lead default, open to the
   owner's revision), because three reviews of that approach failed on their own grounds.
+- 2026-12-15 · Added 05, at the owner's decision to say what each question and answer means before the design test.

@@ -7,9 +7,9 @@ import (
 )
 
 // packetModelAnswer is one saved answer of the decision model with the
-// scores the provider reported for it. Probability is the share the model gave
-// this answer among the choices; confidence is the provider's separate figure
-// for how sure it was. They are independent and shown as saved: not rescaled,
+// scores the provider reported for it. Probability is the probability the
+// provider reported for this answer; confidence is the provider's separate
+// figure for how sure it was. They are independent and shown as saved: not rescaled,
 // not calibrated and not comparable across providers or models.
 type packetModelAnswer struct {
 	Question    string          `json:"question"`

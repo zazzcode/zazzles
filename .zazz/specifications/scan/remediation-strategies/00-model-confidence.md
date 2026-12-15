@@ -82,8 +82,8 @@ and does not change.
 
 ### 4.3 What it means
 
-Both views and the docs explain both numbers in plain words: the probability is the share the model gave this answer
-among the choices; confidence is the provider's separate figure for how sure the model was; neither is the probability
+Both views and the docs explain both numbers in plain words: the probability is the probability the provider reported
+for this answer; confidence is the provider's separate figure for how sure the model was; neither is the probability
 that the code is vulnerable. The installed source handoff adds one bullet under "Read the packet":
 
 > **`model_answers`** shows how sure the model was. Use it to decide what to check first and how hard to look. A low value
@@ -149,3 +149,6 @@ No paid call. Open questions: none.
   together and the confidence apart, and both views explain both numbers. A tie listed in reverse name order now pins
   the tie-break in the HTML tests, and the docs say that a path-group record's status combines every group while the rows
   show one group's answers.
+- 2026-12-15 · Wording after the delta review. The probability is described as the probability the provider reported for
+  this answer, not as a share among the choices: only one provider's adapter checks that the probabilities cover every
+  choice and add up. No behavior change.

@@ -23,8 +23,8 @@ type modelAnswerView struct {
 	StatusFromAssessment bool
 }
 
-// modelAnswerRow holds two independent saved figures: Probability is the share
-// the model gave this answer among the choices, and Confidence is the
+// modelAnswerRow holds two independent saved figures: Probability is the
+// probability the provider reported for this answer, and Confidence is the
 // provider's separate figure for how sure it was.
 type modelAnswerRow struct {
 	Question, Answer        string

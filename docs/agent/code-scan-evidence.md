@@ -417,8 +417,8 @@ lists only callers the saved report has a use for. Capped lists report how
 many entries they left out.
 
 `model_answers` shows how sure the decision model was of each answer. Each
-row has two separate figures. `probability` is the share the model gave this
-answer among the choices. `confidence` is the provider's separate figure for
+row has two separate figures. `probability` is the probability the provider
+reported for this answer. `confidence` is the provider's separate figure for
 how sure the model was. Neither is the probability that the code is
 vulnerable. The array has one row for
 each saved answer of a `completed` assessment, sorted by question, and is

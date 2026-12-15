@@ -12,7 +12,7 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-const modelAnswerMeaning = "The first number is the share the model gave this answer among the choices. Confidence is the provider's separate figure for how sure the model was. Neither is the probability that the code is vulnerable."
+const modelAnswerMeaning = "The first number is the probability the provider reported for this answer. Confidence is the provider's separate figure for how sure the model was. Neither is the probability that the code is vulnerable."
 
 func scores(confidence *float64, probabilities ...any) analysis.AnswerDetail {
 	d := analysis.AnswerDetail{Confidence: confidence}

@@ -108,9 +108,9 @@ Missing modeled validation alone does not establish that every runtime path lack
 
 Directly under a finding's summary, and for each caller of a group, the HTML report shows every saved
 answer of a completed assessment, for example "Model's answer: `xss_exposure` = vulnerable 0.44 ·
-next: unknown 0.37 · confidence 0.23". The two numbers beside the answers are probabilities: the share
-the model gave each answer among the choices, the chosen one first and then the most probable other
-choice. Confidence, shown apart, is the provider's separate figure for how sure the model was. Neither
+next: unknown 0.37 · confidence 0.23". The two numbers beside the answers are probabilities: the
+probability the provider reported for each answer, the chosen one first and then the most probable
+other choice. Confidence, shown apart, is the provider's separate figure for how sure the model was. Neither
 is the probability that the code is vulnerable. Compare the answer's probability with the next one,
 never with the confidence. Scores are the provider's saved values rounded to two decimals, and values
 of different providers or models are not comparable. A missing probability is left out, a missing

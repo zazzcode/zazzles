@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -21,8 +22,9 @@ const maxRetries = 3
 // other failures only count toward the outage breaker. It is safe for
 // concurrent use: the limiter holds no lock across the HTTP call or the wait.
 func (c *Client) exchange(ctx context.Context, payload []byte, trace *DecisionTrace) (data []byte, reason string) {
+	receipt := observeAccountingRequest(ctx, payload, trace, c.model)
 	for attempt := 0; ; attempt++ {
-		data, reason, retry, retryAfter := c.send(ctx, payload, trace, attempt)
+		data, reason, retry, retryAfter := c.send(ctx, payload, trace, attempt, receipt)
 		if !retry {
 			return data, reason
 		}
@@ -72,11 +74,14 @@ func retryDelay(header string, attempt int) time.Duration {
 // send makes one limiter-admitted HTTP attempt. A failure that exchange will
 // retry is abandoned rather than completed, so it keeps its window entry but
 // neither stops the scan nor counts toward the outage breaker.
-func (c *Client) send(ctx context.Context, payload []byte, trace *DecisionTrace, attempt int) (data []byte, reason string, retry bool, retryAfter string) {
+func (c *Client) send(ctx context.Context, payload []byte, trace *DecisionTrace, attempt int, receipt accountingRequest) (data []byte, reason string, retry bool, retryAfter string) {
 	stop := ""
 	if c.limiter != nil {
 		id, err := c.limiter.acquire(ctx, len(payload))
 		if err != nil {
+			if errors.Is(err, errTPMPreflight) {
+				receipt.preflight(c.limiter.settings.TPM, len(payload))
+			}
 			return nil, err.Error(), false, ""
 		}
 		defer func() {
@@ -107,6 +112,7 @@ func (c *Client) send(ctx context.Context, payload []byte, trace *DecisionTrace,
 		req.Header.Set("Authorization", "Bearer "+c.key)
 	}
 	req.Header.Set("Content-Type", "application/json")
+	receipt.sent(attempt)
 	res, err := c.http.Do(req)
 	if err != nil {
 		// A timeout or dropped connection is retried; a canceled scan is not.

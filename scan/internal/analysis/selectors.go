@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -209,4 +210,48 @@ func MatchesFields(d Dependency, fields []string) bool {
 		}
 	}
 	return false
+}
+
+// ObserveCoverageScope keeps the actual caller and declarations before final
+// filtering removes them. These are match observations, not completion events.
+func (r *AnalysisReport) ObserveCoverageScope(checks []Check) []Observation {
+	catalog := newCoverageCatalog(r)
+	events := make([]Observation, 0, len(r.InvocationContexts)+len(r.CheckMatches)+len(checks))
+	covered := map[string]bool{}
+	for _, ctx := range r.InvocationContexts {
+		entry := catalog.entries[ctx.EntryID]
+		events = append(events, Observation{Surface: entry.Kind, EntryID: ctx.EntryID, InvocationContextID: ctx.ID})
+		covered[ctx.EntryID] = true
+	}
+	for _, entry := range r.Entries {
+		if !covered[entry.ID] {
+			events = append(events, Observation{Surface: entry.Kind, EntryID: entry.ID})
+		}
+	}
+	matched := map[string]bool{}
+	for _, m := range r.CheckMatches {
+		entry := catalog.entries[m.EntryID]
+		event := Observation{Surface: entry.Kind, EntryID: m.EntryID, InvocationContextID: m.InvocationContextID, CheckID: m.CheckID}
+		events = append(events, event)
+		matched[m.CheckID] = true
+		context := catalog.contexts[m.InvocationContextID]
+		if slices.Contains(context.CompletedChecks, m.CheckID) {
+			event.State = "completed"
+			events = append(events, event)
+		}
+		if slices.Contains(context.UnresolvedChecks, m.CheckID) {
+			event.State = "operation_unresolved"
+			events = append(events, event)
+		}
+	}
+	for i := range r.InvocationContexts {
+		r.InvocationContexts[i].UnresolvedChecks = nil
+		r.InvocationContexts[i].CompletedChecks = nil
+	}
+	for _, check := range checks {
+		if !matched[check.ID] {
+			events = append(events, Observation{Surface: check.NormalizedSelector().Kind, CheckID: check.ID, State: "selector_unmatched"})
+		}
+	}
+	return events
 }

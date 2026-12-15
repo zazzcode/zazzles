@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -17,10 +18,10 @@ import (
 )
 
 func runAnalysis(root, entry, checksFile, provider, model string, limit int, asJSON, asSARIF bool, outputDir, traceDir string, skipped []string, stdout, stderr io.Writer, scope analysis.EntrySelection) int {
-	return runAnalysisConfigured(root, entry, checksFile, provider, model, limit, asJSON, asSARIF, outputDir, traceDir, skipped, nil, stdout, stderr, scope, discoveryOptions{}, false)
+	return runAnalysisConfigured(root, entry, checksFile, provider, model, limit, asJSON, asSARIF, outputDir, traceDir, skipped, nil, stdout, stderr, scope, discoveryOptions{}, runInputOptions{})
 }
 
-func runAnalysisConfigured(root, entry, checksFile, provider, model string, limit int, asJSON, asSARIF bool, outputDir, traceDir string, skipped, only []string, stdout, stderr io.Writer, scope analysis.EntrySelection, discovery discoveryOptions, runManifest bool, runtime ...judgeRuntime) int {
+func runAnalysisConfigured(root, entry, checksFile, provider, model string, limit int, asJSON, asSARIF bool, outputDir, traceDir string, skipped, only []string, stdout, stderr io.Writer, scope analysis.EntrySelection, discovery discoveryOptions, inputOptions runInputOptions, runtime ...judgeRuntime) int {
 	var client *judge.Client
 	if provider != "" {
 		var err error
@@ -41,15 +42,32 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 			}
 		}
 	}
-	checks, err := loadChecks(checksFile)
+	var inputs *analysis.InputRecorder
+	var accounting *judge.Accounting
+	var before targetObservation
+	var checksSHA string
+	var checksDigest *string
+	if inputOptions.enabled {
+		inputs = analysis.NewInputRecorder(root)
+		accounting = judge.NewAccounting(client, discovery.Enabled, discovery.Limit)
+		before = observeTarget(root)
+		checksDigest = &checksSHA
+	}
+	checks, err := loadChecks(checksFile, checksDigest)
 	if err != nil {
 		fmt.Fprintf(stderr, "scan: %v\n", err)
 		return exitError
 	}
-	report, err := pipeline.AnalyzeWithOptions(root, entry, checks, pipeline.Options{DiscoverRoutes: discovery.Enabled})
+	report, err := pipeline.AnalyzeWithOptions(root, entry, checks, pipeline.Options{DiscoverRoutes: discovery.Enabled, Inputs: inputs})
 	if err != nil {
 		fmt.Fprintf(stderr, "scan: %v\n", err)
 		return exitError
+	}
+	var eligible []string
+	var coverageEvents []analysis.Observation
+	if inputs != nil {
+		eligible = recordEntryIDs(report)
+		coverageEvents = report.ObserveCoverageScope(checks)
 	}
 	if scope.Route != "" || scope.Kind != "" || scope.ID != "" {
 		if err := report.FilterEntries(scope); err != nil {
@@ -61,8 +79,9 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 	}
 	report.RecordCheckMatches(checks)
 	failed := false
+	ctx := judge.WithAccounting(analysis.WithInputRecorder(context.Background(), inputs), accounting)
 	if discovery.Enabled {
-		failed = runNodeDiscovery(root, entry, report, client, discovery.Limit, traceDir, stderr)
+		failed = runNodeDiscovery(ctx, root, entry, report, client, discovery.Limit, traceDir, stderr, inputs)
 	}
 	if client != nil {
 		opts := judge.ScheduleOptions{Limit: limit, SkippedFamilies: skipped, OnlyFamilies: only}
@@ -72,7 +91,7 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 		if traceDir != "" {
 			opts.SaveTrace = func(id string, trace judge.DecisionTrace) error { return writeTrace(traceDir, id, trace) }
 		}
-		if client.AssessScheduled(context.Background(), report, opts) {
+		if client.AssessScheduled(ctx, report, opts) {
 			failed = true
 		}
 	}
@@ -85,8 +104,21 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 	reportpkg.Enrich(report)
 	bundleDir := ""
 	if outputDir != "" {
-		if runManifest {
-			bundleDir, err = reportpkg.WriteRunBundle(outputDir, report, reportpkg.NewReportRunManifest())
+		if inputs != nil {
+			after := observeTarget(root)
+			manifest := buildInputsRunManifest(inputOptions, inputs, before, after, checks, checksSHA, scope, discovery, skipped, only, eligible, recordEntryIDs(report))
+			coverageEvents = append(coverageEvents, analysis.CoverageUnsupported(manifest.Scope.Applied.Exclusions)...)
+			coverage, coverageErr := analysis.BuildCoverage(report, analysis.SelectCoverageObservations(report, coverageEvents))
+			if coverageErr != nil {
+				fmt.Fprintf(stderr, "scan: could not record coverage: %v\n", coverageErr)
+				return exitError
+			}
+			claims := analysis.DescribeClaims(report, coverage.Rows)
+			coverage.Counts.BlockedClaims = analysis.CountBlockedRunClaims(claims)
+			judgment := accounting.Snapshot(report)
+			manifest.Profile, manifest.Coverage, manifest.Judgment, manifest.Claims = analysis.RunCoverageProfile, &coverage, &judgment, claims
+			manifest.Limits = slices.DeleteFunc(manifest.Limits, func(code string) bool { return code == "coverage_unrecorded" })
+			bundleDir, err = reportpkg.WriteRunBundle(outputDir, report, manifest)
 		} else {
 			bundleDir, err = reportpkg.WriteBundle(outputDir, report)
 		}
@@ -111,7 +143,7 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 		}
 	} else if bundleDir != "" {
 		_, err := fmt.Fprintf(stdout, "Findings saved to %s\nJSON: findings.json\nHTML: findings.html\nSARIF: findings.sarif\n", bundleDir)
-		if runManifest && err != nil {
+		if inputs != nil && err != nil {
 			fmt.Fprintf(stderr, "scan: %v\n", err)
 			return exitError
 		}
@@ -119,6 +151,121 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 		reportpkg.Text(stdout, report)
 	}
 	return judgedExit(client, report, failed, stderr)
+}
+
+type runInputOptions struct {
+	enabled                      bool
+	repository                   string
+	requestedSkip, requestedOnly []string
+}
+
+func buildInputsRunManifest(options runInputOptions, inputs *analysis.InputRecorder, before, after targetObservation,
+	checks []analysis.Check, checksSHA string, scope analysis.EntrySelection, discovery discoveryOptions,
+	skipped, only, eligible, selected []string,
+) analysis.RunManifest {
+	requested := selectRunPolicy(inputs, checks, checksSHA, scope, discovery, options.requestedSkip, options.requestedOnly)
+	repository := safeRunDeclaration(inputs, options.repository, func(s string) bool { return analysis.SafeInputLabel(s, 128) })
+	observed := inputs.Snapshot()
+	target := finalizeTarget(before, after, inputs, observed)
+	beforeState, afterState := before.TargetState, after.TargetState
+	m := reportpkg.NewReportRunManifest()
+	m.Profile = analysis.RunInputsProfile
+	m.Target = &analysis.RunTarget{
+		RepositoryID: repository, Revision: target.Revision, Tree: target.Tree, ObjectFormat: target.ObjectFormat,
+		Worktree: target.Worktree, Before: beforeState, After: afterState, Inputs: observed.Inputs,
+		InputsSHA256: observed.SHA256, RootChildren: observed.RootChildren,
+	}
+	exclusions := append(observed.Exclusions, excludedEntryIDs(eligible, selected)...)
+	slices.SortFunc(exclusions, analysis.CompareInputExclusions)
+	m.Scope = &analysis.RunScope{
+		Requested: requested, RequestedSHA256: analysis.RunSelectorsDigest(requested),
+		Applied: analysis.AppliedRunScope{
+			Entry: requested.Entry, Route: requested.Route, EntryKind: requested.EntryKind, EntryID: requested.EntryID,
+			ChecksSHA256: requested.ChecksSHA256, CheckIDs: requested.CheckIDs, OnlyFamilies: sortedRunSet(only),
+			SkipFamilies: sortedRunSet(skipped), DiscoverRoutes: requested.DiscoverRoutes, DiscoveryLimit: requested.DiscoveryLimit,
+			Runners: observed.Runners, EligibleEntries: eligible, SelectedEntries: selected,
+			Exclusions: slices.CompactFunc(exclusions, func(a, b analysis.InputExclusion) bool { return analysis.CompareInputExclusions(a, b) == 0 }),
+		},
+	}
+	m.Limits = slices.DeleteFunc(m.Limits, func(s string) bool { return s == "inputs_unrecorded" })
+	m.Limits = append(m.Limits, observed.Limits...)
+	m.Limits = append(m.Limits, beforeState.Limits...)
+	m.Limits = append(m.Limits, afterState.Limits...)
+	m.Limits = append(m.Limits, target.Limits...)
+	if observed.RootChildren == nil {
+		m.Limits = append(m.Limits, "directory_inventory_unrecorded")
+	}
+	if repository == nil {
+		m.Limits = append(m.Limits, "repository_id_unrecorded")
+	}
+	m.Limits = sortedRunSet(m.Limits)
+	return m
+}
+
+func selectRunPolicy(inputs *analysis.InputRecorder, checks []analysis.Check, checksSHA string,
+	scope analysis.EntrySelection, discovery discoveryOptions, skip, only []string,
+) analysis.RunSelectors {
+	ids := make([]string, 0, len(checks))
+	for _, check := range checks {
+		if safeRunDeclaration(inputs, check.ID, func(s string) bool { return analysis.SafeInputLabel(s, 128) }) != nil {
+			ids = append(ids, check.ID)
+		}
+	}
+	var digest *string
+	if checksSHA != "" {
+		digest = &checksSHA
+	}
+	var capPtr *int
+	if discovery.Enabled {
+		capPtr = &discovery.Limit
+	}
+	return analysis.RunSelectors{
+		Entry:        safeRunDeclaration(inputs, scope.RegistrationFile, analysis.SafeInputPath),
+		Route:        safeRunDeclaration(inputs, scope.Route, analysis.SafeInputRoute),
+		EntryKind:    safeRunDeclaration(inputs, scope.Kind, analysis.KnownEntryKind),
+		EntryID:      safeRunDeclaration(inputs, scope.ID, func(s string) bool { return analysis.SafeInputLabel(s, 256) }),
+		ChecksSHA256: digest, CheckIDs: sortedRunSet(ids), OnlyFamilies: sortedRunSet(only), SkipFamilies: sortedRunSet(skip),
+		DiscoverRoutes: discovery.Enabled, DiscoveryLimit: capPtr,
+	}
+}
+
+func safeRunDeclaration(inputs *analysis.InputRecorder, value string, valid func(string) bool) *string {
+	if value == "" {
+		return nil
+	}
+	if !valid(value) {
+		inputs.Limit("scope_value_redacted")
+		return nil
+	}
+	return &value
+}
+
+func sortedRunSet(values []string) []string {
+	out := append([]string{}, values...)
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+func recordEntryIDs(report *analysis.AnalysisReport) []string {
+	ids := make([]string, 0, len(report.Entries))
+	for _, entry := range report.Entries {
+		ids = append(ids, entry.ID)
+	}
+	return sortedRunSet(ids)
+}
+
+func excludedEntryIDs(eligible, selected []string) []analysis.InputExclusion {
+	keep := make(map[string]bool, len(selected))
+	for _, id := range selected {
+		keep[id] = true
+	}
+	var excluded []analysis.InputExclusion
+	for _, id := range eligible {
+		if !keep[id] {
+			excluded = append(excluded, analysis.InputExclusion{Stage: "entry_selection", EntryID: &id, Reason: "entry_not_selected"})
+		}
+	}
+	return excluded
 }
 
 // judgedExit maps a finished scan to its exit status. Only a stopped judge —

@@ -14,12 +14,17 @@ import (
 
 const symfonyConfigLimit = 1 << 20
 
-func readSymfonyConfig(root, file string) (analysis.Evidence, bool) {
+func readSymfonyConfig(root, file string, inputs *analysis.InputRecorder, role string) (analysis.Evidence, bool) {
 	info, err := os.Lstat(filepath.Join(root, filepath.FromSlash(file)))
-	if err != nil || !info.Mode().IsRegular() || info.Size() > symfonyConfigLimit {
+	if err != nil {
+		inputs.ObserveError(file, role, err)
 		return analysis.Evidence{}, false
 	}
-	return parse.NewTextSources(root).ReadBounded(file, symfonyConfigLimit)
+	if !info.Mode().IsRegular() || info.Size() > symfonyConfigLimit {
+		inputs.ObserveFailure(file, role, "excluded", "file_type_or_size")
+		return analysis.Evidence{}, false
+	}
+	return parse.NewObservedTextSources(root, inputs, role).ReadBounded(file, symfonyConfigLimit)
 }
 
 func symfonyYAML(text string) (*yaml.Node, bool) {

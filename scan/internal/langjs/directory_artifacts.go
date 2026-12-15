@@ -35,9 +35,13 @@ func (s *moduleSet) directoryArtifacts(m *sourceModule, arg, opts *sitter.Node) 
 	count, candidates := 0, 0
 	root, err := os.OpenRoot(s.root)
 	if err == nil {
+		// WalkDir exposes a visit stream, including selected cuts, rather
+		// than the directory children already read at each step.
+		s.inputs.Limit("directory_inventory_unrecorded")
 		defer root.Close()
 		err = fs.WalkDir(root.FS(), dir, func(file string, entry fs.DirEntry, walkErr error) error {
 			if walkErr != nil {
+				s.inputs.ObserveError(file, "directory", walkErr)
 				return walkErr
 			}
 			if file == dir {
@@ -69,6 +73,8 @@ func (s *moduleSet) directoryArtifacts(m *sourceModule, arg, opts *sitter.Node) 
 			}
 			return nil
 		})
+	} else {
+		s.inputs.ObserveError(dir, "directory", err)
 	}
 	switch {
 	case err != nil:

@@ -1,0 +1,388 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Zazzles Agent Code Scan comparison v1",
+  "description": "Read-only comparison request, computed receipt or binding diagnostic. Resolve the adjacent intake schema locally. The CLI checks byte limits, exact key spelling, order, hashes, bindings and cross-references.",
+  "oneOf": [
+    {"$ref": "#/$defs/request"},
+    {"$ref": "#/$defs/comparison"},
+    {"$ref": "#/$defs/diagnostic"}
+  ],
+  "$defs": {
+    "schema": {"const": "zazzles.agent.scan-comparison/v1"},
+    "kind": {"const": "comparison"},
+    "algorithm": {"const": "claim/v1"},
+    "workID": {"$ref": "zazzles.agent.scan-intake.v1.schema.json#/$defs/workID"},
+    "identifier": {"$ref": "zazzles.agent.scan-intake.v1.schema.json#/$defs/opaque512"},
+    "label": {"$ref": "zazzles.agent.scan-intake.v1.schema.json#/$defs/opaque256"},
+    "role": {"$ref": "zazzles.agent.scan-intake.v1.schema.json#/$defs/inputLabel"},
+    "digest": {"$ref": "zazzles.agent.scan-intake.v1.schema.json#/$defs/sha256"},
+    "pins": {
+      "allOf": [
+        {"$ref": "zazzles.agent.scan-intake.v1.schema.json#/$defs/carryOrigin"},
+        {"$ref": "#/$defs/gitObjectWidths"}
+      ]
+    },
+    "gitObjectWidths": {
+      "if": {"properties": {"revision": {"minLength": 64}}},
+      "then": {"properties": {"tree": {"minLength": 64, "maxLength": 64}}},
+      "else": {"properties": {"tree": {"minLength": 40, "maxLength": 40}}}
+    },
+    "status": {"$ref": "zazzles.agent.scan-intake.v1.schema.json#/$defs/status"},
+    "action": {"enum": ["repair", "investigate", "preserve", "context"]},
+    "relationshipKind": {"enum": ["moved", "split", "merged"]},
+    "nonempty": {"type": "string", "minLength": 1},
+    "count": {"type": "integer", "minimum": 0},
+    "comparisonID": {"type": "string", "minLength": 69, "maxLength": 69, "pattern": "^scmp-[0-9a-f]{64}$"},
+    "basis": {"enum": ["snapshot", "logical", "reviewed", "possible"]},
+    "nextAction": {
+      "enum": [
+        "retain_control", "repair_and_rescan", "verify_behavior_and_protection",
+        "investigate_regression", "review_missing_operation", "reconcile_evidence"
+      ]
+    },
+    "carriedOrigins": {
+      "type": "array",
+      "items": {"$ref": "zazzles.agent.scan-intake.v1.schema.json#/$defs/carryResult"},
+      "maxItems": 1000000,
+      "uniqueItems": true
+    },
+    "bindRequest": {
+      "allOf": [
+        {"$ref": "zazzles.agent.scan-intake.v1.schema.json#/$defs/bindRequest"},
+        {"$ref": "#/$defs/gitObjectWidths"},
+        {
+          "properties": {
+            "bundle_dir": {"not": {"pattern": "\\u0000"}},
+            "repository": {"not": {"pattern": "\\u0000"}}
+          }
+        }
+      ]
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "before", "after"],
+      "properties": {
+        "schema": {"$ref": "#/$defs/schema"},
+        "before": {"$ref": "#/$defs/bindRequest"},
+        "after": {"$ref": "#/$defs/bindRequest"},
+        "work_ids": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/workID"},
+          "minItems": 1,
+          "maxItems": 1000000,
+          "uniqueItems": true,
+          "description": "Bytewise sorted original work IDs."
+        },
+        "relationships": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/relationship"},
+          "maxItems": 1000000,
+          "uniqueItems": true
+        },
+        "relationship_review": {"$ref": "#/$defs/review"}
+      },
+      "if": {"required": ["relationship_review"]},
+      "then": {
+        "required": ["relationships"],
+        "properties": {
+          "relationships": {
+            "minItems": 1,
+            "items": {
+              "required": ["review_ref"],
+              "properties": {"review_ref": {"$ref": "#/$defs/label"}}
+            }
+          }
+        }
+      }
+    },
+    "relationship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["work_id", "finding_id", "kind"],
+      "properties": {
+        "work_id": {"$ref": "#/$defs/workID"},
+        "finding_id": {"$ref": "#/$defs/identifier"},
+        "kind": {"$ref": "#/$defs/relationshipKind"},
+        "review_ref": {"anyOf": [{"$ref": "#/$defs/label"}, {"const": ""}]}
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["review_ref", "reviewer", "decision", "before", "after", "edge_set_sha256", "edges"],
+      "properties": {
+        "review_ref": {"$ref": "#/$defs/label"},
+        "reviewer": {"$ref": "#/$defs/label"},
+        "decision": {"const": "approved"},
+        "before": {"$ref": "#/$defs/pins"},
+        "after": {"$ref": "#/$defs/pins"},
+        "edge_set_sha256": {"$ref": "#/$defs/digest"},
+        "edges": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/reviewedEdge"},
+          "minItems": 1,
+          "maxItems": 1000000,
+          "uniqueItems": true
+        }
+      }
+    },
+    "reviewedEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["work_id", "finding_id", "kind", "before", "after"],
+      "properties": {
+        "work_id": {"$ref": "#/$defs/workID"},
+        "finding_id": {"$ref": "#/$defs/identifier"},
+        "kind": {"$ref": "#/$defs/relationshipKind"},
+        "before": {"$ref": "#/$defs/reviewEndpoint"},
+        "after": {"$ref": "#/$defs/reviewEndpoint"}
+      }
+    },
+    "reviewEndpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entry_id", "invocation_context_id", "dispatch_binding_id", "registration_id",
+        "callable_id", "language", "entry_kind", "claim_kind", "check_id",
+        "operation_kind", "api_model_id", "operation_name", "operation_contract_id",
+        "operation_context", "operands"
+      ],
+      "properties": {
+        "entry_id": {"$ref": "#/$defs/identifier"},
+        "invocation_context_id": {"$ref": "#/$defs/identifier"},
+        "dispatch_binding_id": {"$ref": "#/$defs/identifier"},
+        "registration_id": {"$ref": "#/$defs/identifier"},
+        "callable_id": {"$ref": "#/$defs/identifier"},
+        "language": {"$ref": "#/$defs/role"},
+        "entry_kind": {"$ref": "#/$defs/role"},
+        "claim_kind": {"$ref": "#/$defs/role"},
+        "check_id": {"$ref": "#/$defs/nullableRole"},
+        "operation_kind": {"$ref": "#/$defs/role"},
+        "api_model_id": {"$ref": "#/$defs/nullableRole"},
+        "operation_name": {"$ref": "#/$defs/nullableRole"},
+        "operation_contract_id": {"$ref": "#/$defs/nullableRole"},
+        "operation_context": {"$ref": "#/$defs/nullableRole"},
+        "operands": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/operand"},
+          "minItems": 1,
+          "maxItems": 1000000,
+          "uniqueItems": true,
+          "description": "Dependency positions in order, starting from zero."
+        }
+      }
+    },
+    "nullableRole": {"anyOf": [{"$ref": "#/$defs/role"}, {"type": "null"}]},
+    "operand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dependency_index", "roles"],
+      "properties": {
+        "dependency_index": {"$ref": "#/$defs/count"},
+        "roles": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/role"},
+          "minItems": 1,
+          "maxItems": 1000000,
+          "uniqueItems": true,
+          "description": "Bytewise sorted typed operand roles."
+        }
+      }
+    },
+    "outcome": {"enum": ["open", "candidate_resolved", "held", "regressed", "unchanged"]},
+    "reason": {"$ref": "#/$defs/label"},
+    "hold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject", "reason"],
+      "properties": {
+        "subject": {"$ref": "#/$defs/nonempty"},
+        "reason": {"$ref": "#/$defs/reason"}
+      }
+    },
+    "diagnosticHold": {
+      "allOf": [
+        {"$ref": "#/$defs/hold"},
+        {"properties": {"subject": {"enum": ["before", "after", "lineage"]}}}
+      ]
+    },
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "kind", "algorithm", "holds"],
+      "properties": {
+        "schema": {"$ref": "#/$defs/schema"},
+        "kind": {"$ref": "#/$defs/kind"},
+        "algorithm": {"$ref": "#/$defs/algorithm"},
+        "holds": {"type": "array", "items": {"$ref": "#/$defs/diagnosticHold"}, "minItems": 1, "uniqueItems": true}
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema", "kind", "algorithm", "before", "after", "comparison_id", "rows", "candidates",
+        "new", "regressions", "holds", "coverage_changes", "whole_counts", "selected_counts",
+        "baseline_state", "evaluation_only", "measured_coverage", "investigations",
+        "before_carry_forward", "after_carry_forward"
+      ],
+      "properties": {
+        "schema": {"$ref": "#/$defs/schema"},
+        "kind": {"$ref": "#/$defs/kind"},
+        "algorithm": {"$ref": "#/$defs/algorithm"},
+        "before": {"$ref": "#/$defs/pins"},
+        "after": {"$ref": "#/$defs/pins"},
+        "comparison_id": {"$ref": "#/$defs/comparisonID"},
+        "rows": {"type": "array", "items": {"$ref": "#/$defs/row"}, "uniqueItems": true},
+        "candidates": {"type": "array", "items": {"$ref": "#/$defs/candidate"}, "uniqueItems": true},
+        "new": {"type": "array", "items": {"$ref": "#/$defs/addition"}, "uniqueItems": true},
+        "regressions": {"type": "array", "items": {"$ref": "#/$defs/workID"}, "uniqueItems": true},
+        "holds": {"type": "array", "items": {"$ref": "#/$defs/hold"}, "uniqueItems": true},
+        "coverage_changes": {"type": "array", "items": {"$ref": "#/$defs/coverageChange"}, "uniqueItems": true},
+        "whole_counts": {"$ref": "#/$defs/counts"},
+        "selected_counts": {"$ref": "#/$defs/counts"},
+        "baseline_state": {"enum": ["no_baseline_findings", "has_baseline_findings"]},
+        "evaluation_only": {"type": "boolean"},
+        "measured_coverage": {"type": "boolean"},
+        "investigations": {"type": "array", "items": {"$ref": "#/$defs/investigation"}, "uniqueItems": true},
+        "before_carry_forward": {"$ref": "#/$defs/carriedOrigins"},
+        "after_carry_forward": {"$ref": "#/$defs/carriedOrigins"}
+      },
+      "if": {"properties": {"baseline_state": {"const": "no_baseline_findings"}}},
+      "then": {
+        "properties": {
+          "rows": {"maxItems": 0},
+          "regressions": {"maxItems": 0},
+          "whole_counts": {"properties": {"originals": {"const": 0}}},
+          "selected_counts": {"properties": {"originals": {"const": 0}}}
+        }
+      },
+      "else": {"properties": {"rows": {"minItems": 1}}}
+    },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "work_id", "relation", "candidate_ids", "evidence", "coverage_changes",
+        "outcome", "reasons", "next_action", "successors", "selected"
+      ],
+      "properties": {
+        "work_id": {"$ref": "#/$defs/workID"},
+        "relation": {"enum": ["matched", "moved", "split", "merged", "ambiguous", "missing"]},
+        "candidate_ids": {"type": "array", "items": {"$ref": "#/$defs/nonempty"}, "uniqueItems": true},
+        "evidence": {"$ref": "#/$defs/evidence"},
+        "coverage_changes": {"type": "array", "items": {"$ref": "#/$defs/hold"}, "uniqueItems": true},
+        "outcome": {"$ref": "#/$defs/outcome"},
+        "reasons": {"type": "array", "items": {"$ref": "#/$defs/reason"}, "uniqueItems": true},
+        "next_action": {"$ref": "#/$defs/nextAction"},
+        "successors": {"type": "array", "items": {"$ref": "#/$defs/successor"}, "uniqueItems": true},
+        "selected": {"type": "boolean"}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "finding_id", "use_id", "entry_id", "invocation_context_id", "dispatch_binding_id",
+        "caller_id", "operand_roles"
+      ],
+      "properties": {
+        "finding_id": {"$ref": "#/$defs/nonempty"},
+        "use_id": {"$ref": "#/$defs/nonempty"},
+        "entry_id": {"$ref": "#/$defs/nonempty"},
+        "invocation_context_id": {"$ref": "#/$defs/nonempty"},
+        "dispatch_binding_id": {"type": "string"},
+        "caller_id": {"type": "string"},
+        "operand_roles": {"type": "array", "items": {"$ref": "#/$defs/nonempty"}, "uniqueItems": true}
+      }
+    },
+    "successor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["finding_id", "basis", "outcome", "reasons"],
+      "properties": {
+        "finding_id": {"$ref": "#/$defs/nonempty"},
+        "basis": {"$ref": "#/$defs/basis"},
+        "outcome": {"$ref": "#/$defs/outcome"},
+        "reasons": {"type": "array", "items": {"$ref": "#/$defs/reason"}, "uniqueItems": true}
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["finding_id", "evidence", "status", "action", "reverse_links"],
+      "properties": {
+        "finding_id": {"$ref": "#/$defs/nonempty"},
+        "evidence": {"$ref": "#/$defs/evidence"},
+        "status": {"$ref": "#/$defs/status"},
+        "action": {"$ref": "#/$defs/action"},
+        "reverse_links": {"type": "array", "items": {"$ref": "#/$defs/reverseLink"}, "uniqueItems": true}
+      }
+    },
+    "reverseLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["work_id", "basis"],
+      "properties": {
+        "work_id": {"$ref": "#/$defs/workID"},
+        "basis": {"$ref": "#/$defs/basis"}
+      }
+    },
+    "addition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["finding_id", "classification", "action", "status"],
+      "properties": {
+        "finding_id": {"$ref": "#/$defs/nonempty"},
+        "classification": {"enum": ["newly_observed", "unclassified"]},
+        "action": {"$ref": "#/$defs/action"},
+        "status": {"$ref": "#/$defs/status"}
+      }
+    },
+    "coverageChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject", "before", "after", "reason"],
+      "properties": {
+        "subject": {"$ref": "#/$defs/nonempty"},
+        "before": {"type": "string"},
+        "after": {"type": "string"},
+        "reason": {"$ref": "#/$defs/reason"}
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "originals", "candidates", "new", "actionable_new", "regressions", "open",
+        "held", "candidate_resolved", "unchanged", "investigations"
+      ],
+      "properties": {
+        "originals": {"$ref": "#/$defs/count"},
+        "candidates": {"$ref": "#/$defs/count"},
+        "new": {"$ref": "#/$defs/count"},
+        "actionable_new": {"$ref": "#/$defs/count"},
+        "regressions": {"$ref": "#/$defs/count"},
+        "open": {"$ref": "#/$defs/count"},
+        "held": {"$ref": "#/$defs/count"},
+        "candidate_resolved": {"$ref": "#/$defs/count"},
+        "unchanged": {"$ref": "#/$defs/count"},
+        "investigations": {"$ref": "#/$defs/count"}
+      }
+    },
+    "investigation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["side", "work_id", "finding_id"],
+      "properties": {
+        "side": {"enum": ["before", "after"]},
+        "work_id": {"anyOf": [{"$ref": "#/$defs/workID"}, {"type": "null"}]},
+        "finding_id": {"$ref": "#/$defs/nonempty"}
+      },
+      "if": {"properties": {"side": {"const": "before"}}},
+      "then": {"properties": {"work_id": {"$ref": "#/$defs/workID"}}},
+      "else": {"properties": {"work_id": {"type": "null"}}}
+    }
+  }
+}

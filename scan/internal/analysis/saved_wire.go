@@ -215,7 +215,8 @@ type savedWireReader struct {
 	references int
 	// The run reader uses this on its error path to finish wire checks
 	// after a schema error. Normal saved decoding validates both together.
-	wireOnly bool
+	wireOnly    bool
+	runManifest bool
 }
 
 func validateSavedWire(data []byte) error {
@@ -312,6 +313,9 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 		}
 		required := savedFieldRequired(ty, key) || ty == reflect.TypeFor[map[string]string]() ||
 			ty == reflect.TypeFor[map[string]int64]()
+		if r.runManifest && runCoverageWirePath(path) {
+			required = required || known && field.kind.Kind() != reflect.Pointer || ty == reflect.TypeFor[map[string]int]()
+		}
 		if err := r.value(child, field.kind, depth+1, required); err != nil {
 			return err
 		}
@@ -382,7 +386,9 @@ func savedIndexedList(path string, elem reflect.Type) bool {
 	field := path[strings.LastIndexByte(path, '.')+1:]
 	switch field {
 	case "grouped_use_ids", "linked_use_ids", "related_findings", "server_side_requests",
-		"related_entries", "citation", "cited_ids", "dependencies", "omitted", "controls", "context", "required":
+		"use_ids", "coverage_row_ids", "linked_finding_ids", "resolution_indices", "omission_indices",
+		"related_entries", "citation", "cited_ids", "dependencies", "omitted", "controls", "context", "required",
+		"eligible_entries", "selected_entries", "check_ids":
 		return true
 	default:
 		return false
@@ -454,4 +460,9 @@ func validSavedSurrogates(data []byte) bool {
 		}
 	}
 	return true
+}
+
+func runCoverageWirePath(path string) bool {
+	return path == "$.coverage" || path == "$.judgment" || strings.HasPrefix(path, "$.coverage.") ||
+		strings.HasPrefix(path, "$.judgment.") || strings.HasPrefix(path, "$.claims[")
 }

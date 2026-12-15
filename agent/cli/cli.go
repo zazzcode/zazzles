@@ -13,6 +13,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/zazzcode/zazzles/agent/internal/codescan"
 	"github.com/zazzcode/zazzles/agent/internal/comparison"
 	"github.com/zazzcode/zazzles/agent/internal/control"
 	"github.com/zazzcode/zazzles/agent/internal/input"
@@ -20,6 +21,8 @@ import (
 )
 
 const usage = `remediate commands
+  scan-inspect REQUEST.json
+  scan-compare REQUEST.json
   retain DIR FILE
   inventory REPOSITORY REVISION BUNDLE
   coverage [--require-recommendations] REPOSITORY REVISION BUNDLE
@@ -47,6 +50,21 @@ func Run(args []string, in io.Reader, out, diag io.Writer) int {
 	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
 		fmt.Fprintln(out, usage)
 		return 0
+	}
+	if len(args) > 0 && (args[0] == "scan-inspect" || args[0] == "scan-compare") {
+		if len(args) != 2 {
+			fmt.Fprintf(diag, "usage: %s REQUEST.json\n", args[0])
+			return 1
+		}
+		run := codescan.Run
+		if args[0] == "scan-compare" {
+			run = codescan.RunComparison
+		}
+		code, err := run(args[1], out)
+		if err != nil {
+			fmt.Fprintln(diag, err)
+		}
+		return code
 	}
 	strict := len(args) >= 2 && (args[0] == "coverage" || args[0] == "inspect") && args[1] == "--require-recommendations"
 	if strict {

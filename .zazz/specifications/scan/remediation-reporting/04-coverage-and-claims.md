@@ -9,13 +9,19 @@ Complete the `coverage` profile for fresh runs. Read [03](03-inputs-and-scope.md
 
 ## Scope and review shape
 
-One evidence PR. Extend `scan/internal/analysis/run.go` and add `coverage.go` and
-`claims.go` there for types and aggregation. Modify `scan/internal/pipeline/pipeline.go`,
+One evidence PR. Extend `scan/internal/analysis/run.go` and add `coverage.go`,
+`claims.go`, `judgment.go` and `judgment_attempts.go` there for types,
+aggregation and attempt validation. Modify `scan/internal/pipeline/pipeline.go`,
 `scan/internal/analysis/selectors.go`, `scan/cli/{analysis,discovery}.go`,
-`scan/internal/judge/{schedule,followup,transport}.go` for observations only.
-Modify `scan/internal/report/run.go` and `docs/scan/findings-schema.md` for
-validation and field tables. Add `scan/internal/analysis/coverage_test.go`,
-`scan/internal/judge/accounting_test.go` and `scan/cli/coverage_test.go`.
+`scan/internal/judge/{client,schedule,followup,transport,limits}.go` and same-package
+telemetry helpers for observations only, including forwarding request group
+ordinals through the judge client. A scoped extension to `scan/internal/analysis/saved_wire.go` may add typed coverage-profile sections to the shared wire checks.
+Keep transient runner context in `scan/internal/analysis/entries.go` through
+entry rekeying without changing saved schema or IDs. Keep coverage checks in
+`scan/internal/analysis/{coverage_validation,coverage_python}.go`. Extend
+`scan/internal/report/{run,run_coverage,run_inputs}.go` for profile and shared
+inputs validation. Update `docs/scan/findings-schema.md` for field tables. Add `scan/internal/analysis/coverage_test.go`,
+`scan/internal/analysis/claims_test.go`, `scan/internal/judge/accounting_test.go` and `scan/cli/coverage_test.go`. Use existing same-package tests for focused regressions.
 Extend `docs/scan/schema/zazzles.scan.run.v1.schema.json` with the coverage
 branch. Permit observation-only hooks in `scan/internal/langjs/checks.go`,
 `scan/internal/langpy/sql.go` and `scan/internal/langphp/sql.go` for real
@@ -25,6 +31,7 @@ check outcomes. No changes to rule behavior, API calls, retries, priorities, pro
 
 | Section | Required meaning |
 | --- | --- |
+| `coverage.events[]` | Recorded check completion, failure, unmatched declarations, known contexts and unsupported surfaces. Required to reconstruct the corresponding row decisions |
 | `coverage.rows[]` | Unique `(surface, entry_id, invocation_context_id, check_id, component_id, selector_ref)` within the run. Use nullable dimensions and a typed selector reference for unmatched checks. Include `state`, sorted `use_ids`, reason codes and gap references |
 | `coverage.counts` | Separate totals for selected entries, contextual uses, findings by status, representatives, folded members, practice observations, report gaps, uses with gaps and blocked claims. Unknown totals are null with a reason |
 | `claims[]` | Exactly one per saved finding, keyed by finding and use IDs. Include coverage row references, `kind`, rule/check identity, component versions and digests, operand role or explicit unknown, active blockers, resolved gaps, omissions and linked claims by ID |
@@ -89,6 +96,10 @@ Use typed logical entry, caller, claim kind, check/component identity, operation
 and operand role as the `claim/v1` descriptor. Keep file evidence for review.
 [07](07-revision-comparison.md#matching-and-outcome-rules) owns candidate indexing.
 Missing operation or caller detail cannot support automatic equivalence.
+Frame `instance_sha256` as SHA-256 of `claim/v1:instance`, a zero byte and the
+exact saved instance identifier. This snapshot coordinate retains nested and
+long instance identities without copying the identifier. It can change during
+a refactor. Compare logical entry, caller and operation separately.
 
 ## Acceptance criteria
 
@@ -120,8 +131,8 @@ Missing operation or caller detail cannot support automatic equivalence.
    existing schedule stubs. Test saved JSON counts separately from synthetic telemetry.
 2. Capture typed events at the decision points. Build
    `BuildCoverage(r *AnalysisReport, events []Observation) Coverage` and
-   `DescribeClaims(r *AnalysisReport) []Claim` after final enrichment.
-3. Verify the full manifest against its report and the 02 schema before publication.
+   `DescribeClaims(r *AnalysisReport, rows []CoverageRow) []RunClaim` after final enrichment.
+3. Verify the full manifest against its report and the v1 schema before publication.
    Compare model request digests with recording on and off. Check race and replay tests.
 
 ## Agent implementation rules
@@ -154,3 +165,70 @@ Prepare the parent-relative draft PR and use the README independent review promp
 ## Implementation and review change log
 
 2026-12-13 · Specification review · [Revised requirements](#acceptance-criteria). A match count says nothing about completion. Retest affirmative zero, pressure, reuse, collisions and 05–08 holds.
+
+2026-12-13 · Implementation review · [Scope](#scope-and-review-shape) and [evidence](#evidence-contract). Typed sections participate in the existing bounded wire walk, and saved IDs join claims to current-run evidence. Preserve the earlier `report` and `inputs` profiles, offline validation and private operator retention. Add typed decisions and terminal accounting at existing decision points. They preserve distinctions between a recorded check, a model answer and a presented finding. Rebuild coverage from the saved events and report. Carry transient runner context through rekeying so coverage events join the saved caller IDs. Validate the new profile through the shared report and inputs checks, then reconcile its evidence in the coverage-specific validator. Retest explicit completed zero, unmatched declarations, filtered and unsupported surfaces, failure with observed uses, cancellation, retry and reuse, scope and artifact binding, runner-context joins after rekeying, and status and membership totals.
+
+2026-12-13 · Claim descriptors · [Identity](#identity-rules). Join finding and Use IDs with canonical coverage, registration, invocation and operation facts. Unknown caller, operation or operand detail stays available for manual review. Separate active blockers, verified discharges, coverage and unclassified gaps so unrelated evidence cannot close or reopen a claim. Retest multiple callers and operations, duplicate ingress with nested instance paths and special characters, ordered operand roles, linked claims, forged references, branch polarity and independent closure holds. The synthetic SQL report with an unresolved missing sink still fails the strict native findings gate. Exercise that limit without changing the earlier reader or the detector.
+
+2026-12-13 · Offline gates · [Acceptance](#acceptance-criteria). Capture intentional parent reds separately from the three-consecutive-unexpected-failure halt rule. Retain the original archived protection rejections and separately named corrected derivative. Recheck the old profiles with the archived vectors and the coverage profile with closed-wire and contradictory ledger mutations. Paid and live judgment are outside this acceptance run.
+
+2026-12-13 · Descriptor replay · The four saved-report controls projected 894 claims. The instance and typed ingress correction left one unknown entry: a Next.js server action with a recorded method and surface but without a recorded route or source path in HTTP metadata. The receipt preserves those known facts and keeps the absent coordinate unresolved. The same replay retained 557 operand unknowns where the saved dependencies did not record every role.
+
+2026-12-13 · Early review · [Coverage rules](#coverage-rules). Bind a persisted discharge to corroborating evidence from its own use, including the cited dependency and operation or the matching stored write. Reject a discharge that echoes an active assessment blocker. Preserve independent scanner-resolved gaps. Retest a bound citation, empty and cross-caller spans, and the still-active blocker with a regenerated manifest projection. Index citation spans once per referenced dependency. The existing file and
+wire ceilings bound the projection and its recorded references. Document
+recovery actions for judgment limits, explicit gates, stops and claim unknowns.
+
+2026-12-13 · Early review · [Coverage rows and request accounting](#evidence-contract). Require an unresolved operation event to join one surviving caller and check through a typed gap span. Unlocated or multiply attributable gaps keep completion unknown, and prefilter caller inventory remains evidence of exclusion. Preserve primary request and path-group provenance before follow-up replacement. Record the requested model and bind attempt phase, ordinal and digest to actual request evidence without changing scheduler behavior. Retain typed gate decisions and available and required quantities for bounded requests so validation can check the skip alongside its recorded reason. Use an unexported sentinel for the existing TPM refusal, preserving its message, cap and scheduling. The inherited 01 gate still refuses a reused follower whose saved digest differs from its leader's digest, even when scheduler reuse was available. Keep strict saved validation for that case. Retest ambiguous callers and typed gaps, false completion, forged and orphan attempts, split or direct follow-up, and contradictory models.
+
+2026-12-13 · Completion evidence · [Coverage rules](#coverage-rules). Permit a positive
+`completed` event for a declared HTTP `sql_query` check under
+`python-sqlite3-dbapi-v1`. Require an exact resolved caller and operation,
+saved source, sink, `query_text` and typed operand witnesses for every
+named field across all attached uses. A use can carry both `sql_text` and
+`sql_parameters` operands. Each parameter dependency needs
+`bound_parameters` evidence. Leave irrelevant validation-policy gaps visible.
+Completion records extraction independently of judgment and protection. Unresolved or truncated operation evidence holds completion. The
+resulting `observed` row retains its uses and records `complete: true`.
+This hook requires an observed use. Retest exact caller and operation, partial
+traversal, unmatched declarations, unresolved operations and filtered callers.
+
+2026-12-13 · Revised review · [Coverage rules](#coverage-rules). Require
+typed `invoked_callable`, `control_flow`, `input_source`, `sink_binding`
+and `query_text` witnesses for Python DB-API completion. Distinguish the
+query-text operand from `sql_parameters`, which needs a separate,
+nonoverlapping `bound_parameters` argument witness. Bind dependencies
+from the same caller's recorded external input through the saved
+operation. Exclude an empty or undeclared Check ID
+before indexing the optional use check. Retest ordinary findings parity
+with no declaration, missing caller and binding roles, and bound or
+interpolated query operands. Record extraction completion independently
+of judgment and protection.
+
+2026-12-13 · Follow-up review · [Evidence contract](#evidence-contract).
+Retain the follow-up job's typed request provenance even when it fails
+without replacing the saved primary judgment. Bind transport attempts to
+the recorded phase, ordinal and digest. Record the scheduler's logical
+assessment base and check it against recorded primary and split request
+totals and the configured use cap. Check the rounded-down follow-up job
+budget with retries and split attempts accounted separately. Retest failed direct and
+split follow-ups, forged digests and ordinals, and a contradictory cap.
+
+2026-12-13 · R1 review · [Coverage and judgment rules](#coverage-rules).
+Follow-up budget cannot exceed eligible non-reused primary slots with saved
+digests. Keep actual primary and split transport requests as a separate
+lower bound and enforce the configured use limit. Require a completed
+transported primary assessment or completed transported primary split group
+before a follow-up job. Both split phases can dispatch groups 0–4.
+Later group rows are `not_run` with a null digest, and completed groups
+carry digests. Index family memberships once per validation while preserving
+duplicate semantics. Retest forged bases, over-limit group rows and attempts,
+ineligible primary jobs, and repeated family declarations.
+
+2026-12-13 · R1 review · [Python completion](#coverage-rules).
+Bind saved witnesses to the exact callable definition, registration, dispatch,
+receiver and caller's invocation sources before treating the modeled DB-API
+operation as complete. Keep its argument roles distinct. Isolate Python
+completion validation in the existing analysis package to keep the shared
+coverage event checks focused. Retest substituted definitions, receiver
+text or spans, source evidence from other callers, false completion,
+unfiltered parity and absence of judgment.

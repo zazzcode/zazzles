@@ -90,9 +90,10 @@ func (s *phpSet) configEntry(out *analysis.AnalysisReport, root string) (string,
 // containedPath returns the absolute path of a scan-relative file when the
 // path stays inside the scan root, names no skipped directory and no
 // project var/ directory, and crosses no symbolic link.
-func (s *phpSet) containedPath(file string) (string, os.FileInfo, bool) {
+func (s *phpSet) containedPath(file, role string) (string, os.FileInfo, bool) {
 	file = path.Clean(filepath.ToSlash(file))
 	if file == "." || path.IsAbs(file) || file == ".." || strings.HasPrefix(file, "../") {
+		s.acquisition.ObserveFailure(file, role, "excluded", "outside_root")
 		return "", nil, false
 	}
 	abs := s.root
@@ -100,15 +101,22 @@ func (s *phpSet) containedPath(file string) (string, os.FileInfo, bool) {
 	var info os.FileInfo
 	for _, part := range strings.Split(file, "/") {
 		if slices.Contains(walk.DefaultSkipDirs, part) {
+			s.acquisition.ObserveFailure(file, role, "excluded", "skipped_directory")
 			return "", nil, false
 		}
 		if _, project := s.composers[dir]; project && part == "var" {
+			s.acquisition.ObserveFailure(file, role, "excluded", "symfony_cache")
 			return "", nil, false
 		}
 		abs = filepath.Join(abs, part)
 		dir = path.Join(dir, part)
 		var err error
 		if info, err = os.Lstat(abs); err != nil || info.Mode()&os.ModeSymlink != 0 {
+			if err != nil {
+				s.acquisition.ObserveError(file, role, err)
+			} else {
+				s.acquisition.ObserveFailure(file, role, "excluded", "symlink")
+			}
 			return "", nil, false
 		}
 	}
@@ -128,8 +136,12 @@ func (s *phpSet) fileText(file string) (analysis.Evidence, bool) {
 		return got.evidence, got.ok
 	}
 	var got textFile
-	if _, info, ok := s.containedPath(file); ok && info.Mode().IsRegular() {
-		got.evidence, got.ok = readSymfonyConfig(s.root, file)
+	if _, info, ok := s.containedPath(file, "configuration"); ok {
+		if info.Mode().IsRegular() {
+			got.evidence, got.ok = readSymfonyConfig(s.root, file, s.acquisition, "configuration")
+		} else {
+			s.acquisition.ObserveFailure(file, "configuration", "excluded", "nonregular_file")
+		}
 	}
 	if s.textFiles == nil {
 		s.textFiles = map[string]textFile{}
@@ -143,6 +155,7 @@ func (s *phpSet) fileText(file string) (analysis.Evidence, bool) {
 // same containment as a walked one.
 func (s *phpSet) readAllow(file string) ([]byte, bool) {
 	if slices.Contains(s.unreadFiles, file) {
+		s.acquisition.ObserveFailure(file, "deployment", "unreadable", "walk_unreadable")
 		return nil, false
 	}
 	ev, ok := s.fileText(file)
@@ -153,7 +166,14 @@ func (s *phpSet) readAllow(file string) ([]byte, bool) {
 }
 
 func (s *phpSet) isDir(file string) bool {
-	_, info, ok := s.containedPath(file)
+	_, info, ok := s.containedPath(file, "directory")
+	if ok {
+		reason := "path_type_nondirectory"
+		if info.IsDir() {
+			reason = "path_type_directory"
+		}
+		s.acquisition.ObserveFailure(file, "directory", "partial", reason)
+	}
 	return ok && info.IsDir()
 }
 

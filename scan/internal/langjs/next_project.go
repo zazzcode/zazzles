@@ -2,7 +2,6 @@ package langjs
 
 import (
 	"encoding/json"
-	"os"
 	"path"
 	"path/filepath"
 	"sort"
@@ -107,7 +106,7 @@ func (s *moduleSet) detectNextProjects(files []string) {
 	}
 	// Probe the root manifest without recording it as evidence: a scan that has
 	// no Next.js project must not gain a file record from this check.
-	if rootDeclaresNext(s.root) {
+	if s.rootDeclaresNext() {
 		candidates[""] = true
 	}
 	dirs := make([]string, 0, len(candidates))
@@ -234,6 +233,7 @@ func (s *moduleSet) applyNextScope(out *analysis.AnalysisReport, selected []stri
 	for _, f := range selected {
 		p := s.nextProjectFor(f)
 		if p != nil && p.nextExcluded(f) {
+			s.inputs.ObserveFailure(f, "source", "excluded", "next_config_exclude")
 			delete(s.allowed, f)
 			s.next.excludedFiles = append(s.next.excludedFiles, f)
 			rel := strings.TrimPrefix(f, p.dir+"/")
@@ -254,8 +254,8 @@ func (s *moduleSet) applyNextScope(out *analysis.AnalysisReport, selected []stri
 	return kept
 }
 
-func rootDeclaresNext(root string) bool {
-	src, err := os.ReadFile(filepath.Join(root, "package.json"))
+func (s *moduleSet) rootDeclaresNext() bool {
+	src, err := s.inputs.ReadFile(filepath.Join(s.root, "package.json"), "project_manifest")
 	if err != nil || len(src) > maxPackageFileBytes {
 		return false
 	}

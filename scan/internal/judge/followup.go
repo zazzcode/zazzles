@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
-	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -121,7 +120,11 @@ type censusFile struct {
 	src       []byte
 }
 
-func newSnapshot(report *analysis.AnalysisReport) *snapshot {
+func newSnapshot(report *analysis.AnalysisReport, recorders ...*analysis.InputRecorder) *snapshot {
+	var inputs *analysis.InputRecorder
+	if len(recorders) > 0 {
+		inputs = recorders[0]
+	}
 	s := &snapshot{}
 	seen := map[string]bool{}
 	for _, f := range report.Files {
@@ -129,7 +132,7 @@ func newSnapshot(report *analysis.AnalysisReport) *snapshot {
 			continue
 		}
 		seen[f.Span.File] = true
-		src, err := os.ReadFile(filepath.Join(report.Root, f.Span.File))
+		src, err := inputs.ReadFile(filepath.Join(report.Root, f.Span.File), "judge_followup")
 		if err != nil || fmt.Sprintf("%x", sha256.Sum256(src)) != f.SHA256 {
 			continue
 		}
@@ -238,7 +241,9 @@ func definitionEvidence(f censusFile, start int, language string) analysis.Evide
 // snapshot resolves exactly. Follow-ups stop at FollowUpShare percent of the
 // scan's assessment requests; a record over the cap records
 // follow_up_cap_reached. It returns the number sent.
-func (c *Client) followUps(ctx context.Context, report *analysis.AnalysisReport, order []int, opts ScheduleOptions, calls int) (sent, unresolved, capped int) {
+func (c *Client) followUps(ctx context.Context, report *analysis.AnalysisReport, order []int, opts ScheduleOptions, calls int, byIndex map[int]*planned) (sent, unresolved, capped int) {
+	rec := accountingFrom(ctx)
+	rec.retainFollowUpBase(calls)
 	limit := calls * FollowUpShare / 100
 	var snap *snapshot
 	var jobs []planned
@@ -258,7 +263,7 @@ func (c *Client) followUps(ctx context.Context, report *analysis.AnalysisReport,
 			continue
 		}
 		if snap == nil {
-			snap = newSnapshot(report)
+			snap = newSnapshot(report, analysis.InputRecorderFromContext(ctx))
 		}
 		e, ok := snap.resolve(f.Kind, f.Symbol, filepath.Ext(u.Sink.Span.File))
 		if !ok {
@@ -278,7 +283,7 @@ func (c *Client) followUps(ctx context.Context, report *analysis.AnalysisReport,
 		next := *u
 		next.Context = append(append([]analysis.Evidence{}, u.Context...), e)
 		evidence[i] = e
-		jobs = append(jobs, planned{index: i, rank: rank, use: next})
+		jobs = append(jobs, planned{index: i, rank: rank, use: next, group: byIndex[i].group, phase: "follow_up"})
 	}
 	if len(jobs) == 0 {
 		return 0, unresolved, capped
@@ -287,6 +292,7 @@ func (c *Client) followUps(ctx context.Context, report *analysis.AnalysisReport,
 	for _, p := range jobs {
 		u := &report.Uses[p.index]
 		r := results[p.index]
+		rec.retainFollowUp(u.ID, r.assessment)
 		e := evidence[p.index]
 		prior := u.Assessment.FollowUp
 		if r.trace.HTTPStatus != 0 || r.trace.RequestBytes > 0 {

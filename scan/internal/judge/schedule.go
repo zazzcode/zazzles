@@ -39,6 +39,8 @@ type ScheduleOptions struct {
 type planned struct {
 	index      int // into report.Uses
 	rank       int // position in priority order
+	group      int
+	phase      string
 	use        analysis.CandidateUse
 	signature  string
 	shares     bool // signature computed; the candidate may reuse or record a decision
@@ -70,6 +72,8 @@ type result struct {
 func (c *Client) AssessScheduled(ctx context.Context, report *analysis.AnalysisReport, opts ScheduleOptions) bool {
 	report.SkippedFamilies, report.OnlyFamilies = opts.SkippedFamilies, opts.OnlyFamilies
 	n := max(opts.Concurrency, 1)
+	rec := accountingFrom(ctx)
+	rec.schedule(opts.Limit, n)
 	if c.limiter != nil {
 		c.limiter.useConcurrency(n)
 	}
@@ -83,7 +87,9 @@ func (c *Client) AssessScheduled(ctx context.Context, report *analysis.AnalysisR
 	startHalted := c.limiter.haltReason() != ""
 	groups, early := c.plan(ctx, report, order, opts)
 	results := c.waves(ctx, groups, opts.Limit, n)
-	return c.finalize(ctx, report, order, opts, groups, early, results, startHalted)
+	failed := c.finalize(ctx, report, order, opts, groups, early, results, startHalted)
+	rec.finish(ctx.Err() != nil)
+	return failed
 }
 
 // familyExclusion returns the not-run assessment for a family this run excludes.
@@ -106,30 +112,38 @@ func familyExclusion(u analysis.CandidateUse, opts ScheduleOptions) (analysis.As
 // no goroutine and sends nothing.
 func (c *Client) plan(ctx context.Context, report *analysis.AnalysisReport, order []int, opts ScheduleOptions) (groups [][]planned, early map[int]analysis.Assessment) {
 	early = map[int]analysis.Assessment{}
+	rec := accountingFrom(ctx)
 	bySignature := map[string]int{}
 	for rank, i := range order {
 		u := report.Uses[i]
 		if a, excluded := familyExclusion(u, opts); excluded {
+			rec.skip(u.ID, "family_filter")
 			early[i] = a
 			continue
 		}
 		if a, fixed := sendGate(u, opts); fixed {
+			rec.skip(u.ID, "evidence_gate")
 			early[i] = a
 			continue
 		}
 		if !AssessableUse(u) {
+			rec.skip(u.ID, "observation_only")
 			early[i] = c.Assess(ctx, u) // observation records return before any request
 			continue
 		}
-		p := planned{index: i, rank: rank, use: u}
+		p := planned{index: i, rank: rank, use: u, phase: "assessment"}
 		var err error
 		p.signature, err = c.EquivalenceSignature(u)
 		p.shares = err == nil
 		p.preview, p.previewErr = c.Preview(u)
+		if len(p.preview.Groups) != 0 {
+			p.phase = "split"
+		}
 		// Failed preflight and zero-call size limits do not spend HTTP slots.
 		p.spends = p.previewErr == nil && p.preview.RequestBytes > 0 && p.preview.RequestBytes <= requestLimit && !c.limiter.oversized(p.preview.RequestBytes)
 		if !p.spends {
-			a, trace := c.AssessTrace(ctx, u) // returns before transport: payload, size or TPM refusal
+			preflightCtx := withAccountingCall(ctx, accountingCall{useID: u.ID, phase: p.phase})
+			a, trace := c.AssessTrace(preflightCtx, u) // returns before transport: payload, size or TPM refusal
 			p.offline = &result{assessment: a, trace: trace}
 		}
 		g, ok := bySignature[p.signature]
@@ -140,6 +154,7 @@ func (c *Client) plan(ctx context.Context, report *analysis.AnalysisReport, orde
 				bySignature[p.signature] = g
 			}
 		}
+		p.group = g
 		groups[g] = append(groups[g], p)
 	}
 	// Slots go to each group's first spending member, in priority order.
@@ -231,7 +246,8 @@ func (c *Client) dispatch(ctx context.Context, leaders []planned, n int) map[int
 			defer wg.Done()
 			for p := range jobs {
 				before := c.limiter.haltReason()
-				a, trace := c.AssessTrace(ctx, p.use)
+				attemptCtx := withAccountingCall(ctx, accountingCall{group: p.group, useID: p.use.ID, phase: p.phase})
+				a, trace := c.AssessTrace(attemptCtx, p.use)
 				r := result{assessment: a, trace: trace, halts: before == "" && c.limiter.haltReason() != ""}
 				mu.Lock()
 				out[p.index] = r
@@ -253,6 +269,7 @@ func (c *Client) dispatch(ctx context.Context, leaders []planned, n int) map[int
 // plan did not dispatch either cannot reach HTTP (closed limiter, canceled
 // context, preflight refusal) or receives the request-limit outcome.
 func (c *Client) finalize(ctx context.Context, report *analysis.AnalysisReport, order []int, opts ScheduleOptions, groups [][]planned, early map[int]analysis.Assessment, results map[int]result, halted bool) bool {
+	rec := accountingFrom(ctx)
 	byIndex := map[int]*planned{}
 	for g := range groups {
 		for m := range groups[g] {
@@ -267,9 +284,11 @@ func (c *Client) finalize(ctx context.Context, report *analysis.AnalysisReport, 
 			return *p.offline
 		}
 		if !p.spends || halted || ctx.Err() != nil {
-			a, trace := c.AssessTrace(ctx, p.use) // returns before transport
+			attemptCtx := withAccountingCall(ctx, accountingCall{group: p.group, useID: p.use.ID, phase: p.phase})
+			a, trace := c.AssessTrace(attemptCtx, p.use) // returns before transport
 			return result{assessment: a, trace: trace}
 		}
+		rec.cut(p.use.ID, "request_cap", "use_slots", 0, int64(groupCost(p.preview)))
 		return result{assessment: analysis.Assessment{Status: "not_run", Reason: "judge request limit reached"}}
 	}
 	type decision struct {
@@ -320,6 +339,7 @@ func (c *Client) finalize(ctx context.Context, report *analysis.AnalysisReport, 
 				}
 			}
 		} else if calls+groupCost(p.preview) > opts.Limit {
+			rec.cut(u.ID, "request_cap", "use_slots", int64(max(opts.Limit-calls, 0)), int64(groupCost(p.preview)))
 			u.Assessment = analysis.Assessment{Status: "not_run", Reason: "judge request limit reached"}
 		} else {
 			r := attempt(p)
@@ -348,7 +368,8 @@ func (c *Client) finalize(ctx context.Context, report *analysis.AnalysisReport, 
 			}
 		}
 	}
-	if sent, unresolved, capped := c.followUps(ctx, report, order, opts, calls); sent+unresolved+capped > 0 {
+	rec.retainPrimary(report.Uses)
+	if sent, unresolved, capped := c.followUps(ctx, report, order, opts, calls, byIndex); sent+unresolved+capped > 0 {
 		report.Limitations = append(report.Limitations, fmt.Sprintf("Evidence follow-ups: %d sent beside %d assessment requests (cap %d%%, %d); %d named items the snapshot did not resolve exactly; %d over the cap (follow_up_cap_reached).", sent, calls, FollowUpShare, calls*FollowUpShare/100, unresolved, capped))
 	}
 	if len(opts.SkippedFamilies) > 0 || len(opts.OnlyFamilies) > 0 {

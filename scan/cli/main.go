@@ -40,9 +40,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 
 	var (
+		repositoryID   = flags.String("repository-id", "", "opaque, declared repository identity for a run manifest")
 		runManifest    = flags.Bool("run-manifest", false, "write an opt-in run integrity manifest with analysis output")
 		outputDir      = flags.String("output-dir", os.Getenv("SCAN_FINDINGS_DIR"), "write JSON, HTML and SARIF in a fresh run folder; defaults to SCAN_FINDINGS_DIR")
-		exportHTML     = flags.String("export-html", "", "render saved evidence JSON as a standalone HTML report without API calls")
 		exportFile     = flags.String("export-sarif", "", "convert a saved canonical JSON report to SARIF without API calls")
 		list           = flags.Bool("list", false, "list the source files under the target path and exit")
 		routes         = flags.Bool("routes", false, "emit supported route inventories and exit")
@@ -65,6 +65,18 @@ func run(args []string, stdout, stderr io.Writer) int {
 	)
 	var validateRun string
 	validateCount := 0
+	var exportHTML, runManifestFile string
+	exportHTMLCount, manifestFileCount := 0, 0
+	flags.Func("export-html", "render saved evidence JSON as HTML without API calls", func(value string) error {
+		exportHTML = value
+		exportHTMLCount++
+		return nil
+	})
+	flags.Func("run-manifest-file", "validate and render the explicit run manifest alongside --export-html", func(value string) error {
+		runManifestFile = value
+		manifestFileCount++
+		return nil
+	})
 	flags.Func("validate-run", "validate the exact saved evidence pair in this directory", func(value string) error {
 		validateRun = value
 		validateCount++
@@ -76,7 +88,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "usage: scan --list [--json] <path>")
 		fmt.Fprintln(stderr, "       scan --routes [--json] <path>")
 		fmt.Fprintln(stderr, "       scan --analyze [--json] [--entry file] [--judge openai|gemini|jev] <path>")
-		fmt.Fprintln(stderr, "       scan --export-html <saved-report.json>")
+		fmt.Fprintln(stderr, "       scan --export-html <saved-report.json> [--run-manifest-file <scan-run.json>]")
 		fmt.Fprintln(stderr, "       scan --export-sarif <saved-report.json>")
 		fmt.Fprintln(stderr, "       scan --validate-run <run-directory>")
 		flags.PrintDefaults()
@@ -85,12 +97,15 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if err := flags.Parse(args); err != nil {
 		return exitUsage
 	}
-	explicitOutputDir := false
+	explicitOutputDir, explicitRepositoryID := false, false
 	flagCount := 0
 	explicitDiscoveryLimit, explicitJudgeLimit := false, false
 	explicitSkipFamily, explicitOnlyFamily := false, false
 	flags.Visit(func(f *flag.Flag) {
 		flagCount++
+		if f.Name == "repository-id" {
+			explicitRepositoryID = true
+		}
 		if f.Name == "skip-family" {
 			explicitSkipFamily = true
 		}
@@ -114,6 +129,17 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 		return runValidateSaved(validateRun, stdout, stderr)
 	}
+	if manifestFileCount != 0 {
+		if manifestFileCount != 1 || exportHTMLCount != 1 || runManifestFile == "" || exportHTML == "" || flagCount != 2 || flags.NArg() != 0 {
+			flags.Usage()
+			return exitUsage
+		}
+		return runExportRunHTML(exportHTML, runManifestFile, stdout, stderr)
+	}
+	if explicitRepositoryID && !*runManifest {
+		fmt.Fprintln(stderr, "scan: --repository-id requires --run-manifest")
+		return exitUsage
+	}
 	if *runManifest && (!*analyzeMode || *outputDir == "") {
 		fmt.Fprintln(stderr, "scan: --run-manifest requires --analyze and an enabled output directory")
 		return exitUsage
@@ -122,13 +148,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 		flags.Usage()
 		return exitUsage
 	}
-	if *exportFile != "" || *exportHTML != "" {
-		if *discoverRoutes || explicitDiscoveryLimit || (*exportFile != "" && *exportHTML != "") || flags.NArg() != 0 || *list || *routes || *analyzeMode || *asJSON || *asSARIF || *entry != "" || *routeFilter != "" || *entryKind != "" || *entryID != "" || *checksFile != "" || *judgeProvider != "" || *judgeModel != "" {
+	if *exportFile != "" || exportHTML != "" {
+		if *discoverRoutes || explicitDiscoveryLimit || (*exportFile != "" && exportHTML != "") || flags.NArg() != 0 || *list || *routes || *analyzeMode || *asJSON || *asSARIF || *entry != "" || *routeFilter != "" || *entryKind != "" || *entryID != "" || *checksFile != "" || *judgeProvider != "" || *judgeModel != "" {
 			flags.Usage()
 			return exitUsage
 		}
-		if *exportHTML != "" {
-			return runExport(*exportHTML, true, stdout, stderr)
+		if exportHTML != "" {
+			return runExport(exportHTML, true, stdout, stderr)
 		}
 		return runExportSARIF(*exportFile, stdout, stderr)
 	}
@@ -155,6 +181,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "scan: --trace-dir requires --analyze with --judge")
 		return exitUsage
 	}
+	requestedSkip, _ := parseSkipFamilies(*skipFamily)
+	requestedOnly, _ := parseSkipFamilies(*onlyFamily)
 	if *analyzeMode && *judgeProvider != "" {
 		if !explicitSkipFamily {
 			*skipFamily = os.Getenv("JUDGE_SKIP_FAMILY")
@@ -184,7 +212,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 				return exitUsage
 			}
 		}
-		return runAnalysisConfigured(flags.Arg(0), *entry, *checksFile, *judgeProvider, *judgeModel, *judgeLimit, *asJSON, *asSARIF, *outputDir, *traceDir, skipped, only, stdout, stderr, analysis.EntrySelection{RegistrationFile: *entry, Route: *routeFilter, Kind: *entryKind, ID: *entryID}, discoveryOptions{Enabled: *discoverRoutes, Limit: *discoveryLimit}, *runManifest, runtime)
+		return runAnalysisConfigured(flags.Arg(0), *entry, *checksFile, *judgeProvider, *judgeModel, *judgeLimit, *asJSON, *asSARIF, *outputDir, *traceDir, skipped, only, stdout, stderr, analysis.EntrySelection{RegistrationFile: *entry, Route: *routeFilter, Kind: *entryKind, ID: *entryID}, discoveryOptions{Enabled: *discoverRoutes, Limit: *discoveryLimit}, runInputOptions{enabled: *runManifest, repository: *repositoryID, requestedSkip: requestedSkip, requestedOnly: requestedOnly}, runtime)
 	}
 	if *routes {
 		return runRoutes(flags.Arg(0), *asJSON, stdout, stderr)

@@ -26,92 +26,111 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 type htmlItem struct {
 	Finding analysis.Finding
 	Use     analysis.CandidateUse
+	Caller  *reviewCaller
+	Anchor  string
+	Callers []*reviewCaller
 }
 type htmlRow struct {
-	ID, SourceType, Signature                  string
+	ID, Anchor, SourceType, Signature          string
 	Path, Method                               string
-	Location                                   analysis.Span
-	Details                                    []entryDetail
-	Locations                                  []analysis.Evidence
+	DisplayLocation                            reviewLocation
+	IDLabel, EntryLabel, PathLabel             reviewLabel
+	Details                                    []reviewEntryDetail
+	Locations                                  []reviewLocation
 	Items                                      []htmlItem
+	CallerLinks                                []reviewLink
 	Types                                      []htmlTypePill
 	Gaps                                       []analysis.Gap
 	Findings, Review, Protected, NotApplicable int
 }
 type htmlView struct {
-	Discovery                                  []analysis.DiscoveryProposal
-	SortScript                                 template.JS
-	ScriptHash                                 string
-	Glossary                                   []analysis.FindingType
-	CheckMatches                               []analysis.CheckMatch
-	Root                                       string
-	Rows                                       []*htmlRow
-	ClientRows                                 []*htmlRow
-	Gaps                                       []analysis.Gap
-	Limitations                                []string
-	Practice                                   []analysis.PracticeObservation
-	Skipped                                    []string
-	Only                                       []string
-	EntryCount                                 int
-	Findings, Review, Protected, NotApplicable int
+	Counts                                         reviewCounts
+	Run                                            *analysis.RunManifest
+	PresentationVersion, SourcePresentationVersion int
+	PresentationMode                               string
+	RendererProducer                               analysis.RunProducer
+	FullLabels                                     []reviewFullLabel
+	Discovery                                      []analysis.DiscoveryProposal
+	SortScript                                     template.JS
+	ScriptHash                                     string
+	Glossary                                       []analysis.FindingType
+	CheckMatches                                   []analysis.CheckMatch
+	Root                                           string
+	Rows                                           []*htmlRow
+	ClientRows                                     []*htmlRow
+	Gaps                                           []analysis.Gap
+	Limitations                                    []string
+	Practice                                       []analysis.PracticeObservation
+	Skipped                                        []string
+	Only                                           []string
+	EntryCount                                     int
+	Findings, Review, Protected, NotApplicable     int
 }
 
-// HTML renders a standalone snapshot with native disclosure rows and no network resources.
+// HTML renders an in-memory report. Bare pre-v3 callers still receive their
+// presentation alongside the HTML, as they did before the review renderer.
 func HTML(w io.Writer, r *analysis.AnalysisReport) error {
-	Enrich(r)
-	v := htmlView{Discovery: r.Discovery, CheckMatches: r.CheckMatches, Glossary: r.FindingTypes, Root: r.Root, Gaps: r.Gaps, Limitations: r.Limitations, Practice: r.Practice, Skipped: r.SkippedFamilies, Only: r.OnlyFamilies}
+	if r.SchemaVersion < 3 && r.SourceSchemaVersion == 0 {
+		Enrich(r)
+		return renderReviewHTML(w, r, nil, "regenerated", 0)
+	}
+	if r.SchemaVersion == analysis.ReportSchemaVersion && r.SourceSchemaVersion == 0 && r.PresentationVersion == 0 {
+		copy := *r
+		Enrich(&copy)
+		return HTMLSaved(w, &copy, nil)
+	}
+	return HTMLStandaloneSaved(w, r)
+}
+
+// HTMLStandaloneSaved renders a decoded saved file without a run manifest.
+// Use its native presentation when available, otherwise regenerate on a copy.
+func HTMLStandaloneSaved(w io.Writer, r *analysis.AnalysisReport) error {
+	if r.SchemaVersion == analysis.ReportSchemaVersion && r.SourceSchemaVersion == 0 &&
+		r.PresentationVersion == 7 && len(r.Uses) == len(r.Findings) {
+		return HTMLSaved(w, r, nil)
+	}
+	copy := *r
+	Enrich(&copy)
+	return renderReviewHTML(w, &copy, nil, "regenerated", r.PresentationVersion)
+}
+
+// HTMLSaved renders the supplied presentation and optional already validated
+// run context without recomputing findings, groups or authority.
+func HTMLSaved(w io.Writer, r *analysis.AnalysisReport, run *analysis.RunManifest) error {
+	return renderReviewHTML(w, r, run, "saved", r.PresentationVersion)
+}
+
+func renderReviewHTML(w io.Writer, r *analysis.AnalysisReport, run *analysis.RunManifest, mode string, sourcePresentation int) error {
+	review, err := BuildReview(r, run)
+	if err != nil {
+		return err
+	}
+	v := htmlView{Counts: review.Counts, Run: review.Run, Rows: review.Rows, PresentationVersion: r.PresentationVersion, PresentationMode: mode, SourcePresentationVersion: sourcePresentation,
+		RendererProducer: currentRunProducer(), FullLabels: review.FullLabels,
+		Discovery: r.Discovery, CheckMatches: r.CheckMatches, Glossary: r.FindingTypes, Root: r.Root,
+		Gaps: r.Gaps, Limitations: r.Limitations, Practice: r.Practice, Skipped: r.SkippedFamilies, Only: r.OnlyFamilies}
 	hash := sha256.Sum256([]byte(sortSource))
 	v.ScriptHash = base64.StdEncoding.EncodeToString(hash[:])
-	// Trust only the compiled-in script. Report/source values stay escaped in data attributes.
+	// Trust only the compiled-in script. Report/source values stay escaped.
 	v.SortScript = template.JS(sortSource)
-	rows := map[string]*htmlRow{}
-	for _, e := range r.Entries {
-		view := entryDetails(r, e)
-		row := &htmlRow{ID: e.ID, SourceType: e.Kind, Signature: view.Label, Path: view.Label, Location: e.Location.Span, Gaps: r.EntryGaps(e.ID), Details: view.Details, Locations: view.Locations}
-		if e.Kind == "http" && e.HTTP != nil {
-			row.SourceType = "HTTP route"
-			row.Path = e.HTTP.Path
-			row.Method = e.HTTP.Method
-		}
-		if e.Kind == "browser" {
-			row.SourceType = "Browser entry"
-		}
-		rows[e.ID] = row
-		v.Rows = append(v.Rows, row)
-	}
-	for i, u := range r.Uses {
-		identity := u.EntryID
-
-		row := rows[identity]
-		if row == nil {
-			row = &htmlRow{ID: u.EntryID, SourceType: "Unresolved entry", Signature: "Entry association unavailable: " + u.EntryID, Path: u.EntryID}
-			rows[u.EntryID] = row
-			v.Rows = append(v.Rows, row)
-		}
-		f := r.Findings[i]
-		if f.GroupedInto != "" {
-			continue
-		}
-		row.Items = append(row.Items, htmlItem{f, u})
-		switch {
-		case f.Status == "not_applicable":
-			row.NotApplicable++
-			v.NotApplicable++
-		case f.RecordType == "finding":
-			row.Findings++
-			v.Findings++
-		case f.RecordType == "protection":
-			row.Protected++
-			v.Protected++
-		default:
-			row.Review++
-			v.Review++
-		}
-	}
 	for _, row := range v.Rows {
-		// Within a route, show records in the same precedence as the table: Findings, Review, Protected.
-		sort.SliceStable(row.Items, func(i, j int) bool { return itemRank(row.Items[i].Finding) < itemRank(row.Items[j].Finding) })
-		row.Types = rowTypePills(row.Items)
+		for _, item := range row.Items {
+			f := item.Finding
+			switch {
+			case f.Status == "not_applicable":
+				row.NotApplicable++
+				v.NotApplicable++
+			case f.RecordType == "finding":
+				row.Findings++
+				v.Findings++
+			case f.RecordType == "protection":
+				row.Protected++
+				v.Protected++
+			default:
+				row.Review++
+				v.Review++
+			}
+		}
 	}
 	sort.SliceStable(v.Rows, func(i, j int) bool {
 		a, b := v.Rows[i], v.Rows[j]

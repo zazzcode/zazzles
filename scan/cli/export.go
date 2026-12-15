@@ -13,6 +13,14 @@ import (
 // Full multi-framework reports can exceed the former 64 MiB input ceiling.
 const maxSavedReportBytes = 512 << 20
 
+func runExportRunHTML(findingsPath, manifestPath string, stdout, stderr io.Writer) int {
+	if err := report.HTMLRunPair(stdout, findingsPath, manifestPath); err != nil {
+		fmt.Fprintf(stderr, "scan: %v\n", err)
+		return exitError
+	}
+	return exitOK
+}
+
 func runExportSARIF(path string, stdout, stderr io.Writer) int {
 	return runExport(path, false, stdout, stderr)
 }
@@ -45,7 +53,7 @@ func runExport(path string, asHTML bool, stdout, stderr io.Writer) int {
 		}
 	}
 	if asHTML {
-		if err := report.HTML(stdout, saved); err != nil {
+		if err := report.HTMLStandaloneSaved(stdout, saved); err != nil {
 			fmt.Fprintf(stderr, "scan: %v\n", err)
 			return exitError
 		}

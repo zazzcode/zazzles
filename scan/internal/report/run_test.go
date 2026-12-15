@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -101,8 +102,11 @@ func TestValidateRun(t *testing.T) {
 		{"null findings uses", "invalid_schema", func(t *testing.T, dir string) {
 			changeRunFile(t, dir, analysis.RunFindingsName, `"uses": []`, `"uses": null`)
 		}},
-		{"reserved profile", "unsupported_profile", func(t *testing.T, dir string) {
+		{"inputs profile with null evidence", "invalid_schema", func(t *testing.T, dir string) {
 			changeRunFile(t, dir, analysis.RunManifestName, `"profile":"report"`, `"profile":"inputs"`)
+		}},
+		{"coverage requires recorded sections", "invalid_schema", func(t *testing.T, dir string) {
+			changeRunFile(t, dir, analysis.RunManifestName, `"profile":"report"`, `"profile":"coverage"`)
 		}},
 		{"forged totals", "invalid_schema", func(t *testing.T, dir string) {
 			changeRunFile(t, dir, analysis.RunManifestName, `"target":null`, `"target":null,"totals":{}`)
@@ -467,5 +471,146 @@ func TestRunReadDetectsRestoredModificationTime(t *testing.T) {
 	})
 	if err == nil || !strings.HasPrefix(err.Error(), "unsafe_file:") {
 		t.Fatalf("replacement despite restored modification time escaped detection: %v", err)
+	}
+}
+
+func TestRunInputsCleanInventory(t *testing.T) {
+	ptr := func(value string) *string { return &value }
+	digest := strings.Repeat("1", 64)
+	var size int64 = 4
+	pin := strings.Repeat("a", 40)
+	stage := analysis.TargetState{Revision: &pin, Tree: &pin, ObjectFormat: ptr("sha1"), Worktree: "unknown"}
+	for _, name := range []string{"supported", "no observations", "directory member missing", "skipped directory", "wrong byte size", "unknown check match", "changed with matching bytes", "changed without bytes"} {
+		t.Run(name, func(t *testing.T) {
+			manifest := fixedRunTestManifest()
+			manifest.Profile = analysis.RunInputsProfile
+			manifest.Limits = []string{"binary_sha256_unknown", "build_revision_unknown", "coverage_unrecorded", "repository_id_unrecorded", "scanner_version_unknown"}
+			manifest.Target = &analysis.RunTarget{
+				Revision: stage.Revision, Tree: stage.Tree, ObjectFormat: stage.ObjectFormat, Worktree: "clean", Before: stage, After: stage,
+				RootChildren: []analysis.InputDirectoryEntry{{Name: "server.js", Type: "file"}},
+				Inputs:       []analysis.InputObservation{{Path: "server.js", State: "read", SHA256: &digest, Bytes: &size, Roles: []string{"source"}}},
+			}
+			selectors := analysis.RunSelectors{CheckIDs: []string{}, OnlyFamilies: []string{}, SkipFamilies: []string{}}
+			manifest.Scope = &analysis.RunScope{Requested: selectors, RequestedSHA256: analysis.RunSelectorsDigest(selectors),
+				Applied: analysis.AppliedRunScope{Runners: []string{"javascript"}, CheckIDs: selectors.CheckIDs, OnlyFamilies: selectors.OnlyFamilies, SkipFamilies: selectors.SkipFamilies,
+					EligibleEntries: []string{}, SelectedEntries: []string{}, Exclusions: []analysis.InputExclusion{}}}
+			saved := newRunTestReport()
+			saved.Files = []analysis.Evidence{{Kind: "file", SHA256: digest, Span: analysis.Span{File: "server.js", EndByte: 4}}}
+			switch name {
+			case "no observations":
+				manifest.Target.Inputs = []analysis.InputObservation{}
+			case "directory member missing":
+				manifest.Target.RootChildren = []analysis.InputDirectoryEntry{}
+			case "skipped directory":
+				manifest.Target.RootChildren = append(manifest.Target.RootChildren, analysis.InputDirectoryEntry{Name: "vendor", Type: "directory"})
+				manifest.Target.Inputs = append(manifest.Target.Inputs, analysis.InputObservation{Path: "vendor", State: "excluded", Reason: ptr("skipped_directory"), Roles: []string{"walk"}})
+				manifest.Scope.Applied.Exclusions = analysis.RunInputPathExclusions(manifest.Target.Inputs)
+			case "wrong byte size":
+				wrong := int64(5)
+				manifest.Target.Inputs[0].Bytes = &wrong
+			case "changed with matching bytes", "changed without bytes":
+				manifest.Target.Worktree = "changed"
+				manifest.Limits = append(manifest.Limits, "git_target_changed", "input_changed")
+				slices.Sort(manifest.Limits)
+				manifest.Target.Inputs[0].State = "changed"
+				manifest.Target.Inputs[0].Reason = ptr("input_changed_during_read")
+				if name == "changed without bytes" {
+					manifest.Target.Inputs[0].SHA256, manifest.Target.Inputs[0].Bytes = nil, nil
+				}
+			case "unknown check match":
+				saved.CheckMatches = []analysis.CheckMatch{{CheckID: "forged", EntryID: "missing"}}
+			}
+			manifest.Target.InputsSHA256 = analysis.InputDigest(manifest.Target.Inputs)
+			err := validateInputFindings(manifest, saved)
+			if (err == nil) != (name == "supported" || name == "changed with matching bytes") {
+				t.Fatalf("input findings validation: %v", err)
+			}
+		})
+	}
+}
+
+func TestRunInputLimitsAndTypeProbes(t *testing.T) {
+	const count = 2500
+	directory := "path_type_directory"
+	target := analysis.RunTarget{
+		Worktree: "unknown", Before: analysis.TargetState{Worktree: "unknown"}, After: analysis.TargetState{Worktree: "unknown"},
+		RootChildren: []analysis.InputDirectoryEntry{},
+	}
+	limits := []string{"git_observation_unavailable", "input_partial", directory, "repository_id_unrecorded", "worktree_unrecorded"}
+	for i := range count {
+		name := fmt.Sprintf("fixture_%04d", i)
+		limits = append(limits, name)
+		target.Inputs = append(target.Inputs,
+			analysis.InputObservation{Path: name, State: "partial", Reason: &directory, Roles: []string{"directory"}},
+			analysis.InputObservation{Path: name, State: "read", Children: []analysis.InputDirectoryEntry{}, Roles: []string{"walk"}})
+	}
+	target.Inputs = append(target.Inputs, analysis.InputObservation{Path: "missing", State: "missing", Reason: &directory, Roles: []string{"optional"}})
+	slices.Sort(limits)
+	target.InputsSHA256 = analysis.InputDigest(target.Inputs)
+	if err := validateRunTarget(target, limits, true); err != nil {
+		t.Fatalf("compatible path probes or missing optional input failed: %v", err)
+	}
+	withoutPartial := slices.DeleteFunc(slices.Clone(limits), func(label string) bool { return label == "input_partial" })
+	if err := validateRunTarget(target, withoutPartial, true); err == nil {
+		t.Fatal("incomplete observations accepted without their limit")
+	}
+	notDirectory := "path_type_nondirectory"
+	target.Inputs[0].Reason = &notDirectory
+	if err := validateRunTarget(target, limits, true); err == nil {
+		t.Fatal("contradictory directory probe accepted")
+	}
+}
+
+func TestRunGenericPathExclusion(t *testing.T) {
+	path, reason := "tsconfig.json", "tsconfig_depth_limit"
+	inputs := []analysis.InputObservation{{Path: path, State: "excluded", Reason: &reason, Roles: []string{"configuration"}}}
+	scope := analysis.RunScope{Applied: analysis.AppliedRunScope{Exclusions: analysis.RunInputPathExclusions(inputs)}}
+	if len(scope.Applied.Exclusions) != 1 || scope.Applied.Exclusions[0].Stage != "acquisition" {
+		t.Fatal("acquisition fallback did not retain the configuration cut")
+	}
+	if err := validateRunPathExclusions(scope, inputs, []string{"tsconfig_depth_limit"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateRunPathExclusions(scope, nil, nil); err == nil {
+		t.Fatal("acquisition cut without a recorded input was accepted")
+	}
+	if err := validateRunPathExclusions(analysis.RunScope{}, inputs, nil); err == nil {
+		t.Fatal("excluded input without an acquisition cut was accepted")
+	}
+
+	// Relabeling a configuration cut on both halves does not justify claiming
+	// --entry filtering on a run with no entry-file selector.
+	reason = "entry_not_selected"
+	inputs[0].Roles = []string{"registration"}
+	scope.Applied.Exclusions = analysis.RunInputPathExclusions(inputs)
+	if err := validateRunPathExclusions(scope, inputs, nil); err == nil {
+		t.Fatal("paired registration cut without entry scoping was accepted")
+	}
+}
+
+func TestRunInputCutLimitEvidence(t *testing.T) {
+	for _, tc := range []struct{ path, stage, reason, limit string }{
+		{".git", "walk", "skipped_directory", ""},
+		{"nested/.git", "walk", "skipped_directory", "directory_inventory_unrecorded"},
+		{"vendor", "walk", "skipped_directory", "directory_inventory_unrecorded"},
+		{"project/composer.json", "walk", "artifact_size_limit", "artifact_size_limit"},
+		{"project/config/services.yaml", "walk", "config_list_limit", "walk_config_truncated"},
+		{"project/compose.yaml", "walk", "deploy_list_limit", "walk_deploy_truncated"},
+		{"tsconfig.json", "configuration", "tsconfig_depth_limit", "tsconfig_depth_limit"},
+		{"src/module.js", "source_store_probe", "store_package_already_found", "source_probe_truncated"},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			o := analysis.InputObservation{Path: tc.path, State: "excluded", Roles: []string{tc.stage}, Reason: &tc.reason}
+			s := analysis.RunScope{Applied: analysis.AppliedRunScope{Runners: []string{"javascript"}, Exclusions: analysis.RunInputPathExclusions([]analysis.InputObservation{o})}}
+			err := validateRunPathExclusions(s, []analysis.InputObservation{o}, nil)
+			if (err == nil) != (tc.limit == "") {
+				t.Fatalf("validation without limit: %v", err)
+			}
+			if tc.limit != "" {
+				if err := validateRunPathExclusions(s, []analysis.InputObservation{o}, []string{tc.limit}); err != nil {
+					t.Fatalf("validation with matching limit: %v", err)
+				}
+			}
+		})
 	}
 }

@@ -4,12 +4,41 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 type runFiles struct {
 	root *os.Root
 	info os.FileInfo
 	path string
+}
+
+// Compare explicit names before normalization. A parent traversal could
+// resolve to a different directory through a symlink.
+func openExplicitRunFiles(findingsPath, manifestPath string) (runFiles, error) {
+	findingsDir, findingsName := filepath.Split(findingsPath)
+	manifestDir, manifestName := filepath.Split(manifestPath)
+	if findingsName != analysis.RunFindingsName || manifestName != analysis.RunManifestName {
+		return runFiles{}, runFormat("incomplete_pair", "explicit paths must name findings.json and scan-run.json")
+	}
+	for _, dir := range []string{findingsDir, manifestDir} {
+		for part := range strings.SplitSeq(filepath.ToSlash(dir), "/") {
+			if part == ".." {
+				return runFiles{}, runFormat("unsafe_file", "explicit paths cannot contain parent traversal")
+			}
+		}
+	}
+	findingsDir, findingsErr := filepath.Abs(findingsDir)
+	manifestDir, manifestErr := filepath.Abs(manifestDir)
+	if findingsErr != nil || manifestErr != nil {
+		return runFiles{}, runFormat("unsafe_file", "cannot resolve explicit run directory")
+	}
+	if findingsDir != manifestDir {
+		return runFiles{}, runFormat("incomplete_pair", "explicit paths must be fixed siblings in the same directory")
+	}
+	return openRunFiles(findingsDir)
 }
 
 func openRunFiles(dir string) (runFiles, error) {

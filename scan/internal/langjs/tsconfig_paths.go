@@ -2,7 +2,6 @@ package langjs
 
 import (
 	"encoding/json"
-	"os"
 	"path"
 	"path/filepath"
 	"sort"
@@ -109,11 +108,12 @@ type rawTSConfig struct {
 
 // readTSConfig loads one config file (relative to root) and follows relative
 // `extends` chains up to three levels. Package-name extends are ignored.
-func readTSConfig(root, file string, depth int) *tsConfig {
+func (s *moduleSet) readTSConfig(file string, depth int) *tsConfig {
 	if depth > 3 {
+		s.inputs.ObserveFailure(file, "configuration", "excluded", "tsconfig_depth_limit")
 		return nil
 	}
-	src, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(file)))
+	src, err := s.inputs.ReadFile(filepath.Join(s.root, filepath.FromSlash(file)), "configuration")
 	if err != nil || len(src) > 1<<20 {
 		return nil
 	}
@@ -147,7 +147,7 @@ func readTSConfig(root, file string, depth int) *tsConfig {
 		if strings.HasPrefix(target, "../") || target == ".." {
 			continue
 		}
-		if parent := readTSConfig(root, target, depth+1); parent != nil {
+		if parent := s.readTSConfig(target, depth+1); parent != nil {
 			if parent.hasBase {
 				cfg.baseURL, cfg.hasBase = parent.baseURL, true
 			}
@@ -201,7 +201,7 @@ func (s *moduleSet) tsConfigFor(file string) *tsConfig {
 		}
 		var found *tsConfig
 		for _, name := range []string{"tsconfig.json", "jsconfig.json"} {
-			if found = readTSConfig(s.root, joinDir(dir, name), 0); found != nil {
+			if found = s.readTSConfig(joinDir(dir, name), 0); found != nil {
 				break
 			}
 		}

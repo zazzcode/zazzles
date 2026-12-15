@@ -211,11 +211,44 @@ views remain snapshots until regenerated. Independent review and runtime confirm
 
 ### Entry identities and coverage
 
-HTML, text, JSON findings and SARIF share the same contextual statuses. HTML groups by
-entry ID: HTTP method/path, GraphQL schema coordinate, gRPC service/method, or browser
-component/source identity. Unknown kinds and legacy unresolved associations remain
-inspectable with a fallback label. Declaration locations and registration/dispatch/context
-details are separate from the sensitive operation's finding location.
+Start with the entry. Use the HTTP method and exact route pattern, the
+GraphQL operation and `Type.field`, the qualified gRPC service and method,
+or the browser event and target. Duplicate labels can identify different
+registrations. Expand the group to inspect each caller and record its
+**Finding ID** with the private report reference. Open the evidence to get the
+contextual Use ID, invocation, declaration and operation. A label or
+fingerprint helps find candidates. Confirm the typed caller, check, operation
+and claim in the saved report. Follow related claims separately. Each caller
+can be reached from its own entry, even when another entry owns the
+representative. Following an evidence link can reveal a target hidden by a
+filter. Whole-report totals stay fixed. Native disclosure and links remain
+available by keyboard with scripts disabled.
+
+Check run conditions, selected surfaces and exclusions before comparing
+results. The whole-report totals count contextual records, displayed groups
+and practice observations separately. Filtered counts describe the current
+view. A checked zero requires recorded completion for its scope. A route
+or ID that disappears after narrowing scope supplies no remediation proof.
+Require independent evidence of the change and a full-scope retest on the
+final revision before closing that claim.
+
+A paired view shows the original scanner from the saved manifest and the
+current renderer separately. Standalone historical views label their
+regenerated presentation. Compare the saved revision, scope and original
+findings digest before relying on a reference in a ticket. Use the
+independently retained digest when qualifying the run.
+
+When the run records claim evidence, review active blockers, resolved gaps,
+coverage limits and unclassified gaps separately. Use omissions to identify
+evidence left out of the model request. The judgment view distinguishes a
+partially completed split, a skipped use and a failed attempt; consult the
+recorded reason or missing path group before drawing a conclusion. Long
+navigation labels use short forms and link to their full values. The full
+Finding ID and contextual Use ID remain available in the evidence.
+
+Unknown kinds and historical unresolved associations remain inspectable
+with a fallback label. Declaration, registration, dispatch and invocation
+locations describe the caller. The finding location identifies the operation.
 
 A Symfony route entry shows its access in the entry view: `required` plus the role
 names the configuration listed, or `none`. A guarded authorization record is Protected

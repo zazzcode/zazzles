@@ -30,7 +30,7 @@ func (s *phpSet) loadSymfonyProjects(files []string) {
 		}
 		base := path.Dir(file)
 		s.composers[base] = nil
-		evidence, ok := readSymfonyConfig(s.root, file)
+		evidence, ok := readSymfonyConfig(s.root, file, s.acquisition, "project_manifest")
 		if !ok {
 			continue
 		}
@@ -75,7 +75,7 @@ func (s *phpSet) loadSymfonyProjects(files []string) {
 		if project == nil || path.Ext(file) != ".yaml" {
 			continue
 		}
-		source, read := readSymfonyConfig(s.root, file)
+		source, read := readSymfonyConfig(s.root, file, s.acquisition, "configuration")
 		if read {
 			if value, parsed := symfonyYAML(source.Text); parsed {
 				project.configs[file] = symfonyConfig{source: source, value: value}

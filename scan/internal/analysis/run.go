@@ -2,8 +2,10 @@ package analysis
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"unicode/utf8"
@@ -12,6 +14,8 @@ import (
 const (
 	RunSchemaV1         = "zazzles.scan.run/v1"
 	RunReportProfile    = "report"
+	RunInputsProfile    = "inputs"
+	RunCoverageProfile  = "coverage"
 	RunManifestName     = "scan-run.json"
 	RunFindingsName     = "findings.json"
 	RunManifestMaxBytes = 16 << 20
@@ -21,16 +25,16 @@ const (
 // RunManifest is the recorded integrity envelope for an opt-in saved run.
 // The report profile reserves the later sections as explicit null values.
 type RunManifest struct {
-	Schema   string          `json:"schema"`
-	Profile  string          `json:"profile"`
-	Producer RunProducer     `json:"producer"`
-	Artifact RunArtifact     `json:"artifact"`
-	Target   json.RawMessage `json:"target"`
-	Scope    json.RawMessage `json:"scope"`
-	Coverage json.RawMessage `json:"coverage"`
-	Judgment json.RawMessage `json:"judgment"`
-	Claims   json.RawMessage `json:"claims"`
-	Limits   []string        `json:"limits"`
+	Schema   string      `json:"schema"`
+	Profile  string      `json:"profile"`
+	Producer RunProducer `json:"producer"`
+	Artifact RunArtifact `json:"artifact"`
+	Target   *RunTarget  `json:"target"`
+	Scope    *RunScope   `json:"scope"`
+	Coverage *Coverage   `json:"coverage"`
+	Judgment *Judgment   `json:"judgment"`
+	Claims   []RunClaim  `json:"claims"`
+	Limits   []string    `json:"limits"`
 }
 
 type RunProducer struct {
@@ -45,6 +49,71 @@ type RunArtifact struct {
 	SHA256              string `json:"sha256"`
 	SchemaVersion       int    `json:"schema_version"`
 	PresentationVersion int    `json:"presentation_version"`
+}
+
+// TargetState is a passive observation, separate from the input receipt.
+type TargetState struct {
+	Revision     *string  `json:"revision"`
+	Tree         *string  `json:"tree"`
+	ObjectFormat *string  `json:"object_format"`
+	Worktree     string   `json:"worktree"`
+	Limits       []string `json:"-"`
+}
+
+type RunTarget struct {
+	RepositoryID *string               `json:"repository_id"`
+	Revision     *string               `json:"revision"`
+	Tree         *string               `json:"tree"`
+	ObjectFormat *string               `json:"object_format"`
+	Worktree     string                `json:"worktree"`
+	Before       TargetState           `json:"before"`
+	After        TargetState           `json:"after"`
+	Inputs       []InputObservation    `json:"inputs"`
+	InputsSHA256 string                `json:"inputs_sha256"`
+	RootChildren []InputDirectoryEntry `json:"root_children"`
+}
+
+type RunSelectors struct {
+	Entry          *string  `json:"entry"`
+	Route          *string  `json:"route"`
+	EntryKind      *string  `json:"entry_kind"`
+	EntryID        *string  `json:"entry_id"`
+	ChecksSHA256   *string  `json:"checks_sha256"`
+	CheckIDs       []string `json:"check_ids"`
+	OnlyFamilies   []string `json:"only_families"`
+	SkipFamilies   []string `json:"skip_families"`
+	DiscoverRoutes bool     `json:"discover_routes"`
+	DiscoveryLimit *int     `json:"discovery_limit"`
+}
+
+type RunScope struct {
+	Requested       RunSelectors    `json:"requested"`
+	RequestedSHA256 string          `json:"requested_sha256"`
+	Applied         AppliedRunScope `json:"applied"`
+}
+
+type AppliedRunScope struct {
+	Entry           *string          `json:"entry"`
+	Route           *string          `json:"route"`
+	EntryKind       *string          `json:"entry_kind"`
+	EntryID         *string          `json:"entry_id"`
+	ChecksSHA256    *string          `json:"checks_sha256"`
+	CheckIDs        []string         `json:"check_ids"`
+	OnlyFamilies    []string         `json:"only_families"`
+	SkipFamilies    []string         `json:"skip_families"`
+	DiscoverRoutes  bool             `json:"discover_routes"`
+	DiscoveryLimit  *int             `json:"discovery_limit"`
+	Runners         []string         `json:"runners"`
+	EligibleEntries []string         `json:"eligible_entries"`
+	SelectedEntries []string         `json:"selected_entries"`
+	Exclusions      []InputExclusion `json:"exclusions"`
+}
+
+type InputExclusion struct {
+	Stage   string  `json:"stage"`
+	Path    *string `json:"path"`
+	EntryID *string `json:"entry_id"`
+	Reason  string  `json:"reason"`
 }
 
 // CheckRunJSON reuses the saved report token pass to check original document
@@ -75,9 +144,10 @@ func CheckRunJSON(data []byte, findings bool) (code string, err error) {
 
 func runJSONTokens(data []byte, kind reflect.Type, wireOnly bool) error {
 	r := savedWireReader{
-		decoder:  json.NewDecoder(bytes.NewReader(data)),
-		fields:   map[reflect.Type]map[string]savedWireField{},
-		wireOnly: wireOnly,
+		decoder:     json.NewDecoder(bytes.NewReader(data)),
+		fields:      map[reflect.Type]map[string]savedWireField{},
+		wireOnly:    wireOnly,
+		runManifest: kind == reflect.TypeFor[RunManifest](),
 	}
 	r.decoder.UseNumber()
 	return r.value("$", kind, 1, true)
@@ -111,4 +181,54 @@ func DecodeRunFindings(data []byte) (*AnalysisReport, error) {
 		return nil, errors.New("invalid native analysis record field type")
 	}
 	return &r, nil
+}
+
+// RunCanonicalJSON writes compact, key-sorted JSON with a final LF.
+func RunCanonicalJSON(value any) ([]byte, error) {
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(value); err != nil {
+		return nil, err
+	}
+	dec := json.NewDecoder(&b)
+	dec.UseNumber()
+	var mapped any
+	if err := dec.Decode(&mapped); err != nil {
+		return nil, err
+	}
+	b.Reset()
+	if err := enc.Encode(mapped); err != nil {
+		return nil, err
+	}
+	return b.Bytes(), nil
+}
+
+func RunSelectorsDigest(selectors RunSelectors) string {
+	data, err := RunCanonicalJSON(selectors)
+	if err != nil {
+		return ""
+	}
+	return fmt.Sprintf("%x", sha256.Sum256(bytes.TrimSuffix(data, []byte("\n"))))
+}
+
+// SafeInputLabel permits opaque recorded IDs and avoids path or URL syntax.
+func SafeInputLabel(value string, limit int) bool {
+	if value == "" || len(value) > limit || strings.Contains(value, "..") {
+		return false
+	}
+	for i, b := range []byte(value) {
+		if b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' {
+			continue
+		}
+		if i == 0 || !strings.ContainsRune("._:-", rune(b)) {
+			return false
+		}
+	}
+	return true
+}
+
+func SafeInputRoute(value string) bool {
+	return len(value) <= 256 && strings.HasPrefix(value, "/") && !strings.HasPrefix(value, "//") &&
+		!strings.ContainsAny(value, "\\?#") && strings.IndexFunc(value, func(c rune) bool { return c < ' ' || c == 127 }) < 0 && utf8.ValidString(value)
 }

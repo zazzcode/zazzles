@@ -304,3 +304,8 @@ Carry that record into a separately authorized source repair, with reviewed
 behavior assertions and independent rescan evidence. A mixed remediation can
 share caller tests and the final commit while retaining separate dependency
 and Code Scan proof. The dependency controller has no Code Scan adapter.
+
+[Import saved Code Scan evidence](code-scan-evidence.md) to inspect the
+baseline or bind it to an independently retained job record.
+`remediate scan-inspect` preserves every contextual caller and keeps
+binding holds visible. It does not change the signed dependency workflow.

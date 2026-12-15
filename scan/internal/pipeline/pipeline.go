@@ -7,6 +7,7 @@
 package pipeline
 
 import (
+	"slices"
 	"sync"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -20,6 +21,7 @@ import (
 
 // Options controls optional acquisition discovery and runner concurrency.
 type Options struct {
+	Inputs         *analysis.InputRecorder
 	DiscoverRoutes bool
 	// Workers caps concurrently running language runners. 0 runs every
 	// selected runner at once; 1 runs them one after another in the fixed order.
@@ -55,19 +57,15 @@ type runFunc func(inv parse.Inventory, entry string, checks []analysis.Check, op
 // stages are the pipeline's seams. Production walks with walk.Walk and runs the
 // parse runners; tests substitute counting or failing stages.
 type stages struct {
-	walk    func(root string) (parse.Inventory, error)
-	runners [runnerCount]runFunc
+	walk         func(root string) (parse.Inventory, error)
+	walkObserved func(root string, inputs *analysis.InputRecorder) (parse.Inventory, error)
+	runners      [runnerCount]runFunc
 }
 
 func productionStages() stages {
 	return stages{
-		walk: func(root string) (parse.Inventory, error) {
-			files, err := walk.Walk(root, walk.Options{})
-			if err != nil {
-				return parse.Inventory{}, err
-			}
-			return parse.WalkInventory(files), nil
-		},
+		walk:         func(root string) (parse.Inventory, error) { return readInventory(root, nil) },
+		walkObserved: readInventory,
 		runners: [runnerCount]runFunc{
 			javascriptRunner: langjs.Run,
 			pythonRunner: func(inv parse.Inventory, entry string, checks []analysis.Check, _ parse.Options) (*analysis.AnalysisReport, error) {
@@ -80,20 +78,37 @@ func productionStages() stages {
 	}
 }
 
+func readInventory(root string, inputs *analysis.InputRecorder) (parse.Inventory, error) {
+	files, err := walk.Walk(root, walk.Options{Inputs: inputs})
+	if err != nil {
+		return parse.Inventory{}, err
+	}
+	inv := parse.WalkInventory(files)
+	inv.Inputs = inputs
+	return inv, nil
+}
+
 func (st stages) analyze(root, entry string, checks []analysis.Check, opts Options) (*analysis.AnalysisReport, error) {
 	if err := analysispacks.Validate(); err != nil {
 		return nil, err
 	}
 	entry = parse.NormalizeEntry(entry)
-	inv, err := st.walk(root)
+	acquire := st.walk
+	if opts.Inputs != nil && st.walkObserved != nil {
+		acquire = func(root string) (parse.Inventory, error) { return st.walkObserved(root, opts.Inputs) }
+	}
+	inv, err := acquire(root)
 	if err != nil {
 		return nil, err
 	}
-	reports, err := st.run(inv, entry, checks, opts, selectRunners(inv, entry))
+	selected := selectRunners(inv, entry)
+	inv.Inputs = opts.Inputs
+	recordRunnerScope(inv, entry, selected)
+	reports, err := st.run(inv, entry, checks, opts, selected)
 	if err != nil {
 		return nil, err
 	}
-	out, err := parse.Assemble(entry, reports[javascriptRunner], reports[pythonRunner], reports[phpRunner])
+	out, err := parse.Assemble(entry, reports[javascriptRunner], reports[pythonRunner], reports[phpRunner], opts.Inputs)
 	if err != nil {
 		return nil, err
 	}
@@ -102,6 +117,31 @@ func (st stages) analyze(root, entry string, checks []analysis.Check, opts Optio
 		analysispacks.Attach(&out.Uses[i])
 	}
 	return out, nil
+}
+
+func recordRunnerScope(inv parse.Inventory, entry string, selected [runnerCount]bool) {
+	if inv.Inputs == nil {
+		return
+	}
+	var names []string
+	for i, name := range []string{"javascript", "python", "php"} {
+		if selected[i] {
+			names = append(names, name)
+		}
+	}
+	for _, file := range inv.Files {
+		runner := analysis.InputRunner(file.Language)
+		switch {
+		case runner == "":
+			inv.Inputs.RecordPathExclusion(file.Path, "runner", "runner_unsupported")
+		case !slices.Contains(names, runner):
+			inv.Inputs.RecordPathExclusion(file.Path, "runner", "runner_not_selected")
+		}
+	}
+	if entry != "" {
+		inv.Inputs.Limit("entry_inventory_unrecorded")
+	}
+	inv.Inputs.RecordRunners(names)
 }
 
 func selectRunners(inv parse.Inventory, entry string) [runnerCount]bool {

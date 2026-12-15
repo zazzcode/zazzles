@@ -44,13 +44,25 @@ func writeBundle(base string, r *analysis.AnalysisReport, publication *runPublic
 	if err != nil {
 		return "", err
 	}
+	if publication != nil {
+		// Only this fresh bundle's presentation is enriched. The validated
+		// HTML view uses the report decoded after the encoded stream closes.
+		bundleReport := *r
+		r = &bundleReport
+	}
 	Enrich(r)
+	var prepared preparedRun
 	outputs := []struct {
 		name  string
 		write func(io.Writer) error
 	}{
 		{"findings.json", func(w io.Writer) error { enc := json.NewEncoder(w); enc.SetIndent("", "  "); return enc.Encode(r) }},
-		{"findings.html", func(w io.Writer) error { return HTML(w, r) }},
+		{"findings.html", func(w io.Writer) error {
+			if publication != nil {
+				return HTMLSaved(w, prepared.pair.saved, &prepared.pair.manifest)
+			}
+			return HTML(w, r)
+		}},
 		{"findings.sarif", func(w io.Writer) error {
 			enc := json.NewEncoder(w)
 			enc.SetIndent("", "  ")
@@ -73,9 +85,19 @@ func writeBundle(base string, r *analysis.AnalysisReport, publication *runPublic
 		if err != nil {
 			return dir, fmt.Errorf("write %s: %w", path, err)
 		}
+		if publication != nil && output.name == analysis.RunFindingsName {
+			prepared, err = publication.prepare(dir)
+			if err != nil {
+				return dir, err
+			}
+			defer prepared.files.root.Close()
+		}
+		if output.name == "findings.html" {
+			prepared.pair = validatedRun{}
+		}
 	}
 	if publication != nil {
-		return dir, publication.commit(dir)
+		return dir, publication.publishMarker(prepared.files, prepared.marker, prepared.findings)
 	}
 	return dir, nil
 }

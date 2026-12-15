@@ -9,7 +9,6 @@ package langpy
 import (
 	"crypto/sha256"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -43,6 +42,7 @@ type pythonModule struct {
 	bindings *pythonBindingIndex
 }
 type pythonSet struct {
+	acquisition   *analysis.InputRecorder
 	witnessPlans  map[string]*pythonWitnessPlan
 	summaries     map[string]*parse.ClosedCallable
 	inputs        map[string]map[analysis.Evidence]pythonInputSource
@@ -83,14 +83,14 @@ func openPythonSet(inv parse.Inventory) (*pythonSet, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &pythonSet{root: root, parser: p, modules: map[string]*pythonModule{}, writes: map[string][]pythonWrite{}, text: parse.NewTextSources(root)}
+	s := &pythonSet{root: root, acquisition: inv.Inputs, parser: p, modules: map[string]*pythonModule{}, writes: map[string][]pythonWrite{}, text: parse.NewObservedTextSources(root, inv.Inputs, "template")}
 	for _, f := range inv.Files {
 		if f.Language == lang.Python {
 			s.files = append(s.files, f.Path)
 		}
 	}
 	for _, file := range s.files {
-		src, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(file)))
+		src, err := s.acquisition.ReadFile(filepath.Join(root, filepath.FromSlash(file)), "source")
 		if err != nil {
 			s.close()
 			return nil, err
@@ -401,9 +401,11 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 		"Jinja output requires a verified Flask template binding; unresolved configuration, includes/macros and stored origins remain Review; no runtime execution or SCA",
 	}}
 	for _, r := range routes {
-		if entry == "" || r.module.file == entry {
-			s.analyze(out, r)
+		if entry != "" && r.module.file != entry {
+			s.acquisition.RecordPathExclusion(r.module.file, "registration", "entry_not_selected")
+			continue
 		}
+		s.analyze(out, r)
 	}
 	if err := s.browserTemplates(out); err != nil {
 		return nil, err

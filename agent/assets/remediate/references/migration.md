@@ -8,7 +8,7 @@ sequence only if the change also requires a package or runtime migration.
 ## Propose the design in the target repository
 
 Use `zazzles-spec-builder` for refactors and other design changes. Keep routine compatible
-dependency updates and CI repairs in the work plan and implementation PR.
+dependency updates and CI repairs in the work record and implementation PR.
 A change to runtime behavior, callers, ownership or a public contract needs
 a design even when the dependency version change looks small.
 
@@ -37,8 +37,8 @@ they are satisfied. Follow [branch management](stack.md) for alternatives.
 
 Plan implementation as [review units](stack.md#choose-review-units) that
 each install and pass checks. Before implementation, list each layer in the
-specification with its parent, prerequisites, review areas, estimated
-counted files and checks. Keep each layer reviewable by one independent
+specification with its branch, parent, prerequisites, review areas, estimated
+counted files, checks and any planned exception. Keep each layer reviewable by one independent
 review agent in one pass. Estimate from the caller inventory: callers, tests, manifests and
 locks per group. A unit that outgrows its estimate means re-planning the
 remaining work, not cutting up a finished branch.
@@ -68,14 +68,16 @@ the source handoff for final verification.
 Example: two small caller modules use an API that changes in a dependency
 update that needs a newer runtime. Layer one adds a dual-compatible API or
 adapter, moves both caller groups and verifies their success and error
-behavior on the existing runtime. Layer two updates the runtime pin with
+behavior on the existing runtime. The groups share that layer only because
+together with the adapter they fit one review pass. Layer two updates the runtime pin with
 the minimum resolver changes needed to install, kept together when
 separating them would break the install, and verifies the new runtime in
 its intended environments. Layer three applies the dependent package bump,
 removes the adapter and repeats the scope comparisons and behavior checks.
-An independent workspace cleanup is a sibling on the original base. With
-more callers, layer one holds only the adapter and its tests, and each
-caller group gets its own chained layer. Record a `depth` exception with
+An independent workspace cleanup is a sibling on the original base. When
+the caller groups do not fit one review pass with the adapter, layer one
+holds only the adapter and its tests, and each caller group gets its own
+chained layer. Record a `depth` exception with
 its reason and checks rather than folding groups together.
 
 ## Verify the refactor

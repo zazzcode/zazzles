@@ -97,6 +97,16 @@ fix lands in its own commit with a clear message so `git revert` and `git blame`
 # three logically distinct changes bundled into one PR
 ```
 
+## PR size and slices
+
+One logical change can still be too large to review in one pass. Authors MUST plan the slices of
+a multi-PR deliverable before implementation and MUST count each draft against its pinned base
+with `go run ./tools/prsize`. At the warning limit the author plans a split at the next green
+checkpoint. At the cap the pull request MUST be split or declare an exception; the review of
+the draft reports it as a blocking finding and the CI `size` check is red until then. The
+limits are settings in `.zazz/settings.yaml`. [PR slices and file counts](pr-slices.md) owns the slice table, the
+file classes, the limits, the exception format and the stack rules.
+
 ## No transitional cruft on merge
 
 Transitional types, parameters, and interfaces added "for the migration" are removed in the same PR if
@@ -194,6 +204,7 @@ author identity.
 ## Related standards
 
 - [`code-structure.md`](code-structure.md) — the package layout the scope labels map to.
+- [`pr-slices.md`](pr-slices.md) — slice planning, file counts, exceptions and stacks.
 - [`spec-hygiene.md`](spec-hygiene.md) — the quality bar for the specification a deliverable PR
   implements.
 - [`docs-hygiene.md`](docs-hygiene.md) — `[DOC]`-scoped conventions for standards documents and READMEs.

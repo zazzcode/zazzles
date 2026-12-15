@@ -27,7 +27,8 @@ uncertain and not applicable. The scanner supplies the source evidence each ques
 does all the tracing; the model makes narrow judgments, such as whether a guard rejects untrusted
 input before a query runs. Evidence validation then checks the answer against the cited source
 before it can change a result. A confident answer never fills a gap in the evidence.
-[Technical approach](../technical-approach.md#source-backed-analysis-with-constrained-semantic-judgment)
+[Technical approach](../technical-approach.md#source-backed-analysis-with-constrained-semantic-judgment) ·
+[How Code Scan decides a result](interpreting-results.md#how-a-result-is-decided)
 
 ## Credentials and local environment
 

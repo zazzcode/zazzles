@@ -269,6 +269,7 @@ its source evidence and coverage, so an agent can check the same claim across
 revisions even when several callers share one report row.
 [Technical approach](docs/technical-approach.md) ·
 [How decision models work](docs/scan/decision-models.md#what-a-decision-model-does) ·
+[How a result is decided](docs/scan/interpreting-results.md#how-a-result-is-decided) ·
 [Analysis rules](docs/scan/analysis/README.md)
 
 <a id="how-fast-is-a-scan"></a>

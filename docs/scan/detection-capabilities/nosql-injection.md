@@ -29,6 +29,10 @@ whether an input can change it. Any call on a value from the driver is covered t
 
 ## Recorded in Review
 
+Review is not "probably safe": the scan could not settle the record.
+[How Code Scan decides a result](../interpreting-results.md#how-a-result-is-decided) explains the
+native driver answers and the probability Protected needs.
+
 | ID | Form | Example | Why it is in Review | Evidence needed |
 | --- | --- | --- | --- | --- |
 | `NOSQL-R02` | Native driver, code the scanner did not follow itself | A value passes through a callback or a helper the flow cannot model before a `mongodb` call | The model reads that code and may report a finding. It is never Protected: protection needs evidence the scanner read | Model the construct in the flow |

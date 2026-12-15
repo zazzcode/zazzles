@@ -112,7 +112,8 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
 - **What is asked.** Two closed questions. `operation`: is the call a database query, a stored
   document, or not a database operation. `request_control`: is there an input an attacker can send
   that changes the operation beyond the choices the code itself lists. The finding answers are
-  `operator`, `expression_text`, `pattern`, `name` and `written_fields`; `data_only` is the safe one.
+  `operator`, `expression_text`, `pattern`, `name` and `written_fields`; `data_only` says that the
+  request can only supply a value.
 - **Scanner reading limits.** Code the flow could not model is shown to the model and listed in
   `completeness.judged_limits`. A record with such a limit is never Protected.
 - **Protected** needs `data_only` at a probability of 0.95 or more and no judged limit. Below that
@@ -273,7 +274,7 @@ measurements.
 - **What is asked.** Two closed questions. `operation`: does the call run SQL, or is it not a database operation (a log
   or print call that takes SQL text is recorded, and answered here). `request_control`: is there an input an attacker
   can send that changes the statement beyond the choices the code lists. The finding answers are `statement_text` and
-  `name`; `data_only` is the safe one.
+  `name`; `data_only` says that the request can only supply a value.
 - **Scanner reading limits** are shown as code and bar only Protected, whether they are on the text and its values
   or elsewhere in the entry flow.
 - **Protected** needs `data_only` at 0.95 or more, no reading limit and at least one request value.

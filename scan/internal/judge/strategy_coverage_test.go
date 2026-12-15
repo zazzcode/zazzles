@@ -23,6 +23,41 @@ var kindBasisConfirmations = map[string]string{
 	"open_redirect_candidate " + analysispacks.RedirectProtocol + " poor_practice": "an unparsed destination prefix is poor practice whatever the destination_control answer",
 }
 
+// expectedStrategyBuckets lists every kind and protocol pair the test must
+// reach with a confirming combination. A pair not reached, or reached but not
+// listed, fails the test.
+var expectedStrategyBuckets = []string{
+	"account_enumeration_candidate " + analysispacks.AccountProtocol,
+	"authorization_candidate " + analysispacks.AuthorizationProtocol,
+	"authorization_candidate " + analysispacks.ParticipationAuthorizationProtocol,
+	"authorization_candidate " + analysispacks.ResponseDisclosureProtocol,
+	"code_execution_candidate " + analysispacks.CodeProtocol,
+	"command_execution_candidate " + analysispacks.CommandProtocol,
+	"configuration_candidate " + analysispacks.ConfigurationProtocol,
+	"configuration_candidate " + analysispacks.DirectoryDisclosureProtocol,
+	"deserialization_candidate " + analysispacks.DeserializationProtocol,
+	"file_upload_candidate " + analysispacks.UploadProtocol,
+	"info_exposure_candidate " + analysispacks.ExposureProtocol,
+	"info_exposure_candidate " + analysispacks.RenderedDocumentProtocol,
+	"input_validation_candidate " + analysispacks.ValidationProtocol,
+	"log_sink_candidate " + analysispacks.LoggingProtocol,
+	"log_sink_candidate " + analysispacks.ConfiguredLoggingProtocol,
+	"mass_assignment_candidate " + analysispacks.MassAssignmentProtocol,
+	"mass_assignment_candidate " + analysispacks.MassAssignmentProtocolV2,
+	"nosql_query_candidate " + analysispacks.DocumentOperationProtocol,
+	"nosql_query_candidate " + analysispacks.NoSQLProtocol,
+	"open_redirect_candidate " + analysispacks.RedirectProtocol,
+	"password_hash_candidate " + analysispacks.AccountProtocol,
+	"path_traversal_candidate " + analysispacks.PathProtocol,
+	"prototype_write_candidate " + analysispacks.PollutionProtocol,
+	"recovery_delivery_candidate " + analysispacks.AccountProtocol,
+	"sql_query_candidate " + analysispacks.SQLProtocol,
+	"sql_query_candidate " + analysispacks.SQLTextOperationProtocol,
+	"ssrf_candidate " + analysispacks.SSRFProtocol,
+	"template_injection_candidate " + analysispacks.CodeProtocol,
+	"xss_candidate " + analysispacks.XSSProtocol,
+}
+
 // strategyFixtureRoots lists every fixture repository of the language and
 // pipeline trees, one level below a group directory.
 func strategyFixtureRoots(t *testing.T) []string {
@@ -191,6 +226,16 @@ func TestEveryConfirmedAnswerHasOneStrategy(t *testing.T) {
 		t.Logf("%s: %d records, %d combinations, %d confirming %v", key, b.uses, b.combinations, b.confirming, statuses)
 		if b.confirming == 0 {
 			t.Errorf("%s has no confirming combination", key)
+		}
+	}
+	for _, key := range expectedStrategyBuckets {
+		if b := buckets[key]; b == nil || b.confirming == 0 {
+			t.Errorf("expected pair %s is not reached with a confirming combination", key)
+		}
+	}
+	for _, key := range keys {
+		if !slices.Contains(expectedStrategyBuckets, key) {
+			t.Errorf("pair %s is reached but not listed as expected", key)
 		}
 	}
 	for exception := range kindBasisConfirmations {

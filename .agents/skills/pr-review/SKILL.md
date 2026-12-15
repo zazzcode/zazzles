@@ -38,7 +38,8 @@ When the repo's PR process standard has rules for review passes, follow them. Ot
 - On a later pass, first read the findings and outcomes posted on the PR. Check in the code that each earlier finding is
   really fixed; a reply that says so is not evidence. Then review what changed since the last reviewed commit, and what
   earlier passes may have missed.
-- A pass with a `[boulder]` or `[rock]` is followed by another pass after the fixes.
+- A pass with a `[boulder]` or `[rock]` is followed by another pass after the fixes. When this is the fifth pass and it has one,
+  recommend that the author stops and asks the owner: split the change, simplify it, or do one more pass.
 - When this is the third pass that finds one more form of the same problem, say so in the summary. Do not ask for a fix of that
   form: recommend another approach.
 

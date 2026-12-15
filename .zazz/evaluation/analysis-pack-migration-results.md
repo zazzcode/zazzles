@@ -1,7 +1,7 @@
 # Analysis pack migration: dated results, November 2026
 
-**History, not the current state.** These sections were written while the analyzers moved to the shared catalog (2026-11-05 and
-2026-11-06) and stood in the architecture until 2026-12-15. They were moved here unchanged, apart from their links. Package paths, protocol
+**History, not the current state.** These sections were written from 2026-11-05 on, while the analyzers moved to the shared
+catalog and the next families were added, and stood in the architecture until 2026-12-15. They were moved here unchanged, apart from their links. Package paths, protocol
 versions and counts are those of their dates. The current state is in
 [analyzers and analysis packs](../architecture/analysis-packs.md).
 

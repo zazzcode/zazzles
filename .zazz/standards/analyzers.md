@@ -158,15 +158,19 @@ called supported ([experiments](scan-design.md#experiments-and-measurement);
 
 - [ ] **Facts.** Change the type and its `Validate` in `analysis/<weakness>.go`, then every producer. A new saved field is optional, and
   both readers accept it ([saved records](scan-design.md#saved-records-are-contracts)). A new fact goes into the report first. It goes
-  to the model only when the specification says so, with a new protocol version and a paid measurement
-  ([requests](decision-model-requests.md#keep-proven-facts-in-the-record)).
-- [ ] **Question, choice, contract or instruction text.** Take a new protocol version and write its answer texts. The old version stays
-  readable. Which step follows depends on who gets the new text:
+  to the model only when the specification says so, with the version change and the paid measurement that
+  [requests](decision-model-requests.md#keep-proven-facts-in-the-record) requires.
+- [ ] **Question, choice, contract or instruction text.** Take a new protocol version and write its answer texts. Regenerate the
+  answer meanings of the Agent ([command](#create-a-new-analyzer)), and correct the pages that name the protocol
+  (`git grep -n '<old protocol>' docs`). The old version stays readable. Which step follows depends on who gets the new text:
   - *Every record of the family:* raise the family's protocol constant, for example `AuthorizationProtocol` in
     `analysispacks/authorization.go`. `familyProtocol` and `meaningSources` pick it up.
   - *Only some records:* add a protocol of their own, as `MassAssignmentProtocolV2` is. Choose it in `protocolVersion`
     (`judge/validation.go`), choose the same questions in `questionsFor` (`judge/injection.go`) and in `ForUse`
-    (`analysispacks/material.go`), and register it in `meaningSources` (`analysispacks/answer_meanings.go`).
+    (`analysispacks/material.go`), and register it in `meaningSources` (`analysispacks/answer_meanings.go`). Accept it
+    in the policy's protocol check (`judge/<weakness>.go`) and wherever the report compares the protocol
+    (`git grep -n 'Protocol' scan/internal/report`); otherwise its records stay in Review. `exposure` and `configuration` choose in
+    `ExposureProtocolFor` and `ConfigurationProtocolFor`.
 - [ ] **Policy.** Add a row to the policy test. When the Protected rule changes, change `saved_protection.go` and
   `agent/internal/codescan/wire_protection.go` with it.
 - [ ] **Strategy.** Check the selectors when an answer is added or renamed.
@@ -174,16 +178,16 @@ called supported ([experiments](scan-design.md#experiments-and-measurement);
 
 ## Bind another language
 
-- [ ] **Producer.** One file in the language package, on the shared kind and fact type. A wanted operation that the engine cannot
-  reach is an engine change, made first.
+- [ ] **Producer.** One file in the language package, on the shared kind and fact type, called from that package's analysis.
+  A wanted operation that the engine cannot reach is an engine change, made first.
 - [ ] **Family.** Add the language to `Languages` in `families.go`. Set `PythonHTTPOnly` or `PHPHTTPOnly` when only HTTP entries are
   read.
-- [ ] **Guidance and input copy.** Add the component `language.<family>.<language>` and the family's own input component, in the place
-  that the [table below](#where-guidance-and-input-components-live) names. Without the guidance the catalog is invalid and every scan
-  fails.
+- [ ] **Guidance, and an input component when the record carries input facts.** See
+  [where they live](#where-guidance-and-input-components-live). Without the component `language.<family>.<language>` the catalog is
+  invalid and every scan fails.
 - [ ] **Contracts.** One for the operation, not one for each library, unless the order of decisions ended at specific code.
-  `select.go` checks the `python-` and `php-` prefixes. Some policies list accepted contracts by name (`judge/exposure.go`,
-  `authorization.go`, `account.go`); add the new one there.
+  Name it with the prefix `python-` or `php-`: `select.go` checks it for several families. Some policies list
+  accepted contracts by name (`judge/exposure.go`, `authorization.go`, `account.go`); add the new one there.
 - [ ] **Source language.** Extend `sourceLanguage` in `xss_selection.go` when the record can sit in a template or a configuration
   file.
 - [ ] **Requests of the others unchanged.** `TestExistingFamilyRequestsUnchanged`, `TestFamilyDigestIsolation` and the predecessor
@@ -191,19 +195,22 @@ called supported ([experiments](scan-design.md#experiments-and-measurement);
 - [ ] **Tests** in the language package, a new entry in `scan/cli/testdata/architecture-baseline.json`
   (`go test ./scan/cli -run TestArchitectureBaseline -update-architecture-baseline`), and the paid check.
 - [ ] **Documents.** Analysis guide, coverage page, language support page, and the language row in
-  `docs/scan/detection-capabilities.md`.
+  `docs/scan/detection-capabilities.md`. The `Coverage` text of the finding type in `scan/internal/report/finding_types.go`.
 
 ### Where guidance and input components live
 
-| Families | Guidance | Input component |
-| --- | --- | --- |
-| `sql`, `nosql`, `xss`, `logging`, `validation` | A section of `guidelines/<language>.md`, cut out by `FamilyBody` in `guidelines/families.go`. `nosql` refuses every language except JavaScript and TypeScript there | The shared component of the language |
-| `command`, `path`, `ssrf`, `pollution` | `guidelines/<family>_<language>.md`, registered in `command_descriptors.go`, `path_descriptors.go`, `ssrf.go` and `pollution.go` | Own copies for `path`, `ssrf` and `pollution` in JavaScript and for `ssrf` in PHP; otherwise the shared one |
-| `exposure`, `mass-assignment`, `authorization`, `account`, `configuration` | `applicationDescriptors` in `descriptors.go`. It has no Python branch yet | Own copies for PHP and Symfony, from the same function; the shared one in JavaScript |
-| `code`, `redirect`, `upload`, `deserialization` (`operandFamily`) | Their own descriptors, reached from `descriptors.go` | Own copies in JavaScript and Python. In PHP only `upload`, `deserialization` and template records have one |
+| Families | Guidance |
+| --- | --- |
+| `sql`, `nosql`, `xss`, `logging`, `validation` | A section of `guidelines/<language>.md`, cut out by `FamilyBody` in `guidelines/families.go`. PHP logging has its own file, `logging_php.md`. `nosql` refuses every language except JavaScript and TypeScript there |
+| `command`, `path`, `ssrf` | `guidelines/<family>_<language>.md`, embedded and chosen in `guidelines/command.go`, `path.go` and `ssrf.go`. The component is built in `analysispacks/command_descriptors.go`, `path_descriptors.go` and `ssrf.go` |
+| `pollution` | The text `PollutionGuidelines` in `guidelines/pollution.go`; the component in `analysispacks/pollution.go` |
+| `exposure`, `mass-assignment`, `authorization`, `account`, `configuration` | Text written in Go, in `applicationDescriptors` and `javascriptApplicationGuidance` of `descriptors.go`. There is no Python branch yet |
+| `code`, `redirect`, `upload`, `deserialization` | `interpreterDescriptors` in `code_redirect.go`, with its own list of languages |
 
-`select.go` chooses the input component for each record. For Python it takes the shared `source.python-input-v1` unless the family is
-an operand family, so a new Python binding of another family needs its own case there.
+**Input components.** `select.go` selects one only for a record that carries input facts (`InputFacts`). The record kinds that a
+component accepts are in its `Applicability`; a kind that is not listed there makes the selection fail. A shared component MUST NOT
+be widened for a new family. So a family whose new producer sets input facts gets its own copy, and its own case in `select.go`
+unless one exists. A producer that sets none, as the application families in JavaScript do, needs no input component.
 
 ## Add a form
 
@@ -236,9 +243,9 @@ Each hit gets a sibling, or the pull request says why not.
 - [ ] **Family.** `families.go`: the entry in `Families`, `familyProtocol`, `familyContract` and `contractIDs`. A family
   that is missing in `contractIDs` silently gets the NoSQL contracts; return `nil` when it has none.
 - [ ] **Pack.** `analysispacks/<weakness>.go` with protocol, questions, choices, required roles and contracts. Its components in
-  `descriptors.go`, all with their own IDs. Name the family in `applicationFamily` or in `ownsComponents`; otherwise the shared loop
-  builds its components and `flowID` silently gives `flow.local`. `select.go` when the contract is optional or the input
-  component differs.
+  `descriptors.go`, all with their own IDs. Name the family in `applicationFamily`, or in `ownsComponents` and with a branch of its
+  own in `flowID`; otherwise the shared loop builds its components and `flowID` silently gives `flow.local`.
+  `select.go` when the contract is optional or the input component differs.
 - [ ] **Request.** `questionsFor` in `judge/injection.go`; the instruction in `judge/client.go`; the facts in `judge/bundle.go` and
   `wire_facts.go`. A role that the policy reads and that is not a required role goes into `gateRoles` of `judge/budget.go`, so that a
   large request keeps it.
@@ -271,7 +278,7 @@ tests were run.
 | A fixture, policy and strategy that give a finding | `TestEveryConfirmedAnswerHasOneStrategy` fails |
 | Finding type, text, advice, SARIF rule, either reader, documents | **No test failed.** Check them by hand |
 
-Whether tests are added for the last row is open: the owner decides.
+The owner decided on 2026-12-15 that tests are added for the last row.
 
 ## Merge or remove an analyzer
 

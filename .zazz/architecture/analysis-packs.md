@@ -15,7 +15,7 @@ analyzer covers is in the [detection capabilities](../../docs/scan/detection-cap
 
 ## Current implementation status
 
-Read from `scan/internal/analysispacks/families.go` on `origin/stage` at `d644a960` (2026-12-15). Every judged family uses the catalog.
+Read from `scan/internal/analysispacks/families.go` on `origin/stage` at `85ba6329` (2026-12-15). Every judged family uses the catalog.
 "All" means JavaScript and TypeScript, Python and PHP. A listed language has an adapter; which forms it reads differs, and the coverage
 pages say so.
 

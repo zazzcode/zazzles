@@ -144,6 +144,8 @@ func (c coverageComparison) compareClaimPolicy(original, candidate Item, add fun
 		return
 	}
 	switch {
+	case !before.complete && !after.complete:
+		add("judgment_incomplete_both")
 	case !after.complete, before.followUp && !after.followUp:
 		add("judgment_lost")
 	case !before.complete, before.model == "", after.model == "", before.question == "", after.question == "",

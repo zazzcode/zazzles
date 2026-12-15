@@ -354,6 +354,11 @@ func (s *moduleSet) resolve(m *sourceModule, name string) (*sourceModule, *sitte
 						return hm, fn
 					}
 				}
+				if imp.name == "default" {
+					if fn := exportedMember(target, parts[1]); fn != nil {
+						return target, fn
+					}
+				}
 				if imp.name == "*" {
 					if exported := target.exports[parts[1]]; exported != nil {
 						return target, exported
@@ -389,7 +394,7 @@ func (s *moduleSet) resolve(m *sourceModule, name string) (*sourceModule, *sitte
 			if hm, fn := s.moduleMember(target, member, accessDefault, 0); fn != nil {
 				return hm, fn
 			}
-			return target, nil
+			return target, exportedMember(target, member)
 		}
 		if target.exports[key] == nil && key != "default" {
 			// A named import or require destructuring of an export clause, a
@@ -400,6 +405,9 @@ func (s *moduleSet) resolve(m *sourceModule, name string) (*sourceModule, *sitte
 			// A named import has always reached a member of an exported object.
 			if hm, fn := s.moduleMember(target, key, accessDefault, 0); fn != nil {
 				return hm, fn
+			}
+			if fn := exportedMember(target, key); fn != nil {
+				return target, fn
 			}
 		}
 		return target, target.exports[key]

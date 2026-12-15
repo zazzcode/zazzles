@@ -257,3 +257,25 @@ func objectMember(obj *sitter.Node, key string, src []byte) *sitter.Node {
 	}
 	return found
 }
+
+// exportedMember is the result a destructured or default-import caller had
+// before moduleMember: the first property of an object literal assigned to the
+// export, an inline function or a top-level function it names. It applies only
+// where moduleMember refuses, so such a caller keeps the target it had.
+func exportedMember(target *sourceModule, key string) *sitter.Node {
+	obj := target.exports["default"]
+	if obj == nil || obj.Kind() != "object" || (obj.Parent() != nil && obj.Parent().Kind() == "variable_declarator") {
+		return nil
+	}
+	v := property(obj, key, target.src)
+	if v == nil {
+		return nil
+	}
+	if isFunction(v) {
+		return v
+	}
+	if v.Kind() == "shorthand_property_identifier" || v.Kind() == "identifier" {
+		return target.funcs[v.Utf8Text(target.src)]
+	}
+	return nil
+}

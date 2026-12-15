@@ -357,20 +357,35 @@ func (p *operandProof) readObservation(v operandValue, ref *sourceModule) (strin
 		}
 		rec(m.tree.RootNode())
 	}
-	// Selection: a typeof whose operand is spelled as a name or path of the
-	// value (in any scope), outside an if exempted above, withholds the fact.
+	// Selection: a typeof whose operand is spelled as a name or a dot path of
+	// the value (in any scope), outside an if exempted above, withholds the
+	// fact when the handler itself holds the call. A typeof by another
+	// spelling (req.body["name"]), or before a call in another function, is
+	// quoted instead and the fact stays: agent-scan-packet (3bd4741e) gave
+	// such records a fact, and the quote shows the check itself.
 	selBlocked := false
+	callInHandler := false
+	if fn := operandFunction(p.call); fn != nil {
+		callInHandler = p.isHandler(fn) || (p.hm == p.sm && fn.Parent() != nil && fn.Parent().Kind() == "arguments" && sameNode(operandFunction(fn), p.body.Parent()))
+	}
 	inStatements(func(x *sitter.Node) {
 		if selBlocked || x.Kind() != "unary_expression" || !strings.HasPrefix(x.Utf8Text(m.src), "typeof") || x.NamedChildCount() != 1 {
 			return
 		}
 		op := unwrapParens(x.NamedChild(0))
+		if op.Kind() == "subscript_expression" {
+			return
+		}
 		if t := normText(op.Utf8Text(m.src)); (r.paths[t] || r.plain[t]) && !selectionExempt(m, x) {
 			selBlocked = true
 		}
 	})
-	if selBlocked {
+	if selBlocked && callInHandler {
 		return "", false
+	}
+	if selBlocked {
+		// The value is type-tested: the fact stays, and the test is quoted.
+		return typeofQuotes(m, onLines, ref), true
 	}
 	blocked, exempt, siblings := scan(onLines)
 	if decl := p.valuePattern(v); blocked || (len(siblings) > 0 && (decl == nil || valueBinding(m, decl, r) == "")) {

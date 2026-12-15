@@ -199,7 +199,7 @@ export default async function handler(req, res) {
   try { key = new ObjectId(key); } catch {}
   if (!(key instanceof ObjectId)) return res.status(400).json({});
   return res.json(await items.findOne({ _id: key }));
-}`, "The catch block at line 5 contains no `return` or `throw` statement and no assignment to `key`. After such a block the statements that follow the try statement run as well, unless a call in the block throws or ends the process.", "can receive", nil},
+}`, "The catch block at line 5 contains no `return` or `throw` statement and no assignment to `key`. When the block and any `finally` block run to their end, the statements after the try statement run next.", "can receive", nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

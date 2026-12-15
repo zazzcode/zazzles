@@ -49,7 +49,13 @@ func (p *operandProof) bodyValueFacts(values []operandValue) []operandFact {
 		if !ok {
 			continue
 		}
-		out = append(out, operandFact{m, site, "`" + v.label + "` is read from the request body and reaches the call without a conversion: " + unchangedSteps + spaced(read) + " " + ruleBodyJSON})
+		srcLine := ""
+		if sm := p.s.modules[v.dep.Source.Span.File]; sm != nil {
+			if src := parseNodeAt(sm, v.dep.Source.Span.StartByte, v.dep.Source.Span.EndByte); src != nil {
+				srcLine = " (line " + lineOf(src) + inFile(sm, m) + ")"
+			}
+		}
+		out = append(out, operandFact{m, site, "`" + v.label + "` is read from the request body" + srcLine + ". " + tracedSteps + spaced(p.alsoAssigns(v, m)) + spaced(read) + " " + ruleBodyJSON})
 	}
 	return out
 }

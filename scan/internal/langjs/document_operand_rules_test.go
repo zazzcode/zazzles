@@ -43,11 +43,11 @@ func TestOperandRulesPinned(t *testing.T) {
 		"A field of a JSON request body can hold any JSON value, an object or an array included.",
 		"JSON.parse returns any JSON value, an object or an array included.",
 		"there a string that begins with $ is read as a field path or variable, not as data; only `$literal` keeps it data.",
-		"After a branch without such a statement, the statements that follow run as well, unless a call in the branch throws or ends the process.",
-		"After such a block the statements that follow the try statement run as well, unless a call in the block throws or ends the process.",
-		"What a reviver returns replaces the parsed value, and MongoDB matches a regular expression object as a pattern.",
-		"When that condition is false, the statements that follow the try statement run as well, unless a call in the block throws or ends the process.",
-		"When those conditions are false, the statements that follow the try statement run as well, unless a call in the block throws or ends the process.",
+		"When the branch runs to its end, the statements after the `if` statement run next.",
+		"When the block and any `finally` block run to their end, the statements after the try statement run next.",
+		"What a reviver returns replaces the parsed value, and MongoDB matches a regular expression object in a query filter as a pattern.",
+		"When that condition is false and the block and any `finally` block run to their end, the statements after the try statement run next.",
+		"When those conditions are false and the block and any `finally` block run to their end, the statements after the try statement run next.",
 	}
 	if !slices.Equal(operandRules, want) {
 		t.Errorf("operandRules changed:\n%q", operandRules)

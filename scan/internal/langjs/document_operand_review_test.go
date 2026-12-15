@@ -132,7 +132,7 @@ func TestDocumentOperandFactsNonStoppingWording(t *testing.T) {
   return res.json(await items.findOne({ name }));
 }`
 	joined := strings.Join(operandFactTexts(operandRecord(t, handler, nil)), "\n")
-	if !strings.Contains(joined, "The `if` statement at line 5 tests `typeof name !== 'string'`; its branch contains no `return`, `throw`, `break` or `continue` statement. After a branch without such a statement, the statements that follow run as well, unless a call in the branch throws or ends the process.") {
+	if !strings.Contains(joined, "The `if` statement at line 5 tests `typeof name !== 'string'`; its branch contains no `return`, `throw`, `break` or `continue` statement. When the branch runs to its end, the statements after the `if` statement run next.") {
 		t.Errorf("the non-stopping check is not described:\n%s", joined)
 	}
 	if strings.Contains(joined, "still run") {

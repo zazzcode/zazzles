@@ -85,7 +85,7 @@ const repo = { async get(id) { return items.findOne({ _id: id }); } };`, nil, []
   const { name } = req.body;
   if (typeof name !== "string") stream.end();
   return res.json(await items.findOne({ name }));
-}`, []string{"The `if` statement at line 5 tests `typeof name !== \"string\"`; its branch contains no `return`, `throw`, `break` or `continue` statement. After a branch without such a statement, the statements that follow run as well, unless a call in the branch throws or ends the process."}, nil, nil},
+}`, []string{"The `if` statement at line 5 tests `typeof name !== \"string\"`; its branch contains no `return`, `throw`, `break` or `continue` statement. When the branch runs to its end, the statements after the `if` statement run next."}, nil, nil},
 		// 5. A catch that calls a function or exits at depth can stop the request.
 		{"catch that calls a function", `import { badRequest } from '../../lib/x.js';
 export default async function handler(req, res) {
@@ -113,17 +113,17 @@ export default async function handler(req, res) {
   let { name } = req.body;
   try { name = normalize(name); } catch (e) { badRequest(e); }
   return res.json(await items.findOne({ name }));
-}`, []string{"The catch block at line 6 contains no `return` or `throw` statement and no assignment to `name`. After such a block the statements that follow the try statement run as well, unless a call in the block throws or ends the process.", "`name` is read from the request body"}, nil, map[string]string{"lib/x.js": lib}},
+}`, []string{"The catch block at line 6 contains no `return` or `throw` statement and no assignment to `name`. When the block and any `finally` block run to their end, the statements after the try statement run next.", "`name` is read from the request body"}, nil, map[string]string{"lib/x.js": lib}},
 		{"catch that only answers", `export default async function handler(req, res) {
   let key = req.body?.id;
   try { key = new ObjectId(key); } catch (e) { res.status(400); }
   return res.json(await items.findOne({ _id: key }));
-}`, []string{"The catch block at line 5 contains no `return` or `throw` statement and no assignment to `key`. After such a block the statements that follow the try statement run as well, unless a call in the block throws or ends the process."}, nil, nil},
+}`, []string{"The catch block at line 5 contains no `return` or `throw` statement and no assignment to `key`. When the block and any `finally` block run to their end, the statements after the try statement run next."}, nil, nil},
 		{"empty catch", `export default async function handler(req, res) {
   let key = req.body?.id;
   try { key = new ObjectId(key); } catch {}
   return res.json(await items.findOne({ _id: key }));
-}`, []string{"The catch block at line 5 contains no `return` or `throw` statement and no assignment to `key`. After such a block the statements that follow the try statement run as well, unless a call in the block throws or ends the process."}, nil, nil},
+}`, []string{"The catch block at line 5 contains no `return` or `throw` statement and no assignment to `key`. When the block and any `finally` block run to their end, the statements after the try statement run next."}, nil, nil},
 		// 6. A typeof test through another name of the body or a bracketed field.
 		{"typeof through a body alias", `export default async function handler(req, res) {
   const body = req.body;
@@ -159,7 +159,7 @@ export default async function handler(req, res) {
   const { name } = req.body;
   if (typeof name !== "string") res.status(400).json({});
   return res.json(await items.findOne({ name }));
-}`, []string{"its branch contains no `return`, `throw`, `break` or `continue` statement. After a branch without such a statement, the statements that follow run as well, unless a call in the branch throws or ends the process.",
+}`, []string{"its branch contains no `return`, `throw`, `break` or `continue` statement. When the branch runs to its end, the statements after the `if` statement run next.",
 			"contain no `typeof` test of `name` outside the condition of the if statement at line 5."}, []string{"the response `res`"}, nil},
 		// 8. `res` is a name, not proof of the response: a catch parameter or a
 		// closure can make the words false.
@@ -167,7 +167,7 @@ export default async function handler(req, res) {
   let key = req.body?.id;
   try { key = new ObjectId(key); } catch (res) { res.status(400); }
   return res.json(await items.findOne({ _id: key }));
-}`, []string{"The catch block at line 5 contains no `return` or `throw` statement and no assignment to `key`. After such a block the statements that follow the try statement run as well, unless a call in the block throws or ends the process."}, []string{"response methods"}, nil},
+}`, []string{"The catch block at line 5 contains no `return` or `throw` statement and no assignment to `key`. When the block and any `finally` block run to their end, the statements after the try statement run next."}, []string{"response methods"}, nil},
 		{"closure that writes the value, called in the try", `export default async function handler(req, res) {
   let key = req.body?.id;
   const reset = () => { key = null; };
@@ -357,7 +357,7 @@ export default async function handler(req, res) {
   const { email } = req.body;
   if (!validator.isEmail(email)) res.status(400).json({});
   return res.json(await items.findOne({ email }));
-}`, []string{"The `if` statement at line 6 tests `!validator.isEmail(email)`; its branch contains no `return`, `throw`, `break` or `continue` statement. After a branch without such a statement, the statements that follow run as well, unless a call in the branch throws or ends the process."}, nil, map[string]string{"lib/v.js": lib}},
+}`, []string{"The `if` statement at line 6 tests `!validator.isEmail(email)`; its branch contains no `return`, `throw`, `break` or `continue` statement. When the branch runs to its end, the statements after the `if` statement run next."}, nil, map[string]string{"lib/v.js": lib}},
 		// 4. Catch: loops in the try, a finally that can stop.
 		{"assignment in a loop in the try", `export default async function handler(req, res) {
   let key = req.body?.id;
@@ -373,7 +373,7 @@ export default async function handler(req, res) {
   let key = req.body?.id;
   try { key = new ObjectId(key); } catch {}
   return res.json(await items.findOne({ _id: key }));
-}`, []string{"The catch block at line 5 contains no `return` or `throw` statement and no assignment to `key`. After such a block the statements that follow the try statement run as well, unless a call in the block throws or ends the process."}, []string{"the request value"}, nil},
+}`, []string{"The catch block at line 5 contains no `return` or `throw` statement and no assignment to `key`. When the block and any `finally` block run to their end, the statements after the try statement run next."}, []string{"the request value"}, nil},
 		// 5. Converted copy: the name is assigned in a read statement.
 		{"name assigned after the copy check", `export default async function handler(req, res) {
   let { name } = req.body;

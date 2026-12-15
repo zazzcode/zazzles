@@ -480,8 +480,18 @@ func (p *operandProof) checkFacts(values []operandValue) []operandFact {
 					if assignsAny(m, p.read(), v.names) {
 						continue // the value's own provenance sentence stands in
 					}
-					name := v.names[len(v.names)-1]
-					out = append(out, operandFact{m, test, "The check " + codeTextNaming(m, test, name) + " (line " + lineOf(st) + ") tests " + codeText(m, copyCall) + ", a converted copy, not the identifier `" + name + "` itself, and the steps read from `" + name + "` to the call do not apply that conversion to it."})
+					// Name what is inside the conversion; speak of the traced
+					// steps only when it is the value's own name.
+					inner := copyCall
+					if args := namedArgs(copyCall.ChildByFieldName("arguments")); len(args) > 0 {
+						inner = unwrapParens(args[0])
+					}
+					innerText := inner.Utf8Text(m.src)
+					text := "The check " + codeTextNaming(m, test, innerText) + " (line " + lineOf(st) + ") tests " + codeText(m, copyCall) + ", not `" + innerText + "` itself."
+					if inner.Kind() == "identifier" && slices.Contains(v.names, innerText) && p.movesUnchanged(v.dep) {
+						text += " The steps the scanner traced from `" + innerText + "` to the call contain no conversion."
+					}
+					out = append(out, operandFact{m, test, text})
 				}
 			}
 		case "try_statement":
@@ -669,6 +679,9 @@ func (p *operandProof) catchFacts(st *sitter.Node, values []operandValue) []oper
 				continue
 			}
 			p.choose(v)
+			if f := st.ChildByFieldName("finalizer"); f != nil && containsKindOutside(f, catchExitKinds) {
+				continue // a finally block that returns or throws: the source sentence stands in
+			}
 			cbody := handler.ChildByFieldName("body")
 			nested := inFunctions(cbody, func(f *sitter.Node) bool { return containsKind(f, catchExitKinds) || writesNameText(m, f, name) })
 			ifs, kinds, _ := catchExitIfs(cbody)
@@ -810,8 +823,10 @@ func expressionPositions(m *sourceModule, call *sitter.Node, values []operandVal
 					}
 				}
 				where := ""
+				// $expr is an aggregation expression only in the filter or the
+				// pipeline, the call's first argument; not in options.
 				for _, k := range keys {
-					if k == "$expr" {
+					if k == "$expr" && ai == 0 {
 						where = "inside `$expr` (an aggregation expression)"
 						break
 					}
@@ -884,9 +899,99 @@ func (p *operandProof) parsedValueFacts(values []operandValue) []operandFact {
 		if !ok {
 			continue
 		}
-		out = append(out, operandFact{m, n, "`" + v.label + "` comes from " + codeText(m, n) + " (line " + lineOf(n) + ") and reaches the call without a conversion: " + unchangedSteps + spaced(read) + " " + ruleParseAny})
+		out = append(out, operandFact{m, n, "`" + v.label + "` comes from " + codeText(m, n) + " (line " + lineOf(n) + "). " + tracedSteps + spaced(p.alsoAssigns(v, m)) + spaced(read) + " " + ruleParseAny})
 	}
 	return out
+}
+
+// namedChangingStep is the first step of dep the scanner does not count as
+// unchanged, skipping an argument list (the value passed as an argument), or
+// nil.
+func (p *operandProof) namedChangingStep(dep analysis.Dependency) *analysis.Evidence {
+	for {
+		t := p.firstChangingStep(dep)
+		if t == nil {
+			return nil
+		}
+		tm := p.s.modules[t.Span.File]
+		if tm == nil {
+			return t
+		}
+		if n := parseNodeAt(tm, t.Span.StartByte, t.Span.EndByte); n == nil || n.Kind() != "arguments" {
+			return t
+		}
+		rest := dep
+		for i := range dep.Transfers {
+			if &dep.Transfers[i] == t {
+				rest.Transfers = dep.Transfers[i+1:]
+			}
+		}
+		dep = rest
+	}
+}
+
+// alsoAssigns says which other lines of the handler body assign a name of
+// the value: "Line M also assigns `x`: `<statement>`." Every assignment,
+// compound assignment, update, var declaration and for-in/of target outside
+// the traced steps counts, nested and hoisted functions included; at most
+// maxListed are quoted, then the line numbers. It says nothing about which
+// path runs.
+func (p *operandProof) alsoAssigns(v operandValue, ref *sourceModule) string {
+	m := p.hm
+	if m == nil || p.body == nil {
+		return ""
+	}
+	traced := func(n *sitter.Node) bool {
+		for _, t := range v.dep.Transfers {
+			if t.Span.File != m.file {
+				continue
+			}
+			if (t.Span.StartByte >= int(n.StartByte()) && t.Span.EndByte <= int(n.EndByte())) || (int(n.StartByte()) >= t.Span.StartByte && int(n.EndByte()) <= t.Span.EndByte) {
+				return true
+			}
+		}
+		return false
+	}
+	var out, more []string
+	seen := map[string]bool{}
+	for _, name := range v.names {
+		if !plainName.MatchString(name) {
+			continue
+		}
+		var walk func(*sitter.Node)
+		walk = func(x *sitter.Node) {
+			hit := false
+			switch x.Kind() {
+			case "assignment_expression", "augmented_assignment_expression", "update_expression":
+				hit = assignsTarget(m, x, name)
+			case "for_in_statement":
+				k := x.ChildByFieldName("kind")
+				hit = (k == nil || k.Utf8Text(m.src) == "var") && patternDeclares(m, unwrapParens(x.ChildByFieldName("left")), name)
+			case "variable_declarator":
+				d := x.Parent()
+				hit = d != nil && d.Kind() == "variable_declaration" && patternDeclares(m, x.ChildByFieldName("name"), name)
+			}
+			if hit && !traced(x) {
+				line := lineOf(x)
+				if key := name + "@" + line; !seen[key] {
+					seen[key] = true
+					if len(out) < maxListed {
+						out = append(out, "Line "+line+inFile(m, ref)+" also assigns `"+name+"`: "+codeTextNaming(m, statementOf(x), name)+".")
+					} else {
+						more = append(more, line)
+					}
+				}
+			}
+			for i := uint(0); i < x.NamedChildCount(); i++ {
+				walk(x.NamedChild(i))
+			}
+		}
+		walk(p.body)
+	}
+	if len(more) > 0 {
+		out = append(out, "Lines "+strings.Join(more, ", ")+inFile(m, ref)+" also contain such an assignment.")
+	}
+	return strings.Join(out, " ")
 }
 
 // requestOrigin names where a request source comes from, or "".
@@ -969,13 +1074,14 @@ func statementOf(n *sitter.Node) *sitter.Node {
 // its name. It never says the value reaches the call without a conversion.
 func (p *operandProof) provenanceFacts(values []operandValue, facts []analysis.Evidence) []operandFact {
 	var out []operandFact
+	done := map[string]bool{}
 	for _, v := range values {
 		if len(v.names) == 0 {
 			continue
 		}
 		own := false
 		for _, f := range facts {
-			own = own || strings.HasPrefix(f.ModelText, "`"+v.label+"` is read from the request body and reaches") || strings.HasPrefix(f.ModelText, "`"+v.label+"` comes from")
+			own = own || strings.HasPrefix(f.ModelText, "`"+v.label+"` is read from the request body") || strings.HasPrefix(f.ModelText, "`"+v.label+"` comes from")
 		}
 		if own || !p.chosen[valueKey(v)] {
 			continue
@@ -988,9 +1094,22 @@ func (p *operandProof) provenanceFacts(values []operandValue, facts []analysis.E
 		if src == nil {
 			continue
 		}
+		steps := v.dep
+		if parsed := parseTransfer(v.dep); parsed != nil {
+			for i := range v.dep.Transfers {
+				if &v.dep.Transfers[i] == parsed {
+					steps.Source, steps.Transfers = *parsed, v.dep.Transfers[i+1:]
+				}
+			}
+		}
+		step := p.namedChangingStep(steps)
 		var text string
 		if origin := requestOrigin(strings.TrimSpace(v.dep.Source.Text)); origin != "" {
-			text = "`" + v.label + "` is read from " + origin + " at line " + lineOf(src) + ": " + codeTextNaming(sm, statementOf(src), v.names[0]) + "."
+			if p.firstChangingStep(v.dep) == nil {
+				text = "`" + v.label + "` is read from " + origin + " at line " + lineOf(src) + ": " + codeTextNaming(sm, statementOf(src), v.names[0]) + "."
+			} else {
+				text = "`" + v.label + "` is traced back to " + origin + ", read at line " + lineOf(src) + ": " + codeTextNaming(sm, statementOf(src), v.names[0]) + "."
+			}
 		} else if parsed := parseTransfer(v.dep); parsed != nil {
 			pm := p.s.modules[parsed.Span.File]
 			if pm == nil {
@@ -1001,53 +1120,26 @@ func (p *operandProof) provenanceFacts(values []operandValue, facts []analysis.E
 				continue
 			}
 			sm, src = pm, pn
-			text = "`" + v.label + "` comes from " + codeText(pm, pn) + " at line " + lineOf(pn) + ": " + codeTextNaming(pm, statementOf(pn), "JSON.parse") + "."
+			verb := "comes from "
+			if p.firstChangingStep(steps) != nil {
+				verb = "is traced back to "
+			}
+			text = "`" + v.label + "` " + verb + codeText(pm, pn) + " at line " + lineOf(pn) + ": " + codeTextNaming(pm, statementOf(pn), "JSON.parse") + "."
 		} else {
 			continue
 		}
-		steps := v.dep
-		if parsed := parseTransfer(v.dep); parsed != nil {
-			for i := range v.dep.Transfers {
-				if &v.dep.Transfers[i] == parsed {
-					steps.Source, steps.Transfers = *parsed, v.dep.Transfers[i+1:]
+		if step != nil {
+			if tm := p.s.modules[step.Span.File]; tm != nil {
+				if n := parseNodeAt(tm, step.Span.StartByte, step.Span.EndByte); n != nil {
+					text += " A step the scanner does not count as unchanged is at line " + lineOf(n) + inFile(tm, sm) + ": " + codeText(tm, n) + "."
 				}
 			}
 		}
-		if t := p.firstChangingStep(steps); t != nil {
-			if tm := p.s.modules[t.Span.File]; tm != nil {
-				// An argument list is the value passed as an argument; name the
-				// step after it.
-				for n := parseNodeAt(tm, t.Span.StartByte, t.Span.EndByte); n != nil && n.Kind() == "arguments"; n = parseNodeAt(tm, t.Span.StartByte, t.Span.EndByte) {
-					rest := steps
-					for i := range steps.Transfers {
-						if &steps.Transfers[i] == t {
-							rest.Transfers = steps.Transfers[i+1:]
-						}
-					}
-					if t = p.firstChangingStep(rest); t == nil {
-						break
-					}
-					if tm = p.s.modules[t.Span.File]; tm == nil {
-						break
-					}
-				}
-			}
-			if t == nil {
-				// every step after the argument list keeps the value
-			} else if tm := p.s.modules[t.Span.File]; tm != nil {
-				if n := parseNodeAt(tm, t.Span.StartByte, t.Span.EndByte); n != nil {
-					text += " The first traced step that is not a read, an assignment, an await, an argument or return, a default or a choice is at line " + lineOf(n) + inFile(tm, sm) + ": " + codeText(tm, n) + "."
-				}
-			}
-		} else if p.hm != nil {
-			for _, st := range p.prior {
-				for _, name := range v.names {
-					if assigns(p.hm, st, name) && !strings.Contains(text, "assigned again") {
-						text += " `" + name + "` is assigned again in the statement at line " + lineOf(st) + inFile(p.hm, sm) + "."
-					}
-				}
-			}
+		text += spaced(p.alsoAssigns(v, sm))
+		if done[v.label] {
+			continue // one fallback per value
 		}
+		done[v.label] = true
 		out = append(out, operandFact{sm, src, text})
 	}
 	return out
@@ -1061,11 +1153,11 @@ const (
 	ruleBodyJSON          = "A field of a JSON request body can hold any JSON value, an object or an array included."
 	ruleParseAny          = "JSON.parse returns any JSON value, an object or an array included."
 	ruleFieldPath         = "there a string that begins with $ is read as a field path or variable, not as data; only `$literal` keeps it data."
-	ruleBranchContinues   = "After a branch without such a statement, the statements that follow run as well, unless a call in the branch throws or ends the process."
-	ruleCatchContinues    = "After such a block the statements that follow the try statement run as well, unless a call in the block throws or ends the process."
-	ruleReviver           = "What a reviver returns replaces the parsed value, and MongoDB matches a regular expression object as a pattern."
-	ruleCatchWhenFalse    = "When that condition is false, the statements that follow the try statement run as well, unless a call in the block throws or ends the process."
-	ruleCatchWhenAllFalse = "When those conditions are false, the statements that follow the try statement run as well, unless a call in the block throws or ends the process."
+	ruleBranchContinues   = "When the branch runs to its end, the statements after the `if` statement run next."
+	ruleCatchContinues    = "When the block and any `finally` block run to their end, the statements after the try statement run next."
+	ruleReviver           = "What a reviver returns replaces the parsed value, and MongoDB matches a regular expression object in a query filter as a pattern."
+	ruleCatchWhenFalse    = "When that condition is false and the block and any `finally` block run to their end, the statements after the try statement run next."
+	ruleCatchWhenAllFalse = "When those conditions are false and the block and any `finally` block run to their end, the statements after the try statement run next."
 )
 
 var operandRules = []string{ruleBodyJSON, ruleParseAny, ruleFieldPath, ruleBranchContinues, ruleCatchContinues, ruleReviver, ruleCatchWhenFalse, ruleCatchWhenAllFalse}
@@ -1078,9 +1170,9 @@ func spaced(s string) string {
 	return " " + s
 }
 
-// unchangedSteps names the steps unchanged accepts, so a sentence that relies
-// on it says exactly what was traced.
-const unchangedSteps = "each step traced after it is a read, an assignment, an await, an argument or return, a default (`??` or `||`), a choice between it and null or between two objects, or an object or array that holds it or its fields."
+// tracedSteps says what the scanner traced from the source to the call, never
+// what every run of the program does.
+const tracedSteps = "The steps the scanner traced from there to the call contain no conversion: each is a read, an assignment, an await, an argument or return, a default (`??` or `||`), a choice between it and null or between two objects, or an object or array that holds it or its fields."
 
 // nativeCall reports a call of the named native function (Number,
 // JSON.stringify) whose root name is not shadowed at the call.

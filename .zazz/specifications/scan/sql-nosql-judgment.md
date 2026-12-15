@@ -55,7 +55,8 @@ observation (`scanner_facts`) sentence is one of:
   `operandRules` in `scan/internal/langjs/document_operand_facts.go`, pinned by `TestOperandRulesPinned`;
 - (d) what the statement does not cover.
 
-No sentence says what this program does as a result. A sentence that cannot be stated truthfully is
+No sentence says what this program does as a result. A provenance sentence speaks about the steps the
+scanner traced, never about every run of the program. A sentence that cannot be stated truthfully is
 dropped or replaced by a true one; the fact about the value itself stays. A replacement or fallback
 fires only where a selection rule already chose the value, so no record that had no fact on
 `3bd4741e` (agent-scan-packet) gets one. `checkNoConsequence` applies the consequence-word test
@@ -494,14 +495,14 @@ plus a rule for the three sentences that failed review, and gate on fact counts.
 
 | Fact | Sentence |
 |---|---|
-| Body value (b, a, d, c) | "`x` is read from the request body and reaches the call without a conversion: each step traced after it is …. The handler statements read, lines A to B (those before the call and the one with it), contain no `typeof` test of `x`[ outside the condition of the if statement at line N]. It or its source is passed there to …, which was not read. The function that holds the call, `f` (line N[ of `file`]), is not covered by this statement. Route middleware and validation that run before the handler are not covered by this statement. A field of a JSON request body can hold any JSON value, an object or an array included." |
-| `JSON.parse` value (b, a, d, c) | "`x` comes from `JSON.parse(…)` (line N) and reaches the call without a conversion: …" with the same middle and "JSON.parse returns any JSON value, an object or an array included." |
+| Body value (b, a, d, c) | "`x` is read from the request body and reaches the call without a conversion: each step traced after it is …. The handler statements read, lines A to B (those before the call and the one with it), contain no `typeof` test of `x`[ outside the condition of the if statement at line N]. It or its source is passed there to …, which was not read. The function that holds the call, `f` (line N[ of `file`]), is not covered by this statement. Route middleware and validation that run before the handler are not covered by this statement. A field of a JSON request body can hold any JSON value, an object or an array included." Superseded by r8. |
+| `JSON.parse` value (b, a, d, c) | "`x` comes from `JSON.parse(…)` (line N) and reaches the call without a conversion: …" with the same middle and "JSON.parse returns any JSON value, an object or an array included." Superseded by r8. |
 | Sibling (a) | "… apply `typeof` to `a`, another property of the object pattern at line N that binds `b`, and not to `b`"; renamed: "`a`, bound by another property (`x`)"; several: "`a` (bound by `x`) and `c`, other properties" |
 | Converted copy (a) | "The check `…` (line N) tests `String(x)`, a converted copy, not the identifier `x` itself, and the steps read from `x` to the call do not apply that conversion to it." |
 | Position (a, c) | "`x` (line N) is inside `$expr` (an aggregation expression): there a string that begins with $ is read as a field path or variable, not as data; only `$literal` keeps it data." or "… is a value of a `$set` stage of an aggregation pipeline: …" |
 | Key filter | "`prune` (line N) removes keys that begin with $ only at the level of the object it is given: it does not call itself on the values of the remaining keys, so a nested object keeps its own keys that begin with $." (as in `4c3ed07e`) |
-| `if` (a, c) | "The `if` statement at line N tests `<condition>`; its branch contains no `return`, `throw`, `break` or `continue` statement[ outside nested functions]. After a branch without such a statement, the statements that follow run as well, unless a call in the branch throws or ends the process." |
-| Catch (a, c) | "The catch block at line N contains no `return` or `throw` statement and no assignment to `x`[ outside nested functions]. After such a block the statements that follow the try statement run as well, unless a call in the block throws or ends the process." |
+| `if` (a, c) | "The `if` statement at line N tests `<condition>`; its branch contains no `return`, `throw`, `break` or `continue` statement[ outside nested functions]. After a branch without such a statement, the statements that follow run as well, unless a call in the branch throws or ends the process." Superseded by r8. |
+| Catch (a, c) | "The catch block at line N contains no `return` or `throw` statement and no assignment to `x`[ outside nested functions]. After such a block the statements that follow the try statement run as well, unless a call in the block throws or ends the process." Superseded by r8. |
 | Reviver (a, c) | "`JSON.parse` at line N[ of `a.js`] is passed `revive`; the function at line M[ of `b.js`] contains the expression `new RegExp(...)`. What a reviver returns replaces the parsed value, and MongoDB matches a regular expression object as a pattern." |
 
 **Review of `823c79de`, fixed here:** the sentence about lines A to B is now checked against every node that
@@ -559,7 +560,7 @@ checks `checkNoConsequence` and `checkFactBaseline` in `operandRecord`.
 The free real-code check of `306f5a96` found three records with facts on `3bd4741e` and none since
 `e5890379`. The causes, each fixed as a general rule:
 
-- **A. A catch that exits only inside an `if`** (`catch { if (!id) return … }`): `catchShape` refused any
+- (Rule wording superseded by r8.) **A. A catch that exits only inside an `if`** (`catch { if (!id) return … }`): `catchShape` refused any
   exit, so the catch fact was withheld and `reassigned` withheld the body fact. Now the catch sentence names
   each such `if` and its condition, with the rule "When that condition is false, the statements that follow
   the try statement run as well, unless a call in the block throws or ends the process." An exit under an
@@ -574,7 +575,7 @@ The free real-code check of `306f5a96` found three records with facts on `3bd474
   computed subscript a lookup. Now a computed read of the value itself (the source, or a name that holds the
   value) is a read; a lookup by the value in another object is not.
 
-**Provenance fallback.** A value of known origin chosen by a selection rule (a check, catch, converted-copy or
+**Provenance fallback** (step wording superseded by r8). A value of known origin chosen by a selection rule (a check, catch, converted-copy or
 position fact names it, or a prior answer-only `if` tests it) whose own sentence was not stated gets "`x` is
 read from the request body at line N: `<statement>`." and the first step not traced as unchanged, or the
 statement that assigns it again. The converted-copy selection chooses the value even when a later
@@ -604,3 +605,49 @@ rules. "stops the request" was already in the consequence-word list.
 | N38 | Every record with fewer facts than on `3bd4741e` is listed with its reason | Met |
 | N39 | The fallback fires only where a selection rule chose the value | Met: no record goes from 0 by it |
 | N40 | Gates green | Met offline; free real-code scan by the lead |
+
+### 2026-12-15 — Round 7, r8: traced steps, not every run
+
+The final review of `9a14b7e1` found five false sentences. Corrections (they supersede the r6 and r7 wording
+above where they differ; the earlier entries stay as history):
+
+- **"Reaches the call without a conversion"** was false when a try converts on success with an empty catch,
+  with `for (var key …)` in the try, and when a hoisted function assigns the value. Body and `JSON.parse`
+  values now read "`x` is read from the request body (line N). The steps the scanner traced from there to
+  the call contain no conversion: each is …", and every other assignment to the value's names in the
+  handler body, nested and hoisted functions included, is listed: "Line M also assigns `x`: `<statement>`."
+- **Rules after a branch or catch** were false with a `finally` that returns or throws and with an endless
+  loop. They now read "When the branch runs to its end, the statements after the `if` statement run next."
+  and "When the block and any `finally` block run to their end, the statements after the try statement run
+  next." (conditional: "When that condition is false and …"). This is stricter than the review's suggested
+  "no `finally` block returns or throws", which an endless loop in the `finally` block would make false. A
+  `finally` block that contains a `return` or `throw` withholds the catch sentence; the source sentence
+  stays.
+- **Fallback:** a value whose traced steps change it (`const w = T[name]`) "is traced back to the request
+  body, read at line N"; the step sentence is "A step the scanner does not count as unchanged is at line N:
+  `<text>`."; one fallback per value (by name).
+- **Converted copy:** "The check `<test>` (line N) tests `String(x)`, not `x` itself.", naming what is inside
+  the conversion; "The steps the scanner traced from `x` to the call contain no conversion." only when that
+  is the value's own name and every traced step keeps it. The selection is as in r7: the converted copy
+  chooses the value even when a read statement assigns it, and then the converted-copy sentence is withheld.
+- **Type-tested values:** a `typeof` of the value withholds the fact only when the handler itself holds the
+  call and the operand is spelled as a name or dot path; otherwise the test is quoted and the fact stays.
+  This restores the three records that had a fact on `3bd4741e` and adds none.
+- **Self-review fixes:** `$expr` counts only in the call's first argument (in an options argument it is not an
+  aggregation expression), and the reviver rule says "in a query filter".
+
+**Records:** against `3bd4741e`, the same two as r7 have fewer facts (`nested return in the branch`, `$set
+nested under $match`) and the same two have one where they had none. Against `9a14b7e1`, two records have
+fewer: `closure that writes the value, called in the try` (3 to 2) and `finally that can stop` (3 to 1),
+because of one fallback per value and the withheld catch sentence under a returning `finally`. No record
+that had a fact has none.
+
+**Tests:** `TestDocumentOperandTracedSteps` (every review input; all fail on `9a14b7e1`), a `$expr` options
+case in `TestDocumentOperandStagePositions`, and the rule list in `TestOperandRulesPinned`.
+
+| AC | Criterion | Status |
+|---|---|---|
+| N41 | Each review input of `9a14b7e1` fails there and passes now | Met: `TestDocumentOperandTracedSteps` |
+| N42 | Every sentence form attacked once; a clause that can be broken is fixed or dropped | Met: report table |
+| N43 | No record below `3bd4741e` except the two listed in r7 | Met |
+| N44 | Gates green | Met offline |

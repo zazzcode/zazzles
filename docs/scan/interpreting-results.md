@@ -42,6 +42,14 @@ Poor practice is actionable. It does not need a demonstrated exploit to justify 
 Review is uncertainty about the problem or protection, not an instruction to postpone an established
 problem until someone proves exploitation.
 
+Each record's `recommendations` follow its final status. A Finding gets repair actions for the
+operation it names; a Review record gets the blockers to resolve and states that its status does not
+establish a defect; a Protected record names the control to preserve. A confirmed MongoDB document
+operation and a confirmed SQL call with no driver contract get actions that fit the saved
+`request_control` answer ([database injection](analysis/database-injection.md)). Recommendations are
+text saved at scan time: an older `findings.json`, its HTML and a `remediate scan-packet` from it keep
+the saved text, while SARIF export rebuilds it with the current rules.
+
 **Inconclusive** means the available evidence does not support a definitive judgment for that
 question. It is a result within Review, not a safe verdict. The human view uses this label for raw
 `unknown`, `uncertain`, and `needs_evidence` values. JSON preserves those machine values for

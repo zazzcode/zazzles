@@ -1,0 +1,114 @@
+# 08 — Recommendations follow the judgment
+
+Parent: [Remediation evidence](README.md). Standalone report-text slice: no status, request byte, Finding ID, Use
+ID, saved fact, schema, protocol or policy changes. Branch `scan-advice-follows-judgment`, based on the current
+stack tip (`scan-protection-catalog`). Recommendation: **1.0.0 release** — a repair agent reads the saved
+recommendation first, and two defects made it contradict the assessment.
+
+## 1. Capability
+
+A record's saved `recommendations` agree with its final record type and status, and a confirmed database record
+whose model answer names how the request changes the operation gets actions that fit that answer.
+
+## Problem
+
+1. **Fixed NoSQL actions.** `guidance()` (`scan/internal/report/guidance.go`) gives every NoSQL finding the same
+   three actions whatever the model answered. For contract `mongodb-document-query-v1` the saved assessment holds
+   `answers.request_control`, one of `operator`, `expression_text`, `pattern`, `name`, `written_fields`,
+   `data_only`, `cannot_tell` (`analysispacks.DocumentOperationChoices`). The SQL text record (`sql-text-v1`) has the
+   same question with `statement_text` and `name`; its binding action named a "verified driver" the record does not
+   have, and a name cannot be bound.
+2. **Review advice on findings.** `describe()` (`scan/internal/report/findings.go`) built the recommendation with
+   `scopedGuidance` before `describeInterpreter` and `describeUpload` ran. Those steps raise code, template,
+   redirect and upload records to `confirmed_vulnerability` or `poor_practice`, so such a finding kept the Review
+   text "Resolve the specific claim blockers … Its current Review status does not establish a code defect". An
+   upload `poor_practice` record over a protected assessment kept the "Preserve the verified protection" text.
+
+## 2. Required reading
+
+- Code: `scan/internal/report/findings.go` (`describe`), `scoped_guidance.go`, `guidance.go`, `code_redirect.go`;
+  `scan/internal/judge/document_operation.go` and `sql_text_operation.go` (`applyDocumentPolicy`,
+  `applySQLTextPolicy`: which answers confirm).
+- [Database injection analysis guide](../../../../docs/scan/analysis/database-injection.md),
+  [interpreting results](../../../../docs/scan/interpreting-results.md).
+- Standards: [testing](../../../standards/testing.md), [docs hygiene](../../../standards/docs-hygiene.md).
+
+## 3. Invariants
+
+1. Record type, status, title, summary, uses, judge request bytes and equivalence signatures are unchanged. The
+   architecture baseline changes only its report and SARIF hashes.
+2. Every action is conditional on the kind of input it names, literally true for any record that carries it, and
+   claims nothing about the code that the saved facts do not hold. It never says other kinds of input are absent.
+3. Records of other NoSQL contracts (Mongoose, MarsDB, Prisma), other SQL contracts, older protocols, and Review,
+   Protected and Not Applicable records keep today's text.
+4. No reader changes: recommendations are free text that neither saved-report reader checks.
+
+## 4. Contract
+
+- `describe()` builds the recommendation after every family step, from the final record type and status.
+- `guidance()` is `withPosture(kindGuidance(use))`. On the finding path `scopedGuidance` applies
+  `answerActions(use, finding, kindActions)` before the posture and location lines are added.
+- `answerActions` acts only for `confirmed_vulnerability` with a completed assessment:
+  - `nosql_query_candidate`, contract `mongodb-document-query-v1`, protocol `document-operation-v3` or `-v2`:
+    the kind actions are replaced by the actions of the answer:
+    - `operator`: a primitive of the expected type or `$eq`; keys, whole filters, stages, pipelines or
+      commands built in code from named fields; fixed conditions written last or outside what merged request
+      parts can reach;
+    - `expression_text`: no request text in `$where`, `$function`, `$accumulator` or mapReduce; `$literal` or a
+      non-string type for a `$`-string in an aggregation or update-pipeline expression;
+    - `pattern`: escape every regular-expression metacharacter, or compare the whole value;
+    - `name`: map to a fixed list of field, sort, projection, collection or database names with an
+      own-property lookup;
+    - `written_fields`: copy only named fields into the update or stored document.
+  - `sql_query_candidate`, contract `sql-text-v1`, protocol `sql-text-operation-v1`: the first (binding) action is
+    replaced; `statement_text` asks for a placeholder or bind API with no driver named, and `name` says a name,
+    ordering or keyword cannot be bound and must come from a fixed list in code. The other SQL actions stay.
+- Saved and exported reports: `findings.json` is never rewritten. A native saved report's HTML and a
+  `remediate scan-packet` copy the saved text, so reports written before this slice keep their text; SARIF export
+  re-runs `Enrich` and shows the current text. `presentation_version` stays 7.
+
+## 5. Scope
+
+| File | New or modified | Reason |
+| --- | --- | --- |
+| `scan/internal/report/findings.go` | modified | Recommendation built last |
+| `scan/internal/report/guidance.go` | modified | `kindGuidance` and `withPosture` split |
+| `scan/internal/report/scoped_guidance.go` | modified | Answer actions on the finding path |
+| `scan/internal/report/answer_guidance.go` | new | Actions per `request_control` answer |
+| `scan/internal/report/advice_status_test.go` | new | AC tests |
+| `scan/cli/testdata/architecture-baseline.json` | modified | Report and SARIF hashes of seven fixtures with upload findings |
+| `docs/scan/interpreting-results.md`, `docs/scan/analysis/database-injection.md` | modified | Recommendation rules |
+
+## 6. Acceptance criteria
+
+| AC | Criterion | Verified by |
+| --- | --- | --- |
+| AC-1 | For every kind of every registered family, under every judged status and question version plus not-run and failed assessments, no `confirmed_vulnerability` or `poor_practice` record carries the Review title or text, and every Review record (`needs_review`, `needs_evidence`, `supported_potential`) carries the Review title and no "Remediate established" or "Change the observed operation" text. Every kind reaches a finding status in the test | `TestRecommendationFollowsStatusForEveryKind` |
+| AC-2 | A confirmed `mongodb-document-query-v1` record under v3 and v2 gets the actions of its answer, none of another answer's actions and none of the general NoSQL actions, and keeps its location and posture lines | `TestDocumentAdviceFollowsRequestControl` |
+| AC-3 | A Mongoose record, a document record under the family protocol, and a Review document record keep today's advice | `TestDocumentAdviceFollowsRequestControl` |
+| AC-4 | A confirmed `sql-text-v1` record gets the answer's binding or name action and no "verified driver" text; a driver-contract SQL finding keeps the driver binding action | `TestSQLTextAdviceFollowsRequestControl` |
+| AC-5 | Uses, request digests and signatures in the architecture baseline are unchanged; only report and SARIF hashes move, for fixtures whose upload records are `poor_practice` | `TestArchitectureBaseline` (rebaselined), diff review |
+| AC-6 | Every other scan and agent test passes unchanged | `go test ./scan/... ./agent/... -count=1` |
+
+## 7. Decisions
+
+**D-1. Gate on contract and protocol, not on the answer alone.** The answer values mean what the v2 and v3 choices
+say only under those protocols; v1 asked a different question.
+
+**D-2. Confirmed only.** `poor_practice` and Review document records keep today's text; no rule maps a Review
+answer to repair actions.
+
+**D-3. No presentation version change.** The change is display text; the readers do not compare it, and old saved
+reports render their saved text.
+
+## 8. Known limits
+
+- SARIF rule `help` text comes from the first result of each rule, as before; the per-result
+  `scan.recommendations` property carries each record's own advice.
+- Reports saved before this slice keep the Review text on upload, code and redirect findings until rescanned.
+
+## 9. Implementation and review change log
+
+2026-12-15 · Specified and implemented together on `scan-advice-follows-judgment` from a pilot observation. Cause of
+defect 2: `scopedGuidance` ran before `describeInterpreter` and `describeUpload` set the final status; status was
+not set after `Enrich`. The SQL text slice was as simple as the document slice and is included.

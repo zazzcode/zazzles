@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
@@ -198,6 +199,20 @@ func TestScanPacketFields(t *testing.T) {
 		requireField(t, "claim.operands", operands, descriptor["operands"])
 		requireField(t, "claim.check_id", claim["check_id"], descriptor["check_id"])
 		requireField(t, "claim.operation_sha256", claim["operation_sha256"], descriptor["operation"].(map[string]any)["sha256"])
+		// The scanner's saved answers reach the packet as saved, in question order.
+		a := u["assessment"].(map[string]any)
+		answers, details := a["answers"].(map[string]any), a["answer_details"].(map[string]any)
+		var want []any
+		for _, q := range slices.Sorted(maps.Keys(answers)) {
+			detail := details[q].(map[string]any)
+			want = append(want, map[string]any{"question": q, "answer": answers[q], "confidence": detail["confidence"], "runner_up": nil})
+		}
+		if a["status"] != "completed" || len(want) == 0 {
+			t.Fatal("fixture use lacks completed saved answers")
+		}
+		requireField(t, "model_answers", p["model_answers"], want)
+		requireField(t, "model_answers_from", p["model_answers_from"], map[string]any{"source": "record", "group_key": nil})
+		requireField(t, "status_from_assessment", p["status_from_assessment"], a["finding_status"] == f["status"])
 		if f["grouped_into"] == nil {
 			representative = findingID
 		}
@@ -811,6 +826,27 @@ func TestScanPacketSchema(t *testing.T) {
 		t.Run(label, func(t *testing.T) {
 			response := runScanPacket(t, tc.request, tc.exit)
 			check("response", response, true)
+			packet := response["packets"].([]any)[0].(map[string]any)
+			row := packet["model_answers"].([]any)[0].(map[string]any)
+			row["confidence"], row["runner_up"] = 0.45, map[string]any{"answer": "other", "probability": 0.41}
+			packet["model_answers_from"] = map[string]any{"source": "path_group", "group_key": "group-a"}
+			check("response with scores and a path group", response, true)
+			for label, edit := range map[string]func(){
+				"missing model_answers":      func() { delete(packet, "model_answers") },
+				"string confidence":          func() { row["confidence"] = "0.45" },
+				"runner_up without score":    func() { row["runner_up"] = map[string]any{"answer": "other"} },
+				"unknown answer source":      func() { packet["model_answers_from"] = map[string]any{"source": "guess", "group_key": nil} },
+				"missing status_from_assess": func() { delete(packet, "status_from_assessment") },
+			} {
+				saved := scanJSON(t, response)
+				edit()
+				check(label, response, false)
+				if err := json.Unmarshal(saved, &response); err != nil {
+					t.Fatal(err)
+				}
+				packet = response["packets"].([]any)[0].(map[string]any)
+				row = packet["model_answers"].([]any)[0].(map[string]any)
+			}
 			response["kind"] = "intake"
 			check("altered response", response, false)
 		})

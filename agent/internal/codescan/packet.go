@@ -64,10 +64,14 @@ type packet struct {
 	Blockers        []packetBlocker  `json:"blockers"`
 	Holds           []packetHold     `json:"holds"`
 	Judgment        *packetJudgment  `json:"judgment"`
-	Group           packetGroup      `json:"group"`
-	Linked          []packetLink     `json:"linked"`
-	SameOperation   []packetSibling  `json:"same_operation"`
-	SameOmitted     int              `json:"same_operation_omitted"`
+	// The model's saved answers, shown for reading only (spec 00).
+	StatusFromAssessment bool                `json:"status_from_assessment"`
+	ModelAnswersFrom     packetAnswersFrom   `json:"model_answers_from"`
+	ModelAnswers         []packetModelAnswer `json:"model_answers"`
+	Group                packetGroup         `json:"group"`
+	Linked               []packetLink        `json:"linked"`
+	SameOperation        []packetSibling     `json:"same_operation"`
+	SameOmitted          int                 `json:"same_operation_omitted"`
 }
 
 type packetEntry struct {
@@ -342,7 +346,7 @@ func buildPackets(c capture, prose map[string]packetProse, sel []Item, holds []H
 	packets := make([]packet, 0, len(sel))
 	for _, item := range sel {
 		p := x.packet(item, prose[item.FindingID])
-		if err := b.add(1 + len(p.Evidence) + len(p.Holds) + len(p.Group.Members) + len(p.Linked) + len(p.SameOperation)); err != nil {
+		if err := b.add(1 + len(p.Evidence) + len(p.ModelAnswers) + len(p.Holds) + len(p.Group.Members) + len(p.Linked) + len(p.SameOperation)); err != nil {
 			return nil, err
 		}
 		packets = append(packets, p)
@@ -374,6 +378,8 @@ func (x packetIndex) packet(item Item, prose packetProse) packet {
 		Group: packetGroup{Members: []packetMember{}},
 	}
 	p.Evidence, p.EvidenceOmitted = useEvidence(u)
+	answers := packetAnswers(u.Assessment, item.Status)
+	p.StatusFromAssessment, p.ModelAnswersFrom, p.ModelAnswers = answers.StatusFromAssessment, answers.From, answers.Rows
 	for _, blocker := range item.Blockers {
 		g, _ := claimGap(x.c.report, u, f, claimRef{blocker.Ledger, blocker.Index})
 		p.Blockers = append(p.Blockers, packetBlocker{blocker.Ledger, blocker.Index, blocker.Kind, nonempty(g.Detail), spanLocation(g.At, "")})

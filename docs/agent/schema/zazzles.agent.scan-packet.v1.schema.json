@@ -306,6 +306,39 @@
         }
       ]
     },
+    "modelAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["question", "answer", "confidence", "runner_up"],
+      "properties": {
+        "question": {"type": "string", "minLength": 1},
+        "answer": {"type": "string"},
+        "confidence": {"type": ["number", "null"]},
+        "runner_up": {
+          "anyOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["answer", "probability"],
+              "properties": {
+                "answer": {"type": "string"},
+                "probability": {"type": "number"}
+              }
+            }
+          ]
+        }
+      }
+    },
+    "modelAnswersFrom": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "group_key"],
+      "properties": {
+        "source": {"enum": ["record", "path_group"]},
+        "group_key": {"anyOf": [{"type": "null"}, {"type": "string", "minLength": 1}]}
+      }
+    },
     "member": {
       "type": "object",
       "additionalProperties": false,
@@ -347,7 +380,7 @@
     "packet": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["work_id", "finding_id", "use_id", "status", "action", "assessment_state", "kind", "type_ids", "finding", "entry", "caller", "operation", "evidence", "evidence_omitted", "claim", "blockers", "holds", "judgment", "group", "linked", "same_operation", "same_operation_omitted"],
+      "required": ["work_id", "finding_id", "use_id", "status", "action", "assessment_state", "kind", "type_ids", "finding", "entry", "caller", "operation", "evidence", "evidence_omitted", "claim", "blockers", "holds", "judgment", "status_from_assessment", "model_answers_from", "model_answers", "group", "linked", "same_operation", "same_operation_omitted"],
       "properties": {
         "work_id": {"$ref": "#/$defs/workID"},
         "finding_id": {"$ref": "#/$defs/opaque512"},
@@ -367,6 +400,9 @@
         "blockers": {"type": "array", "items": {"$ref": "#/$defs/blocker"}},
         "holds": {"type": "array", "items": {"$ref": "#/$defs/hold"}},
         "judgment": {"$ref": "#/$defs/judgment"},
+        "status_from_assessment": {"type": "boolean", "description": "True when the assessment is completed and its finding_status equals status. False when a scanner rule set the status."},
+        "model_answers_from": {"$ref": "#/$defs/modelAnswersFrom"},
+        "model_answers": {"type": "array", "items": {"$ref": "#/$defs/modelAnswer"}, "description": "How sure the model was of its answer. It is not the probability that the code is vulnerable. Empty unless the assessment is completed."},
         "group": {
           "type": "object",
           "additionalProperties": false,

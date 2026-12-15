@@ -3,9 +3,7 @@ package langjs
 import (
 	"bytes"
 	"fmt"
-	"maps"
 	"path/filepath"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -87,36 +85,25 @@ func namesStorePackage(src []byte) bool {
 // findStorePackages sets storeActive when any JavaScript or TypeScript file of
 // the target names a database package: the import may be in a file that is
 // loaded only when a handler reaches it.
+//
+// An ordinary scan stops at the first match. A run receipt needs every
+// candidate observed, so with a recorder the probe reads every file. The
+// answer is the same either way.
 func (s *moduleSet) findStorePackages() {
-	if s.inputs == nil {
-		// Preserve the ordinary scan's early-exit behavior.
-		for file := range s.allowed {
-			if s.storeActive {
-				return
-			}
-			s.probeStorePackage(file)
-		}
-		return
-	}
-	files := slices.Sorted(maps.Keys(s.allowed))
-	for i, file := range files {
-		if s.storeActive {
-			s.inputs.Limit("source_probe_truncated")
-			for _, skipped := range files[i:] {
-				s.inputs.RecordPathExclusion(skipped, "source_store_probe", "store_package_already_found")
-			}
+	for file := range s.allowed {
+		if s.storeActive && s.inputs == nil {
 			return
 		}
-		s.probeStorePackage(file)
+		s.storeActive = s.probeStorePackage(file) || s.storeActive
 	}
 }
 
-func (s *moduleSet) probeStorePackage(file string) {
+func (s *moduleSet) probeStorePackage(file string) bool {
 	if m := s.modules[file]; m != nil {
-		s.storeActive = namesStorePackage(m.src)
-	} else if src, err := s.inputs.ReadFile(filepath.Join(s.root, filepath.FromSlash(file)), "source_store_probe"); err == nil {
-		s.storeActive = namesStorePackage(src)
+		return namesStorePackage(m.src)
 	}
+	src, err := s.inputs.ReadFile(filepath.Join(s.root, filepath.FromSlash(file)), "source_store_probe")
+	return err == nil && namesStorePackage(src)
 }
 
 // storeOrigin returns the database package a call's callee derives from, with

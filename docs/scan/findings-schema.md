@@ -283,8 +283,15 @@ target root's `.git` administrative directory is exempt from this membership
 requirement. A nested `.git` keeps the same uncertainty as another skipped
 directory, even when its contents happen to be empty. Repository configurations,
 callbacks and excluded source files are never opened to infer cleanliness.
-Packed-only commits, linked Git directories and unsafe or unreadable metadata
-can leave `git_observation_unavailable`. The observer checks physical
+The observer reads the checked-out commit as a loose object or as a whole
+record in a pack, such as after a clone, and accepts it only when its bytes
+hash to the revision. Delta-encoded packed commits, linked Git directories
+and unsafe or unreadable metadata leave `git_observation_unavailable`.
+Before the final Git observation, each tracked regular file that analysis
+did not read, such as documentation, images or scripts, is read once with
+role `tree_identity`. Files over 16 MiB, excluded paths and files in skipped
+directories are not read. When more than 20,000 such files or 512 MiB remain,
+none are read. A present tracked file that was not read leaves `worktree_unrecorded`. The observer checks physical
 directory ancestry before using a Git executable or scratch location.
 Unavailable and target-local locations stay unqualified, including case
 aliases on case-insensitive volumes. `worktree_unrecorded` means the
@@ -324,8 +331,10 @@ independent cuts at separate stages. Early registration selection retains
 `entry_inventory_unrecorded`, with `scope_value_redacted` for unsafe scope
 values when applicable. A skipped directory outside root Git administration
 retains `directory_inventory_unrecorded`. A capped configuration or deployment
-list retains `walk_config_truncated` or `walk_deploy_truncated`. A shortened
-store package probe retains `source_probe_truncated`. Recorded size or depth
+list retains `walk_config_truncated` or `walk_deploy_truncated`. The store
+package probe reads every candidate file in a receipt run, so new receipts
+do not carry `source_probe_truncated`. Saved receipts with that limit and
+its `store_package_already_found` cuts stay valid. Recorded size or depth
 cuts keep their limiting reason.
 
 A clean target can carry `entry_inventory_unrecorded` when the requested,

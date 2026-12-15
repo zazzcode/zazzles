@@ -1,7 +1,7 @@
-# 07 — Bindings, parts and objects
+# 07 Bindings, parts and objects
 
-Branch `scan-bindings-and-objects`, base `scan-functions-and-elements`. Wave 2, third. Patterns 4, 5 and 6.
-Parent: [plan](README.md) · [shared contract](contract.md)
+Branch `scan-bindings-and-objects`, base `scan-function-values`. Package 1, wave 4, third. Patterns 4, 5 and 6.
+Parent: [package 1](README.md) · [shared contract](../contract.md)
 
 ## 1. Capability
 
@@ -11,13 +11,13 @@ created. The same form gives the same result in JavaScript, TypeScript, Python a
 ## 2. Why
 
 `o["c"] = value` is lost in Python without a word. Renamed and rest names are lost in JavaScript, `[$a, $b] = …` in PHP, and methods of the project's
-own classes in JavaScript and Python ([patterns 4 to 6](01-patterns.md#4-a-value-written-into-a-part)). Service and repository classes are the usual
+own classes in JavaScript and Python ([patterns 4 to 6](../01-patterns.md#4-a-value-written-into-a-part)). Service and repository classes are the usual
 structure of larger applications, so whole layers are unread.
 
 ## 3. Required reading
 
-[Shared contract](contract.md) · [06](06-functions-and-elements.md) · the learnings on database package operations in the
-[learnings index](../../../learnings/detection-generalization/README.md): binding a renamed property in the main flow changed judged requests. Code:
+[Shared contract](../contract.md) · [06](06-functions-and-elements.md) · the learnings on database package operations in the
+[learnings index](../../../../learnings/detection-generalization/README.md): binding a renamed property in the main flow changed judged requests. Code:
 `langjs/flow.go:143-208,578-700,822-860,1406-1448,1519-1578`, `langjs/package_origin_flow.go` (`noteStoreAlias`), `langjs/modules.go:397-441`;
 `langpy/values.go:149-168,210-316`, `langpy/calls.go:108-111,251-310`; `langphp/values.go`, `langphp/assignments.go`, `langphp/class_index.go`,
 `langphp/calls.go:666-725,766-817` (the model to follow for objects).
@@ -30,7 +30,7 @@ A **place** is a name followed by fields: `o`, `o.a`, `o["a"]`, `o[i]`, `this.a`
 
 - **Write**: the field gets the value; the whole gets the dependencies in addition, as `withField` does in JavaScript (`langjs/flow.go:1435-1448`). An index or a key that is
   not a literal writes the field `[]`, "some element".
-- **Read**: the field if it is known; joined with `[]` if a write with an unknown key happened. If the whole has no known fields, the dependencies of the whole, as today.
+- **Read**: what today's reading gives, joined with the field if it is known, and with `[]` if a write with an unknown key happened. A read never gives less than today: a field that the code overwrote with a constant still carries the sources that today's reading gives ([contract, rule 1.2](../contract.md#1-invariants)).
 - A write through an unknown key never removes what is known about other fields.
 - **Methods that write into their receiver**, as the language defines them: `push unshift splice fill set add` and `Object.assign(target, …)`; `append extend insert update
   setdefault add`; `array_push array_unshift` and `$a[] =`. The argument joins the element `[]` or, for a key and value, the field.
@@ -62,6 +62,7 @@ A **place** is a name followed by fields: `o`, `o.a`, `o["a"]`, `o[i]`, `this.a`
 - An object created at module level and used in a handler, the usual service object, runs its constructor once with the values of the module. Request values never enter it: a write during one
   request is not visible to another entry. That stays a stated limit.
 - The **value of a method call** that is followed for the first time stays what it is today, with the sources that the method returns added. Records inside the method and writes to fields are new.
+- Entering a constructor or a method that today's walk does not enter is new following: only while `MayFollow` of [03](03-work-budget.md) is true; otherwise the stop `work_limit`.
 - **No target**: two classes that may be meant, a class from a package, a method that is replaced at run time, a decorator on the method that is not from the language, or a computed method name. The call
   stays unresolved and leaves the stop record `unresolved_method`.
 - Getters, setters and Python properties run as methods without arguments.
@@ -77,7 +78,7 @@ dependencies, as PHP does with `propsUnknown` (`langphp/calls.go:741-745`).
 | Walk | Cost | Bound | At the bound |
 | --- | --- | --- | --- |
 | Fields of one value | one step for each field copied | 64 fields at one level, 8 levels | later fields join `[]` |
-| Constructor and methods | as helpers | entry budget, depth 8, call limit | stop record |
+| Constructor and methods | as helpers | `MayFollow`, depth 8, call limit | stop record |
 | Superclasses | one look-up for each level | 8 levels | unresolved |
 | Shared places | one map for each function | names of the function | none |
 
@@ -97,7 +98,7 @@ Three languages, with command, SQL text and a file read; a form that does not ex
 | Form | Case |
 | --- | --- |
 | Literal key, variable key, nested key, index, append, then read of the same and of another key | vulnerable; other literal key: safe |
-| Constant written over the request value before use; in one branch only | safe; vulnerable |
+| Constant written over the request value before use; in one branch only | today's result, no new source; vulnerable |
 | Each form of 4.2 in a statement, an expression and a parameter list | vulnerable |
 | Rest without the dangerous field | safe |
 | Value held in the constructor; passed to the method; set by a setter; inherited method; method that overrides | vulnerable |
@@ -113,23 +114,22 @@ Three languages, with command, SQL text and a file read; a form that does not ex
 | --- | --- | --- |
 | AC-1 | Rows of patterns 4 to 6 have no `now` | `TestParity` |
 | AC-2 | No record is lost. A changed record gains sources and keeps its gaps | Test with the change off and on, `recorddiff` |
-| AC-3 | A field overwritten with a constant on every path has no request source | Package tests |
+| AC-3 | A field overwritten with a constant on every path gains no new source and keeps the sources of today's reading | Package tests, test with the change off and on |
 | AC-4 | The alias path is gone; its records are equal | `recorddiff` |
-| AC-5 | Steps, times and sizes of the contract hold | Step tests, offline comparison |
+| AC-5 | Steps, times and sizes of the contract hold; the largest entry stays under half the budget | Step tests, offline comparison |
 
 ## 9. Measurement
 
-Judged records whose request changes are sent before and after, plus the new ones: at most 120 requests. Standard pass rule. If more than 120 change, send a sample chosen by a rule written before: every record of
-the smallest families and every third of the others.
+Judged records whose request changes are sent before and after, plus the new ones: at most 120 requests. Standard pass rule. Above the cap, the sample rule of the [contract](../contract.md#5-measurement-with-the-model) applies.
 
 ## 10. Documents
 
-The flow parts of the [analysis guide](../../../../docs/scan/analysis/README.md), the Python and PHP support pages, and the limitations text in `langjs/analysis.go:87-92`.
+The flow parts of the [analysis guide](../../../../../docs/scan/analysis/README.md), the Python and PHP support pages, and the limitations text in `langjs/analysis.go:87-92`.
 
 ## 11. What stays specific, and why
 
 Nothing is added. One database-only special path in JavaScript goes away. A class from a package stays unresolved here; its operations are the subject of
-[12](12-operation-names.md) and [15](15-record-operations.md).
+[12](../package-2-records-and-access/12-operation-names.md) and [15](../package-2-records-and-access/15-record-operations.md).
 
 ## 12. Out of scope
 
@@ -142,3 +142,4 @@ About 34 counted files. Split if it passes 50: 4.1 and 4.2 first, 4.3 second.
 ## 14. Change log
 
 - 2026-12-15 · Drafted.
+- 2026-12-15 · Review 1: a read never gives less than today; constructors and methods spend from the reserve; base is 06b.

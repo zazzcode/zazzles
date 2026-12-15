@@ -1,9 +1,9 @@
-# 22 — Weak settings in code and deployment files
+# 22 Weak settings in code and deployment files
 
-Branch `scan-settings`, base `scan-state-exposure`. Wave 5. Pattern 24.
-Parent: [plan](README.md) · [shared contract](contract.md)
+Branch `scan-settings`, base `scan-document-databases`. Package 3, wave 1, lane A. Pattern 24.
+Parent: [package 3](README.md) · [shared contract](../contract.md)
 
-Shorter. The checks exist; this file says how each language reads them.
+The checks exist; this file says how each language reads them. The lead completes this file in place from the merged facts, and has it reviewed, before its branch starts.
 
 ## 1. Capability
 
@@ -11,9 +11,12 @@ Session cookie flags, debug mode, switched-off CSRF protection, directory listin
 
 ## 2. Behavior
 
-1. **Deployment files** (`deployconf`: Dockerfile, Apache, nginx, cron, deployed environment files) run once for each project from the pipeline, not from PHP. PHP records keep their IDs and requests. Other languages get a record when a check applies to them; `session_authenticated` and similar joined facts come from [16](16-entry-access.md).
-2. **Cookie flags by the standard.** `HttpOnly`, `Secure` and `SameSite` are defined by the cookie standard. An option or setting with the name `httpOnly`, `http_only`, `HTTPONLY`, `secure` and the literal `false`, inside a call or setting that writes a cookie or configures a session, is the fact, in any package. Whether it is the session cookie is a joined fact: the same
-   call names a session, or the value is a caller value of 16. Without it the record is Review.
+1. **Deployment files** (`deployconf`: Dockerfile, Apache, nginx, cron, deployed environment files) run once for each project from the pipeline, not from PHP. PHP records keep their IDs and requests. Other languages get a record when a check applies to them; `session_authenticated` and similar joined facts come from [16](../package-2-records-and-access/16-entry-access.md).
+2. **Cookie flags by the standard.** `HttpOnly`, `Secure` and `SameSite` are attributes that the cookie standard defines. The fact is structural: a key whose name, ignoring case, `_` and `-`, is one of these attributes, with a literal `false` (or `none` for `SameSite`), in an object literal or keyword arguments passed to a call into a package. No list of cookie or session packages is written.
+   - A connector that knows the call, as today for `express-session`, `cookie-session` and the PHP session functions, may give Confirmed as today.
+   - Any other package call with such a key gives a record capped at Review, with the package and member path. Whether the call writes a cookie is not claimed; the record says that the flag is set off in a call into this package.
+   - If [29](../package-2-records-and-access/29-experiment-package-operations.md) passed and classifies such calls, its answer is shown; the cap stays.
+   - Whether it is the session cookie is a joined fact: the same call names a session, or a value of the call is a caller value of [16](../package-2-records-and-access/16-entry-access.md). Without it the record is Review.
 3. **Framework settings in Python**: `app.config[...]`, `app.config.update(...)`, `from_object` and `from_mapping` of a project class or module, `app.run(debug=…)`, Django settings modules, `FastAPI(debug=…)`. Read as assignments with literal values, through the value flow, with the conditions around them.
 4. **An unknown framework**: a keyword `debug` with a true literal in a call to the application constructor or its start function gives the check `debug_enabled` in Review with the note that the framework is not known.
 5. An absent setting is not recorded, as today.
@@ -33,6 +36,9 @@ Files: the lists and limits of today, read once. One request for each setting, e
 | AC-3 | An invented session package in each language |
 | AC-4 | A JavaScript and a Python project with a Dockerfile and an nginx file get the deployment checks |
 | AC-5 | PHP and Symfony records and requests are byte-identical; no lost record |
+| AC-6 | A cookie flag key in a call into an invented package is Review with the package named, never Confirmed, with stubbed answers at 0.99 |
+
+AC-1 to AC-4 and AC-6 are package and judge tests; AC-5 is `recorddiff --requests`.
 
 ## 5. Measurement
 
@@ -49,3 +55,4 @@ A candidate for each written cookie and the code that reads it back: issue 212 b
 ## 8. Change log
 
 - 2026-12-15 · Drafted. About 36 counted files.
+- 2026-12-15 · Review 1: cookie flags by structure, capped at Review outside a known connector; first in lane A.

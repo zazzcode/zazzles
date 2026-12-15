@@ -1,26 +1,26 @@
-# 08 — Standard functions of the language
+# 08 Standard functions of the language
 
-Branch `scan-standard-operations`, base `scan-bindings-and-objects`. Wave 3, first. Pattern 10, and the built-in part of Zazzles issue 224.
-Parent: [plan](README.md) · [shared contract](contract.md)
+Branch `scan-standard-operations`, base `scan-bindings-and-objects`. Package 1, wave 5, first. Pattern 10, and the built-in part of Zazzles issue 224.
+Parent: [package 1](README.md) · [shared contract](../contract.md)
 
-Detailed as far as it does not depend on results of wave 2. The measured numbers of section 8 are taken after 06 and 07 are merged.
+The measured numbers of section 8 are taken after 06 and 07 are merged.
 
 ## 1. Capability
 
 A value that passes ordinary functions of the language keeps its sources and gets a known shape: any value, an object or list, text, a number, a yes or no, or a key that the request
 chose. Safe queries then leave Review because the code was read, in JavaScript, TypeScript, Python and PHP.
 
-This is the main **precision step** of the package ([contract, rule 2](contract.md#1-invariants)): it makes values better known, so it can also hide a weakness. The owner approves it before the branch starts. It is measured with its own rule.
+This is a **precision step**, one of the exceptions of [contract, rule 1.2](../contract.md#1-invariants): it makes values better known, so it can also hide a weakness. The owner approves it first (decision 1 of [package 1](README.md#decisions-for-the-owner)). It is measured with its own rule.
 
 ## 2. Why
 
 In one judged scan 20 records stayed in Review because "Protection would rest on code the scanner did not follow itself". 14 of them stopped at built-ins or inline
-callbacks. Python and PHP have the same limits ([pattern 10](01-patterns.md#10-standard-functions-treated-as-unknown)), and some standard ways to read the request are not sources at all.
+callbacks. Python and PHP have the same limits ([pattern 10](../01-patterns.md#10-standard-functions-treated-as-unknown)), and some standard ways to read the request are not sources at all.
 
 ## 3. Required reading
 
-[Shared contract](contract.md) · Zazzles issue 224 · [facts and limits](../../../standards/scan-design.md#facts-are-true-of-the-lines-they-cite) · [facts in the record](../../../standards/decision-model-requests.md#keep-proven-facts-in-the-record) · [following calls](../../../learnings/detection-generalization/README.md) ·
-[database injection](../../../../docs/scan/analysis/database-injection.md). Code: `langjs/flow.go:1303-1351`, `langjs/query_evidence.go:141`, `langjs/helper_resolution.go:40-125`,
+[Shared contract](../contract.md) · Zazzles issue 224 · [facts and limits](../../../../standards/scan-design.md#facts-are-true-of-the-lines-they-cite) · [facts in the record](../../../../standards/decision-model-requests.md#keep-proven-facts-in-the-record) · [following calls](../../../../learnings/detection-generalization/README.md) ·
+[database injection](../../../../../docs/scan/analysis/database-injection.md). Code: `langjs/flow.go:1303-1351`, `langjs/query_evidence.go:141`, `langjs/helper_resolution.go:40-125`,
 `langjs/call_effects.go`, `langjs/document_operand_*.go`; `langpy/calls.go:136-220`, `langpy/values.go:237-269`; `langphp/calls.go:180-330`;
 `judge/document_operation.go:196-240`, `judge/sql_text_operation.go:255-275` (`judged_limits`), `guidelines/facts.md`.
 
@@ -65,11 +65,11 @@ arguments. The gap text of today stays with the reason.
 
 ### 4.5 What changes in the result
 
-- What an inline function returns to `map`, `filter`, `find`, `reduce` or `then` becomes the value of the call, when the whole function was read and contains no call that is unknown. Names bound by the forms of [07](07-bindings-and-objects.md) lose their gap. A helper or method of the project keeps today's value.
+- What an inline function returns to `map`, `filter`, `find`, `reduce` or `then` becomes the value of the call, when the whole function was read and contains no call that is unknown. Names bound by the forms of [07](07-bindings-and-objects.md) that the language defines lose the gap `unsupported_binding`. A helper or method of the project keeps today's value.
 - A read function leaves no gap. So `judged_limits` becomes shorter, and an answer `data_only` at 0.95 or more can give Protected. That is the intended effect and the risk of this change.
 - Protected needs one more thing from Go: the shape of every request value at the operation is `text`, `number` or `flag`, or the names are limited and their values have such a shape. If a value of shape `any` or `structure`
   reaches the place, the record stays in Review even with a strong answer. This rule only blocks; it never grants.
-- Nothing is added to the request text. The shapes are saved as evidence and not sent ([standard](../../../standards/decision-model-requests.md#keep-proven-facts-in-the-record)).
+- Nothing is added to the request text. The shapes are saved as evidence and not sent ([standard](../../../../standards/decision-model-requests.md#keep-proven-facts-in-the-record)).
 
 ## 5. Cost and bounds
 
@@ -84,6 +84,7 @@ No more requests than today; the requests of records with removed limits get sho
 - `dict(request.args)` against `dict(request.json)`; `json_decode($x)` with and without `true`; `(string)` and `(array)` casts in PHP.
 - Document operations, SQL text, command, path and output each once, because all families use the flow.
 - Invented names: a package function called `parse` on an invented package is unknown.
+- **Vulnerable forms for each effect**: for every effect of 4.1 and each language, one form where the request still controls the operation after the function, such as `JSON.parse` into a document filter or `str.replace` that keeps a quote. These forms go into the paid check of section 8.
 
 ## 7. Acceptance criteria
 
@@ -97,9 +98,7 @@ No more requests than today; the requests of records with removed limits get sho
 
 ## 8. Measurement
 
-One scan before and one after, with the same inputs and model, of three applications chosen by a rule: the one with the most `judged_limits` in each of JavaScript, Python and PHP. Only
-records whose request changed are sent. At most 200 requests; the exact number comes from the preview before the first request. Pass rule: AC-2; and of the records that stayed in Review only because of a function in the new tables, at least
-half leave Review. If AC-2 fails for one effect, that effect is removed and the records that used it are sent again once.
+One scan before and one after, with the same inputs and model, of the applications chosen by a rule written into the run log before the first request: the one with the most `judged_limits` in each of JavaScript, Python and PHP, and the application whose scan issue 224 reports, named in the run log. Only records whose request changed are sent, plus the vulnerable forms of section 6. At most 150 requests; the exact number comes from the preview. Pass rule: AC-2 holds; every vulnerable form of section 6 is a finding or Review, none Protected; and of the records that stayed in Review only because of a function in the new tables, at least half leave Review. If AC-2 fails for one effect, that effect is removed and the records that used it are sent again once.
 
 ## 9. Documents
 
@@ -107,7 +106,7 @@ The guide pages that list supported functions and remaining limits, for each lan
 
 ## 10. What stays specific, and why
 
-The request readers of 4.3 belong to connectors: a framework defines what `req.get` returns. Functions of packages are not read here; [29](29-experiment-package-operations.md) tests a question for them.
+The request readers of 4.3 belong to connectors: a framework defines what `req.get` returns. Functions of packages are not read here; [29](../package-2-records-and-access/29-experiment-package-operations.md) tests a question for them.
 
 ## 11. Out of scope
 
@@ -116,3 +115,4 @@ The request readers of 4.3 belong to connectors: a framework defines what `req.g
 ## 12. Change log
 
 - 2026-12-15 · Drafted. About 28 counted files.
+- 2026-12-15 · Review 1: the application of issue 224 is in the measured set; vulnerable forms for each effect; cap 150.

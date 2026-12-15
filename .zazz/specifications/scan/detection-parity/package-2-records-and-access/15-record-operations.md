@@ -1,9 +1,9 @@
-# 15 — Operations on stored records
+# 15 Operations on stored records
 
-Branch `scan-record-operations`, base `stage` after [12](12-operation-names.md), [14](14-statement-columns.md) and the result of [29](29-experiment-package-operations.md). Wave 4. Base for patterns 17, 19 to 21, 23 and 26.
-Parent: [plan](README.md) · [shared contract](contract.md)
+Branch `scan-record-operations`, base `scan-operation-names`, after [14](14-statement-columns.md) and the result of [29](29-experiment-package-operations.md). Package 2, wave 2. Base for patterns 17, 19 to 21, 23, 26 and 39.
+Parent: [package 2](README.md) · [shared contract](../contract.md)
 
-Shorter: the answer of 29 decides section 2.4.
+The result of 29 decides one point of section 2.4.
 
 ## 1. Capability
 
@@ -23,7 +23,7 @@ One neutral fact says: this code reads, creates, changes or deletes records of t
 | `result` | Where the result goes: `sent`, `compared`, `written`, `unused`, `unknown`, with position |
 | `binding` | How the operation was recognized: `sql_text`, `contract`, `package_call`, `memory` |
 
-**Origin** of a value: `request`, `caller` (the identity that the server established, from [16](16-entry-access.md)), `stored`, `constant`, `unknown`, each with evidence. A value with two origins has both.
+**Origin** of a value: `request`, `caller` (the identity that the server established, from [16](16-entry-access.md)), `stored`, `constant`, `unknown`, each with evidence. A value with two origins has both. 15 saves these facts on the entry; it sends nothing.
 
 ### 2.1 SQL text
 
@@ -43,8 +43,9 @@ selectors.
 No list of methods. A call whose receiver comes from a package ([12](12-operation-names.md), with the superclass step) and that receives a request value is a candidate `package_call`:
 
 - Object arguments give fields by structure: `{ where: { id } }`, `filter(id=id)`, `['id' => $id]`. Go states the names and values as written and does not say which is a selector.
-- What the call does is the question of [29](29-experiment-package-operations.md). If it passed, its answer fills `action`. If it did not, `action` is `unknown`, and the families may use the operation only for Review.
-- The model class and its fields are read in general: a class or a call that lists fields with types, and references to another model. This replaces `belongsTo` and `ref` as fixed words: a **reference** is a field whose definition names another model of the project.
+- What the call does is the question of [29](29-experiment-package-operations.md). If it passed for that kind, its answer fills `action`, and records built on it stay at most Review. If it did not, `action` is `unknown`, and the families may use the operation only for Review.
+- **Models are read in general**, whatever form declares them: a class that extends a package class and lists its fields (`class Note extends Model` with `Note.init({...})`, a Django or SQLAlchemy model), or a call on a package object that receives a name and a literal map of fields and returns the model (`sequelize.define('Note', {...})`, `mongoose.model('Note', schema)`). Both forms give the same model with the same fields. Today a model declared by a call gives no authorization and no mass assignment record in JavaScript (pattern 39).
+- A **reference** is a field whose definition names another model of the project. This replaces `belongsTo` and `ref` as fixed words.
 
 ### 2.5 Same operation, one fact
 
@@ -58,12 +59,14 @@ Facts are built where the flow already is. At most 200 operations for each entry
 
 | AC | Criterion |
 | --- | --- |
-| AC-1 | The same note application, written with SQL text and parameters, a document database, an ORM, an invented ORM and a list in memory, gives equal facts for read, create, change and delete, in JavaScript, Python and PHP |
+| AC-1 | The same note application, written with SQL text and parameters, a document database, an ORM with a class model, the same ORM with a model declared by a call, an invented ORM and a list in memory, gives equal facts for read, create, change and delete, in JavaScript, Python and PHP |
 | AC-2 | Origins: a path parameter, a session value, a value read from the database by the session value, a constant, a mix |
 | AC-3 | A result that is sent through a helper, an object field or a list is `sent` |
 | AC-4 | `cache.get(id)`, `array.find` on a local literal, `http.get(url)` and a query builder that is never run give no `change` or `delete` |
 | AC-5 | No record and no request changes |
 | AC-6 | The contract's limits hold; scan time of the largest application is not higher than before |
+
+AC-1 to AC-4 are package tests; AC-5 is `recorddiff --requests` on all saved applications with zero differences.
 
 ## 5. Measurement
 
@@ -71,7 +74,7 @@ None here; the families measure.
 
 ## 6. What stays specific, and why
 
-Contracts that exist, because moving their records to the general way lost findings ([why](specific-code.md#where-this-does-not-work-with-the-measured-reason)). An unknown library is a `package_call` with unknown action. The fixed words of Sequelize and Mongoose for owners are removed when the general reference
+Contracts that exist, because moving their records to the general way lost findings ([why](../specific-code.md#where-this-does-not-work-with-the-measured-reason)). An unknown library is a `package_call` with unknown action. The fixed words of Sequelize and Mongoose for owners are removed when the general reference
 gives the same records.
 
 ## 7. Out of scope
@@ -81,3 +84,4 @@ Deciding whether the selection is allowed ([18](18-record-access.md)); row ident
 ## 8. Change log
 
 - 2026-12-15 · Drafted. About 40 counted files.
+- 2026-12-15 · Review 1 and docs audit: models declared by a call; 29 fills `action` with a Review cap only.

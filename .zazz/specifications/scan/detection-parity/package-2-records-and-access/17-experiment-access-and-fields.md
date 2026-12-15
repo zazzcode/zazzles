@@ -1,7 +1,7 @@
-# 17 — Experiment: permission for a chosen record, and sensitive fields
+# 17 Experiment: permission for a chosen record, and sensitive fields
 
-No product branch. Scripts and results on branch `parity-experiment-access`, base `stage`. Wave 1, beside the code. Decides [18](18-record-access.md) and a part of [19](19-field-writes.md).
-Parent: [plan](README.md) · [shared contract](contract.md)
+No product branch. Scripts and results on branch `parity-experiment-access`, base `stage`. Package 2; it may run once the owner approves the count, also while package 1 is built. Its result gates [18](18-record-access.md) and part B of [19](../package-3-check-families/19-field-writes.md), nothing else.
+Parent: [package 2](README.md) · [shared contract](../contract.md)
 
 ## 1. Questions to answer
 
@@ -12,7 +12,7 @@ Parent: [plan](README.md) · [shared contract](contract.md)
 ## 2. Why a new design
 
 The first question asked "which stored records can a request reach", with the whole handler as evidence. It found 16 of 32 reachable records and closed the other 16. The results page says what went wrong and what to change
-([learnings](../../../learnings/detection-generalization/README.md), record reach):
+([learnings](../../../../learnings/detection-generalization/README.md#what-was-accepted-and-what-was-not), record reach):
 
 | What failed | What is different here |
 | --- | --- |
@@ -23,7 +23,7 @@ The first question asked "which stored records can a request reach", with the wh
 | A closing answer closed the claim | No answer closes a claim alone. The policy needs a check that Go listed and that the model cites |
 | Wording was chosen on one application | Development records come from at least three applications and all three languages |
 
-It follows [requests to the decision model](../../../standards/decision-model-requests.md): the binding is a fact of Go, the request has one purpose and one closed verdict question, nothing in it argues against the question, every safe outcome is a choice of its own, and both sides are measured.
+It follows [requests to the decision model](../../../../standards/decision-model-requests.md): the binding is a fact of Go, the request has one purpose and one closed verdict question, nothing in it argues against the question, every safe outcome is a choice of its own, and both sides are measured.
 
 ## 3. The request
 
@@ -59,11 +59,11 @@ With `_cite`, the model names the number of the condition or check it relied on,
 
 ## 5. Records
 
-- Built by a script from saved reports and the pinned source, for operations that have a record today and for those that 14 can read. The script takes the structure from the same rules as 14 and 16, by hand where code does not exist yet. The results page says how often by hand.
+- Built by a script from saved reports and the pinned source, for operations that have a record today and for those that [14](14-statement-columns.md) can read. The script takes the structure from the same rules as 14 and [16](16-entry-access.md), by hand where code does not exist yet. The results page says how often by hand.
 - **Labels** by two Opus readers, separately, from the exact text that is sent, before any answer. Records on which they disagree are reported and leave the count.
 - **Development**: the 90 labeled records of the first experiment may be used, at most 40 of them, from at least three applications. One rewording of question and answers is allowed, then both are frozen.
-- **Check set A**: at least 120 records that no experiment has used. At least 20 reachable and 20 limited records for each language. If an application set cannot give this for a language, that language is *not measured*.
-- **Check set B**: at least 40 writes with a sensitive and 40 with an ordinary field, with at least 10 of each kind for each language. Synthetic ones are allowed up to half and are reported apart.
+- **Check set A**: 120 records that no experiment has used, at least 50 reachable and 50 limited or public, from all three languages. The pass rule is decided on this pooled set. Each language is reported; a language with at least 40 reachable and 40 limited records is also decided alone, any other is reported as *not decided for this language*.
+- **Check set B**: 80 writes, 40 with a sensitive and 40 with an ordinary field, pooled over the three languages. Synthetic ones are allowed up to half and are reported apart.
 - Names that give the answer away are neutralized by a written list, and comments are removed, before labeling.
 
 ## 6. Count, fixed now
@@ -71,13 +71,13 @@ With `_cite`, the model names the number of the condition or check it relied on,
 | Use | At most |
 | --- | ---: |
 | A, wording: 40 records, two wordings | 80 |
-| A, check set | 160 |
-| A, the same records with today's three authorization questions, as comparison | 160 |
+| A, check set | 120 |
+| A, the same records with today's three authorization questions, as comparison | 120 |
 | A, neutral sentence, 30 records | 30 |
 | B, wording: 20 records, two wordings | 40 |
 | B, check set | 80 |
 | B, neutral sentence, 20 records | 20 |
-| **Total** | **570** |
+| **Total** | **490** |
 
 One attempt for each request, no retries, a hard stop at the count that the owner approves after the requests are built. `gpt-6-luna` decides. No second model is asked.
 
@@ -90,10 +90,12 @@ One attempt for each request, no retries, a hard stop at the count that the owne
 | Reachable records answered `no_limit` or `limit_can_be_changed` | at least 80% |
 | Reachable records that the policy of section 8 would close | 0 |
 | Limited or public records answered `no_limit` or `limit_can_be_changed` | at most 15% |
-| Reachable and limited records for each measured language | found at least 70%, wrong at most 20% |
+| Each language decided alone (40 and 40 or more) | found at least 70%, wrong at most 20% |
 | Better than today's three questions on the same records | not worse on either kind of error by more than the neutral sentence moves |
 
-**B**: sensitive fields answered `decides_privilege` at least 80%; ordinary fields answered so at most 10%.
+All rows of A are measured on the pooled set unless the row says otherwise.
+
+**B**, pooled: sensitive fields answered `decides_privilege` at least 80%; ordinary fields answered so at most 10%.
 
 ## 8. What each result means
 
@@ -103,7 +105,7 @@ One attempt for each request, no retries, a hard stop at the count that the owne
 | A finds at least 60%, with at most 15% wrong | The question ships, and its answers raise nothing above Review. They are shown as information |
 | A finds less | No question. 18 ships as records in Review with the facts, **without a request**: operation, chosen field, other conditions, checks. Missed becomes visible in every language |
 | Today's three questions are better | They are used for the new records, under the existing protocol with a new neutral contract text |
-| B passes | 19 sends it. Otherwise a named field gives Review only when its role is proven from the code: a check somewhere reads this field to decide access |
+| B passes | [19](../package-3-check-families/19-field-writes.md) sends it. Otherwise a named field gives Review only when its role is proven from the code: a check somewhere reads this field to decide access |
 
 Whatever happens, no model answer alone marks a record as Protected or not applicable.
 
@@ -123,3 +125,4 @@ Nothing. The request names the statement and the project's own code. Records fro
 ## 11. Change log
 
 - 2026-12-15 · Drafted.
+- 2026-12-15 · Review 1: pooled check sets with a size that can decide the rule; its result gates 18 and 19 only; 490 requests.

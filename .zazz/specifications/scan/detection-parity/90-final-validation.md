@@ -1,6 +1,8 @@
-# 90 — Final validation with the sample applications
+# 90 Final validation with the sample applications
 
-Wave 6, last. Several branches, see section 9. Parent: [plan](README.md) · [shared contract](contract.md)
+The last wave of the whole plan, after package 3 or after the last package the owner chose to build. Several branches, see section 9.
+Each package has its own smaller validation; this one is the only judged scan of all sample applications.
+Parent: [plan](README.md) · [shared contract](contract.md)
 
 This file may name applications. It is for the lead, the analysts and the checkers. **Agents who implement or review scanner code do not read answer keys, result tables, checks, summaries or per-record results, and do not need this file.**
 
@@ -22,7 +24,7 @@ Local, outside Git. The start prompt gives its path; here it is `$EVAL`.
 | `bin/free.sh SCANNER OUTDIR app…` | Scan without a model | Section 3 |
 | `bin/judged.sh SCANNER OUTDIR app…` | Judged scan: `gpt-6-luna`, no cap, `JUDGE_RPM=4500`, `JUDGE_TPM=1800000`. It passes only the OpenAI key to the scanner | Section 4. The script reads the key from the `.env` of one worktree; set the path in its line `ENVF` |
 | `bin/judged-entry.sh` | The same for one entry, with `EXTRA` and `LABEL` | Paid checks during the package |
-| `bin/diff_records.py OLD NEW app…` | Compares records of two folders | Until `tools/recorddiff` ([02](02-parity-table.md)) exists, and once beside it |
+| `bin/diff_records.py OLD NEW app…` | Compares records of two folders | Until `tools/recorddiff` ([02](package-1-following-code/02-parity-table.md)) exists, and once beside it |
 | `bin/compare.py A B [-v]` | Compares the status of two judged reports of one application | Section 4 |
 
 The twelve: ThreatByte, vulnerable-node, DVWA, vulnerable-typescript-app, nodejs-goof, python-insecure-app, vulnerable-python-app, vuln-symfony, vuln-nextjs (and its exported pollution fixtures), oss-oopssec-store, juice-shop, vulnpy. For vulnerable-python-app the scan of the copy without comments, `vulnerable-python-app-blanked`, is the one
@@ -40,7 +42,7 @@ The lead does this. An implementer gets the counts and a synthetic form of a pro
 
 ## 4. At the end: one frozen scanner, all twelve
 
-1. **Freeze.** All waves are merged, the checks pass, and no detection change is open. Note the commit, the build and its digest. From here on, a change of the scanner starts this section again, and section 5 is not repeated.
+1. **Freeze.** All chosen packages are merged, the checks pass, and no detection change is open. Note the commit, the build and its digest. From here on, a change of the scanner starts this section again, and section 5 is not repeated.
 2. **Plan.** Preview the request count for each application. The first round had about 1,250 judged records for the twelve and the fixtures. Write the expected new number and the rules of step 6 into the run log before the first request.
 3. **Scan** with `judged.sh`, all twelve and the fixtures. Transport retries of the scanner are allowed, nothing else. Every application must end with `failed=0` and nothing left unjudged.
 4. **Tables.** One Opus analyst for each application writes a new table by `BRIEF-analyst-phase2.md`, with the old result beside the new one for each key row.
@@ -67,10 +69,10 @@ The lead does this. An implementer gets the counts and a synthetic form of a pro
 2. After section 4 is complete, one Opus agent that has seen no result writes the key from the source by `BRIEF-analyst.md`. The lead stores its digest.
 3. The frozen scanner scans it **once**: offline and judged.
 4. A second agent writes the table, a third checks it. The same counting rule.
-5. The result is reported as it is. Nothing is tuned on it in this package. A cause that it shows becomes a pattern in a new issue, without the application's names.
+5. The result is reported as it is. Nothing is tuned on it in this plan. A cause that it shows becomes a pattern in a new issue, without the application's names.
 
-**`vuln-django-play-plus`**, a second unseen Python test, as soon as its extension is built. Its `.zazz/` folder, its issue, its tests and its pull requests hold the answers. Nobody who works on the scanner reads them, and the key agent of this test writes its key from the application source first and compares with those answers afterward. If the extension is not
-ready, the plan reports "not measured" and the test stays open.
+**`vuln-django-play-plus`**, a second unseen Python test, when its extension is built; otherwise "not measured". Nobody who works on the
+scanner reads its `.zazz/` folder, issue, tests or pull requests. Its key agent writes the key from the source first, then compares.
 
 Report both apart from the twelve. Both are Python. JavaScript and PHP stay without an unseen application; say so.
 
@@ -116,6 +118,7 @@ is the same as the scanned commit, it has its own attack tests, a licence and a 
 | AC-3 | Old and new are counted by the same rule, and each changed row has a cause |
 | AC-4 | `capital` was scanned once, with the frozen build, and its key is older than the scan |
 | AC-5 | Every claim names application, language, judge and number. What was not measured is listed |
+| AC-8 | The pass rules of section 4, step 6, are in the run log before the first request of step 3 |
 | AC-6 | Sample exports are equal to a second export from the same JSON |
 | AC-7 | The summary names the repair candidate and the owner's next decision |
 
@@ -126,3 +129,4 @@ About 1,200 to 2,200 requests for the twelve and up to 150 for each unseen appli
 ## 11. Change log
 
 - 2026-12-15 · Drafted at the owner's request to move the remaining sample work into this package.
+- 2026-12-15 · Review 1: last wave of the whole plan; each package has its own validation.

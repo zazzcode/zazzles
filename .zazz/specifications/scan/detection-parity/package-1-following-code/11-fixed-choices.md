@@ -1,9 +1,9 @@
-# 11 — A value picked from a fixed list
+# 11 A value picked from a fixed list
 
-Branch `scan-fixed-choices`, base `scan-helper-results`. Wave 3. Pattern 29.
-Parent: [plan](README.md) · [shared contract](contract.md)
+Branch `scan-fixed-choices`, base `scan-helper-results`. Package 1, wave 5. Pattern 29.
+Parent: [package 1](README.md) · [shared contract](../contract.md)
 
-Shorter: it builds on the element rules of [06](06-functions-and-elements.md) and the shapes of [08](08-standard-operations.md).
+It builds on the element rules of [06](06-functions-and-elements.md) and the shapes of [08](08-standard-operations.md).
 
 ## 1. Capability
 
@@ -12,11 +12,13 @@ When the request only selects one of the values that the code lists, the selecte
 ## 2. Why
 
 `[s for s in ("a", "b") if s == x][0]` makes the request the file name. One such selection gave 64 false sources in one application. Lookups by key are right today; searches and membership tests are not
-([pattern 29](01-patterns.md#29-a-value-picked-from-a-fixed-list)).
+([pattern 29](../01-patterns.md#29-a-value-picked-from-a-fixed-list)).
 
 ## 3. Behavior
 
 One neutral rule: **a value is fixed when every place it can come from is a literal of the source that no request can change.** The scanner proves where the value comes from and not what the condition means.
+
+A **literal list** here is a list, tuple, set or array literal whose items are literals, or a name with exactly one such definition. A text literal is never a list: `x in "abc"` and `"abc".includes(x)` test for a part of the text, so the value can be any part of it.
 
 | Form | Result |
 | --- | --- |
@@ -25,15 +27,16 @@ One neutral rule: **a value is fixed when every place it can come from is a lite
 | `LIST.includes(x) ? x : 'a'`, `x if x in LIST else "a"`, `in_array($x, LIST, true) ? $x : 'a'`, and the same as an `if` that leaves | on the arm where the test holds: an item of the list |
 | `in_array` without the strict flag, a comparison after a conversion, a test of another value | nothing proven: today's result |
 | A list that code outside the statement can change, a list with a request value in it, a spread of unknown values | nothing proven |
+| A membership test against a text literal (`x in "abc"`, `"abc".includes(x)`, `strpos`) | nothing proven |
 
 - The proof reads the list from its one definition. A name that is reassigned, or a list that is passed to an unread function, proves nothing.
 - The result is a constant with up to 64 alternatives. The selecting value is kept as `selected_by`, not as a source.
 - A membership test as a guard uses the guard kinds that the families have (`finite_allowlist` for a path). Go lists the guard and the model judges it, as today.
 - An existing proof in Python (`langpy/finite_selection.go`) and the PHP tests (`langphp/guards.go`) are the base. JavaScript gets the same.
 
-The tested value of a PHP `match` also stops being a source of the result here (`langphp/flow.go:274`): the language defines that only the arm values are returned.
+The tested value of a PHP `match` also stops being a source of the result here (today the default case of `evalNative`, `langphp/flow.go:274`, combines all children): the language defines that only the arm values are returned.
 
-This is a **precision step** ([contract, rule 2](contract.md#1-invariants)) and the only specification that takes sources away. It is allowed because the whole way was read: the list, the selection and the result. Anything unread on that way keeps the source.
+This is a **precision step**, one of the exceptions of [contract, rule 1.2](../contract.md#1-invariants), and the only specification in package 1 that takes sources away. It needs the owner's approval (decision 1 of [package 1](README.md#decisions-for-the-owner)). It is allowed because the whole way was read: the list, the selection and the result. Anything unread on that way keeps the source.
 
 ## 4. Cost
 
@@ -46,11 +49,13 @@ Each proof reads one list of at most 256 items and one condition, once. Above th
 | AC-1 | Every row of the table in three languages, with a safe form and a twin where one literal is replaced by a request value |
 | AC-2 | Records that lose a source: each one is read by a second person from the source of a fixture that has the same form. The lead explains each on the saved applications |
 | AC-3 | No known vulnerable record is lost or becomes Protected |
-| AC-4 | Mutated lists, loose comparisons and aliases keep the source |
+| AC-4 | Mutated lists, loose comparisons, aliases and text literals keep the source |
+
+AC-1, AC-3 and AC-4 are package tests; AC-3 also uses `recorddiff` on all saved applications.
 
 ## 6. Measurement
 
-Records that disappear need no request. Changed ones: at most 60, standard pass rule.
+Records that lose a source need no request when they lose their record entirely; the lead lists them. Records that change: at most 60 requests. Pass: the standard pass rule, and every vulnerable twin of AC-1 stays a finding or Review.
 
 ## 7. What stays specific, and why
 
@@ -59,3 +64,4 @@ Nothing.
 ## 8. Change log
 
 - 2026-12-15 · Drafted. About 18 counted files.
+- 2026-12-15 · Review 1: a text literal is not a list.

@@ -1,6 +1,6 @@
 # Patterns that Code Scan misses or reports wrongly
 
-Catalog for the [detection parity package](README.md). Each pattern can occur in any application. The examples are
+Catalog for the [detection parity plan](README.md). Each pattern can occur in any application. The examples are
 synthetic. The facts per language and family are in the [inventory](inventory.md).
 
 **How this was made.** The checked results of twelve applications gave the list of causes. The examples were then written
@@ -13,16 +13,16 @@ result of such a scan unless it says "read from code". File and line refer to `o
 
 *Are these strictly gaps in the Go code, or would this also improve what is passed to the decision model?*
 
-Mostly Go, and not only Go. There are 37 patterns:
+Mostly Go, and not only Go. There are 39 patterns:
 
 | What has to change | Patterns | Count |
 | --- | --- | ---: |
-| Only the Go part: entries, operations, value flow, bindings | 1–9, 11–16, 19, 23, 29, 32, 33, 35 | 21 |
+| Only the Go part: entries, operations, value flow, bindings | 1 to 9, 11 to 16, 19, 23, 29, 32, 33, 35, 38, 39 | 23 |
 | Go, and text that goes to the model with it (a contract, an entry note, a removed limit) | 10, 18, 21, 22, 24, 25, 26, 31 | 8 |
 | Go, and a question or a policy | 17, 20, 27, 28 | 4 |
 | Not a missing record: evidence, question or policy only | 30, 34, 36, 37 | 4 |
 
-Counted the other way, the Go part takes part in 33 of 37, the evidence text in 11, a question in 4 and a policy in 4. Some
+Counted the other way, the Go part takes part in 35 of 39, the evidence text in 11, a question in 4 and a policy in 4. Some
 patterns count more than once here.
 
 The same split on known weaknesses, from the checked tables:
@@ -30,8 +30,8 @@ The same split on known weaknesses, from the checked tables:
 | Result in the first round | Rows | What they need |
 | --- | ---: | --- |
 | Missed: the form is covered and something broke on the way | 17 | Go only. The model never saw any of them |
-| Covered in this language in another form, or only in another language | 95 | 42 need only a Go binding to questions that exist. 26 also need a tested question: 22 of access to a chosen record, 4 of a named sensitive field. 9 ask for a CSRF check that no language has, and 18 are single forms outside this package |
-| Known in no language | 95 | Outside this package, by the owner's decision |
+| Covered in this language in another form, or only in another language | 95 | 42 need only a Go binding to questions that exist. 26 also need a tested question: 22 of access to a chosen record, 4 of a named sensitive field. 9 ask for a CSRF check that no language has, and 18 are single forms outside this plan |
+| Known in no language | 95 | Outside this plan, by the owner's decision |
 
 What follows from it:
 
@@ -41,54 +41,56 @@ What follows from it:
   catalog are meant to replace a part of them, not to add to them.
 - New operations should bind to the questions that exist. That keeps every measured answer and needs no new wording.
 - One new question is needed, for access to a chosen record. It decides 22 of the 95 rows, and its first form failed. It gets
-  its own [experiment](17-experiment-access-and-fields.md) first. One existing question, about file names, gets a clearer choice.
+  its own [experiment](package-2-records-and-access/17-experiment-access-and-fields.md) first. One existing question, about file names, gets a clearer choice.
 
 ## Legend
 
 - **Silent**: the report gives no hint. *No*: a gap or a Review record shows it. *Half*: a gap exists, but it does not say
   that an operation was lost.
 - **Kind**: G = Go part, E = evidence text, Q = question or choices, P = policy.
-- **Plan**: the specification that owns the pattern, or the [standalone fix](standalone-fixes.md) (S).
+- **Plan**: the specification that owns the pattern, or the [standalone fix](standalone-fixes.md) (S). Specifications 02 to 13 are in package 1, 12 and 14 to 18 and 29 in package 2, 19 to 28 in package 3.
 
 | # | Pattern | JS/TS | Python | PHP | Silent | Kind | Plan |
 | ---: | --- | --- | --- | --- | --- | --- | --- |
-| 1 | A value set in one arm of a choice statement | lost | lost | partly | yes | G | [05](05-branch-paths.md), [10](10-choice-evidence.md) |
-| 2 | Code inside a function that is passed on or declared locally | lost | partly | lost | yes | G | [06](06-functions-and-elements.md) |
-| 3 | An element of a collection in a loop or comprehension | lost | lost | found | half | G | [06](06-functions-and-elements.md) |
-| 4 | A value written into a part of an object or list | partly | lost | found | yes | G | [07](07-bindings-and-objects.md) |
-| 5 | A binding that takes a value apart | partly | partly | lost | half | G | [07](07-bindings-and-objects.md) |
-| 6 | A method of an object the code creates | lost | lost | found | yes | G | [07](07-bindings-and-objects.md) |
+| 1 | A value set in one arm of a choice statement | partly | lost | partly | yes | G | [05](package-1-following-code/05-branch-paths.md) |
+| 2 | Code inside a function that is passed on or declared locally | lost | partly | lost | yes | G | [06](package-1-following-code/06-functions-and-elements.md) |
+| 3 | An element of a collection in a loop or comprehension | lost | lost | found | half | G | [06](package-1-following-code/06-functions-and-elements.md) |
+| 4 | A value written into a part of an object or list | partly | lost | found | yes | G | [07](package-1-following-code/07-bindings-and-objects.md) |
+| 5 | A binding that takes a value apart | partly | partly | lost | half | G | [07](package-1-following-code/07-bindings-and-objects.md) |
+| 6 | A method of an object the code creates | lost | lost | found | yes | G | [07](package-1-following-code/07-bindings-and-objects.md) |
 | 7 | A field lost where branches join | found | found | lost | yes | G | S5 |
-| 8 | An operation behind the helper limit | half | lost | lost | yes | G | [03](03-work-budget.md), [04](04-visible-stops.md) |
-| 9 | Output of a call nobody models, behind a helper | lost | not checked | not checked | yes | G | [09](09-helper-results.md) |
-| 10 | Standard functions of the language treated as unknown | Review | Review | Review | no | G E | [08](08-standard-operations.md) |
-| 11 | Work that doubles with every branch or call | slow | stops | stops | yes | G | [03](03-work-budget.md) |
-| 12 | Routes registered in a function, a chain or a table | lost | lost | not a form | yes | G | S3, [13](13-handler-registration.md) |
-| 13 | The handler lives in another module or a class | partly | lost | found | half | G | [13](13-handler-registration.md) |
-| 14 | A server callback without a framework | lost | lost | not a form | yes | G | S6, [13](13-handler-registration.md) |
-| 15 | An operation under another name | lost | partly | not checked | yes | G | [12](12-operation-names.md) |
-| 16 | A setting, log or form in another function or module | lost | lost | lost | yes | G | [12](12-operation-names.md), separate |
-| 17 | The request chooses a record | partly | lost | partly | yes | G Q P | [14](14-statement-columns.md), [15](15-record-operations.md), [17](17-experiment-access-and-fields.md), [18](18-record-access.md) |
-| 18 | Who may call this entry | Express | none | Symfony | yes | G E | [16](16-entry-access.md) |
-| 19 | The request chooses which fields are written | ORM only | none | objects | yes | G | [19](19-field-writes.md) |
-| 20 | A named sensitive field comes from the request | none | none | Symfony | yes | G Q | [17](17-experiment-access-and-fields.md), [19](19-field-writes.md) |
-| 21 | A password stored with a fast digest or as text | one form | none | partly | yes | G E | [20](20-credential-storage.md) |
-| 22 | Server state or an error inside a response | whole body | none | partly | yes | G E | [21](21-state-exposure.md) |
-| 23 | A credential field of a row inside a response | ORM relation | none | Symfony | yes | G | [21](21-state-exposure.md) |
-| 24 | A weak setting in code or a deployment file | cookies | none | most | yes | G E | [22](22-settings.md) |
-| 25 | Operations of a document database | found | none | none | yes | G E | [23](23-document-databases.md) |
-| 26 | Answers that reveal an account; weak recovery | partly | none | found | yes | G E | [24](24-account-flows.md) |
-| 27 | The reply of another service used as data | lost | partly | lost | yes | G P | [25](25-service-replies.md) |
-| 28 | A function that keeps only the file name | wrong | wrong | partly | no | G E Q | [26](26-file-name-controls.md) |
-| 29 | A value picked from a fixed list | partly | wrong | partly | no | G | [11](11-fixed-choices.md) |
-| 30 | Which sanitizer, and which version | Review | not checked | not checked | no | E | [27](27-library-evidence.md) |
-| 31 | A URL attribute that cannot run script | wrong | not a form | not a form | no | G E | [28](28-browser-values.md) |
-| 32 | Browser values that reach the page another way | lost | not a form | not a form | yes | G | [28](28-browser-values.md) |
-| 33 | Browser script inside a page the server builds | partly | partly | lost | yes | G | [28](28-browser-values.md) |
+| 8 | An operation behind the helper limit | half | lost | lost | yes | G | [03](package-1-following-code/03-work-budget.md), [04](package-1-following-code/04-visible-stops.md) |
+| 9 | Output of a call nobody models, behind a helper | lost | not checked | not checked | yes | G | [09](package-1-following-code/09-helper-results.md) |
+| 10 | Standard functions of the language treated as unknown | Review | Review | Review | no | G E | [08](package-1-following-code/08-standard-operations.md) |
+| 11 | Work that doubles with every branch or call | slow | stops | stops | yes | G | [03](package-1-following-code/03-work-budget.md) |
+| 12 | Routes registered in a function, a chain, a table or by a decorator | lost | lost | not a form | yes | G | S3, [13](package-1-following-code/13-handler-registration.md) |
+| 13 | The handler lives in another module or a class | partly | lost | found | half | G | [13](package-1-following-code/13-handler-registration.md) |
+| 14 | A server callback without a framework | lost | lost | not a form | yes | G | S6, [13](package-1-following-code/13-handler-registration.md) |
+| 15 | An operation under another name | lost | partly | not checked | yes | G | [12](package-2-records-and-access/12-operation-names.md) |
+| 16 | A setting, log or form in another function or module | lost | lost | lost | yes | G | [12](package-2-records-and-access/12-operation-names.md), separate |
+| 17 | The request chooses a record | partly | lost | partly | yes | G Q P | [14](package-2-records-and-access/14-statement-columns.md), [15](package-2-records-and-access/15-record-operations.md), [17](package-2-records-and-access/17-experiment-access-and-fields.md), [18](package-2-records-and-access/18-record-access.md) |
+| 18 | Who may call this entry | Express | none | Symfony | yes | G E | [16](package-2-records-and-access/16-entry-access.md), [18](package-2-records-and-access/18-record-access.md) |
+| 19 | The request chooses which fields are written | ORM only | none | objects | yes | G | [19](package-3-check-families/19-field-writes.md) |
+| 20 | A named sensitive field comes from the request | none | none | Symfony | yes | G Q | [17](package-2-records-and-access/17-experiment-access-and-fields.md), [19](package-3-check-families/19-field-writes.md) |
+| 21 | A password stored with a fast digest or as text | one form | none | partly | yes | G E | [20](package-3-check-families/20-credential-storage.md) |
+| 22 | Server state or an error inside a response | whole body | none | partly | yes | G E | [21](package-3-check-families/21-state-exposure.md) |
+| 23 | A credential field of a row inside a response | ORM relation | none | Symfony | yes | G | [21](package-3-check-families/21-state-exposure.md) |
+| 24 | A weak setting in code or a deployment file | cookies | none | most | yes | G E | [22](package-3-check-families/22-settings.md) |
+| 25 | Operations of a document database | found | none | none | yes | G E | [23](package-3-check-families/23-document-databases.md) |
+| 26 | Answers that reveal an account; weak recovery | partly | none | found | yes | G E | [24](package-3-check-families/24-account-flows.md) |
+| 27 | The reply of another service used as data | lost | partly | lost | yes | G P | [25](package-3-check-families/25-service-replies.md) |
+| 28 | A function that keeps only the file name | wrong | wrong | partly | no | G E Q | [26](package-3-check-families/26-file-name-controls.md) |
+| 29 | A value picked from a fixed list | partly | wrong | partly | no | G | [11](package-1-following-code/11-fixed-choices.md) |
+| 30 | Which sanitizer, and which version | Review | not checked | not checked | no | E | cut |
+| 31 | A URL attribute that cannot run script | wrong | not a form | not a form | no | G E | [28](package-3-check-families/28-browser-values.md) |
+| 32 | Browser values that reach the page another way | lost | not a form | not a form | yes | G | [28](package-3-check-families/28-browser-values.md) |
+| 33 | Browser script inside a page the server builds | partly | partly | lost | yes | G | [28](package-3-check-families/28-browser-values.md) |
 | 34 | Conversions and escapes before a SQL call | explained | not checked | wrong | no | E Q | separate |
 | 35 | Compiling code without running it | not a form | wrong | not a form | no | G | S7 |
 | 36 | An answer accepted against the record's own facts | all | all | all | yes | P | S2 |
-| 37 | A limit far from the operand blocks the claim | no | no | one family | no | P | [04](04-visible-stops.md) |
+| 37 | A limit far from the operand blocks the claim | no | no | one family | no | P | cut |
+| 38 | A URL fetch by a function of the language | found | found | Symfony only | yes | G | S10 |
+| 39 | A model declared by a call instead of a class | partly | not checked | not a form | yes | G | [15](package-2-records-and-access/15-record-operations.md), [18](package-2-records-and-access/18-record-access.md), [19](package-3-check-families/19-field-writes.md) |
 
 ## A. Following the code
 
@@ -113,9 +115,9 @@ switch ($_GET['m']) { case 'a': $c = 'ping ' . $_GET['h']; case 'b': system($c);
 
 | Language | Cause |
 | --- | --- |
-| JavaScript | Each statement of a case runs alone from the state before the `switch` (`langjs/flow.go:391-411`), so an assignment never reaches the next statement |
+| JavaScript | Each statement of a case runs alone from the state before the `switch` (`langjs/flow.go:391-411`), so an assignment never reaches the next statement of the arm. A value used after the statement is found today |
 | Python | `match_statement` has no case in `stmt` (`langpy/control.go:84-85`). Its children are evaluated in one line, so the last arm overwrites the first, a `return` inside an arm is not a return, and captured names get no value |
-| PHP | Each case starts from the state before the `switch` (`langphp/control.go:428-449`), so fallthrough is lost. `match` is found, but the tested value is wrongly counted as part of the result (`langphp/flow.go:274`) |
+| PHP | Each case starts from the state before the `switch` (`langphp/control.go:428-449`), so fallthrough is lost. `langphp` has no case for `match`: the default case of `evalNative` (`langphp/flow.go:274`) combines all children, so the arm values are found and the tested value is wrongly counted as part of the result |
 
 JavaScript leaves the gap `unsupported_control_flow`; Python and PHP leave nothing. Zazzles issue 168 covers JavaScript.
 
@@ -259,7 +261,8 @@ JavaScript 17 s, PHP 5 s, Python over 40 s.
 
 Read from code: joining two branches appends the gaps and the evidence of both without removing equal ones
 (`langpy/values.go:36,42`, `langphp/values.go:248-253`). Both branches hold everything from before, so the lists double at each `if`.
-JavaScript removes equal gaps above 64 (`langjs/flow.go:916-973`). The cause of the slow helper calls was not isolated.
+JavaScript removes equal gaps above 64 (`langjs/flow.go:916-973`). The cause of the slow helper calls was not isolated. The times depend on the form of
+the code, in PHP more than elsewhere: an `if` that assigns a field doubles differently from one that extends a string.
 
 ## B. Finding entries and names
 
@@ -279,9 +282,19 @@ def create_app():
     return app                                                    # no entry, no gap
 ```
 
+```python
+from bottle import route, Bottle
+app = Bottle()
+@route("/a")                                                     # no entry
+def a(): ...
+@app.get("/b")                                                   # no entry; only app.route(path, method, callback) is read
+def b(): ...
+```
+
 JavaScript keeps only top-level receivers (`langjs/modules.go:250-254`) and asks for a plain name before the dot
 (`langjs/analysis.go:118-121`). Python reads module variables only (`langpy/routes.go:45-48`). A function that creates and returns the
-application is the usual form in Flask. The report of such a project is empty and looks clean. PHP files are entries by themselves.
+application is the usual form in Flask. The report of such a project is empty and looks clean. Bottle is read only in the call form
+(`langpy/entry_adapters.go:114-133`). PHP files are entries by themselves.
 
 ### 13. The handler lives elsewhere
 
@@ -308,18 +321,18 @@ const run = cp.exec; run(c)                                       // no record
 ```
 
 ```python
-fetch = urlopen; fetch(u)                                         # no record. run = os.system; run(c) has one
+fetch = urlopen; fetch(u)                                         # no record. run = os.system; run(c) has one at module level only
 s = requests.Session(); s.get(u); http.client.HTTPConnection(host)                # no record
 ```
 
 JavaScript reads imports at the top level of a file only (`langjs/modules.go:189-243`). Python compares a fixed list of full names
-(`langpy/calls.go:325-335`).
+(`langpy/calls.go:325-335`); an alias held in a local name inside a handler gives no record.
 
 ### 16. A setting, a log or a form somewhere else
 
 An access log middleware counts only in the route's own module, and only as a default import (`langjs/log_access.go:300`). A
 field rule of a form counts only when the handler that receives the form also renders it (`langpy/validation.go:20-57`). The first
-half is in this package. The form half is a validation topic and stays separate.
+half is in this plan ([12](package-2-records-and-access/12-operation-names.md)). The form half is a validation topic and stays separate.
 
 ## C. Recognizing the operation
 
@@ -462,14 +475,38 @@ it changes judged PHP records and needs its own measurement.
 - `compile()` builds a code object and runs nothing (`langpy/code_redirect.go:22`). S7.
 - "Not a password" gives Protected, also for a setting whose only purpose is to hash passwords (`judge/account.go:193-196`). S2.
 - Every loop in a PHP handler blocks a deserialization claim, also one that never touches the value
-  (`langphp/deserialization.go:123`). Other families weigh such a limit. Specification 04 states one rule.
+  (`langphp/deserialization.go:123`). Other families weigh such a limit. Cut from this plan: a fix would move records toward Protected,
+  and the record stays visible in Review.
 
-## Not in this package
+### 38. A URL fetch by a function of the language
+
+```php
+echo file_get_contents("http://" . $_GET['h']);                 // path traversal record only, no SSRF record
+$c = curl_init($_GET['url']); curl_exec($c);                     // no SSRF record
+```
+
+The PHP reader of URL functions returns when the project is not a Symfony project (`langphp/php_url_open.go:21`). These functions
+belong to the language and its bundled extensions. S10.
+
+### 39. A model declared by a call
+
+```js
+const Note = sequelize.define('Note', { body: DataTypes.STRING });   // Note.destroy({ where: { id: req.params.id } }): no record
+```
+
+The same handlers with `class Note extends Model` and `Note.init(...)` give authorization and mass assignment records. The model
+identity accepts a class or `mongoose.model(...)` (`langjs/xss_storage.go:268-343`), not a model returned by another call. The general
+model reading of [15](package-2-records-and-access/15-record-operations.md) covers both forms.
+
+## Not in this plan
 
 | Topic | Why |
 | --- | --- |
+| Evidence for each arm of a choice statement (issue 168, second half) | Cut: it finds nothing new and changes judged requests |
+| Library name and version in the request (pattern 30) | Cut: evidence only |
+| A limit far from the operand in PHP deserialization (pattern 37) | Cut: it moves records toward Protected |
 | Hard-coded secrets, login attempt limits, container user, missing CSRF protection, resource limits | In no language. The owner put them out of scope |
-| A precise connector for one more framework | Each is work of its own. Specification 13 gives the routes of an unknown framework general entries whose records stop at Review |
+| A precise connector for one more framework | Each is work of its own. Specification 13 gives the routes of any framework general entries; without a framework line their records stop at Review |
 | Flaws inside a dependency | Dependency Audit, or a version contract of its own |
 | One sink shown several times | Presentation |
 | Values kept in module or global variables between two requests | Needs a state model. No measured miss |
@@ -478,10 +515,10 @@ it changes judged PHP records and needs its own measurement.
 
 | Issue | Where | Why |
 | --- | --- | --- |
-| 224 | In this package: [06](06-functions-and-elements.md) and [08](08-standard-operations.md) | Inline functions and standard functions; each criterion is listed there |
-| 168 | In this package: [05](05-branch-paths.md), then [10](10-choice-evidence.md) | 05 stops the loss in three languages, 10 delivers the issue's evidence per path |
-| 212 | Separate, after [22](22-settings.md) | It needs a candidate per written cookie and the code that reads it back. 22 covers framework settings only and gives it the shared checks |
-| 207 | Separate, after [18](18-record-access.md) | Ranking and comparison oracles both read the facts that 18 creates |
+| 224 | In this plan: [06](package-1-following-code/06-functions-and-elements.md) and [08](package-1-following-code/08-standard-operations.md) | Inline functions and standard functions; each criterion is listed there |
+| 168 | In this plan: [05](package-1-following-code/05-branch-paths.md) | 05 stops the loss in three languages, with shared labels, `throw` and fallthrough. The evidence for each path and the comparison of revisions stay on the issue |
+| 212 | Separate, after [22](package-3-check-families/22-settings.md) | It needs a candidate per written cookie and the code that reads it back. 22 covers framework settings only and gives it the shared checks |
+| 207 | Separate, after [18](package-2-records-and-access/18-record-access.md) | Ranking and comparison oracles both read the facts that 18 creates |
 | 155, 154 | No relation | New evidence about usage and state limits that no language has |
-| 151 | Separate | It binds a report to a revision. [04](04-visible-stops.md) gives it better coverage facts |
-| 170 | Separate | A fourth language. It can use the neutral contracts of this package |
+| 151 | Separate | It binds a report to a revision. [04](package-1-following-code/04-visible-stops.md) gives it better coverage facts |
+| 170 | Separate | A fourth language. It can use the neutral contracts of this plan |

@@ -1,7 +1,7 @@
-# 14 — Which column a value meets in a SQL statement
+# 14 Which column a value meets in a SQL statement
 
-Branch `scan-statement-columns`, base `scan-parity-table`. Wave 1, beside 03 and 04. Part of patterns 17, 19, 20 and 21.
-Parent: [plan](README.md) · [shared contract](contract.md)
+Branch `scan-statement-columns`, base `stage` after package 1. Package 2, wave 1, lane B. Part of patterns 17, 19, 20 and 21.
+Parent: [package 2](README.md) · [shared contract](../contract.md)
 
 ## 1. Capability
 
@@ -15,7 +15,7 @@ family that needs a column has to write a fourth. Access to a record, written fi
 
 ## 3. Required reading
 
-[Shared contract](contract.md) · [scan design, facts](../../../standards/scan-design.md#facts-are-true-of-the-lines-they-cite) · [SQL calls with no driver contract](../../../../docs/scan/analysis/database-injection.md#sql-calls-with-no-driver-contract) · [when a fact may be sent](../../../standards/decision-model-requests.md#keep-proven-facts-in-the-record). Code: `parse/sql_text.go` (whole file: pieces, recognition, placement), `langjs/sql_text_pieces.go`, `langpy/sql_text_follow.go`, `langphp/sql_text_follow.go`, and the three readers above.
+[Shared contract](../contract.md) · [scan design, facts](../../../../standards/scan-design.md#facts-are-true-of-the-lines-they-cite) · [SQL calls with no driver contract](../../../../../docs/scan/analysis/database-injection.md#sql-calls-with-no-driver-contract) · [when a fact may be sent](../../../../standards/decision-model-requests.md#keep-proven-facts-in-the-record). Code: `parse/sql_text.go` (whole file: pieces, recognition, placement), `langjs/sql_text_pieces.go`, `langpy/sql_text_follow.go`, `langphp/sql_text_follow.go`, and the three readers above.
 
 ## 4. Behavior
 
@@ -57,7 +57,7 @@ result is **not** used in this change. Each family opens it in its own specifica
 
 ## 5. Design decisions
 
-- **D-1. Tokenizer and four statements, no SQL library.** *Why:* the pieces have holes, which a real parser rejects, and a dependency for each dialect would be the upkeep this package wants to avoid.
+- **D-1. Tokenizer and four statements, no SQL library.** *Why:* the pieces have holes, which a real parser rejects, and a dependency for each dialect would be the upkeep this plan wants to avoid.
 - **D-2. Conditions as a list, without a conclusion.** *Why:* three specifications that derived "limited" from syntax failed review. The model weighs the list.
 - **D-3. Move the old readers now.** *Why:* otherwise there are four.
 
@@ -89,7 +89,7 @@ None. No record and no request changes.
 
 ## 10. Documents
 
-[Code structure](../../../standards/code-structure.md) if a new file rule is needed; a comment block in `parse/statement_facts.go` states what is read and what is not.
+[Code structure](../../../../standards/code-structure.md) if a new file rule is needed; a comment block in `parse/statement_facts.go` states what is read and what is not.
 
 ## 11. What stays specific, and why
 
@@ -104,3 +104,4 @@ Using the facts in a family; schema files; stored procedures; query builders.
 About 18 counted files.
 
 - 2026-12-15 · Drafted.
+- 2026-12-15 · Review 1: package 2, base `stage`.

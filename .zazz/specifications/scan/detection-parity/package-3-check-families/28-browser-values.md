@@ -1,9 +1,9 @@
-# 28 — Browser attributes, browser values and scripts in pages
+# 28 Browser attributes, browser values and scripts in pages
 
-Branch `scan-browser-values`, base `stage` after wave 3. Wave 4, beside 12 to 18. Patterns 31 to 33.
-Parent: [plan](README.md) · [shared contract](contract.md)
+Branch `scan-browser-values`, base `stage` after package 2. Package 3, wave 1, lane B. Patterns 31 to 33.
+Parent: [package 3](README.md) · [shared contract](../contract.md)
 
-Shorter.
+Rule 1 sets records to not applicable, an exception of [contract, rule 1.2](../contract.md#1-invariants) that needs the owner's approval (decision 1 of [package 3](README.md#decisions-for-the-owner)). Without it, media attributes keep Review with the effect shown. The lead completes this file in place from the merged facts, and has it reviewed, before its branch starts.
 
 ## 1. Capability
 
@@ -39,9 +39,11 @@ Scripts in pages: at most 1 MB for each file and 200 scripts for each project, t
 | AC-4 | An element with an invented component name keeps today's result |
 | AC-5 | No record is lost. Only records of media attributes become not applicable |
 
+AC-1 to AC-4 are package tests; AC-5 is `recorddiff` on all saved applications.
+
 ## 5. Measurement
 
-New records: at most 50 requests, standard pass rule.
+New records: at most 50 requests, standard pass rule. Records that become not applicable send no request; the lead reads each one on the saved applications. Pass: each is an attribute of the `loads_media` row on an element the table names.
 
 ## 6. What stays specific, and why
 
@@ -50,3 +52,4 @@ React's way to write raw HTML and the router functions of Next.js, as a connecto
 ## 7. Change log
 
 - 2026-12-15 · Drafted. About 30 counted files.
+- 2026-12-15 · Review 1: the not-applicable status is a named exception with its own pass rule; package 3, lane B.

@@ -1,13 +1,13 @@
-# 26 — Functions that keep only the file name
+# 26 Functions that keep only the file name
 
-Branch `scan-file-name-controls`, base `stage` after wave 1. Wave 3, evidence lane. Pattern 28.
-Parent: [plan](README.md) · [shared contract](contract.md)
+Branch `scan-file-name-controls`, base `scan-account-flows`. Package 3, wave 3, lane A. Pattern 28.
+Parent: [package 3](README.md) · [shared contract](../contract.md)
 
 ## 1. Capability
 
 A correct use of "keep only the file name" is recognized in JavaScript, Python and PHP, and the model gets one consistent statement about it.
 
-This is a small **precision step** ([contract, rule 2](contract.md#1-invariants)): a new guard can lead to Protected.
+This is a small **precision step**, one of the exceptions of [contract, rule 1.2](../contract.md#1-invariants): a new guard can lead to Protected. It needs the owner's approval (decision 1 of [package 3](README.md#decisions-for-the-owner)).
 
 ## 2. Behavior
 
@@ -27,6 +27,8 @@ This is a small **precision step** ([contract, rule 2](contract.md#1-invariants)
 | AC-3 | No request without this guard changes |
 | AC-4 | No known vulnerable record becomes Protected |
 
+AC-1 and AC-2 are package and judge tests with stubbed answers; AC-3 is `recorddiff --requests`; AC-4 is the paid check of section 4.
+
 ## 4. Measurement, rule fixed now
 
 All judged records with the guard, plus 20 vulnerable and 20 safe synthetic forms over the three languages, before and after, and the neutral sentence on 20: at most 160 requests. Pass: at least 15 of 20 safe forms leave the state "finding"; all 20 vulnerable forms stay findings or Review, none Protected; no other judged record of the set gets worse beyond
@@ -43,3 +45,4 @@ None. At most 0 more requests in a scan.
 ## 7. Change log
 
 - 2026-12-15 · Drafted. About 16 counted files.
+- 2026-12-15 · Review 1: package 3, after package 1, so it no longer runs beside 10, which is cut.

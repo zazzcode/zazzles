@@ -1,9 +1,9 @@
-# 09 — What a helper returns from code nobody models
+# 09 What a helper returns from code nobody models
 
-Branch `scan-helper-results`, base `scan-standard-operations`. Wave 3. Pattern 9 (fix 1b of the queue).
-Parent: [plan](README.md) · [shared contract](contract.md)
+Branch `scan-helper-results`, base `scan-standard-operations`. Package 1, wave 5. Pattern 9 (fix 1b of the queue, left out of the merged pull request 231).
+Parent: [package 1](README.md) · [shared contract](../contract.md)
 
-Shorter: the final form of behavior 6 in [following a function called through its module](../js-module-member-calls.md) decides the starting point. Read its last change log entry first.
+The merged form of behavior 6 in [following a function called through its module](../../js-module-member-calls.md) is the starting point. Read its last change log entry first.
 
 ## 1. Capability
 
@@ -41,6 +41,8 @@ A mark is one position. No walk is added and no value is copied into another. Th
 | AC-5 | An invented database package in each language gives the output record |
 | AC-6 | Steps as in section 4; the contract's limits hold |
 
+Each criterion is a package test with the judge stubbed, except AC-4, which is `recorddiff` on all saved applications.
+
 ## 6. Measurement
 
 None if the new records stay behind the evidence gate. If some are judged: at most 40 requests, standard pass rule.
@@ -56,3 +58,4 @@ Linking the rows to the statement that wrote them.
 ## 9. Change log
 
 - 2026-12-15 · Drafted. About 16 counted files.
+- 2026-12-15 · Review 1: pull request 231 is merged; base and wave updated.

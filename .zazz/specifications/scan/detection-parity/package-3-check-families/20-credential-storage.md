@@ -1,9 +1,9 @@
-# 20 — How a password is stored
+# 20 How a password is stored
 
-Branch `scan-credential-storage`, base `scan-field-writes`. Wave 5. Pattern 21.
-Parent: [plan](README.md) · [shared contract](contract.md)
+Branch `scan-credential-storage`, base `scan-settings`. Package 3, wave 2, lane A, before 19. Pattern 21.
+Parent: [package 3](README.md) · [shared contract](../contract.md)
 
-Shorter: it binds existing questions to facts of [14](14-statement-columns.md) and [15](15-record-operations.md). Standalone fix S2 must be merged first.
+It binds existing questions to facts of [14](../package-2-records-and-access/14-statement-columns.md) and [15](../package-2-records-and-access/15-record-operations.md). Standalone fix [S2](../standalone-fixes.md#s2-password-record-protected-against-its-own-facts) must be merged first. It proves the credential fields that [19](19-field-writes.md), [21](21-state-exposure.md) and [24](24-account-flows.md) use. The lead completes this file in place from the merged facts, and has it reviewed, before its branch starts.
 
 ## 1. Capability
 
@@ -32,6 +32,8 @@ No walk: facts travel with values. One request for each distinct write or compar
 | AC-3 | A plain password that is only compared with a stored digest through a check function gives no plain record |
 | AC-4 | No lost record; PHP and JavaScript requests of today are byte-identical |
 
+AC-1 to AC-3 are package tests with the judge stubbed; AC-4 is `recorddiff --requests`.
+
 ## 5. Measurement
 
 New Python and SQL records and all plain records: at most 60 requests, with 15 safe forms. Standard pass rule.
@@ -43,3 +45,4 @@ Symfony's hasher configuration and hasher class: rules in a file and an interfac
 ## 7. Change log
 
 - 2026-12-15 · Drafted. About 26 counted files.
+- 2026-12-15 · Review 1: before 19.

@@ -94,6 +94,19 @@ func TestStrategyCatalogWellFormed(t *testing.T) {
 			}
 		}
 	}
+	// "request" is true of every record only where the kind is defined by a
+	// request: a request field, or an ordinary caller's request. Elsewhere a
+	// value can also come from storage or a file.
+	requestWords := map[string]string{
+		"enforce-the-field-policy":    "a validation record is a request field by definition",
+		"limit-records-to-the-caller": "the caller acts through an ordinary request",
+		"restrict-destination":        "the title names outbound requests, not their origin",
+	}
+	for _, s := range catalog {
+		if strings.Contains(strings.ToLower(s.Title+" "+s.Pattern), "request") && requestWords[s.ID] == "" {
+			t.Errorf("%s: names the request, which is not true of every record that gets it", s.ID)
+		}
+	}
 	orders := map[string]map[int]bool{}
 	strategiesOf := map[string]map[string]bool{}
 	for _, s := range StrategySelectors() {

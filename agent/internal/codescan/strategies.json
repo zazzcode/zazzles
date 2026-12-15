@@ -1,28 +1,28 @@
 [
   {
     "id": "bind-values",
-    "title": "Bind request values apart from the statement",
-    "pattern": "Request text is placed inside the text of a query statement."
+    "title": "Bind outside values apart from the statement",
+    "pattern": "A value from outside the code is placed inside the text of a query statement."
   },
   {
     "id": "build-structure-in-code",
     "title": "Build query structure in code",
-    "pattern": "The request supplies query operators, keys, or a whole filter, stage, pipeline or command document."
+    "pattern": "A value from outside the code supplies query operators, keys, or a whole filter, stage, pipeline or command document."
   },
   {
     "id": "constrain-the-process-call",
     "title": "Constrain the process call",
-    "pattern": "Request text reaches a shell command, chooses the program or its shell settings, or becomes an option or code the program acts on."
+    "pattern": "A value from outside the code reaches a shell command, chooses the program or its shell settings, or becomes an option or code the program acts on."
   },
   {
     "id": "contain-file-paths",
     "title": "Contain file paths under a fixed root",
-    "pattern": "The request chooses a file path that can leave the intended directory."
+    "pattern": "A value from outside the code chooses a file path that can leave the intended directory."
   },
   {
     "id": "copy-named-fields",
     "title": "Copy only named fields",
-    "pattern": "The request chooses which fields or properties a write sets."
+    "pattern": "A value from outside the code chooses which fields or properties a write sets."
   },
   {
     "id": "encode-for-the-output",
@@ -37,12 +37,12 @@
   {
     "id": "escape-or-compare-patterns",
     "title": "Escape patterns or compare plain values",
-    "pattern": "Request text supplies the syntax of a regular-expression pattern."
+    "pattern": "Text from outside the code supplies the syntax of a regular-expression pattern."
   },
   {
     "id": "guard-object-keys",
-    "title": "Keep request keys away from object prototypes",
-    "pattern": "A request-chosen key reaches a prototype lookup and a later write."
+    "title": "Keep outside keys away from object prototypes",
+    "pattern": "A key from outside the code reaches a prototype lookup and a later write."
   },
   {
     "id": "hide-account-existence",
@@ -61,33 +61,33 @@
   },
   {
     "id": "map-names-to-a-list",
-    "title": "Map request names to a fixed list",
-    "pattern": "The request chooses a name the code does not list: a field, column, table, collection, database, sort order, projection or keyword."
+    "title": "Map names to a fixed list",
+    "pattern": "A value from outside the code chooses a name the code does not list: a field, column, table, collection, database, sort order, projection or keyword."
   },
   {
     "id": "parse-plain-data",
-    "title": "Parse request bytes as plain data",
-    "pattern": "Request bytes reach a deserializer that can create objects whose types or behavior the data chooses."
+    "title": "Parse outside bytes as plain data",
+    "pattern": "Bytes from outside the code reach a deserializer that can create objects whose types or behavior the data chooses."
   },
   {
     "id": "protect-account-recovery",
     "title": "Protect account recovery",
-    "pattern": "The request chooses who receives a recovery secret, or the secret can be guessed."
+    "pattern": "A recovery secret can reach a recipient that is not tied to the account, or the secret can be guessed."
   },
   {
     "id": "remove-dynamic-code",
-    "title": "Keep request text out of evaluated code and expressions",
-    "pattern": "Request text becomes code, a template, a database-side script, or an expression or field path that the database evaluates."
+    "title": "Keep outside values out of evaluated code and expressions",
+    "pattern": "A value from outside the code becomes code, a template, a database-side script, or an expression or field path that the database evaluates."
   },
   {
     "id": "restrict-destination",
-    "title": "Restrict where requests and redirects go",
-    "pattern": "The request chooses where the server connects or where the browser is sent."
+    "title": "Restrict where outbound requests and redirects go",
+    "pattern": "A value from outside the code chooses where the server connects or where the browser is sent."
   },
   {
     "id": "restrict-stored-files",
-    "title": "Restrict the type and place of stored uploads",
-    "pattern": "An upload keeps a type or extension the client chose, where the server can serve or run it."
+    "title": "Restrict stored upload types and names",
+    "pattern": "An upload keeps a type or extension the client chose."
   },
   {
     "id": "secure-the-setting",

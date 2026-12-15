@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // TestPracticeRuleStrategy is AC-2 of the strategy index: each scanner rule
@@ -108,8 +109,8 @@ func TestHTMLStrategy(t *testing.T) {
 	byUse["use-older"].Strategy = nil
 	html := renderAnswers(t, r)
 	for _, tt := range []struct{ id, want string }{
-		{"confirmed", `<strong>Repair strategy</strong>: Map request names to a fixed list <code>map-names-to-a-list</code></p>`},
-		{"review", `<strong>Repair strategy</strong>: Bind request values apart from the statement <code>bind-values</code> · pattern to check</p>`},
+		{"confirmed", `<strong>Repair strategy</strong>: Map names to a fixed list <code>map-names-to-a-list</code></p>`},
+		{"review", `<strong>Repair strategy</strong>: Bind outside values apart from the statement <code>bind-values</code> · pattern to check</p>`},
 		{"future", `<strong>Repair strategy</strong>: a-strategy-of-a-later-build <code>a-strategy-of-a-later-build</code> · pattern to check</p>`},
 	} {
 		f := byUse["use-"+tt.id]
@@ -122,5 +123,45 @@ func TestHTMLStrategy(t *testing.T) {
 	}
 	if strings.Count(html, `class="strategy"`) != 3 {
 		t.Errorf("strategy lines = %d, want 3 (none for the older finding)", strings.Count(html, `class="strategy"`))
+	}
+}
+
+// TestStrategySentenceFitsEveryOrigin holds the coverage rule where code can
+// check it: records whose values come only from storage or a file, and an
+// upload the assessment found not served, get a strategy whose title and
+// pattern name neither the request nor serving.
+func TestStrategySentenceFitsEveryOrigin(t *testing.T) {
+	stored := func(kind string) []analysis.Dependency {
+		return []analysis.Dependency{{Source: analysis.Evidence{Kind: kind, Text: "row.value", Span: analysis.Span{File: "handler.ts", StartLine: 1}}}}
+	}
+	for _, tt := range []struct {
+		name, kind string
+		a          analysis.Assessment
+		origin     string
+		words      []string
+		want       string
+	}{
+		{"SQL text from storage", "sql_query_candidate", analysis.Assessment{Status: "not_run"}, "storage_source", []string{"request"}, "bind-values"},
+		{"SQL text from a file", "sql_query_candidate", analysis.Assessment{Status: "not_run"}, "file_read", []string{"request"}, "bind-values"},
+		{"$where text from storage", "nosql_query_candidate", analysis.Assessment{Status: "not_run"}, "storage_source", []string{"request"}, "remove-dynamic-code"},
+		{"stored statement text judged", "sql_query_candidate", analysis.Assessment{Status: "completed", FindingStatus: "needs_evidence",
+			Answers: map[string]string{"operation": "runs_sql", "request_control": "statement_text"}}, "storage_source", []string{"request"}, "bind-values"},
+		{"upload not served", "file_upload_candidate", analysis.Assessment{Status: "completed", FindingStatus: "needs_evidence",
+			Answers: map[string]string{"execution_exposure": "not_served", "type_restriction": "none"}}, "input_source", []string{"serve", "run", "place"}, "restrict-stored-files"},
+	} {
+		u := statusUse(tt.kind, tt.a)
+		u.Dependencies = stored(tt.origin)
+		f := describe(u)
+		if f.Strategy == nil || f.Strategy.Primary == nil || *f.Strategy.Primary != tt.want {
+			t.Errorf("%s: %s %+v", tt.name, f.Status, f.Strategy)
+			continue
+		}
+		s, _ := analysispacks.StrategyByID(tt.want)
+		text := strings.ToLower(s.Title + " " + s.Pattern)
+		for _, w := range tt.words {
+			if strings.Contains(text, w) {
+				t.Errorf("%s (%s): %q says %q", tt.name, f.Status, text, w)
+			}
+		}
 	}
 }

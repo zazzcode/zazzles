@@ -464,7 +464,7 @@ primary and of each `also`:
 "strategy": {
   "primary": "restrict-destination", "also": [], "established": true,
   "basis": "answer", "matched": { "destination_control": "full_url" }, "reason": null,
-  "cards": [ { "id": "restrict-destination", "title": "Restrict where requests and redirects go",
+  "cards": [ { "id": "restrict-destination", "title": "Restrict where outbound requests and redirects go",
     "path": "references/strategies/restrict-destination.md" } ]
 }
 ```

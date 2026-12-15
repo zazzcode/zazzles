@@ -85,7 +85,10 @@ func SelectStrategy(in StrategyInput) analysis.StrategyChoice
 **Coverage rule.** The title and the pattern sentence of a strategy cover everything that each of its selecting
 answers, codes, practice rules and kind defaults describes, in every protocol, and no more. They name no language,
 framework, package or driver. A selecting answer that needs a different repair than its strategy gets another
-strategy; the sentence is not widened to fit it.
+strategy; the sentence is not widened to fit it. The sentence must be true of every record that can get the strategy,
+not only of the answer descriptions: each practice rule, each kind default and each Review record, whatever the origin
+of its values. A value can come from the request, from storage or from a file, so a sentence names the request only
+where the kind is defined by one.
 
 The codes are needed because the kind and the answers are the same for different repairs: an `authorization_candidate`
 can be a write without an owner check or a response that returns stored credentials.
@@ -94,24 +97,24 @@ can be a write without an owner check or a response that returns stored credenti
 
 | ID | Title | Pattern |
 | --- | --- | --- |
-| `bind-values` | Bind request values apart from the statement | Request text is placed inside the text of a query statement. |
-| `build-structure-in-code` | Build query structure in code | The request supplies query operators, keys, or a whole filter, stage, pipeline or command document. |
-| `constrain-the-process-call` | Constrain the process call | Request text reaches a shell command, chooses the program or its shell settings, or becomes an option or code the program acts on. |
-| `contain-file-paths` | Contain file paths under a fixed root | The request chooses a file path that can leave the intended directory. |
-| `copy-named-fields` | Copy only named fields | The request chooses which fields or properties a write sets. |
+| `bind-values` | Bind outside values apart from the statement | A value from outside the code is placed inside the text of a query statement. |
+| `build-structure-in-code` | Build query structure in code | A value from outside the code supplies query operators, keys, or a whole filter, stage, pipeline or command document. |
+| `constrain-the-process-call` | Constrain the process call | A value from outside the code reaches a shell command, chooses the program or its shell settings, or becomes an option or code the program acts on. |
+| `contain-file-paths` | Contain file paths under a fixed root | A value from outside the code chooses a file path that can leave the intended directory. |
+| `copy-named-fields` | Copy only named fields | A value from outside the code chooses which fields or properties a write sets. |
 | `encode-for-the-output` | Encode for the output context | Untrusted text reaches browser markup or script without the encoding its context needs. |
 | `enforce-the-field-policy` | Enforce the field policy on the server | A declared rule for a request field is not enforced on the server. |
-| `escape-or-compare-patterns` | Escape patterns or compare plain values | Request text supplies the syntax of a regular-expression pattern. |
-| `guard-object-keys` | Keep request keys away from object prototypes | A request-chosen key reaches a prototype lookup and a later write. |
+| `escape-or-compare-patterns` | Escape patterns or compare plain values | Text from outside the code supplies the syntax of a regular-expression pattern. |
+| `guard-object-keys` | Keep outside keys away from object prototypes | A key from outside the code reaches a prototype lookup and a later write. |
 | `hide-account-existence` | Answer the same whether an account exists | A response tells a caller without a login whether an account exists. |
 | `keep-secrets-out-of-output` | Keep secrets and personal data out of logs and responses | Credentials, personal data, sensitive stored fields or internal server state reach a log or a response. |
 | `limit-records-to-the-caller` | Limit records and functions to the caller | An ordinary request can act on a record or use a function meant for someone else. |
-| `map-names-to-a-list` | Map request names to a fixed list | The request chooses a name the code does not list: a field, column, table, collection, database, sort order, projection or keyword. |
-| `parse-plain-data` | Parse request bytes as plain data | Request bytes reach a deserializer that can create objects whose types or behavior the data chooses. |
-| `protect-account-recovery` | Protect account recovery | The request chooses who receives a recovery secret, or the secret can be guessed. |
-| `remove-dynamic-code` | Keep request text out of evaluated code and expressions | Request text becomes code, a template, a database-side script, or an expression or field path that the database evaluates. |
-| `restrict-destination` | Restrict where requests and redirects go | The request chooses where the server connects or where the browser is sent. |
-| `restrict-stored-files` | Restrict the type and place of stored uploads | An upload keeps a type or extension the client chose, where the server can serve or run it. |
+| `map-names-to-a-list` | Map names to a fixed list | A value from outside the code chooses a name the code does not list: a field, column, table, collection, database, sort order, projection or keyword. |
+| `parse-plain-data` | Parse outside bytes as plain data | Bytes from outside the code reach a deserializer that can create objects whose types or behavior the data chooses. |
+| `protect-account-recovery` | Protect account recovery | A recovery secret can reach a recipient that is not tied to the account, or the secret can be guessed. |
+| `remove-dynamic-code` | Keep outside values out of evaluated code and expressions | A value from outside the code becomes code, a template, a database-side script, or an expression or field path that the database evaluates. |
+| `restrict-destination` | Restrict where outbound requests and redirects go | A value from outside the code chooses where the server connects or where the browser is sent. |
+| `restrict-stored-files` | Restrict stored upload types and names | An upload keeps a type or extension the client chose. |
 | `secure-the-setting` | Secure the deployed setting | A deployed setting weakens the application. |
 | `store-passwords-with-a-slow-hash` | Store passwords with a slow hash | A password is stored as a fast digest. |
 
@@ -368,3 +371,18 @@ None. The strategy list in 4.2 is a lead default that the owner may revise.
 - 2026-12-15 · First fix round, after review. AC-1 lists the 29 expected kind and protocol pairs and fails on one not
   reached or one not listed. Both readers and the findings schema reject a null strategy and an unknown member inside
   it. The shared-helper README states how its older pair is compared and what replacing it would change.
+- 2026-12-15 · Second fix round. Two sentences said more than some records that get them. `restrict-stored-files` said
+  the server can serve or run the upload, but its practice rule fires on a client-chosen extension without a type
+  control also when the assessment answers `not_served`; the title named the file's place for the same reason. The
+  query and evaluation strategies said "request text", but the SQL and NoSQL practice rule reads any external origin,
+  `statement_text` and the other answers also fire for stored and file values, and every Review record gets its kind
+  default whatever its origin. The coverage rule in 4.1 now covers every record that can get a strategy. Every
+  "request" in titles and patterns was checked: it stays only in `enforce-the-field-policy` (a validation record is a
+  request field), `limit-records-to-the-caller` (an ordinary caller's request) and the title of
+  `restrict-destination` (outbound requests, not their origin). `TestStrategyCatalogWellFormed` allows "request" only
+  there, and `TestStrategySentenceFitsEveryOrigin` checks that stored-only and file-only records and a not-served
+  upload get a sentence that names neither the request nor serving. IDs and selectors are unchanged.
+- 2026-12-15 · Known limit for 02. `request_control=expression_text` also covers a field path chosen by the request,
+  which `map-names-to-a-list` repairs as well as `remove-dynamic-code`. Today's answers cannot tell a field path from an
+  evaluated expression, so the record gets `remove-dynamic-code`, and card 02 for it must name the fixed-list repair as
+  the option for a field path.

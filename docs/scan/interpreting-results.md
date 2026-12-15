@@ -129,7 +129,7 @@ look, never to skip or close a finding. The technical section keeps every option
 ### Repair strategy
 
 Above the recommendation, the HTML report names the finding's repair strategy, for example "Repair
-strategy: Restrict where requests and redirects go `restrict-destination`". The scanner chooses it from
+strategy: Restrict where outbound requests and redirects go `restrict-destination`". The scanner chooses it from
 the finding kind, the final status, the saved answers of a completed assessment and three closed
 scanner codes: query text built from a value, a response that returns credential fields, and an
 access record the scanner classes as data exposure. It never reads a language, a framework, a package, a file or a confidence,

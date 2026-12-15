@@ -64,9 +64,9 @@ func TestInstallInvestigationTriageEligibility(t *testing.T) {
 				"check `holds` and the item's `blockers` for its `work_id`", "`coverage_incomplete`",
 				"record each with the disposition")
 			requirePhrases(t, "operation scope", section,
-				"only place that sets the scope", "dated 2026-12-14 limits triage to this operation",
+				"only place that sets the scope", "product decisions dated 2026-12-14 limit triage to these operations",
 				"extends it by adding an entry here", "the kind alone is not enough",
-				"another operation contract, such as an orm filter object. that item is not eligible",
+				"other operation contracts, such as an orm filter object or a marsdb collection. those items are not eligible",
 				"an item of another kind, even when its judged review completed", "null `api_model_id`",
 				"open until fresh scan evidence supports a repair")
 			requirePhrases(t, "unassessed items", section,
@@ -99,27 +99,44 @@ func triageOperations(t *testing.T, section string) map[triageOperation]bool {
 	return operations
 }
 
-// The operation list names only the MongoDB document operation. An ORM filter
-// candidate with the same kind, an unmodeled use and judged SQL or XSS Review
-// items keep the existing investigation rule.
+// The operation list names the MongoDB document operation and the Mongoose
+// operation contracts. An ORM filter or MarsDB candidate with the same kind, an
+// unmodeled use and judged SQL or XSS Review items keep the existing
+// investigation rule.
 func TestInstallInvestigationTriageKindScope(t *testing.T) {
 	target := fixtureTarget(t)
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
+	want := map[triageOperation]bool{
+		{"nosql_query_candidate", "mongodb-document-query-v1"}:       true,
+		{"nosql_query_candidate", "mongoose-model-query-v1"}:         true,
+		{"nosql_query_candidate", "mongoose-model-query-v2"}:         true,
+		{"nosql_query_candidate", "mongoose-path-id-objectid-v1"}:    true,
+		{"nosql_query_candidate", "mongoose-find-by-id-objectid-v1"}: true,
+	}
+	excluded := []triageOperation{
+		{"nosql_query_candidate", "prisma-filter-object-v1"},
+		{"nosql_query_candidate", "marsdb-collection-v1"},
+		{"nosql_query_candidate", ""},
+		{"sql_query_candidate", "sql-text-v1"},
+		{"sql_query_candidate", "mongoose-model-query-v1"},
+		{"xss_candidate", ""},
+	}
 	for _, dir := range []string{skillDir, guidesDir} {
 		eligible := triageOperations(t, triageSection(t, readFixture(t, target, dir+"/references/sources.md")))
-		for operation, want := range map[triageOperation]bool{
-			{"nosql_query_candidate", "mongodb-document-query-v1"}: true,
-			{"nosql_query_candidate", "prisma-filter-object-v1"}:   false,
-			{"nosql_query_candidate", ""}:                          false,
-			{"sql_query_candidate", "sql-text-v1"}:                 false,
-			{"xss_candidate", ""}:                                  false,
-		} {
-			if eligible[operation] != want {
-				t.Errorf("%s: triage eligibility for %v = %v, want %v", dir, operation, eligible[operation], want)
+		for operation := range want {
+			if !eligible[operation] {
+				t.Errorf("%s: triage operation list omits %v", dir, operation)
 			}
 		}
-		if len(eligible) != 1 {
-			t.Errorf("%s: triage operation list = %v, want only the MongoDB document operation", dir, eligible)
+		for _, operation := range excluded {
+			if eligible[operation] {
+				t.Errorf("%s: triage operation list includes excluded %v", dir, operation)
+			}
+		}
+		for operation := range eligible {
+			if !want[operation] {
+				t.Errorf("%s: triage operation list has unexpected entry %v", dir, operation)
+			}
 		}
 	}
 }

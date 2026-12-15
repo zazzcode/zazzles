@@ -52,14 +52,25 @@ Triage operation list:
 
 - Kind `nosql_query_candidate` with `api_model_id`
   `mongodb-document-query-v1`, a MongoDB document operation.
+- Kind `nosql_query_candidate` with `api_model_id`
+  `mongoose-model-query-v1`, a Mongoose model query.
+- Kind `nosql_query_candidate` with `api_model_id`
+  `mongoose-model-query-v2`, a Mongoose model query for a pinned version.
+- Kind `nosql_query_candidate` with `api_model_id`
+  `mongoose-path-id-objectid-v1`, a Mongoose `findById` of a URL parameter.
+- Kind `nosql_query_candidate` with `api_model_id`
+  `mongoose-find-by-id-objectid-v1`, a Mongoose `findById` on a model with
+  the default ObjectId `_id`.
 
-This list is the only place that sets the scope. A product decision dated
-2026-12-14 limits triage to this operation. A later decision extends it by
-adding an entry here. The kind alone is not enough. The same kind can name
-another operation contract, such as an ORM filter object. That item is not
-eligible. Neither is an item of another kind, even when its judged Review
-completed, nor an item whose row has a null `api_model_id`. Keep those
-open until fresh Scan evidence supports a repair.
+This list is the only place that sets the scope. Product decisions dated
+2026-12-14 limit triage to these operations. A later decision extends it by
+adding an entry here. An item is eligible only when its kind and
+`api_model_id` match one entry. The kind alone is not enough. The same kind
+can name other operation contracts, such as an ORM filter object or a
+MarsDB collection. Those items are not eligible. Neither is an item of
+another kind, even when its judged Review completed, nor an item whose row
+has a null `api_model_id`. Keep those open until fresh Scan evidence
+supports a repair.
 
 The assessment examined the item and did not establish protection. A
 false `execution_complete` means the judgment is partial. Verification

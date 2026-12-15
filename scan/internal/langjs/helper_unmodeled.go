@@ -7,78 +7,50 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-// unmodeledCall keeps what entered a call or construction in a helper body
-// whose result the scanner does not model: its argument nodes and, for a call,
-// their values.
+// unmodeledCall keeps the argument nodes of a call or construction in a helper
+// body whose result the scanner does not model.
 type unmodeledCall struct {
-	args   *sitter.Node
-	values []value
+	args *sitter.Node
 }
 
 type callSpan struct{ start, end int }
 
 // noteUnmodeledCall records a call or construction whose result is not
 // modeled. Only a helper body's flow records them; see carryUnmodeledInputs.
-func (f *flow) noteUnmodeledCall(n, args *sitter.Node, values []value) {
+func (f *flow) noteUnmodeledCall(n, args *sitter.Node) {
 	if f.unmodeled == nil {
 		return
 	}
-	f.unmodeled[callSpan{int(n.StartByte()), int(n.EndByte())}] = unmodeledCall{args, append([]value{}, values...)}
+	f.unmodeled[callSpan{int(n.StartByte()), int(n.EndByte())}] = unmodeledCall{args}
 }
 
-// carryUnmodeledInputs keeps a helper's return value and its gaps, and adds
-// what may enter it when the helper's return value holds, itself or in a
-// member or element at any depth, the result of a call or a construction in
-// its own body that the scanner does not model, such as a query's rows or a
-// promise around one. Such a result is not known to be
-// harmless, so by default it may carry every argument of the helper, with the
-// call transfer and an unknown_transfer gap, as for a call that is not
-// followed. Only a form proven narrower carries less: a call whose function
-// arguments are all predicates (predicateCallback) carries its direct
-// argument values.
+// carryUnmodeledInputs keeps a helper's return value and its gaps. When that
+// value holds, itself or in a member or element at any depth, the result of a
+// call or construction in the helper's own body that the scanner does not
+// model, such as a query's rows or a promise around one, the result is not
+// known to be harmless: it and each of its members may carry every argument of
+// the helper, with the call transfer and an unknown_transfer gap, as for a call
+// that is not followed. The one exception is a call whose arguments are all
+// inline callbacks that only compare (predicateCallback), such as a lookup
+// by comparison: it puts no argument into its result.
 func (f *flow) carryUnmodeledInputs(ret value, child *flow, hm *sourceModule, helper, call *sitter.Node, name string, args []value) value {
-	seen := map[callSpan]bool{}
-	unmodeled, broad := false, false
-	carried := value{}
-	consider := func(k callSpan) {
-		if seen[k] || k.start < int(helper.StartByte()) || k.end > int(helper.EndByte()) {
-			return
-		}
-		c, recorded := child.unmodeled[k]
-		seen[k] = true
-		unmodeled = true
-		if !recorded {
-			broad = true
-			return
-		}
-		for i := uint(0); i < c.args.NamedChildCount(); i++ {
-			arg := c.args.NamedChild(i)
-			switch {
-			case isFunction(arg):
-				if !predicateCallback(arg, hm.src) {
-					broad = true
-				}
-			case int(i) < len(c.values):
-				carried = combine(carried, c.values[i])
-			default:
-				broad = true
-			}
-		}
-	}
+	unknown := false
 	for _, r := range child.returns {
 		for _, g := range unmodeledResults(r, 0) {
-			if g.At.File == hm.file {
-				consider(callSpan{g.At.StartByte, g.At.EndByte})
+			if g.At.File != hm.file || g.At.StartByte < int(helper.StartByte()) || g.At.EndByte > int(helper.EndByte()) {
+				continue
+			}
+			if c, ok := child.unmodeled[callSpan{g.At.StartByte, g.At.EndByte}]; !ok || !comparisonOnly(c.args, hm.src) {
+				unknown = true
 			}
 		}
 	}
-	if !unmodeled {
+	if !unknown {
 		return ret
 	}
-	if broad {
-		for _, a := range args {
-			carried = combine(carried, a)
-		}
+	carried := value{}
+	for _, a := range args {
+		carried = combine(carried, a)
 	}
 	if len(carried.deps) == 0 && len(carried.gaps) == 0 {
 		return ret
@@ -88,6 +60,19 @@ func (f *flow) carryUnmodeledInputs(ret value, child *flow, hm *sourceModule, he
 		carried.gaps = append(carried.gaps, f.gap("unknown_transfer", "helper result ends in a call that is not modeled and may carry its arguments: "+name, call))
 	}
 	return withCarried(ret, carried, 0)
+}
+
+// comparisonOnly reports arguments that are all inline predicate callbacks.
+func comparisonOnly(args *sitter.Node, src []byte) bool {
+	if args == nil || args.NamedChildCount() == 0 {
+		return false
+	}
+	for i := uint(0); i < args.NamedChildCount(); i++ {
+		if arg := args.NamedChild(i); !isFunction(arg) || !predicateCallback(arg, src) {
+			return false
+		}
+	}
+	return true
 }
 
 // withCarried adds a carried value to a value and to each of its fields at any
@@ -108,6 +93,51 @@ func hasFunctionArgument(args *sitter.Node) bool {
 	for i := uint(0); i < args.NamedChildCount(); i++ {
 		if isFunction(args.NamedChild(i)) {
 			return true
+		}
+	}
+	return false
+}
+
+// localReceives records, in a helper body, that a call on a local such as
+// rows.push(x) may store its arguments in that local: an argument that holds an
+// unmodeled result, or depends on one, stays with the local from then on.
+func (f *flow) localReceives(fn *sitter.Node, values []value) {
+	if f.unmodeled == nil || fn.Kind() != "member_expression" {
+		return
+	}
+	obj := fn.ChildByFieldName("object")
+	if obj == nil || obj.Kind() != "identifier" {
+		return
+	}
+	name := obj.Utf8Text(f.module.src)
+	local, ok := f.env[name]
+	if !ok {
+		return
+	}
+	changed := false
+	for _, v := range values {
+		if holdsUnmodeled(v, 0) {
+			local, changed = combine(local, v), true
+		}
+	}
+	if changed {
+		f.env[name] = local
+	}
+}
+
+// holdsUnmodeled reports a value that is, or depends on, a result the scanner
+// does not model, at any depth of its fields.
+func holdsUnmodeled(v value, depth int) bool {
+	for _, g := range v.gaps {
+		if g.Kind == "unknown_call_result" || g.Kind == "unknown_transfer" {
+			return true
+		}
+	}
+	if depth < 8 {
+		for _, field := range v.fields {
+			if holdsUnmodeled(field, depth+1) {
+				return true
+			}
 		}
 	}
 	return false

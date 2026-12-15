@@ -760,7 +760,7 @@ func (f *flow) eval(n *sitter.Node) value {
 			// In a helper body, a construction that runs a callback, such as a
 			// promise, is a result the scanner does not model; the gap travels
 			// with the value (helper_unmodeled.go).
-			f.noteUnmodeledCall(n, args, nil)
+			f.noteUnmodeledCall(n, args)
 			v.gaps = append(v.gaps, f.gap("unknown_call_result", "construction result is not modeled", n))
 		}
 		if len(v.configuration) > 0 {
@@ -1102,6 +1102,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	if mapped != nil {
 		return f.transfer(*mapped, "collection_map", n)
 	}
+	f.localReceives(fn, values)
 	disclosureVerifier := f.noteDisclosureVerifier(n, fn, values)
 	f.configuredSigning(n, fn, args, values)
 	f.pollutionCall(n, fn, args, values)
@@ -1273,7 +1274,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 			fetched := f.module.evidence("fetched_content", n)
 			return value{web: "fetchedResponse", deps: []analysis.Dependency{{Source: fetched, Transfers: []analysis.Evidence{}}}}
 		}
-		f.noteUnmodeledCall(n, args, values)
+		f.noteUnmodeledCall(n, args)
 		return value{gaps: []analysis.Gap{f.gap("unknown_call_result", "sink/transport return value is not modeled", n)}}
 	}
 	if modelCall {
@@ -1354,7 +1355,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		}
 	}
 	if len(v.deps) == 0 && !f.independentCall(n) {
-		f.noteUnmodeledCall(n, args, values)
+		f.noteUnmodeledCall(n, args)
 		v.gaps = append(v.gaps, f.gap("unknown_call_result", "call result is not modeled: "+name, n))
 	}
 	v = f.transfer(v, "call_argument_dependency", n)

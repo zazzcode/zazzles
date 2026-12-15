@@ -209,31 +209,43 @@ func exportedObjectWritten(m *sourceModule, obj *sitter.Node, key string) bool {
 }
 
 // soleExportWrite reports a CommonJS module whose only reference to
-// module.exports or exports is one top-level assignment of module.exports. Any
-// other write, a member of either at any depth, an alias, or either passed to a
-// call such as Object.assign may change what the module exports.
+// module.exports, exports, module[...] or a top-level this is one top-level
+// assignment of module.exports. Any other write, a member of either at any
+// depth, an alias, or either passed to a call such as Object.assign may change
+// what the module exports. A write from another module is not seen.
 func soleExportWrite(m *sourceModule) bool {
 	if m.soleExport != 0 {
 		return m.soleExport > 0
 	}
 	refs := 0
 	var only *sitter.Node
-	var visit func(*sitter.Node)
-	visit = func(n *sitter.Node) {
+	// ownThis marks code inside a function with its own this; at the top level,
+	// and in arrow functions there, this is the module's exports object.
+	var visit func(n *sitter.Node, ownThis bool)
+	visit = func(n *sitter.Node, ownThis bool) {
 		switch {
-		case n.Kind() == "identifier" && n.Utf8Text(m.src) == "exports":
+		case n.Kind() == "identifier" && n.Utf8Text(m.src) == "exports",
+			n.Kind() == "this" && !ownThis:
 			refs++
 			only = n
 		case n.Kind() == "member_expression" && strings.Join(strings.Fields(n.Utf8Text(m.src)), "") == "module.exports":
 			refs++
 			only = n
 			return
+		case n.Kind() == "subscript_expression":
+			if o := n.ChildByFieldName("object"); o != nil && o.Kind() == "identifier" && o.Utf8Text(m.src) == "module" {
+				refs++
+				only = n
+			}
+		}
+		if isFunctionNode(n) && n.Kind() != "arrow_function" {
+			ownThis = true
 		}
 		for i := uint(0); i < n.NamedChildCount(); i++ {
-			visit(n.NamedChild(i))
+			visit(n.NamedChild(i), ownThis)
 		}
 	}
-	visit(m.tree.RootNode())
+	visit(m.tree.RootNode(), false)
 	sole := false
 	if refs == 1 && only.Kind() == "member_expression" {
 		if a := only.Parent(); a != nil && a.Kind() == "assignment_expression" && a.ChildByFieldName("left") != nil && a.ChildByFieldName("left").Id() == only.Id() {

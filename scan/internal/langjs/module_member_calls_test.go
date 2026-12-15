@@ -566,10 +566,10 @@ func TestHelperUnmodeledCallbackResult(t *testing.T) {
 	}
 }
 
-// TestHelperDirectArgumentsOnly covers the narrower form: an unmodeled call
-// with no function argument carries its own arguments, not every argument of
-// the helper.
-func TestHelperDirectArgumentsOnly(t *testing.T) {
+// TestHelperCarriesEveryArgument covers the fallback: an unmodeled call in the
+// helper's body makes its result carry every argument of the helper, not only
+// the ones the call receives.
+func TestHelperCarriesEveryArgument(t *testing.T) {
 	r := analyzeMemberFiles(t, map[string]string{"app.js": "const express = require('express');\nconst { Pool } = require('pg');\nconst pool = new Pool();\n" +
 		"function pick(a, b) { return pool.query('SELECT $1::text AS n', [a]); }\n" +
 		"const app = express();\napp.get('/p', async (req, res) => {\n  const r = await pick(req.query.a, req.query.b);\n  res.json({ rows: r.rows });\n});\napp.listen(3000);\n"})
@@ -581,8 +581,8 @@ func TestHelperDirectArgumentsOnly(t *testing.T) {
 			}
 		}
 	}
-	if strings.Join(deps, ",") != "req.query.a" {
-		t.Fatalf("response dependencies %v, want only req.query.a", deps)
+	if strings.Join(deps, ",") != "req.query.a,req.query.b" {
+		t.Fatalf("response dependencies %v, want req.query.a and req.query.b", deps)
 	}
 }
 
@@ -635,6 +635,8 @@ func TestModuleReexportReplaced(t *testing.T) {
 		{"member through an alias", pg + "module.exports = require('./other');\nconst api = module.exports;\napi.find = " + raw + ";\n"},
 		{"Object.assign after the re-export", pg + "module.exports = require('./other');\nObject.assign(module.exports, { find: " + raw + " });\n"},
 		{"Object.assign after the literal", pg + bound + "module.exports = { find };\nObject.assign(module.exports, { find: " + raw + " });\n"},
+		{"member through module subscript", pg + "module.exports = require('./other');\nmodule['exports'].find = " + raw + ";\n"},
+		{"member through top-level this", pg + "module.exports = require('./other');\nconst self = () => this;\nself().find = " + raw + ";\n"},
 	}
 	callers := []struct{ name, imports, callee string }{
 		{"require", "const store = require('./store');\n", "store.find"},
@@ -690,12 +692,16 @@ func TestMethodThisUnknown(t *testing.T) {
 func TestHelperUnmodeledResultShapes(t *testing.T) {
 	const prelude = "const { Pool } = require('pg');\nconst pool = new Pool();\nconst { fetchRows } = require('rows-lib');\nconst users = [{ name: 'a' }];\n"
 	const sql = "'SELECT $1::text AS n', [name]"
-	sources := []struct{ name, expr string }{
-		{"query", "pool.query(" + sql + ")"},
-		{"connect then", "pool.connect().then((c) => c.query(" + sql + "))"},
-		{"new promise", "new Promise((resolve) => pool.query(" + sql + ", (e, r) => resolve(r)))"},
-		{"unknown class", "new Loader((done) => pool.query(" + sql + ", done))"},
-		{"unknown imported function", "fetchRows(name)"},
+	sources := []struct{ name, setup, expr string }{
+		{"query", "", "pool.query(" + sql + ")"},
+		{"connect then", "", "pool.connect().then((c) => c.query(" + sql + "))"},
+		{"new promise", "", "new Promise((resolve) => pool.query(" + sql + ", (e, r) => resolve(r)))"},
+		{"unknown class", "", "new Loader((done) => pool.query(" + sql + ", done))"},
+		{"unknown imported function", "", "fetchRows(name)"},
+		{"function passed by name", "function load() { return pool.query(" + sql + "); } ", "cache.get('k', load)"},
+		{"const function passed by name", "const load = () => pool.query(" + sql + "); ", "retry(load)"},
+		{"function in an object literal", "", "run({ fn: () => pool.query(" + sql + ") })"},
+		{"bound function", "function work(n) { return pool.query('SELECT $1::text AS n', [n]); } ", "db.transaction(work.bind(null, name))"},
 	}
 	shapes := []struct{ name, body, read string }{
 		{"returned directly", "function greet(name) { return SRC; }", "r"},
@@ -709,6 +715,7 @@ func TestHelperUnmodeledResultShapes(t *testing.T) {
 		{"awaited", "async function greet(name) { const v = await SRC; return v; }", "r"},
 		{"try catch", "function greet(name) { try { return SRC; } catch (e) { return null; } }", "r"},
 		{"second helper", "function pass(v) { return v; }\nfunction greet(name) { return pass(SRC); }", "r"},
+		{"pushed into a local", "async function greet(name) { const rows = []; rows.push(await SRC); return { rows }; }", "r.rows[0]"},
 	}
 	callers := []struct{ name, imports, callee string }{
 		{"module member", "const store = require('./store');\n", "store.greet"},
@@ -735,7 +742,8 @@ func TestHelperUnmodeledResultShapes(t *testing.T) {
 		for _, shape := range shapes {
 			for _, c := range callers {
 				t.Run(src.name+"/"+shape.name+"/"+c.name, func(t *testing.T) {
-					deps := run(t, strings.ReplaceAll(shape.body, "SRC", src.expr), shape.read, c.imports, c.callee)
+					body := strings.Replace(shape.body, "greet(name) { ", "greet(name) { "+src.setup, 1)
+					deps := run(t, strings.ReplaceAll(body, "SRC", src.expr), shape.read, c.imports, c.callee)
 					if !slices.Contains(deps, "req.query.name") {
 						t.Fatalf("page output dependencies %v lack the request value", deps)
 					}

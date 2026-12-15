@@ -7,7 +7,8 @@ is meant to return. Record project conventions for data access here.
 
 A request value MUST reach the database as data. It MUST NOT choose an
 operator, a stage, a field path, a name, server-side code or the shape of a
-filter or update, except through a choice the project lists in code.
+filter or update, except through a choice the project lists in code or a
+new name built in code from a fixed prefix.
 Examples use the Node.js driver and illustrative names.
 
 ## Check types before the query
@@ -76,7 +77,9 @@ const filter = { ownerId: user.id, ...req.query };
 
 Map a requested field, sort, projection, collection or database name to a
 name held in code with an own-property lookup, so only a listed name can be
-chosen.
+chosen. A new name the caller invents, such as an output collection, MUST
+start with a fixed prefix only this route writes, followed by the caller's
+value limited to letters, digits and a few safe separators.
 
 Desired:
 
@@ -84,6 +87,7 @@ Desired:
 const sortFields = { newest: "createdAt", title: "title" };
 const field = Object.hasOwn(sortFields, req.query.sort) ? sortFields[req.query.sort] : "createdAt";
 await orders.find(filter).sort({ [field]: -1 }).toArray();
+const output = db.collection("report_" + String(req.body.name).replace(/[^A-Za-z0-9_-]/g, ""));
 ```
 
 Not desired:
@@ -92,6 +96,8 @@ Not desired:
 await orders.find(filter).sort({ [req.query.sort]: -1 }).toArray();
 // "constructor" passes a plain index lookup.
 const field = sortFields[req.query.sort];
+// Filtering alone still lets the caller name a collection the application uses.
+const output = db.collection(String(req.body.name).replace(/[^A-Za-z0-9_-]/g, ""));
 ```
 
 ## Keep values literal in expressions and update pipelines

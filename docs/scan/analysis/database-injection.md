@@ -120,7 +120,7 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
 - **Recommendation.** A confirmed record's actions follow its `request_control` answer (protocols v2 and
   v3): `operator` asks for keys, filters, stages and pipelines built in code from named fields, with fixed
   conditions last; `expression_text` keeps request text out of server-side JavaScript and asks for `$literal`
-  or a number or boolean inside an expression, and a fixed list where the request chooses a field;
+  or, in `$set` and `$addFields`, a number or boolean inside an expression, and a fixed list where the request chooses a field;
   `pattern` escapes regular-expression metacharacters or compares the whole value; `name` maps the value to
   a fixed list with an own-property lookup; `written_fields` copies only named fields. Every answer ends with
   the same action: each compared or stored request value has its expected type, checked before the call,

@@ -160,6 +160,12 @@ func TestDocumentAdviceFollowsRequestControl(t *testing.T) {
 			if !strings.Contains(text, "wrap the value in $literal even after the type check") {
 				t.Errorf("%s %s: no $literal rule for expressions: %q", protocol, control, actions)
 			}
+			// A number or boolean is a value only in $set and $addFields; in
+			// $project it means include or exclude.
+			if control == "expression_text" && (!strings.Contains(text, "wrap the request value in $literal, or, in $set and $addFields, accept only a number or boolean") ||
+				strings.Contains(text, "$literal, or accept only a number or boolean")) {
+				t.Errorf("%s: the number-or-boolean exemption is not limited to $set and $addFields: %q", protocol, actions)
+			}
 			// Location and posture lines first, then at most five actions.
 			if n-2 > 5 {
 				t.Errorf("%s %s: %d actions after location and posture: %q", protocol, control, n-2, actions)

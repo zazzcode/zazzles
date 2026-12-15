@@ -154,7 +154,8 @@ func TestInstallInvestigationTriageDispositions(t *testing.T) {
 			{"repaired", []string{"rules for repair items", "permission", "fails before and passes after",
 				"smallest supported change", "(#choose-the-repair)", "(behavior.md)"}},
 			{"no_change", []string{"already safe for the stated claim", "pins the protective behavior",
-				"negative control", "fails when the protection is removed", "one paragraph", "citing the protective lines"}},
+				"negative control", "fails when the protection is removed", "one paragraph", "citing the protective lines",
+				"the reach answer is no"}},
 			{"needs_owner", []string{"intended scope", "ownership", "business rules",
 				"evidence and project standards do not state", "record the question", "do not guess"}},
 		} {

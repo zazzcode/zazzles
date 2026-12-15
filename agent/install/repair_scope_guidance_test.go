@@ -84,8 +84,9 @@ func TestInstallRepairBehaviorAndProof(t *testing.T) {
 				"keep all of it working", "a test for each distinct ordinary form",
 				"operators, stages, field names and names of existing things follow the indexed database standard: a list held in code. never a blocklist",
 				"do not demand a format the project never stated", "keep accepting ordinary input",
-				"fixed prefix or namespace that only this route writes", "keep letters and digits",
-				"never let it name something that exists for another purpose",
+				"build the stored name from a fixed prefix or namespace that only this route writes, plus the caller's value limited to letters, digits and a few safe separators",
+				"the prefix is required: filtering characters alone, or checking whether the name exists, still lets the caller name something the application uses later",
+				"if the prefix changes what the route returns, return the value the caller sent, or set `needs_owner` when the project does not show which is expected",
 				"take the narrowest set it does show. the disposition is `needs_owner`; state which inputs you now refuse")
 			proof := normalizedGuide(guideSection(t, body, "### Prove the result"))
 			requirePhrases(t, "proof", proof,
@@ -142,6 +143,10 @@ func TestInstallDocumentQueryStandard(t *testing.T) {
 		t.Error("index omits document-queries.md")
 	}
 	standard := readFixture(t, target, documentStandard)
+	requirePhrases(t, "opening rule", normalizedGuide(standard),
+		"except through a choice the project lists in code or a new name built in code from a fixed prefix")
+	_, names, _ := strings.Cut(guideSection(t, standard, "## Map names through an own-property lookup"), "\nNot desired:\n")
+	requirePhrases(t, "unprefixed name", names, "Filtering alone still lets the caller name", `db.collection(String(req.body.name).replace(`)
 	rules := []struct {
 		heading string
 		want    []string
@@ -156,8 +161,10 @@ func TestInstallDocumentQueryStandard(t *testing.T) {
 			[]string{`typeof title !== "string" || typeof note !== "string"`, `{ $set: { title, note } }`}},
 		{"## Apply fixed conditions last", []string{"outside every request-built part", "replace or widen"},
 			[]string{`{ ...filterFromNamedFields(req.query), ownerId: user.id }`}},
-		{"## Map names through an own-property lookup", []string{"field, sort, projection, collection or database name", "own-property lookup"},
-			[]string{`Object.hasOwn(sortFields, req.query.sort)`}},
+		{"## Map names through an own-property lookup", []string{"field, sort, projection, collection or database name", "own-property lookup",
+			"a new name the caller invents, such as an output collection, must start with a fixed prefix only this route writes",
+			"letters, digits and a few safe separators"},
+			[]string{`Object.hasOwn(sortFields, req.query.sort)`, `db.collection("report_" + String(req.body.name).replace(`}},
 		{"## Keep values literal in expressions and update pipelines", []string{"string that begins with `$` is a field path",
 			"an object is evaluated", "wrap the request value in `$literal` even after the type check",
 			"a `$match` stage without `$expr` is a query filter", "`$literal` is an unknown operator in a filter",
@@ -234,21 +241,35 @@ func TestDocumentStandardMatchesScannerAdvice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var advice string
+	var advice, expression string
+	unquote := func(n ast.Node) string {
+		lit, ok := n.(*ast.BasicLit)
+		if !ok {
+			t.Fatalf("%T is not a string literal", n)
+		}
+		text, err := strconv.Unquote(lit.Value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return text
+	}
 	ast.Inspect(file, func(n ast.Node) bool {
-		if spec, ok := n.(*ast.ValueSpec); ok && len(spec.Names) == 1 && spec.Names[0].Name == "documentValueAction" {
-			lit, ok := spec.Values[0].(*ast.BasicLit)
-			if !ok {
-				t.Fatal("documentValueAction is not a string literal")
+		switch n := n.(type) {
+		case *ast.ValueSpec:
+			if len(n.Names) == 1 && n.Names[0].Name == "documentValueAction" {
+				advice = unquote(n.Values[0])
 			}
-			if advice, err = strconv.Unquote(lit.Value); err != nil {
-				t.Fatal(err)
+		case *ast.KeyValueExpr:
+			if key, ok := n.Key.(*ast.BasicLit); ok && key.Value == `"expression_text"` {
+				for _, action := range n.Value.(*ast.CompositeLit).Elts {
+					expression += unquote(action) + " "
+				}
 			}
 		}
-		return advice == ""
+		return true
 	})
-	if advice == "" {
-		t.Fatal("documentValueAction not found")
+	if advice == "" || expression == "" {
+		t.Fatal("documentValueAction or the expression_text actions not found")
 	}
 	plain := func(text string) string { return normalizedGuide(strings.ReplaceAll(text, "`", "")) }
 	standard := plain(readFixture(t, filepath.Join("..", ".."), "agent/install/standards/document-queries.md"))
@@ -266,5 +287,12 @@ func TestDocumentStandardMatchesScannerAdvice(t *testing.T) {
 		if !strings.Contains(standard, shared) {
 			t.Errorf("standard does not say %q", shared)
 		}
+	}
+	// The number-or-boolean exemption holds in the same stages on both sides.
+	if !strings.Contains(plain(expression), "wrap the request value in $literal, or, in $set and $addfields, accept only a number or boolean") {
+		t.Errorf("scanner expression action does not limit the exemption to $set and $addFields: %q", expression)
+	}
+	if !strings.Contains(standard, "only in $set and $addfields does a value checked to be a number or boolean need no wrapper") {
+		t.Error("standard does not limit the exemption to $set and $addFields")
 	}
 }

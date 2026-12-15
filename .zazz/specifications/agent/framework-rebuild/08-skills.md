@@ -280,8 +280,9 @@ installed copies:
   project sends, stores, documents or handles in a sibling route and test
   each ordinary form. Operators, stages, field names and names of existing
   things follow a list held in code, never a blocklist. A caller-invented
-  value is made harmless in code (a fixed prefix or namespace, or letters
-  and digits) without a format the project never stated. An incomplete
+  name is built in code from a required fixed prefix only this route
+  writes plus the value limited to letters, digits and a few safe
+  separators, without a format the project never stated. An incomplete
   ordinary set gives the narrowest shown set and `needs_owner`.
 - Add "Prove the result": `no_change` on a bound repair item with the
   triage proof, structural plus ordinary-behavior proof when no harmless
@@ -334,6 +335,13 @@ fail on later collections; replace it with the allow-list rules above. A
 poor practice and converted values. Word `linked` as independent claims on
 the same operation. A new test ties the standard's value sentences to the
 scanner's MongoDB recommendation.
+
+2026-12-15 · Independent review r2 · Filtering characters or checking
+existence still lets a caller name something the application uses later,
+so a caller-invented name requires a fixed prefix, in the guide and in the
+standard's names rule. A triage `no_change` needs the reach answer no. The
+scanner's `expression_text` action now limits the number-or-boolean
+exemption to `$set` and `$addFields`, and the drift test covers it.
 
 ## Build tools and reconcile the baseline
 

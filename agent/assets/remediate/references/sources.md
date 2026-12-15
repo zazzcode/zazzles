@@ -114,7 +114,7 @@ one disposition and attach its proof:
 - **`no_change`**. The code is already safe for the stated claim. Add a
   test that pins the protective behavior. Add a negative control showing
   that the test fails when the protection is removed. Write one paragraph
-  explaining why, citing the protective lines.
+  explaining why, citing the protective lines. The reach answer is no.
 - **`needs_owner`**. The answer depends on intended scope, ownership or
   business rules. The evidence and project standards do not state them.
   Record the question. Do not guess.
@@ -199,11 +199,15 @@ with a test for each distinct ordinary form.
 
 - Operators, stages, field names and names of existing things follow the
   indexed database standard: a list held in code. Never a blocklist.
-- For a value the caller invents, such as the name of a new output, do not
+- A value the caller invents, such as the name of a new output: do not
   demand a format the project never stated. Keep accepting ordinary input
-  and make it harmless in code: add a fixed prefix or namespace that only
-  this route writes, or keep letters and digits. Never let it name
-  something that exists for another purpose.
+  and make it harmless in code. Build the stored name from a fixed prefix
+  or namespace that only this route writes, plus the caller's value limited
+  to letters, digits and a few safe separators. The prefix is required:
+  filtering characters alone, or checking whether the name exists, still
+  lets the caller name something the application uses later. If the prefix
+  changes what the route returns, return the value the caller sent, or set
+  `needs_owner` when the project does not show which is expected.
 - When the project does not show the full ordinary set, take the narrowest
   set it does show. The disposition is `needs_owner`; state which inputs
   you now refuse.

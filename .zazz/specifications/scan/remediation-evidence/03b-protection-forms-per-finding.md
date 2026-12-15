@@ -148,3 +148,43 @@ level; field only in reports from this build; action wording names complete clai
 
 2026-12-14 · Confirmation review r2 · Stated that `Enrich` passes the saved catalog rows to the three guidance
 functions.
+
+2026-12-15 · Implemented on `scan-protection-forms`, stacked on `scan-protection-catalog`, without operand
+slots (02a is not on this stack) · Readings chosen where the spec, the 03a catalog as built and the code disagree,
+keeping the invariants (reported only, saved rows as the source of the action, a listed recognized form is one a
+rescan records):
+
+- A row is listed only where its recognizer reads the form at the reported operation, not by kind, language and
+  context alone. `SelectProtectionForms` also checks the row's environment against the entry (client for a
+  browser entry, server otherwise) and the operation: value-chain XSS rows at HTML responses, browser outputs, Vue
+  `v-html` and EJS or hbs views; each view-engine and framework row at its own output; `json-script-escape` at
+  server responses and views; `framework_root` and `single_component` at `res.sendFile`, the latter only for a
+  route parameter; `library_entry_check` at `adm-zip.extractAllTo`; `component_sanitizer` in a Next.js entry; the
+  redirect rows at `res.redirect`; the SQL row for the `sql-text-v1` contract; the MongoDB row for
+  `mongodb-document-query-v1`. Angular outputs list only the Angular row, because a listed encoder there is
+  recorded unknown. Pug views list no recognized row, because the scanner records every `#{}` as HTML text (03a
+  r2). The React text-child row is not listed when the report shows a Next.js entry or `next.config` file, or
+  when an entry filter applied, because a Next.js client module records nothing for it.
+  `TestProtectionFormsRescan` writes every listed recognized form at sixteen synthetic operations, rescans and
+  checks the recorded protection; two fixture errors it caught (a named `relative` import, a replaced
+  package.json) were in the test's own repairs.
+- AC-1, "a use with no context lists all rows": a row with contexts is never listed when the scanner established
+  no context; only context-free rows (the not-recognized rows, the MongoDB and command rows) are. The action then
+  says that no recognized form is listed.
+- Context source `operand_slots` is added beside `xss_output_context` and `none`: the slots request values reach in
+  path, redirect and SSRF facts, and the text and parameter slots of an SQL statement-text record. Without it, a
+  file read would list the archive row and a path row would list nothing.
+- §4.2: the catalog gains a `summary` phrase per row (catalog digest and generated page change). The action names
+  each listed row by summary and ID, at most four per list then "and N more", with the use's contexts once, and
+  points to `protection_form_catalog` and the packet for the full form, example and limit. Reason: an engineer
+  reads the action inside a finding, and the full forms run to several sentences each. The first sentence reads
+  "Forms a rescan recognizes here" rather than "can record these protections", because the redirect rows suppress
+  the record instead of recording a protection. A context no recognized row covers is named. The closing sentence
+  says recognition is not proof of safety and an unlisted repair can be correct. The action is appended once, where
+  the finding's recommendation is set from `scopedGuidance`, which covers `guidance` and `investigationGuidance`.
+- Saved validation, in both readers, also rejects a row no use references and a listed ID whose saved row has
+  another basis or does not name the use's kind.
+- The packet adds `catalog_sha256`, and each expanded row also carries `id`, `summary` and `example`.
+- Tests outside §5's files: the scanner-side `TestSavedProtectionForms` runs in `scan/cli` on real scanner output;
+  the Agent-side checks and the rescan test run in `agent/cli` (scanner output through `scan-inspect` and
+  `scan-packet`); the installed guidance test is `TestInstallSourceProtectionForms`.

@@ -24,11 +24,33 @@ func operandRecord(t *testing.T, handler string, extra map[string]string) analys
 	}
 	for _, u := range r.Uses {
 		if u.Kind == "nosql_query_candidate" && u.APIModel != nil && u.APIModel.ID == analysispacks.MongoDBDocumentContract {
+			checkNoConsequence(t, operandFactTexts(u))
 			return u
 		}
 	}
 	t.Fatal("no database package operation recorded")
 	return analysis.CandidateUse{}
+}
+
+// consequenceWords are phrases of a sentence that states a consequence (what
+// a value holds, whether the request stops, what a function does) instead of
+// what the cited lines contain. Owner rule, 2026-12-15: no observation states
+// one. Every record built by operandRecord is checked.
+var consequenceWords = []string{
+	"stops the request", "still holds", "holds a", "only if", "so when", "unless",
+	"can hold", "returns any", "is read as", "keeps", "removes", "not covered",
+	"not read", "reaches the call", "the response", "a converted copy", "matches",
+}
+
+func checkNoConsequence(t *testing.T, facts []string) {
+	t.Helper()
+	for _, f := range facts {
+		for _, w := range consequenceWords {
+			if strings.Contains(f, w) {
+				t.Errorf("an observation states a consequence (%q): %s", w, f)
+			}
+		}
+	}
 }
 
 func operandFactTexts(u analysis.CandidateUse) []string {
@@ -51,7 +73,7 @@ func TestDocumentOperandFacts(t *testing.T) {
   const { name } = req.body || {};
   if (typeof name !== 'string') res.status(400);
   return res.json(await items.findOne({ name }));
-}`, "neither returns nor throws"},
+}`, "its branch contains no `return`"},
 		{"check without return, safe twin", `export default async function handler(req, res) {
   const { name } = req.body || {};
   if (typeof name !== 'string') return res.status(400).json({});
@@ -62,7 +84,7 @@ func TestDocumentOperandFacts(t *testing.T) {
   const code = req.body?.code;
   if (String(code).trim().length < 6) return res.status(400).json({});
   return res.json(await items.findOne({ code }));
-}`, "a converted copy, not `code` itself"},
+}`, "contains `code` only inside"},
 		{"check of a converted copy, safe twin", `export default async function handler(req, res) {
   const code = req.body?.code;
   if (typeof code !== 'string' || code.trim().length < 6) return res.status(400).json({});
@@ -74,7 +96,7 @@ func TestDocumentOperandFacts(t *testing.T) {
   const { name, secret, invite } = req.body || {};
   if (typeof name !== 'string' || typeof secret !== 'string') return res.status(400).json({});
   return res.json(await items.findOne(invite ? { name, invite } : { name, secret }));
-}`, "`invite` is read from the request body"},
+}`, "`invite` appears at line"},
 		{"sibling not checked, safe twin", `export default async function handler(req, res) {
   const { name, secret, invite } = req.body || {};
   if (typeof name !== 'string' || typeof secret !== 'string' || typeof invite !== 'string') return res.status(400).json({});
@@ -85,7 +107,7 @@ func TestDocumentOperandFacts(t *testing.T) {
   const { name, secret } = req.body ?? {};
   if (!name || !secret) return res.status(400).json({});
   return res.json(await items.findOne({ name: String(name), secret }));
-}`, "`secret` is read from the request body"},
+}`, "`secret` appears at line"},
 		{"one of a pair converted, safe twin", `export default async function handler(req, res) {
   const { name, secret } = req.body ?? {};
   if (!name || !secret) return res.status(400).json({});
@@ -95,7 +117,7 @@ func TestDocumentOperandFacts(t *testing.T) {
 		{"parsed header", `export default async function handler(req, res) {
   const claims = JSON.parse(req.headers['x-claims'] ?? '{}');
   return res.json(await items.findOne({ name: claims.sub }));
-}`, "returns any JSON value"},
+}`, "Line 4 contains `const claims = JSON.parse("},
 		{"parsed header, safe twin", `export default async function handler(req, res) {
   const claims = JSON.parse(req.headers['x-claims'] ?? '{}');
   return res.json(await items.findOne({ name: String(claims.sub) }));
@@ -119,7 +141,7 @@ func TestDocumentOperandFacts(t *testing.T) {
   const { label } = req.body || {};
   if (typeof label !== 'string') return res.status(400).json({});
   return res.json(await items.updateOne({ owner: 'me' }, [{ $set: { label } }]));
-}`, "`$set` stage of an update pipeline"},
+}`, "`$set` stage of the array passed as the second argument"},
 		{"string in an update document, safe twin", `export default async function handler(req, res) {
   const { label } = req.body || {};
   if (typeof label !== 'string') return res.status(400).json({});
@@ -131,7 +153,7 @@ func TestDocumentOperandFacts(t *testing.T) {
   try { key = new ObjectId(key); }
   catch { res.status(400); }
   return res.json(await items.findOne({ _id: key }));
-}`, "only calls methods of `res` and does not replace `key`"},
+}`, "The catch block at line 6 contains no `return` or `throw` statement and no assignment to `key`."},
 		// A catch with a return at any depth may stop the request: no sentence.
 		{"catch with a conditional return", `export default async function handler(req, res) {
   let key = req.body?.id;
@@ -211,14 +233,14 @@ export default async function handler(req, res) {
   const otp = req.body?.otp;
   if (String(otp).length < 6) return res.status(400).json({});
   return res.json(await first('people', { otp }));
-}`, "a converted copy, not `otp` itself"},
+}`, "contains `otp` only inside"},
 		{"one of a pair converted before a method", `import { People } from '../../lib/repository.js';
 import { db } from '../../lib/conn.js';
 export default async function handler(req, res) {
   const { login, passcode } = req.body ?? {};
   if (!login || !passcode) return res.status(400).json({});
   return res.json(await new People(db).byPair(` + "`${login}`" + `, passcode));
-}`, "`passcode` is read from the request body"},
+}`, "`passcode` appears at line"},
 		{"both converted before a method, safe twin", `import { People } from '../../lib/repository.js';
 import { db } from '../../lib/conn.js';
 export default async function handler(req, res) {

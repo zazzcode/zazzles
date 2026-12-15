@@ -44,6 +44,18 @@ Use the existing [execution discipline](../../docs/agent-execution-discipline.md
 [report design](../../architecture/reporting-and-sarif.md). Keep bounded evidence and progress in ignored
 `.zazz/ephemeral/sql-nosql-judgment-run-log.md`. No PR or merge; preserve unrelated existing edits.
 
+## Rule for observations
+
+Owner decision, 2026-12-15. An operand observation (`scanner_facts`) says only what the cited lines contain
+as text. Each sentence must pass one question: could a person who sees only these lines, and knows nothing
+else about the program, check it word for word? If not, change it or delete it. No observation states a
+consequence (what a value holds, whether the request stops, what a call or function does at run time) or an
+equality of values. Quoting a line is always allowed. The query-language notes already explain what
+operators, patterns and `$` strings do; the model draws the consequence. The scanner's trace and syntax
+checks may select which lines are described, but no sentence relies on them. Tests check every emitted
+sentence against a list of consequence words (`consequenceWords` in
+`scan/internal/langjs/document_operand_facts_test.go`).
+
 ## Implementation and review change log
 
 ### 2026-11-01 — Branch constraints and documentation ownership
@@ -411,3 +423,56 @@ guard. Tests: `TestDocumentOperandSiblingMethodCheck` (method check on `req` and
 | N26 | The reviewer's alias input fails on `af99706b` and passes now; no sentence denies a sibling-joined test | Met: `TestDocumentOperandSiblingAlias` |
 | N27 | Every emitted sentence listed with a verdict; each false shape found has a failing-first test | Met: table above |
 | N28 | Gates green | Met offline; paid result to be re-measured by the lead |
+
+### 2026-12-15 — Round 7, r5: observations state only text
+
+Review of `4c3ed07e` (three blocking, reproduced): the catch fact was false with `for (var key of …)` in the
+`try`; "stops the request only if one of those calls throws" was false with `res.status(400).json(fail())`
+in the `if` and catch forms; the reviver fact was false with a hoisted `var RegExp` or `RegExp = String`.
+Every review so far found one more shape, each in a sentence that states a consequence. Lead decision: no
+observation states a consequence; see [Rule for observations](#rule-for-observations).
+
+**Sentences as they read now:**
+
+| Fact | Sentence |
+|---|---|
+| Answer-only `if` | "The `if` statement at line N tests `<condition>`; its branch contains no `return`, `throw`, `break` or `continue` statement." |
+| Converted copy | "The test of the `if` statement at line N, `<condition>`, contains `x` only inside `String(x)`." |
+| Catch | "The catch block at line N contains no `return` or `throw` statement and no assignment to `x`." |
+| Position | "`x` (line N) is inside `$expr`." / "`x` (line N) is a value in a `$set` stage of the array passed as the second argument of `updateOne`." |
+| Body value, `JSON.parse` value | "`x` appears at line N: `<statement>`." (or "Line N contains `<statement>`.") then "Handler lines A to B contain no `typeof` expression[ outside the condition of the `if` statement at line N]." |
+| Sibling | "Handler lines A to B apply `typeof` only to `a`, another property of the object pattern at line N that binds `b`." Renamed: "`a`, bound by another property (`x`)". Several: "`a` and `c`, other properties". |
+| Key filter | "The function `f` at line N contains `<expression>`, with no `.map` call on the result of its `.filter`." |
+| Reviver | "`JSON.parse` at line N is passed `revive`; the function `revive` at line M contains the expression `new RegExp(...)`." |
+
+Deleted: the list of calls that take the value ("which was not read"), the clauses about the function that
+holds the call and about route middleware, the traced-steps clause, "a field of a JSON request body can hold
+any JSON value", "JSON.parse returns any JSON value", the `$` field-path explanation, and the reviver and
+key-filter consequences. The judge's `documentFactsTask` now says that the facts state text and no consequence.
+
+**Code removed** (only served consequences): `catchKeeps` (single assignment, loop, `finally`, closure and
+quiet-catch rules), `functionAssigns`, `assignsAny`, `answerOnly`, `answerChain`, `responseName`,
+`webMethods`, `emptyBlock`, `routeMiddleware`, `builtinCall`, `nativeConversion`, `takesSource`,
+`allowedCall`, `isHandler`, `capped`, the unread-call walk, `enclosingFunctionName`, `mentions`, `pathRoot`,
+the unused `stoppingTests`, the native-`RegExp` check, `keyFilter`'s return-shape analysis (`guardedReturn`,
+`notObjectTest`, `isArrayTest`), the `res` field, the `siteCall` result of `operandCallSite` and the
+source result of `valuePaths`. Added: `containsKind` and `writesNameText` (text
+checks) and `anchorText` (quotes the statement). Selection is unchanged where it picks relevant lines:
+`movesUnchanged`, `reassigned` (with `catchShape`), `siblingField`, `answers`, `mayExit`, `prunedEntries`.
+
+**Fixture effect** (records the `./scan/...` suites produce with an operand-fact pass): against `af99706b`,
+68 of 191 records change text; 14 gain facts (12 had none); none lose one (66 to 89 facts). The new facts
+come from the selection the deleted rules had narrowed: catch blocks that call a function or have a loop,
+`finally` or closure around them, `if` branches that call more than response methods, a converted-copy
+test whose value is assigned later, and body values whose sentence those rules had withheld.
+
+**Tests:** `TestDocumentOperandTextOnly` (the five reviewer inputs; each fails on `4c3ed07e`), the
+consequence-word check in `operandRecord` (every record built by the operand tests), and existing tests
+moved to the new text.
+
+| AC | Criterion | Status |
+|---|---|---|
+| N29 | The reviewer's inputs fail on `4c3ed07e` and pass now | Met: `TestDocumentOperandTextOnly` |
+| N30 | No emitted sentence contains a consequence word | Met: `checkNoConsequence` in `operandRecord` |
+| N31 | The rule is in this contract and in the database-injection guide | Met |
+| N32 | Gates green | Met offline; paid result to be re-measured by the lead |

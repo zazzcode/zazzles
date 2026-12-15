@@ -95,95 +95,61 @@ func boundBelow(m *sourceModule, n *sitter.Node, name string, stop *sitter.Node)
 	return false
 }
 
-// webMethods name Web Request route handlers (export async function POST):
-// their second parameter is a context, not a response.
-var webMethods = map[string]bool{"GET": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true, "HEAD": true, "OPTIONS": true}
+// exitKinds are the statements that can leave a branch.
+var exitKinds = map[string]bool{"return_statement": true, "throw_statement": true, "break_statement": true, "continue_statement": true}
 
-// responseName is the name of the handler's second parameter (res), or "" for
-// a Web Request route handler or a handler with no second parameter.
-func responseName(m *sourceModule, body *sitter.Node) string {
-	if body == nil || body.Parent() == nil || webMethods[functionName(m, body.Parent())] {
-		return ""
+// containsKind reports a node of one of kinds in n, at any depth, nested
+// functions included: a check of the text, not of what runs.
+func containsKind(n *sitter.Node, kinds map[string]bool) bool {
+	if n == nil {
+		return false
 	}
-	params := body.Parent().ChildByFieldName("parameters")
-	if params == nil {
-		return ""
+	if kinds[n.Kind()] {
+		return true
 	}
-	named := namedArgs(params)
-	if len(named) < 2 {
-		return ""
-	}
-	p := named[1]
-	if p.Kind() == "required_parameter" || p.Kind() == "optional_parameter" {
-		p = p.ChildByFieldName("pattern")
-	}
-	if p == nil || p.Kind() != "identifier" {
-		return ""
-	}
-	return p.Utf8Text(m.src)
-}
-
-// answerChain reports an expression that is a chain of response method calls
-// on the response parameter itself: res.status(400).json({}).
-func answerChain(m *sourceModule, n *sitter.Node, res string) bool {
-	n = unwrapParens(n)
-	if n != nil && n.Kind() == "await_expression" && n.NamedChildCount() == 1 {
-		n = unwrapParens(n.NamedChild(0))
-	}
-	calls := 0
-	for n != nil {
-		switch n.Kind() {
-		case "call_expression":
-			fn := n.ChildByFieldName("function")
-			if fn == nil || fn.Kind() != "member_expression" || !answerMethods[memberName(m, fn)] {
-				return false
-			}
-			calls++
-			n = unwrapParens(fn.ChildByFieldName("object"))
-		case "identifier":
-			return calls > 0 && res != "" && n.Utf8Text(m.src) == res
-		default:
-			return false
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if containsKind(n.NamedChild(i), kinds) {
+			return true
 		}
 	}
 	return false
 }
 
-// answerOnly reports a branch whose every statement is a response call chain
-// on the response parameter, or that is empty. Such a branch has no return,
-// throw, break or continue, and stops the request only if one of its response
-// calls throws.
-func answerOnly(m *sourceModule, n *sitter.Node, res string) bool {
-	if n == nil || res == "" {
+// writesNameText reports any syntactic write of name in n, at any depth, nested
+// functions included: an assignment, compound assignment or update, a for-in
+// or for-of target, or a declaration, catch parameter or function parameter
+// that binds it.
+func writesNameText(m *sourceModule, n *sitter.Node, name string) bool {
+	if n == nil {
 		return false
 	}
 	switch n.Kind() {
-	case "statement_block":
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			if !answerOnly(m, n.NamedChild(i), res) {
-				return false
-			}
+	case "assignment_expression", "augmented_assignment_expression", "update_expression":
+		if assignsTarget(m, n, name) {
+			return true
 		}
-		return true
-	case "expression_statement":
-		return n.NamedChildCount() == 1 && answerChain(m, n.NamedChild(0), res)
-	case "empty_statement", "comment":
-		return true
+	case "for_in_statement":
+		if patternDeclares(m, unwrapParens(n.ChildByFieldName("left")), name) {
+			return true
+		}
+	case "variable_declarator":
+		if patternDeclares(m, n.ChildByFieldName("name"), name) {
+			return true
+		}
+	case "catch_clause":
+		if patternDeclares(m, n.ChildByFieldName("parameter"), name) {
+			return true
+		}
 	}
-	return false
-}
-
-// emptyBlock reports a block with no statements.
-func emptyBlock(n *sitter.Node) bool {
-	if n == nil || n.Kind() != "statement_block" {
-		return false
+	if isFunctionNode(n) && (patternDeclares(m, n.ChildByFieldName("parameters"), name) || patternDeclares(m, n.ChildByFieldName("parameter"), name)) {
+		return true
 	}
 	for i := uint(0); i < n.NamedChildCount(); i++ {
-		if k := n.NamedChild(i).Kind(); k != "comment" && k != "empty_statement" {
-			return false
+		if writesNameText(m, n.NamedChild(i), name) {
+			return true
 		}
 	}
-	return true
+	return false
 }
 
 // mayExit reports a return or throw at any depth outside nested functions, or
@@ -260,12 +226,6 @@ func normText(t string) string {
 		}
 	}
 	return strings.ReplaceAll(t, "..", ".")
-}
-
-// pathRoot is the first segment of a normalized path.
-func pathRoot(p string) string {
-	root, _, _ := strings.Cut(p, ".")
-	return root
 }
 
 // rootIdentifier is the identifier an access path starts from, or nil.

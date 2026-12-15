@@ -44,7 +44,7 @@ const documentDefinitionsTask = " source also holds the module-level definitions
 
 // documentFactsTask is added when the scanner states facts about the code on a
 // value's way to the call. A record without one keeps its request text.
-const documentFactsTask = " scanner_facts are statements the scanner checked in the source about checks, conversions and positions on the way to the call; each cites its line. They say what the code does, not whether the call is safe."
+const documentFactsTask = " scanner_facts say what cited lines of the source contain as text (quoted code, statements a branch contains, where a value sits in the call); each cites its line. They state no consequence and do not say whether the call is safe."
 
 // documentEntryNotes say what a request value can be when the handler reads it.
 // They are facts of the entry framework, not of the database.

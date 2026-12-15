@@ -112,17 +112,17 @@ func TestDocumentOperandFactsRecallKept(t *testing.T) {
   return res.json(await items.findOne(invite ? { name, invite } : { name, secret }));
 }`
 	joined := strings.Join(operandFactTexts(operandRecord(t, handler, nil)), "\n")
-	if !strings.Contains(joined, "`invite` is read from the request body") {
+	if !strings.Contains(joined, "`invite` appears at line") {
 		t.Errorf("the unchecked sibling is not described:\n%s", joined)
 	}
-	if strings.Contains(joined, "`name` is read from the request body") {
+	if strings.Contains(joined, "`name` appears at line") {
 		t.Errorf("a typeof-checked value is described as unchecked:\n%s", joined)
 	}
 }
 
 // TestDocumentOperandFactsNonStoppingWording: the sentence about a check that
-// does not return says only that this statement does not stop the request; a
-// later statement may still stop it.
+// does not return says only what its branch contains as text, nothing about
+// what runs.
 func TestDocumentOperandFactsNonStoppingWording(t *testing.T) {
 	handler := `export default async function handler(req, res) {
   const { name } = req.body || {};
@@ -131,7 +131,7 @@ func TestDocumentOperandFactsNonStoppingWording(t *testing.T) {
   return res.json(await items.findOne({ name }));
 }`
 	joined := strings.Join(operandFactTexts(operandRecord(t, handler, nil)), "\n")
-	if !strings.Contains(joined, "so when its test is true the branch stops the request only if one of those calls throws") {
+	if !strings.Contains(joined, "The `if` statement at line 5 tests `typeof name !== 'string'`; its branch contains no `return`, `throw`, `break` or `continue` statement.") {
 		t.Errorf("the non-stopping check is not described:\n%s", joined)
 	}
 	if strings.Contains(joined, "still run") {
@@ -140,7 +140,8 @@ func TestDocumentOperandFactsNonStoppingWording(t *testing.T) {
 }
 
 // TestDocumentOperandFactsRouteMiddleware: a route that passes callables before
-// its handler gets the clause that route middleware is not covered.
+// its handler still gets the sentence about the handler lines, which says
+// nothing about middleware (it speaks only of the lines it cites).
 func TestDocumentOperandFactsRouteMiddleware(t *testing.T) {
 	for _, c := range []struct{ name, route string }{
 		{"validation chain", `app.post("/x", body("name").isString(), handler);`},
@@ -179,8 +180,8 @@ app.listen(3000);
 				}
 				found = true
 				joined := strings.Join(operandFactTexts(u), "\n")
-				if !strings.Contains(joined, "can hold any JSON value") || !strings.Contains(joined, "Route middleware and validation that run before the handler are not covered") {
-					t.Errorf("no middleware clause:\n%s", joined)
+				if !strings.Contains(joined, "Handler lines ") || strings.Contains(joined, "iddleware") {
+					t.Errorf("want the handler-lines sentence and no middleware claim:\n%s", joined)
 				}
 			}
 			if !found {

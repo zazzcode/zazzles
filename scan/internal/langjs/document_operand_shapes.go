@@ -10,10 +10,10 @@ import (
 )
 
 // Observations about a request value on its way to a database package
-// operation: a request-body value that reaches the call unchanged, and helpers
-// or revivers on its way that leave keys or build patterns. Each sentence says
-// what the cited lines show; none leans toward data_only (owner direction,
-// 2026-12-14: recall first).
+// operation: a request-body value that the trace shows reaching the call
+// unchanged, and helpers or revivers on its way. The trace only selects which
+// lines to describe; each sentence quotes or names what those lines contain
+// (owner rule, 2026-12-15) and none leans toward data_only.
 
 // requestBody is a request body source: req.body, or the parsed JSON body of a
 // Web Request (await request.json()).
@@ -27,10 +27,9 @@ func (p *operandProof) valueShapeFacts(values []operandValue) []operandFact {
 	return append(out, p.helperKeyFacts(values)...)
 }
 
-// bodyValueFacts observes a request body value that reaches the call by reads
-// and assignments only, when the handler statements read before the call and
-// the statement with the call contain no type test of it that returns or throws
-// and no conversion of it. It says what was read, not that nothing checks it.
+// bodyValueFacts describes a request body value that the trace shows reaching
+// the call by reads and assignments only (selection): it quotes the statement
+// that holds the source and says what the read statements contain.
 func (p *operandProof) bodyValueFacts(values []operandValue) []operandFact {
 	m, site := p.hm, p.site
 	if site == nil {
@@ -48,7 +47,15 @@ func (p *operandProof) bodyValueFacts(values []operandValue) []operandFact {
 		if !ok {
 			continue
 		}
-		out = append(out, operandFact{m, site, "`" + v.label + "` is read from the request body and reaches the call without a conversion: " + unchangedSteps + " " + read + " A field of a JSON request body can hold any JSON value, an object or an array included."})
+		sm := p.s.modules[v.dep.Source.Span.File]
+		if sm == nil {
+			continue
+		}
+		src := parseNodeAt(sm, v.dep.Source.Span.StartByte, v.dep.Source.Span.EndByte)
+		if src == nil {
+			continue
+		}
+		out = append(out, operandFact{m, site, anchorText(sm, src, v.label) + " " + read})
 	}
 	return out
 }
@@ -181,9 +188,9 @@ func (s *moduleSet) objectChoice(t analysis.Evidence) bool {
 	return a != nil && b != nil && a.Kind() == "object" && b.Kind() == "object"
 }
 
-// reassigned reports a prior statement that assigns one of names again, so the
-// value at the call may not be the one read. A try after which the name may
-// still hold its earlier value (catchKeeps) still lets the value read through.
+// reassigned reports a prior statement that assigns one of names again
+// (selection only: such a value is not described). A try statement with the
+// catch shape of catchShape does not count.
 func (p *operandProof) reassigned(names []string) bool {
 	for _, st := range p.prior {
 		for _, name := range names {
@@ -191,7 +198,7 @@ func (p *operandProof) reassigned(names []string) bool {
 				continue
 			}
 			if st.Kind() == "try_statement" {
-				if _, _, ok := p.catchKeeps(st, name); ok {
+				if catchShape(p.hm, st, name) {
 					continue
 				}
 			}
@@ -199,39 +206,6 @@ func (p *operandProof) reassigned(names []string) bool {
 		}
 	}
 	return false
-}
-
-// stoppingTests are the tests of if statements in n, at any depth outside
-// nested functions, whose consequence returns or throws, and of the try
-// statements' catch blocks: any of them may stop the request for a value.
-func stoppingTests(m *sourceModule, n *sitter.Node) []*sitter.Node {
-	var out []*sitter.Node
-	var walk func(*sitter.Node)
-	walk = func(x *sitter.Node) {
-		switch x.Kind() {
-		case "arrow_function", "function_expression", "function", "function_declaration":
-			return
-		case "if_statement":
-			if test, cons := x.ChildByFieldName("condition"), x.ChildByFieldName("consequence"); test != nil && cons != nil && exitsBlock(m, cons) {
-				out = append(out, test)
-			}
-			if alt := x.ChildByFieldName("alternative"); alt != nil {
-				// An else that stops leaves the request only when the test holds.
-				if test := x.ChildByFieldName("condition"); test != nil && exitsBlock(m, alt) {
-					out = append(out, test)
-				}
-			}
-		case "switch_statement":
-			if v := x.ChildByFieldName("value"); v != nil {
-				out = append(out, v)
-			}
-		}
-		for i := uint(0); i < x.NamedChildCount(); i++ {
-			walk(x.NamedChild(i))
-		}
-	}
-	walk(n)
-	return out
 }
 
 // functionNode returns the function a resolved definition names.
@@ -423,132 +397,45 @@ func methodCallStatic(m *sourceModule, n *sitter.Node, name string) (*sitter.Nod
 	return a[0], true
 }
 
-// keyFilter describes a one-parameter function every return of which is the
-// pruned entries of its parameter, the parameter when a typeof test shows it
-// is not an object, or its elements mapped through the function itself when it
-// is an array. recursive: the pruned entries' values pass through the function.
-func keyFilter(m *sourceModule, f *sitter.Node) (filters, recursive bool) {
+// keyFilter returns an expression in the one-parameter function f that is
+// Object.fromEntries(Object.entries(P).filter(([k]) => key test)) on the
+// parameter P with no .map after the filter, or nil. It only selects the
+// expression the sentence quotes.
+func keyFilter(m *sourceModule, f *sitter.Node) *sitter.Node {
 	params := f.ChildByFieldName("parameters")
 	var param string
 	if params != nil {
 		named := namedArgs(params)
 		if len(named) != 1 || named[0].Kind() != "identifier" {
-			return false, false
+			return nil
 		}
 		param = named[0].Utf8Text(m.src)
 	} else if p := f.ChildByFieldName("parameter"); p != nil && p.Kind() == "identifier" {
 		param = p.Utf8Text(m.src)
 	} else {
-		return false, false
+		return nil
 	}
 	self := functionName(m, f)
-	body := f.ChildByFieldName("body")
-	if body == nil {
-		return false, false
-	}
-	var returns []guardedReturn
-	if body.Kind() == "statement_block" {
-		for i := uint(0); i < body.NamedChildCount(); i++ {
-			st := body.NamedChild(i)
-			switch st.Kind() {
-			case "return_statement":
-				if st.NamedChildCount() != 1 {
-					return false, false
-				}
-				returns = append(returns, guardedReturn{nil, st.NamedChild(0)})
-			case "if_statement":
-				cons := st.ChildByFieldName("consequence")
-				if st.ChildByFieldName("alternative") != nil || cons == nil {
-					return false, false
-				}
-				if cons.Kind() == "statement_block" && cons.NamedChildCount() == 1 {
-					cons = cons.NamedChild(0)
-				}
-				if cons.Kind() != "return_statement" || cons.NamedChildCount() != 1 {
-					return false, false
-				}
-				returns = append(returns, guardedReturn{st.ChildByFieldName("condition"), cons.NamedChild(0)})
-			default:
-				return false, false
+	var found *sitter.Node
+	var walk func(*sitter.Node)
+	walk = func(x *sitter.Node) {
+		if found != nil {
+			return
+		}
+		if ok, rec := prunedEntries(m, x, param, self); ok {
+			if !rec {
+				found = x
 			}
+			return
 		}
-	} else {
-		returns = append(returns, guardedReturn{nil, body})
-	}
-	pruned := false
-	recursive = true
-	var check func(n, cond *sitter.Node) bool
-	check = func(n, cond *sitter.Node) bool {
-		n = unwrapParens(n)
-		if n == nil {
-			return false
-		}
-		if n.Kind() == "ternary_expression" {
-			c := n.ChildByFieldName("condition")
-			return check(n.ChildByFieldName("consequence"), c) && check(n.ChildByFieldName("alternative"), nil)
-		}
-		if ok, rec := prunedEntries(m, n, param, self); ok {
-			pruned = true
-			recursive = recursive && rec
-			return true
-		}
-		if n.Utf8Text(m.src) == param {
-			// The parameter itself, only where a typeof test shows a non-object.
-			return cond != nil && notObjectTest(m, cond, param)
-		}
-		if recv, cb := methodCall(m, n, "map"); recv != nil && recv.Utf8Text(m.src) == param && cond != nil && isArrayTest(m, cond, param) {
-			if cb.Utf8Text(m.src) == self && self != "" {
-				return true
-			}
-			if cb.Kind() == "arrow_function" {
-				ps := cb.ChildByFieldName("parameters")
-				x := ""
-				if p := cb.ChildByFieldName("parameter"); p != nil {
-					x = p.Utf8Text(m.src)
-				} else if ps != nil && len(namedArgs(ps)) == 1 {
-					x = namedArgs(ps)[0].Utf8Text(m.src)
-				}
-				b := unwrapParens(cb.ChildByFieldName("body"))
-				if b != nil && b.Kind() == "call_expression" {
-					fn, args := b.ChildByFieldName("function"), namedArgs(b.ChildByFieldName("arguments"))
-					return fn != nil && fn.Utf8Text(m.src) == self && len(args) == 1 && args[0].Utf8Text(m.src) == x && x != ""
-				}
-			}
-			return false
-		}
-		return false
-	}
-	for _, r := range returns {
-		if !check(r.ret, r.cond) {
-			return false, false
+		for i := uint(0); i < x.NamedChildCount(); i++ {
+			walk(x.NamedChild(i))
 		}
 	}
-	return pruned, pruned && recursive
-}
-
-// guardedReturn is a returned expression and the if test that guards it.
-type guardedReturn struct{ cond, ret *sitter.Node }
-
-// notObjectTest reports a test whose truth shows param is not an object:
-// typeof param !== 'object', alone or as an || disjunct with param === null.
-func notObjectTest(m *sourceModule, cond *sitter.Node, param string) bool {
-	typeofSeen := false
-	for _, d := range disjuncts(m, cond) {
-		t := strings.Join(strings.Fields(d.Utf8Text(m.src)), "")
-		switch t {
-		case "typeof" + param + "!=='object'", "typeof" + param + "!=\"object\"", "typeof" + param + "!==\"object\"", "typeof" + param + "!='object'":
-			typeofSeen = true
-		case param + "===null", param + "==null", "!" + param:
-		default:
-			return false
-		}
+	if body := f.ChildByFieldName("body"); body != nil {
+		walk(body)
 	}
-	return typeofSeen
-}
-
-// isArrayTest reports a test that is exactly Array.isArray(param).
-func isArrayTest(m *sourceModule, cond *sitter.Node, param string) bool {
-	return strings.Join(strings.Fields(unwrapParens(cond).Utf8Text(m.src)), "") == "Array.isArray("+param+")"
+	return found
 }
 
 // helperKeyFacts reads the helpers and revivers a value passes through.
@@ -569,6 +456,7 @@ func (p *operandProof) helperKeyFacts(values []operandValue) []operandFact {
 			var fm *sourceModule
 			var f *sitter.Node
 			reviver := false
+			var revArg *sitter.Node
 			switch t.Kind {
 			case "call_argument_dependency":
 				if n.Kind() != "call_expression" {
@@ -581,7 +469,7 @@ func (p *operandProof) helperKeyFacts(values []operandValue) []operandFact {
 				if fn.Utf8Text(m.src) == "JSON.parse" && nativeCall(m, n, "JSON.parse") {
 					if a := namedArgs(args); len(a) == 2 {
 						fm, f = s.resolveFunction(m, a[1])
-						reviver = true
+						reviver, revArg = true, a[1]
 					}
 				} else if fn.Kind() == "identifier" {
 					fm, f = s.resolveFunction(m, fn)
@@ -598,11 +486,9 @@ func (p *operandProof) helperKeyFacts(values []operandValue) []operandFact {
 				continue
 			}
 			seen[f] = true
-			name := functionName(fm, f)
-			if name == "" {
-				name = "the function"
-			} else {
-				name = "`" + name + "`"
+			name := "the function at line " + lineOf(f)
+			if fname := functionName(fm, f); fname != "" {
+				name = "the function `" + fname + "` at line " + lineOf(f)
 			}
 			body := f.ChildByFieldName("body")
 			if body == nil {
@@ -610,14 +496,12 @@ func (p *operandProof) helperKeyFacts(values []operandValue) []operandFact {
 			}
 			if reviver {
 				if constructsRegExp(fm, body) {
-					out = append(out, operandFact{fm, f, "The JSON.parse reviver " + name + " (line " + lineOf(f) + ") contains `new RegExp(...)`. What a reviver returns replaces the parsed value, so where it returns that expression the parsed value holds a regular expression object, which MongoDB matches as a pattern where a value is compared."})
+					out = append(out, operandFact{fm, f, "`JSON.parse` at line " + lineOf(n) + " is passed " + codeText(m, revArg) + "; " + name + " contains the expression `new RegExp(...)`."})
 				}
 				continue
 			}
-			if filters, recursive := keyFilter(fm, f); filters {
-				if !recursive {
-					out = append(out, operandFact{fm, f, name + " (line " + lineOf(f) + ") removes keys that begin with $ only at the level of the object it is given: it does not call itself on the values of the remaining keys, so a nested object keeps its own keys that begin with $."})
-				}
+			if expr := keyFilter(fm, f); expr != nil {
+				out = append(out, operandFact{fm, f, strings.ToUpper(name[:1]) + name[1:] + " contains " + codeText(fm, expr) + ", with no `.map` call on the result of its `.filter`."})
 			}
 		}
 	}
@@ -642,14 +526,10 @@ func comparedOperand(text string) string {
 	return ""
 }
 
-// constructsRegExp reports a new RegExp(...) expression in n whose RegExp is
-// the native one: not imported and not bound by any scope around it.
+// constructsRegExp reports a new RegExp(...) expression in n, as text.
 func constructsRegExp(m *sourceModule, n *sitter.Node) bool {
-	if _, imported := m.imports["RegExp"]; imported {
-		return false
-	}
 	if n.Kind() == "new_expression" {
-		if c := n.ChildByFieldName("constructor"); c != nil && c.Utf8Text(m.src) == "RegExp" && !boundBelow(m, c, "RegExp", nil) {
+		if c := n.ChildByFieldName("constructor"); c != nil && c.Utf8Text(m.src) == "RegExp" {
 			return true
 		}
 	}

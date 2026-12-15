@@ -8,6 +8,7 @@ states the verdicts first.
 |---|---|
 | [Detection generalization](detection-generalization/README.md) | Finding vulnerabilities without a hand-written analyzer per driver, ORM, validator and version: what to record, what to send the judge, what to ask, and which strategies were accepted |
 | [Remediation framework](remediation-framework/README.md) | Turning scan findings into verified repairs: outcomes of the pilots, why repairs stay incomplete, reviews, stacks, isolation and unattended runs |
+| [PR slices and file counts](pr-slices/README.md) | What the first file-class counts of merged pull requests show about the limits chosen for counted files |
 
 ## How to add to this
 

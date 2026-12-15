@@ -1,0 +1,74 @@
+# Follow a function called through its module
+
+## Capability and authorization
+
+Owner direction, 2026-12-15: scan known applications, find what Code Scan misses, and fix the causes as general
+patterns. The first scans showed that a JavaScript or TypeScript function called through its module object is not
+followed, so every query, command or other operation inside it has no record at all. Branch
+`scan-js-module-member-calls`.
+
+A missing record is the worst kind of gap after a wrong Protected: nothing in the report points to it.
+
+## Required reading
+
+[Agent rules](../../../AGENTS.md#authorization-and-delivery), [scan design](../../standards/scan-design.md),
+[testing](../../standards/testing.md), [code structure](../../standards/code-structure.md) and
+[database injection](../../../docs/scan/analysis/database-injection.md).
+
+## Problem
+
+A small Express application with one concatenated SQL query in a second file, scanned offline with `e888efd1`:
+
+| Export in `store.js` | Call in `app.js` | SQL record |
+|---|---|---|
+| `exports.find = find` | `const store = require('./store')`, `store.find(x)` | Yes |
+| `module.exports = { find }` | `const { find } = require('./store')`, `find(x)` | Yes |
+| `module.exports = { find }` | `const store = require('./store')`, `store.find(x)` | **No** |
+| `module.exports = { find: find }` | the same | **No** |
+| `const find = async (x) => ...`, `module.exports = { find }` | the same | **No** |
+| `export { find }` | `import * as store from './store.js'`, `store.find(x)` | **No** |
+
+`moduleSet.resolve` (`scan/internal/langjs/modules.go`) finds the property of the exported object and returns it as
+it is written, a name. It does not go on to the function that the name stands for. `exportedMember`
+(`commonjs.go`) does, and is used for destructured and default imports only.
+
+## Behavior
+
+1. **Same function, same result.** A call resolves to the same function whether the caller destructures the name,
+   uses a default import or calls it through the module object. One lookup serves all of them.
+2. **Forms followed.** The exported value is an object literal, or a top-level `const` that holds one, or an ES
+   module's `export { name }` and `export { name as other }`. The member is an inline function, a method, or a name
+   of a top-level function declaration or `const` function in that module.
+3. **Re-exports.** `module.exports = require('./x')`, `export * from './x'`, `export { name } from './x'` and an
+   exported object whose member is a module (`{ users: require('./users') }`, then `db.users.find(x)`) lead to the
+   function in the other file. A cycle or a chain longer than the existing helper depth ends without a target.
+4. **No guess.** A spread, a computed key, a duplicate key, an accessor, a member or export assigned again, or a name
+   that is not a single function keeps today's result: no target, and the call stays an unresolved call. A namespace
+   import of an ES module never reaches a member of its default export through the new path.
+5. **Nothing else moves.** Existing bounds, gaps and helper limits stay. No question, request format, schema or
+   status rule changes. A record that exists today keeps its facts.
+
+Out of scope: functions built by a call, class instances (`module.exports = new Store()`), bodies of inline callbacks
+(zazzcode/zazzles#224), and other languages. Python and PHP resolve module functions by other rules.
+
+## Acceptance
+
+Fixtures are synthetic and name no sample application.
+
+| Criterion | Evidence |
+|---|---|
+| Every form of behavior 2 and 3 gives the same SQL record as the destructured form, with the operation in the other file | A table test through the whole offline scan |
+| The same holds for a command and a file operation, so the fix is not about SQL | The same test |
+| A query with bound values behind a module call gives the same bound evidence as the direct form | The same test |
+| Every form of behavior 4 resolves to nothing, and none crashes or loops | A table test |
+| Handlers resolve as before; a handler named through a module object is found where the new lookup reaches it | Existing route tests, plus one case |
+| No record that exists today disappears or loses a fact | The lead compares offline scans of the saved applications before and after; each difference is explained |
+| Full test suite, vet, format, Markdown lint | Commands in [contributing](../../../docs/contributing.md#verification) |
+
+The paid check is small: one judged route for each application whose records change, with the pass rule written before
+the run. Answer keys are read last.
+
+## Change log
+
+- 2026-12-15: Created by the lead from a missed finding in the first round of application scans, reproduced with six
+  synthetic applications.

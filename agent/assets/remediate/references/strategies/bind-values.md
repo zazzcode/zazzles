@@ -24,13 +24,14 @@ Harmless inputs, against a test database with rows of two owners: a lone quote s
 changed result shows that the value is statement text; and a condition that is always true, `x' OR '1'='1` inside
 quotes or `0 OR 1=1` outside them, where more rows than an ordinary value returns show the effect.
 
-Protections that count: on every path the value reaches the statement only through the layer's parameter slot; or the
-whole value is converted to a number, or checked to equal one of a fixed set of values or to fully match a format that
-admits no statement syntax, such as an identifier format, the request stops otherwise and only the checked or converted
-value is used; or the layer's own escape function for that connection places it inside the quoted literal it was made
-for. These do not count: a type annotation, a length limit, a list of forbidden words or characters, a check whose
-failure does not stop the request, a check on another route, and escaping when the value is not inside the quoted
-literal that escape was made for. A repair the protection catalog does not list can still be correct.
+Protections that count: on every path the value reaches the statement only through the layer's parameter slot; or,
+with the request stopped otherwise and only the checked value used, the whole value is converted to a number, equals
+one of a fixed set of values, or fully matches a format chosen by where it lands: inside a quoted literal, letters,
+digits and underscore; outside quotes, digits only; or the layer's own escape function for that connection places it
+inside the quoted literal it was made for. These do not count: a type annotation, a length limit, a list of forbidden
+words or characters, a word or identifier format for a value outside quotes, a check whose failure does not stop the
+request, a check on another route, and escaping outside the quoted literal it was made for. A repair the protection
+catalog does not list can still be correct.
 
 ## Repair
 
@@ -50,6 +51,8 @@ literal that escape was made for. A repair the protection catalog does not list 
 ## Looks fixed, is not
 
 - Quotes escaped or doubled while the value stays outside quotes: `0 OR 1=1` still returns every row.
+- An identifier format checked for a value outside quotes: `owner_id` passes and compares the column with itself, so
+  every row returns.
 - Values bound, but the sort part still built from the request: `(CASE WHEN 1=1 THEN secret END)` still runs there.
 - A placeholder put where a name belongs: the statement now sorts by a constant, and the ordinary sort silently breaks.
 - A value bound without a type check in a layer that formats values itself: an array where a string belongs becomes
@@ -69,22 +72,19 @@ literal that escape was made for. A repair the protection catalog does not list 
 - Which values are ordinary: read callers, pages, seeds, fixtures and defaults. Apostrophes, accents and empty strings
   are ordinary and must keep working.
 - Answer the [reach question](../sources.md#check-what-a-plain-value-reaches) for each caller: can a plain,
-  well-typed value still reach another owner's rows?
-- One consistent limit in the project: apply it in the same repair with its own failing test, and name the route it
-  came from. Sources that disagree or show nothing: keep the binding repair and set `needs_owner` with the question,
-  its two or three plausible answers and an expected-fail test of what is still reachable.
+  well-typed value still reach another owner's rows? It says how to apply a limit or set `needs_owner`.
 
 ## Prove it
 
-- Attack inputs: the lone quote, the always-true condition inside and outside quotes, a terminator followed by a
-  second statement, and an object or list where a scalar belongs. Each shows the effect on the original code. After
-  the repair each is rejected or matched as literal text, and returns no more rows than an ordinary value.
+- Attack inputs: the lone quote, the always-true condition inside and outside quotes, a column name outside quotes,
+  a terminator and a harmless second statement such as `; SELECT 1`, and an object or list where a scalar belongs.
+  Each shows the effect on the original code. After the repair each is rejected or matched as literal text, and
+  returns no more rows than an ordinary value.
 - Ordinary inputs: each distinct form callers send, including an apostrophe, an empty result and, for a search,
   a percent sign, an underscore and a backslash, each found as literal text.
 - Unaffected control: another owner's rows stay out, and a sibling route that was safe behaves the same.
 - Use the real driver against a test database where available. A mock cannot show how the database reads the
-  arguments; report it as a substitute. Prove each caller of the changed code on its own.
-- A rescan says whether the record remains. It does not judge the repair.
+  arguments; report it as a substitute. Prove each caller on its own. A rescan shows the record, not the repair.
 - **Last step.** Before you choose the disposition, reread your own notes on this item. If the
   [reach question](../sources.md#check-what-a-plain-value-reaches) is open or answered yes for any caller, or a note
   names a doubt you did not resolve, it is not `repaired`. Repair further, or set `needs_owner` with the question.

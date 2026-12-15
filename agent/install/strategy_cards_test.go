@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -57,10 +58,10 @@ const lastStep = "- **Last step.** Before you choose the disposition, reread you
 // looksFixedEntries pins the number of partial repairs per card, so that
 // removing one fails (AC-5). Add an entry by raising the count.
 var looksFixedEntries = map[string]int{
-	"bind-values": 8, "build-structure-in-code": 6, "copy-named-fields": 7, "limit-records-to-the-caller": 8,
+	"bind-values": 9, "build-structure-in-code": 6, "copy-named-fields": 7, "limit-records-to-the-caller": 9,
 	"map-names-to-a-list": 7, "encode-for-the-output": 8, "constrain-the-process-call": 6, "contain-file-paths": 7,
 	"restrict-destination": 6, "remove-dynamic-code": 8, "escape-or-compare-patterns": 6, "restrict-stored-files": 7,
-	"keep-secrets-out-of-output": 6, "parse-plain-data": 5, "guard-object-keys": 5, "hide-account-existence": 6,
+	"keep-secrets-out-of-output": 6, "parse-plain-data": 5, "guard-object-keys": 5, "hide-account-existence": 8,
 	"protect-account-recovery": 7, "store-passwords-with-a-slow-hash": 5, "secure-the-setting": 6,
 	"enforce-the-field-policy": 5,
 }
@@ -310,4 +311,138 @@ func readCard(t *testing.T, id string) string {
 		t.Fatal(err)
 	}
 	return string(raw)
+}
+
+// TestStrategyCardFallbacks holds two review findings so that they cannot
+// return. A dummy password hash does comparable work only: it is made from
+// random bytes and its result never signs anyone in, also for an account
+// without a stored hash. A character format protects a statement value only
+// by where it lands: an identifier format outside quotes still names a column.
+func TestStrategyCardFallbacks(t *testing.T) {
+	hide := readCard(t, "hide-account-existence")
+	repair, _ := cardSection(hide, "Repair")
+	flat := strings.ToLower(strings.Join(strings.Fields(repair), " "))
+	for _, want := range []string{"once from random bytes, never from a password written in code",
+		"its result never signs anyone in", "an account without a stored hash never logs in"} {
+		if !strings.Contains(flat, want) {
+			t.Errorf("hide-account-existence Repair omits %q", want)
+		}
+	}
+	fixed, _ := cardSection(hide, "Looks fixed, is not")
+	if !strings.Contains(fixed, "fallback for a missing stored hash") {
+		t.Error("hide-account-existence lacks the dummy-hash fallback among its partial repairs")
+	}
+	// No example anywhere falls back to a dummy hash or builds one from a
+	// literal.
+	fallback := regexp.MustCompile(`(\?\?|\|\||\bor\b)\s*\$?(dummy|DUMMY)|(?i)dummy\w*\s*(\?\?=|=)[^\n]*\(\s*['"]`)
+	entries, err := os.ReadDir(strategyCardsDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		body, err := os.ReadFile(filepath.Join(strategyCardsDir, e.Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, block := range regexp.MustCompile("(?s)```[a-z]+\n(.*?)\n```").FindAllStringSubmatch(string(body), -1) {
+			if m := fallback.FindString(block[1]); m != "" {
+				t.Errorf("%s: an example falls back to or hard-codes a dummy hash: %q", e.Name(), m)
+			}
+		}
+	}
+
+	bind := readCard(t, "bind-values")
+	check, _ := cardSection(bind, "Check that it is real")
+	flat = strings.Join(strings.Fields(check), " ")
+	for _, want := range []string{"inside a quoted literal, letters, digits and underscore", "outside quotes, digits only",
+		"a word or identifier format for a value outside quotes"} {
+		if !strings.Contains(flat, want) {
+			t.Errorf("bind-values protections omit %q", want)
+		}
+	}
+	if strings.Contains(flat, "such as an identifier format") {
+		t.Error("bind-values counts an identifier format as a protection")
+	}
+	fixed, _ = cardSection(bind, "Looks fixed, is not")
+	if !strings.Contains(fixed, "`owner_id` passes") {
+		t.Error("bind-values lacks the column name outside quotes among its partial repairs")
+	}
+	names, _ := cardSection(readCard(t, "map-names-to-a-list"), "Check that it is real")
+	if !strings.Contains(strings.Join(strings.Fields(names), " "), "an identifier format or other filter of characters") {
+		t.Error("map-names-to-a-list does not refuse an identifier format")
+	}
+}
+
+// TestHideAccountExamplesRun runs the three login examples where the runtime
+// is installed, and skips a language without it. Each prints one line per
+// case; every line must be "ok". The checks are those of the review finding:
+// no account, an account with a null, missing, empty, list or object hash, a
+// truthy but not true check, the wrong and the right password, and Unicode.
+func TestHideAccountExamplesRun(t *testing.T) {
+	card := readCard(t, "hide-account-existence")
+	example := func(lang string) string {
+		m := regexp.MustCompile("(?s)```" + lang + "\n(.*?)\n```").FindStringSubmatch(card)
+		if m == nil {
+			t.Fatalf("no %s example", lang)
+		}
+		return m[1] + "\n"
+	}
+	for _, tc := range []struct{ runtime, file, code string }{
+		{"node", "check.js", example("js") + `
+const verify = (pw, stored) => stored === 'h:' + pw;
+const truthy = () => 'yes';
+const user = { passwordHash: 'h:pässwörd' };
+(async () => {
+  for (const [u, pw, v, want] of [[user, 'pässwörd', verify, true], [user, 'pässwörd', verify, false],
+    [user, "' OR 1=1", verify, false], [null, 'x', verify, false], [undefined, 'x', truthy, false],
+    [{ passwordHash: null }, '', truthy, false], [{}, '', truthy, false], [{ passwordHash: '' }, '', truthy, false],
+    [{ passwordHash: ['h:x'] }, 'x', truthy, false], [{ passwordHash: { a: 1 } }, 'x', truthy, false],
+    [user, 'pässwörd', truthy, false]]) {
+    console.log((await checkLogin(u, pw, v, 'h:' + Math.random())) === want ? 'ok' : 'BAD');
+  }
+})();
+`},
+		{"python3", "check.py", example("python") + `
+class U:
+    def __init__(self, **kw): self.__dict__.update(kw)
+verify = lambda pw, stored: stored == "h:" + pw
+truthy = lambda pw, stored: "yes"
+user = U(password_hash="h:pässwörd")
+for u, pw, v, want in [(user, "pässwörd", verify, True), (user, "pässwörd", verify, False),
+        (user, "' OR 1=1", verify, False), (None, "x", truthy, False), (U(password_hash=None), "", truthy, False),
+        (U(), "", truthy, False), (U(password_hash=""), "", truthy, False), (U(password_hash=["h:x"]), "x", truthy, False),
+        (U(password_hash={"a": 1}), "x", truthy, False), (user, "pässwörd", truthy, False)]:
+    print("ok" if check_login(u, pw, v, "h:dummy") is want else "BAD")
+`},
+		{"php", "check.php", example("php") + `
+$seeded = ['password_hash' => password_hash('pässwörd', PASSWORD_DEFAULT)];
+foreach ([[$seeded, 'pässwörd', true], [$seeded, "pa\u{0308}sswo\u{0308}rd", false], [$seeded, "' OR 1=1", false],
+    [null, '', false], [['password_hash' => null], '', false], [[], '', false], [['password_hash' => ''], '', false],
+    [['password_hash' => ['a']], 'a', false], [['password_hash' => null], 'unused-dummy-password', false]] as [$u, $pw, $want]) {
+    echo check_login($u, $pw) === $want ? "ok\n" : "BAD\n";
+}
+`},
+	} {
+		t.Run(tc.runtime, func(t *testing.T) {
+			bin, err := exec.LookPath(tc.runtime)
+			if err != nil {
+				t.Skipf("%s is not installed", tc.runtime)
+			}
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, tc.file), []byte(tc.code), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			args := []string{tc.file}
+			if tc.runtime == "python3" {
+				args = []string{"-I", tc.file}
+			}
+			cmd := exec.Command(bin, args...)
+			cmd.Dir = dir
+			out, err := cmd.CombinedOutput()
+			lines := strings.Fields(string(out))
+			if err != nil || len(lines) < 9 || slices.ContainsFunc(lines, func(l string) bool { return l != "ok" }) {
+				t.Fatalf("%s: %v\n%s", tc.runtime, err, out)
+			}
+		})
+	}
 }

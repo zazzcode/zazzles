@@ -27,8 +27,9 @@ of another table or collection the application uses, and a name with a path sepa
 Protections that count: on every path the name comes from a list or table held in code, looked up as an own entry, or is
 checked to equal one of its entries with the request stopped otherwise, or is a fixed prefix that only this route writes
 plus the caller's value limited to letters, digits and a few safe separators. These do not count: quoting or escaping
-the name, a filter of characters without the prefix, a check that the name exists, a list of forbidden names, a type
-check alone, and a layer that only checks the name is a column.
+the name, an identifier format or other filter of characters without the prefix, which still names any column, a
+check that the name exists, a list of forbidden names, a type check alone, and a layer that only checks the name is a
+column.
 
 ## Repair
 

@@ -1,5 +1,5 @@
 import express from 'express'
-import { MongoClient } from 'mongodb'
+import { MongoClient, ObjectId } from 'mongodb'
 import { exec } from 'child_process'
 
 const db = new MongoClient('mongodb://localhost:27017').db('fixture')
@@ -36,6 +36,29 @@ async function rename(req, res) {
   res.json({})
 }
 
+async function carry(req, res) {
+  const c = db.collection('items')
+  const b = req.body
+  const _id = new ObjectId(b.id)
+  await c.updateOne({ _id }, { $set: { name: String(b.name) } })
+  res.json({})
+}
+
+async function project(req, res) {
+  const c = db.collection('items')
+  const b = req.body
+  const { id } = b
+  await c.updateOne({ id }, { $set: { name: String(b.name) } })
+  res.json({})
+}
+
+async function upsert(req, res) {
+  const c = db.collection('items')
+  const { email, name } = req.body
+  await c.updateOne({ email }, { $set: { email: String(email), name } }, { upsert: true })
+  res.json({})
+}
+
 function list(req, res) {
   exec('ls ' + req.query.dir)
   res.json({})
@@ -50,6 +73,9 @@ app.post('/assign', assign)
 app.post('/count', count)
 app.post('/pair', pair)
 app.post('/rename', rename)
+app.post('/carry', carry)
+app.post('/project', project)
+app.post('/upsert', upsert)
 app.get('/list', list)
 app.get('/greet', greet)
 app.listen(3000)

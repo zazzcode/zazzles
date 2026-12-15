@@ -88,9 +88,9 @@ func (s *moduleSet) operandPositions(u *analysis.CandidateUse) []analysis.Operan
 		}
 		return out
 	}
-	w := operandWalk{m: m, method: memberName(m, fn), args: namedArgs(args)}
-	for i, d := range u.Dependencies {
-		entries, located := w.dependency(d)
+	w := operandWalk{m: m, method: memberName(m, fn), args: namedArgs(args), deps: u.Dependencies}
+	for i := range u.Dependencies {
+		entries, located := w.dependency(i)
 		if !located {
 			out = append(out, unknown(i))
 			continue
@@ -116,6 +116,7 @@ type operandWalk struct {
 	m      *sourceModule
 	method string
 	args   []*sitter.Node
+	deps   []analysis.Dependency
 }
 
 // operandOccurrence is one place a dependency is found in an argument.
@@ -140,10 +141,10 @@ func (w operandWalk) slot(i int) string {
 
 // dependency returns the entries of one dependency. located is false when
 // the dependency has no occurrence, or one in an argument without a slot.
-func (w operandWalk) dependency(d analysis.Dependency) ([]analysis.OperandPosition, bool) {
+func (w operandWalk) dependency(i int) ([]analysis.OperandPosition, bool) {
 	var out []analysis.OperandPosition
 	for ai, arg := range w.args {
-		occurrences, truncated := w.occurrences(d, arg)
+		occurrences, truncated := w.occurrences(i, arg)
 		if len(occurrences) == 0 {
 			continue
 		}
@@ -167,17 +168,54 @@ func (w operandWalk) dependency(d analysis.Dependency) ([]analysis.OperandPositi
 	return out, len(out) > 0
 }
 
-// occurrences lists the innermost occurrences of d inside arg, and whether
-// the reference search stopped at its bound.
-//
-// A name that resolves to one of d's declarations is d only where d's own
-// chain reads it: when d has a later transfer inside the call's arguments,
-// the name must lie inside the first such transfer. A name read as the object
-// of a member access is never an occurrence: the flow records the member read
-// as a transfer of the dependency for that member.
-func (w operandWalk) occurrences(d analysis.Dependency, arg *sitter.Node) ([]operandOccurrence, bool) {
-	root := w.m.tree.RootNode()
+// chainEntry reads where dependency d's own chain enters the call: read is
+// its first transfer inside the arguments, if any, and carrier the index of
+// the last declaration (assignment, field projection or parameter binding)
+// before that read, or -1.
+func (w operandWalk) chainEntry(d analysis.Dependency) (carrier int, read analysis.Span, hasRead bool) {
 	start, end := int(w.args[0].StartByte()), int(w.args[len(w.args)-1].EndByte())
+	carrier = -1
+	for k, t := range d.Transfers {
+		if t.Span.File == w.m.file && t.Span.StartByte >= start && t.Span.EndByte <= end {
+			return carrier, t.Span, true
+		}
+		switch t.Kind {
+		case "assignment", "field_projection", "parameter_binding":
+			carrier = k
+		}
+	}
+	return carrier, analysis.Span{}, false
+}
+
+// occurrences lists the innermost occurrences of dependency i inside arg, and
+// whether the reference search stopped at its bound.
+//
+// An occurrence is where the dependency's own chain enters the call. A name
+// counts only when it resolves to the chain's carrying declaration, the last
+// one before the chain's first read inside the arguments; a name declared by
+// an earlier step belongs to the dependency that stops there. With a read
+// inside the arguments, the name must lie inside that read. Without one, a
+// name that another dependency with the same chain up to the carrier reads
+// inside its own read is that dependency's. A name read as the object of a
+// member access is never an occurrence: the flow records the member read as a
+// transfer of the dependency for that member.
+func (w operandWalk) occurrences(i int, arg *sitter.Node) ([]operandOccurrence, bool) {
+	d := w.deps[i]
+	root := w.m.tree.RootNode()
+	carrier, read, hasRead := w.chainEntry(d)
+	claimedByOther := func(n *sitter.Node) bool {
+		for e, other := range w.deps {
+			if e == i || other.Source != d.Source || len(other.Transfers) <= carrier {
+				continue
+			}
+			oc, oread, ok := w.chainEntry(other)
+			if ok && oc == carrier && slices.Equal(other.Transfers[:carrier+1], d.Transfers[:carrier+1]) &&
+				oread.StartByte <= int(n.StartByte()) && int(n.EndByte()) <= oread.EndByte {
+				return true
+			}
+		}
+		return false
+	}
 	var found []operandOccurrence
 	inside := func(e analysis.Evidence) *sitter.Node {
 		if e.Span.File != w.m.file || e.Span.StartByte < int(arg.StartByte()) || e.Span.EndByte > int(arg.EndByte()) {
@@ -192,16 +230,6 @@ func (w operandWalk) occurrences(d analysis.Dependency, arg *sitter.Node) ([]ope
 		if n := inside(t); n != nil {
 			found = append(found, operandOccurrence{n, t, valueItself(w.m, d, k)})
 		}
-	}
-	// firstRead is the span of the first transfer after j inside the
-	// arguments, if any.
-	firstRead := func(j int) (analysis.Span, bool) {
-		for _, t := range d.Transfers[j+1:] {
-			if t.Span.File == w.m.file && t.Span.StartByte >= start && t.Span.EndByte <= end {
-				return t.Span, true
-			}
-		}
-		return analysis.Span{}, false
 	}
 	visited := 0
 	var walk func(*sitter.Node)
@@ -223,8 +251,9 @@ func (w operandWalk) occurrences(d analysis.Dependency, arg *sitter.Node) ([]ope
 			if b := resolveLexical(w.m, n); b != nil {
 				for j, t := range d.Transfers {
 					if t.Span.File == w.m.file && b.declares(t.Span) && (t.Kind == "assignment" || t.Kind == "field_projection" || t.Kind == "parameter_binding") {
-						read, later := firstRead(j)
-						if !b.written(w.m) && (!later || read.StartByte <= int(n.StartByte()) && int(n.EndByte()) <= read.EndByte) {
+						entered := j == carrier && (hasRead && read.StartByte <= int(n.StartByte()) && int(n.EndByte()) <= read.EndByte ||
+							!hasRead && !claimedByOther(n))
+						if entered && !b.written(w.m) {
 							found = append(found, operandOccurrence{n, t, valueItself(w.m, d, j)})
 						}
 						break
@@ -585,7 +614,8 @@ func literalKey(m *sourceModule, key *sitter.Node) (string, bool) {
 // valueItself reports that dependency d's value at its transfer j is the
 // source value itself or a field read from it: every step from the source to
 // that transfer is in the sink module and reads exactly the previous step,
-// without parentheses and type casts, or an unwritten name declared by it. The
+// without parentheses and type casts, or a name declared by it whose variable
+// is not reassigned. The
 // steps are a declaration, a shorthand or renamed destructuring, an await, a
 // member read by name, and a request parameter read by `.get('name')`.
 func valueItself(m *sourceModule, d analysis.Dependency, j int) bool {
@@ -638,7 +668,8 @@ func valueItself(m *sourceModule, d analysis.Dependency, j int) bool {
 	return true
 }
 
-// readsStep: n is exactly the previous step, or an unwritten name declared by it.
+// readsStep: n is exactly the previous step, or a name declared by it whose
+// variable is not reassigned.
 func readsStep(m *sourceModule, n *sitter.Node, prev analysis.Span) bool {
 	if n == nil {
 		return false

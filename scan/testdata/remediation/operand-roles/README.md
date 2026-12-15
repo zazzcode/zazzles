@@ -24,11 +24,14 @@ rendering routes are unchanged and carry projected `existing_fact` and
 | `/count` | `findOne` on one field | `countDocuments` on another field of the same collection binding |
 | `/pair` | Two `findOne` calls | `countDocuments` and `deleteOne` |
 | `/rename` | `updateOne` with one field of a request object in the filter and another in the update | The update value converted with `String` |
+| `/carry` | `updateOne` with a converted copy of one field in the filter and the whole object as `$set` | `$set` of one converted field |
+| `/project` | `updateOne` with a destructured field in the filter and the whole object as `$set` | `$set` of one converted field |
+| `/upsert` | `updateOne` with one field in the filter and the same field with another in `$set` | The `$set` copy of that field converted |
 
 | Capture | Git revision | Git tree |
 | --- | --- | --- |
-| A | `667250a36b81beb7f8a649d1065e66b775055691` | `c81a0f5a804735c4895dc4ea2de7b50e3200e52f` |
-| B | `223ce7dcded57c8ac126bd7b47da7595ae244b7b` | `af921f838ce14a71bd8be3f35eb7b6595fdf06a0` |
+| A | `60c1e35ea3d52699984f3f64ac8bc2f1b7667923` | `4ead891447636890ef38ff55a0191bee5422b2ca` |
+| B | `1b485781f15ffff87f020529faa3b3293430454e` | `c306341dda9e46746df46bd5396b2787b28ef4f5` |
 
 The repository ID is `urn:zazzles:fixtures:operand-roles`. The native report
 schema is 4, presentation version is 7, and the run manifest is

@@ -628,8 +628,8 @@ func documentRows(t *testing.T, side boundCapture, result Comparison) map[string
 			}
 		}
 	}
-	if len(rows) != 6 {
-		t.Fatalf("want 6 document operation rows, got %d", len(rows))
+	if len(rows) != 9 {
+		t.Fatalf("want 9 document operation rows, got %d", len(rows))
 	}
 	return rows
 }
@@ -752,10 +752,9 @@ func TestOperandRoleComparison(t *testing.T) {
 		}
 	})
 	t.Run("repair of the update value only", func(t *testing.T) {
-		// Two fields of one request object, one in the filter and one in the
-		// update. Converting the update value leaves both dependencies' roles.
-		before := "c.updateOne({ _id: b.id }, { $set: { name: b.name } })"
-		repaired := successor("/rename", "c.updateOne({ _id: b.id }, { $set: { name: String(b.name) } })")
+		// Fields of one request object, one carried into the filter and one in
+		// the update. Changing only the update argument leaves every
+		// dependency's roles, and the repaired call stays the one candidate.
 		roles := func(side boundCapture, finding string) []descriptorOperand {
 			for _, claim := range side.manifest.Claims {
 				if claim.FindingID == finding {
@@ -765,16 +764,28 @@ func TestOperandRoleComparison(t *testing.T) {
 			t.Fatalf("no claim for %s", finding)
 			return nil
 		}
-		want := []descriptorOperand{{DependencyIndex: 0, Roles: []string{"filter"}}, {DependencyIndex: 1, Roles: []string{"update"}}}
-		if got := roles(with, operandFindingFor(t, with, "/rename", before)); !reflect.DeepEqual(got, want) {
-			t.Fatalf("before roles %v", got)
-		}
-		if got := roles(after, repaired); !reflect.DeepEqual(got, want) {
-			t.Fatalf("after roles %v", got)
-		}
-		row := rows["/rename "+before]
-		if !slices.Equal(row.CandidateIDs, []string{repaired}) || row.Outcome != "held" {
-			t.Errorf("%+v", row)
+		two := []descriptorOperand{{DependencyIndex: 0, Roles: []string{"filter"}}, {DependencyIndex: 1, Roles: []string{"update"}}}
+		three := append(slices.Clone(two), descriptorOperand{DependencyIndex: 2, Roles: []string{"update"}})
+		for _, tc := range []struct {
+			route, before, after string
+			want                 []descriptorOperand
+		}{
+			{"/rename", "c.updateOne({ _id: b.id }, { $set: { name: b.name } })", "c.updateOne({ _id: b.id }, { $set: { name: String(b.name) } })", two},
+			{"/carry", "c.updateOne({ _id }, { $set: b })", "c.updateOne({ _id }, { $set: { name: String(b.name) } })", two},
+			{"/project", "c.updateOne({ id }, { $set: b })", "c.updateOne({ id }, { $set: { name: String(b.name) } })", two},
+			{"/upsert", "c.updateOne({ email }, { $set: { email, name } }, { upsert: true })",
+				"c.updateOne({ email }, { $set: { email: String(email), name } }, { upsert: true })", three},
+		} {
+			repaired := successor(tc.route, tc.after)
+			if got := roles(with, operandFindingFor(t, with, tc.route, tc.before)); !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("%s before roles %v", tc.route, got)
+			}
+			if got := roles(after, repaired); !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("%s after roles %v", tc.route, got)
+			}
+			if row := rows[tc.route+" "+tc.before]; !slices.Equal(row.CandidateIDs, []string{repaired}) || row.Outcome != "held" {
+				t.Errorf("%s: %+v", tc.route, row)
+			}
 		}
 	})
 	t.Run("f two such operations on both sides", func(t *testing.T) {

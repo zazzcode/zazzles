@@ -323,3 +323,84 @@ func TestDocumentOperandPositionsSearchBound(t *testing.T) {
 		t.Errorf("control: got %q, want %q", got, want)
 	}
 }
+
+// TestDocumentOperandPositionsChains: a dependency's occurrence is where its
+// own chain enters the call. A name declared by an earlier step of the chain
+// belongs to the dependency that stops there, and a name another dependency
+// with the same chain reads in its own read is that dependency's.
+func TestDocumentOperandPositionsChains(t *testing.T) {
+	const objectID = "const ObjectId = (x) => x\n  "
+	shapes := []struct {
+		name, body string
+		want       []string
+	}{
+		{"converted copy beside the object", "const b = BODY; const _id = new ObjectId(b.id); c.updateOne({ _id }, { $set: b })",
+			[]string{"0 SRC: filter/unknown null argument_not_literal", "1 SRC: update/keys_and_values [$set]"}},
+		{"destructured copy beside the object", "const b = BODY; const { id } = b; c.updateOne({ id }, { $set: b })",
+			[]string{"0 SRC: filter/field_value [id]", "1 SRC: update/keys_and_values [$set]"}},
+		{"member copy beside the replacement", "const b = BODY; const id = b.id; c.replaceOne({ id }, b)",
+			[]string{"0 SRC: filter/field_value [id]", "1 SRC: document/whole []"}},
+		{"derived value beside a spread document", "const b = BODY; const slug = f(b.title); c.insertOne({ ...b, slug })",
+			[]string{"0 SRC: document/keys_and_values []", "1 SRC: document/unknown null argument_not_literal"}},
+		{"derived value beside a spread update", "const b = BODY; const slug = f(b.title); c.updateOne({ _id: b.id }, { $set: { ...b, slug } })",
+			[]string{"0 SRC: filter/field_value [_id]", "1 SRC: update/keys_and_values [$set]", "2 SRC: update/unknown null argument_not_literal"}},
+		{"converted field beside the field", "const { id } = BODY; const _id = new ObjectId(id); c.updateOne({ _id }, { $set: { id } })",
+			[]string{"0 SRC: filter/unknown null argument_not_literal", "1 SRC: update/field_value [$set id]"}},
+		{"one field in two arguments", "const { email, name } = BODY; c.updateOne({ email }, { $set: { email, name } })",
+			[]string{"0 SRC: filter/field_value [email]", "1 SRC: update/field_value [$set email]", "2 SRC: update/field_value [$set name]"}},
+		{"renamed one field in two arguments", "const { mail, label } = BODY; c.updateOne({ mail }, { $set: { mail, label } })",
+			[]string{"0 SRC: filter/field_value [mail]", "1 SRC: update/field_value [$set mail]", "2 SRC: update/field_value [$set label]"}},
+		{"three-step chain", "const b = BODY; const p = b; const q = p; c.updateOne({ _id: q.id }, { $set: q })",
+			[]string{"0 SRC: filter/field_value [_id]", "1 SRC: update/keys_and_values [$set]"}},
+		{"three-step member chain", "const b = BODY; const id = b.id; const k = id; c.updateOne({ k }, { $set: b })",
+			[]string{"0 SRC: filter/field_value [k]", "1 SRC: update/keys_and_values [$set]"}},
+		{"shared chain but the last step", "const b = BODY; const a = b.a; const x = a.x; const y = a.y; c.updateOne({ x }, { $set: { y } })",
+			[]string{"0 SRC: filter/field_value [x]", "1 SRC: update/field_value [$set y]"}},
+		{"object rebuilt with a spread", "const b = BODY; const doc = { ...b, at: 1 }; c.updateOne({ _id: b.id }, { $set: doc })",
+			[]string{"0 SRC: filter/field_value [_id]", "1 SRC: update/unknown null argument_not_literal"}},
+		{"same object in three arguments", "const b = BODY; c.findOneAndUpdate(b, b, { ...b })",
+			[]string{"0 SRC: filter/whole []", "0 SRC: options/keys_and_values []", "0 SRC: update/whole []"}},
+	}
+	for _, s := range shapes {
+		for _, framework := range []struct{ name, body, src string }{{"express", "req.body", "req.body"}, {"next", "await req.json()", "req.json()"}} {
+			t.Run(framework.name+" "+s.name, func(t *testing.T) {
+				body := objectID + strings.ReplaceAll(s.body, "BODY", framework.body)
+				var u analysis.CandidateUse
+				var ok bool
+				if framework.name == "express" {
+					u, ok = positionRecord(t, body)
+				} else {
+					u, ok = positionRecordNext(t, strings.ReplaceAll(body, " c.", " await items."))
+				}
+				if !ok {
+					t.Fatal("no document operation recorded")
+				}
+				var want []string
+				for _, line := range s.want {
+					want = append(want, strings.Replace(line, "SRC", framework.src, 1))
+				}
+				if got := positionLines(u); !slices.Equal(got, want) {
+					t.Errorf("positions\n got  %q\n want %q", got, want)
+				}
+			})
+		}
+	}
+	// A value that returns to an earlier name: the variable is reassigned.
+	u, _ := positionRecord(t, "let x = req.body.a; const y = x; x = y; c.find({ x })")
+	if got, want := positionLines(u), []string{"0 req.body.a: null/unknown null slot_unknown"}; !slices.Equal(got, want) {
+		t.Errorf("returned value: got %q, want %q", got, want)
+	}
+	// Helpers one and two levels down keep each dependency's own slot.
+	const helpers = "const ObjectId = (x) => x\nfunction save(c, b) {\n  const _id = new ObjectId(b.id)\n  return c.updateOne({ _id }, { $set: b })\n}\n" +
+		"function outer(c, b) {\n  return save(c, b)\n}\n"
+	for _, call := range []string{"await save(c, req.body)", "await outer(c, req.body)"} {
+		u, ok := positionRecordWith(t, helpers, call)
+		if !ok {
+			t.Fatalf("%s: no document operation recorded", call)
+		}
+		want := []string{"0 req.body: filter/unknown null argument_not_literal", "1 req.body: update/unknown null argument_not_literal"}
+		if got := positionLines(u); !slices.Equal(got, want) {
+			t.Errorf("%s: got %q, want %q", call, got, want)
+		}
+	}
+}

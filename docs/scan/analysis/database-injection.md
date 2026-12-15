@@ -153,22 +153,28 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   sent: the request stays byte for byte. For each dependency the scanner records the argument slot (`filter`,
   `update`, `document`, `pipeline`, `field`, `options`) by method and argument index, and the position inside
   it. A dependency is located only by span: its saved source or transfer lies inside the argument, or a name
-  there resolves by scope, never by name, to an unwritten declaration whose span is one of its transfers and
-  lies inside the first transfer of that dependency's own chain within the arguments. A name read as the object
-  of a member access is not an occurrence; the member read is, for the dependency of that member. So two fields
-  of one request object each keep their own slot, and a whole-object use belongs only to the object's
-  dependency. A position is stated only when every step from the source to the argument is recognized: the
-  source itself, or a chain of plain declarations, destructurings, awaits, member reads by name and
-  `.get('name')` request reads of it, then object keys, array elements, `$and`/`$or`/`$nor` arrays, a
-  conversion (`String`, `Number`, `Boolean`, `parseInt`, `parseFloat`), concatenation, a template literal, a
-  choice or a type cast. The nearest of `$where`, `$function.body`, the code members of `$accumulator`,
-  `$literal`, `$expr`, `$regex` or a native `RegExp` gives `code_text`, `literal`, `expression` or `pattern`;
-  an expression stage of a pipeline gives `expression`; a computed key gives `key`; a spread of the value
-  itself gives `keys_and_values`, while a spread of a literal object, as in `...(x && { k: x })`, adds its keys
-  to the enclosing object and is classified by them. Everything else, such as a call result, a computed member,
-  a nested document, an unlisted operator, a helper parameter or a variable that is written again, is
-  `unknown` with its reason, and a reference search that reaches its bound gives `walk_limit`; the slot stays
-  recorded. A spread argument or a method outside the table leaves the slot unknown. The slot
+  there resolves by scope, never by name, to a declaration whose variable is not reassigned and whose span is
+  one of its transfers. The occurrence is where the dependency's own chain enters the call: the name must
+  resolve to the chain's last declaration before its first read inside the arguments and lie inside that read.
+  A name declared by an earlier step of the chain belongs to the dependency that stops there, and without a read
+  of its own a dependency does not take a name that another dependency with the same chain reads. A name read
+  as the object of a member access is not an occurrence; the member read is, for the dependency of that member.
+  So `const _id = new ObjectId(b.id)` in the filter and `$set: b` in the update give each dependency its own
+  slot. A dependency left with no occurrence gets the single entry with no slot. The reassignment check sees
+  assignments, updates, loop targets and declarations of the name; writes through `Object.assign`, a
+  bracketed member or an alias are not seen by the flow. A position is stated only when every step from the
+  source to the argument is recognized: the source itself, or a chain of plain declarations, destructurings,
+  awaits, member reads by name and `.get('name')` request reads of it, then object keys, array elements,
+  `$and`/`$or`/`$nor` arrays, a conversion (`String`, `Number`, `Boolean`, `parseInt`, `parseFloat`),
+  concatenation, a template literal, a choice or a type cast. The nearest of `$where`, `$function.body`, the
+  code members of `$accumulator`, `$literal`, `$expr`, `$regex` or a native `RegExp` gives `code_text`,
+  `literal`, `expression` or `pattern`; an expression stage of a pipeline gives `expression`; a computed key
+  gives `key`; a spread of the value itself gives `keys_and_values`, while a spread of a literal object, as in
+  `...(x && { k: x })`, adds its keys to the enclosing object and is classified by them. Everything else, such
+  as a call result, a computed member, a nested document, an unlisted operator, a helper parameter or a
+  reassigned variable, is `unknown` with its reason; the slot stays recorded. A reference search that reaches
+  its bound gives `walk_limit` for what it found in that argument, and can leave out a slot reached only by a
+  name past the bound. A spread argument or a method outside the table leaves the slot unknown. The slot
   becomes a claim role; the position is reported only, so a repair that changes the position keeps the claim.
 - **No scanner rule decides a verdict** for these records; the facts change no policy. Value facts sent
   in spec 19's experiments changed unrelated answers; these facts are kept only by a measured run.

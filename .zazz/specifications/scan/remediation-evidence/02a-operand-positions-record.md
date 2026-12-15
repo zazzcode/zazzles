@@ -126,9 +126,14 @@ dependency inside the call's argument list is either:
    resolves lexically (through the module's binding index, never by comparing names) to a declaration whose node span
    equals a saved transfer of that dependency of kind `assignment`, `field_projection` or `parameter_binding`.
 
-A bound reference belongs to a dependency only where that dependency's own chain reads it. When the dependency has
-a transfer after the matched declaration inside the argument list, the reference must lie inside the first such
-transfer. A name read as the object of a member access is never an occurrence: the flow records the member read as a
+A dependency's occurrence is where its own chain enters the call. Follow the chain in order: the declaration that
+carries the dependency into the arguments is the last `assignment`, `field_projection` or `parameter_binding` step
+before its first read inside them. A bound reference counts only when it resolves to that carrying declaration;
+references to an earlier declaration of the chain belong to the dependency that stops there. When the dependency
+has a read inside the arguments, the reference must lie inside that first read. When it has none, a reference that
+another dependency with the same chain up to the carrier reads inside its own read belongs to that dependency, so
+in `const { email, name } = req.body; c.updateOne({ email }, { $set: { email, name } })` each `email` dependency has
+the slot of its own read. A dependency left with no occurrence gets the single null-slot entry, never a guess. A name read as the object of a member access is never an occurrence: the flow records the member read as a
 transfer of the dependency for that member, so `b.id` in the filter and `b.name` in the update give each dependency its
 own slot, and a whole-object use such as `{ ...b }` or `doc: b` belongs only to the dependency for the object itself.
 
@@ -398,3 +403,16 @@ the invariants:
   Next.js body and search-parameter values get positions. A reference search stopped at its bound gives `walk_limit`.
   A renamed destructuring `{ k: j }` is located through the key's span, which the flow records. §5 names
   `document_operand_binding.go`. The AC-8 (c) and (e) cells state what the comparison gives and why.
+
+2026-12-15 · Independent review r2 (BLOCKING, one finding) resolved: a dependency copied to a later local was still
+located where its parent object was used (`const _id = new ObjectId(b.id); c.updateOne({ _id }, { $set: b })` gave
+the id dependency `update`/`keys_and_values`). §4.3 now states the chain-entry rule: only the carrying declaration's
+references count, and a dependency without its own read does not take a reference another dependency with the same
+chain reads. `TestDocumentOperandPositionsChains` covers every reported shape in Express and Next.js, a helper one
+and two levels down, three-step chains, a value returning to an earlier name, two dependencies sharing all but the
+last step, an object rebuilt with a spread, and one object in three arguments. A loop over array members records
+no document operation in the flow, so it has no row. The comparison fixture adds `/carry`, `/project` and
+`/upsert`: changing only the update argument leaves the other dependencies' roles and the single candidate. When a
+reference search stops at its bound, a slot reached only past the bound is left out rather than stated, because
+the dependency was not found in that argument; the findings guide says so. The guides say "the variable is not
+reassigned" and name the writes the flow does not see, and that `key_path` indices are source positions.

@@ -111,13 +111,16 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   values, and the source with the definitions the call uses.
 - **What is asked.** Two closed questions. `operation`: is the call a database query, a stored
   document, or not a database operation. `request_control`: is there an input an attacker can send
-  that changes the operation beyond the choices the code itself lists. The finding answers are
-  `operator`, `expression_text`, `pattern`, `name` and `written_fields`; `data_only` says that the
-  request can only supply a value.
+  that changes the operation beyond the choices the code itself lists. For a database query the finding
+  answers are `operator`, `expression_text`, `pattern`, `name` and `written_fields`; `data_only` says that
+  the request can only supply a value.
+- **A stored document.** When `operation` is `stores_document`, only `written_fields` is a finding. Every
+  other `request_control` answer, `cannot_tell` and a weak `data_only` included, gives Not Applicable.
+  Missing required evidence still gives Review, as for any record of this contract.
 - **Scanner reading limits.** Code the flow could not model is shown to the model and listed in
   `completeness.judged_limits`. A record with such a limit is never Protected.
-- **Protected** needs `data_only` at a probability of 0.95 or more and no judged limit. Below that
-  the record stays in Review.
+- **Protected** needs `operation` `database_query`, `data_only` at a probability of 0.95 or more and
+  no judged limit. Below that a database query stays in Review.
 - **Recommendation.** A confirmed record's actions follow its `request_control` answer (protocols v2 and
   v3): `operator` asks for keys, filters, stages and pipelines built in code from named fields, with fixed
   conditions last; `expression_text` keeps request text out of server-side JavaScript and asks for `$literal`

@@ -144,11 +144,13 @@ The assessment examined the item and did not establish protection. A
 Review item is not probably safe: the scan could not settle it. The model
 could not tell, the scanner did not follow code on the way, the answers
 disagreed, an answer that the request can only supply a value was too weak
-for Protected, or no answer was saved. The item's `blockers` and
-`finding.use_protection` say which. A probability limit exists only
-between Review and Protected, for MongoDB document and SQL text
-operations. It never moves a finding to Review and sets no limit for your
-own reading.
+for Protected, or no answer was saved. For a judged item, its `blockers`
+and `finding.use_protection` say which. An item with no saved answer has
+`assessment_state` `not_run` or `failed`, and `finding.uncertainty` and
+its `judgment` row's `outcome` and `reason` say why. A probability limit
+exists only between Review and Protected, for MongoDB document and SQL
+text operations. It never moves a finding to Review and sets no limit for
+your own reading.
 
 A false `execution_complete` means the judgment is partial. Verification
 still treats it as inconclusive. For triage, record it as a limit and

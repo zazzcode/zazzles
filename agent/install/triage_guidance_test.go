@@ -66,6 +66,7 @@ func TestInstallInvestigationTriageEligibility(t *testing.T) {
 			requirePhrases(t, "review meaning", section,
 				"a review item is not probably safe: the scan could not settle it",
 				"`blockers` and `finding.use_protection` say which",
+				"an item with no saved answer has `assessment_state` `not_run` or `failed`, and `finding.uncertainty` and its `judgment` row's `outcome` and `reason` say why",
 				"a probability limit exists only between review and protected",
 				"it never moves a finding to review and sets no limit for your own reading")
 			if strings.Contains(section, "0.95") {

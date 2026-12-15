@@ -79,8 +79,9 @@ answers into a result.
 | **Protected** | The answers name a protection and the scanner has the evidence the rule requires for it |
 | **Not Applicable** | The evidence or the answers show that the claim does not apply, for example the call runs no database operation |
 
-A record usually stays in Review for one of these reasons. The record states its own reason: JSON keeps
-it in the assessment's `reason` and in `blocking_evidence`.
+A record usually stays in Review for one of these reasons. A record with a saved answer states its
+reason: JSON keeps it in the assessment's `reason` and in `blocking_evidence`. A record without one has
+`assessment_state` `not_run` or `failed` and explains why in its `uncertainty` text.
 
 - **The model could not tell.** The source it received does not settle the question.
 - **The scanner could not follow the code.** A value passes through a function, package or stored
@@ -105,8 +106,8 @@ Take a login that looks up a user with `{ username: req.body.username }`:
 
 For calls through the MongoDB Node.js driver (npm package `mongodb`), and for SQL calls that the scanner
 has no driver rules for, the report shows the answers `operation` (what the call is) and
-`request_control` (what the request can change in it). When the model answers that the call is a
-database operation:
+`request_control` (what the request can change in it). When the model answers that a MongoDB call is
+a database query, or that an SQL call runs SQL:
 
 | What the model answers | Result |
 |---|---|
@@ -116,11 +117,17 @@ database operation:
 | The request can only supply a value, with a probability below 0.95 | **Review** |
 | The request can only supply a value, with a probability of 0.95 or more, and the scanner followed the code | **Protected** |
 
-An answer that the call is not a database operation, or that a MongoDB call only stores a document
-whose field names the request does not choose, makes the record Not Applicable. For a MongoDB call,
-missing required evidence keeps the record in Review whatever the model answers. For an SQL call, code
-the scanner did not follow rules out only Protected: the model reads that code and can still report a
-finding.
+An answer that the call is not a database operation makes the record Not Applicable. An answer that
+the model cannot tell what the call is keeps it in Review.
+
+When the model answers that a MongoDB call only stores a document, such as an insert, the record is a
+finding if the request chooses the field names it writes (`written_fields`). With any other answer
+about the request it is Not Applicable: also when the model could not tell, when it answered an
+operator or a pattern, and when its answer that the request can only supply a value was weak.
+
+For a MongoDB call, missing required evidence keeps the record in Review whatever the model answers,
+a stored document included. For an SQL call, code the scanner did not follow rules out only Protected:
+the model reads that code and can still report a finding.
 
 An SQL call with no driver rules also stays in Review in these three cases:
 
@@ -132,8 +139,8 @@ An SQL call with no driver rules also stays in Review in these three cases:
 - The model answers that the request changes the statement, and the statement is a tagged template
   whose tag function is not in the scanned source (`template_tag_unresolved`).
 
-In these two kinds of database call, and nowhere else, a probability takes part in the decision: the
-probability the provider reported for the answer `data_only`. A missing probability counts as below the
+In these two kinds of database call, and nowhere else, a probability takes part in the decision as a
+limit: the probability the provider reported for the answer `data_only`. A missing probability counts as below the
 limit, and the confidence figure is not used. The probability only decides between Review and
 Protected; a low probability never turns a finding into Review. The limit is strict because a model can
 be wrong and sure: in one test it answered "can only supply a value" at 0.98 for a query that the

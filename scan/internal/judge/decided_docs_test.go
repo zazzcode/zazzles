@@ -30,6 +30,7 @@ var decidedDocs = map[string]string{
 var (
 	docLink     = regexp.MustCompile(`\]\(([^)\s]+)\)`)
 	docNumber   = regexp.MustCompile(`\b0\.\d+\b`)
+	docPercent  = regexp.MustCompile(`(?i)\b\d+(\.\d+)? ?(%|percent)`)
 	docAnchorID = regexp.MustCompile(`<a id="([^"]+)"></a>`)
 	docHeading  = regexp.MustCompile(`(?m)^#{1,6} +(.+)$`)
 	slugDrop    = regexp.MustCompile(`[^a-z0-9 _-]`)
@@ -70,6 +71,9 @@ func TestDecidedDocsStateProtectedFloor(t *testing.T) {
 		if !strings.Contains(strings.Join(strings.Fields(section), " "), phrase) {
 			t.Errorf("%s omits %q", resultsDoc, phrase)
 		}
+	}
+	if n := docPercent.FindString(section); n != "" {
+		t.Errorf("%s states %q; the limit is a probability, written as %s", resultsDoc, n, floor)
 	}
 	for _, n := range docNumber.FindAllString(section, -1) {
 		if n != floor && n != "0.98" {

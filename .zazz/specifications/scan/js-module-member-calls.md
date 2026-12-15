@@ -42,8 +42,10 @@ it is written, a name. It does not go on to the function that the name stands fo
 3. **Re-exports.** `module.exports = require('./x')`, `export * from './x'`, `export { name } from './x'` and an
    exported object whose member is a module (`{ users: require('./users') }`, then `db.users.find(x)`) lead to the
    function in the other file. A cycle or a chain longer than the existing helper depth ends without a target.
-4. **No guess.** A spread, a computed key, a duplicate key, an accessor, a member or export assigned again, or a name
-   that is not a single function keeps today's result: no target, and the call stays an unresolved call. A namespace
+4. **No guess.** A spread or computed key written after the member, a duplicate key, an accessor, a member or export
+   assigned again, or a name that is not a single function keeps today's result. A call through the module object
+   has no target and stays an unresolved call; a destructured or default-import caller keeps the target it had. A
+   spread or computed key written before the member is replaced by it, so the member is followed. A namespace
    import of an ES module never reaches a member of its default export through the new path.
 5. **Nothing else moves.** Existing bounds, gaps and helper limits stay. No question, request format, schema or
    status rule changes. A record that exists today keeps its facts.
@@ -79,8 +81,7 @@ the run. Answer keys are read last.
 - 2026-12-15: Order decides a spread or computed key. One written after the member may replace it, so the member has
   no target. One written before it is replaced by the member, so the member keeps its target. This is how the
   language evaluates an object literal, not a guess, and it keeps the destructured record of `{ ...base, find }`.
-- 2026-12-15: A duplicate key has no target, as behavior 4 says, although the language takes the last one. Before
-  this change the destructured form took the first one.
+- 2026-12-15: A duplicate key gives the shared lookup no target, although the language takes the last one.
 - 2026-12-15: A write that may replace the member or the export ends the lookup: `module.exports.find = …`,
   `exports.find = …` or `holder.find = …` anywhere in the defining module, `module.exports` assigned more than once,
   a reassigned function name, and `store.find = …` or `store[k] = …` in the calling module.
@@ -98,3 +99,19 @@ the run. Answer keys are read last.
   uncertain", is unchanged: other re-exports and dynamic imports still are.
 - 2026-12-15: The prototype pollution capability row `PP-N12` now lists only the re-export forms still not
   followed.
+- 2026-12-15: Behavior 4 corrected after review. A destructured, named or default-import caller keeps the target it
+  had where the shared lookup refuses: the first property of an object literal assigned to the export, as before. A
+  spread or computed key written before the member does not block it.
+- 2026-12-15: Regression found by the lead's offline comparison: three output records (two renders, one JSON
+  response) disappeared once their database helper was followed. The cause is older than the lookup. A followed
+  helper whose return value ends in a call the scanner does not model, here a query's result, was taken as a precise
+  value with no dependencies (`enterHelper`, `scan/internal/langjs/helper_flow.go`), so the destructured and
+  same-file forms had already lost such records on `6ea4139d`. Such a return value now also carries what the
+  arguments carry, with the call transfer and an `unknown_transfer` gap, as a call the scanner does not follow does.
+  The returned value and its gaps are kept. Only a call in the helper's own body counts; the same gap carried in by
+  an argument does not. Inline expansion and the summary witness share the rule. No driver is named and no verdict
+  changes. A query result read and written in the handler itself, with no helper, still has no record; that older
+  gap is left for its own change.
+- 2026-12-15: Validation records of fields that now reach a followed query are not lost facts: the existing rule
+  (`finishValidation`, `scan/internal/langjs/query_shape.go`) reports a field only when it reaches no query, and the
+  query's record names the field's validation gap. The offline comparison found this for all 12 such records.

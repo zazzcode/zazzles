@@ -104,7 +104,8 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   it does not claim every path leads there.
 - **Additive.** These records change no other record and mark no request field as consumed.
 - **Contract and protocol.** The record carries contract `mongodb-document-query-v1`, and only that
-  contract selects protocol `document-operation-v2`. Mongoose and MarsDB records keep their own
+  contract selects protocol `document-operation-v3` (the questions of v2 with operand facts; reports saved with
+  v2 stay readable). Mongoose and MarsDB records keep their own
   contracts and evidence. Moving them to this request was tested and lost Juice Shop findings.
 - **What is sent.** Query-language notes, an entry note, the call, the receiver path, the request
   values, and the source with the definitions the call uses.
@@ -116,8 +117,40 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   `completeness.judged_limits`. A record with such a limit is never Protected.
 - **Protected** needs `data_only` at a probability of 0.95 or more and no judged limit. Below that
   the record stays in Review.
-- **No scanner rule decides a verdict** for these records. Facts added to the request as text were
-  tested three times and each time changed unrelated answers; do not add them without a measured run.
+- **Definitions read through a member.** A module-level constant that the handler uses only through a
+  member with no definition of its own, such as `ALLOWED.has(x)` or `MAP.get(x)` on a built-in `Map`,
+  `Set` or array, is sent with the source. A handler parameter used the same way never brings its handler.
+- **Operand facts** (`scanner_facts`, role `document_operand_facts`). Owner direction (2026-12-14): recall
+  first. A fact only exposes a possible weakness; none leans toward `data_only` or Protected. Each sentence cites
+  its line and is literally true of the lines it cites; a fact about what is absent says only what the scanner
+  read. A record with no fact keeps its request byte for byte. The facts:
+  - a check of a value whose branch only answers the request (`res.status(400)`) and neither returns nor
+    throws: this statement does not stop the request;
+  - a check that tests a converted copy (`String(x).length`) of a value, when the steps read from the value
+    to the call do not apply that conversion;
+  - a `try` that converts a value in place, with a `catch` that neither stops the request nor replaces it;
+  - a value in the call's own literal arguments inside `$expr`, or in an expression stage (`$set`,
+    `$addFields`, `$project`, `$group`, `$replaceWith`, `$replaceRoot`) of an update or aggregation pipeline,
+    not under `$literal` and not a number or boolean conversion;
+  - a request-body value, or a `JSON.parse` result with no reviver, that reaches the call through reads,
+    assignments and returns only (not under a comparison operator, `$in`, `$nin` or `$literal`): the sentence
+    says which handler lines were read (those before the call and the one with it), that they contain no
+    `typeof` test of the value that can stop the request and no conversion of it, lists other stopping checks
+    there that test it and calls there that take it or its source object and were not read (standard-library
+    calls are not listed; each list stops at five items and counts the rest), and says when the function that
+    holds the call is not covered, and when route middleware is not covered (middleware or validation
+    evidence on the record, or a route registration that passes callables before its handler). The value is
+    named by its local names and by its source path with each field projection (`req.body.name`). It is not
+    stated when the lines read contain such a `typeof` test or conversion; a `typeof` test in an `if` whose
+    branch calls anything other than a response method counts as one that can stop the request;
+  - a helper whose every return is `Object.fromEntries(Object.entries(p).filter(([k]) => !k.startsWith('$')))`
+    on its parameter, without a self-call on the remaining values: it removes such keys only at that level;
+  - a `JSON.parse` reviver whose body contains `new RegExp(...)`.
+  Removed, because they lean safe: a number or JSON placed in JavaScript text, the output of a closed schema,
+  `$in`/`$nin` and comparison operands, constant-table lookups, literal computed keys, recursive key filters,
+  revivers that remove keys, and the comparison of type-limited and unlimited sibling values.
+- **No scanner rule decides a verdict** for these records; the facts change no policy. Value facts sent
+  in spec 19's experiments changed unrelated answers; these facts are kept only by a measured run.
 - **Calibration is open.** On the lab, 93% of Confirmed routes were vulnerable with Gemini
   `gemini-decision-1` and 75% with `gpt-6-luna`; neither marked a vulnerable route Protected. The series bar is 95%.
   About 13% of lab routes change answer when the request wording changes.

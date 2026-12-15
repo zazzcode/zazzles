@@ -14,6 +14,11 @@ Correctly detecting a vulnerable example is insufficient when a protected counte
 Keep paired cases for raw/bound SQL, executable/raw versus numeric-constrained NoSQL expressions,
 operator-valued versus constrained scalar selectors, real versus same-name fake APIs, native versus
 shadowed conversions, safe versus unsafe sibling branches, and missing/ineffective/effective guards.
+For MongoDB driver operand facts (recall first, observations only), pair each fact with a form where its
+sentence would not be literally true: a check that returns, a typeof check of the value itself, a type guard
+around the call, a conversion before the call, `$literal` or a numeric operand in `$expr`, a non-pipeline
+`$set`, a catch that replaces the value, a converted `JSON.parse` result, a key filter that calls itself on
+nested values, a reviver with no pattern. Keep a test that no removed safe-leaning sentence is emitted.
 Preserve cases with incomplete evidence: a model or parser failure must not become a safe verdict.
 
 For a conditional expression, test both Number(input)/raw-input and Number(input)/constant forms,

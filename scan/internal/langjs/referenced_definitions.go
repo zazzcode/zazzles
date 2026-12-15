@@ -84,9 +84,20 @@ func (s *moduleSet) referencedDefinitions(use analysis.CandidateUse) []analysis.
 					key := q.m.file + ":" + ref.Utf8Text(q.m.src)
 					if !seen[key] {
 						seen[key] = true
-						for _, r := range s.resolveRefs(q.m, ref, nil, 0) {
+						refs := s.resolveRefs(q.m, ref, nil, 0)
+						whole := false
+						if len(refs) == 0 && ref.Id() != n.Id() {
+							// A member that resolves to no definition, such as a method of a
+							// built-in Map, Set or array (LIST.has, MAP.get), leaves the name
+							// itself unshown. Its module-level declaration is followed instead.
+							refs, whole = s.resolveRefs(q.m, n, nil, 0), true
+						}
+						for _, r := range refs {
 							stmt := topStatement(r.n)
 							if stmt == nil || stmt.Kind() == "import_statement" || stmt.EndByte()-stmt.StartByte() > maxReferencedBytes {
+								continue
+							}
+							if whole && !valueDeclaration(r.m.src, stmt, n.Utf8Text(q.m.src), r.n) {
 								continue
 							}
 							// Already visible: the definition itself, or its statement, is in an excerpt.
@@ -117,6 +128,41 @@ func (s *moduleSet) referencedDefinitions(use analysis.CandidateUse) []analysis.
 		queue = next
 	}
 	return out
+}
+
+// valueDeclaration reports a module-level const, let or var statement, exported
+// or not, that declares name with a value that is not a function or class, and
+// whose declarator holds def. A parameter of a handler declared as a constant
+// function is not such a definition.
+func valueDeclaration(src []byte, stmt *sitter.Node, name string, def *sitter.Node) bool {
+	if stmt.Kind() == "export_statement" {
+		d := stmt.ChildByFieldName("declaration")
+		if d == nil {
+			return false
+		}
+		stmt = d
+	}
+	if stmt.Kind() != "lexical_declaration" && stmt.Kind() != "variable_declaration" {
+		return false
+	}
+	for i := uint(0); i < stmt.NamedChildCount(); i++ {
+		d := stmt.NamedChild(i)
+		if d.Kind() != "variable_declarator" || d.StartByte() > def.StartByte() || d.EndByte() < def.EndByte() {
+			continue
+		}
+		id, value := d.ChildByFieldName("name"), d.ChildByFieldName("value")
+		if id == nil || id.Kind() != "identifier" || id.Utf8Text(src) != name {
+			return false
+		}
+		if value != nil {
+			switch value.Kind() {
+			case "arrow_function", "function_expression", "function", "class", "generator_function":
+				return false
+			}
+		}
+		return true
+	}
+	return false
 }
 
 // topStatement is the module-level statement that contains n, or nil when n is

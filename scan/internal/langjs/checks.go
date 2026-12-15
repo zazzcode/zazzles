@@ -189,6 +189,7 @@ func (s *moduleSet) buildEntryChecks(report *analysis.AnalysisReport, checks []a
 				if storeContract != "" {
 					judgeStoreLimits(use.Completeness)
 					use.Context = append(use.Context, s.referencedDefinitions(use)...)
+					s.documentOperandFacts(&use)
 					if len(use.Completeness.Evidence["input_source"]) == 0 {
 						// The record exists because these request values reach the call; a
 						// check field name that does not match one (req.body?.id, a whole

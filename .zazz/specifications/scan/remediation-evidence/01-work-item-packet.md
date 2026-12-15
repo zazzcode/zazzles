@@ -452,3 +452,8 @@ and `At` added to `HoldTrigger`; empty lists encode as `[]`. Table D: the `faile
 describe only the saved row; judgment `to_verify` defined in §4.5. §4.1: `entry_ids` rule, `strictJSON` on the whole
 request, existing messages kept for file and nested-capture errors. Table C key renamed to `to_verify`; AC-8 relaxed for
 table C. Table A sentence names intake and comparison.
+
+2026-12-14 · Independent implementation review (Opus), PASS at `4edefe46` · Seven optional notes. A test now asserts
+blocker `detail` and `at`. The guide states that row reasons sharing one text list it once, that claim triggers carry no
+`to_verify`, that `operation.name` can name the input acquisition of an SQL use, and that the intake can hold a row for
+the same caller that the claim does not cite. Listing those rows in the packet is a possible follow-up.

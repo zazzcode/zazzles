@@ -386,9 +386,16 @@ roles, and the blockers. `path_base` is `repository` for a bound capture and
 short source fragments, so keep it private like `findings.json`.
 
 Each packet hold lists its `triggers`, the saved conditions behind the intake
-hold. A trigger's `meaning` describes those saved fields. Its `to_verify` text
-quotes the [run ledger](../scan/findings-schema.md#coverage-and-judgment-evidence)
-and names evidence for the operator to obtain; it is not proof. The `judgment`
+hold. A trigger's `meaning` describes those saved fields. For an inventory row,
+`to_verify` quotes the [saved row reasons](../scan/findings-schema.md#coverage-and-judgment-evidence)
+and names evidence for the operator to obtain. It is not proof. Reasons that share a
+text list it once. Other triggers leave `to_verify` empty.
+
+A packet shows the rows its claim cites. The intake can hold another row for the same
+caller, so check the `scan-inspect` holds as well.
+
+For some SQL uses, `operation.name` names the request input the scanner read, such as
+`http`. Use `operation.location` to find the call to change. The `judgment`
 view adds `assessed`, which is false for `skipped`, `not_run` and `failed`
 uses. A partial judgment stays assessed with `execution_complete: false`.
 `unassessed` counts the capture's unassessed judgment rows by outcome and

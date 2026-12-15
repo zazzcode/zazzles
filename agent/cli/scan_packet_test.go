@@ -400,6 +400,22 @@ func TestScanPacketHoldTriggers(t *testing.T) {
 			if !slices.Equal(triggers, tc.triggers) || !slices.Equal(failed, tc.failed) {
 				t.Errorf("triggers %v failed %v, want %v %v", triggers, failed, tc.triggers, tc.failed)
 			}
+			if tc.name == "blocker" {
+				_, report := savedScanObject(t, dir, "findings.json")
+				for _, v := range report["findings"].([]any) {
+					finding := v.(map[string]any)
+					if finding["id"] != claim["finding_id"] {
+						continue
+					}
+					span := finding["blocking_evidence"].([]any)[0].(map[string]any)["at"].(map[string]any)
+					blocker := p["blockers"].([]any)[0].(map[string]any)
+					at, ok := blocker["at"].(map[string]any)
+					if !ok || at["path"] != span["file"] || at["start_line"] != span["start_line"] || at["end_line"] != span["end_line"] ||
+						blocker["detail"] != "Synthetic missing claim evidence" {
+						t.Errorf("blocker = %v, want the saved gap at %v", blocker, span)
+					}
+				}
+			}
 		})
 	}
 }

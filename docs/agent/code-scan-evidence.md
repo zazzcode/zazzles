@@ -2,6 +2,7 @@
 
 Use `remediate scan-inspect REQUEST.json` to inspect a saved Code Scan
 baseline or bind it to an independently retained run record. Use
+[`remediate scan-locate`](#find-an-entry-after-editing-its-registration) to retrieve a changed entry,
 `remediate scan-compare` to compare saved runs and `remediate scan-verify`
 to check that rescans and independent caller proof meet the requested
 review conditions. These read-only commands return JSON evidence for the
@@ -264,6 +265,53 @@ revision. Shared tests can supply proof when their assertions distinguish each
 caller's behavior.
 [Compare two saved runs](#compare-two-saved-runs) ·
 [Verify a rescan sequence](#verify-a-rescan-sequence)
+
+## Find an entry after editing its registration
+
+An edit can change the entry ID even if the HTTP method and route stay the
+same. Use `remediate scan-locate` to find the current entry in saved evidence.
+Keep the original work ID and both sets of run pins. A navigation hint
+cannot transfer a finding, verdict, ticket or acceptance.
+
+Prepare two independently verified [bind requests](#bind-a-retained-run)
+for full runs with distinct execution IDs and the same repository, objective,
+scanner and runners. Use each retained origin separately. Leave out
+`carry_forward` (even when empty), work selection and proposed relationships. Keep those
+records for comparison and verification. See the [navigation schema](schema/zazzles.agent.scan-location.v1.schema.json).
+
+```sh
+jq -n --slurpfile a private/original-bind.json --slurpfile b private/current-bind.json '
+  if ($a|length)==1 and ($b|length)==1 then
+    {schema:"zazzles.agent.scan-location/v1", before:$a[0], after:$b[0]}
+  else error("expected one request per file") end
+' > private/locate.json
+rc=0
+remediate scan-locate private/locate.json > private/navigation.json || rc=$?
+case "$rc" in
+  0|2) jq '.holds, (.entries[]? | select(.work_ids | length > 0))' private/navigation.json ;;
+  *) exit "$rc" ;;
+esac
+```
+
+Each row lists one original `entry_id`, its sorted `work_ids` including
+folded members, and a nullable `current_entry_id`. Empty work lists preserve
+entries without findings. Look up the original work IDs in the original
+intake. Open the current entry in the new report and verify each invocation,
+caller, operation and claim. Use [a focused rescan](../scan/running-scans.md#rescan-one-caller-during-a-repair)
+for iteration and [the integrated tree](#final-on-the-integrated-tree) for final proof.
+
+| Result | Next action |
+|---|---|
+| Unique hint | Check both registrations. The framework, exact HTTP method, path and registration file must agree. A PHP file entry without a verb must agree with its recorded source file and path. |
+| `entry_ambiguous` or `registration_unproved` | Review competing entries and registration origins on both sides, including entries with zero uses. An unchanged ID cannot break a tie. |
+| `entry_missing` or `entry_unsupported` | Inspect changes of file, route or method, missing evidence and intentional retirement. Use native evidence directly for GraphQL, gRPC and browser entries. |
+| Inventory or policy hold | Reacquire comparable, unfiltered inventories. File, entry, route and family filters, optional discovery, incomplete source inventory or runner drift prevent hints. |
+| Binding or lineage diagnostic | Recover the independent evidence. No entries are returned. |
+
+A hold affecting one entry leaves other unique hints visible. A global
+hold suppresses all hints. Navigation uses the same bounded file reader
+and output limits as comparison. It never changes the original backlog.
+A scoped run can still support [caller comparison](#compare-two-saved-runs).
 
 ## Compare two saved runs
 
@@ -666,11 +714,11 @@ remediate scan-verify private/change-verify.json > private/change-result.json
 
 ## Exit status and limits
 
-| Exit | `scan-inspect` | `scan-compare` | `scan-verify` |
-| --- | --- | --- | --- |
-| 0 | Inspected or bound evidence in stdout | Computed comparison without comparison holds, even with open work | Evidence ready for the requested review or a measured zero |
-| 1 | Diagnostic on stderr, empty stdout | Diagnostic on stderr, empty stdout | Invalid request or exceeded limit on stderr, empty stdout |
-| 2 | Structured binding result with holds | Binding or lineage diagnostic, or computed comparison with holds | Remaining in-mode work or holds in stdout |
+| Exit | `scan-inspect` | `scan-locate` | `scan-compare` | `scan-verify` |
+| --- | --- | --- | --- | --- |
+| 0 | Inspected or bound evidence in stdout | All original entries have navigation hints | Computed comparison without comparison holds, even with open work | Evidence ready for the requested review or a measured zero |
+| 1 | Diagnostic on stderr, empty stdout | Invalid input or limit, no receipt | Diagnostic on stderr, empty stdout | Invalid request or exceeded limit on stderr, empty stdout |
+| 2 | Structured binding result with holds | Held entries or diagnostic | Binding or lineage diagnostic, or computed comparison with holds | Remaining in-mode work or holds in stdout |
 
 For binding holds, compare independently retained pins for
 `pin_mismatch`, establish the clean immutable source for `unbound_tree`,
@@ -679,8 +727,11 @@ selection for `scope_unknown`, or obtain a full coverage-profile run for
 `profile_incomplete`. A missing manifest records `manifest_missing`. A
 known excluded caller records `caller_excluded`, and missing positive
 coverage records `coverage_incomplete`. Find the preserved origin for
-`origin_unavailable`. Read `next_actions` for the ordered evidence needed to resolve holds,
-including early binding and catalog diagnostics.
+`origin_unavailable`. For `scan-locate`, read each hold's `subject` and `reason`.
+Entry holds identify the original entry. Global holds identify the side,
+lineage, scanner or runners. For `scan-verify`, read `next_actions` for
+the ordered evidence needed to resolve holds, including early binding
+and catalog diagnostics.
 
 The request ceiling is 32 MiB. Each invocation has 64 capture slots.
 Each primary capture uses one slot. Within one binding, carry rows sharing

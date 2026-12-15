@@ -22,6 +22,7 @@ import (
 
 const usage = `remediate commands
   scan-inspect REQUEST.json
+  scan-locate REQUEST.json
   scan-compare REQUEST.json
   scan-verify REQUEST.json
   retain DIR FILE
@@ -52,22 +53,17 @@ func Run(args []string, in io.Reader, out, diag io.Writer) int {
 		fmt.Fprintln(out, usage)
 		return 0
 	}
-	if len(args) > 0 && (args[0] == "scan-inspect" || args[0] == "scan-compare" || args[0] == "scan-verify") {
-		if len(args) != 2 {
-			fmt.Fprintf(diag, "usage: %s REQUEST.json\n", args[0])
-			return 1
+	if len(args) > 0 {
+		switch args[0] {
+		case "scan-inspect":
+			return runScanEvidence(args, out, diag, codescan.Run)
+		case "scan-locate":
+			return runScanEvidence(args, out, diag, codescan.RunLocation)
+		case "scan-compare":
+			return runScanEvidence(args, out, diag, codescan.RunComparison)
+		case "scan-verify":
+			return runScanEvidence(args, out, diag, codescan.RunVerification)
 		}
-		run := codescan.Run
-		if args[0] == "scan-compare" {
-			run = codescan.RunComparison
-		} else if args[0] == "scan-verify" {
-			run = codescan.RunVerification
-		}
-		code, err := run(args[1], out)
-		if err != nil {
-			fmt.Fprintln(diag, err)
-		}
-		return code
 	}
 	strict := len(args) >= 2 && (args[0] == "coverage" || args[0] == "inspect") && args[1] == "--require-recommendations"
 	if strict {
@@ -298,4 +294,16 @@ func compact(j *control.Journal) {
 			w.Plan, w.Design, w.Checks, w.Blocker, w.Verified = nil, nil, nil, nil, nil
 		}
 	}
+}
+
+func runScanEvidence(args []string, out, diag io.Writer, run func(string, io.Writer) (int, error)) int {
+	if len(args) != 2 {
+		fmt.Fprintf(diag, "usage: %s REQUEST.json\n", args[0])
+		return 1
+	}
+	code, err := run(args[1], out)
+	if err != nil {
+		fmt.Fprintln(diag, err)
+	}
+	return code
 }

@@ -47,3 +47,33 @@ func TestInstallSourceDisposition(t *testing.T) {
 		}
 	}
 }
+
+func TestInstallEvidenceOnlySourceHandoff(t *testing.T) {
+	target := fixtureTarget(t)
+	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
+	check := func(path string, requirements ...string) {
+		t.Helper()
+		body := strings.Join(strings.Fields(strings.ToLower(readFixture(t, target, path))), " ")
+		for _, phrase := range []string{"training variant", "fixed variant", "lab case"} {
+			if strings.Contains(body, phrase) {
+				t.Errorf("%s assumes %q", path, phrase)
+			}
+		}
+		for _, phrase := range requirements {
+			if !strings.Contains(body, phrase) {
+				t.Errorf("%s omits %q", path, phrase)
+			}
+		}
+	}
+	for _, dir := range []string{skillDir, guidesDir} {
+		check(dir+"/SKILL.md", "before opening", "evaluation material", "project rules")
+		check(dir+"/references/sources.md", "bound", "action", "repair", "work_id",
+			"answer keys", "separate evaluator", "fresh context", "investigation")
+		check(dir+"/references/behavior.md", "original input", "intended response", "unchanged")
+	}
+	for _, path := range []string{builderPath, builderCopy} {
+		check(path, "before opening", "remediate", "source handoff", "bound repair item",
+			"evaluation material", "fresh design context", "protected controls", "project")
+	}
+	check(loggingStandard, "original revision", "unchanged assertions")
+}

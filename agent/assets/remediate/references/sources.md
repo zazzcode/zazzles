@@ -7,6 +7,26 @@ and independent design review. An authorized verifier must rescan the exact
 integrated revision, confirm coverage and check regressions. Missing analyzers or
 excluded files keep the finding open.
 
+## Select work from Scan evidence
+
+Keep the validated native report, independent job record and unmodified
+`scan-inspect` output together. Pin their hashes before evaluation. For a
+repair, require a bound item with `action` set to `repair` and permission
+for the change. Check holds before editing. Keep investigation items open
+until fresh Scan evidence supports a repair. Preserve excluded callers and
+protected controls. A project standard guides implementation once the
+finding exists. It cannot add work to the scan.
+
+Give the implementer only the original `work_id`, status, relevant source
+span and operation, caller contracts, applicable project rules, strategy
+and ordinary behavior tests. Keep answer keys, expected findings, prior
+solutions and evaluator hints out of planning, design and implementation.
+If an evaluation is requested, a separate evaluator may check the frozen
+run for missed findings. Route misses to scanner review. After a scanner
+change, rebuild it, repeat reporting on the original inputs and recheck
+the new inventory. Keep the old evidence. If an implementer sees evaluation
+material, set the attempt aside and restart in a fresh context.
+
 ## Choose the repair
 
 In the private plan, map the affected operation and each caller to an

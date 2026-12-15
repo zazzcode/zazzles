@@ -7,10 +7,10 @@ plan, raw inputs, original logs and run records private.
    callers, success and rejection paths, ordinary use and unaffected controls.
    Keep adequate tests. Add missing coverage or revise obsolete expectations
    first. Explain changed behavior to the owner and preserve required approvals.
-2. **Separate training and fixed variants.** Preserve the original exercise
-   and its expectation for the training variant. Reuse the original input in
-   the fixed variant. Assert both absence of the unsafe effect and presence
-   of the intended response, state or usable UI.
+2. **Check the same behavior.** Reuse the original input on both revisions.
+   Assert both absence of the unsafe effect and presence of the intended
+   response, state or usable UI. Preserve any additional controls required
+   by the project's standards.
 3. **Prove the baseline.** Run the regression against the pinned original.
    Confirm the expected assertion fails on the intended path. Investigate
    unexpected passes. Setup errors, crashes, empty suites, skipped tests and
@@ -44,10 +44,10 @@ case. Preserve the original failing check even when these observations pass.
   cross-link separate drafts from the same parent. Compare the same tests,
   compatibility, residual issues and rollback for each. Recommend one.
   The owner decides whether to merge any draft. Keep all required review gates.
-- **Scope and intent**. Identify the finding, route or API, callers and variant.
+- **Scope and intent**. Identify the finding, operation, callers and revision.
   Explain why the behavior should change or remain stable.
 - **Regression coverage**. Link the tests. Explain the old and new assertions,
-  why they differ, which normal behavior remains and where the lab case lives.
+  why they differ and which normal behavior remains.
 - **Before and after**. Give revisions, commands, actual failing assertion or
   negative control, unchanged rerun, suite results and available CI links.
   Distinguish test-first work from retrospective replay. Identify doubles.

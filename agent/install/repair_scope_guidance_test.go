@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"unicode"
 )
 
 const documentStandard = ".zazzles/standards/document-queries.md"
@@ -106,7 +107,9 @@ func TestInstallRepairBehaviorAndProof(t *testing.T) {
 }
 
 // An implementer reads coverage holds, group and same_operation members and
-// linked items without treating them as one repair.
+// linked items without treating them as one repair, and reads model_answers
+// as a pointer for review that never decides an item (spec 00 AC-7). The
+// guidance names no number, so no threshold can be read into it.
 func TestInstallPacketReading(t *testing.T) {
 	target := fixtureTarget(t)
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
@@ -118,6 +121,16 @@ func TestInstallPacketReading(t *testing.T) {
 				"`group`", "`same_operation`", "can need different repairs",
 				"`linked`** items are independent claims on the same operation", "one handler",
 				"depend on each other", "plan them together", "rerun every linked item's tests after each change")
+			section := normalizedGuide(guideSection(t, body, "## Read the packet"))
+			requirePhrases(t, "model answers", section,
+				"**`model_answers`** shows how sure the model was",
+				"decide what to check first and how hard to look",
+				"a low value does not make code safe and a high value does not prove a weakness",
+				"never skip, close or rank down an item because of it",
+				"when `status_from_assessment` is false, a scanner rule set the status and the answers did not")
+			if digit := strings.IndexFunc(section, unicode.IsDigit); digit >= 0 {
+				t.Errorf("packet reading names a number, which reads as a threshold: %q", section[digit:])
+			}
 			if strings.Index(body, "## Read the packet") > strings.Index(body, triageHeading) {
 				t.Error("packet reading follows triage")
 			}

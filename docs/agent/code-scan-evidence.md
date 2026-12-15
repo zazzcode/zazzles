@@ -416,6 +416,38 @@ same file and byte span, so a shared helper's callers appear together. It
 lists only callers the saved report has a use for. Capped lists report how
 many entries they left out.
 
+`model_answers` shows how sure the decision model was of each answer. It is
+not the probability that the code is vulnerable. The array has one row for
+each saved answer of a `completed` assessment, sorted by question, and is
+empty otherwise, even when a `failed` assessment holds answers.
+
+```json
+"status_from_assessment": true,
+"model_answers_from": { "source": "record", "group_key": null },
+"model_answers": [
+  { "question": "request_control", "answer": "operator", "confidence": 0.45,
+    "runner_up": { "answer": "data_only", "probability": 0.41 } }
+]
+```
+
+- `confidence` is the saved value, or null when the provider reported none.
+  `runner_up` is the most probable other choice in the saved probabilities,
+  ties broken by choice name, or null. Values are shown as saved. Values of
+  different providers or models are not comparable.
+- The document and SQL text operation protocols leave out
+  `injection_protection`, which the scanner writes itself.
+- A reused assessment shows the answers saved on the use. A record judged in
+  path groups saves the answers of one group: the first confirmed group,
+  otherwise the first completed one. `model_answers_from.source` is then
+  `path_group` with that group's `group_key`.
+- `status_from_assessment` is false when a scanner rule set the status, for
+  example a poor-practice finding. Then the answers did not set it.
+
+Confidence changes no item, status, action, hold or order. Use it to decide
+what to check first, never to skip, close or rank down an item. The HTML
+report shows the same rows under each finding. No cut-off separates true
+findings from false ones.
+
 After an edit changes an entry ID, run [`scan-locate`](#find-an-entry-after-editing-its-registration),
 read `current_entry_id` and request a packet over the current capture with
 `entry_ids`. Work IDs in that packet belong to the current capture. The

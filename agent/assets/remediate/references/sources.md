@@ -46,6 +46,11 @@ material, set the attempt aside and restart in a fresh context.
   one handler. They can depend on each other: a repair of one can change
   the value, filter or result another sees. Plan them together, change them
   in order and rerun every linked item's tests after each change.
+- **`model_answers`** shows how sure the model was. Use it to decide what
+  to check first and how hard to look. A low value does not make code safe
+  and a high value does not prove a weakness. Never skip, close or rank
+  down an item because of it. When `status_from_assessment` is false, a
+  scanner rule set the status and the answers did not.
 
 ## Triage investigation items
 

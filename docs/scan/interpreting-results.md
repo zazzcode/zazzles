@@ -9,7 +9,8 @@
 Start with the [result status](#result-statuses) and its [color](#status-colors). Then read the
 input, the path it takes, the operation it reaches and the controls found on that path
 ([locations and evidence](#locations-and-evidence)). A record marked [Model-resolved](#model-resolved-records) rests on a model answer verified against the
-request, so read its cited spans. Finish with the [remediation workflow](#remediation-workflow) to
+request, so read its cited spans. [Model's answer](#model-answers) shows how sure the model was and
+never changes the status. Finish with the [remediation workflow](#remediation-workflow) to
 decide what to do next. [Counts and categories](#counts-and-categories) explains the totals.
 
 <a id="findings-review-and-protected"></a>
@@ -100,6 +101,24 @@ A field's business validation and its destination protection are separate questi
 NoSQL operator/type constraints, numeric conversion, escaping, and arbitrary string filters have
 different effects. An ORM search value containing interpolation is not automatically executable SQL.
 Missing modeled validation alone does not establish that every runtime path lacks validation.
+
+<a id="model-answers"></a>
+
+### Model's answer
+
+Directly under a finding's summary, and for each caller of a group, the HTML report shows every saved
+answer of a completed assessment, for example "Model's answer: `request_control` = operator ·
+confidence 0.45 · next: data_only 0.41". It is how sure the model was of its answer, not the
+probability that the code is vulnerable. Scores are the provider's saved values rounded to two
+decimals, and values of different providers or models are not comparable. A missing score reads
+"confidence not reported", and a record without a completed assessment reads "No model answer".
+The line names the path group whose answers the scanner kept, and says "The status comes from a
+scanner rule, not from these answers." when a scanner rule set the status. The document and SQL text
+operation protocols leave out `injection_protection`, which the scanner writes itself.
+
+Confidence changes no status, count or order. Use it to decide what to check first and how hard to
+look, never to skip or close a finding. The technical section keeps every option probability. The
+[Agent packet](../agent/code-scan-evidence.md#hand-one-item-to-an-implementer) carries the same rows.
 
 ## Remediation workflow
 

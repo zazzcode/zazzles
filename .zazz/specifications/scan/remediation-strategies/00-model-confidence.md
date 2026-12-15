@@ -130,3 +130,12 @@ No paid call. Open questions: none.
   The HTML line now covers grouped callers, unjudged records and rounding, and its position agrees between 4.2 and AC-5.
   The "no threshold" invariant now names the existing protected floor. AC-4 names its two packages, since there is one
   Go module.
+- 2026-12-15 · Implemented on `scan-show-model-confidence`. Readings chosen where the text left room, each keeping the
+  invariants: a completed record with path groups reports `path_group` with a null `group_key` only when no group is
+  recorded as completed; a record that is not completed reports `record`, since it shows no answers. A completed
+  assessment with no answer to show reads "No model answer" in HTML and gives an empty array in the packet. The packet
+  and the HTML report derive rows in their own modules, which cannot share code; `TestModelAnswersAgreeWithHTML` in
+  `agent/cli` renders the same saved reports with the scanner and holds every line equal to its packet. The HTML
+  carries the meaning sentence in the status note and on each line. AC-4 in the Agent projects each variant under one
+  findings digest, because work IDs and their order derive from that digest. AC-7 extends the existing
+  `TestInstallPacketReading`, which also rejects any number in the packet guidance.

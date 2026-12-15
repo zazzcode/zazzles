@@ -416,8 +416,11 @@ same file and byte span, so a shared helper's callers appear together. It
 lists only callers the saved report has a use for. Capped lists report how
 many entries they left out.
 
-`model_answers` shows how sure the decision model was of each answer. It is
-not the probability that the code is vulnerable. The array has one row for
+`model_answers` shows how sure the decision model was of each answer. Each
+row has two separate figures. `probability` is the share the model gave this
+answer among the choices. `confidence` is the provider's separate figure for
+how sure the model was. Neither is the probability that the code is
+vulnerable. The array has one row for
 each saved answer of a `completed` assessment, sorted by question, and is
 empty otherwise, even when a `failed` assessment holds answers.
 
@@ -425,21 +428,24 @@ empty otherwise, even when a `failed` assessment holds answers.
 "status_from_assessment": true,
 "model_answers_from": { "source": "record", "group_key": null },
 "model_answers": [
-  { "question": "request_control", "answer": "operator", "confidence": 0.45,
-    "runner_up": { "answer": "data_only", "probability": 0.41 } }
+  { "question": "request_control", "answer": "operator", "probability": 0.44,
+    "confidence": 0.23, "runner_up": { "answer": "data_only", "probability": 0.41 } }
 ]
 ```
 
-- `confidence` is the saved value, or null when the provider reported none.
+- `probability` is the saved probability of the chosen answer, or null.
+  `confidence` is the saved value, or null when the provider reported none.
   `runner_up` is the most probable other choice in the saved probabilities,
-  ties broken by choice name, or null. Values are shown as saved. Values of
-  different providers or models are not comparable.
+  ties broken by choice name, or null. The three are independent: compare
+  `runner_up` with `probability`, never with `confidence`. Values are shown
+  as saved. Values of different providers or models are not comparable.
 - The document and SQL text operation protocols leave out
   `injection_protection`, which the scanner writes itself.
 - A reused assessment shows the answers saved on the use. A record judged in
   path groups saves the answers of one group: the first confirmed group,
   otherwise the first completed one. `model_answers_from.source` is then
-  `path_group` with that group's `group_key`.
+  `path_group` with that group's `group_key`. The record's status combines
+  every group, while the rows show that one group's answers.
 - `status_from_assessment` is false when a scanner rule set the status, for
   example a poor-practice finding. Then the answers did not set it.
 

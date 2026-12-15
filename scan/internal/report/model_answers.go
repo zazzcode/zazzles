@@ -23,10 +23,13 @@ type modelAnswerView struct {
 	StatusFromAssessment bool
 }
 
+// modelAnswerRow holds two independent saved figures: Probability is the share
+// the model gave this answer among the choices, and Confidence is the
+// provider's separate figure for how sure it was.
 type modelAnswerRow struct {
-	Question, Answer string
-	Confidence       *float64
-	RunnerUp         *analysis.ChoiceProbability
+	Question, Answer        string
+	Probability, Confidence *float64
+	RunnerUp                *analysis.ChoiceProbability
 }
 
 // scannerWrittenAnswers lists, by question-version prefix, the answers that
@@ -52,7 +55,7 @@ func modelAnswers(f *analysis.Finding, u *analysis.CandidateUse) modelAnswerView
 		}
 		row := modelAnswerRow{Question: question, Answer: answer}
 		if detail, ok := a.AnswerDetails[question]; ok {
-			row.Confidence, row.RunnerUp = detail.Confidence, runnerUp(detail, answer)
+			row.Probability, row.Confidence, row.RunnerUp = ownProbability(detail, answer), detail.Confidence, runnerUp(detail, answer)
 		}
 		v.Rows = append(v.Rows, row)
 	}
@@ -85,6 +88,16 @@ func answeredPathGroup(groups []analysis.PathGroupResult) string {
 		}
 	}
 	return first
+}
+
+// ownProbability is the saved probability of the chosen answer, if any.
+func ownProbability(detail analysis.AnswerDetail, answer string) *float64 {
+	for _, p := range detail.Probabilities {
+		if p.Value == answer {
+			return &p.Probability
+		}
+	}
+	return nil
 }
 
 // runnerUp is the most probable choice other than the answer, ties broken by

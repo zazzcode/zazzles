@@ -309,11 +309,12 @@
     "modelAnswer": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["question", "answer", "confidence", "runner_up"],
+      "required": ["question", "answer", "probability", "confidence", "runner_up"],
       "properties": {
         "question": {"type": "string", "minLength": 1},
         "answer": {"type": "string"},
-        "confidence": {"type": ["number", "null"]},
+        "probability": {"type": ["number", "null"], "description": "Saved share the model gave this answer among the choices, or null."},
+        "confidence": {"type": ["number", "null"], "description": "Saved provider figure for how sure the model was, or null. Independent of probability."},
         "runner_up": {
           "anyOf": [
             {"type": "null"},
@@ -402,7 +403,7 @@
         "judgment": {"$ref": "#/$defs/judgment"},
         "status_from_assessment": {"type": "boolean", "description": "True when the assessment is completed and its finding_status equals status. False when a scanner rule set the status."},
         "model_answers_from": {"$ref": "#/$defs/modelAnswersFrom"},
-        "model_answers": {"type": "array", "items": {"$ref": "#/$defs/modelAnswer"}, "description": "How sure the model was of its answer. It is not the probability that the code is vulnerable. Empty unless the assessment is completed."},
+        "model_answers": {"type": "array", "items": {"$ref": "#/$defs/modelAnswer"}, "description": "The model's saved answers. probability is the share the model gave the answer among the choices; confidence is the provider's separate figure for how sure it was. Neither is the probability that the code is vulnerable. Empty unless the assessment is completed."},
         "group": {
           "type": "object",
           "additionalProperties": false,

@@ -12,7 +12,7 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
-const modelAnswerMeaning = "How sure the model was of its answer. It is not the probability that the code is vulnerable."
+const modelAnswerMeaning = "The first number is the share the model gave this answer among the choices. Confidence is the provider's separate figure for how sure the model was. Neither is the probability that the code is vulnerable."
 
 func scores(confidence *float64, probabilities ...any) analysis.AnswerDetail {
 	d := analysis.AnswerDetail{Confidence: confidence}
@@ -53,9 +53,14 @@ func answerBlock(t *testing.T, html, findingID string, n int) string {
 // TestHTMLModelAnswers covers AC-5.
 func TestHTMLModelAnswers(t *testing.T) {
 	answered := analysis.Assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", QuestionVersion: "contract-v1",
-		Answers: map[string]string{"request_control": "operator", "validation": "uncertain"},
+		Answers: map[string]string{"request_control": "operator", "validation": "uncertain", "operation": "read", "scope": "all", "tie": "keep"},
 		AnswerDetails: map[string]analysis.AnswerDetail{
-			"request_control": scores(new(0.454), "operator", 0.454, "data_only", 0.406, "none", 0.14),
+			"request_control": scores(new(0.234), "operator", 0.444, "data_only", 0.406, "none", 0.15),
+			// Probability without confidence, and the reverse.
+			"operation": scores(nil, "read", 0.7),
+			"scope":     scores(new(0.3)),
+			// The alphabetically later of two equal choices is listed first.
+			"tie": scores(nil, "keep", 0.4, "zeta", 0.3, "alpha", 0.3),
 		}}
 	grouped := answered
 	grouped.PathGroups = []analysis.PathGroupResult{
@@ -108,8 +113,11 @@ func TestHTMLModelAnswers(t *testing.T) {
 	t.Run("rows, rounding and missing confidence", func(t *testing.T) {
 		b := block("answered")
 		for _, want := range []string{
-			"Model's answer: <code>request_control</code> = operator · confidence 0.45 · next: data_only 0.41",
+			"Model's answer: <code>request_control</code> = operator 0.44 · next: data_only 0.41 · confidence 0.23",
 			"Model's answer: <code>validation</code> = uncertain · confidence not reported",
+			"Model's answer: <code>operation</code> = read 0.70 · confidence not reported",
+			"Model's answer: <code>scope</code> = all · confidence 0.30",
+			"Model's answer: <code>tie</code> = keep 0.40 · next: alpha 0.30 · confidence not reported",
 			`title="` + template.HTMLEscapeString(modelAnswerMeaning) + `"`,
 		} {
 			if !strings.Contains(b, want) {
@@ -151,7 +159,7 @@ func TestHTMLModelAnswers(t *testing.T) {
 	t.Run("escaped", func(t *testing.T) {
 		b := block("hostile")
 		if strings.Contains(b, "<script>") || strings.Contains(b, "<img") || strings.Contains(b, "<b>") ||
-			!strings.Contains(b, "&lt;img src=x onerror=alert(1)&gt;") || !strings.Contains(b, "next: &lt;b&gt;next&lt;/b&gt; 0.50") {
+			!strings.Contains(b, "&lt;img src=x onerror=alert(1)&gt;") || !strings.Contains(b, "= &lt;img src=x onerror=alert(1)&gt; · next: &lt;b&gt;next&lt;/b&gt; 0.50 · confidence not reported") {
 			t.Errorf("hostile block:\n%s", b)
 		}
 	})

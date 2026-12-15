@@ -107,12 +107,16 @@ Missing modeled validation alone does not establish that every runtime path lack
 ### Model's answer
 
 Directly under a finding's summary, and for each caller of a group, the HTML report shows every saved
-answer of a completed assessment, for example "Model's answer: `request_control` = operator ·
-confidence 0.45 · next: data_only 0.41". It is how sure the model was of its answer, not the
-probability that the code is vulnerable. Scores are the provider's saved values rounded to two
-decimals, and values of different providers or models are not comparable. A missing score reads
-"confidence not reported", and a record without a completed assessment reads "No model answer".
-The line names the path group whose answers the scanner kept, and says "The status comes from a
+answer of a completed assessment, for example "Model's answer: `xss_exposure` = vulnerable 0.44 ·
+next: unknown 0.37 · confidence 0.23". The two numbers beside the answers are probabilities: the share
+the model gave each answer among the choices, the chosen one first and then the most probable other
+choice. Confidence, shown apart, is the provider's separate figure for how sure the model was. Neither
+is the probability that the code is vulnerable. Compare the answer's probability with the next one,
+never with the confidence. Scores are the provider's saved values rounded to two decimals, and values
+of different providers or models are not comparable. A missing probability is left out, a missing
+confidence reads "confidence not reported", and a record without a completed assessment reads "No
+model answer". The line names the path group whose answers the scanner kept; the record's status
+combines every group, while the line shows that one group's answers. It says "The status comes from a
 scanner rule, not from these answers." when a scanner rule set the status. The document and SQL text
 operation protocols leave out `injection_protection`, which the scanner writes itself.
 

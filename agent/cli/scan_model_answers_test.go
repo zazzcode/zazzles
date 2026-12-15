@@ -25,7 +25,7 @@ type modelAnswerLine struct {
 
 var (
 	answerBlockPattern = regexp.MustCompile(`<div class="model-answers" data-model-answers="([^"]*)" data-model-answers-from="([^"]*)"(?: data-model-answers-group="([^"]*)")? data-status-from-assessment="([^"]*)"[^>]*>(.*?)</div>`)
-	answerRowPattern   = regexp.MustCompile(`<li data-model-answer="([^"]*)" data-answer="([^"]*)" data-confidence="([^"]*)" data-next="([^"]*)" data-next-probability="([^"]*)">`)
+	answerRowPattern   = regexp.MustCompile(`<li data-model-answer="([^"]*)" data-answer="([^"]*)" data-probability="([^"]*)" data-confidence="([^"]*)" data-next="([^"]*)" data-next-probability="([^"]*)">`)
 )
 
 func htmlModelAnswers(t *testing.T, page string) map[string][]modelAnswerLine {
@@ -34,7 +34,7 @@ func htmlModelAnswers(t *testing.T, page string) map[string][]modelAnswerLine {
 	for _, m := range answerBlockPattern.FindAllStringSubmatch(page, -1) {
 		line := modelAnswerLine{from: m[2], group: html.UnescapeString(m[3]), statusFromAssessment: m[4], rows: []string{}}
 		for _, r := range answerRowPattern.FindAllStringSubmatch(m[5], -1) {
-			line.rows = append(line.rows, strings.Join([]string{html.UnescapeString(r[1]), html.UnescapeString(r[2]), r[3], html.UnescapeString(r[4]), r[5]}, "|"))
+			line.rows = append(line.rows, strings.Join([]string{html.UnescapeString(r[1]), html.UnescapeString(r[2]), r[3], r[4], html.UnescapeString(r[5]), r[6]}, "|"))
 		}
 		id := html.UnescapeString(m[1])
 		out[id] = append(out[id], line)
@@ -60,7 +60,7 @@ func packetModelAnswers(p map[string]any) modelAnswerLine {
 		if r, ok := row["runner_up"].(map[string]any); ok {
 			next, probability = r["answer"].(string), two(r["probability"])
 		}
-		line.rows = append(line.rows, strings.Join([]string{row["question"].(string), row["answer"].(string), two(row["confidence"]), next, probability}, "|"))
+		line.rows = append(line.rows, strings.Join([]string{row["question"].(string), row["answer"].(string), two(row["probability"]), two(row["confidence"]), next, probability}, "|"))
 	}
 	return line
 }
@@ -100,12 +100,12 @@ func TestModelAnswersAgreeWithHTML(t *testing.T) {
 		}},
 		{"scores, runner-up and tie", func(a, _ []map[string]any) {
 			a[0]["answer_details"] = map[string]any{
-				"protection":           detail("insufficient", 0.454, "insufficient", 0.454, "sufficient", 0.3, "uncertain", 0.3),
+				"protection":           detail("insufficient", 0.234, "insufficient", 0.444, "uncertain", 0.3, "sufficient", 0.3),
 				"injection_protection": detail("vulnerable", nil, "vulnerable", 0.6, "protected", 0.4),
 			}
 			a[1]["answer_details"] = map[string]any{"validation": detail("uncertain", 0.12)}
 		}, func(l modelAnswerLine) bool {
-			return slices.Contains(l.rows, "protection|insufficient|0.45|sufficient|0.30")
+			return slices.Contains(l.rows, "protection|insufficient|0.44|0.23|sufficient|0.30")
 		}},
 		{"path groups", func(a, _ []map[string]any) {
 			a[0]["path_groups"] = []any{

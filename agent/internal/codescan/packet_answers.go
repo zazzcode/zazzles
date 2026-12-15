@@ -7,13 +7,16 @@ import (
 )
 
 // packetModelAnswer is one saved answer of the decision model with the
-// scores the provider reported for it. Scores are shown as saved: they are
-// not rescaled, not calibrated and not comparable across providers or models.
+// scores the provider reported for it. Probability is the share the model gave
+// this answer among the choices; confidence is the provider's separate figure
+// for how sure it was. They are independent and shown as saved: not rescaled,
+// not calibrated and not comparable across providers or models.
 type packetModelAnswer struct {
-	Question   string          `json:"question"`
-	Answer     string          `json:"answer"`
-	Confidence *float64        `json:"confidence"`
-	RunnerUp   *packetRunnerUp `json:"runner_up"`
+	Question    string          `json:"question"`
+	Answer      string          `json:"answer"`
+	Probability *float64        `json:"probability"`
+	Confidence  *float64        `json:"confidence"`
+	RunnerUp    *packetRunnerUp `json:"runner_up"`
 }
 
 type packetRunnerUp struct {
@@ -59,7 +62,7 @@ func packetAnswers(a assessment, status string) packetAnswerView {
 		}
 		row := packetModelAnswer{Question: question, Answer: answer}
 		if detail, ok := a.AnswerDetails[question]; ok {
-			row.Confidence = detail.Confidence
+			row.Probability, row.Confidence = ownProbability(detail, answer), detail.Confidence
 			row.RunnerUp = runnerUp(detail, answer)
 		}
 		v.Rows = append(v.Rows, row)
@@ -93,6 +96,16 @@ func answeredPathGroup(groups []savedPathGroup) *string {
 		}
 	}
 	return first
+}
+
+// ownProbability is the saved probability of the chosen answer, if any.
+func ownProbability(detail savedAnswerDetail, answer string) *float64 {
+	for _, p := range detail.Probabilities {
+		if p.Value == answer {
+			return &p.Probability
+		}
+	}
+	return nil
 }
 
 // runnerUp is the most probable choice other than the answer, ties broken by

@@ -41,23 +41,25 @@ values in `uses[].assessment.answer_details`. The packet drops them, so an engin
 "status_from_assessment": true,
 "model_answers_from": { "source": "record", "group_key": null },
 "model_answers": [
-  { "question": "request_control", "answer": "operator", "confidence": 0.45,
+  { "question": "request_control", "answer": "operator", "probability": 0.44, "confidence": 0.23,
     "runner_up": { "answer": "data_only", "probability": 0.41 } }
 ]
 ```
 
 - Rows come from `assessment.answers` when the assessment is `completed`, with details from `assessment.answer_details`
   under the same question. Otherwise the array is empty. A `failed` assessment can hold answers; they are not shown.
-- `confidence` is the saved value or null. `runner_up` is the most probable other choice in the saved probabilities, ties
-  broken by choice name, or null when there is none. The two are independent: every provider may return either, both or
-  neither, and the saved details omit a question with neither. Values are shown as saved and are not rescaled. Values of
+- `probability` is the saved probability of the chosen answer, or null. `confidence` is the saved value or null.
+  `runner_up` is the most probable other choice in the saved probabilities, ties broken by choice name, or null when there
+  is none. The probability and the confidence are different measures and independent: every provider may return either,
+  both or neither, and the saved details omit a question with neither. Values are shown as saved and are not rescaled. Values of
   different providers or models are not comparable.
 - `injection_protection` is left out when the question version starts with `document-operation-` or
   `sql-text-operation-`. In those protocols Go writes it, so it is not an answer of the model.
 - A reused assessment shows the answers saved on the use, which the scanner replayed from the origin's response.
 - A record judged in path groups saves the answers of one judged group: the first confirmed group, otherwise the first
   completed one. A group that was not run contributes nothing. `model_answers_from.source` is `path_group` with that
-  group's `group_key` for such a record, and `record` with a null key otherwise.
+  group's `group_key` for such a record, and `record` with a null key otherwise. The record's status combines every group,
+  while the rows show that one group's answers.
 - `status_from_assessment` is true when the assessment is `completed` and its `finding_status` equals the item's status.
   It is false when a scanner rule set the status, for example a poor-practice finding from interpolated query text, raw
   output, a logged credential or a client-chosen upload type. Then the answers did not set the status.
@@ -68,10 +70,11 @@ values in `uses[].assessment.answer_details`. The packet drops them, so an engin
 
 Directly under the finding's summary, for a completed assessment:
 
-> Model's answer: `request_control` = operator · confidence 0.45 · next: data_only 0.41
+> Model's answer: `xss_exposure` = vulnerable 0.44 · next: unknown 0.37 · confidence 0.23
 
-It lists the same rows as 4.1 by the same rules, values rounded to two decimals, with "confidence not reported" for a
-missing value. For a path-group record it adds "answers of path group <key>". When the assessment is completed and
+It lists the same rows as 4.1 by the same rules, values rounded to two decimals. The answer's probability and the
+runner-up's stay together and the confidence stands apart, so a reader compares probability with probability. A missing
+probability is left out, and a missing confidence reads "confidence not reported". For a path-group record it adds "answers of path group <key>". When the assessment is completed and
 `status_from_assessment` is false it adds "The status comes from a scanner rule, not from these answers." Without a completed assessment the line reads "No
 model answer". In a group of callers, each caller's evidence shows its own line under the same rules. The existing list in
 the technical section stays for the full probabilities. SARIF already carries the saved assessment in `scan.assessment`
@@ -79,8 +82,9 @@ and does not change.
 
 ### 4.3 What it means
 
-Both views carry one sentence: "How sure the model was of its answer. It is not the probability that the code is
-vulnerable." The installed source handoff adds one bullet under "Read the packet":
+Both views and the docs explain both numbers in plain words: the probability is the share the model gave this answer
+among the choices; confidence is the provider's separate figure for how sure the model was; neither is the probability
+that the code is vulnerable. The installed source handoff adds one bullet under "Read the packet":
 
 > **`model_answers`** shows how sure the model was. Use it to decide what to check first and how hard to look. A low value
 > does not make code safe and a high value does not prove a weakness. Never skip, close or rank down an item because of it.
@@ -139,3 +143,9 @@ No paid call. Open questions: none.
   carries the meaning sentence in the status note and on each line. AC-4 in the Agent projects each variant under one
   findings digest, because work IDs and their order derive from that digest. AC-7 extends the existing
   `TestInstallPacketReading`, which also rejects any number in the packet guidance.
+- 2026-12-15 · After independent review. Each row carries the answer's own saved `probability`, beside `confidence` and
+  `runner_up`, because a line such as "vulnerable · confidence 0.23 · next: unknown 0.37" read as the runner-up beating
+  the answer although confidence and probability are different measures. The HTML line keeps the two probabilities
+  together and the confidence apart, and both views explain both numbers. A tie listed in reverse name order now pins
+  the tie-break in the HTML tests, and the docs say that a path-group record's status combines every group while the rows
+  show one group's answers.

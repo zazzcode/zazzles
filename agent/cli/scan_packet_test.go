@@ -205,7 +205,13 @@ func TestScanPacketFields(t *testing.T) {
 		var want []any
 		for _, q := range slices.Sorted(maps.Keys(answers)) {
 			detail := details[q].(map[string]any)
-			want = append(want, map[string]any{"question": q, "answer": answers[q], "confidence": detail["confidence"], "runner_up": nil})
+			var own any
+			for _, v := range detail["probabilities"].([]any) {
+				if v.(map[string]any)["value"] == answers[q] {
+					own = v.(map[string]any)["probability"]
+				}
+			}
+			want = append(want, map[string]any{"question": q, "answer": answers[q], "probability": own, "confidence": detail["confidence"], "runner_up": nil})
 		}
 		if a["status"] != "completed" || len(want) == 0 {
 			t.Fatal("fixture use lacks completed saved answers")
@@ -828,12 +834,14 @@ func TestScanPacketSchema(t *testing.T) {
 			check("response", response, true)
 			packet := response["packets"].([]any)[0].(map[string]any)
 			row := packet["model_answers"].([]any)[0].(map[string]any)
-			row["confidence"], row["runner_up"] = 0.45, map[string]any{"answer": "other", "probability": 0.41}
+			row["probability"], row["confidence"], row["runner_up"] = 0.44, 0.23, map[string]any{"answer": "other", "probability": 0.37}
 			packet["model_answers_from"] = map[string]any{"source": "path_group", "group_key": "group-a"}
 			check("response with scores and a path group", response, true)
 			for label, edit := range map[string]func(){
 				"missing model_answers":      func() { delete(packet, "model_answers") },
 				"string confidence":          func() { row["confidence"] = "0.45" },
+				"missing probability":        func() { delete(row, "probability") },
+				"string probability":         func() { row["probability"] = "0.44" },
 				"runner_up without score":    func() { row["runner_up"] = map[string]any{"answer": "other"} },
 				"unknown answer source":      func() { packet["model_answers_from"] = map[string]any{"source": "guess", "group_key": nil} },
 				"missing status_from_assess": func() { delete(packet, "status_from_assessment") },

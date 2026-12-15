@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // maxProtectionForms is the most rows one sentence of the action names.
@@ -125,10 +126,10 @@ func coveredContexts(p *analysis.UseProtectionForms, rows map[string]analysis.Pr
 }
 
 // formRank orders a list for reading: encoders, sanitizers, other forms, and
-// last the forms whose saved summary says they remove characters.
+// last the forms the catalog lists as removing characters.
 func formRank(row analysis.ProtectionFormRow) int {
 	switch {
-	case strings.Contains(row.Summary, "removes characters"):
+	case analysispacks.ProtectionFormRemovesCharacters(row.ID):
 		return 3
 	case row.Effect == "encoded":
 		return 0

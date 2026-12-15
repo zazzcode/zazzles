@@ -130,14 +130,19 @@ func useContexts(u analysis.CandidateUse) ([]string, string) {
 	if u.XSS != nil {
 		context := u.XSS.OutputContext
 		shown := slices.Contains(XSSOutputContexts(), context) && wholeXSSValue(u)
-		// Inside an attribute or a script, the markup around the value decides
-		// what a form protects, so it must be in the saved evidence.
+		// Inside an attribute, a URL or a script, the markup around the value
+		// decides what a form protects, so it must be in the saved evidence
+		// and match a known good shape.
 		switch {
 		case !shown:
 		case context == "html_attribute" && u.Sink.Kind != "angular_output":
 			shown = attributeContextShown(u)
 		case context == "script":
 			shown = scriptExpressionShown(u)
+		case context == "url" && u.Sink.Kind != "angular_output":
+			shown = urlContextShown(u)
+		case context == "unquoted_attribute":
+			shown = unquotedContextShown(u)
 		}
 		if shown {
 			return []string{u.XSS.OutputContext}, analysis.ProtectionContextXSS

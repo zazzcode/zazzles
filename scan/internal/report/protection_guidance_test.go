@@ -19,12 +19,15 @@ func TestProtectionGuidance(t *testing.T) {
 	report := &analysis.AnalysisReport{ProtectionFormCatalog: &analysis.ProtectionFormCatalog{SHA256: strings.Repeat("a", 64)}}
 	for i := range 6 {
 		id := fmt.Sprintf("r%d", i)
+		if i == 0 {
+			id = "xss.js.delete-angles" // a form the catalog lists as removing characters
+		}
 		recognized = append(recognized, id)
 		report.ProtectionFormCatalog.Rows = append(report.ProtectionFormCatalog.Rows, protectionRow(id, "recognized", i == 5))
 	}
 	// Sentence order: encoders, sanitizers, other forms, forms that remove characters.
 	saved := report.ProtectionFormCatalog.Rows
-	saved[0].Summary, saved[0].Effect = "r0 removes characters", "sanitized"
+	saved[0].Effect = "sanitized"
 	saved[1].Effect, saved[2].Effect, saved[3].Effect = "sanitized", "contained", "sanitized"
 	report.ProtectionFormCatalog.Rows = append(report.ProtectionFormCatalog.Rows, protectionRow("x.judged", "judged", true), protectionRow("y.not", "not_recognized", false))
 	use := analysis.CandidateUse{ID: "u", Kind: "xss_candidate", XSS: &analysis.XSSFacts{OutputContext: "html_text", Protection: "raw"},
@@ -72,7 +75,7 @@ func TestProtectionGuidance(t *testing.T) {
 		t.Fatalf("empty list action %q", got)
 	}
 	report.Uses[0].ProtectionForms = &analysis.UseProtectionForms{Language: "javascript", Contexts: []string{"destination", "path"}, ContextSource: analysis.ProtectionContextOperandSlots,
-		Recognized: []string{"r0"}, Judged: []string{}, NotRecognized: []string{}}
+		Recognized: []string{"xss.js.delete-angles"}, Judged: []string{}, NotRecognized: []string{}}
 	Enrich(report)
 	actions = report.Findings[0].Recommendations.Actions
 	if got := actions[len(actions)-1]; !strings.Contains(got, "here (path),") || !strings.Contains(got, " No recognized form covers destination. ") {

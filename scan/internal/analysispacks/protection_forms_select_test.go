@@ -3,6 +3,7 @@ package analysispacks_test
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -27,9 +28,12 @@ func selectionReport(language, entryKind, framework string, uses ...analysis.Can
 	return r
 }
 
+// serverXSSUse writes req.query.q whole into a response's own markup.
 func serverXSSUse(context string) analysis.CandidateUse {
-	return analysis.CandidateUse{Kind: "xss_candidate", Sink: analysis.Evidence{Kind: "html_response", Span: analysis.Span{File: "app.js"}},
-		XSS: &analysis.XSSFacts{EntryKind: "server", OutputContext: context, Protection: "raw"}}
+	markup := "`<p>${req.query.q}</p>`"
+	return analysis.CandidateUse{Kind: "xss_candidate", Sink: analysis.Evidence{Kind: "html_response", Text: "res.send(" + markup + ")", Span: analysis.Span{File: "app.js"}},
+		Dependencies: []analysis.Dependency{{Source: analysis.Evidence{Text: "req.query.q"}, Transfers: []analysis.Evidence{{Kind: "expression", Text: markup}}}},
+		XSS:          &analysis.XSSFacts{EntryKind: "server", OutputContext: context, Protection: "raw"}}
 }
 
 // scriptUse is a response that writes the value as a whole script expression.
@@ -88,7 +92,8 @@ func TestSelectProtectionForms(t *testing.T) {
 
 	// Browser output: DOMPurify is listed, server-only rows are not.
 	dom := serverXSSUse("html_text")
-	dom.Sink.Kind, dom.XSS.EntryKind = "browser_output", "client"
+	dom.Sink.Kind, dom.Sink.Text, dom.XSS.EntryKind = "browser_output", "document.querySelector('.result > p').innerHTML = q", "client"
+	dom.Dependencies[0].Transfers = []analysis.Evidence{{Kind: "assignment", Text: "q = new URLSearchParams(location.search).get('q')"}}
 	browser := sel(selectionReport("javascript", "browser", "", dom))
 	if !slices.Contains(browser.Recognized, "xss.js.dompurify") || slices.Contains(browser.Recognized, "xss.js.ejs-escaped-output") {
 		t.Fatalf("browser lists %v", browser.Recognized)
@@ -114,7 +119,11 @@ func TestSelectProtectionForms(t *testing.T) {
 	// Views: the engine's own row and the value-chain rows; Pug lists none.
 	for file, row := range map[string]string{"views/a.ejs": "xss.js.ejs-escaped-output", "views/a.hbs": "xss.js.handlebars-escaped-output", "views/a.pug": ""} {
 		view := serverXSSUse("html_text")
-		view.Sink = analysis.Evidence{Kind: "template_output", Span: analysis.Span{File: file}}
+		view.Sink = analysis.Evidence{Kind: "template_output", Text: "<%- name %>", Span: analysis.Span{File: file}}
+		if strings.HasSuffix(file, ".hbs") {
+			view.Sink.Text = "{{{name}}}"
+		}
+		view.Dependencies[0].Transfers = nil
 		p := sel(selectionReport("javascript", "http", "express", view))
 		if row == "" && len(p.Recognized) != 0 || row != "" && (!slices.Contains(p.Recognized, row) || !slices.Contains(p.Recognized, "xss.js.escape-html")) {
 			t.Fatalf("%s lists %v", file, p.Recognized)

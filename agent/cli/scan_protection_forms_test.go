@@ -224,9 +224,26 @@ func pathApp(handler string) map[string]string {
 }
 
 var formFixtures = map[string]formFixture{
-	"response html text":        {kind: "xss_candidate", raw: "req.query.name", build: response("<p>VALUE</p>"), recognized: serverHTMLRows},
+	"response html text": {kind: "xss_candidate", raw: "req.query.name", build: response("<p>VALUE</p>"), recognized: serverHTMLRows},
+	"response destructured": {kind: "xss_candidate", raw: "name", recognized: serverHTMLRows, build: func(imports, value string) map[string]string {
+		return map[string]string{"app.js": expressApp(imports + "app.get('/a', (req, res) => {\n  const { name } = req.query;\n  res.send(`<p>${" + value + "}</p>`);\n});\n")}
+	}},
+	"response default value": {kind: "xss_candidate", raw: "(req.query.name ?? 'guest')", build: response("<p>VALUE</p>"), recognized: serverHTMLRows},
+	"script var":             {kind: "xss_candidate", raw: "req.query.q", build: response("<script>var data = VALUE;</script>"), recognized: []string{"xss.js.json-script-escape"}},
+	"script window field":    {kind: "xss_candidate", raw: "req.query.q", build: response(`<script type="application/javascript">window.DATA = (VALUE)</script>`), recognized: []string{"xss.js.json-script-escape"}},
+	"dom querySelector": {kind: "xss_candidate", client: true, raw: "q", recognized: clientHTMLRows, build: func(imports, value string) map[string]string {
+		return map[string]string{"browser.js": imports + "const q = new URLSearchParams(location.search).get('q');\ndocument.querySelector('.result > p').innerHTML = " + value + ";\n"}
+	}},
+	"dom body": {kind: "xss_candidate", client: true, raw: "new URLSearchParams(location.search).get('q').trim()", recognized: clientHTMLRows, build: func(imports, value string) map[string]string {
+		return map[string]string{"browser.js": imports + "document.body.innerHTML = " + value + ";\n"}
+	}},
+	"dom insertAdjacentHTML": {kind: "xss_candidate", client: true, raw: "q", recognized: clientHTMLRows, build: func(imports, value string) map[string]string {
+		return map[string]string{"browser.js": imports + "const q = new URLSearchParams(location.search).get('q');\nconst list = document.getElementById('list');\nlist.insertAdjacentHTML('beforeend', " + value + ");\n"}
+	}},
 	"response quoted attribute": {kind: "xss_candidate", raw: "req.query.name", build: response(`<p title="VALUE">hi</p>`), recognized: attributeRows},
 	"response script":           {kind: "xss_candidate", raw: "req.query.q", build: response("<script>const data = VALUE;</script>"), recognized: []string{"xss.js.json-script-escape"}},
+	"response unquoted value":   {kind: "xss_candidate", raw: "req.query.tag", build: response(`<input value=VALUE>`), recognized: []string{"xss.js.allowlist-replace"}},
+	"view url":                  {kind: "xss_candidate", raw: "req.query.tag", build: view("ejs", "<a href=\"/tags/<%- name %>\">x</a>\n"), recognized: []string{"xss.js.allowlist-replace"}},
 	"response url":              {kind: "xss_candidate", raw: "req.query.tag", build: response(`<a href="/tags/VALUE">x</a>`), recognized: []string{"xss.js.allowlist-replace"}},
 	"ejs raw output": {kind: "xss_candidate", raw: "req.query.name", build: view("ejs", "<p><%- name %></p>\n"), recognized: serverHTMLRows,
 		place: map[string]map[string]string{"xss.js.ejs-escaped-output": view("ejs", "<p><%= name %></p>\n")("", "req.query.name")}},
@@ -513,15 +530,29 @@ func TestProtectionFormsReactInNextManifest(t *testing.T) {
 // escape is recorded as protection but is not safe, so nothing is listed.
 func TestProtectionFormsUnsafePositions(t *testing.T) {
 	for name, files := range map[string]map[string]string{
-		"object data":              response(`<object data="VALUE"></object>`)("", "req.query.u"),
-		"svg xlink:href":           response(`<svg><a xlink:href="VALUE">x</a></svg>`)("", "req.query.u"),
-		"meta refresh":             response(`<meta http-equiv="refresh" content="0;url=VALUE">`)("", "req.query.u"),
-		"concatenated data":        {"app.js": expressApp("app.get('/a', (req, res) => {\n  res.send('<object data=\"' + req.query.u + '\"></object>');\n});\n")},
-		"view object data":         view("ejs", "<object data=\"<%- name %>\"></object>\n")("", "req.query.u"),
-		"script double quotes":     response(`<script>const data = "VALUE";</script>`)("", "req.query.q"),
-		"script single quotes":     response(`<script>const data = 'VALUE';</script>`)("", "req.query.q"),
-		"script line comment":      response("<script>// VALUE\n</script>")("", "req.query.q"),
-		"script inside JSON.parse": response(`<script>const data = JSON.parse('VALUE');</script>`)("", "req.query.q"),
+		"object data":                 response(`<object data="VALUE"></object>`)("", "req.query.u"),
+		"svg xlink:href":              response(`<svg><a xlink:href="VALUE">x</a></svg>`)("", "req.query.u"),
+		"meta refresh":                response(`<meta http-equiv="refresh" content="0;url=VALUE">`)("", "req.query.u"),
+		"concatenated data":           {"app.js": expressApp("app.get('/a', (req, res) => {\n  res.send('<object data=\"' + req.query.u + '\"></object>');\n});\n")},
+		"view object data":            view("ejs", "<object data=\"<%- name %>\"></object>\n")("", "req.query.u"),
+		"script double quotes":        response(`<script>const data = "VALUE";</script>`)("", "req.query.q"),
+		"script single quotes":        response(`<script>const data = 'VALUE';</script>`)("", "req.query.q"),
+		"script line comment":         response("<script>// VALUE\n</script>")("", "req.query.q"),
+		"script inside JSON.parse":    response(`<script>const data = JSON.parse('VALUE');</script>`)("", "req.query.q"),
+		"script template literal":     {"app.js": expressApp("app.get('/a', (req, res) => {\n  res.send('<script>var s = `(' + req.query.q + ')`;</script>');\n});\n")},
+		"script regex literal":        {"app.js": expressApp("app.get('/a', (req, res) => {\n  res.send('<script>var r = /^(' + req.query.q + ')$/;</script>');\n});\n")},
+		"script earlier statement":    response(`<script>init(); var data = VALUE;</script>`)("", "req.query.q"),
+		"script earlier value":        {"app.js": expressApp("app.get('/a', (req, res) => {\n  res.send(`<script>var a = ${req.query.a}; var b = ${req.query.b};</script>`);\n});\n")},
+		"script call argument":        response(`<script>render(VALUE);</script>`)("", "req.query.q"),
+		"template replace":            {"app.js": expressApp("const T = '<a href=\"VALUE\">x</a>';\napp.get('/a', (req, res) => {\n  res.send(`<div>${T.replace('VALUE', req.query.q)}</div>`);\n});\n")},
+		"browser template replace":    {"browser.js": "const T = '<a href=\"VALUE\">x</a>';\ndocument.body.innerHTML = T.replace('VALUE', new URLSearchParams(location.search).get('q'));\n"},
+		"browser innerHTML +=":        {"browser.js": "document.body.innerHTML += new URLSearchParams(location.search).get('q');\n"},
+		"url after javascript scheme": response(`<a href="javascript:VALUE">x</a>`)("", "req.query.q"),
+		"url before a colon":          response(`<a href="VALUE:x">x</a>`)("", "req.query.q"),
+		"url after an entity":         response(`<a href="javascript&#58;VALUE">x</a>`)("", "req.query.q"),
+		"unquoted href scheme":        response(`<a href=javascript:VALUE>x</a>`)("", "req.query.q"),
+		"view url after scheme":       view("ejs", "<a href=\"javascript:<%- name %>\">x</a>\n")("", "req.query.q"),
+		"array join":                  {"app.js": expressApp("app.get('/a', (req, res) => {\n  res.send(`<div>${['<a href=\"', req.query.q, '\">x</a>'].join('')}</div>`);\n});\n")},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, report := scanFiles(t, files)

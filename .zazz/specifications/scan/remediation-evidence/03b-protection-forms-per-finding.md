@@ -204,3 +204,17 @@ declares `next` (the scanner's own project rule is not available at selection ti
 sanitizers, other forms, then forms whose summary says they remove characters; saved lists stay sorted. The
 parenthesised contexts are those the listed forms cover. The request-bytes test adds an analysed app with path, SQL
 text and XSS uses. Reader strictness is unchanged.
+
+2026-12-15 · Review r2 BLOCKING (2) resolved · The r1 lexical rejections are replaced by allow-lists of known good
+shapes; anything else is context not established and lists no recognized form. A transfer keeps the value whole
+only as a name, member read, destructuring, request read (`req.query.q`, `x.get('k')`, `new URLSearchParams(…)
+.get('k')`, `new URL(…).searchParams.get('k')`), or one of these inside `await`, `String()`, `.trim()`, parentheses
+or a `??`/`||` default whose other side is a string literal without `<`, `"`, `'`, `&` or `=`; an assignment is read
+by its assigned value, whatever receiver it targets. A whole-output sink must write exactly such a value. The
+script context accepts one shape: nothing in the script before the value but `var|let|const NAME = ` or
+`window.NAME = ` (optional `(`), and after it an optional `)` then `;` or `</script>`. Attacking the result once
+more, URL positions now need the literal text around the value to hold no `:` or `&` (a `javascript:` prefix with a
+value such as `name` runs script even after the allow-list replacement), quoted and unquoted attributes need a name
+from a short list of plain-text attributes, and a value written in several positions of one response is checked at
+every position rather than per position. `formRank` reads an explicit ID list. The manifest read notes that it
+re-reads files already in the input inventory.

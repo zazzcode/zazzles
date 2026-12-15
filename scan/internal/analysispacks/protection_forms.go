@@ -105,6 +105,22 @@ func ProtectionForms() []ProtectionForm {
 	return out
 }
 
+// removesCharacters are the rows whose form deletes or replaces characters of
+// the value; a finding's recommendation names them after the forms that keep
+// the value intact.
+var removesCharacters = []string{"path.js.component_sanitizer", "xss.js.allowlist-replace", "xss.js.delete-angles"}
+
+// ProtectionFormRemovesCharacters reports whether the row's form deletes or
+// replaces characters of the value.
+func ProtectionFormRemovesCharacters(id string) bool {
+	for _, r := range removesCharacters {
+		if r == id {
+			return true
+		}
+	}
+	return false
+}
+
 // LookupProtectionForm returns the row with id.
 func LookupProtectionForm(id string) (ProtectionForm, bool) {
 	for _, p := range ProtectionForms() {

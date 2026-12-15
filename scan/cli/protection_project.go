@@ -12,7 +12,9 @@ import (
 const maxManifestBytes = 1 << 20
 
 // nextManifestDeclared reports whether the root manifest or any package.json
-// the scan read declares the next package in its dependency maps.
+// the scan read declares the next package in its dependency maps. It re-reads
+// manifests already in the input inventory, because the scanner's own Next.js
+// project rule is not available after analysis.
 func nextManifestDeclared(root string, files []analysis.Evidence) bool {
 	manifests := []string{"package.json"}
 	for _, f := range files {

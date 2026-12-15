@@ -106,6 +106,14 @@ only by a named other record that carries the same fact. Less uncertainty about 
 with the change off and on
 ([how to compare](../learnings/detection-generalization/experiment-method.md#compare-with-the-change-off-and-on)).
 
+### Desired ✅
+
+```text
+Every record of the scan with the lookup off is still there with it on, with the same or more sources and no status
+closer to Protected.
+# scan/internal/langjs/module_lookup_property_test.go
+```
+
 ## One rule for every language
 
 Here "language" means programming language. Records, questions, answers, strategies and recommendations MUST state

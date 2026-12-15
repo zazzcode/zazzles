@@ -46,7 +46,7 @@ records in PHP and Python a limit elsewhere in the flow no longer holds the reco
 
 ## What lists of libraries cost (2026-12-15)
 
-Twelve applications were scanned and compared with 446 known weaknesses, from keys written before any result was read
+Twelve applications were scanned and compared with 446 known weaknesses, from keys written before this run's results were read
 ([record](../../evaluation/application-scans-20261215.md)):
 
 | Result | Count |

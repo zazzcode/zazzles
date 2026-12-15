@@ -39,16 +39,18 @@ tables of runs go to `.zazz/evaluation/`
 ([how to add learnings](../learnings/README.md#how-to-add-to-this); owner direction, recorded 2026-12-15). The
 [record reach page](../learnings/detection-generalization/record-reach.md) is a failed experiment recorded this way.
 
-The design of a change that passes its measurement MUST be written in `.zazz/architecture/`, in the document that owns
-the topic, with the tested benefit: what changed, why, the measured result per family and the limits. Write it with the
-change that passes, not before (owner direction, 2026-11-25).
-
 ### Not desired ❌
 
 ```text
 Questions that exist only in a chat report get lost. They belong in the log and on the branch.
 # .zazz/learnings/remediation-framework/working-with-agents.md, unattended runs
 ```
+
+### The design of a measured detection change
+
+The design of a Code Scan detection change that passes its measurement MUST be written in `.zazz/architecture/`, in the
+document that owns the topic, with the tested benefit: what changed, why, the measured result per family and the limits.
+Write it with the change that passes, not before (owner direction, 2026-11-25).
 
 ## Specifications and review
 

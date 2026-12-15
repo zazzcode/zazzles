@@ -3,8 +3,8 @@
 [Package knowledge](../learnings/detection-generalization/package-knowledge.md#what-lists-of-libraries-cost-2026-12-15) ·
 [Learnings](../learnings/detection-generalization/README.md)
 
-One judged scan of each of twelve applications, compared with an answer key written from source before any result was
-read. The count shows where Code Scan misses a known weakness: a broken path, a form its check does not cover, a check
+One judged scan of each of twelve applications, compared with an answer key written from source before its analyst opened this run's results (five
+analysts had seen some older result statements, see [limits](#limits)). The count shows where Code Scan misses a known weakness: a broken path, a form its check does not cover, a check
 that only another language has, or no check at all. This record gives the inputs, how the keys were made, the counting
 rule and the counts. It holds counts only: no weakness, route or file is listed, because repair tests use some of these
 applications.

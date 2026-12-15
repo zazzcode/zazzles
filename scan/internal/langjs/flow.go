@@ -756,9 +756,12 @@ func (f *flow) eval(n *sitter.Node) value {
 			return v
 		}
 		v := f.transfer(f.children(n), "expression", n)
-		if args := n.ChildByFieldName("arguments"); args != nil && hasFunctionArgument(args) {
-			// A construction that runs a callback, such as a promise, is not modeled.
+		if args := n.ChildByFieldName("arguments"); args != nil && hasFunctionArgument(args) && f.unmodeled != nil {
+			// In a helper body, a construction that runs a callback, such as a
+			// promise, is a result the scanner does not model; the gap travels
+			// with the value (helper_unmodeled.go).
 			f.noteUnmodeledCall(n, args, nil)
+			v.gaps = append(v.gaps, f.gap("unknown_call_result", "construction result is not modeled", n))
 		}
 		if len(v.configuration) > 0 {
 			v.configuredURL = f.boundURL(n)

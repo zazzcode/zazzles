@@ -1,7 +1,10 @@
 package langjs
 
 import (
+	"sort"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 // unmodeledCall keeps what entered a call or construction in a helper body
@@ -24,9 +27,10 @@ func (f *flow) noteUnmodeledCall(n, args *sitter.Node, values []value) {
 }
 
 // carryUnmodeledInputs keeps a helper's return value and its gaps, and adds
-// what may enter it when the helper returns the result of a call or a
-// construction in its own body that the scanner does not model, such as a
-// query's rows or a promise around one. Such a result is not known to be
+// what may enter it when the helper's return value holds, itself or in a
+// member or element at any depth, the result of a call or a construction in
+// its own body that the scanner does not model, such as a query's rows or a
+// promise around one. Such a result is not known to be
 // harmless, so by default it may carry every argument of the helper, with the
 // call transfer and an unknown_transfer gap, as for a call that is not
 // followed. Only a form proven narrower carries less: a call whose function
@@ -36,14 +40,11 @@ func (f *flow) carryUnmodeledInputs(ret value, child *flow, hm *sourceModule, he
 	seen := map[callSpan]bool{}
 	unmodeled, broad := false, false
 	carried := value{}
-	consider := func(k callSpan, known bool) {
+	consider := func(k callSpan) {
 		if seen[k] || k.start < int(helper.StartByte()) || k.end > int(helper.EndByte()) {
 			return
 		}
 		c, recorded := child.unmodeled[k]
-		if !recorded && !known {
-			return
-		}
 		seen[k] = true
 		unmodeled = true
 		if !recorded {
@@ -65,14 +66,11 @@ func (f *flow) carryUnmodeledInputs(ret value, child *flow, hm *sourceModule, he
 		}
 	}
 	for _, r := range child.returns {
-		for _, g := range r.gaps {
-			if g.Kind == "unknown_call_result" && g.At.File == hm.file {
-				consider(callSpan{g.At.StartByte, g.At.EndByte}, true)
+		for _, g := range unmodeledResults(r, 0) {
+			if g.At.File == hm.file {
+				consider(callSpan{g.At.StartByte, g.At.EndByte})
 			}
 		}
-	}
-	for _, n := range returnedExpressions(helper) {
-		consider(callSpan{int(n.StartByte()), int(n.EndByte())}, false)
 	}
 	if !unmodeled {
 		return ret
@@ -85,11 +83,25 @@ func (f *flow) carryUnmodeledInputs(ret value, child *flow, hm *sourceModule, he
 	if len(carried.deps) == 0 && len(carried.gaps) == 0 {
 		return ret
 	}
-	ret = combine(ret, f.transfer(carried, "call_argument_dependency", call))
+	carried = f.transfer(carried, "call_argument_dependency", call)
 	if len(carried.deps) > 0 {
-		ret.gaps = append(ret.gaps, f.gap("unknown_transfer", "helper result ends in a call that is not modeled and may carry its arguments: "+name, call))
+		carried.gaps = append(carried.gaps, f.gap("unknown_transfer", "helper result ends in a call that is not modeled and may carry its arguments: "+name, call))
 	}
-	return ret
+	return withCarried(ret, carried, 0)
+}
+
+// withCarried adds a carried value to a value and to each of its fields at any
+// depth, so a member read of the result keeps what the result may carry.
+func withCarried(v, carried value, depth int) value {
+	v = combine(v, carried)
+	if depth < 8 && len(v.fields) > 0 {
+		fields := make(map[string]value, len(v.fields))
+		for k, field := range v.fields {
+			fields[k] = withCarried(field, carried, depth+1)
+		}
+		v.fields = fields
+	}
+	return v
 }
 
 func hasFunctionArgument(args *sitter.Node) bool {
@@ -101,40 +113,27 @@ func hasFunctionArgument(args *sitter.Node) bool {
 	return false
 }
 
-// returnedExpressions lists the expressions a function returns directly: its
-// expression body, or the value of each return statement outside nested
-// functions, without await or parentheses.
-func returnedExpressions(fn *sitter.Node) []*sitter.Node {
-	body := fn.ChildByFieldName("body")
-	if body == nil {
-		return nil
-	}
-	if body.Kind() != "statement_block" {
-		return []*sitter.Node{unwrapReturned(body)}
-	}
-	var out []*sitter.Node
-	var visit func(*sitter.Node)
-	visit = func(n *sitter.Node) {
-		if n.Kind() == "return_statement" && n.NamedChildCount() > 0 {
-			out = append(out, unwrapReturned(n.NamedChild(0)))
-			return
-		}
-		if isFunctionNode(n) && n != fn {
-			return
-		}
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			visit(n.NamedChild(i))
+// unmodeledResults collects the unknown_call_result gaps of a value and of its
+// fields at any depth: a result the scanner does not model may sit in a member
+// or element of what a helper returns.
+func unmodeledResults(v value, depth int) []analysis.Gap {
+	var out []analysis.Gap
+	for _, g := range v.gaps {
+		if g.Kind == "unknown_call_result" {
+			out = append(out, g)
 		}
 	}
-	visit(body)
+	if depth < 8 {
+		keys := make([]string, 0, len(v.fields))
+		for k := range v.fields {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			out = append(out, unmodeledResults(v.fields[k], depth+1)...)
+		}
+	}
 	return out
-}
-
-func unwrapReturned(n *sitter.Node) *sitter.Node {
-	for n != nil && (n.Kind() == "await_expression" || n.Kind() == "parenthesized_expression") && n.NamedChildCount() == 1 {
-		n = n.NamedChild(0)
-	}
-	return n
 }
 
 // predicateCallback reports a function the language guarantees to return

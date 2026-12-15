@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -680,4 +681,78 @@ func TestMethodThisUnknown(t *testing.T) {
 		t.Fatalf("query record lacks the unresolved this: %+v", u.Gaps)
 	}
 	t.Fatal("no query record")
+}
+
+// TestHelperUnmodeledResultShapes covers a result the scanner does not model
+// wherever it sits in what a helper returns: every cell keeps the page output
+// record with the request value among its dependencies. The negative cases,
+// a lookup by comparison and a constant, stay precise.
+func TestHelperUnmodeledResultShapes(t *testing.T) {
+	const prelude = "const { Pool } = require('pg');\nconst pool = new Pool();\nconst { fetchRows } = require('rows-lib');\nconst users = [{ name: 'a' }];\n"
+	const sql = "'SELECT $1::text AS n', [name]"
+	sources := []struct{ name, expr string }{
+		{"query", "pool.query(" + sql + ")"},
+		{"connect then", "pool.connect().then((c) => c.query(" + sql + "))"},
+		{"new promise", "new Promise((resolve) => pool.query(" + sql + ", (e, r) => resolve(r)))"},
+		{"unknown class", "new Loader((done) => pool.query(" + sql + ", done))"},
+		{"unknown imported function", "fetchRows(name)"},
+	}
+	shapes := []struct{ name, body, read string }{
+		{"returned directly", "function greet(name) { return SRC; }", "r"},
+		{"const", "function greet(name) { const v = SRC; return v; }", "r"},
+		{"let assigned later", "function greet(name) { let v = null; v = SRC; return v; }", "r"},
+		{"ternary", "function greet(name) { return name ? SRC : null; }", "r"},
+		{"logical or", "function greet(name) { return SRC || null; }", "r"},
+		{"object member", "function greet(name) { return { data: SRC }; }", "r.data"},
+		{"array element", "function greet(name) { return [SRC]; }", "r[0]"},
+		{"spread", "function greet(name) { const parts = [SRC]; return [...parts]; }", "r[0]"},
+		{"awaited", "async function greet(name) { const v = await SRC; return v; }", "r"},
+		{"try catch", "function greet(name) { try { return SRC; } catch (e) { return null; } }", "r"},
+		{"second helper", "function pass(v) { return v; }\nfunction greet(name) { return pass(SRC); }", "r"},
+	}
+	callers := []struct{ name, imports, callee string }{
+		{"module member", "const store = require('./store');\n", "store.greet"},
+		{"destructured", "const { greet } = require('./store');\n", "greet"},
+	}
+	run := func(t *testing.T, helper, read, imports, callee string) []string {
+		t.Helper()
+		r := analyzeMemberFiles(t, map[string]string{
+			"store.js": prelude + helper + "\nmodule.exports = { greet };\n",
+			"app.js": "const express = require('express');\n" + imports + "const app = express();\n" +
+				"app.get('/g', async (req, res) => {\n  const r = await " + callee + "(req.query.name);\n  res.send('<p>' + " + read + " + '</p>');\n});\napp.listen(3000);\n",
+		})
+		var deps []string
+		for _, u := range r.Uses {
+			if u.Kind == "xss_candidate" {
+				for _, d := range u.Dependencies {
+					deps = append(deps, d.Source.Text)
+				}
+			}
+		}
+		return deps
+	}
+	for _, src := range sources {
+		for _, shape := range shapes {
+			for _, c := range callers {
+				t.Run(src.name+"/"+shape.name+"/"+c.name, func(t *testing.T) {
+					deps := run(t, strings.ReplaceAll(shape.body, "SRC", src.expr), shape.read, c.imports, c.callee)
+					if !slices.Contains(deps, "req.query.name") {
+						t.Fatalf("page output dependencies %v lack the request value", deps)
+					}
+				})
+			}
+		}
+	}
+	for _, neg := range []struct{ name, helper string }{
+		{"lookup by comparison", "function greet(name) { return users.find((u) => u.name === name); }"},
+		{"constant", "function greet(name) { return 'hello'; }"},
+	} {
+		for _, c := range callers {
+			t.Run("precise/"+neg.name+"/"+c.name, func(t *testing.T) {
+				if deps := run(t, neg.helper, "r", c.imports, c.callee); slices.Contains(deps, "req.query.name") {
+					t.Fatalf("precise result carries the request value: %v", deps)
+				}
+			})
+		}
+	}
 }

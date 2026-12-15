@@ -7,7 +7,12 @@ import (
 )
 
 func TestAnalyzerPillsPreserveFindingStatus(t *testing.T) {
-	for _, id := range []string{"sql-injection", "nosql-injection", "reflected-xss", "stored-xss", "dom-xss", "command-injection", "sensitive-data-logging"} {
+	for id := range findingTypesByID {
+		// The validation pill reads the validation assessment, not the status
+		// of the record it stands on.
+		if id == "input-validation" {
+			continue
+		}
 		for _, tt := range []struct {
 			status, label, tone string
 			confirmed, review   int

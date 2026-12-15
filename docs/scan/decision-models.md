@@ -77,8 +77,8 @@ use `--judge openai`. Optional RPM/TPM settings pace requests.
 
 A scan judges every finding that needs it. Family selection and evidence gates still apply.
 Equivalent contexts can share a completed decision, and observations that make no request send
-none. To scan less, scan one route, GraphQL resolver or entry. Discovery and
-[follow-ups](#model-resolved-facts) have separate allowances. Check the outcome for each use and the
+none. To scan less, scan one route, GraphQL resolver or entry. Each record gets at most one
+[follow-up](#model-resolved-facts); discovery has its own allowance. Check the outcome for each use and the
 recorded transport attempts to see what ran.
 
 ### Judged-scan reliability
@@ -229,8 +229,9 @@ chain before the answer counts.
 - A record whose blocker has no such question is not sent: no answer could change it. The run
   summary counts these records (`blocker_unresolvable`).
 - At most one follow-up per record, only when the scanned snapshot holds exactly one definition of
-  the named symbol, and at most 25% of the scan's assessment requests. The run summary reports
-  follow-ups beside assessment requests; a record over the cap records `follow_up_cap_reached`.
+  the named symbol. Every such record gets its follow-up. The run summary reports follow-ups beside
+  assessment requests. Reports written before 2026-12-15 may record `follow_up_cap_reached` for a
+  record over the share used then.
 
 Resolution answers are optional in the provider response: a missing or off-list answer is no
 resolution and leaves the record as the family answers alone determine.

@@ -250,7 +250,7 @@ bytes plus 512, about 7,200 for a typical Juice Shop request that the provider r
 `--judge-concurrency` / `JUDGE_CONCURRENCY` and the optional `--judge-rpm` / `JUDGE_RPM` and
 `--judge-tpm` / `JUDGE_TPM` pacing settings apply to one scan. The scan judges every finding that
 needs it; evidence gates can still settle a use without a request. To scan less, scan one route,
-GraphQL resolver or entry. Discovery and follow-ups have separate allowances.
+GraphQL resolver or entry. Each record gets at most one follow-up; discovery has its own allowance.
 Discovery and assessment share the rate window, and flags override the process environment. Transient
 failures are retried up to 3 times, through the same pacing.
 Only an account failure or an unresponsive decision model stops new requests. With concurrency

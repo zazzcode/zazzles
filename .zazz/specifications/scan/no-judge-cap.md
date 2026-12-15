@@ -55,7 +55,7 @@ on `scan-shared-code`.
 
 | Limit | Protects | Reason in existing fixtures and sample reports | Without it | Recommendation |
 |---|---|---|---|---|
-| Follow-up share, 25% of assessment requests | A runaway chain of evidence follow-ups | Recorded in 2 sample reports, both with 0 over the share; reached only in 2 unit tests | Every named follow-up the snapshot resolves is sent; at most one per record, so at most doubling the requests | Remove the share; keep one follow-up per record |
+| Follow-up share, 25% of assessment requests | A runaway chain of evidence follow-ups | Recorded in 2 sample reports, both with 0 over the share; reached only in 2 unit tests | Every named follow-up the snapshot resolves is sent; at most one per record, so at most doubling the requests | Removed on 2026-12-15 (see change log); one follow-up per record stays |
 | Discovery limit, default 3 with `--discover-routes` | Spending on opt-in route proposals that never become findings | Never reached in a sample report; 2 remediation fixtures record discovery disabled | Every provisional binding asks once | Keep; it bounds an opt-in proposal step, not judging of findings |
 | Request size, 64 KiB | The provider's input limit and cost per request | 0 sample reports; size cases only in unit tests | Oversized requests fail at the provider instead of being split or recorded | Not a cap of this kind; keep |
 | TPM preflight | A single request larger than the configured token window | 1 judge fixture (`tpm_preflight`) | The request waits forever for a window it cannot fit | Not a cap of this kind; keep |
@@ -85,3 +85,11 @@ on `scan-shared-code`.
   change also touches Go code and in full runs.
 - 2026-12-15: The Agent packet already reports a capped use as unjudged (`request_cap`) and a
   comparison as `judgment_incomplete`; it states no run-level completeness, so its text is unchanged.
+- 2026-12-15: The follow-up share is removed (lead, accepting the recommendation above). Every record
+  whose named item the snapshot resolves gets its one follow-up; new runs record
+  `judgment.caps.follow_up_percent` 100, which both readers already accept, and no longer write
+  `follow_up_cap_reached`. Older reports that recorded 25 stay readable; the schema and findings
+  guide describe 25 as historical. Nothing else relied on the share: follow-ups are planned in
+  priority order whatever their number, and comparisons treat caps as non-blocking workload.
+  `TestFollowUpEveryRecord` replaces `TestFollowUpCap`; the shared-helper capture test checks the
+  pinned historical 25 against the regenerated 100.

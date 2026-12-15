@@ -146,8 +146,8 @@ The rules that bound it:
   the coverage fact itself (for stored origin, every key closed).
 - **No request without a question.** A record whose outcome a scanner blocker fixes, and whose
   blocker has no resolution question, is not sent (`blocker_unresolvable`).
-- **Bounded requests.** One assessment request and at most one follow-up per record; follow-ups
-  stop at 25% of the scan's assessment requests. Transport retries are unchanged.
+- **Bounded requests.** One assessment request and at most one follow-up per record; no share
+  limits follow-ups (owner, 2026-12-15). Transport retries are unchanged.
 - **Resolution is visible.** Each answer is an `assessment.resolutions` record (question,
   version, blocker, answer, cited chain and spans, verification, whether policy used it), and a
   record whose status rests on one carries `model_resolved` in JSON, HTML and SARIF.

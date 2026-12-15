@@ -455,8 +455,9 @@ Split requests use their saved group index. Discovery groups keep proposal order
 
 `follow_up_base_requests` counts logical assessments before follow-up. The
 reader checks the base against actual primary requests, eligible non-reused
-slots with saved digests, and the configured use limit. The follow-up budget is the floor of the base multiplied by
-`follow_up_percent / 100`. Each dispatched job uses one slot, including a
+slots with saved digests, and the configured use limit. Follow-ups never exceed the floor of the base multiplied by
+`follow_up_percent / 100`. Runs since 2026-12-15 record 100: every record that qualifies gets its one
+follow-up. An older report's 25 is historical. Each dispatched job uses one slot, including a
 failed job. Its status, digest when available and path groups stay in
 `uses[].follow_up`, even when the primary judgment remains the final result.
 A null value means no job was dispatched. A follow-up requires prior transport

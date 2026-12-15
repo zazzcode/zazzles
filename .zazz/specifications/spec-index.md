@@ -90,6 +90,7 @@ Specifications live in [`scan/`](scan/).
 | 57.2 | [Branch 2: scanner comparison on four samples](scan/juiceshop-nextjs-hardening-2.md) | Semgrep CE and Bearer rerun on four samples, with one comparison summary | 2026-11-24 | Implemented on its branch; curated sample copies open |
 | 57.3 | [Branch 3: misses, blocked records, reads and false positives](scan/juiceshop-nextjs-hardening-3.md) | The comparison's Juice Shop misses and false positives | 2026-11-24 | Implemented; judged acceptance not met, six rows open ([results](../evaluation/juiceshop-hardening-results.md#open-rows)) |
 | 59 | [Detection generalization: series index](scan/detection-generalization/README.md), with its [delivery plan](scan/detection-generalization/delivery-plan.md) and specifications 00 to 23 | Detection by what an operation does, judged by the model, instead of per-library rules | 2026-11-25 | 17, 19, 21, 22 and 23 merged (PRs #52, #54, #56, #57); 20 closed unmerged; the rest draft |
+| 70 | [No hard caps on the decision-model judge](scan/no-judge-cap.md) | Every finding that needs it is judged; `--judge-limit` remains a test and debugging parameter only | 2026-12-15 | See specification |
 
 ### Planned
 

@@ -115,3 +115,13 @@ the run. Answer keys are read last.
 - 2026-12-15: Validation records of fields that now reach a followed query are not lost facts: the existing rule
   (`finishValidation`, `scan/internal/langjs/query_shape.go`) reports a field only when it reaches no query, and the
   query's record names the field's validation gap. The offline comparison found this for all 12 such records.
+- 2026-12-15: Narrowed after the lead's paid check. Carrying every argument of the helper turned a proven prototype
+  write into Review: a lookup such as `users.find((u) => u.name === auth.name)` returns an element of its receiver,
+  and `auth` is only compared inside the callback. A helper's result now carries only what enters the unmodeled call
+  itself: its direct argument values, and the dependencies of what a callback passed to it returns when the callback
+  returns one expression that the language does not define as a boolean (a comparison, `instanceof`, `in`, `!`, a
+  boolean literal, or `&&` and `||` of these). A callback with any other body contributes nothing. A receiver needs
+  no rule: a call whose receiver carries a dependency is not an unmodeled result. `pool.query(sql, [id])` still
+  carries `id`, and `template.replace(re, (_, k) => String(data[k]))` still carries `data`. The offline comparison
+  of six applications against `6ea4139d` shows no lost dependency source and no status change; `nodejs-goof` is
+  unchanged.

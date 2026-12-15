@@ -98,3 +98,30 @@ from `detgen-14-sql-calls-redesign` into `.zazz/project/learnings/`, since moved
 
 The reworded question on Gemini: 52 of 57 Confirmed, 4 controls Confirmed, none Protected (93%). Built in. Not run through the
 scanner on gpt-6-luna. Committed and pushed at the owner's word; no pull request opened. 1,085 requests in all.
+
+### 2026-12-15 — An unsure answer on a stored document is Review
+
+Owner rule: Review is fine, missed is not. With `operation` `stores_document`, every `request_control` answer
+but `written_fields` gave Not Applicable, so an answer that did not fit the stored-document answer, or one that
+rested on code the scanner did not follow, could hide a finding. Now (branch `scan-unsure-stored-documents`):
+
+| `request_control` for `stores_document` | Before | Now |
+|---|---|---|
+| `written_fields` | Finding | Finding (unchanged) |
+| `data_only`, strong or weak, no judged limit | Not Applicable | Not Applicable (unchanged) |
+| `data_only` with a judged limit | Not Applicable | Review: the scanner did not follow code that could let the request choose the field names |
+| `operator`, `expression_text`, `pattern`, `name` | Not Applicable | Review, with a reason that says the two answers do not fit together |
+| `cannot_tell` | Not Applicable | Review |
+
+A record with blockers stays Review. The reasons that said a request value "stays data" or arrives "as data"
+(this protocol and `sql-text-operation-v1`) now say that the request can only supply a value. Both are saved
+values; both readers accept reports with the old and the new text (`TestSavedReasonWording`,
+`TestReadReasonWording`), and nothing matches on either.
+
+**Versions.** No protocol or contract ID changes. [Request size rule 7](../../../architecture/request-size-and-evidence-relevance.md)
+versions changes that move request bytes; this change moves only the outcome the scanner derives from saved
+answers. Request bytes, questions, digests and IDs are unchanged: the request goldens pass unedited, and the
+regenerated shared-code capture differs only in the reworded reason. An older saved trace now replays to the new
+outcome, so account for that when comparing runs. Tests: `TestDocumentOperationPolicy` (the
+stored rows), `TestSQLTextOperationPolicy` (no "as data" reason) and `TestStoredDocumentContradictionIsTriage`
+(a stub judge, a Review record in the saved report, an item to investigate and a packet in the agent reader).

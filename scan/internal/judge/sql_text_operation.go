@@ -264,11 +264,11 @@ func applySQLTextPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 		a.BlockingGaps = append([]analysis.Gap{}, c.Blockers...)
 		review("Protection would rest on code the scanner did not follow itself; protection needs scanner evidence, so the record stays Review.")
 	case control == "data_only" && documentProbability(a, "request_control", "data_only") < documentProtectedFloor:
-		review("The answer that every request value stays data is not strong enough to mark the operation protected.")
+		review("The answer that the request can only supply a value is not strong enough to mark the operation protected.")
 	case control == "data_only":
 		a.FindingStatus, a.Protection = "protected_for_claim", "sufficient"
 		a.Answers["injection_protection"] = "protected"
-		a.Reason = "Every request value reaches the database call as data."
+		a.Reason = "The request can only supply a value to the database call."
 	default:
 		review("Unexpected answers for a SQL text operation.")
 	}

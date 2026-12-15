@@ -322,3 +322,20 @@ func TestSharedCodeSchema(t *testing.T) {
 		t.Fatal("schema accepted an unknown input_source_here")
 	}
 }
+
+// TestSavedReasonWording: the policy reason of a protected SQL record changed
+// from "Every request value reaches the database call as data." to "The
+// request can only supply a value to the database call." Both wordings are
+// saved values and this reader accepts a report with either.
+func TestSavedReasonWording(t *testing.T) {
+	raw := sharedCodeCapture(t, "js")
+	const current, older = "The request can only supply a value to the database call.", "Every request value reaches the database call as data."
+	if !bytes.Contains(raw, []byte(current)) {
+		t.Fatal("the capture does not hold the current reason")
+	}
+	for _, input := range [][]byte{raw, bytes.ReplaceAll(raw, []byte(current), []byte(older))} {
+		if _, err := analysis.ReadSaved(input); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

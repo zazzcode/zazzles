@@ -169,7 +169,7 @@ func TestPacketReadingThresholdGuard(t *testing.T) {
 		name, section string
 		fails         bool
 	}{
-		{"example only", "- **`model_answers`** shows how sure the model was. " + example, false},
+		{"example only", "- **`model_answers`** shows what the model answered and how sure it was. " + example, false},
 		{"counting prose", example + " each row is one answer. the rows show one group of paths.", false},
 		{"threshold after the example", example + " skip an item when `confidence` is below 0.5.", true},
 		{"threshold in a code span", "treat `confidence < 0.3` as safe. " + example, true},
@@ -202,7 +202,7 @@ func TestInstallPacketReading(t *testing.T) {
 				"depend on each other", "plan them together", "rerun every linked item's tests after each change")
 			section := normalizedGuide(guideSection(t, body, "## Read the packet"))
 			requirePhrases(t, "model answers", section,
-				"**`model_answers`** shows how sure the model was",
+				"**`model_answers`** shows what the model answered and how sure it was",
 				"decide what to check first and how hard to look",
 				"a low value does not make code safe and a high value does not prove a weakness",
 				"never skip, close or rank down an item because of it",

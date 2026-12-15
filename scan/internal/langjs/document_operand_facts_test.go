@@ -247,16 +247,11 @@ export default async function handler(req, res) {
 }
 
 // TestDocumentOperandFactsLeaveSafeHelpersToTheModel: protections the scanner
-// does not model (a recursive key pruner, a per-character regex escape, a
-// closed schema, an allow-list lookup) get no fact; the code that protects is
+// does not model (a per-character regex escape, a Map allow-list lookup) get no
+// fact; the code that protects is
 // in the request source, and no sentence about the value is added.
 func TestDocumentOperandFactsLeaveSafeHelpersToTheModel(t *testing.T) {
 	cases := []struct{ name, handler, shown string }{
-		{"recursive key pruner", `const prune = (v) => Array.isArray(v) ? v.map(prune) : v === null || typeof v !== 'object' ? v : Object.fromEntries(Object.entries(v).filter(([k]) => !k.startsWith('$')).map(([k, c]) => [k, prune(c)]));
-export default async function handler(req, res) {
-  const { name, secret } = prune(req.body) || {};
-  return res.json(await items.findOne({ name, secret }));
-}`, "Object.entries(v).filter"},
 		{"escaped pattern", `export default async function handler(req, res) {
   const { badge } = req.body ?? {};
   if (typeof badge !== 'string') return res.status(400).json({});

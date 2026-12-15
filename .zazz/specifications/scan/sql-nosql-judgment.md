@@ -82,5 +82,24 @@ reasoning tokens) did not take the step. One false confirmation lacked a definit
 | N1 | Offline twins: each fact appears on its vulnerable form and not on its safe twin; safe helpers the scanner does not model get no fact and stay in the source | Met: `TestDocumentOperandFacts`, `TestDocumentOperandFactsThroughHelpers`, `TestDocumentOperandFactsLeaveSafeHelpersToTheModel`, `TestReferencedDefinitionsMemberFallback` |
 | N2 | The request carries `scanner_facts` only when there is a fact; the policy maps answers as before | Met: `TestDocumentOperationScannerFacts` |
 | N3 | On the baseline corpus, only records with a fact or a new definition change their request | Met offline: 18 of 128 requests changed, 110 byte-identical |
-| N4 | Paid check (owner's standing live check): no vulnerable route Protected; true Confirmed not below the baseline; false Confirmed not above it | Pending the lead's run |
+| N4 | Paid check (owner's standing live check): no vulnerable route Protected; true Confirmed not below the baseline; false Confirmed not above it | Met by round 1 (`d2675406`): vulnerable Confirmed 43 to 48 of 54, safe Confirmed 15 to 14 of 67, none lost, none Protected |
 | N5 | `go build`, `go vet`, `go test ./scan/...`, gofmt on changed files, Markdown lint on changed documents | Met before the paid check |
+
+### 2026-12-14 — Round 2: what a value can be at the call
+
+**Reading of round 1.** Facts that stated the consequence for the value ("it can be any JSON value") moved the
+answer; facts that left that step to the model (a check that does not stop, a catch that keeps the value, an
+unchecked sibling) lowered `data_only` without moving it. Round 2 states the shape a value can have at the
+call, or what a helper on its way does to keys, where the syntax settles it. The facts are listed in the
+[NoSQL analysis guide](../../../docs/scan/analysis/database-injection.md#native-mongodb-driver-operations).
+
+**Not done, and why.** No question split per value: the provider protocol takes a fixed set of closed
+questions per request, a per-value split would need a protocol version, variable question names and new
+policy, and spec 19 measured that part questions combined by policy cleared 20 vulnerable routes. The
+query-language note is unchanged, so 96 of 128 requests stay byte-identical. Request count stays one per record.
+
+| AC | Criterion | Status |
+|---|---|---|
+| N6 | Offline twins for each round-2 fact | Met: `TestDocumentOperandShapes` |
+| N7 | On the corpus, only records with a new fact change their request | Met offline: 32 of 128 requests changed against round 1, 96 byte-identical |
+| N8 | Paid check: no true finding lost, none Protected; false Confirmed not above round 1 | Pending the lead's run |

@@ -89,14 +89,23 @@ func (s *moduleSet) documentOperandFacts(u *analysis.CandidateUse) {
 	for _, f := range textSubstitutions(sm, call, values) {
 		add(sm, f.node, f.text)
 	}
+	var prior []*sitter.Node
+	var site *sitter.Node
+	located := false
 	if hm != nil && body != nil {
-		if prior := priorStatements(hm, body, sm, call, u.Sink.Span); prior != nil {
+		prior, site, located = operandCallSite(hm, body, sm, call, u.Sink.Span)
+		if len(prior) > 0 {
 			for _, f := range checkFacts(hm, prior, values) {
 				add(hm, f.node, f.text)
 			}
 		}
 	}
 	for _, f := range parsedValueFacts(s, values) {
+		add(f.m, f.node, f.text)
+	}
+	// Facts about what a value can be at the call, and about helpers whose
+	// effect on keys the syntax shows.
+	for _, f := range s.valueShapeFacts(hm, prior, located, sm, call, site, values) {
 		add(f.m, f.node, f.text)
 	}
 	if len(facts) == 0 {
@@ -194,10 +203,11 @@ func (v operandValue) plain() bool {
 	return true
 }
 
-// priorStatements are the top-level statements of the handler body that run
-// before the statement that reaches the call. The call is in the handler, or
-// the handler calls the function or method that contains it.
-func priorStatements(hm *sourceModule, body *sitter.Node, sm *sourceModule, call *sitter.Node, sink analysis.Span) []*sitter.Node {
+// operandCallSite finds the top-level statements of the handler body that run before
+// the statement that reaches the call, and that statement. The call is in the
+// handler, or the handler calls the function or method that contains it.
+// located is false when the statement is not found.
+func operandCallSite(hm *sourceModule, body *sitter.Node, sm *sourceModule, call *sitter.Node, sink analysis.Span) ([]*sitter.Node, *sitter.Node, bool) {
 	anchor := -1
 	stmts := []*sitter.Node{}
 	for i := uint(0); i < body.NamedChildCount(); i++ {
@@ -213,7 +223,7 @@ func priorStatements(hm *sourceModule, body *sitter.Node, sm *sourceModule, call
 	} else {
 		name := enclosingFunctionName(sm, call)
 		if name == "" {
-			return nil
+			return nil, nil, false
 		}
 		for i, st := range stmts {
 			if callsName(hm, st, name) {
@@ -222,10 +232,10 @@ func priorStatements(hm *sourceModule, body *sitter.Node, sm *sourceModule, call
 			}
 		}
 	}
-	if anchor <= 0 {
-		return nil
+	if anchor < 0 {
+		return nil, nil, false
 	}
-	return stmts[:anchor]
+	return stmts[:anchor], stmts[anchor], true
 }
 
 // enclosingFunctionName is the declared name of the function, method or

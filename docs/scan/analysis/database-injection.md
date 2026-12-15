@@ -132,8 +132,20 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   - a value whose last type-deciding step is `JSON.parse` with no reviver;
   - a template substitution in the call's arguments that is a native `Number`, `parseInt` or
     `parseFloat` result, directly or through a `const`, or a native `JSON.stringify` of a request value.
+  - a value of the JSON request body that reaches the call by reads and assignments only, with no
+    conversion and no earlier stopping check that tests more than whether it is empty: it can be any JSON
+    value (not stated when the value is the operand of a comparison operator, `$in`, `$nin` or `$literal`);
+  - a value that is the whole operand of `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in` or `$nin`;
+  - a helper on the value's way that rebuilds objects without keys that begin with `$`, at the top level
+    only or at every depth (it calls itself on each value); a `JSON.parse` reviver that deletes such keys,
+    or that can return `new RegExp(...)`;
+  - the output of a closed zod `object` schema (no `passthrough` or `catchall`) whose fields are
+    primitive types, literals, enums or unions of those, after a successful `parse` or `safeParse`;
+  - a lookup `Object.hasOwn(C, k) ? C[k] : fallback` in a module-level constant object of literals that
+    the module never writes to, with a literal or `C.x` fallback;
+  - a computed key that is a conditional of string literals.
   A fact says what the code does, never whether the call is safe. Protections the scanner does not model
-  (key pruners, escape functions, schemas, allow-list lookups) get no fact; their code is in the source.
+  (escape functions, other helpers, other allow-list forms) get no fact; their code is in the source.
 - **No scanner rule decides a verdict** for these records; the facts change no policy. Value facts sent
   in spec 19's experiments changed unrelated answers; these facts are kept only by a measured run.
 - **Calibration is open.** On the lab, 93% of Confirmed routes were vulnerable with Gemini

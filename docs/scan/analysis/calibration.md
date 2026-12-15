@@ -16,7 +16,9 @@ operator-valued versus constrained scalar selectors, real versus same-name fake 
 shadowed conversions, safe versus unsafe sibling branches, and missing/ineffective/effective guards.
 For MongoDB driver operand facts, pair each fact with its safe twin: a check that returns, a typeof check of
 the value itself, every sibling checked, `$literal` or a numeric operand in `$expr`, a non-pipeline `$set`,
-a catch that stops, a converted `JSON.parse` result, and raw or shadowed text in `$where`.
+a catch that stops, a converted `JSON.parse` result, and raw or shadowed text in `$where`; a key filter at
+every depth against one at the top level; a closed schema of primitives against `passthrough` or `any`; a
+constant lookup against a written object; a listed computed key against one built from the request.
 Preserve cases with incomplete evidence: a model or parser failure must not become a safe verdict.
 
 For a conditional expression, test both Number(input)/raw-input and Number(input)/constant forms,

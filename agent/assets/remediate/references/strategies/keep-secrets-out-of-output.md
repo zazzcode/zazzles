@@ -64,7 +64,8 @@ of an environment setting the deployment does not set do not count.
 
 - Attack inputs: the marker through the success path, the rejection path and the error path, on every transport the
   route logs. Assert that no log argument, serialized output or response body holds it, in whole or in part.
-- Ordinary inputs: the client still receives every field it reads, and the event is still emitted once per attempt.
+- Ordinary inputs: the client and any downstream call still receive every field their contract needs, and the event is
+  still emitted once per attempt.
 - Unaffected control: a sibling route that returns or logs the same record behaves as before.
 - Check each caller on its own. Restore the old output once and see the attack test fail.
 - **Last step.** Before you choose the disposition, reread your own notes on this item. If the

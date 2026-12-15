@@ -133,7 +133,19 @@ From the target root, open the installed setup guide. Agent hosts discover
 `.agents/skills/zazzles-spec-builder/SKILL.md`. Other hosts can read
 `.zazzles/docs/remediation/SKILL.md` and `.zazzles/docs/remediation/spec-builder.md`.
 Use the updated installer to verify, roll back or remove the bundle. Older
-installers cannot read the added paths in current or previous manifests.
+installers cannot read the added paths in current or previous manifests,
+such as the strategy cards: refresh, rollback and remove use the newest
+installer.
+
+Both guide copies hold the entry guide `SKILL.md` and its `references/`:
+the dependency and source guides, the shared-code guide `shared-code.md`,
+and in `references/strategies/` one card per Code Scan strategy, three
+data-layer notes for JavaScript and TypeScript, Python and PHP, and the card
+index `index.md`. A Code Scan packet names each item's card by its path
+under the skill directory. Cards are managed files: a refresh updates them
+and refuses to overwrite a local edit. Put project rules in
+`.zazzles/standards/` instead. The installer refuses any other directory
+below `references/`.
 
 ```sh
 ./.zazzles/bin/remediate --help

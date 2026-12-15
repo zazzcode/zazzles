@@ -301,3 +301,46 @@ func TestStrategyCardsLifecycle(t *testing.T) {
 	}
 	assertProjectEdits(t, target)
 }
+
+// sourcesLinesBefore is the length of sources.md before the cards took its
+// topic bullets.
+const sourcesLinesBefore = 433
+
+// TestInstallSourceRulesStay is AC-6: sources.md is shorter, routes to the
+// cards, keeps the four rules that apply to every item, and says that an item
+// with an open reach question is never repaired.
+func TestInstallSourceRulesStay(t *testing.T) {
+	target := fixtureTarget(t)
+	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
+	for _, dir := range []string{skillDir, guidesDir} {
+		body := readFixture(t, target, dir+"/references/sources.md")
+		if lines := strings.Count(body, "\n"); lines >= sourcesLinesBefore {
+			t.Errorf("%s/references/sources.md has %d lines, want fewer than %d", dir, lines, sourcesLinesBefore)
+		}
+		for section, want := range map[string][]string{
+			"## Choose the repair": {
+				"`finding.strategy.cards`", "](strategies/index.md)", "](shared-code.md)",
+				"load the indexed project standard", "hold work requiring a new dependency until authorized",
+				"keep sensitive values out of evidence", "a test for one route cannot establish the behavior of a sibling",
+			},
+			"### Prove the result": {"reread your notes", "reach question", "never `repaired`", "`needs_owner`"},
+		} {
+			_, text, ok := strings.Cut(body, "\n"+section+"\n")
+			if !ok {
+				t.Fatalf("%s: missing %s", dir, section)
+			}
+			text, _, _ = strings.Cut(text, "\n## ")
+			flat := strings.ToLower(strings.Join(strings.Fields(text), " "))
+			for _, w := range want {
+				if !strings.Contains(flat, strings.ToLower(w)) {
+					t.Errorf("%s %s omits %q", dir, section, w)
+				}
+			}
+		}
+		for _, moved := range []string{"**Logging**", "**Validation**", "**Query parameters**", "**Text output**"} {
+			if strings.Contains(body, moved) {
+				t.Errorf("%s/references/sources.md still holds the topic bullet %s", dir, moved)
+			}
+		}
+	}
+}

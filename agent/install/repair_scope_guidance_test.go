@@ -235,18 +235,22 @@ func TestInstallPacketReading(t *testing.T) {
 }
 
 // The document database standard is installed, routed and named from Choose
-// the repair. Its rules agree with the scanner's MongoDB recommendation.
+// the repair and from the query cards. Its rules agree with the scanner's
+// MongoDB recommendation.
 func TestInstallDocumentQueryStandard(t *testing.T) {
 	target := fixtureTarget(t)
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
 	for _, dir := range []string{skillDir, guidesDir} {
 		body := readFixture(t, target, dir+"/references/sources.md")
-		_, query, ok := strings.Cut(body, "- **Query parameters**")
+		_, choose, ok := strings.Cut(body, "## Choose the repair")
 		if !ok {
-			t.Fatalf("%s: missing query parameters route", dir)
+			t.Fatalf("%s: missing Choose the repair", dir)
 		}
-		query, _, _ = strings.Cut(query, "\n- **")
-		requirePhrases(t, dir+" query route", normalizedGuide(query), "`query-binding.md`", "`document-queries.md`")
+		choose, _, _ = strings.Cut(choose, "\n### ")
+		requirePhrases(t, dir+" query route", normalizedGuide(choose), "`query-binding.md`", "`document-queries.md`")
+		for card, starter := range map[string]string{"bind-values": "`query-binding.md`", "build-structure-in-code": "`document-queries.md`"} {
+			requirePhrases(t, dir+" "+card, normalizedGuide(readFixture(t, target, dir+"/references/strategies/"+card+".md")), starter)
+		}
 	}
 	if !strings.Contains(readFixture(t, target, standardsIndex), "file: document-queries.md") {
 		t.Error("index omits document-queries.md")

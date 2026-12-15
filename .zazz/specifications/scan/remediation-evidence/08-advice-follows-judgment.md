@@ -56,7 +56,7 @@ whose model answer names how the request changes the operation gets actions that
       or merged filter built from named fields with the fixed conditions last;
     - `expression_text`: no request text in `$where`, `$function`, `$accumulator` or mapReduce, a condition
       expressed with query operators and a computation with aggregation stages; inside an aggregation or update-pipeline expression (where a `$`-string is
-      a field path and an object is evaluated) `$literal` or only a number or boolean, and a fixed list of field
+      a field path and an object is evaluated) `$literal` or, in `$set` and `$addFields`, only a number or boolean, and a fixed list of field
       names where the request chooses a field;
     - `pattern`: escape every regular-expression metacharacter, or compare the whole value;
     - `name`: map to a fixed list of field, sort, projection, collection or database names with an
@@ -169,3 +169,8 @@ pipeline, so the value action now says to wrap an expression value in `$literal`
 table rows show the type-checked string. The reach question names create and delete and looks first at the same
 collection, then the rest of the project. The `expression_text` action names aggregation stages for a
 computation. The SQL `LIKE` note names the `ESCAPE` clause.
+
+2026-12-15 · Review on `remediate-scope-and-document-queries` · A number or boolean is a value only in `$set` and
+`$addFields`; in `$project` it means include or exclude. The `expression_text` action now says "or, in $set and
+$addFields, accept only a number or boolean", agreeing with the installed document database standard.
+`TestDocumentAdviceFollowsRequestControl` pins the narrowed clause, and the agent's drift test ties it to the standard.

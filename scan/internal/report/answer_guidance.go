@@ -31,7 +31,7 @@ var documentControlActions = map[string][]string{
 	},
 	"expression_text": {
 		"Pass no request text into server-side JavaScript ($where, $function, $accumulator, mapReduce). Express a condition with query operators and a computation with aggregation stages instead.",
-		"Inside an aggregation or update-pipeline expression, a string that begins with $ is read as a field path and an object is evaluated: wrap the request value in $literal, or accept only a number or boolean. Where the request is meant to choose a field, map it to a fixed list of field names instead.",
+		"Inside an aggregation or update-pipeline expression, a string that begins with $ is read as a field path and an object is evaluated: wrap the request value in $literal, or, in $set and $addFields, accept only a number or boolean. Where the request is meant to choose a field, map it to a fixed list of field names instead.",
 	},
 	"pattern": {
 		"Escape every regular-expression metacharacter in the request value before it enters a pattern, or compare the whole value instead.",

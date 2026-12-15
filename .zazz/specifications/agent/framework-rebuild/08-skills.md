@@ -165,7 +165,7 @@ scope. A later per-analyzer decision adds an entry there and updates
 `TestInstallInvestigationTriageKindScope`, `docs/agent/code-scan-evidence.md`
 and this contract.
 
-An item of that operation is eligible when binding is `bound`, `action` is
+An item of a listed operation is eligible when binding is `bound`, `action` is
 `investigate`, `status` is `needs_review`, `needs_evidence` or
 `supported_potential`, `assessment_state` is `completed` and the row shows
 `completed` or `reused` from a completed origin. A false

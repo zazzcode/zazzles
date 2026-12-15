@@ -77,9 +77,16 @@ who approves; validation; error response shape; tests; style; places not to edit
 process settings and belong to the later workflow file. **Rejected alternative.** Keeping them here, as the first draft
 of the brief proposed; the workflow review moved them.
 
-**Decision.** In `sources.md`, a records answer counts as the team's stated limit, applied and cited like a limit the
-code shows; `Not decided` is no evidence either way. **Why.** The most frequent open question in repairs was which
-records a caller may see; a stated answer is the owner's answer the reach rule otherwise asks for.
+**Decision.** In `sources.md`, the records entry counts only as committed at the baseline revision. A limit it states
+is applied with its own failing test and cited. An entry that allows more than the code, a comparable route or the
+stored data shows, or that changed in the same draft as the repair, is contradictory evidence: the injection repair
+stays, the item is `needs_owner` and both are cited. A written answer alone never makes the reach answer "no", and
+`Not decided` is no evidence either way. **Why.** The most frequent open question in repairs was which records a caller
+may see, but a written answer must never widen access past what the project shows.
+
+**Decision.** `project-preferences.md` is read before every repair whether or not the index lists it; a team stops
+using an entry by setting it back to `Not decided`. The README needs no route and does not trigger the review-routes
+notice. **Why.** An upgraded installation keeps its own index without the new route, and the guides must agree.
 
 ## 6. Acceptance criteria
 
@@ -123,3 +130,12 @@ reuse the existing tables by adding the two paths.
   it. Judgment call: the preferences entry "Which places must changes not edit?" stays here as a code-writing rule;
   draft PR #232 also plans a "Paths not to change" workflow setting, and the two should be reconciled when that file
   lands.
+- 2026-12-15, independent review. The records entry no longer counts as a limit on its own word (decision above;
+  the reviewer of a draft checks whether the entry changed in it). The preferences are always read, routed or not, and
+  the README, `project-settings.md` and `docs/agent/installing.md` say so; `installing.md` shows the route for tools
+  that read only the index. A new README alone no longer asks for a route. `Not decided` with nothing in the project
+  means the narrowest choice that keeps existing callers working, reported with a proposed answer. A finding in a place
+  not to edit is held as `needs_owner`. One term, "remediation guide", with links to the section that holds the rule.
+  `sources.md` opens with the preferences and names them in the implementer hand-off. Tests:
+  `TestInstallReadsPreferencesFirst`, `TestProjectPreferencesStarter`, `TestStandardsReadmeStarter` and the new
+  `TestPreferencesAlwaysReadAndReadmeUnrouted`.

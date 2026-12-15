@@ -171,7 +171,11 @@ func TestProjectPreferencesStarter(t *testing.T) {
 	requirePhrases(t, "entries", normalizedGuide(entries),
 		"who may read and change which records", "owner", "tenant", "role", "public",
 		"data access", "avoid", "new dependency", "approves", "validat", "error response",
-		"tests", "style", "not to edit", "existing callers")
+		"tests", "style", "not to edit", "existing callers",
+		"an answer counts only as committed before the repair",
+		"allows more than the code shows is reported as a contradiction",
+		"an answer alone never proves that a caller cannot reach a record",
+		"a finding there is held as `needs_owner`, never closed or skipped", "the place is not edited")
 	for _, process := range []string{"size", "name a change", "who answers"} {
 		if strings.Contains(strings.ToLower(entries), process) {
 			t.Errorf("process setting %q belongs to the workflow file", process)
@@ -182,11 +186,14 @@ func TestProjectPreferencesStarter(t *testing.T) {
 		"the team owns this file",
 		"`not decided` means unknown",
 		"look in the project", "follow what the project shows", "cite",
-		"record a question", "never stops the work",
-		"never fill in", "propose",
+		"whether or not the index lists it", "set it back to `not decided`",
+		"record the question", "narrowest choice that keeps existing callers working",
+		"say so in your report", "propose an answer",
+		"for records, follow the [remediation guide](../docs/remediation/references/sources.md#check-what-a-plain-value-reaches)",
+		"never stops the work", "never fill in",
 		"cannot permit closing, hiding or skipping a finding",
 		"lower a repair rule", "switch off verification",
-		"record the conflict", "follow the repair guide",
+		"record the conflict", "follow the remediation guide",
 		"tracked with the application", "no secrets")
 	for _, word := range []string{"javascript", "typescript", "python", "php", "java", "ruby", "golang", "npm", "composer", "node.js"} {
 		if strings.Contains(strings.ToLower(body), word) {
@@ -204,7 +211,10 @@ func TestStandardsReadmeStarter(t *testing.T) {
 	requirePhrases(t, "readme", body,
 		"the team owns", "commit them with the application",
 		"team preferences", "rule for one topic", "(project-preferences.md)", "(index.yaml)",
-		"add a standard", "applies_to", "activities", "paths", "a file the index does not list is not used",
+		"add a standard", "applies_to", "activities", "paths",
+		"a file the index does not list is not used, except `project-preferences.md`, which agents always read",
+		"to stop using a preference, set it back to `not decided`",
+		"these links stop working if zazzles is removed",
 		"an upgrade adds starter files that are missing", "never changes a file that already exists",
 		"review the routes", "verify, rollback and remove leave this folder as it is",
 		"the guide decides whether the weakness is gone",
@@ -227,13 +237,28 @@ func TestInstallReadsPreferencesFirst(t *testing.T) {
 			}
 			requirePhrases(t, "skill", skill, "`not decided` means follow what the project shows")
 			sources := readFixture(t, target, dir+"/references/sources.md")
-			opening, _, _ := strings.Cut(sources, "\n## ")
-			requirePhrases(t, "sources opening", normalizedGuide(opening), "read `.zazzles/standards/project-preferences.md` first")
+			_, opening, _ := strings.Cut(sources, "\n\n")
+			if !strings.HasPrefix(normalizedGuide(opening), "read `.zazzles/standards/project-preferences.md` first.") {
+				t.Error("sources.md does not open with the preferences")
+			}
+			requirePhrases(t, "implementer hand-off", normalizedGuide(guideSection(t, sources, "## Select work from Scan evidence")),
+				"give the implementer the `scan-packet` output for the selected `work_id` values, `.zazzles/standards/project-preferences.md`, the applicable project rules")
 			reach := normalizedGuide(guideSection(t, sources, "### Check what a plain value reaches"))
-			requirePhrases(t, "reach", reach, "records entry", "project-preferences.md", "team's stated limit",
-				"`not decided` there is no evidence either way")
+			requirePhrases(t, "reach", reach,
+				"the records entry of `.zazzles/standards/project-preferences.md` counts only as committed at the baseline revision",
+				"apply a limit it states with its own failing test and cite it",
+				"when it allows more than the code, a comparable route or the stored data shows, or it changed in the same draft as the repair, it is contradictory evidence",
+				"keep the injection repair, the disposition is `needs_owner`, cite both",
+				"`not decided` is no evidence either way",
+				"a written answer alone never makes the answer \"no\"; the project must show the same",
+				"the draft's reviewer checks whether the records entry changed in the draft")
+			if strings.Contains(reach, "team's stated limit") {
+				t.Error("the records entry is still a limit on its own word")
+			}
 			settings := normalizedGuide(guideSection(t, readFixture(t, target, dir+"/references/project-settings.md"), "## Set team preferences"))
 			requirePhrases(t, "settings", settings, "`.zazzles/standards/project-preferences.md`", "`not decided`",
+				"whether or not the index routes it", "(sources.md#check-what-a-plain-value-reaches)",
+				"narrowest choice that keeps existing callers working", "sets it back to `not decided`",
 				"look in the project", "record a question", "never stops the work", "never fills in", "propose",
 				"cannot permit closing, hiding or skipping a finding", "lower a repair rule", "switch off verification",
 				"no secrets")
@@ -310,4 +335,34 @@ func TestPreferencesRefreshKeepsProjectIndex(t *testing.T) {
 		}
 		assertContents(t, target, file, string(want))
 	}
+}
+
+// The README needs no route, and the preferences are read without one. The
+// policy guide and the install guide agree, and the install guide shows the
+// starter's route for tools that read only the index.
+func TestPreferencesAlwaysReadAndReadmeUnrouted(t *testing.T) {
+	source, target := fixtureSource(t), fixtureTarget(t)
+	invoke(t, source, target, "install", "--detected")
+	writeFixture(t, target, standardsIndex, "standards: []\n", 0o644)
+	if err := os.Remove(filepath.Join(target, standardsReadme)); err != nil {
+		t.Fatal(err)
+	}
+	out := invoke(t, source, target, "install", "--detected")
+	requirePhrases(t, "refresh", out, "add "+standardsReadme)
+	if strings.Contains(out, "review routes") {
+		t.Error("a new README asks for a route")
+	}
+	settings := readFixture(t, filepath.Join("..", ".."), "agent/assets/remediate/references/project-settings.md")
+	requirePhrases(t, "settings", normalizedGuide(guideSection(t, settings, "## Customize project standards")),
+		"a file outside the index is inactive, except `project-preferences.md`, which is always read",
+		"to retire a topic starter")
+	index := readFixture(t, filepath.Join("..", ".."), "agent/install/standards/index.yaml")
+	_, entry, _ := strings.Cut(index, "standards:\n")
+	entry, _, _ = strings.Cut(entry, "\n  - file: sensitive-data-logging.md")
+	install := readFixture(t, filepath.Join("..", ".."), "docs/agent/installing.md")
+	if !strings.Contains(entry, "file: project-preferences.md") || !strings.Contains(install, "```yaml\n"+entry+"\n```") {
+		t.Errorf("installing.md does not show the starter route %q", entry)
+	}
+	requirePhrases(t, "installing", normalizedGuide(install),
+		"agents read `project-preferences.md` whether or not the index lists it; its route serves tools that read only the index")
 }

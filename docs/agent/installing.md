@@ -98,8 +98,20 @@ route it by path or activity in `index.yaml` following the
 [customization example](../../agent/assets/remediate/references/project-settings.md#customize-project-standards).
 When an upgrade adds standards beside an existing index, the installer asks
 you to review the routes and leaves that index intact. Add a route for the
-new file yourself. An upgrade never replaces a standard that already exists,
-edited or not. No package is selected or installed by these templates.
+new file yourself. Agents read `project-preferences.md` whether or not the
+index lists it; its route serves tools that read only the index:
+
+```yaml
+  - file: project-preferences.md
+    applies_to:
+      paths: []
+      activities:
+        - Planning, making or reviewing any remediation change
+        - Writing a remediation specification or plan
+    purpose: How this team writes code. Read first. Not decided means follow the project.
+```
+
+An upgrade never replaces a standard that already exists, edited or not. No package is selected or installed by these templates.
 
 The installer seeds missing project settings, field names and standards.
 Existing regular files survive updates, rollback and removal. Verify checks

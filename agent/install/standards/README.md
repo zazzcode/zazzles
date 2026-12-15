@@ -21,7 +21,8 @@ application.
   project's own choices.
 - **Routing.** [index.yaml](index.yaml) says which file applies to which
   paths and tasks. An agent reads the files whose paths or tasks match its
-  change. A file the index does not list is not used.
+  change. A file the index does not list is not used, except
+  `project-preferences.md`, which agents always read.
 
 ## Add a standard
 
@@ -56,7 +57,8 @@ manages those guides and replaces them on upgrade, so do not edit them.
   followed. The agent reports the conflict so the team can fix the file.
 
 The [project settings guide](../docs/remediation/references/project-settings.md)
-explains the routing and logging settings in more detail.
+explains the routing and logging settings in more detail. These links stop
+working if Zazzles is removed; the files here stay.
 
 ## Upgrades
 
@@ -64,7 +66,8 @@ An upgrade adds starter files that are missing and never changes a file that
 already exists here, edited or not. When it adds a starter beside an index
 you already have, it lists the new file and asks you to review the routes.
 Add the route yourself. Verify, rollback and remove leave this folder as it
-is. To retire a starter, remove its entry from the index.
+is. To retire a topic starter, remove its entry from the index. To stop
+using a preference, set it back to `Not decided`.
 
 ## Keep secrets out
 

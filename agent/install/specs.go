@@ -105,6 +105,8 @@ func (p starterPlan) say(out io.Writer, prefix string) {
 		switch {
 		case template.path == ".zazzles/standards/index.yaml":
 			newIndex = true
+		case template.path == ".zazzles/standards/README.md":
+			// The README explains the folder and needs no route.
 		case strings.HasPrefix(template.path, ".zazzles/standards/"):
 			newStandard = true
 		}

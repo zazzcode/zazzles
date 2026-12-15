@@ -1,12 +1,12 @@
 # Code Scan and mixed work
 
-Code Scan repairs require a separate handoff. Preserve the original fingerprint,
+Read `.zazzles/standards/project-preferences.md` first. Code Scan repairs
+require a separate handoff. Preserve the original fingerprint,
 rule, source span, revision, affected callers, analyzer coverage and reproduction.
 Plan focused behavior tests with a failing control. Obtain source-edit permission
 and independent design review. An authorized verifier must rescan the exact
 integrated revision, confirm coverage and check regressions. Missing analyzers or
-excluded files keep the finding open. Read
-`.zazzles/standards/project-preferences.md` first.
+excluded files keep the finding open.
 
 ## Select work from Scan evidence
 
@@ -22,7 +22,8 @@ protected controls. A project standard guides implementation once the
 finding exists. It cannot add work to the scan.
 
 Give the implementer the `scan-packet` output for the selected `work_id`
-values, the applicable project rules and ordinary behavior tests. The
+values, `.zazzles/standards/project-preferences.md`, the applicable project
+rules and ordinary behavior tests. The
 packet is the scanner hand-off and adds no work. A hold's `to_verify` text
 names evidence for the operator to obtain and is not proof.
 `same_operation` lists only callers the saved report has a use for. Keep
@@ -231,9 +232,14 @@ can leave this open.
   asking: another route on the same collection, table or resource that
   fixes the owner, a flag or the returned fields; a response shape that
   leaves a field out; a check on a sibling route. Cite it.
-- The records entry of `.zazzles/standards/project-preferences.md` is the
-  team's stated limit. Apply it with its own failing test and cite it, as
-  for a limit the code shows. `Not decided` there is no evidence either way.
+- The records entry of `.zazzles/standards/project-preferences.md` counts
+  only as committed at the baseline revision. Apply a limit it states with
+  its own failing test and cite it. When it allows more than the code, a
+  comparable route or the stored data shows, or it changed in the same
+  draft as the repair, it is contradictory evidence: keep the injection
+  repair, the disposition is `needs_owner`, cite both. `Not decided` is no
+  evidence either way. A written answer alone never makes the answer "no";
+  the project must show the same.
 - When the project's code shows one consistent limit, apply it as part of
   the same repair with its own failing test, and name the route it came from.
 - When the evidence is missing or contradictory, keep the injection repair.
@@ -246,7 +252,8 @@ can leave this open.
 Record the answer with the item. It adds no work to the scan. When the code
 is safe for the claim but a plain value reaches restricted data, applying
 the project's limit makes the item `repaired`; without clear evidence it
-is `needs_owner`. `no_change` needs a "no" to this question.
+is `needs_owner`. `no_change` needs a "no" to this question. The draft's
+reviewer checks whether the records entry changed in the draft.
 
 ### Keep ordinary input working
 

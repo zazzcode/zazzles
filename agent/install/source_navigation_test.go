@@ -11,7 +11,7 @@ func TestInstallSourceNavigation(t *testing.T) {
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
 	for _, dir := range []string{skillDir, guidesDir} {
 		card := readFixture(t, target, dir+"/references/sources.md")
-		for _, phrase := range []string{"scan-inspect", "scan-locate", "entry_ambiguous", "scan-compare", "scan-verify", "source-only", "integrated revision"} {
+		for _, phrase := range []string{"scan-inspect --evidence", "execution_complete", "reused_from", "scan-locate", "entry_ambiguous", "scan-compare", "scan-verify", "source-only", "integrated revision"} {
 			if !strings.Contains(card, phrase) {
 				t.Errorf("%s source card omits %q", dir, phrase)
 			}

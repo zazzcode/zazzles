@@ -35,6 +35,12 @@ Add `docs/agent/code-scan-evidence.md` and `docs/agent/schema/zazzles.agent.scan
 for the public interface. No changes to Scan or Audit, the controller, signed
 state, existing commands, installation, dependency intake or package comparison.
 
+For per-use reporting add `agent/internal/codescan/intake_judgment.go` and
+`intake_judgment_test.go`. Update the CLI, intake, wire, tests, guide and
+schema above. Route the installed check through
+`agent/assets/remediate/references/sources.md` and verify both copies in
+`agent/install/source_navigation_test.go`. Keep the installer logic unchanged.
+
 ## Intake contract
 
 `remediate scan-inspect REQUEST.json` reads versioned JSON. Require `schema`
@@ -118,6 +124,20 @@ JSON on requested binding with a hold, including `pin_mismatch`, `unbound_tree`,
 input or command use with empty stdout. Never use `qualified` or `cleared` fields
 that could be mistaken for a controller receipt.
 
+### Per-use judgment evidence
+
+`scan-inspect --evidence REQUEST.json` adds `judgments` for a validated
+coverage manifest only. Keep the default output byte-identical. Emit one
+row per current Use ID in byte order, including folded members. An empty
+ledger yields an empty array. Never infer a ledger from assessments or
+join an earlier origin by Use ID alone. Retain outcome, reason, gate and
+direct reuse origin. Set `execution_complete` only when the use and any
+direct origin meet the comparison predicate for complete execution,
+including all split groups and follow-ups. Count logical requests,
+transport attempts and retries by use, excluding discovery. Keep the
+original holds, classifications, binding, exit rules and size limits.
+This projection cannot grant acceptance or change verification.
+
 ### Shared Agent limits and results
 
 For 06–08 apply [02 pair rules](02-run-manifest.md#public-contract) and
@@ -161,6 +181,13 @@ Map diagnostic results to exit 2 only for new commands, preserving existing exit
    successful binding, each claim evidence trigger and resolved controls.
    Cover an unmeasured row alone and one that remains after a limit resolves.
    Verify the original status and action and distinguish work from row holds.
+
+7. **AC7 — Per-use execution.** Run `TestScanInspectJudgments`,
+   `TestIntakeJudgmentExecution`, `TestIntakeJudgmentResponseLimit` and
+   `TestInstallSourceNavigation`. Check both modes, standalone and empty
+   evidence, invalid transport, skip gates, failed and disabled judgments,
+   reuse, partial execution, retries, discovery, response limits and
+   installed lookup instructions. Preserve both callers and default output.
 
 ## Test strategy and execution sequence
 
@@ -309,6 +336,11 @@ The remediation pilot exposed incomplete baseline claims only during later
 comparison. [The intake contract](#intake-contract) now projects the existing
 comparison predicate as a work-level diagnostic. [AC6](#acceptance-criteria)
 covers both modes, including claims whose only gap is a linked row.
+
+2026-12-14 · Pilot review · [Per-use judgment evidence](#per-use-judgment-evidence).
+Two completed assessments can share one transport. Add opt-in execution
+records so operators can reconcile each caller before retrying. Retest
+the default and expanded forms with the same evidence under AC7.
 
 ## Declared logging evidence
 

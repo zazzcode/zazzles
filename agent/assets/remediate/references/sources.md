@@ -108,8 +108,11 @@ the missing evidence and continue unaffected work.
 ## Recheck the same operation
 
 Compare the same entry, invocation, family, policy and operation on both
-revisions. Preserve the original full runs. Inspect `judgment.counts` and
-join the exact use in `judgment.uses` in `scan-run.json`. Read the actual
+revisions. Preserve the original full runs. Run `scan-inspect --evidence REQUEST.json`
+on each and match the item's `use_id` in `judgments`. Follow `reused_from` within
+that capture. Missing rows and false `execution_complete` leave judgment
+inconclusive. Check splits, follow-ups, stop reasons and `judgment.counts`
+in `scan-run.json`. Join the exact use in `judgment.uses`. Read the actual
 assessment in `findings.json`. Reconcile provider attempts separately.
 
 - **Skipped.** Read the gate. Resolve `family_filter`, `request_cap` or

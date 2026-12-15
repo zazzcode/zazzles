@@ -11,11 +11,20 @@ import (
 
 // Run reads and validates an intake request before publishing its response.
 func Run(path string, out io.Writer) (int, error) {
+	return runIntake(path, out, false)
+}
+
+// RunWithEvidence includes the current capture's validated execution records.
+func RunWithEvidence(path string, out io.Writer) (int, error) {
+	return runIntake(path, out, true)
+}
+
+func runIntake(path string, out io.Writer, evidence bool) (int, error) {
 	req, err := readRequest(path)
 	if err != nil {
 		return 1, err
 	}
-	result, err := Inspect(req)
+	result, err := inspect(req, evidence)
 	if err != nil {
 		return 1, err
 	}
@@ -87,6 +96,10 @@ func encodeIntake(result Intake, limit int) ([]byte, error) {
 	responseRows(b, result.Holds)
 	b.add(`,"items":`)
 	responseRows(b, result.Items)
+	if result.Judgments != nil {
+		b.add(`,"judgments":`)
+		responseRows(b, result.Judgments)
+	}
 	b.add(`,"kind":`)
 	b.value(result.Kind)
 	b.add(`,"next_steps":`)
@@ -157,6 +170,10 @@ func loadCapture(path string, b *budget) (capture, error) {
 
 // Inspect projects saved records into an independent, read-only intake.
 func Inspect(req Request) (Intake, error) {
+	return inspect(req, false)
+}
+
+func inspect(req Request, evidence bool) (Intake, error) {
 	var result Intake
 	if err := validateRequest(req); err != nil {
 		return result, err
@@ -167,6 +184,9 @@ func Inspect(req Request) (Intake, error) {
 		return result, err
 	}
 	result = Intake{Schema: Schema, Kind: "intake", Binding: "inspection", Pins: c.pins(), Items: c.items, Counts: c.counts, CarryForward: []CarryResult{}, Holds: []Hold{}, NextSteps: []string{}}
+	if evidence && c.manifest != nil && c.manifest.Judgment != nil {
+		result.Judgments = intakeJudgments(c.manifest.Judgment)
+	}
 	if req.Mode == "bind" {
 		result.Pins.RunID = nonempty(req.RunID)
 		result.Pins.ObjectiveSHA256 = nonempty(req.ObjectiveSHA256)

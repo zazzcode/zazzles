@@ -134,15 +134,16 @@ type CarryRequest struct {
 }
 
 type Intake struct {
-	Schema       string        `json:"schema"`
-	Kind         string        `json:"kind"`
-	Binding      string        `json:"binding"`
-	Pins         Pins          `json:"pins"`
-	Items        []Item        `json:"items"`
-	Counts       Counts        `json:"counts"`
-	CarryForward []CarryResult `json:"carry_forward"`
-	Holds        []Hold        `json:"holds"`
-	NextSteps    []string      `json:"next_steps"`
+	Schema       string           `json:"schema"`
+	Kind         string           `json:"kind"`
+	Binding      string           `json:"binding"`
+	Pins         Pins             `json:"pins"`
+	Items        []Item           `json:"items"`
+	Judgments    []intakeJudgment `json:"judgments,omitzero"`
+	Counts       Counts           `json:"counts"`
+	CarryForward []CarryResult    `json:"carry_forward"`
+	Holds        []Hold           `json:"holds"`
+	NextSteps    []string         `json:"next_steps"`
 }
 
 type Counts struct {

@@ -15,7 +15,8 @@ For shared code or contract changes, follow the [refactor design](migration.md)
 and return here for source verification. Use the [regression checklist](behavior.md)
 before editing.
 
-- **Logging**. Keep the event useful with a fixed message or approved fields.
+- **Logging**. Follow `.zazzles/standards/sensitive-data-logging.md` via the
+  project index and [settings guide](project-settings.md). Keep the event useful with a fixed message or approved fields.
   Use benign fixtures to check every argument and the event count on success
   and rejection. Keep sensitive values out of evidence. Check the downstream
   call and response against the contract.

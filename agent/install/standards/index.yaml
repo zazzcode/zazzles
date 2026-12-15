@@ -1,0 +1,11 @@
+# Paths are relative to the repository root. Activities apply across paths.
+# File names are relative to this index.
+standards:
+  - file: sensitive-data-logging.md
+    applies_to:
+      paths: []
+      activities:
+        - Reviewing or remediating logs that can include submitted data
+        - Changing logging policy, event templates or redacted fields
+        - Verifying a logging privacy repair
+    purpose: Protect credentials and personal data while retaining useful events.

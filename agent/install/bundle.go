@@ -30,6 +30,7 @@ const setupGuide = `# Remediation setup
 From the repository root, open the [local remediation guide](docs/remediation/SKILL.md)
 and follow the references for your task. For refactors, start with the
 [specification guide](specs/README.md) and [index](specs/specs-index.md).
+For project settings and standards, read the [policy guide](docs/remediation/references/project-settings.md).
 Start with the [runtime check](docs/remediation/references/runtimes.md).
 Address end-of-life runtimes before selecting package upgrades.
 Plan small review units before implementing; slicing a finished branch is a

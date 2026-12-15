@@ -15,46 +15,59 @@ var (
 	specsReadme []byte
 	//go:embed specs/specs-index.md
 	specsIndex []byte
+	//go:embed settings.yaml
+	settings []byte
+	//go:embed policies/redacted-fields.yaml
+	fields []byte
+	//go:embed standards/index.yaml
+	standards []byte
+	//go:embed standards/sensitive-data-logging.md
+	logging []byte
 )
 
-type specTemplate struct {
+type starter struct {
 	path string
 	body []byte
 }
 
-var specTemplates = []specTemplate{
+var starters = []starter{
 	{specsDir + "/README.md", specsReadme},
 	{specsDir + "/specs-index.md", specsIndex},
+	{".zazzles/settings.yaml", settings},
+	{".zazzles/policies/redacted-fields.yaml", fields},
+	{".zazzles/standards/index.yaml", standards},
+	{".zazzles/standards/sensitive-data-logging.md", logging},
 }
 
-type specsPlan struct {
-	createDir bool
-	files     []specTemplate
+type starterPlan struct {
+	dirs  []string
+	files []starter
 }
 
-func (t target) planSpecs() (specsPlan, error) {
-	var plan specsPlan
-	if err := t.checkDirectories(specsDir); err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return specsPlan{createDir: true, files: specTemplates}, nil
+func (t target) planStarters() (starterPlan, error) {
+	var plan starterPlan
+	for _, dir := range []string{specsDir, ".zazzles/policies", ".zazzles/standards"} {
+		if err := t.checkDirectories(dir); errors.Is(err, fs.ErrNotExist) {
+			plan.dirs = append(plan.dirs, dir)
+		} else if err != nil {
+			return plan, err
 		}
-		return plan, err
 	}
-	for _, template := range specTemplates {
+	for _, template := range starters {
 		info, err := t.root.Lstat(template.path)
 		switch {
 		case errors.Is(err, fs.ErrNotExist):
 			plan.files = append(plan.files, template)
 		case err != nil:
-			return specsPlan{}, err
+			return starterPlan{}, err
 		case !info.Mode().IsRegular():
-			return specsPlan{}, fmt.Errorf("%s is not a regular file", template.path)
+			return starterPlan{}, fmt.Errorf("%s is not a regular file", template.path)
 		}
 	}
 	return plan, nil
 }
 
-func (p specsPlan) seed(t target) error {
+func (p starterPlan) seed(t target) error {
 	for _, template := range p.files {
 		if err := t.replace(template.path, nil, template.body, 0o644); err != nil {
 			return err
@@ -63,9 +76,9 @@ func (p specsPlan) seed(t target) error {
 	return nil
 }
 
-func (p specsPlan) say(out io.Writer, prefix string) {
-	if p.createDir {
-		fmt.Fprintf(out, "%screate %s/\n", prefix, specsDir)
+func (p starterPlan) say(out io.Writer, prefix string) {
+	for _, dir := range p.dirs {
+		fmt.Fprintf(out, "%screate %s/\n", prefix, dir)
 	}
 	for _, template := range p.files {
 		fmt.Fprintf(out, "%sadd %s\n", prefix, template.path)

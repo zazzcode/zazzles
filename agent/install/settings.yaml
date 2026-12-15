@@ -1,0 +1,4 @@
+# Project policy, version 1. Use a fixed marker with no value interpolation.
+version: 1
+logging:
+  redaction_marker: "[REDACTED]"

@@ -23,7 +23,7 @@ var (
 
 type targetLayoutPlan struct {
 	dirs          []string
-	specs         specsPlan
+	starters      starterPlan
 	replaceIgnore bool
 	ignoreBefore  *fingerprint
 }
@@ -60,13 +60,13 @@ func (t target) planLayout(action string) (targetLayoutPlan, error) {
 				return plan, err
 			}
 		}
-		plan.specs, err = t.planSpecs()
+		plan.starters, err = t.planStarters()
 	}
 	return plan, err
 }
 
 func (p targetLayoutPlan) changed() bool {
-	return p.replaceIgnore || len(p.dirs) != 0 || len(p.specs.files) != 0
+	return p.replaceIgnore || len(p.dirs) != 0 || len(p.starters.files) != 0
 }
 
 func (p targetLayoutPlan) say(out io.Writer, prefix string) {
@@ -80,7 +80,7 @@ func (p targetLayoutPlan) say(out io.Writer, prefix string) {
 	for _, dir := range p.dirs {
 		fmt.Fprintf(out, "%screate %s/\n", prefix, dir)
 	}
-	p.specs.say(out, prefix)
+	p.starters.say(out, prefix)
 }
 
 func (p targetLayoutPlan) apply(t target) error {
@@ -94,7 +94,7 @@ func (p targetLayoutPlan) apply(t target) error {
 			return err
 		}
 	}
-	return p.specs.seed(t)
+	return p.starters.seed(t)
 }
 
 func (t target) verifyLayout() error {

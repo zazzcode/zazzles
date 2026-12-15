@@ -35,6 +35,7 @@ Inspect your own ignore rules and any local paths in generated setup instruction
 | Under `.zazzles/` | Purpose | Git policy |
 |---|---|---|
 | `.gitignore` and `specs/` | Project rules, design decisions and review history | Track with the target |
+| `settings.yaml`, `policies/` and `standards/` | Editable logging policy and implementation rules | Track with the target |
 | Setup guide and `docs/remediation/` | Generated operating instructions | Review before sharing |
 | `runs/` | Per-run inputs, evidence and resumable state | Ignore |
 | `ephemeral/` | Temporary experiments, scratch notes and local handoffs | Ignore |
@@ -71,6 +72,15 @@ and indexes. It rejects symbolic links and incompatible file types at the
 starter paths. An update restores missing starter documents. Verification,
 rollback and removal leave target specifications alone. Review the target's
 own Git ignore rules before committing.
+
+## Customize remediation policy
+
+The installer seeds missing project settings, field names and standards.
+Existing regular files survive updates, rollback and removal. Verify checks
+the managed installation. Review project policy separately using the
+[agent guide](../../agent/assets/remediate/references/project-settings.md)
+installed under `.zazzles/docs/remediation/references/`. Keep the generated
+guides intact. Edit the project files listed there.
 
 ## Use the installed tools
 

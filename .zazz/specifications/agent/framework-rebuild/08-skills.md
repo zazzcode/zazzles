@@ -58,3 +58,11 @@ review disposition. Run `TestInstallSourceDisposition` in
 `agent/internal/codescan/missing_investigation_test.go` against the existing
 verifier. Contrast absent and reviewed investigations with an eligible
 repair removal. Preserve coverage and proof gates. No verifier changes.
+
+## Target standards
+
+Consult the target standards index for matching paths or activities. Load
+only applicable standards. Give agents a focused guide under the installed
+docs for editing project settings and exact field aliases. Use the reviewed
+backend role, including opaque aliases, to select the fields for a known
+logging operation. Keep the template, test oracle and evidence independent.

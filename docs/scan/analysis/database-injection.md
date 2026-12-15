@@ -120,55 +120,30 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
 - **Definitions read through a member.** A module-level constant that the handler uses only through a
   member with no definition of its own, such as `ALLOWED.has(x)` or `MAP.get(x)` on a built-in `Map`,
   `Set` or array, is sent with the source. A handler parameter used the same way never brings its handler.
-- **Operand facts** (`scanner_facts`, role `document_operand_facts`). The scanner adds a sentence that cites
-  its line only when it can prove it for the exact code; when it cannot, it states nothing. A record with
-  no fact keeps its request byte for byte. "Unchanged" below means reads of fixed properties, assignments
-  and argument bindings of the value itself, `??` and `||` defaults, a choice between the value and `null`
-  or between two object literals, returns and containers; a call, a constructor, a template, another
-  operator or a lookup `C[value]` is a change.
-  - A check of a value that answers the request (`res.status(400)`) but neither returns nor throws.
-  - A check that tests a converted copy (`String(x).length`) of a value that reaches the call unconverted.
-  - Values whose type a returning `typeof` check limits (the comparison is the whole test or a top-level
-    `||` operand) or a conversion limits, beside values that reach the same call with neither and that no
-    other stopping check tests beyond emptiness. Stated only when every value moves unchanged or through a
-    conversion to a primitive.
-  - A value in the call's own literal arguments inside `$expr`, or in an expression stage (`$set`,
+- **Operand facts** (`scanner_facts`, role `document_operand_facts`). Owner direction (2026-12-14): recall
+  first. A fact only exposes a possible weakness; none leans toward `data_only` or Protected. Each sentence cites
+  its line and is literally true of the lines it cites; a fact about what is absent says only what the scanner
+  read. A record with no fact keeps its request byte for byte. The facts:
+  - a check of a value that answers the request (`res.status(400)`) but neither returns nor throws;
+  - a check that tests a converted copy (`String(x).length`) of a value, when the steps read from the value
+    to the call do not apply that conversion;
+  - a `try` that converts a value in place, with a `catch` that neither stops the request nor replaces it;
+  - a value in the call's own literal arguments inside `$expr`, or in an expression stage (`$set`,
     `$addFields`, `$project`, `$group`, `$replaceWith`, `$replaceRoot`) of an update or aggregation pipeline,
-    not under `$literal` and not a number or boolean conversion.
-  - A `try` that converts a value in place, with a `catch` that neither stops the request nor replaces it,
-    and no later stopping check that tests the value.
-  - A value whose steps after a `JSON.parse` with no reviver are all unchanged.
-  - A template substitution in the call's arguments that is a native `Number`, `parseInt` or `parseFloat`
-    result, directly or through a `const`; or a native `JSON.stringify` of a request value, only when the
-    template text before it has balanced `'` and `"` and no backslash, so the JSON is not inside a quoted
-    literal.
-  - A value read from the request body whose every step is unchanged, with no conversion, when no stopping
-    check before the call and no condition in the statement that reaches it tests it beyond emptiness, and
-    the function that holds the call has no branch of its own if it is not the handler: when the request
-    body is JSON, it can be any JSON value. Not stated for an operand of a comparison operator, `$in`,
-    `$nin` or `$literal`.
-  - A value that is the whole operand of `$in` or `$nin`: each element is compared as a value, and an object
-    element other than a regular expression as a whole document. The sentence that request data holds no
-    regular expression is added only when every step is unchanged. A scalar comparison operand gets no
-    sentence: the query-language notes already cover it, and restating it moved safe answers away from
-    `data_only` in a measured run.
-  - A one-parameter helper on the value's way whose every return is `Object.fromEntries(Object.entries(p)
-    .filter(([k]) => !k.startsWith('$')))` on its parameter (at the top level only), the same with
-    `.map(([k, c]) => [k, self(c)])` (at every depth), the parameter under a `typeof p !== 'object'` test, or
-    `p.map(self)` under `Array.isArray(p)`. A reviver `(key, value) => key.startsWith('$') ? undefined :
-    value`, or one that can return `new RegExp(...)`.
-  - The whole output of a closed zod `object` schema (no `passthrough` or `catchall`) whose fields are
-    primitive types, literals, enums or unions of those, after a successful `parse` or `safeParse`, when the
-    output is a filter. The schema is resolved in scope, and the zod name is taken from the schema
-    expression. Not stated for a destructured field of the output, or for update data (the operand of `$set`
-    and other update operators, or a whole update, replacement or stored document): there the keys name the
-    fields that change, and the request still chooses which listed fields it sends.
-  - A lookup `Object.hasOwn(C, k) ? C[k] : fallback` assigned to a variable that reaches the call
-    unchanged, in a module-level constant object of literals that is not exported and is only read (member
-    and subscript reads and `Object.hasOwn`), with a literal or `C.x` fallback.
-  - A computed key that is a conditional of string literals.
-  A fact says what the code does, never whether the call is safe. Protections the scanner does not model
-  (escape functions, other helpers, other allow-list forms) get no fact; their code is in the source.
+    not under `$literal` and not a number or boolean conversion;
+  - a request-body value, or a `JSON.parse` result with no reviver, that reaches the call through reads,
+    assignments and returns only (not under a comparison operator, `$in`, `$nin` or `$literal`): the sentence
+    says which handler lines were read (those before the call and the one with it), that they contain no
+    `typeof` test of the value that can stop the request and no conversion of it, lists other stopping checks
+    there that test it and calls there that take it and were not read (standard-library calls are not
+    listed), and says when the function that holds the call or route middleware is not covered. It is not
+    stated when the lines read contain such a `typeof` test or conversion;
+  - a helper whose every return is `Object.fromEntries(Object.entries(p).filter(([k]) => !k.startsWith('$')))`
+    on its parameter, without a self-call on the remaining values: it removes such keys only at that level;
+  - a `JSON.parse` reviver whose body contains `new RegExp(...)`.
+  Removed, because they lean safe: a number or JSON placed in JavaScript text, the output of a closed schema,
+  `$in`/`$nin` and comparison operands, constant-table lookups, literal computed keys, recursive key filters,
+  revivers that remove keys, and the comparison of type-limited and unlimited sibling values.
 - **No scanner rule decides a verdict** for these records; the facts change no policy. Value facts sent
   in spec 19's experiments changed unrelated answers; these facts are kept only by a measured run.
 - **Calibration is open.** On the lab, 93% of Confirmed routes were vulnerable with Gemini

@@ -68,12 +68,13 @@ func TestDocumentOperandFacts(t *testing.T) {
   if (typeof code !== 'string' || code.trim().length < 6) return res.status(400).json({});
   return res.json(await items.findOne({ code }));
 }`, ""},
-		// P1: a sibling value that no check or conversion limits.
+		// P1: a sibling value that no check or conversion limits: the body-value fact
+		// states what was read about it (the sibling comparison was removed).
 		{"sibling not checked", `export default async function handler(req, res) {
   const { name, secret, invite } = req.body || {};
   if (typeof name !== 'string' || typeof secret !== 'string') return res.status(400).json({});
   return res.json(await items.findOne(invite ? { name, invite } : { name, secret }));
-}`, "`invite` also reaches the call"},
+}`, "`invite` is read from the request body"},
 		{"sibling not checked, safe twin", `export default async function handler(req, res) {
   const { name, secret, invite } = req.body || {};
   if (typeof name !== 'string' || typeof secret !== 'string' || typeof invite !== 'string') return res.status(400).json({});
@@ -84,7 +85,7 @@ func TestDocumentOperandFacts(t *testing.T) {
   const { name, secret } = req.body ?? {};
   if (!name || !secret) return res.status(400).json({});
   return res.json(await items.findOne({ name: String(name), secret }));
-}`, "`secret` also reaches the call"},
+}`, "`secret` is read from the request body"},
 		{"one of a pair converted, safe twin", `export default async function handler(req, res) {
   const { name, secret } = req.body ?? {};
   if (!name || !secret) return res.status(400).json({});
@@ -94,7 +95,7 @@ func TestDocumentOperandFacts(t *testing.T) {
 		{"parsed header", `export default async function handler(req, res) {
   const claims = JSON.parse(req.headers['x-claims'] ?? '{}');
   return res.json(await items.findOne({ name: claims.sub }));
-}`, "can be any JSON value"},
+}`, "returns any JSON value"},
 		{"parsed header, safe twin", `export default async function handler(req, res) {
   const claims = JSON.parse(req.headers['x-claims'] ?? '{}');
   return res.json(await items.findOne({ name: String(claims.sub) }));
@@ -137,11 +138,12 @@ func TestDocumentOperandFacts(t *testing.T) {
   catch { return res.status(400).json({}); }
   return res.json(await items.findOne({ _id: key }));
 }`, ""},
-		// False-confirmation shapes: a number or JSON placed in JavaScript text.
+		// Safe shapes: a number or JSON placed in JavaScript text get no sentence
+		// (safe-leaning families are removed; see TestDocumentOperandFactsDeletedFamilies).
 		{"number in $where text", `export default async function handler(req, res) {
   const limit = Number(req.query.limit);
   return res.json(await items.find({ $where: ` + "`this.price <= ${limit}`" + ` }).toArray());
-}`, "receives a JavaScript numeric literal"},
+}`, ""},
 		{"raw text in $where, vulnerable twin", `export default async function handler(req, res) {
   const limit = req.query.limit;
   return res.json(await items.find({ $where: ` + "`this.price <= ${limit}`" + ` }).toArray());
@@ -155,7 +157,7 @@ func TestDocumentOperandFacts(t *testing.T) {
   const { category } = req.query;
   if (typeof category !== 'string') return res.status(400).json({});
   return res.json(await items.find({ $where: ` + "`this.category === ${JSON.stringify(category)}`" + ` }).toArray());
-}`, "JSON text is one JavaScript literal value"},
+}`, ""},
 		{"quoted text in $where, vulnerable twin", `export default async function handler(req, res) {
   const { category } = req.query;
   if (typeof category !== 'string') return res.status(400).json({});
@@ -209,7 +211,7 @@ export default async function handler(req, res) {
   const { login, passcode } = req.body ?? {};
   if (!login || !passcode) return res.status(400).json({});
   return res.json(await new People(db).byPair(` + "`${login}`" + `, passcode));
-}`, "`passcode` also reaches the call"},
+}`, "`passcode` is read from the request body"},
 		{"both converted before a method, safe twin", `import { People } from '../../lib/repository.js';
 import { db } from '../../lib/conn.js';
 export default async function handler(req, res) {

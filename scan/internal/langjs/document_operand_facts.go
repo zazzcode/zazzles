@@ -82,38 +82,31 @@ func (s *moduleSet) documentOperandFacts(u *analysis.CandidateUse) {
 		}
 		facts = append(facts, e)
 	}
-	// Facts about positions at the call hold wherever the call is.
-	for _, f := range expressionPositions(sm, call, values) {
-		add(sm, f.node, f.text)
-	}
-	for _, f := range textSubstitutions(sm, call, values) {
-		add(sm, f.node, f.text)
-	}
 	var prior []*sitter.Node
 	var site *sitter.Node
 	located := false
 	if hm != nil && body != nil {
 		prior, site, located = operandCallSite(hm, body, sm, call, u.Sink.Span)
-		if len(prior) > 0 {
-			// The sibling fact compares values that move unchanged or through a
-			// conversion to a primitive; any other step leaves it unstated.
-			allPlain := true
-			for _, v := range values {
-				for _, t := range v.dep.Transfers {
-					allPlain = allPlain && (s.unchanged(t) || primitiveConversion(t))
-				}
-			}
-			for _, f := range checkFacts(hm, prior, values, allPlain) {
-				add(hm, f.node, f.text)
-			}
+	}
+	p := &operandProof{s: s, use: u, hm: hm, body: body, sm: sm, call: call, site: site, prior: prior, located: located}
+	if site != nil && !(sm == hm && call.StartByte() >= site.StartByte() && call.EndByte() <= site.EndByte()) {
+		p.siteCall = callNamed(hm, site, enclosingFunctionName(sm, call))
+	}
+	// Facts about positions at the call hold wherever the call is.
+	for _, f := range expressionPositions(sm, call, values) {
+		add(sm, f.node, f.text)
+	}
+	if len(prior) > 0 {
+		for _, f := range checkFacts(hm, prior, values) {
+			add(hm, f.node, f.text)
 		}
 	}
-	for _, f := range parsedValueFacts(s, values) {
+	for _, f := range p.parsedValueFacts(values) {
 		add(f.m, f.node, f.text)
 	}
 	// Facts about what a value can be at the call, and about helpers whose
 	// effect on keys the syntax shows.
-	for _, f := range s.valueShapeFacts(hm, prior, located, sm, call, site, values) {
+	for _, f := range p.valueShapeFacts(values) {
 		add(f.m, f.node, f.text)
 	}
 	if len(facts) == 0 {
@@ -197,35 +190,6 @@ func (v operandValue) convertedTo() string {
 	return typ
 }
 
-// plain reports a value that reaches the call by reads, assignments and
-// expressions only: not through the result of another call, such as a stored
-// document a query returned.
-func (v operandValue) plain() bool {
-	for _, t := range v.dep.Transfers {
-		switch t.Kind {
-		case "field_projection", "assignment", "expression", "property_read", "parameter_binding", "await", "conditional_value", "string_conversion":
-		default:
-			return false
-		}
-	}
-	return true
-}
-
-// primitiveConversion reports a transfer that converts the value to a string
-// or a number: String(x), Number(x), `${x}` and their parts.
-func primitiveConversion(t analysis.Evidence) bool {
-	text := strings.TrimSpace(t.Text)
-	if t.Kind == "string_conversion" || bareTemplate.MatchString(text) || (strings.HasPrefix(text, "${") && strings.HasSuffix(text, "}")) {
-		return true
-	}
-	for _, p := range []string{"String(", "Number(", "parseInt(", "parseFloat("} {
-		if strings.HasPrefix(text, p) && strings.HasSuffix(text, ")") {
-			return true
-		}
-	}
-	return false
-}
-
 // operandCallSite finds the top-level statements of the handler body that run before
 // the statement that reaches the call, and that statement. The call is in the
 // handler, or the handler calls the function or method that contains it.
@@ -286,6 +250,34 @@ func enclosingFunctionName(m *sourceModule, n *sitter.Node) string {
 		}
 	}
 	return ""
+}
+
+// callNamed returns the first call in n whose callee is name or a member named
+// name, or nil.
+func callNamed(m *sourceModule, n *sitter.Node, name string) *sitter.Node {
+	if name == "" {
+		return nil
+	}
+	var found *sitter.Node
+	var walk func(*sitter.Node)
+	walk = func(x *sitter.Node) {
+		if found != nil {
+			return
+		}
+		if x.Kind() == "call_expression" {
+			if fn := x.ChildByFieldName("function"); fn != nil {
+				if (fn.Kind() == "identifier" && fn.Utf8Text(m.src) == name) || (fn.Kind() == "member_expression" && memberName(m, fn) == name) {
+					found = x
+					return
+				}
+			}
+		}
+		for i := uint(0); i < x.NamedChildCount(); i++ {
+			walk(x.NamedChild(i))
+		}
+	}
+	walk(n)
+	return found
 }
 
 // callsName reports a call in n whose callee is name or a member named name.
@@ -374,14 +366,6 @@ func lineOf(n *sitter.Node) string {
 	return strconv.Itoa(int(n.StartPosition().Row) + 1)
 }
 
-func quoteNames(names []string) string {
-	q := make([]string, len(names))
-	for i, n := range names {
-		q[i] = "`" + n + "`"
-	}
-	return strings.Join(q, ", ")
-}
-
 // typeofGuard reports a test that is, or has as a top-level || disjunct, a
 // comparison of typeof name with a primitive type name by !== or != (the
 // failing arm of a type check). Only then does the stopping branch run for
@@ -435,12 +419,8 @@ func unwrapParens(n *sitter.Node) *sitter.Node {
 }
 
 // checkFacts reads the if and try statements that run before the call.
-func checkFacts(m *sourceModule, prior []*sitter.Node, values []operandValue, allPlain bool) []operandFact {
+func checkFacts(m *sourceModule, prior []*sitter.Node, values []operandValue) []operandFact {
 	var out []operandFact
-	limited := map[int]string{}
-	// checked: values another stopping check tests (an allow-list, a pattern):
-	// the sibling fact leaves them out rather than call them unlimited.
-	checked := map[int]bool{}
 	for si, st := range prior {
 		switch st.Kind() {
 		case "if_statement":
@@ -468,18 +448,6 @@ func checkFacts(m *sourceModule, prior []*sitter.Node, values []operandValue, al
 			if !stops {
 				continue
 			}
-			for i, v := range values {
-				for _, name := range v.names {
-					if typeofGuard(m, test, name) {
-						limited[i] = "a `typeof` check that returns (line " + lineOf(st) + ")"
-					}
-					for _, use := range mentions(m, test, name) {
-						if !emptinessTest(m, use, test) {
-							checked[i] = true
-						}
-					}
-				}
-			}
 			// A test of a converted copy (String(x).length) does not limit x.
 			for _, v := range values {
 				if v.converted() {
@@ -501,44 +469,12 @@ func checkFacts(m *sourceModule, prior []*sitter.Node, values []operandValue, al
 						copyCall = c
 					}
 					if all && copyCall != nil && !typeofGuard(m, test, name) {
-						out = append(out, operandFact{m, test, "The check " + codeText(m, test) + " (line " + lineOf(st) + ") tests " + codeText(m, copyCall) + ", a converted copy, not `" + name + "` itself: it does not limit the type of `" + name + "`, which reaches the call without that conversion."})
+						out = append(out, operandFact{m, test, "The check " + codeText(m, test) + " (line " + lineOf(st) + ") tests " + codeText(m, copyCall) + ", a converted copy, not `" + name + "` itself, and the steps read from `" + name + "` to the call do not apply that conversion to it."})
 					}
 				}
 			}
 		case "try_statement":
 			out = append(out, catchFacts(m, st, prior[si+1:], values)...)
-		}
-	}
-	// A value whose type is limited next to one that is not.
-	for i, v := range values {
-		if _, ok := limited[i]; !ok && v.converted() {
-			limited[i] = "a conversion on the way"
-		}
-	}
-	if allPlain && len(limited) > 0 && len(limited) < len(values) {
-		var lim, open []string
-		how := map[string]bool{}
-		for i, v := range values {
-			if l, ok := limited[i]; ok {
-				lim = append(lim, v.label)
-				how[l] = true
-			} else if !checked[i] {
-				open = append(open, v.label)
-			}
-		}
-		lim, open = uniqueSorted(lim), uniqueSorted(open)
-		open = slices.DeleteFunc(open, func(n string) bool { return slices.Contains(lim, n) })
-		hows := make([]string, 0, len(how))
-		for h := range how {
-			hows = append(hows, h)
-		}
-		sort.Strings(hows)
-		if len(open) > 0 && len(lim) > 0 {
-			verb := " also reaches the call, and no `typeof` check or conversion before the call limits its type."
-			if len(open) > 1 {
-				verb = " also reach the call, and no `typeof` check or conversion before the call limits their type."
-			}
-			out = append(out, operandFact{m, prior[len(prior)-1], "Before the call, the type of " + quoteNames(lim) + " is limited by " + strings.Join(hows, " and ") + ". " + quoteNames(open) + verb})
 		}
 	}
 	return out
@@ -617,28 +553,13 @@ func catchFacts(m *sourceModule, st *sitter.Node, later []*sitter.Node, values [
 				}
 			}
 			walk(block)
-			if conv == nil || assigns(m, cbody, name) || testedLater(m, later, name) {
+			if conv == nil || assigns(m, cbody, name) {
 				continue
 			}
-			out = append(out, operandFact{m, st, "If " + codeText(m, conv) + " throws, the catch block (line " + lineOf(handler) + ") neither stops the request nor replaces `" + name + "`: the call can receive the request value unconverted."})
+			out = append(out, operandFact{m, st, "If " + codeText(m, conv) + " throws, the catch block (line " + lineOf(handler) + ") neither stops the request nor replaces `" + name + "`, so after it `" + name + "` still holds the request value."})
 		}
 	}
 	return out
-}
-
-// testedLater reports a stopping check in later statements that tests name
-// beyond whether it is empty (instanceof, typeof, a pattern).
-func testedLater(m *sourceModule, later []*sitter.Node, name string) bool {
-	for _, st := range later {
-		for _, test := range stoppingTests(m, st) {
-			for _, use := range mentions(m, test, name) {
-				if !emptinessTest(m, use, test) {
-					return true
-				}
-			}
-		}
-	}
-	return false
 }
 
 func assigns(m *sourceModule, n *sitter.Node, name string) bool {
@@ -751,7 +672,17 @@ func expressionPositions(m *sourceModule, call *sitter.Node, values []operandVal
 
 // parsedValueFacts: a value whose last step that decides its type is JSON.parse
 // with no reviver can be any JSON value, an object or an array included.
-func parsedValueFacts(s *moduleSet, values []operandValue) []operandFact {
+// assignsParse reports an assignment whose value is exactly the parse call.
+func assignsParse(t, call analysis.Evidence) bool {
+	if t.Kind != "assignment" {
+		return false
+	}
+	_, right, ok := strings.Cut(t.Text, "=")
+	return ok && strings.TrimSpace(right) == strings.TrimSpace(call.Text)
+}
+
+func (p *operandProof) parsedValueFacts(values []operandValue) []operandFact {
+	s := p.s
 	var out []operandFact
 	for _, v := range values {
 		var parsed *analysis.Evidence
@@ -762,7 +693,7 @@ func parsedValueFacts(s *moduleSet, values []operandValue) []operandFact {
 			} else if parsed != nil {
 				// Only reads, assignments, returns and choices keep the parsed value
 				// as it is; a call, a constructor or an operator may change it.
-				conv = conv || !(s.unchanged(t) || assignsCall(t, *parsed))
+				conv = conv || !(s.unchanged(t) || assignsParse(t, *parsed))
 			}
 		}
 		if parsed == nil || conv {
@@ -780,106 +711,13 @@ func parsedValueFacts(s *moduleSet, values []operandValue) []operandFact {
 		if args == nil || len(namedArgs(args)) != 1 {
 			continue
 		}
-		out = append(out, operandFact{m, n, "`" + v.label + "` comes from " + codeText(m, n) + " (line " + lineOf(n) + ") with no conversion after it: it can be any JSON value, an object or an array included."})
-	}
-	return out
-}
-
-// assignsCall reports an assignment whose value is exactly the given call.
-func assignsCall(t, call analysis.Evidence) bool {
-	if t.Kind != "assignment" {
-		return false
-	}
-	_, right, ok := strings.Cut(t.Text, "=")
-	return ok && strings.TrimSpace(right) == strings.TrimSpace(call.Text)
-}
-
-// textSubstitutions reads the template literals in the call's own arguments
-// (JavaScript text such as $where, or any other string) for request values that
-// enter the text as a number or as JSON. Neither can end a literal or add code.
-func textSubstitutions(m *sourceModule, call *sitter.Node, values []operandValue) []operandFact {
-	args := call.ChildByFieldName("arguments")
-	if args == nil {
-		return nil
-	}
-	isValue := func(n *sitter.Node) bool {
-		text := n.Utf8Text(m.src)
-		for _, v := range values {
-			if v.named(text) || v.dep.Source.Text == text {
-				return true
-			}
-		}
-		return false
-	}
-	native := func(c *sitter.Node, name string) bool {
-		return nativeCall(m, c, name)
-	}
-	var out []operandFact
-	var walk func(*sitter.Node)
-	walk = func(x *sitter.Node) {
-		switch x.Kind() {
-		case "arrow_function", "function_expression", "function":
-			return
-		case "template_substitution":
-			if x.NamedChildCount() != 1 {
-				return
-			}
-			e := unwrapParens(x.NamedChild(0))
-			switch {
-			case e.Kind() == "identifier" && isValue(e) && numericConst(m, e):
-				out = append(out, operandFact{m, x, "`" + e.Utf8Text(m.src) + "` is a constant set from `Number`, `parseInt` or `parseFloat` and is placed in this text (line " + lineOf(x) + "): the text receives a JavaScript numeric literal, NaN or Infinity, never quotes or operators."})
-			case e.Kind() == "call_expression" && (native(e, "Number") || native(e, "parseInt") || native(e, "parseFloat")):
-				if a := e.ChildByFieldName("arguments"); a != nil {
-					for _, arg := range namedArgs(a) {
-						if isValue(arg) {
-							out = append(out, operandFact{m, x, codeText(m, e) + " is placed in this text (line " + lineOf(x) + "): the text receives a JavaScript numeric literal, NaN or Infinity, never quotes or operators."})
-							break
-						}
-					}
-				}
-			case e.Kind() == "call_expression" && native(e, "JSON.stringify") && !insideQuotes(m, x):
-				if a := e.ChildByFieldName("arguments"); a != nil && len(namedArgs(a)) == 1 {
-					arg := unwrapParens(namedArgs(a)[0])
-					if isValue(arg) {
-						out = append(out, operandFact{m, x, codeText(m, e) + " is placed in this text (line " + lineOf(x) + "): JSON text is one JavaScript literal value (a string, number, boolean, null, array or object literal) with quotes and backslashes inside strings escaped, so it cannot end the literal or add code."})
-					}
-				}
-			}
-			return
-		}
-		for i := uint(0); i < x.NamedChildCount(); i++ {
-			walk(x.NamedChild(i))
-		}
-	}
-	walk(args)
-	return out
-}
-
-// insideQuotes reports a template substitution that may sit inside a quoted
-// literal of the template's own text: an odd number of ' or " in the text
-// before it, or a backslash there, which makes the count unreliable.
-func insideQuotes(m *sourceModule, sub *sitter.Node) bool {
-	tpl := sub.Parent()
-	if tpl == nil || tpl.Kind() != "template_string" {
-		return true
-	}
-	var text strings.Builder
-	at := tpl.StartByte() + 1
-	for i := uint(0); i < tpl.NamedChildCount(); i++ {
-		c := tpl.NamedChild(i)
-		if c.Kind() != "template_substitution" {
+		read, ok := p.readObservation(v.label, v.names)
+		if !ok {
 			continue
 		}
-		if c.StartByte() >= sub.StartByte() {
-			break
-		}
-		// The code of an earlier substitution is not template text.
-		text.Write(m.src[at:c.StartByte()])
-		at = c.EndByte()
+		out = append(out, operandFact{m, n, "`" + v.label + "` comes from " + codeText(m, n) + " (line " + lineOf(n) + ") and reaches the call through reads, assignments and returns only. " + read + " JSON.parse returns any JSON value, an object or an array included."})
 	}
-	text.Write(m.src[at:sub.StartByte()])
-	before := text.String()
-	return strings.Contains(before, "\\") || strings.Count(before, "'")%2 == 1 || strings.Count(before, "\"")%2 == 1
+	return out
 }
 
 // nativeCall reports a call of the named native function (Number,
@@ -897,51 +735,6 @@ func nativeCall(m *sourceModule, c *sitter.Node, name string) bool {
 		return false
 	}
 	return !shadowed(c, root, m.src) && !shadowedAnywhere(m, root) && !declaredAtTop(m, root)
-}
-
-// numericConst reports an identifier declared, in the function that contains
-// it, by a const whose value is a native Number, parseInt or parseFloat call.
-func numericConst(m *sourceModule, id *sitter.Node) bool {
-	name := id.Utf8Text(m.src)
-	var fn *sitter.Node
-	for p := id.Parent(); p != nil && fn == nil; p = p.Parent() {
-		switch p.Kind() {
-		case "arrow_function", "function_expression", "function", "function_declaration", "method_definition":
-			fn = p
-		}
-	}
-	if fn == nil {
-		return false
-	}
-	body := fn.ChildByFieldName("body")
-	if body == nil {
-		return false
-	}
-	count, numeric := 0, false
-	var walk func(*sitter.Node)
-	walk = func(x *sitter.Node) {
-		switch x.Kind() {
-		case "arrow_function", "function_expression", "function", "function_declaration":
-			if x.Id() != fn.Id() {
-				return
-			}
-		case "variable_declarator":
-			if n := x.ChildByFieldName("name"); n != nil && n.Kind() == "identifier" && n.Utf8Text(m.src) == name {
-				count++
-				decl := x.Parent()
-				v := x.ChildByFieldName("value")
-				if decl != nil && decl.Kind() == "lexical_declaration" && strings.HasPrefix(decl.Utf8Text(m.src), "const") && v != nil {
-					v = unwrapParens(v)
-					numeric = nativeCall(m, v, "Number") || nativeCall(m, v, "parseInt") || nativeCall(m, v, "parseFloat")
-				}
-			}
-		}
-		for i := uint(0); i < x.NamedChildCount(); i++ {
-			walk(x.NamedChild(i))
-		}
-	}
-	walk(body)
-	return count == 1 && numeric
 }
 
 // declaredAtTop reports a module-level declaration or function of name.

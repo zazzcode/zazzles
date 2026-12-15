@@ -110,7 +110,10 @@ query-language note is unchanged, so 96 of 128 requests stay byte-identical. Req
   settles operator control; for update data it says less than the call does, because the keys name the fields
   that change and the request chooses which listed ones it sends. The fact is now stated only when the output is a
   filter: not for the operand of `$set` or another update operator, nor for a whole update, replacement or stored
-  document.
+  document. **Reverted 2026-12-14:** the narrowing rested on the lead's labelling error; an independent
+  verifier confirmed that `members/settings` is a safe control (a closed zod object strips unknown keys and only
+  parsed primitive fields reach `$set`). The schema family was then removed altogether under the owner's
+  recall-first direction (round 5).
 - **Scalar comparison operands.** A sentence for `$eq`, `$ne`, `$gt`, `$gte`, `$lt` or `$lte` restated the
   query-language note and lowered `data_only` on safe records. Only the `$in` and `$nin` array operand keeps its
   sentence. A scalar comparison operand still suppresses the "any JSON value" fact.
@@ -171,4 +174,40 @@ operator finding whose value passes an equality check. All five were Confirmed i
 | AC | Criterion | Status |
 |---|---|---|
 | N12 | Every review item B1–B7 and S1–S5 has a twin that fails on `1592e667` and passes now | Met offline |
-| N13 | Paid check: no true finding lost, none Protected; false Confirmed not above N3 | Pending the lead's run |
+| N13 | Paid check: no true finding lost, none Protected; false Confirmed not above N3 | Met (lead's run N4, head `8e8222db`; one application, one model): vulnerable Confirmed 52 of 54, safe Confirmed 8 of 67 (three from the separate `$where` practice finding), `members/settings` Confirmed, 6 Protected controls |
+
+### 2026-12-14 — Round 5: recall first, observations only
+
+**Owner direction (2026-12-14).** Recall first: surfacing a possible vulnerability is better than caution about
+false positives; the remediation agent decides later whether a repair is needed. A false positive shown as Review
+or Confirmed is acceptable; a real issue cleared or pushed toward Protected is not. Policy thresholds are
+unchanged: Protected still needs the existing strong `data_only` answer, and no fact is involved in it.
+
+**Removed** (safe-leaning; this supersedes the round 2–4 work on them): a number or JSON placed in JavaScript
+text, closed schema output (filter and update data), `$in`/`$nin` operands, constant-table lookups, literal
+computed keys, recursive key filters, revivers that remove keys, and the type-limited half of the sibling fact
+(the sibling fact as a whole). The referenced-definition inclusion stays: it adds source, no sentence.
+
+**Kept, worded as observations of what was read** (review r2 items B7 and S1 applied in that sense): a check
+that answers without returning or throwing; a check on a converted copy while the steps read do not convert the
+value; a catch that neither stops nor replaces the value ("after it the value still holds the request value");
+a value inside `$expr` or an expression stage; a request-body value or `JSON.parse` result, with the handler
+lines read, no stopping `typeof` test or conversion there (otherwise no sentence), other stopping checks and
+unread calls there, and what is not covered (the function that holds the call, route middleware); a key filter
+that stops at one level; a reviver that contains `new RegExp(...)`.
+
+**Tests.** `TestDocumentOperandObservations` (each kept family stated, and absent where the sentence would not be
+true), `TestDocumentOperandFactsDeletedFamilies` (no removed sentence on any former form),
+`TestDocumentOperandFactsRecallKept`, the round-1 tests in `document_operand_facts_test.go`, and the v3 saved
+controls in `scan/cli/export_controls_test.go`.
+
+**Offline against N4.** 33 of 128 requests change, 95 are byte-identical. Facts removed on measured records:
+budget and topic (number and JSON in text), shelf and others (`$nin`), gateway and load (recursive filter, reviver
+that removes keys), mobile and clock-in (schema), blend (computed key), options (lookup); the sibling half on
+reception, open-up and shift. Reworded on every record with a body-value or `JSON.parse` fact. New body-value
+observations on members/options, desk/checkin, desk/enter and reports/run.
+
+| AC | Criterion | Status |
+|---|---|---|
+| N14 | No sentence leans toward `data_only`; every kept sentence is literally true of its cited lines | Met offline |
+| N15 | Paid check: vulnerable Confirmed not below N4; none Protected that is vulnerable | Pending the lead's run |

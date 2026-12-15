@@ -41,6 +41,26 @@ func TestSavedProtectionConsistency(t *testing.T) {
 				savedObject(u, "api_model")["id"] = "mongodb-document-query-v1"
 				savedObject(u, "assessment")["question_version"] = "document-operation-v2"
 			}},
+			{"document protocol v3 with matching operation and contract", 178, true, func(u, _ map[string]any) {
+				a := savedAnswers(u)
+				a["request_control"] = "data_only"
+				a["operation"] = "database_query"
+				savedObject(u, "api_model")["id"] = "mongodb-document-query-v1"
+				savedObject(u, "assessment")["question_version"] = "document-operation-v3"
+			}},
+			{"document protocol v3 missing operation", 178, false, func(u, _ map[string]any) {
+				a := savedAnswers(u)
+				a["request_control"] = "data_only"
+				savedObject(u, "api_model")["id"] = "mongodb-document-query-v1"
+				savedObject(u, "assessment")["question_version"] = "document-operation-v3"
+			}},
+			{"NoSQL protocol v3 without the document contract", 178, false, func(u, _ map[string]any) {
+				a := savedAnswers(u)
+				a["guard_coverage"] = "no"
+				a["request_control"] = "data_only"
+				a["operation"] = "database_query"
+				savedObject(u, "assessment")["question_version"] = "document-operation-v3"
+			}},
 			{"authorization guard missing", 289, false, func(u, _ map[string]any) { delete(savedObject(u, "authorization"), "guards") }},
 			{"authorization guard denied by answer", 289, false, func(u, _ map[string]any) { savedAnswers(u)["guard_adequacy"] = "none" }},
 			{"NoSQL coverage cannot borrow operation answers", 178, false, func(u, _ map[string]any) {

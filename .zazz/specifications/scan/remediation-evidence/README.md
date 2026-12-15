@@ -68,8 +68,8 @@ The order is by effect on the pilot outcomes. Release slices come first.
 
 The author's starting view was "01 to 03 release, 04 to 07 follow-up". The code changes it in two places. Callers
 that reach the same operation site are already in the saved report (equal sink file and byte span across uses), so
-that part of 04 costs nothing in the scanner and ships in the 01 packet. And the comparison reports `judgment_lost`
-today when neither capture had a complete judgment; 07a corrects that label on its own.
+that part of 04 costs nothing in the scanner and ships in the 01 packet. And the comparison reported
+`judgment_lost` when neither capture had a complete judgment, before 07a corrected that label on its own.
 
 ## Shared contracts
 

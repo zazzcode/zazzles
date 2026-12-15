@@ -195,12 +195,13 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
     of the condition or of a `&&` or `||` operand, the object of a property or method access that is itself
     tested, or the argument of a call whose result is compared, negated or the whole condition (so
     `if (save(x))` is quoted). An index (`cache[x]`) or a call inside a `&&` or `||` operand
-    (`other === 1 && log(x)`) is not. An `if` directly in the handler body, a loop body or a plain block
-    counts. An `if` under another condition is left out: inside another `if` or an `else`, a `switch` case, a
-    `catch` or `finally` block, or after a `break` or `continue` in an earlier statement of the same loop,
-    as is any `if` in a nested function, an `if` with a `typeof` in its condition, and one that another fact
-    names. Known limits: checks in nested functions, in conditional blocks and of block-scoped values (a
-    `const` declared inside a loop or block) are not quoted, nor are a ternary, a `&&` guard statement, a
+    (`other === 1 && log(x)`) is not. An `if` is quoted only when the statement list that directly holds it
+    (the handler body or a statement block, not a `switch` case) also holds, later, the statement with the
+    database call, or the handler statement that reaches it when the call is in another function: whatever
+    skips the check (a throw caught around it, an outer condition, a `break`) then skips the call too. An
+    `if` in a nested function, an `if` with a `typeof` in its condition, and one that another fact names are
+    left out. Known limits: checks in nested functions, in a block that does not hold the call, and of
+    block-scoped values (a `const` declared inside a loop or block) are not quoted, nor are a ternary, a `&&` guard statement, a
     `switch` or an assertion call;
   - for a value of known origin (request body, query, route parameters or `JSON.parse`) that a selection
     rule chose (a check, catch, converted-copy or position fact names it, or a prior `if` with no `else`,

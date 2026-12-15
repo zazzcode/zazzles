@@ -687,3 +687,15 @@ node and quotes only an `if` reached through plain blocks, loop bodies, labels a
 `else`, a `switch` case, a `catch` or `finally` block is not quoted. Known limits: checks in nested
 functions, in conditional blocks and of block-scoped values are not quoted. Wording unchanged; no record
 gains or loses a fact. Tests: eight new cases in `TestDocumentOperandAlsoTests`, all failing on `a6c36f46`.
+
+### 2026-12-15 — Round 7, r12: one sibling rule for quoted checks
+
+Review of `a9b1e1cd`: a check in a `try` whose catch does not exit was quoted, though a throw skips it and the
+call still runs; labelled blocks and loops over request data had the same weakness. The list in
+`unconditionalIf` is replaced by one rule: an `if` is quoted only when the statement list that directly holds
+it (the handler body or a statement block, not a `switch` case) also holds, at a later position, the
+statement that contains the database call, or the handler statement that reaches it when the call is in
+another function. `earlierBreak` is removed: a `break` or `continue` that skips the check leaves the list
+and skips the call too. Wording unchanged; no record gains or loses a fact. Tests:
+`TestDocumentOperandAlsoTestsSiblingRule`; two r11 cases (a check in a loop or plain block before the call)
+are now not quoted.

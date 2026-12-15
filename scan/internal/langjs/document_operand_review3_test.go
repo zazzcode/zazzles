@@ -547,7 +547,7 @@ func TestDocumentOperandAlsoTests(t *testing.T) {
 		{"Array.isArray", "  if (Array.isArray(name)) return res.status(400).end();", []string{"The handler also tests `name` at line 5: `if (Array.isArray(name)) return res.status(400).end();`."}, nil},
 		{"Object.keys length", "  if (!Object.keys(name).length) return res.status(400).end();", []string{"The handler also tests `name` at line 5:"}, nil},
 		{"allowlist includes", "  if (!['a', 'b'].includes(name)) return res.status(400).end();", []string{"The handler also tests `name` at line 5:"}, nil},
-		{"check inside a loop", "  for (const k of [1]) { if (!name) return res.status(400).end(); }", []string{"The handler also tests `name` at line 5:"}, nil},
+		{"check inside a loop", "  for (const k of [1]) { if (!name) return res.status(400).end(); }", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
 		{"index is not a test", "  const cache = {};\n  if (cache[name]) return res.status(304).end();", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
 		{"call inside a && operand is not a test", "  const other = 1;\n  if (other === 1 && console.log(name)) res.status(200);", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
 		{"shadowed name", "  [1].forEach((name) => { if (!name) return; });", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
@@ -559,7 +559,7 @@ func TestDocumentOperandAlsoTests(t *testing.T) {
 		{"if in a catch block", "  try { JSON.parse('x'); } catch { if (!name) return res.status(400).end(); }", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
 		{"if in a finally block", "  try { JSON.parse('x'); } finally { if (!name) return res.status(400).end(); }", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
 		{"if after a conditional continue", "  for (const k of [1, 2]) { if (k === 1) continue; if (!name) return res.status(400).end(); }", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
-		{"if in a plain block", "  { if (!name) return res.status(400).end(); }", []string{"The handler also tests `name` at line 5:"}, nil},
+		{"if in a plain block", "  { if (!name) return res.status(400).end(); }", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
 		{"limit of five", "  if (!name) return res.status(400).end();\n  if (name === '') return res.status(400).end();\n  if (name.length > 9) return res.status(400).end();\n  if (name[0] === '$') return res.status(400).end();\n  if (/x/.test(name)) return res.status(400).end();\n  if (name in {}) return res.status(400).end();\n  if (name === 'admin') return res.status(403).end();",
 			[]string{"The handler also tests `name` at line 9:", "Lines 10, 11 also test it."}, []string{"at line 10:"}},
 	}
@@ -572,4 +572,39 @@ func TestDocumentOperandAlsoTests(t *testing.T) {
 		joined := strings.Join(operandFactTexts(operandRecord(t, head+"  const r = await items.findOne({ name });\n  if (!name) return res.status(400).end();\n  return res.json(r);\n}", nil)), "\n")
 		wantFacts(t, joined, []string{"`name` is read from the request body (line 4)."}, []string{"also tests"})
 	})
+}
+
+// TestDocumentOperandAlsoTestsSiblingRule: an if is quoted only when its
+// statement list also holds, later, the statement with the database call
+// (or the handler statement that reaches it). Whatever skips the check (a
+// throw caught around it, an outer condition, a break) then skips the call.
+func TestDocumentOperandAlsoTestsSiblingRule(t *testing.T) {
+	head := "export default async function handler(req, res) {\n  const { name } = req.body || {};\n"
+	quote := []string{"The handler also tests `name` at line 6:"}
+	cases := []struct {
+		name, body string
+		quoted     bool
+	}{
+		{"check and call in the same try", "  try {\n    if (name.trim() === '') return res.status(400).end();\n    return res.json(await items.findOne({ name }));\n  } catch (e) { console.error(e); }\n  return res.end();\n}", true},
+		{"check in its own try", "  try { if (name.trim() === '') return res.status(400).end(); } catch (e) { console.error(e); }\n  return res.json(await items.findOne({ name }));\n}", false},
+		{"check in a labelled block", "  check: { if (!name) return res.status(400).end(); }\n  return res.json(await items.findOne({ name }));\n}", false},
+		{"check in a loop over request data", "  for (const k of Object.keys(req.body)) { if (!name) return res.status(400).end(); }\n  return res.json(await items.findOne({ name }));\n}", false},
+		{"check and call inside an if", "  if (req.query.mode) {\n    if (!name) return res.status(400).end();\n    return res.json(await items.findOne({ name }));\n  }\n  return res.end();\n}", true},
+		{"check and call in one loop body", "  for (const k of [1]) {\n    if (!name) return res.status(400).end();\n    return res.json(await items.findOne({ name }));\n  }\n  return res.end();\n}", true},
+		{"call in finally, check in the try", "  try {\n    if (!name) return res.status(400).end();\n  } finally {\n    await items.findOne({ name });\n  }\n  return res.end();\n}", false},
+		{"check in the outer block, call in the inner one", "  {\n    if (!name) return res.status(400).end();\n    { return res.json(await items.findOne({ name })); }\n  }\n}", true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			joined := strings.Join(operandFactTexts(operandRecord(t, head+c.body, nil)), "\n")
+			want := []string{"`name` is read from the request body (line 4)."}
+			var absent []string
+			if c.quoted {
+				want = append(want, quote...)
+			} else {
+				absent = []string{"also tests"}
+			}
+			wantFacts(t, joined, want, absent)
+		})
+	}
 }

@@ -817,51 +817,28 @@ func (p *operandProof) alsoTests(v operandValue, ref *sourceModule) string {
 	return strings.Join(out, " ")
 }
 
-// unconditionalIf reports an if statement that the handler reaches without
-// another condition: between it and the handler body there are only plain
-// blocks, loop bodies, labels and try blocks (not an if, else, switch case,
-// ternary, catch or finally), and no earlier statement in an enclosing loop
-// holds a break or continue statement outside nested functions.
+// unconditionalIf reports an if statement whose statement list (the handler
+// body or a statement block, not a switch case) also holds, at a later
+// position, the statement that contains the database call, or the handler
+// statement that reaches it when the call is in another function. Whatever
+// skips the if (a throw, break or continue, an outer condition) then skips
+// the call too.
 func (p *operandProof) unconditionalIf(n *sitter.Node) bool {
-	child := n
-	for q := n.Parent(); q != nil && !sameNode(q, p.body); child, q = q, q.Parent() {
-		switch q.Kind() {
-		case "statement_block", "labeled_statement":
-		case "for_statement", "for_in_statement", "while_statement", "do_statement":
-			if !sameNode(q.ChildByFieldName("body"), child) {
-				return false
-			}
-			if earlierBreak(n, q) {
-				return false
-			}
-		case "try_statement":
-			if !sameNode(q.ChildByFieldName("body"), child) {
-				return false
-			}
-		default:
-			return false
-		}
+	list := n.Parent()
+	if list == nil || (!sameNode(list, p.body) && list.Kind() != "statement_block") {
+		return false
 	}
-	return true
-}
-
-// earlierBreak reports a break or continue statement, outside nested
-// functions, in a statement of loop's body that comes before n.
-func earlierBreak(n, loop *sitter.Node) bool {
-	jumps := map[string]bool{"break_statement": true, "continue_statement": true}
-	for c := n; c != nil && !sameNode(c, loop); c = c.Parent() {
-		q := c.Parent()
-		if q == nil || q.Kind() != "statement_block" {
-			continue
-		}
-		for i := uint(0); i < q.NamedChildCount(); i++ {
-			s := q.NamedChild(i)
-			if s.StartByte() >= c.StartByte() {
-				break
-			}
-			if containsKindOutside(s, jumps) {
-				return true
-			}
+	target := p.site
+	if fn := operandFunction(p.call); fn != nil && p.isHandler(fn) {
+		target = p.call
+	}
+	if target == nil {
+		return false
+	}
+	for i := uint(0); i < list.NamedChildCount(); i++ {
+		st := list.NamedChild(i)
+		if st.StartByte() > n.StartByte() && st.StartByte() <= target.StartByte() && target.EndByte() <= st.EndByte() {
+			return true
 		}
 	}
 	return false

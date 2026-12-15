@@ -35,7 +35,7 @@ records. Two comparisons showed it:
 
 A property test now keeps this: it scans generated functions with the new lookup switched off and on, and requires that every record
 stays, with the same or more sources and no status closer to Protected. It was added with the last version, so it guards the rule; the
-losses were found by the two comparisons and by three reviews. One change in one language.
+losses were found by the two comparisons and by the review passes. One change in one language.
 
 ## Mistakes made, so they are not repeated
 

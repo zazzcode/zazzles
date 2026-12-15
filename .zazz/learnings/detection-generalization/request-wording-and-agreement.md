@@ -50,8 +50,8 @@ One run's 93% is one draw from this set. The stable core is 48 found and 2 false
 "What can the request control" was answered "the name" for a request that picks one of two listed names, which is literally true. "Is
 there an input that changes the operation beyond what the code lists" cleared that whole class. Read a wrong answer as a possibly
 correct answer to a badly put question first. The gain is per model: the rewording cost gpt-6-luna five findings and cost Gemini none
-while finding two more ([the MongoDB request](document-operation-request.md#judging-what-the-experiments-showed)). A condition buried
-at the end of a "yes" description is not applied. A wording that keeps the gain on gpt-6-luna too is still open.
+while finding two more ([the MongoDB request](document-operation-request.md#judging-what-the-experiments-showed)). A wording that
+keeps the gain on gpt-6-luna too is still open.
 
 ## Why agreement failed
 

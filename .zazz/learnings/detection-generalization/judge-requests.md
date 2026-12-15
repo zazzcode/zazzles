@@ -5,7 +5,7 @@ costs certainty. Shortening the general request by leaving parts out loses true 
 check first and cannot decide a status.
 
 2026-11-25, `gpt-6-luna` (the section on comments: 2026-12-15). Supports
-[requests to the decision model](../../standards/decision-model-requests.md#one-purpose-for-each-request). Evidence "14" and "15" is in the
+[requests to the decision model](../../standards/decision-model-requests.md#a-request-for-one-purpose). Evidence "14" and "15" is in the
 [results 14](https://github.com/zazzcode/zazzles/blob/6e08817d/.zazz/evaluation/detection-generalization-results/14.md) and
 [results 15](https://github.com/zazzcode/zazzles/blob/6e08817d/.zazz/evaluation/detection-generalization-results/15.md) of a branch that was
 not merged. What happens when facts are added is in [facts in a request](facts-in-requests.md).

@@ -1,7 +1,8 @@
 # Recording database calls by package origin
 
 **Finding.** Following a call's receiver back to the package import records MongoDB driver calls without a list of methods
-or client forms: 0 to 57 of 57 vulnerable lab routes, and 0 to 7 records on an application that was not used to build it.
+or client forms: 0 to 57 of 57 vulnerable lab routes, and 0 to 7 records on NodeGoat. NodeGoat was scanned before its source
+was opened; its records needed entry rules that were then built on it.
 A package costs one table line. This is in the scanner since 2026-11-26
 ([PR #54](https://github.com/zazzcode/zazzles/pull/54)), for JavaScript and TypeScript and the package `mongodb` only.
 
@@ -11,7 +12,8 @@ A package costs one table line. This is in the scanner since 2026-11-26
 [SQL driver independence](sql-driver-independence.md).
 
 All numbers are from the `vuln-nextjs` lab at `aeae20a` (57 vulnerable routes, 71 controls) unless NodeGoat is named. The lab has been
-read by the sessions that built on it, so nothing here is held-out evidence except the NodeGoat lines that say so.
+read by the sessions that built on it. NodeGoat was scanned before its source was opened; then the entry rules below were built on
+it, so it is not held out for them.
 
 ## Recording: what worked
 
@@ -34,9 +36,9 @@ read by the sessions that built on it, so nothing here is held-out evidence exce
   controls a query record adds. Saved answers of other families on such an entry no longer match. It is existing behaviour.
 - **A join kept one alternative's fields.** `cond ? JSON.parse(x) : { team: 'floor' }` then `.team` lost the request value. Fixed for a
   conditional value and a conditional statement. This is the unsoundness PR 52 names: a join keeps one branch's text.
-- **Entries are the first layer everywhere.** NodeGoat (held out): 1 entry and 0 records on `stage` and on this work, before any
+- **Entries are the first layer everywhere.** NodeGoat, scanned before its source was opened: 1 entry and 0 records on `stage` and on this work, before any
   database question. Routes on an app passed to another module, and handlers that are methods of constructed objects, needed
-  connector rules. After them: 20 entries, 7 NoSQL records, and records of other families (three `eval` calls) that were never seen.
+  connector rules, which were built on NodeGoat. After them: 20 entries, 7 NoSQL records, and records of other families (three `eval` calls) that were never seen.
 
 Supports [the goal](../../standards/scan-design.md#the-goal-general-patterns-and-the-decision-model) and the first step of
 [when something is not detected](../../standards/scan-design.md#when-something-is-not-detected): check the entry first.

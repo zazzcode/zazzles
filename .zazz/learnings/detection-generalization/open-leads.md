@@ -43,5 +43,5 @@ and
 4. Held-out evidence exists where the series contract requires it, or the owner accepts its absence in writing. *Replaced on 2026-11-27:*
    the owner no longer requires it.
 5. It reverts alone.
-6. **Its design is written in `.zazz/architecture/`, with the tested benefit** (owner, 2026-11-25): what changed, why, the measured result
-   per family and the limits, in the document that owns the topic. Write it with the change that passes, not before.
+6. Its design is written in `.zazz/architecture/`, with the tested benefit. This owner direction of 2026-11-25 is now a rule in
+   [project preferences](../../standards/project-preferences.md#where-decisions-live).

@@ -39,6 +39,10 @@ tables of runs go to `.zazz/evaluation/`
 ([how to add learnings](../learnings/README.md#how-to-add-to-this); owner direction, recorded 2026-12-15). The
 [record reach page](../learnings/detection-generalization/record-reach.md) is a failed experiment recorded this way.
 
+The design of a change that passes its measurement MUST be written in `.zazz/architecture/`, in the document that owns
+the topic, with the tested benefit: what changed, why, the measured result per family and the limits. Write it with the
+change that passes, not before (owner direction, 2026-11-25).
+
 ### Not desired ❌
 
 ```text

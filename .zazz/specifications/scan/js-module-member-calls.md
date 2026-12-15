@@ -42,6 +42,9 @@ it is written, a name. It does not go on to the function that the name stands fo
 3. **Re-exports.** `module.exports = require('./x')`, `export * from './x'`, `export { name } from './x'` and an
    exported object whose member is a module (`{ users: require('./users') }`, then `db.users.find(x)`) lead to the
    function in the other file. A cycle or a chain longer than the existing helper depth ends without a target.
+   `module.exports = require('./x')`, and an object literal assigned to `module.exports`, are followed only when that
+   assignment is the module's single reference to `module.exports` or `exports`: any other write, a member of either
+   at any depth, an alias, or either passed to a call such as `Object.assign` gives no new target.
 4. **No guess.** A spread or computed key written after the member, a duplicate key, an accessor, a member or export
    assigned again, or a name that is not a single function keeps today's result. A call through the module object
    has no target and stays an unresolved call; a destructured or default-import caller keeps the target it had. A
@@ -49,6 +52,11 @@ it is written, a name. It does not go on to the function that the name stands fo
    import of an ES module never reaches a member of its default export through the new path.
 5. **Nothing else moves.** Existing bounds, gaps and helper limits stay. No question, request format, schema or
    status rule changes. A record that exists today keeps its facts.
+6. **Helper results.** A followed helper keeps its own return value and gaps. When the value comes from a call, or a
+   construction that runs a callback, that the scanner does not model in the helper's own body, the result may also
+   carry every argument of the helper, with `unknown_transfer`, as a call that is not followed does. Two forms are
+   proven narrower: a call with no function argument carries its own arguments; a callback whose every return is a
+   boolean by the language's definition and that neither assigns nor passes on a value contributes nothing.
 
 Out of scope: functions built by a call, class instances (`module.exports = new Store()`), bodies of inline callbacks
 (zazzcode/zazzles#224), and other languages. Python and PHP resolve module functions by other rules.
@@ -125,3 +133,20 @@ the run. Answer keys are read last.
   carries `id`, and `template.replace(re, (_, k) => String(data[k]))` still carries `data`. The offline comparison
   of six applications against `6ea4139d` shows no lost dependency source and no status change; `nodejs-goof` is
   unchanged.
+- 2026-12-15: First independent review of PR 231 (pass 1 at `25aa05c1`). B1 and B3: the rule that listed what a
+  callback may contribute and evaluated it in a copy of the flow is removed; that copy shared state with the rest of
+  the scan and could record a stored write for another route. Behavior 6 now states the rule: unknown by default,
+  with the broad fallback, and only the two proven forms narrower. A promise, a `then` continuation, a client wrapper
+  and a block-bodied callback keep the response record that a call the scanner does not follow had. The prototype
+  write behind a lookup by comparison keeps its `6ea4139d` facts.
+- 2026-12-15: B2: a re-export or an exported object literal is followed only when its assignment is the module's single
+  reference to `module.exports` or `exports` (behavior 3). Destructured, named and default-import callers that had a
+  target keep it through the earlier first-property rule. Own named exports therefore never compete with a followed
+  re-export.
+- 2026-12-15: O1: `this` in an entered object method is an `unknown_value` gap, not an empty value.
+- 2026-12-15: O2, known limit, older than this change: `exports.find = b` written after `module.exports = { ... }` is
+  still preferred, although at run time it changes an object that is no longer exported.
+- 2026-12-15: O4: the Juice Shop file upload record now sits on the entry of the route's last handler, which is what
+  `uploadEntry` asks for when that handler resolves. It now resolves because the handler is exported through an
+  `export { ... }` clause, which the lookup follows; before, it fell back to the first entry with a request context.
+- 2026-12-15: Earlier entries about narrowing by the callback's returned expression are superseded by behavior 6.

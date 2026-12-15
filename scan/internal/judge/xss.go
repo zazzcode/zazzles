@@ -95,20 +95,27 @@ func applyXSSPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 // judged and Protected; anything else is Review.
 func combinePathGroups(groups []analysis.PathGroupResult) (string, string) {
 	judged, protected := 0, 0
+	confirmed := -1
 	var parts []string
-	for _, g := range groups {
+	for i, g := range groups {
 		state := g.Status
 		if g.Status == "completed" {
 			judged++
 			state = g.FindingStatus
 			switch g.FindingStatus {
 			case "confirmed_vulnerability":
-				return g.FindingStatus, fmt.Sprintf("Confirmed on path group %s: that group's own request holds a complete raw witness with consistent answers; it is scoped to that path. %d of %d groups were judged.", g.Key, judged, len(groups))
+				if confirmed < 0 {
+					confirmed = i
+				}
 			case "protected_for_claim":
 				protected++
 			}
 		}
 		parts = append(parts, g.Key+": "+state)
+	}
+	// Every group is judged, so the count covers groups after the Confirmed one.
+	if confirmed >= 0 {
+		return "confirmed_vulnerability", fmt.Sprintf("Confirmed on path group %s: that group's own request holds a complete raw witness with consistent answers; it is scoped to that path. %d of %d groups were judged.", groups[confirmed].Key, judged, len(groups))
 	}
 	if len(groups) > 0 && judged == len(groups) && protected == len(groups) {
 		return "protected_for_claim", fmt.Sprintf("Every one of the record's %d path groups was judged in its own request and is Protected.", len(groups))

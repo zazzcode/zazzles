@@ -34,21 +34,51 @@ const allowedJudgingRule = "Never limit how many findings are judged; to scan le
 // parameter and variable in any spelling, and cap, limit, restrict or budget
 // wording for judge or model requests, calls, judged findings and
 // assessments. Rate pacing, request size and discovery wording is allowed.
-var judgeLimitPatterns = []*regexp.Regexp{
-	regexp.MustCompile(`(?i)judge[-_]limit`),
-	regexp.MustCompile(`(?i)\b(limit|cap|restrict|budget)(s|ed|ing)?(\s+on)?\s+(the\s+number\s+of\s+|how\s+many\s+)?(primary\s+)?(model|judge|judged|judging|judgment|assessment)\s+(requests?|calls?|findings?|assessments?|slots?)\b`),
-	regexp.MustCompile(`(?i)\b(cap|limit|restrict)(s|ed|ing)?\s+(the\s+)?(judge|judging|judgment|assessments?)\b`),
-	regexp.MustCompile(`(?i)\b(judge|judging|judgment|assessment)\s+(request\s+|call\s+)?(caps?|limits?|budgets?)\b`),
-	regexp.MustCompile(`(?i)\b(model\s+)?(requests?|calls?)\s+(caps?|budgets?)\b|\bmodel\s+(request\s+|call\s+)?(caps?|budgets?)\b`),
-	regexp.MustCompile(`(?i)\buncapped\b|\bdefault\s+no\s+cap\b`),
-}
+var judgeLimitPatterns = func() []*regexp.Regexp {
+	const (
+		verb    = `(limit|cap|restrict|budget)(s|ed|ing)?`
+		judge   = `(model|decision[- ]model|llm|judge|judged|judging|judgment|assessment)`
+		counted = `(requests?|calls?|findings?|assessments?|slots?)`
+	)
+	var out []*regexp.Regexp
+	for _, p := range []string{
+		`judge[-_]limit`,
+		// "Cap the number of model requests", "Limit LLM calls"
+		`\b` + verb + `(\s+on)?\s+(the\s+number\s+of\s+|how\s+many\s+)?(primary\s+)?` + judge + `\s+` + counted + `\b`,
+		// "Cap the judge at 10", "Restrict the decision model to 30 requests"
+		`\b(cap|limit|restrict)(s|ed|ing)?\s+(the\s+)?(judge|judging|judgment|assessments?|decision[- ]model|llm)\b`,
+		// "Limit how many findings the judge assesses"
+		`\b(cap|limit|restrict)(s|ed|ing)?\s+how\s+many\s+(findings|requests|calls)\b`,
+		// "a budget of 20 judged findings", "Limit the scan to 40 judged requests"
+		`\b(limit|cap|budget)\b[^.]{0,30}?\b\d+\s+` + judge + `\s+` + counted + `\b`,
+		// "Set max judge requests to 10", "Keep model calls under 20 per scan"
+		`\bmax(imum)?\s+` + judge + `\s+` + counted + `\b`,
+		`\bkeep\s+` + judge + `\s+` + counted + `\s+(under|below)\s+\d+`,
+		// "judging budget", "assessment cap", "request budget", "model call budgets"
+		`\b(judge|judging|judgment|assessment)\s+(request\s+|call\s+)?(caps?|limits?|budgets?)\b`,
+		`\b(model\s+)?(requests?|calls?)\s+(caps?|budgets?)\b`,
+		`\buncapped\b|\bdefault\s+no\s+cap\b`,
+	} {
+		out = append(out, regexp.MustCompile(`(?i)`+p))
+	}
+	return out
+}()
+
+// pacingSentence marks a sentence about rate pacing, concurrency or a feature
+// that is not used; such a sentence limits no judging.
+var pacingSentence = regexp.MustCompile(`(?i)per minute|at once|in flight|\brate limits?\b|\bare not used\b`)
 
 // judgeLimitMatches returns every phrase of text that tells a reader to limit judging.
 func judgeLimitMatches(text string) []string {
 	text = strings.ReplaceAll(strings.Join(strings.Fields(text), " "), allowedJudgingRule, "")
 	var out []string
-	for _, pattern := range judgeLimitPatterns {
-		out = append(out, pattern.FindAllString(text, -1)...)
+	for _, sentence := range regexp.MustCompile(`[.;!?](\s|$)`).Split(text, -1) {
+		if pacingSentence.MatchString(sentence) {
+			continue
+		}
+		for _, pattern := range judgeLimitPatterns {
+			out = append(out, pattern.FindAllString(sentence, -1)...)
+		}
 	}
 	return out
 }
@@ -60,6 +90,9 @@ func TestJudgeLimitPatterns(t *testing.T) {
 		"Cap judged findings at 25", "Use a judging budget of 40 requests", "Set the assessment cap to 5",
 		"Cap the judge at 10 requests", "Primary assessment requests are uncapped.",
 		"The cap limits primary assessment requests.", "Optional cap on primary assessment requests.",
+		"Set a budget of 20 judged findings per scan.", "Limit how many findings the judge assesses.",
+		"Restrict the decision model to 30 requests.", "Cap decision-model requests at 10.", "Limit LLM calls per run.",
+		"Limit the scan to 40 judged requests.", "Set max judge requests to 10.", "Keep model calls under 20 per scan.",
 	} {
 		if len(judgeLimitMatches(text)) == 0 {
 			t.Errorf("not caught: %q", text)
@@ -74,6 +107,9 @@ func TestJudgeLimitPatterns(t *testing.T) {
 		"`--discovery-limit` bounds additional discovery attempts independently of security judgments.",
 		"Each record gets at most one follow-up; discovery has its own allowance.",
 		"The `Decision-model limits` line in the report counts every attempt.",
+		"The provider enforces a rate limit on model requests.", "JUDGE_RPM limits judge requests per minute.",
+		"Pacing caps model calls per minute; it never skips one.", "Concurrency limits how many judge requests run at once.",
+		"Model call budgets are not used.",
 		"Missing required material, conflicting selection or size limits prevent a model request.",
 		"A record with an unresolved judged limit is never Protected.",
 		"What the request size budget shed to fit it.",

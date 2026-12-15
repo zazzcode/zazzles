@@ -76,6 +76,36 @@ func TestPathGroupCombination(t *testing.T) {
 	}
 }
 
+// TestPathGroupReasonCountsEveryGroup: the reason counts every completed
+// group, wherever the Confirmed group sits, and leaves a failed group out.
+func TestPathGroupReasonCountsEveryGroup(t *testing.T) {
+	group := func(key, status, finding string) analysis.PathGroupResult {
+		return analysis.PathGroupResult{Key: key, Status: status, FindingStatus: finding}
+	}
+	done := func(key string) analysis.PathGroupResult { return group(key, "completed", "needs_evidence") }
+	hit := func(key string) analysis.PathGroupResult { return group(key, "completed", "confirmed_vulnerability") }
+	failed := func(key string) analysis.PathGroupResult { return group(key, "failed", "") }
+	for _, tt := range []struct {
+		name   string
+		groups []analysis.PathGroupResult
+		key    string
+		judged string
+	}{
+		{"first", []analysis.PathGroupResult{hit("a"), done("b"), done("c")}, "a", "3 of 3"},
+		{"middle", []analysis.PathGroupResult{done("a"), hit("b"), done("c")}, "b", "3 of 3"},
+		{"last", []analysis.PathGroupResult{done("a"), done("b"), hit("c")}, "c", "3 of 3"},
+		{"with a failed group", []analysis.PathGroupResult{hit("a"), failed("b"), done("c")}, "a", "2 of 3"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			status, reason := combinePathGroups(tt.groups)
+			if status != "confirmed_vulnerability" || !strings.Contains(reason, "Confirmed on path group "+tt.key+":") ||
+				!strings.Contains(reason, tt.judged+" groups were judged.") {
+				t.Fatalf("%s: %s", status, reason)
+			}
+		})
+	}
+}
+
 // TestPathGroupRequests (AC5): an over-limit XSS record is sent as one
 // ordinary request per path group, each under the limit and naming the
 // withheld paths; a raw witness in one group is Confirmed for the record.
@@ -247,6 +277,9 @@ func TestPathGroupsBeyondFive(t *testing.T) {
 	got := report.Uses[0].Assessment
 	if calls != len(groups) || confirmed != 1 || len(got.PathGroups) != len(groups) || got.FindingStatus != "confirmed_vulnerability" {
 		t.Fatalf("calls %d confirmed %d groups %d status %s reason %q", calls, confirmed, len(got.PathGroups), got.FindingStatus, got.Reason)
+	}
+	if want := fmt.Sprintf("%d of %d groups were judged.", len(groups), len(groups)); !strings.Contains(got.Reason, want) {
+		t.Fatalf("reason %q lacks %q", got.Reason, want)
 	}
 	last := got.PathGroups[len(got.PathGroups)-1]
 	if last.Status != "completed" || last.FindingStatus != "confirmed_vulnerability" {

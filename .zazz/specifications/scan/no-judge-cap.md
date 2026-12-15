@@ -133,6 +133,12 @@ on `scan-shared-code`.
   (a record over them gets no model request), the discovery limit (default 3), and analysis bounds
   that are not judging: helper levels 3 and 24 expansions, 128 derived registrations per site, 16
   targets and 64 contexts per entry, 10,000 derived records per scan.
+- 2026-12-15: A path-group record's Confirmed reason counts every completed group, not only those
+  before the Confirmed one (`TestPathGroupReasonCountsEveryGroup`). The document guard reads each
+  sentence: one about rate pacing, concurrency ("per minute", "at once", "in flight", "rate limit")
+  or a feature that is "not used" is skipped, and the patterns now also catch budgets, maxima and
+  counts for judged findings, decision-model and LLM requests and calls. AGENTS.md now states the
+  scope rule positively, so it does not read as an instruction to limit.
 - 2026-12-15: This change was merged into `scan-shared-code` after that branch had gone to `stage`, so
   it reaches `stage` in a pull request of its own from `scan-app-iteration` (owner). That pull request
   also removes the judge limit and the family selection block from `.env.sample` (owner).

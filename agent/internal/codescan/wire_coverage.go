@@ -35,6 +35,7 @@ type coverageCoordinate struct {
 	index                 int
 }
 type coverageExpectation struct {
+	logging  bool
 	uses     []string
 	bindings []dispatch
 	state    string
@@ -91,6 +92,13 @@ func validateCoverageProjection(c scanCoverage, r report, i reportIndex, scope A
 			key[3] = m.CheckID
 			ensure(key)
 			core[key], matched[key] = true, true
+			if w := m.Logging; w != nil && w.Outcome != "" {
+				row := ensure(key)
+				row.logging = true
+				if w.UseID != "" {
+					row.uses = append(row.uses, w.UseID)
+				}
+			}
 		}
 	}
 	checks := map[string]bool{}
@@ -197,7 +205,7 @@ func validateCoverageProjection(c scanCoverage, r report, i reportIndex, scope A
 				}
 				ensure(key).reasons = append(ensure(key).reasons, "operation_unresolved")
 			} else {
-				if e.State == "completed" && (potential || d.Resolution != "resolved" || !pythonCoverageProof(i, key, usesByCheck[key], blockedFiles)) {
+				if e.State == "completed" && (potential || d.Resolution != "resolved" || !ensure(key).logging && (strings.HasPrefix(key[3], loggingPrefix) || !pythonCoverageProof(i, key, usesByCheck[key], blockedFiles))) {
 					return fail("coverage completion contradicts saved operation facts")
 				}
 				ensure(key).state = e.State
@@ -286,7 +294,7 @@ func sameCoverageRow(row coverageRow, key rowKey, e *coverageExpectation) bool {
 		e.reasons = append(e.reasons, "check_failed")
 	default:
 		complete = e.state == "completed" && len(e.bindings) == 0 && !slices.Contains(e.reasons, "operation_unresolved")
-		if len(e.uses) > 0 {
+		if e.logging || len(e.uses) > 0 {
 			state = "observed"
 		} else if complete {
 			state = "checked_zero"

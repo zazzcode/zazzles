@@ -74,6 +74,9 @@ func index(r report) (i reportIndex, err error) {
 			return i, referenceError("invalid check match")
 		}
 		matches[k] = m.UseCount
+		if m.Logging != nil && m.Logging.UseID != "" {
+			matches[k]--
+		}
 	}
 	tagged := map[[2]string]int{}
 	for _, u := range r.Uses {
@@ -83,6 +86,9 @@ func index(r report) (i reportIndex, err error) {
 			return i, referenceError("final finding/use join is inconsistent")
 		}
 		if u.Check != nil {
+			if strings.HasPrefix(u.Check.ID, loggingPrefix) {
+				return i, referenceError("reserved logging check on generic use")
+			}
 			tagged[[2]string{u.InvocationID, u.Check.ID}]++
 		}
 		if f.AssessmentState != u.Assessment.Status {

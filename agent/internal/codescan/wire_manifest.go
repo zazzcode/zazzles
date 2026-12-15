@@ -35,7 +35,7 @@ func validateManifest(m manifest, r report, i reportIndex, count Counts) error {
 		req, app := s.Requested, s.Applied
 		if str(req.Entry) != str(app.Entry) || str(req.Route) != str(app.Route) || str(req.EntryKind) != str(app.EntryKind) ||
 			str(req.EntryID) != str(app.EntryID) || str(req.ChecksSHA256) != str(app.ChecksSHA256) ||
-			req.DiscoverRoutes != app.DiscoverRoutes || !slices.Equal(req.CheckIDs, app.CheckIDs) ||
+			req.DiscoverRoutes != app.DiscoverRoutes || !slices.Equal(req.LoggingPrivacy, app.LoggingPrivacy) || !slices.Equal(req.CheckIDs, app.CheckIDs) ||
 			!slices.Equal(app.OnlyFamilies, canonicalSet(slices.Clone(r.Only))) || !slices.Equal(app.SkipFamilies, canonicalSet(slices.Clone(r.Skipped))) {
 			return referenceError("requested/applied selectors disagree")
 		}

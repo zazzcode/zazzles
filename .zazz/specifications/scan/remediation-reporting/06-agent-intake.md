@@ -307,3 +307,13 @@ The remediation pilot exposed incomplete baseline claims only during later
 comparison. [The intake contract](#intake-contract) now projects the existing
 comparison predicate as a work-level diagnostic. [AC6](#acceptance-criteria)
 covers the diagnostic in both modes.
+
+## Declared logging evidence
+
+Read the [logging contract](logging-privacy-checks.md) without importing Scan
+in production. Match requested and applied pins, every selected invocation,
+the complete call, arguments, source keys, limits and reciprocal use membership.
+Reject contradictory proof, changed policy and naked completion. Preserve both
+the generic finding and its holds. An observed constant without a finding
+carries no repair or acceptance credit. Test both positive outcomes, unknown
+operations and forged evidence through independent intake. Replay prior inputs.

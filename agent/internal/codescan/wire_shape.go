@@ -10,12 +10,14 @@ import (
 // Manifest objects are closed by the public v1 schema. The projection structs
 // intentionally omit some public fields, so they cannot enforce this shape.
 // A question mark permits null, brackets require an array, and a tilde marks
-// the optional status buckets. Profile and evidence semantics are checked
+// an optional key. Profile and evidence semantics are checked
 // separately. The findings reader remains open to additive fields.
 var manifestObjectShapes = map[string]map[string]string{
+	"loggingPin":      {"id": "string", "sha256": "string", "selector": "loggingSelector"},
+	"loggingSelector": {"kind": "string", "method": "string", "path": "string", "registration_file": "string"},
 	"appliedInputScope": {
 		"entry": "?string", "route": "?string", "entry_kind": "?string", "entry_id": "?string",
-		"checks_sha256": "?string", "check_ids": "[]string", "only_families": "[]string",
+		"checks_sha256": "?string", "check_ids": "[]string", "~logging_privacy_checks": "[]loggingPin", "only_families": "[]string",
 		"skip_families": "[]string", "discover_routes": "boolean", "discovery_limit": "?integer",
 		"runners": "[]string", "eligible_entries": "[]string", "selected_entries": "[]string",
 		"exclusions": "[]inputExclusion",
@@ -159,7 +161,7 @@ var manifestObjectShapes = map[string]map[string]string{
 	},
 	"requestedInputScope": {
 		"entry": "?string", "route": "?string", "entry_kind": "?string", "entry_id": "?string",
-		"checks_sha256": "?string", "check_ids": "[]string", "only_families": "[]string",
+		"checks_sha256": "?string", "check_ids": "[]string", "~logging_privacy_checks": "[]loggingPin", "only_families": "[]string",
 		"skip_families": "[]string", "discover_routes": "boolean", "discovery_limit": "?integer",
 	},
 	"runClaim": {
@@ -228,14 +230,19 @@ func readManifestShape(dec *json.Decoder, shape string) error {
 		}
 	default:
 		if fields := manifestObjectShapes[shape]; fields != nil && token == json.Delim('{') {
-			return readManifestObject(dec, fields, shape == "coverageEvidenceCountsFindingsByStatus")
+			return readManifestObject(dec, fields)
 		}
 	}
 	return errRunManifestShape
 }
 
-func readManifestObject(dec *json.Decoder, fields map[string]string, optional bool) error {
-	count := 0
+func readManifestObject(dec *json.Decoder, fields map[string]string) error {
+	remaining := 0
+	for name := range fields {
+		if !strings.HasPrefix(name, "~") {
+			remaining++
+		}
+	}
 	for dec.More() {
 		key, err := dec.Token()
 		if err != nil {
@@ -245,19 +252,25 @@ func readManifestObject(dec *json.Decoder, fields map[string]string, optional bo
 		if !valid {
 			return errRunManifestShape
 		}
-		if optional {
-			name = "~" + name
-		}
-		shape, known := fields[name]
-		if !known {
+		if strings.HasPrefix(name, "~") {
 			return errRunManifestShape
+		}
+		shape, required := fields[name]
+		if required {
+			remaining--
+		} else {
+			var known bool
+			shape, known = fields["~"+name]
+			if !known {
+				return errRunManifestShape
+			}
 		}
 		if err := readManifestShape(dec, shape); err != nil {
 			return err
 		}
-		count++
+
 	}
-	if !optional && count != len(fields) {
+	if remaining != 0 {
 		return errRunManifestShape
 	}
 	_, err := dec.Token()

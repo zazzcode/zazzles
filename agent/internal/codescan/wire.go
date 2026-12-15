@@ -79,16 +79,17 @@ func validateRequestKeys(mode string, seen map[string]bool) error {
 }
 
 type ScopePolicy struct {
-	Entry          *string  `json:"entry"`
-	Route          *string  `json:"route"`
-	EntryKind      *string  `json:"entry_kind"`
-	EntryID        *string  `json:"entry_id"`
-	ChecksSHA256   *string  `json:"checks_sha256"`
-	CheckIDs       []string `json:"check_ids"`
-	OnlyFamilies   []string `json:"only_families"`
-	SkipFamilies   []string `json:"skip_families"`
-	DiscoverRoutes bool     `json:"discover_routes"`
-	DiscoveryLimit *int     `json:"discovery_limit"`
+	Entry          *string      `json:"entry"`
+	Route          *string      `json:"route"`
+	EntryKind      *string      `json:"entry_kind"`
+	EntryID        *string      `json:"entry_id"`
+	ChecksSHA256   *string      `json:"checks_sha256"`
+	LoggingPrivacy []loggingPin `json:"logging_privacy_checks,omitempty"`
+	CheckIDs       []string     `json:"check_ids"`
+	OnlyFamilies   []string     `json:"only_families"`
+	SkipFamilies   []string     `json:"skip_families"`
+	DiscoverRoutes bool         `json:"discover_routes"`
+	DiscoveryLimit *int         `json:"discovery_limit"`
 }
 
 type AppliedScope struct {

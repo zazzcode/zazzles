@@ -101,10 +101,11 @@ type invocation struct {
 }
 
 type checkMatch struct {
-	CheckID      string `json:"check_id"`
-	EntryID      string `json:"entry_id"`
-	InvocationID string `json:"invocation_context_id"`
-	UseCount     int    `json:"use_count"`
+	Logging      *loggingWitness `json:"logging_privacy"`
+	CheckID      string          `json:"check_id"`
+	EntryID      string          `json:"entry_id"`
+	InvocationID string          `json:"invocation_context_id"`
+	UseCount     int             `json:"use_count"`
 }
 
 type scanFinding struct {
@@ -600,7 +601,7 @@ func checkKeyValue(d *json.Decoder, t reflect.Type, closed bool, cache map[refle
 			if known && key != f.name {
 				return errors.New("invalid_json: aliased contract field")
 			}
-			if !known && (closed || t == reflect.TypeFor[scanDescriptor]()) && fields != nil {
+			if !known && (closed || t == reflect.TypeFor[scanDescriptor]() || closedLoggingType(t)) && fields != nil {
 				return errors.New("invalid_schema: unknown request field")
 			}
 			if t != nil && t.Kind() == reflect.Map {

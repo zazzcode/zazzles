@@ -5,6 +5,11 @@ import "reflect"
 // Required members of the native structures consumed by this reader. The
 // remaining Scan fields and unknown extensions retain their existing decoding.
 var nativeRequiredFields = map[reflect.Type][]string{
+	reflect.TypeFor[loggingWitness]():                             {"selector", "fields", "approved_sha256", "outcome", "limits"},
+	reflect.TypeFor[loggingOperation]():                           {"call", "binding", "arguments", "direct"},
+	reflect.TypeFor[loggingArgument]():                            {"at"},
+	reflect.TypeFor[loggingInput]():                               {"source", "field"},
+	reflect.TypeFor[loggingSelector]():                            {"kind", "method", "path", "registration_file"},
 	reflect.TypeFor[report]():                                     {"schema_version", "presentation_version", "uses"},
 	reflect.TypeFor[scanFinding]():                                {"id", "use_id", "entry_id", "invocation_context_id", "record_type", "status", "assessment_state"},
 	reflect.TypeFor[scanUse]():                                    {"id", "entry_id", "invocation_context_id", "kind", "sink", "assessment"},
@@ -43,6 +48,10 @@ func nativeLegacyField(t reflect.Type, key string) bool {
 
 func nativeNonNullIfPresent(t reflect.Type, key string) bool {
 	switch t {
+	case reflect.TypeFor[checkMatch]():
+		return key == "logging_privacy"
+	case reflect.TypeFor[loggingWitness](), reflect.TypeFor[loggingArgument](), reflect.TypeFor[loggingInput]():
+		return true
 	case reflect.TypeFor[report]():
 		return key == "findings"
 	case reflect.TypeFor[scanFinding]():
@@ -50,6 +59,14 @@ func nativeNonNullIfPresent(t reflect.Type, key string) bool {
 	case reflect.TypeFor[assessment]():
 		return oneOf(key, "deduplicated_from", "request_digest", "finding_status")
 	case reflect.TypeFor[map[string]string](), reflect.TypeFor[map[string]int64]():
+		return true
+	}
+	return false
+}
+
+func closedLoggingType(t reflect.Type) bool {
+	switch t {
+	case reflect.TypeFor[loggingWitness](), reflect.TypeFor[loggingOperation](), reflect.TypeFor[loggingArgument](), reflect.TypeFor[loggingInput](), reflect.TypeFor[loggingSelector]():
 		return true
 	}
 	return false

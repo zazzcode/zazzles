@@ -446,3 +446,74 @@ func TestHelperResultCarryLimits(t *testing.T) {
 		})
 	}
 }
+
+// TestHelperLookupKeepsPrototypeWrite covers a helper that returns an element
+// of its receiver chosen by a callback that only compares its argument. The
+// argument never enters the unmodeled call, so the prototype write keeps
+// exactly the facts it had before helper results carried their inputs.
+func TestHelperLookupKeepsPrototypeWrite(t *testing.T) {
+	const lookup = "function findUser(auth) {\n  return users.find((u) => u.name === auth.name && u.password === auth.password);\n}\n"
+	const route = "app.put('/notes', (req, res) => {\n  const user = findUser(req.body.auth || {});\n  if (!user) {\n    res.status(403).send({ ok: false });\n    return;\n  }\n" +
+		"  const note = { icon: 'x' };\n  _.merge(note, req.body.note, { owner: user.name });\n  notes.push(note);\n  res.send({ ok: true });\n});\napp.listen(3000);\n"
+	const prelude = "const express = require('express');\nconst _ = require('lodash');\nconst app = express();\napp.use(express.json());\nconst notes = [];\n"
+	const users = "const users = [{ name: 'a', password: 'b' }];\n"
+	for _, c := range []struct {
+		name  string
+		files map[string]string
+	}{
+		{"same file", map[string]string{"app.js": prelude + users + lookup + route}},
+		{"destructured", map[string]string{"users.js": users + lookup + "module.exports = { findUser };\n", "app.js": prelude + "const { findUser } = require('./users');\n" + route}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root := t.TempDir()
+			writeSource(t, root, "package.json", `{"dependencies":{"express":"4","lodash":"4.17.4"}}`)
+			for f, src := range c.files {
+				writeSource(t, root, f, src)
+			}
+			r, err := Analyze(root, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, u := range r.Uses {
+				if u.Kind != "prototype_write_candidate" {
+					continue
+				}
+				var deps, gaps, blockers []string
+				for _, d := range u.Dependencies {
+					deps = append(deps, d.Source.Text)
+				}
+				for _, g := range u.Gaps {
+					gaps = append(gaps, g.Kind)
+				}
+				for _, b := range u.Completeness.Blockers {
+					blockers = append(blockers, b.Kind)
+				}
+				got = append(got, strings.Join(deps, ",")+" | "+strings.Join(gaps, ",")+" | "+strings.Join(blockers, ","))
+			}
+			if want := "req.body.note | middleware_unresolved | "; len(got) != 1 || got[0] != want {
+				t.Fatalf("prototype write facts %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+// TestHelperCallbackResultCarried covers a helper whose result is built by an
+// unmodeled call from what its callback returns: the request value the
+// callback returns reaches the response.
+func TestHelperCallbackResultCarried(t *testing.T) {
+	r := analyzeMemberFiles(t, map[string]string{"app.js": "const express = require('express');\nconst app = express();\n" +
+		"function fill(template, data) {\n  return template.replace(/\\{\\{(\\w+)\\}\\}/g, (_, key) => String(data[key]));\n}\n" +
+		"app.get('/page', (req, res) => {\n  res.type('html').send(fill('<p>{{user}}</p>', { user: req.query.user }));\n});\napp.listen(3000);\n"})
+	for _, u := range r.Uses {
+		if u.Kind != "xss_candidate" {
+			continue
+		}
+		for _, d := range u.Dependencies {
+			if d.Source.Text == "req.query.user" {
+				return
+			}
+		}
+	}
+	t.Fatal("no response record depends on the value the callback returns")
+}

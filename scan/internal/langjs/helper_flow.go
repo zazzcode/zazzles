@@ -93,13 +93,14 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		module:         hm,
 		set:            f.set,
 		entry:          f.entry, invocation: f.invocation,
-		env:     map[string]value{},
-		context: append(append([]analysis.Evidence{}, f.context...), f.module.evidence("helper_call", call)),
-		gaps:    append([]analysis.Gap{}, f.gaps...),
-		depth:   f.depth + 1,
-		helpers: f.helpers,
-		facts:   f.facts,
-		web:     f.web,
+		env:       map[string]value{},
+		context:   append(append([]analysis.Evidence{}, f.context...), f.module.evidence("helper_call", call)),
+		gaps:      append([]analysis.Gap{}, f.gaps...),
+		depth:     f.depth + 1,
+		helpers:   f.helpers,
+		unmodeled: map[callSpan]unmodeledCall{},
+		facts:     f.facts,
+		web:       f.web,
 	}
 	var conditions []modeledCondition
 	child.conditions = &conditions
@@ -187,7 +188,7 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		ret = combine(ret, r)
 	}
 	ret.outboundLiterals, ret.outboundUnresolved = destinationAlternatives(child.returns, nil)
-	ret = f.carryUnmodeledArguments(ret, child.returns, hm, helper, args, call, name)
+	ret = f.carryUnmodeledInputs(ret, &child, hm, helper, call, name)
 	if len(child.returns) > 1 {
 		ret.gaps = append(ret.gaps, f.gap("conditional_merge", "multiple helper returns merged without path feasibility: "+name, call))
 	}
@@ -195,38 +196,6 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		summaryShadow(f, call, hm, helper, args, ret, true, child.uses)
 	}
 	return ret, true, true
-}
-
-// carryUnmodeledArguments adds what the arguments may carry to a helper's
-// return value when a return ends in a call in the helper's own body that the
-// scanner does not model, such as a query's result rows. That value is not
-// known to be harmless: as for a call the scanner does not follow, it keeps a
-// may-dependency on the arguments, with an unknown_transfer gap. The returned
-// value and its gaps are kept. The same gap carried in by an argument does not
-// count.
-func (f *flow) carryUnmodeledArguments(ret value, returns []value, hm *sourceModule, helper *sitter.Node, args []value, call *sitter.Node, name string) value {
-	unmodeled := false
-	for _, r := range returns {
-		for _, g := range r.gaps {
-			unmodeled = unmodeled || g.Kind == "unknown_call_result" && g.At.File == hm.file && g.At.StartByte >= int(helper.StartByte()) && g.At.EndByte <= int(helper.EndByte())
-		}
-	}
-	if !unmodeled {
-		return ret
-	}
-	carried := value{}
-	for _, a := range args {
-		carried = combine(carried, a)
-	}
-	if len(carried.deps) == 0 && len(carried.gaps) == 0 {
-		return ret
-	}
-	ret = combine(ret, f.transfer(carried, "call_argument_dependency", call))
-	if len(carried.deps) == 0 {
-		return ret
-	}
-	ret.gaps = append(ret.gaps, f.gap("unknown_transfer", "helper result ends in a call that is not modeled and may carry its arguments: "+name, call))
-	return ret
 }
 
 // summaryShadow, when set by a test, observes every inline expansion so the

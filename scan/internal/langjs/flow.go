@@ -82,6 +82,9 @@ type flow struct {
 	// conditions, when set, collects the modeled conditionals of a helper body so
 	// the helper keeps its precision policy for tests that may guard content.
 	conditions *[]modeledCondition
+	// unmodeled, set in a helper body's flow, records the inputs of calls whose
+	// result is not modeled (helper_unmodeled.go).
+	unmodeled map[callSpan]unmodeledCall
 }
 
 // modeledCondition is one conditional the flow modeled precisely: its test and
@@ -1255,6 +1258,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 			fetched := f.module.evidence("fetched_content", n)
 			return value{web: "fetchedResponse", deps: []analysis.Dependency{{Source: fetched, Transfers: []analysis.Evidence{}}}}
 		}
+		f.noteUnmodeledCall(n, args, values)
 		return value{gaps: []analysis.Gap{f.gap("unknown_call_result", "sink/transport return value is not modeled", n)}}
 	}
 	if modelCall {
@@ -1335,6 +1339,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		}
 	}
 	if len(v.deps) == 0 && !f.independentCall(n) {
+		f.noteUnmodeledCall(n, args, values)
 		v.gaps = append(v.gaps, f.gap("unknown_call_result", "call result is not modeled: "+name, n))
 	}
 	v = f.transfer(v, "call_argument_dependency", n)

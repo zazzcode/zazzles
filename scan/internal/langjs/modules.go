@@ -38,9 +38,11 @@ type sourceModule struct {
 	tree           *sitter.Tree
 	funcs          map[string]*sitter.Node
 	exports        map[string]*sitter.Node
-	imports        map[string]importBinding
-	express        map[string]bool
-	receivers      map[string]bool
+	// requireExport is the module path of `module.exports = require('./x')`.
+	requireExport string
+	imports       map[string]importBinding
+	express       map[string]bool
+	receivers     map[string]bool
 	// bindings is the lazily built write index; see binding_index.go.
 	bindings *bindingIndex
 	// calls caches call-site resolutions by node; see call_index.go.
@@ -327,22 +329,38 @@ func (s *moduleSet) resolve(m *sourceModule, name string) (*sourceModule, *sitte
 				}
 			}
 		}
-	}
-	if parts := strings.Split(name, "."); len(parts) == 2 {
-		if imp, ok := m.imports[parts[0]]; ok && imp.name == "default" {
-			if target := s.importModule(m, imp.module); target != nil {
-				if fn := exportedMember(target, parts[1]); fn != nil {
-					return target, fn
+		// db.users.find, where db exports { users: require('./users') }.
+		if imp, ok := m.imports[parts[0]]; ok && (imp.name == "default" || imp.name == "*") && !memberWritten(m, parts[0], parts[1]) {
+			access := accessDefault
+			if imp.name == "*" {
+				access = importAccess(imp)
+			}
+			if sub := s.memberModule(s.importModule(m, imp.module), parts[1], access); sub != nil {
+				if hm, fn := s.moduleMember(sub, parts[2], accessRequire, 1); fn != nil {
+					return hm, fn
 				}
 			}
 		}
-		if imp, ok := m.imports[parts[0]]; ok && imp.name == "*" {
+	}
+	if len(parts) == 2 {
+		if imp, ok := m.imports[parts[0]]; ok && (imp.name == "default" || imp.name == "*") {
 			if target := s.importModule(m, imp.module); target != nil {
-				if exported := target.exports[parts[1]]; exported != nil {
-					return target, exported
+				access := accessDefault
+				if imp.name == "*" {
+					access = importAccess(imp)
 				}
-				if obj := target.exports["default"]; obj != nil && obj.Kind() == "object" {
-					return target, property(obj, parts[1], target.src)
+				if !memberWritten(m, parts[0], parts[1]) {
+					if hm, fn := s.moduleMember(target, parts[1], access, 0); fn != nil {
+						return hm, fn
+					}
+				}
+				if imp.name == "*" {
+					if exported := target.exports[parts[1]]; exported != nil {
+						return target, exported
+					}
+					if obj := target.exports["default"]; obj != nil && obj.Kind() == "object" {
+						return target, property(obj, parts[1], target.src)
+					}
 				}
 			}
 		}
@@ -368,12 +386,20 @@ func (s *moduleSet) resolve(m *sourceModule, name string) (*sourceModule, *sitte
 			key = "default"
 		}
 		if member, ok := strings.CutPrefix(key, "default."); ok {
-			return target, exportedMember(target, member)
+			if hm, fn := s.moduleMember(target, member, accessDefault, 0); fn != nil {
+				return hm, fn
+			}
+			return target, nil
 		}
 		if target.exports[key] == nil && key != "default" {
-			// require destructuring of a CommonJS module.exports object.
-			if fn := exportedMember(target, key); fn != nil {
-				return target, fn
+			// A named import or require destructuring of an export clause, a
+			// re-export or a member of module.exports.
+			if hm, fn := s.moduleMember(target, key, importAccess(imp), 0); fn != nil {
+				return hm, fn
+			}
+			// A named import has always reached a member of an exported object.
+			if hm, fn := s.moduleMember(target, key, accessDefault, 0); fn != nil {
+				return hm, fn
 			}
 		}
 		return target, target.exports[key]

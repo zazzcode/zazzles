@@ -202,7 +202,7 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 var summaryShadow func(f *flow, call *sitter.Node, hm *sourceModule, helper *sitter.Node, args []value, ret value, precise bool, uses []analysis.CandidateUse)
 
 func supportedCallee(n *sitter.Node) bool {
-	return n.Kind() == "function_declaration" || isFunction(n)
+	return n.Kind() == "function_declaration" || n.Kind() == "method_definition" || isFunction(n)
 }
 
 func functionParameters(fn *sitter.Node, src []byte) ([]boundParam, bool) {

@@ -41,9 +41,10 @@ material, set the attempt aside and restart in a fresh context.
   not cover all the code this item depends on. Record it with your result.
   Recovering coverage is the operator's work. The hold stays in force for
   verification.
-- **`group`** and **`same_operation`** members share a representative or an
-  operation, not a repair. Members can need different repairs, or none.
-  Read and prove each caller separately.
+- **`group`**, **`same_operation`** and **`shared_places`** share code, not
+  a repair. Members can need different repairs, or none. Read and prove
+  each caller separately. When an item lists `shared_places`, open the
+  [shared-code guide](shared-code.md) before changing the place.
 - **`linked`** items are independent claims on the same operation, as on
   one handler. They can depend on each other: a repair of one can change
   the value, filter or result another sees. Plan them together, change them

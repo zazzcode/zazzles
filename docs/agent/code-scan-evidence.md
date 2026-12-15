@@ -452,8 +452,15 @@ know, from a newer rule version, are left out.
 ```
 
 `shared_code_notes` holds fixed sentences on what the list leaves out: only
-entries with a recorded use, or that record a listed wrapper, are listed,
-and rule version 1 lists no middleware. A report from a build before shared
+entries with a recorded use, or that record a listed wrapper, are listed;
+no middleware is listed in rule version 1; a newer rule version's places of
+a role this build does not know are not shown. For a run of selected
+entries the notes say that places are counted only within them, and for a
+run of selected analyzer families that unjudged records are counted with
+their unjudged status, as the HTML report and the console say. An empty
+`shared_places` is then no proof that a place has no other caller. An entry
+with `uses: []` at a wrapper place and an entry in `siblings_without` have
+no item at the place; look them up by `id` in the report's `entries`. A report from a build before shared
 code gives `shared_code_recorded: false`, null `shared_places` in the
 response and in every packet, and the note that the build records no list.
 Sharing is a fact. It does not show that one repair is enough, that a caller

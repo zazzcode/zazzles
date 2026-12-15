@@ -9,15 +9,22 @@ apply it and how to prove every caller. Sharing is a fact; whether one repair is
 ## What the packet tells you
 
 - Each packet's `shared_places` names the places in the code that its use is listed at: an operation, a function the
-  input passes through (`value_step`) or a wrapper the framework analysis recorded. `[]` means none is listed.
+  input passes through (`value_step`) or a wrapper the framework analysis recorded. `[]` means none is listed, unless
+  `shared_code_notes` says that some places or entries are not shown.
 - The response's `shared_places` holds each of those places once: its location, title, counts and every entry that
   reaches it, with each listed use's `work_id`, `finding_id` and status. `selected: false` marks a caller outside your
   selection. Request its packet and read it before you change the place.
+- A wrapper entry with `uses: []` and an entry in `siblings_without` have no item at the place. A request by
+  `entry_ids` returns their other items, if any, or only `entries_without_items`, without a route or file. Find them by
+  `id` in the `entries` records of `findings.json` (`name`, `http.method`, `http.path`, `location.span.file`) or in the
+  "Shared code" section of `findings.html`; the entries with a different listed wrapper are listed only there. They may
+  bypass the wrapper: read and prove them like any other caller.
 - For a function the input passes through, `input_source_here` says where the scanner recorded the input: `inside` the
   place, `outside` it, or `mixed`. It is not where the code reads it, and it decides nothing.
-- `shared_code_notes` states the limits of the list. Only entries with a recorded use at the place, or that record
-  a listed wrapper, are listed. Middleware is not listed in reports of rule version 1. That no middleware is listed
-  proves nothing about an entry. An entry that is not listed, or that has no finding, is not shown to be safe.
+- `shared_code_notes` states the limits of the list: which entries are listed, whether middleware is listed, whether
+  the run covered only selected entries or analyzer families, and whether places of a role this build does not know
+  are left out. Read them before you rely on a count or an empty list. That no middleware is listed proves nothing
+  about an entry. An entry that is not listed, or that has no finding, is not shown to be safe.
 - `shared_code_recorded: false` means the build that wrote the report records no list, and `shared_places` is null.
   Then use `group`, `same_operation` and `linked` and the "Shared code" section of `findings.html`, if it has one.
 - None of these lists is complete: search the code.

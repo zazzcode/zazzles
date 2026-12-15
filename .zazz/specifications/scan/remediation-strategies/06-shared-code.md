@@ -189,8 +189,8 @@ facts.
 - **Scan reader** (`ReadSaved`, `validateSavedWire`): when `version` equals `SharedCodeRuleVersion`, recompute and require
   equality. Otherwise apply the shape checks and render "recorded by another rule version".
 - **Agent reader** (`agent/internal/codescan/wire_scan.go`): applies the shape checks. When `version` is above the
-  reader's rule version, places with an unknown `role` are skipped, not rejected, and the packet says "Places of a newer
-  rule version are not shown." All other shape checks apply. Absent means an older build: the packet says so (6.1).
+  reader's rule version, places with an unknown `role` are skipped, not rejected, and the packet says "These places were
+  recorded by a newer rule version than this build knows. Places of a role this build does not know are not shown." All other shape checks apply. Absent means an older build: the packet says so (6.1).
 - Schema `docs/scan/schema/zazzles.scan.findings.v4.schema.json` gains the object; the schema test reads the Go types.
 
 **Which paths compute the object for an older report.** `Enrich` runs at scan time; in the text output
@@ -347,7 +347,14 @@ An optional field on each entry, outside the entry ID inputs:
   the entry; what it checks is not established. An entry without a recorded middleware has none recorded; that does not
   prove it has none. Entries whose middleware is unresolved or conditional are named, not counted as without."
 
-### 7.3 Fixtures and criteria
+### 7.3 Noted for 06c, not decided
+
+- **`sibling_of`.** A packet reference for an item whose entry lacks a wrapper that its neighbors have: today such an
+  entry is only in the wrapper place's `siblings_without`, which names no item.
+- **A cap for places with very many callers.** A response place costs about 480 bytes per listed use; 200 callers make
+  about 97 KB, once per response. A cap with an omitted count, as for `same_operation`, would keep the packet small.
+
+### 7.4 Fixtures and criteria
 
 `testdata/shared-code/middleware/`: Express with a route argument, `router.use` on a mounted router, `app.use` before and
 after a route, an unresolved mount path, a factory used with two different arguments, a library middleware, `if (…)
@@ -501,7 +508,7 @@ question failed on 2026-12-15 (16 of 32 reachable records found, 80% needed). Do
 | AC-10 | **Offline check** over the four saved reports of 2.1 reproduces every count of the rule table, or the pull request lists each difference with its cause. The paths are private; the test reads them from `ZAZZLES_SHARED_CODE_REPORTS` and is skipped without it. No paid call and no fresh scan: the rule reads saved fields only | `TestSharedCodeSavedReports`, result in the PR |
 | AC-11 | Packet: places once per response, referenced from each item, callers outside the selection listed with work IDs, null for an older report, the version-1 middleware sentence. Where an operation place exists and `same_operation_omitted` is 0, the place's use work IDs equal the item plus its `same_operation` entries. `scan-inspect` goldens unchanged | `TestScanPacketSharedPlaces` (06b) |
 | AC-12 | Installed guide in both copies with 8.1 to 8.7 and the middleware sentence; removing the every-caller rule, the several-places rule, the two-part rule or the one-by-one closing fails a test. Every card links it; `SKILL.md` and `sources.md` route to it; fresh install, refresh, verify, rollback and remove as 02 AC-7 to AC-10 | `TestInstallSharedCodeGuidance`, `TestInstallFileList` (06b) |
-| AC-13 | 06c criteria AC-M1 to AC-M4 | Section 7.3 |
+| AC-13 | 06c criteria AC-M1 to AC-M4 | Section 7.4 |
 | AC-14 | Design test set D run and recorded with section 10's pass rows | Lead, engineers, independent verifier |
 
 ## 14. Execution
@@ -619,3 +626,16 @@ files, 06b about 15, 06c about 12.
     `shared-code.md` among the strategy guide files.
   - Size on the JavaScript capture: one selected item grows from 12,402 to 14,712 bytes (2,310 added), all seven
     items from 87,980 to 94,566 (6,586 added, 7.5%); the Python and PHP captures add 2.8 KB for one item.
+- 2026-12-15 · After the independent review of 06b, nothing blocking:
+  - 4.4's packet sentence for a newer rule version said that its places are not shown, but places of known roles are.
+    It is now the HTML report's meaning in the packet's words: "These places were recorded by a newer rule version
+    than this build knows. Places of a role this build does not know are not shown." It is shown for every newer
+    version, in place of the version-1 middleware sentence.
+  - The packet states the run's scope as the HTML report and the console do: the entry-scope sentence for a run of
+    selected entries, and one sentence each for `only_families` and `skipped_families`, naming the field instead of
+    its values. Pinned captures of a run of all HTTP entries and of one route test them.
+  - The guide says where entries without an item at a place are found, that the list of entries with a different
+    listed wrapper is only in `findings.html`, and that `[]` means none listed only when the notes limit nothing. It
+    no longer asks the reader to know the rule version. More rules of section 8 have a removal check.
+  - The packet schema ties each packet's `shared_places` to `shared_code_recorded`: null exactly when it is false.
+  - Noted for 06c (7.3): `sibling_of` and a cap for places with very many callers.

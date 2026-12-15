@@ -10,14 +10,14 @@ should improve its analysis. They belong outside `.zazz/`, alongside user docume
 | [Node input acquisition](node-inputs.md) | Transport-neutral value facts, bounded Express/Fastify/Hapi adapters and provisional model-assisted discovery |
 | [Next.js acquisition and practice](nextjs.md) | Addendum: file-system entries, Web Request API origins, wrappers as authorization context, client/server rendering rules and NX-BP practice checks |
 | [Database injection](database-injection.md) | SQL/NoSQL library contracts, source flow, branch constraints, and verdicts |
-| [Command injection](command-injection.md) | Verified Node/Python process APIs, shell/executable/argument facets, guards and outcomes |
-| [Server-side request forgery](ssrf.md) | Verified `fetch`/`axios`/Python HTTP clients, destination-operand origin, restrictions, grouped outbound observations and outcomes |
+| [Command injection](command-injection.md) | Verified Node, Python and PHP process APIs, shell/executable/argument facets, guards and outcomes |
+| [Server-side request forgery](ssrf.md) | Verified `fetch`/`axios`/Python HTTP clients and, in Symfony projects, PHP URL functions, cURL and HttpClient, destination-operand origin, restrictions, grouped outbound observations and outcomes |
 | [Unrestricted file upload](file-upload.md) | Verified PHP, Werkzeug and Express `multer` upload writes, stored-name origin, server-side type controls, served destinations and outcomes |
-| [Path traversal](path-traversal.md) | Verified Node `fs` and Python `open`/`pathlib` operations, effective path operands, containment controls and outcomes |
+| [Path traversal](path-traversal.md) | Verified Node `fs`, Python `open`/`pathlib` and PHP filesystem and `include` operations, effective path operands, containment controls and outcomes |
 | [Prototype pollution](prototype-pollution.md) | Verified JS/TS prototype writes, key-bearing inputs, and per-level controls |
 | [Code and template injection](code-injection.md) | Verified interpreter and template-source operands and their restrictions |
 | [Unsafe deserialization](deserialization.md) | Verified data operands, loader and schema facts, and byte-level integrity and class restrictions |
-| [Information exposure](information-exposure.md) | PHP diagnostic operations, the internal state they reveal, entry reach and dominating guards |
+| [Information exposure](information-exposure.md) | PHP diagnostic operations and Express error and stack output, the internal state they reveal, entry reach and dominating guards |
 | [Mass assignment](mass-assignment.md) | Request-chosen property names, key origin, key guards and the security-field census |
 | [Authorization](authorization.md) | Subject, operation, entry access and the guards that dominate a protected operation |
 | [Account security](account-security.md) | Account lookups and their branch responses, recovery secrets delivered by mail, and fast password digests |

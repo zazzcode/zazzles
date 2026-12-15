@@ -28,9 +28,13 @@ as an `unsupported_binding` gap.
   On a route registration, a verified `multer` middleware call without a custom `fileFilter` and a
   call of a listed authentication middleware are middleware with known behavior and record no
   `unresolved_factory` gap; any other call with arguments does.
-  A function a scanned module exports, called through a namespace import (`import * as ns`), is a
-  known callee: the helper flow follows it under its usual limits and the namespace binding is not
-  an unknown value. A module outside the scan keeps both gaps.
+  A function a scanned module exports, called through its module object, is a known callee: the
+  helper flow follows it under its usual limits and the module binding is not an unknown value. The
+  module object is a namespace import (`import * as ns`) or a `require` binding, and the export is
+  `export { name }`, an exported function, `exports.name`, or an object literal assigned to
+  `module.exports` whose member is a function, a method or the name of a top-level function. A class
+  instance (`module.exports = new Store()`), a member written again, and a spread or computed key
+  after the member give no callee. A module outside the scan keeps both gaps.
   A handler reference `ns.obj.method` resolves when `obj` is an exported object literal and `method`
   is a shorthand method, a function-valued property or an arrow function of it. A computed key, a
   spread in the literal, a duplicate key, an accessor, or any later assignment of the export or of

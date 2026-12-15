@@ -129,7 +129,8 @@ files remain separate claims.
 Entry coverage rides the shared model plus path-scoped Express route-chain handlers, explicit local export
 lists, verified configuration-parameter router mounts and immediate closures: Express routes and `app.use`
 handlers, GraphQL and unary gRPC contexts, and Python Flask, FastAPI, Quart, Django, Falcon, Bottle,
-Pyramid, aiohttp and WSGI dispatch. Repeated exposures of one sink are separate contexts, not separate defects.
+Pyramid, aiohttp and WSGI dispatch, in the forms listed under
+[Python entries](../python-support.md#entries-and-request-values). Repeated exposures of one sink are separate contexts, not separate defects.
 
 For PHP, [server-mapped file entries](../php-support.md) cover dynamic `include`/`require`
 (`php-include-v1`), `move_uploaded_file` (`php-upload-move-v1`) and filesystem read/write calls

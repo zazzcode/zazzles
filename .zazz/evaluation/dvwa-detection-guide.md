@@ -39,11 +39,12 @@ pinned revision.
 | 2026-11-19 | DVWA-API-CMD-01 | not keyed | positive | `HealthController.php:84`–`:88`, reached from `api/public/index.php:82` |
 | 2026-12-15 | CMD-001 | impossible level uses `escapeshellarg` | impossible level checks four numeric parts | `exec/source/impossible.php:12`–`17` splits the value at the dots and requires `is_numeric` for each of four parts. `escapeshellarg` occurs nowhere in the module. `is_numeric` accepts surrounding whitespace, also a line break, but no text that names a command |
 | 2026-12-15 | CSRF-001 | request value interpolated into the `UPDATE` | the interpolated value is an `md5` digest | `csrf/source/low.php:12` hashes the value first, and the `WHERE` value is the session user. The defect is the missing request token. The SQL text is a construction practice, not an injection |
-| 2026-12-15 | CODE-001 | help pages have a safe rendering | no control at any level | `view_help.php` does not read the security level, and `dvwaHtmlEchoMessages` does not exist |
+| 2026-12-15 | CODE-001 | help pages have a safe rendering | no control at any level | `view_help.php` never calls `dvwaSecurityLevelGet()`, its `security` parameter is unused, and `dvwaHtmlEchoMessages` does not exist |
 
 ## Scoped safe controls
 
-The impossible security level is the designed control for every module above except CODE-001: PDO prepared
+The impossible security level is the designed control for every module above except CODE-001 and
+DVWA-API-CMD-01: PDO prepared
 statements (SQLI-001), `md5` token comparison + PDO (AUTH-001/002), anti-CSRF tokens (CSRF-001),
 four numeric address parts (CMD-001), `htmlspecialchars` (XSSR-001/XSSS-001), generated name and re-encoded image
 (UPLD-001, protected control `PC-UPLD-01`), page allowlist (FI-001), host allowlist (REDIR-001).

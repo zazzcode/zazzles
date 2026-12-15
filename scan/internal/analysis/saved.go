@@ -40,6 +40,9 @@ func ValidateSaved(r *AnalysisReport) error {
 	if err := index.validateClaimLinks(r); err != nil {
 		return err
 	}
+	if err := validateSavedProtectionForms(r); err != nil {
+		return err
+	}
 	return validateSavedEvidence(r, index.uses)
 }
 

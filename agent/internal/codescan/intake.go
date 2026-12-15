@@ -160,6 +160,9 @@ func loadCaptureBytes(path string, b *budget) (capture, []byte, error) {
 	if err != nil {
 		return c, nil, err
 	}
+	if err := validateProtectionForms(c.report); err != nil {
+		return c, nil, err
+	}
 	if err := validateLoggingEvidence(c.manifest, c.report, c.index); err != nil {
 		return c, nil, err
 	}

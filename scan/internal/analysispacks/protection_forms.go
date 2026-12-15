@@ -19,12 +19,15 @@ const (
 )
 
 // ProtectionForm is one catalog row: a JS/TS repair shape and what a rescan
-// records for it. For a recognized row, Form is one canonical shape that is
+// records for it. Summary is a short phrase that names the form; Form states it
+// in full. For a recognized row, Form is one canonical shape that is
 // safe against the finding's attack and that the recognizer accepts, and
 // Example is that shape as code; every other shape the recognizer accepts is
 // named in Limit with its danger.
 type ProtectionForm struct {
-	ID          string   `json:"id"`
+	ID string `json:"id"`
+	// Summary names the form in one short phrase for a finding's recommendation.
+	Summary     string   `json:"summary"`
 	Kinds       []string `json:"kinds"`
 	Languages   []string `json:"languages"`
 	Basis       string   `json:"basis"`

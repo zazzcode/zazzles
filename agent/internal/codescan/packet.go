@@ -68,6 +68,9 @@ type packet struct {
 	Linked          []packetLink     `json:"linked"`
 	SameOperation   []packetSibling  `json:"same_operation"`
 	SameOmitted     int              `json:"same_operation_omitted"`
+	// ProtectionForms expands the use's saved protection forms; null when the
+	// report has none for this use.
+	ProtectionForms *packetProtectionForms `json:"protection_forms"`
 }
 
 type packetEntry struct {
@@ -396,6 +399,7 @@ func (x packetIndex) packet(item Item, prose packetProse) packet {
 	}
 	slices.SortFunc(p.Linked, func(a, b packetLink) int { return cmp.Compare(a.WorkID, b.WorkID) })
 	p.SameOperation, p.SameOmitted = x.sameOperation(item, u)
+	p.ProtectionForms = protectionFormsView(x.c.report, u)
 	return p
 }
 

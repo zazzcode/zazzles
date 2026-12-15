@@ -200,3 +200,36 @@ func TestDocumentOperationScannerFacts(t *testing.T) {
 		}
 	}
 }
+
+// TestRequestIgnoresProtectionForms is AC-4: protection forms are reported
+// only. A use with the field builds the same request bytes as without it, and
+// attaching the field changes no Use ID.
+func TestRequestIgnoresProtectionForms(t *testing.T) {
+	c, err := New("openai", "gpt-6-luna", "offline-no-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	use := documentUse()
+	use.ID, use.EntryID, use.InvocationContextID = "use:fixed", "entry", "context"
+	before, err := c.payloadForm(use, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	report := &analysis.AnalysisReport{Entries: []analysis.EntryPoint{{ID: "entry", Kind: "http"}},
+		DispatchBindings:   []analysis.DispatchBinding{{ID: "dispatch", EntryID: "entry", CallableID: "callable"}},
+		Callables:          []analysis.Callable{{ID: "callable", Language: "javascript"}},
+		InvocationContexts: []analysis.InvocationContext{{ID: "context", EntryID: "entry", DispatchBindingID: "dispatch"}},
+		Uses:               []analysis.CandidateUse{use}}
+	analysispacks.AttachProtectionForms(report)
+	with := report.Uses[0]
+	if with.ProtectionForms == nil || len(with.ProtectionForms.Judged) != 1 || with.ID != use.ID {
+		t.Fatalf("fixture did not get the field: %+v", with.ProtectionForms)
+	}
+	after, err := c.payloadForm(with, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(before) != string(after) || strings.Contains(string(after), "protection_forms") || strings.Contains(string(after), "mongodb-data-only") {
+		t.Fatal("protection forms changed the request bytes")
+	}
+}

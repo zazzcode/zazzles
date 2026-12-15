@@ -172,6 +172,32 @@ source-established protection from encoding, sanitization, or supported
 non-content logging. An explicit missing-input blocker can explain a
 `needs_evidence` presentation.
 
+### Protection forms
+
+A report written by a build with the
+[protection-form catalog](protection-forms.md) gives each JavaScript or
+TypeScript use the catalog covers a `protection_forms` object. The report
+saves each row the uses reference once, in `protection_form_catalog`. Both
+fields are reported only. They are never sent to a model, never part of a
+Use ID, and absent from reports written earlier, whose readers and HTML are
+unchanged.
+
+| Field | Values and interpretation |
+| --- | --- |
+| `uses[].protection_forms.language` | Language of the use's dispatch callable. JavaScript rows serve TypeScript. |
+| `uses[].protection_forms.contexts`, `context_source` | `xss_output_context`: the use's single XSS output context. `operand_slots`: the operand slots the family facts record, which are the slots request values reach for path, redirect and SSRF records, and the text and parameter slots of an SQL statement-text record. `none`: no context established and an empty list. |
+| `uses[].protection_forms.recognized`, `judged`, `not_recognized` | Sorted catalog row IDs by basis. A recognized row is listed only where a rescan records its protection for the form written at this operation: matching kind, language, environment, contexts and operation. A row with contexts is never listed under `none`. |
+| `protection_form_catalog.sha256` | Digest of the whole catalog that wrote the rows. |
+| `protection_form_catalog.rows` | Exactly the referenced rows, ascending by ID, each as the catalog states it: `summary`, `form`, `example`, `limit` and the other catalog fields. |
+
+A listed form is how a rescan recognizes a repair. It is not proof that the
+route is safe, and an unlisted repair can be correct. Readers reject a list
+that names a row missing from the saved rows, a row of another basis or
+kind, unsorted or duplicate rows, a row no use references, a digest other
+than 64 lowercase hexadecimal characters, and a list without the saved
+rows. A finding's recommendation gains one action that names each listed
+row by its summary and ID; a protection record gets none.
+
 `assessment.deduplicated_from` identifies a direct origin by Use ID. Both
 assessments must be completed with matching request digest, use kind, question
 version, provider and model. Reject reuse chains, cycles and missing origins.

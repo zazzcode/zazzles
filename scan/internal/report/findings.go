@@ -29,8 +29,9 @@ func Enrich(r *analysis.AnalysisReport) {
 	}
 	r.Findings = make([]analysis.Finding, 0, len(r.Uses))
 	present := map[string]bool{}
+	rows := savedProtectionRows(r)
 	for _, u := range r.Uses {
-		f := describe(u)
+		f := describeWith(u, rows)
 		r.Findings = append(r.Findings, f)
 		for _, id := range f.TypeIDs {
 			present[id] = true
@@ -47,6 +48,12 @@ func Enrich(r *analysis.AnalysisReport) {
 }
 
 func describe(u analysis.CandidateUse) analysis.Finding {
+	return describeWith(u, nil)
+}
+
+// describeWith presents one use. rows are the report's saved protection-form
+// catalog rows; the protection-form action is built from them only.
+func describeWith(u analysis.CandidateUse, rows map[string]analysis.ProtectionFormRow) analysis.Finding {
 	f := analysis.Finding{ID: "finding:" + u.ID, TypeIDs: findingTypeIDs(u), UseID: u.ID, EntryID: u.EntryID,
 		InvocationContextID: u.InvocationContextID,
 		RecordType:          "analysis", Status: "needs_review", Title: "Sensitive operation needs review",
@@ -324,6 +331,9 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 		describeConfiguration(u, &f)
 	}
 	f.Recommendations = scopedGuidance(u, f)
+	if action := protectionAction(u, f, rows); action != "" {
+		f.Recommendations.Actions = append(f.Recommendations.Actions, action)
+	}
 	if u.Code != nil || u.Redirect != nil {
 		describeInterpreter(u, &f)
 	}

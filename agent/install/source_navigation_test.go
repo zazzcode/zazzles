@@ -29,6 +29,27 @@ func TestInstallSourceNavigation(t *testing.T) {
 	}
 }
 
+// TestInstallSourceProtectionForms: the repair choice reads the packet's
+// protection forms and states what a listed form does not prove.
+func TestInstallSourceProtectionForms(t *testing.T) {
+	target := fixtureTarget(t)
+	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
+	for _, dir := range []string{skillDir, guidesDir} {
+		card := readFixture(t, target, dir+"/references/sources.md")
+		_, repair, _ := strings.Cut(card, "## Choose the repair")
+		repair, _, _ = strings.Cut(repair, "\n## ")
+		repair = strings.Join(strings.Fields(repair), " ")
+		for _, phrase := range []string{"packet's `protection_forms`", "Prefer a `recognized` form that the project rules allow",
+			"A `judged` form also needs the decision model's answer", "plan independent proof or choose a recognized form",
+			"not proof that the route is safe", "an unlisted repair can be correct",
+			"Never drop a project-standard protection only because it is not listed"} {
+			if !strings.Contains(repair, phrase) {
+				t.Errorf("%s repair choice omits %q", dir, phrase)
+			}
+		}
+	}
+}
+
 func TestInstallSourceDisposition(t *testing.T) {
 	target := fixtureTarget(t)
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")

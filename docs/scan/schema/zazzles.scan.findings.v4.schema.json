@@ -32,7 +32,8 @@
     },
     "files": {
       "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]
-    }
+    },
+    "protection_form_catalog": {"$ref": "#/$defs/protectionFormCatalog"}
   },
   "if": {
     "required": ["uses"],
@@ -509,6 +510,49 @@
         "controls": {"anyOf": [{"type": "array", "items": {"$ref": "#/$defs/contextReference"}}, {"type": "null"}]}
       }
     },
+    "protectionForms": {
+      "description": "Catalog row IDs, by basis, for the protection forms a rescan reads at this operation. Saved only by a build with the catalog; never sent to a model.",
+      "type": "object",
+      "required": ["language", "contexts", "context_source", "recognized", "judged", "not_recognized"],
+      "properties": {
+        "language": {"type": "string", "minLength": 1},
+        "contexts": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "context_source": {"enum": ["xss_output_context", "operand_slots", "none"]},
+        "recognized": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "judged": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "not_recognized": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
+      }
+    },
+    "protectionFormCatalog": {
+      "description": "Exactly the catalog rows the uses reference, ascending by ID, and the digest of the whole catalog.",
+      "type": "object",
+      "required": ["sha256", "rows"],
+      "properties": {
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "rows": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/protectionFormRow"}}
+      }
+    },
+    "protectionFormRow": {
+      "type": "object",
+      "required": ["id", "summary", "kinds", "languages", "basis", "library", "methods", "form", "example", "environment", "contexts", "effect", "needs_model", "limit", "recognizer"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "summary": {"type": "string", "minLength": 1},
+        "kinds": {"type": "array", "items": {"type": "string"}},
+        "languages": {"type": "array", "items": {"type": "string"}},
+        "basis": {"enum": ["recognized", "judged", "not_recognized"]},
+        "library": {"type": "string"},
+        "methods": {"type": "array", "items": {"type": "string"}},
+        "form": {"type": "string", "minLength": 1},
+        "example": {"type": "string"},
+        "environment": {"enum": ["any", "client", "server"]},
+        "contexts": {"type": "array", "items": {"type": "string"}},
+        "effect": {"type": "string", "minLength": 1},
+        "needs_model": {"type": "boolean"},
+        "limit": {"type": "string", "minLength": 1},
+        "recognizer": {"type": "string"}
+      }
+    },
     "inputFacts": {
       "type": "object",
       "properties": {
@@ -558,6 +602,7 @@
         },
         "path": {"anyOf": [{"$ref": "#/$defs/filePath"}, {"type": "null"}]},
         "input_facts": {"anyOf": [{"$ref": "#/$defs/inputFacts"}, {"type": "null"}]},
+        "protection_forms": {"$ref": "#/$defs/protectionForms"},
         "upload": {
           "anyOf": [{"$ref": "#/$defs/upload"}, {"type": "null"}]
         },

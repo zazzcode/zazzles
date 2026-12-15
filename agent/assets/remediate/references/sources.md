@@ -147,6 +147,16 @@ before editing.
   and rendered form. Record whether the original finding remains.
 - **Text output**. Follow the indexed renderer rule (starter `text-output.md`).
   Check literal text, normal interaction and every variant sharing the renderer.
+- **Protection forms**. Read the packet's `protection_forms` for the item.
+  Prefer a `recognized` form that the project rules allow, and write it as
+  its `form` states, as in its `example`; its `limit` names shapes that look
+  alike but are not that form. A `judged` form also needs the decision
+  model's answer. A rescan does not record a `not_recognized` form as
+  protection, so plan independent proof or choose a recognized form. A
+  listed form is how a rescan recognizes a repair, not proof that the route
+  is safe, and an unlisted repair can be correct. Never drop a
+  project-standard protection only because it is not listed. When the field
+  is null or lists no recognized form, the scanner made no such promise.
 
 Keep independent proof for other operations. A test for one route cannot
 establish the behavior of a sibling.

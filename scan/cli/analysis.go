@@ -101,6 +101,9 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 			report.Limitations = append(report.Limitations, summary)
 		}
 	}
+	// Protection forms are selected from the report's own facts after judgment,
+	// so they never reach a request, and before Enrich builds recommendations.
+	analysispacks.AttachProtectionForms(report)
 	reportpkg.Enrich(report)
 	bundleDir := ""
 	if outputDir != "" {

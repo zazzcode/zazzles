@@ -42,6 +42,10 @@ func TestProtectionCatalogWellFormed(t *testing.T) {
 		if hasExample := len(p.ExampleFiles()) > 0; hasExample != (jsRow && p.Basis == analysispacks.ProtectionRecognized) {
 			t.Errorf("%s: a recognized JS row, and only such a row, carries an example", p.ID)
 		}
+		// A finding's recommendation names each listed row by this phrase.
+		if p.Summary == "" || len(p.Summary) > 72 || strings.HasSuffix(p.Summary, ".") || strings.Contains(p.Summary, ". ") {
+			t.Errorf("%s: summary must be one short phrase: %q", p.ID, p.Summary)
+		}
 		if p.Form == "" || !strings.HasSuffix(p.Form, ".") {
 			t.Errorf("%s: form must be a sentence", p.ID)
 		}
@@ -202,6 +206,13 @@ framework escaper). Meet every condition in the form. A limit sentence that star
 accepted, but not this form" names a shape the scanner also records as protected although it is
 not safe; do not write it. Contexts are XSS output contexts or operand slots.
 
+A report lists, for each finding, the rows that apply at its operation in
+` + "`protection_forms`" + ` and saves those rows, with the summary named here, in
+` + "`protection_form_catalog`" + `; see [saved findings](findings-schema.md#protection-forms).
+A recognized row is listed there only where a rescan records it for the form
+written at that operation. A listed form is how a rescan recognizes a repair,
+not proof that the route is safe, and an unlisted repair can be correct.
+
 `)
 	b.WriteString("Catalog digest: `" + analysispacks.ProtectionCatalogDigest() + "`.\n")
 	sections := []struct{ basis, title string }{
@@ -224,6 +235,7 @@ not safe; do not write it. Contexts are XSS output contexts or operand slots.
 				contexts = "not specific"
 			}
 			b.WriteString("\n### `" + p.ID + "`\n\n")
+			b.WriteString("- Summary: " + p.Summary + "\n")
 			b.WriteString("- Finding kind: " + strings.Join(p.Kinds, ", ") + "\n")
 			b.WriteString("- Environment: " + p.Environment + "; contexts: " + contexts + "\n")
 			b.WriteString("- Effect: " + p.Effect + "; needs the decision model: " + model + "\n")

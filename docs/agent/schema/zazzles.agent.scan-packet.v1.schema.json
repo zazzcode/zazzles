@@ -347,7 +347,7 @@
     "packet": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["work_id", "finding_id", "use_id", "status", "action", "assessment_state", "kind", "type_ids", "finding", "entry", "caller", "operation", "evidence", "evidence_omitted", "claim", "blockers", "holds", "judgment", "group", "linked", "same_operation", "same_operation_omitted"],
+      "required": ["work_id", "finding_id", "use_id", "status", "action", "assessment_state", "kind", "type_ids", "finding", "entry", "caller", "operation", "evidence", "evidence_omitted", "claim", "blockers", "holds", "judgment", "group", "linked", "same_operation", "same_operation_omitted", "protection_forms"],
       "properties": {
         "work_id": {"$ref": "#/$defs/workID"},
         "finding_id": {"$ref": "#/$defs/opaque512"},
@@ -378,7 +378,39 @@
         },
         "linked": {"type": "array", "items": {"$ref": "#/$defs/link"}},
         "same_operation": {"type": "array", "items": {"$ref": "#/$defs/sibling"}, "maxItems": 64},
-        "same_operation_omitted": {"$ref": "#/$defs/count"}
+        "same_operation_omitted": {"$ref": "#/$defs/count"},
+        "protection_forms": {"anyOf": [{"$ref": "#/$defs/protectionForms"}, {"type": "null"}]}
+      }
+    },
+    "protectionForms": {
+      "description": "The use's saved protection forms with each catalog row expanded. A recognized form is how a rescan recognizes a repair, not proof that the route is safe.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["catalog_sha256", "language", "contexts", "context_source", "recognized", "judged", "not_recognized"],
+      "properties": {
+        "catalog_sha256": {"$ref": "#/$defs/sha256"},
+        "language": {"type": "string", "minLength": 1},
+        "contexts": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "context_source": {"enum": ["xss_output_context", "operand_slots", "none"]},
+        "recognized": {"type": "array", "items": {"$ref": "#/$defs/protectionForm"}},
+        "judged": {"type": "array", "items": {"$ref": "#/$defs/protectionForm"}},
+        "not_recognized": {"type": "array", "items": {"$ref": "#/$defs/protectionForm"}}
+      }
+    },
+    "protectionForm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "summary", "form", "example", "environment", "contexts", "effect", "needs_model", "limit"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "summary": {"type": "string", "minLength": 1},
+        "form": {"type": "string", "minLength": 1},
+        "example": {"type": "string"},
+        "environment": {"enum": ["any", "client", "server"]},
+        "contexts": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "effect": {"type": "string", "minLength": 1},
+        "needs_model": {"type": "boolean"},
+        "limit": {"type": "string", "minLength": 1}
       }
     },
     "packetResponse": {

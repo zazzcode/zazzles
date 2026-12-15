@@ -34,6 +34,10 @@ var nativeRequiredFields = map[reflect.Type][]string{
 	reflect.TypeFor[savedPathGroup]():                             {"group", "key", "dependencies", "status"},
 	reflect.TypeFor[savedResolution]():                            {"question", "question_version", "answer", "verified"},
 	reflect.TypeFor[savedOmission]():                              {"kind", "span", "bytes"},
+	reflect.TypeFor[savedProtectionForms]():                       {"language", "contexts", "context_source", "recognized", "judged", "not_recognized"},
+	reflect.TypeFor[savedProtectionCatalog]():                     {"sha256", "rows"},
+	reflect.TypeFor[savedProtectionRow](): {"id", "summary", "kinds", "languages", "basis", "library", "methods", "form", "example",
+		"environment", "contexts", "effect", "needs_model", "limit", "recognizer"},
 }
 
 func nativeListElement(t reflect.Type, name string) reflect.Type {
@@ -53,7 +57,9 @@ func nativeNonNullIfPresent(t reflect.Type, key string) bool {
 	case reflect.TypeFor[loggingWitness](), reflect.TypeFor[loggingArgument](), reflect.TypeFor[loggingInput]():
 		return true
 	case reflect.TypeFor[report]():
-		return key == "findings"
+		return oneOf(key, "findings", "protection_form_catalog")
+	case reflect.TypeFor[scanUse]():
+		return key == "protection_forms"
 	case reflect.TypeFor[scanFinding]():
 		return oneOf(key, "grouped_into", "grouped_use_ids", "linked_use_ids", "related_findings")
 	case reflect.TypeFor[assessment]():

@@ -15,6 +15,10 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
+const protectionFormsJSON = `"protection_forms":{"language":"javascript","contexts":[],"context_source":"none","recognized":[],"judged":[],"not_recognized":["row"]},`
+
+var protectionCatalogJSON = `"protection_form_catalog":{"sha256":"` + strings.Repeat("a", 64) + `","rows":[{"id":"row","summary":"a form","kinds":["example"],"languages":["javascript"],"basis":"not_recognized","library":"","methods":[],"form":"A form.","example":"","environment":"any","contexts":[],"effect":"none","needs_model":false,"limit":"A limit.","recognizer":""}]}`
+
 func TestSavedReportSchema(t *testing.T) {
 	const samples = "../../../docs/samples"
 	const pythonSample = "../../../docs/samples/python-insecure-app/findings.json"
@@ -61,6 +65,9 @@ func TestSavedReportSchema(t *testing.T) {
 		{name: "negative byte offset", data: strings.Replace(row, `"end_byte":4`, `"end_byte":-1`, 1), rejectAt: "$.uses[0].sink.span.end_byte"},
 		{name: "invalid hash", data: strings.Replace(row, `"sha256":""`, `"sha256":"123"`, 1), rejectAt: "$.uses[0].sink.sha256"},
 		{name: "bad member ID", data: strings.Replace(row, `"id":"opaque"`, `"id":"opaque","grouped_use_ids":[2]`, 1), rejectAt: "$.findings[0].grouped_use_ids[0]"},
+		{name: "protection forms", data: strings.Replace(strings.Replace(row, `"kind":"example",`, `"kind":"example",`+protectionFormsJSON, 1), `"uses":[{`, protectionCatalogJSON+`,"uses":[{`, 1)},
+		{name: "protection form context source", data: strings.Replace(strings.Replace(row, `"kind":"example",`, `"kind":"example",`+strings.Replace(protectionFormsJSON, `"none"`, `"guess"`, 1), 1), `"uses":[{`, protectionCatalogJSON+`,"uses":[{`, 1), rejectAt: "$.uses[0].protection_forms.context_source"},
+		{name: "protection catalog digest", data: strings.Replace(row, `"uses":[{`, strings.Replace(protectionCatalogJSON, `"sha256":"`+strings.Repeat("a", 64)+`"`, `"sha256":"A"`, 1)+`,"uses":[{`, 1), rejectAt: "$.protection_form_catalog.sha256"},
 		{name: "bad discharge reference type", data: strings.Replace(row, `"status":"not_run"`, `"status":"not_run","resolutions":[{"question":"q","question_version":"v1","answer":"a","verified":true,"dependency":"zero"}]`, 1), rejectAt: "$.uses[0].assessment.resolutions[0].dependency"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -26,12 +26,20 @@ framework escaper). Meet every condition in the form. A limit sentence that star
 accepted, but not this form" names a shape the scanner also records as protected although it is
 not safe; do not write it. Contexts are XSS output contexts or operand slots.
 
-Catalog digest: `5812c1c17f0ac7f03fbe7107ebe81241302dc548ddb7cbd3cb4ca0e9f66a4784`.
+A report lists, for each finding, the rows that apply at its operation in
+`protection_forms` and saves those rows, with the summary named here, in
+`protection_form_catalog`; see [saved findings](findings-schema.md#protection-forms).
+A recognized row is listed there only where a rescan records it for the form
+written at that operation. A listed form is how a rescan recognizes a repair,
+not proof that the route is safe, and an unlisted repair can be correct.
+
+Catalog digest: `1a0a31d608b615db642b454773940b3be55d0369f2c744e20bcbfd5820170e21`.
 
 ## Recognized forms
 
 ### `path.js.allowlist`
 
+- Summary: a constant allow-list of file names
 - Finding kind: path_traversal_candidate
 - Environment: any; contexts: path
 - Effect: contained; needs the decision model: yes
@@ -62,6 +70,7 @@ app.get('/file', (req, res) => {
 
 ### `path.js.commonpath`
 
+- Summary: no JavaScript form
 - Finding kind: path_traversal_candidate
 - Environment: any; contexts: path
 - Effect: contained; needs the decision model: yes
@@ -72,6 +81,7 @@ app.get('/file', (req, res) => {
 
 ### `path.js.component_sanitizer`
 
+- Summary: `replace(/[^a-zA-Z0-9_-]/g, '_')` in a Next.js project
 - Finding kind: path_traversal_candidate
 - Environment: server; contexts: path
 - Effect: contained; needs the decision model: yes
@@ -102,6 +112,7 @@ export async function POST(request: Request) {
 
 ### `path.js.framework_root`
 
+- Summary: `res.sendFile(value, { root: DIR })`
 - Finding kind: path_traversal_candidate
 - Environment: server; contexts: path
 - Effect: contained; needs the decision model: yes
@@ -125,6 +136,7 @@ app.get('/download', (req, res) => {
 
 ### `path.js.library_entry_check`
 
+- Summary: adm-zip 0.4.11 or later with `extractAllTo`
 - Finding kind: path_traversal_candidate
 - Environment: server; contexts: archive
 - Effect: contained; needs the decision model: yes
@@ -153,6 +165,7 @@ app.post('/import', (req, res) => {
 
 ### `path.js.prefix_boundary`
 
+- Summary: `path.resolve`, then `startsWith(BASE + path.sep)`
 - Finding kind: path_traversal_candidate
 - Environment: any; contexts: path
 - Effect: contained; needs the decision model: yes
@@ -182,6 +195,7 @@ app.get('/file', (req, res) => {
 
 ### `path.js.relative`
 
+- Summary: `path.resolve`, then a `path.relative` check
 - Finding kind: path_traversal_candidate
 - Environment: any; contexts: path
 - Effect: contained; needs the decision model: yes
@@ -213,6 +227,7 @@ app.get('/file', (req, res) => {
 
 ### `path.js.single_component`
 
+- Summary: a route parameter checked for `/`, `\` and `..`
 - Finding kind: path_traversal_candidate
 - Environment: server; contexts: path
 - Effect: contained; needs the decision model: yes
@@ -242,6 +257,7 @@ app.get('/files/:name', (req, res) => {
 
 ### `redirect.js.fixed-origin`
 
+- Summary: a literal path prefix such as `'/account/'`
 - Finding kind: open_redirect_candidate
 - Environment: any; contexts: destination
 - Effect: fixed_origin; needs the decision model: no
@@ -266,6 +282,7 @@ app.get('/continue', (req, res) => {
 
 ### `redirect.js.fixed-prefix`
 
+- Summary: the application's own absolute URL as prefix
 - Finding kind: open_redirect_candidate
 - Environment: any; contexts: destination
 - Effect: fixed_origin; needs the decision model: no
@@ -290,6 +307,7 @@ app.get('/continue', (req, res) => {
 
 ### `xss.js.allowlist-replace`
 
+- Summary: `value.replace(/[^\w-]/g, '')`
 - Finding kind: xss_candidate
 - Environment: any; contexts: html_text, html_attribute, unquoted_attribute, url
 - Effect: sanitized; needs the decision model: yes
@@ -314,6 +332,7 @@ app.get('/tag', (req, res) => {
 
 ### `xss.js.angular-default-sanitization`
 
+- Summary: Angular `[innerHTML]`, `[href]` or `[src]` binding, no trust bypass
 - Finding kind: xss_candidate
 - Environment: client; contexts: html_text, url
 - Effect: sanitized; needs the decision model: yes
@@ -340,6 +359,7 @@ export class Page {
 
 ### `xss.js.delete-angles`
 
+- Summary: `value.replace(/[<>"']/g, '')`
 - Finding kind: xss_candidate
 - Environment: any; contexts: html_text, html_attribute
 - Effect: sanitized; needs the decision model: yes
@@ -367,6 +387,7 @@ app.get('/greet', (req, res) => {
 
 ### `xss.js.dompurify`
 
+- Summary: `DOMPurify.sanitize(value)` as an element's whole innerHTML
 - Finding kind: xss_candidate
 - Environment: client; contexts: html_text
 - Effect: sanitized; needs the decision model: yes
@@ -395,6 +416,7 @@ document.getElementById('preview').innerHTML = DOMPurify.sanitize(params.get('ht
 
 ### `xss.js.ejs-escaped-output`
 
+- Summary: EJS escaped output `<%= value %>`
 - Finding kind: xss_candidate
 - Environment: server; contexts: html_text, html_attribute
 - Effect: encoded; needs the decision model: yes
@@ -422,6 +444,7 @@ app.get('/greet', (req, res) => res.render('greet', { name: req.query.name }));
 
 ### `xss.js.entities-encode`
 
+- Summary: `encodeHTML(value)` from entities
 - Finding kind: xss_candidate
 - Environment: any; contexts: html_text, html_attribute
 - Effect: encoded; needs the decision model: yes
@@ -451,6 +474,7 @@ app.get('/greet', (req, res) => {
 
 ### `xss.js.escape-html`
 
+- Summary: `escapeHtml(value)` from escape-html
 - Finding kind: xss_candidate
 - Environment: any; contexts: html_text, html_attribute
 - Effect: encoded; needs the decision model: yes
@@ -478,6 +502,7 @@ app.get('/greet', (req, res) => {
 
 ### `xss.js.handlebars-escaped-output`
 
+- Summary: hbs escaped output `{{value}}`
 - Finding kind: xss_candidate
 - Environment: server; contexts: html_text, html_attribute
 - Effect: encoded; needs the decision model: yes
@@ -505,6 +530,7 @@ app.get('/greet', (req, res) => res.render('greet', { name: req.query.name }));
 
 ### `xss.js.he-encode`
 
+- Summary: `he.encode(value)`
 - Finding kind: xss_candidate
 - Environment: any; contexts: html_text, html_attribute
 - Effect: encoded; needs the decision model: yes
@@ -534,6 +560,7 @@ app.get('/greet', (req, res) => {
 
 ### `xss.js.isomorphic-dompurify`
 
+- Summary: `DOMPurify.sanitize(value)` from isomorphic-dompurify
 - Finding kind: xss_candidate
 - Environment: any; contexts: html_text
 - Effect: sanitized; needs the decision model: yes
@@ -563,6 +590,7 @@ app.post('/preview', (req, res) => {
 
 ### `xss.js.json-script-escape`
 
+- Summary: `JSON.stringify(value)` with every `<` escaped, as a script expression
 - Finding kind: xss_candidate
 - Environment: any; contexts: script
 - Effect: encoded; needs the decision model: yes
@@ -588,6 +616,7 @@ app.get('/page', (req, res) => {
 
 ### `xss.js.react-text-child`
 
+- Summary: the value as a React element child
 - Finding kind: xss_candidate
 - Environment: client; contexts: html_text
 - Effect: encoded; needs the decision model: yes
@@ -609,6 +638,7 @@ export const Greeting = () => <p>{name}</p>;
 
 ### `xss.js.sanitize-html`
 
+- Summary: `sanitizeHtml(value)` from sanitize-html 2.17.4 or later
 - Finding kind: xss_candidate
 - Environment: any; contexts: html_text
 - Effect: sanitized; needs the decision model: yes
@@ -639,6 +669,7 @@ app.post('/preview', (req, res) => {
 
 ### `xss.js.vue-text-interpolation`
 
+- Summary: Vue text interpolation `{{ value }}`
 - Finding kind: xss_candidate
 - Environment: client; contexts: html_text
 - Effect: encoded; needs the decision model: yes
@@ -662,6 +693,7 @@ const name = new URLSearchParams(location.search).get('name');
 
 ### `command.js.guard-contracts`
 
+- Summary: a rejecting control before the process call
 - Finding kind: command_execution_candidate
 - Environment: server; contexts: not specific
 - Effect: model_judged; needs the decision model: yes
@@ -672,6 +704,7 @@ const name = new URLSearchParams(location.search).get('name');
 
 ### `nosql.js.mongodb-data-only`
 
+- Summary: request values only as scalar data
 - Finding kind: nosql_query_candidate
 - Environment: server; contexts: not specific
 - Effect: model_judged; needs the decision model: yes
@@ -682,6 +715,7 @@ const name = new URLSearchParams(location.search).get('name');
 
 ### `redirect.js.parsed-origin-compare`
 
+- Summary: `new URL(value)` with its origin compared to a fixed value
 - Finding kind: open_redirect_candidate
 - Environment: any; contexts: destination
 - Effect: model_judged; needs the decision model: yes
@@ -692,6 +726,7 @@ const name = new URLSearchParams(location.search).get('name');
 
 ### `sql.js.bound-parameters`
 
+- Summary: request values only as bound parameters
 - Finding kind: sql_query_candidate
 - Environment: any; contexts: sql_parameters
 - Effect: bound_parameter; needs the decision model: yes
@@ -702,6 +737,7 @@ const name = new URLSearchParams(location.search).get('name');
 
 ### `ssrf.js.host-allowlist`
 
+- Summary: a parsed URL checked against a host allow-list
 - Finding kind: ssrf_candidate
 - Environment: server; contexts: destination
 - Effect: model_judged; needs the decision model: yes
@@ -714,6 +750,7 @@ const name = new URLSearchParams(location.search).get('name');
 
 ### `redirect.js.table-lookup`
 
+- Summary: a destination looked up in a constant table
 - Finding kind: open_redirect_candidate
 - Environment: any; contexts: not specific
 - Effect: none; needs the decision model: no
@@ -724,6 +761,7 @@ const name = new URLSearchParams(location.search).get('name');
 
 ### `xss.js.encoder-with-options`
 
+- Summary: a listed encoder called with options
 - Finding kind: xss_candidate
 - Environment: any; contexts: not specific
 - Effect: none; needs the decision model: no
@@ -734,6 +772,7 @@ const name = new URLSearchParams(location.search).get('name');
 
 ### `xss.js.script-serializer`
 
+- Summary: a script serializer package
 - Finding kind: xss_candidate
 - Environment: any; contexts: not specific
 - Effect: none; needs the decision model: no
@@ -744,6 +783,7 @@ const name = new URLSearchParams(location.search).get('name');
 
 ### `xss.js.unlisted-sanitizer`
 
+- Summary: an unlisted sanitizer or encoder package
 - Finding kind: xss_candidate
 - Environment: any; contexts: not specific
 - Effect: none; needs the decision model: no

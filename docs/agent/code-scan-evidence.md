@@ -411,6 +411,21 @@ same file and byte span, so a shared helper's callers appear together. It
 lists only callers the saved report has a use for. Capped lists report how
 many entries they left out.
 
+`protection_forms` lists the catalog forms a rescan reads at this operation,
+from the saved [protection forms](../scan/findings-schema.md#protection-forms).
+Each listed ID is expanded to its saved row: `summary`, `form`, `example`,
+`environment`, `contexts`, `effect`, `needs_model` and `limit`, so an
+implementer can apply a form from the packet alone. Write a `recognized`
+form as its `form` states, as in its `example`; its `limit` names shapes the
+scanner also accepts that are not that form. A `judged` form also needs the
+decision model's answer. A rescan does not record a `not_recognized` form as
+protection. A listed form is how a rescan recognizes a repair, not proof
+that the route is safe, and an unlisted repair can be correct.
+`context_source` `none` means the scanner established no context, so no form
+with a context is listed. The field is null when the saved use has none,
+including every report written before the catalog. The Agent rejects a
+report whose lists and saved rows disagree.
+
 After an edit changes an entry ID, run [`scan-locate`](#find-an-entry-after-editing-its-registration),
 read `current_entry_id` and request a packet over the current capture with
 `entry_ids`. Work IDs in that packet belong to the current capture. The

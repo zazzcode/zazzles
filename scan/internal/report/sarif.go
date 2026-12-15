@@ -51,6 +51,9 @@ func SARIF(report *analysis.AnalysisReport) map[string]any {
 		if use.InputFacts != nil {
 			props["scan.inputFacts"] = use.InputFacts
 		}
+		if use.ProtectionForms != nil {
+			props["scan.protectionForms"] = use.ProtectionForms
+		}
 		if use.Kind == "outbound_http_candidate" && use.Outbound != nil {
 			props["scan.outbound"] = use.Outbound
 		}

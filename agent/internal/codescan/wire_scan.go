@@ -197,10 +197,12 @@ type scanUse struct {
 	Exposure        *struct {
 		Guards []evidence `json:"guards"`
 	} `json:"exposure"`
-	Enumeration    *savedEnumeration    `json:"enumeration"`
-	Recovery       *savedRecovery       `json:"recovery"`
-	PasswordHash   *savedPasswordHash   `json:"password_hash"`
-	MassAssignment *savedMassAssignment `json:"mass_assignment"`
+	Enumeration *savedEnumeration `json:"enumeration"`
+	// ProtectionForms is absent in reports written before the catalog.
+	ProtectionForms *savedProtectionForms `json:"protection_forms"`
+	Recovery        *savedRecovery        `json:"recovery"`
+	PasswordHash    *savedPasswordHash    `json:"password_hash"`
+	MassAssignment  *savedMassAssignment  `json:"mass_assignment"`
 }
 
 type assessment struct {
@@ -259,9 +261,11 @@ type report struct {
 		Kind  string `json:"kind"`
 		ID    string `json:"id"`
 	} `json:"selected_scope"`
-	Only      []string `json:"only_families"`
-	Skipped   []string `json:"skipped_families"`
-	Discovery []struct {
+	// ProtectionFormCatalog holds the rows the uses' protection_forms reference.
+	ProtectionFormCatalog *savedProtectionCatalog `json:"protection_form_catalog"`
+	Only                  []string                `json:"only_families"`
+	Skipped               []string                `json:"skipped_families"`
+	Discovery             []struct {
 		Provider      string `json:"provider"`
 		Protocol      string `json:"protocol"`
 		RequestDigest string `json:"request_digest"`

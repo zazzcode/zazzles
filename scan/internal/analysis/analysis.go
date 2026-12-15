@@ -73,24 +73,28 @@ type CandidateUse struct {
 	// StoredOrigin is write-set evidence for a record whose stored origin is
 	// unresolved (blocked by storage_origin_unresolved). It is evidence, not a
 	// verdict: the record stays Review.
-	StoredOrigin        *StoredOriginFacts `json:"stored_origin,omitempty"`
-	APIModel            *APIModel          `json:"api_model,omitempty"`
-	ControlEdges        []ControlEdge      `json:"control_edges,omitempty"`
-	Check               *Check             `json:"check,omitempty"`
-	Completeness        *Completeness      `json:"completeness,omitempty"`
-	ID                  string             `json:"id"`
-	EntryID             string             `json:"entry_id"`
-	InvocationContextID string             `json:"invocation_context_id"`
-	EntryKind           string             `json:"-"`
-	EntryFacts          *EntryPoint        `json:"-"`
-	InvocationFacts     *InvocationContext `json:"-"`
-	DispatchFacts       *DispatchBinding   `json:"-"`
-	Kind                string             `json:"kind"`
-	Sink                Evidence           `json:"sink"`
-	Dependencies        []Dependency       `json:"dependencies"`
-	Context             []Evidence         `json:"context"`
-	Gaps                []Gap              `json:"gaps"`
-	Assessment          Assessment         `json:"assessment"`
+	StoredOrigin *StoredOriginFacts `json:"stored_origin,omitempty"`
+	APIModel     *APIModel          `json:"api_model,omitempty"`
+	ControlEdges []ControlEdge      `json:"control_edges,omitempty"`
+	Check        *Check             `json:"check,omitempty"`
+	Completeness *Completeness      `json:"completeness,omitempty"`
+	// ProtectionForms lists the catalog forms a rescan can record for this
+	// operation. It is reported only, never sent to a model, and outside the
+	// Use ID inputs.
+	ProtectionForms     *UseProtectionForms `json:"protection_forms,omitempty"`
+	ID                  string              `json:"id"`
+	EntryID             string              `json:"entry_id"`
+	InvocationContextID string              `json:"invocation_context_id"`
+	EntryKind           string              `json:"-"`
+	EntryFacts          *EntryPoint         `json:"-"`
+	InvocationFacts     *InvocationContext  `json:"-"`
+	DispatchFacts       *DispatchBinding    `json:"-"`
+	Kind                string              `json:"kind"`
+	Sink                Evidence            `json:"sink"`
+	Dependencies        []Dependency        `json:"dependencies"`
+	Context             []Evidence          `json:"context"`
+	Gaps                []Gap               `json:"gaps"`
+	Assessment          Assessment          `json:"assessment"`
 }
 
 // Assessment preserves the judge's result independently from structural evidence.
@@ -195,6 +199,9 @@ type AnalysisReport struct {
 	// never use a model request.
 	Practice        []PracticeObservation `json:"practice_observations,omitempty"`
 	SkippedFamilies []string              `json:"skipped_families,omitempty"`
+	// ProtectionFormCatalog holds the catalog rows the uses' protection_forms
+	// reference; omitted when none does.
+	ProtectionFormCatalog *ProtectionFormCatalog `json:"protection_form_catalog,omitempty"`
 }
 
 // GuidelinesRef identifies the embedded language analysis guidelines used for a report.

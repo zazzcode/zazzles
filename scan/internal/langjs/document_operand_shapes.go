@@ -642,10 +642,14 @@ func comparedOperand(text string) string {
 	return ""
 }
 
-// constructsRegExp reports a new RegExp(...) expression in n.
+// constructsRegExp reports a new RegExp(...) expression in n whose RegExp is
+// the native one: not imported and not bound by any scope around it.
 func constructsRegExp(m *sourceModule, n *sitter.Node) bool {
+	if _, imported := m.imports["RegExp"]; imported {
+		return false
+	}
 	if n.Kind() == "new_expression" {
-		if c := n.ChildByFieldName("constructor"); c != nil && c.Utf8Text(m.src) == "RegExp" {
+		if c := n.ChildByFieldName("constructor"); c != nil && c.Utf8Text(m.src) == "RegExp" && !boundBelow(m, c, "RegExp", nil) {
 			return true
 		}
 	}

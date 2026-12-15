@@ -177,6 +177,16 @@ export default async function handler(req, res) {
   const { login = '' } = JSON.parse(req.body.payload, revive);
   return res.json(await items.findOne({ login }));
 }`, "contains `new RegExp(...)`", "", nil},
+		{"reviver with a shadowed RegExp", `const revive = (key, value) => { const RegExp = String; return typeof value === 'string' ? new RegExp(value) : value; };
+export default async function handler(req, res) {
+  const { login = '' } = JSON.parse(req.body.payload, revive);
+  return res.json(await items.findOne({ login }));
+}`, "", "regular expression object", nil},
+		{"reviver whose parameter is named RegExp", `const revive = (key, value, RegExp) => (typeof value === 'string' ? new RegExp(value) : value);
+export default async function handler(req, res) {
+  const { login = '' } = JSON.parse(req.body.payload, revive);
+  return res.json(await items.findOne({ login }));
+}`, "", "regular expression object", nil},
 		{"reviver without patterns", `const revive = (key, value) => (key.startsWith('$') ? undefined : value);
 export default async function handler(req, res) {
   const { login = '' } = JSON.parse(req.body.payload, revive);

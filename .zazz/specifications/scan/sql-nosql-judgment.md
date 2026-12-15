@@ -372,3 +372,42 @@ mention of the source's root is now allowed only as the object of a non-computed
 assignment, update or delete target, not a callee and not read further; every other mention still fails the
 guard. Tests: `TestDocumentOperandSiblingMethodCheck` (method check on `req` and on `request`; `req.method = …`,
 `req.method.call(…)` and a statement that also reads `req.body` withhold).
+
+### 2026-12-15 — Round 7, r4: the sibling sentence states syntax
+
+- **False:** `res.req.body.a = res.req.body.b; const { a, b } = req.body; if (typeof a …) return` passed the
+  sibling guard (the alias names `res`, not `req`) and the scanner said the lines "contain no `typeof` test of
+  `b`". The alias analysis is not extended. When the lines apply `typeof` only to siblings (and answer-only
+  `if` conditions), the sentence now says what the syntax shows: the lines "apply `typeof` to `a`, another
+  property of the object pattern at line N that binds `b`, and not to `b`" (plural: "`a` and `c`, other
+  properties"). That is true however the values were assigned. The guard is unchanged and now only decides
+  whether the sentence is made, so the observation count stays as on `af99706b`.
+- **Sentence audit.** Each sentence the code can emit, checked as literal syntax against assignment (A),
+  aliasing (L), shadowing (S) and control flow (C):
+
+| Sentence | Verdict |
+|---|---|
+| `$expr` / expression-stage position | True: literal keys of the call's own object literal; names the operand, claims nothing about its value |
+| Non-stopping check ("only calls methods of the response `res`") | False under S/A: `res` can be rebound (`catch (res)`, `var res`, `res = …`). Now "only calls methods of `res`" |
+| Converted copy | True: the test has no identifier outside unshadowed native conversions; "the steps read" are the traced steps |
+| Catch keeps the value ("only calls response methods") | False under S (`catch (res)`): now "only calls methods of `res`". False under C/A: a closure or hoisted function the `try` calls, or `for (key of …)` in the `try`, can write the value; now withheld (`functionAssigns`, for-in/of writes in `assignsTarget`) |
+| Body value / `JSON.parse` value and steps | True: states the traced steps; a for-in/of write now also counts as a reassignment |
+| No `typeof` test of the value | True except the sibling case above; now the sibling form |
+| Answer-only `if` named by line ("methods of the response `res`") | False under S (a nested function or block can rebind `res`). Now "methods of `res`" |
+| Passed to an unread call; function holding the call; route middleware | True: the list is not claimed complete; the two clauses are disclaimers |
+| One-level key filter | True: the matched form passes values through unchanged |
+| Reviver contains `new RegExp(...)` | False under S (an imported `RegExp`, or one declared or a parameter in a scope around it): now withheld |
+
+- **Fixture effect.** Across the 191 records that the scan test suites produce with an operand-fact pass, the
+  number of facts per record is unchanged; 11 records change text (5 sibling sentences, 6 "methods of `res`").
+- **Tests:** `TestDocumentOperandSiblingAlias` (the reviewer's input; fails on `af99706b`),
+  `TestDocumentOperandSiblingWordingForms` (two siblings, a later name of the value, an answer-only `if`),
+  `TestDocumentOperandSiblingField` and `TestDocumentOperandSiblingMethodCheck` (now expect the sibling form
+  and never the denial), `TestDocumentOperandFactsLiterallyTrue` (`catch (res)`, closure, hoisted function,
+  `for (key of …)`), `TestDocumentOperandObservations` (a `RegExp` declared in the reviver or named by its parameter).
+
+| AC | Criterion | Status |
+|---|---|---|
+| N26 | The reviewer's alias input fails on `af99706b` and passes now; no sentence denies a sibling-joined test | Met: `TestDocumentOperandSiblingAlias` |
+| N27 | Every emitted sentence listed with a verdict; each false shape found has a failing-first test | Met: table above |
+| N28 | Gates green | Met offline; paid result to be re-measured by the lead |

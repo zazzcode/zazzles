@@ -131,7 +131,7 @@ func TestDocumentOperandFacts(t *testing.T) {
   try { key = new ObjectId(key); }
   catch { res.status(400); }
   return res.json(await items.findOne({ _id: key }));
-}`, "only calls response methods and does not replace `key`"},
+}`, "only calls methods of `res` and does not replace `key`"},
 		// A catch with a return at any depth may stop the request: no sentence.
 		{"catch with a conditional return", `export default async function handler(req, res) {
   let key = req.body?.id;

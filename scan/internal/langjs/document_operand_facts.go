@@ -403,7 +403,7 @@ func (p *operandProof) checkFacts(values []operandValue) []operandFact {
 			// The branch only calls response methods: it neither returns nor
 			// throws. The test itself may throw; nothing is said about it.
 			if st.ChildByFieldName("alternative") == nil && answerOnly(m, cons, p.res) && answers(m, cons) {
-				out = append(out, operandFact{m, st, codeText(m, st) + " (line " + lineOf(st) + "): its branch neither returns nor throws and only calls methods of the response `" + p.res + "`, so when its test is true the branch stops the request only if one of those calls throws."})
+				out = append(out, operandFact{m, st, codeText(m, st) + " (line " + lineOf(st) + "): its branch neither returns nor throws and only calls methods of `" + p.res + "`, so when its test is true the branch stops the request only if one of those calls throws."})
 				continue
 			}
 			if !mayExit(m, cons) || hasFunction(test) {
@@ -484,8 +484,9 @@ var conversionCallees = map[string]bool{"String": true, "Number": true, "Boolean
 // catchKeeps reports a try statement after which name may still hold the
 // value it had before it: name is assigned once in the try block, not inside
 // a loop, the catch block does not assign it and is empty or only calls
-// response methods, and any finally block is empty. conv is the assigned
-// call; quiet reports an empty catch block.
+// response methods, any finally block is empty, and no function anywhere in
+// the handler assigns it (a closure or hoisted function the try calls could).
+// conv is the assigned call; quiet reports an empty catch block.
 func (p *operandProof) catchKeeps(st *sitter.Node, name string) (conv *sitter.Node, quiet, ok bool) {
 	m := p.hm
 	block, handler := st.ChildByFieldName("body"), st.ChildByFieldName("handler")
@@ -500,6 +501,9 @@ func (p *operandProof) catchKeeps(st *sitter.Node, name string) (conv *sitter.No
 	if f := st.ChildByFieldName("finalizer"); f != nil && !emptyBlock(f.ChildByFieldName("body")) {
 		return nil, false, false
 	}
+	if functionAssigns(m, p.body, name) {
+		return nil, false, false
+	}
 	count, looped := 0, false
 	var walk func(x *sitter.Node, loop bool)
 	walk = func(x *sitter.Node, loop bool) {
@@ -509,6 +513,10 @@ func (p *operandProof) catchKeeps(st *sitter.Node, name string) (conv *sitter.No
 		switch x.Kind() {
 		case "for_statement", "for_in_statement", "while_statement", "do_statement":
 			loop = true
+			if assignsTarget(m, x, name) { // for (name of xs)
+				count++
+				looped = true
+			}
 		case "assignment_expression", "augmented_assignment_expression", "update_expression":
 			if assignsTarget(m, x, name) {
 				count++
@@ -553,7 +561,7 @@ func (p *operandProof) catchFacts(st *sitter.Node, values []operandValue) []oper
 			}
 			text := "If " + codeText(m, conv) + " throws, the catch block (line " + lineOf(handler) + ") neither stops the request nor replaces `" + name + "`, so after it `" + name + "` still holds the value it had before the try statement."
 			if !quiet {
-				text = "If " + codeText(m, conv) + " throws, the catch block (line " + lineOf(handler) + ") only calls response methods and does not replace `" + name + "`, so unless one of those calls throws, after it `" + name + "` still holds the value it had before the try statement."
+				text = "If " + codeText(m, conv) + " throws, the catch block (line " + lineOf(handler) + ") only calls methods of `" + p.res + "` and does not replace `" + name + "`, so unless one of those calls throws, after it `" + name + "` still holds the value it had before the try statement."
 			}
 			out = append(out, operandFact{m, st, text})
 		}
@@ -561,15 +569,32 @@ func (p *operandProof) catchFacts(st *sitter.Node, values []operandValue) []oper
 	return out
 }
 
-// assignsTarget reports an assignment, compound assignment or update of name.
+// assignsTarget reports an assignment, compound assignment or update of name,
+// or a for-in or for-of loop that assigns it without declaring it.
 func assignsTarget(m *sourceModule, x *sitter.Node, name string) bool {
 	switch x.Kind() {
+	case "for_in_statement":
+		left := unwrapParens(x.ChildByFieldName("left"))
+		return x.ChildByFieldName("kind") == nil && left != nil && (left.Utf8Text(m.src) == name || patternDeclares(m, left, name))
 	case "assignment_expression", "augmented_assignment_expression":
 		left := unwrapParens(x.ChildByFieldName("left"))
 		return left != nil && (left.Utf8Text(m.src) == name || patternDeclares(m, left, name))
 	case "update_expression":
 		arg := x.ChildByFieldName("argument")
 		return arg != nil && unwrapParens(arg).Utf8Text(m.src) == name
+	}
+	return false
+}
+
+// functionAssigns reports a function nested in n, at any depth, that assigns name.
+func functionAssigns(m *sourceModule, n *sitter.Node, name string) bool {
+	if isFunctionNode(n) && assigns(m, n, name) {
+		return true
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if functionAssigns(m, n.NamedChild(i), name) {
+			return true
+		}
 	}
 	return false
 }

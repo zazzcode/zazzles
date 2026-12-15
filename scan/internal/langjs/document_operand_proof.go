@@ -121,15 +121,17 @@ func (r *valueRefs) takesSource(n *sitter.Node) bool {
 	return normPath(r.m, n) == r.source
 }
 
-// siblingField reports a typeof operand that is a different field of the
-// request: a bare identifier that resolves to a binding of the same const
-// object pattern that binds the value, both plain properties of a flat pattern
-// (no rest element, computed key, nested pattern or default on either). The
+// siblingField reports a typeof operand that is another property of the same
+// const object pattern that binds the value: a bare identifier that resolves
+// to a binding of that pattern, both plain properties of a flat pattern (no
+// rest element, computed key, nested pattern or default on either). The
 // pattern is a handler statement whose source is a static path or a parsed
 // request body (x.json()), possibly with an empty-object default, and no
-// earlier handler statement names the source's root object at all: nothing
-// can have written, passed or aliased it before the pattern copies the two
-// fields into constants.
+// earlier handler statement names the source's root object except in a plain
+// read of its method. These conditions only decide when the sentence is made
+// instead of withheld; they do not prove the two values differ (an alias such
+// as res.req.body can join them). The sentence therefore names the sibling and
+// says only that typeof is applied to it and not to the value.
 func (p *operandProof) siblingField(v operandValue, r *valueRefs, op *sitter.Node) bool {
 	m := p.hm
 	op = unwrapParens(op)
@@ -263,7 +265,10 @@ func namesIdentifier(m *sourceModule, n *sitter.Node, name string) bool {
 // ok is false when they contain any typeof test, at any depth, other than one
 // of a sibling field of the value's own const pattern (siblingField) or one in
 // the condition of an if statement whose branch only calls methods of the
-// response: then the sentence is not stated. Nested functions are not read for calls.
+// response parameter: then the sentence is not stated. A sibling test is named
+// as syntax ("apply typeof to a, another property of the object pattern at
+// line N that binds b, and not to b"), never as the absence of a test of the
+// value. Nested functions are not read for calls.
 func (p *operandProof) readObservation(v operandValue) (string, bool) {
 	stmts := p.read()
 	if len(stmts) == 0 || p.hm == nil {
@@ -304,7 +309,7 @@ func (p *operandProof) readObservation(v operandValue) (string, bool) {
 		return fn.Utf8Text(m.src)
 	}
 	blocked := false
-	var calls, exempt []string
+	var calls, exempt, siblings []string
 	seen := map[string]bool{}
 	// Any typeof, nested functions included, withholds the sentence.
 	var typeofs func(*sitter.Node)
@@ -312,8 +317,12 @@ func (p *operandProof) readObservation(v operandValue) (string, bool) {
 		if blocked {
 			return
 		}
-		if x.Kind() == "unary_expression" && strings.HasPrefix(x.Utf8Text(m.src), "typeof") && x.NamedChildCount() == 1 && !p.siblingField(v, r, x.NamedChild(0)) {
-			if q := nonStoppingIf(m, x, p.res); q != nil {
+		if x.Kind() == "unary_expression" && strings.HasPrefix(x.Utf8Text(m.src), "typeof") && x.NamedChildCount() == 1 {
+			if op := x.NamedChild(0); p.siblingField(v, r, op) {
+				if name := "`" + unwrapParens(op).Utf8Text(m.src) + "`"; !slices.Contains(siblings, name) {
+					siblings = append(siblings, name)
+				}
+			} else if q := nonStoppingIf(m, x, p.res); q != nil {
 				exempt = append(exempt, lineOf(q))
 			} else {
 				blocked = true
@@ -361,11 +370,24 @@ func (p *operandProof) readObservation(v operandValue) (string, bool) {
 	}
 	first, last := stmts[0], stmts[len(stmts)-1]
 	text := "The handler statements read, lines " + lineOf(first) + " to " + strconv.Itoa(int(last.EndPosition().Row)+1) +
-		" (those before the call and the one with it), contain no `typeof` test of `" + label + "`"
+		" (those before the call and the one with it), "
+	if decl := p.valuePattern(v); len(siblings) > 0 && decl != nil && valueBinding(m, decl, r) != "" {
+		// Syntax only: which names typeof is applied to. However the values
+		// were assigned, the words stay true.
+		what := ", another property of the object pattern at line "
+		if len(siblings) > 1 {
+			what = ", other properties of the object pattern at line "
+		}
+		text += "apply `typeof` to " + andList(siblings) + what + lineOf(decl) + " that binds `" + valueBinding(m, decl, r) + "`, and not to `" + label + "`"
+	} else if len(siblings) > 0 {
+		return "", false
+	} else {
+		text += "contain no `typeof` test of `" + label + "`"
+	}
 	if lines := slices.Compact(exempt); len(lines) == 1 {
-		text += " outside the condition of the if statement at line " + lines[0] + ", whose branch only calls methods of the response `" + p.res + "`"
+		text += " outside the condition of the if statement at line " + lines[0] + ", whose branch only calls methods of `" + p.res + "`"
 	} else if len(lines) > 1 {
-		text += " outside the conditions of the if statements at lines " + strings.Join(lines, ", ") + ", whose branches only call methods of the response `" + p.res + "`"
+		text += " outside the conditions of the if statements at lines " + strings.Join(lines, ", ") + ", whose branches only call methods of `" + p.res + "`"
 	}
 	text += "."
 	if len(calls) > 0 {
@@ -384,6 +406,34 @@ func (p *operandProof) readObservation(v operandValue) (string, bool) {
 		text += " Route middleware and validation that run before the handler are not covered by this statement."
 	}
 	return text, true
+}
+
+// valueBinding is the binding of the const object pattern decl that names
+// the value, or "".
+func valueBinding(m *sourceModule, decl *sitter.Node, r *valueRefs) string {
+	if decl == nil {
+		return ""
+	}
+	pat := decl.NamedChild(0).ChildByFieldName("name")
+	for i := uint(0); pat != nil && i < pat.NamedChildCount(); i++ {
+		c := pat.NamedChild(i)
+		id := c
+		if c.Kind() == "pair_pattern" {
+			id = c.ChildByFieldName("value")
+		}
+		if id != nil && (id.Kind() == "shorthand_property_identifier_pattern" || id.Kind() == "identifier") && r.plain[id.Utf8Text(m.src)] {
+			return id.Utf8Text(m.src)
+		}
+	}
+	return ""
+}
+
+// andList joins items as "a", "a and b" or "a, b and c".
+func andList(items []string) string {
+	if len(items) < 2 {
+		return strings.Join(items, "")
+	}
+	return strings.Join(items[:len(items)-1], ", ") + " and " + items[len(items)-1]
 }
 
 // maxListed bounds the checks and calls a sentence lists.

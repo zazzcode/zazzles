@@ -125,14 +125,17 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   its line and is literally true of the lines it cites; a fact about what is absent says only what the scanner
   read. A record with no fact keeps its request byte for byte. The facts:
   - a check of a value with no `else` whose branch only calls methods of the response parameter
-    (`res.status(400)`): the branch neither returns nor throws, so when the test is true the branch stops the
-    request only if one of those calls throws (nothing is said about the test, which may throw);
+    (`res.status(400)`): the branch neither returns nor throws and only calls methods of `res`, so when the
+    test is true the branch stops the request only if one of those calls throws (nothing is said about the
+    test, which may throw). The sentence names `res` and does not call it the response: a catch parameter or
+    an assignment can rebind the name;
   - a check that tests a converted copy (`String(x).length`, an unshadowed native conversion) of a value, when
     the test has no identifier outside native conversion calls, no read statement assigns the value, and the
     steps read from the value to the call do not apply that conversion;
   - a `try` that assigns a value once, outside any loop, by a call that takes it, with a `catch` that does not
-    assign it and is empty or only calls methods of the response, and no `finally` or an empty one: after it
-    the value still holds what it held before the `try`;
+    assign it and is empty or only calls methods of `res` (the response parameter's name), no `finally` or an
+    empty one, no other write of it in the `try` (a `for (x of …)` counts) and no function anywhere in the handler
+    that assigns it: after it the value still holds what it held before the `try`;
   - a value in the call's own literal arguments inside `$expr`, or in an expression stage (`$set`,
     `$addFields`, `$project`, `$group`, `$replaceWith`, `$replaceRoot`) of an update or aggregation pipeline,
     not under `$literal` and not a number or boolean conversion, named by a variable of the function that
@@ -159,15 +162,19 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   rest element, computed key, nested pattern, repeated property or default on either binding, its source
   is a static path or a parsed request body (`await request.json()`), and no earlier handler statement names
   the source's root object except in a plain read of its method (`if (req.method !== "POST") return`; not
-  written, called or read further). The other is in the condition of an `if` with no `else` whose branch only calls
-  methods of the response, which is named instead ("outside the condition of the if statement at line N").
+  written, called or read further). Then the sentence does not deny a test of the value; it states the
+  syntax: the lines "apply `typeof` to `a`, another property of the object pattern at line N that binds `b`,
+  and not to `b`". That stays true however the two were assigned (an alias such as `res.req.body` can make
+  them equal). The other is in the condition of an `if` with no `else` whose branch only calls
+  methods of `res`, which is named instead ("outside the condition of the if statement at line N").
   A `typeof` of another request path (`req.query.page`) is not trusted: a merge or write can make it the
   same value. A Web Request route handler (`export async function POST(request, ctx)`) has no response
   parameter, so its branches are never described as response calls. The scanner does not list other checks: whether a check stops
   the request for every harmful value is left to the model with the source.
   - a helper whose every return is `Object.fromEntries(Object.entries(p).filter(([k]) => !k.startsWith('$')))`
     on its parameter, without a self-call on the remaining values: it removes such keys only at that level;
-  - a `JSON.parse` reviver whose body contains a `new RegExp(...)` expression.
+  - a `JSON.parse` reviver whose body contains a `new RegExp(...)` expression whose `RegExp` is not
+    imported and not bound by any scope around it (a declaration or parameter).
   Removed, because they lean safe: a number or JSON placed in JavaScript text, the output of a closed schema,
   `$in`/`$nin` and comparison operands, constant-table lookups, literal computed keys, recursive key filters,
   revivers that remove keys, and the comparison of type-limited and unlimited sibling values.

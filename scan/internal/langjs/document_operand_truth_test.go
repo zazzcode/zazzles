@@ -159,8 +159,32 @@ export default async function handler(req, res) {
   const { name } = req.body;
   if (typeof name !== "string") res.status(400).json({});
   return res.json(await items.findOne({ name }));
-}`, []string{"its branch neither returns nor throws and only calls methods of the response `res`, so when its test is true the branch stops the request only if one of those calls throws",
-			"contain no `typeof` test of `name` outside the condition of the if statement at line 5, whose branch only calls methods of the response `res`."}, nil, nil},
+}`, []string{"its branch neither returns nor throws and only calls methods of `res`, so when its test is true the branch stops the request only if one of those calls throws",
+			"contain no `typeof` test of `name` outside the condition of the if statement at line 5, whose branch only calls methods of `res`."}, []string{"the response `res`"}, nil},
+		// 8. `res` is a name, not proof of the response: a catch parameter or a
+		// closure can make the words false.
+		{"catch parameter named res", `export default async function handler(req, res) {
+  let key = req.body?.id;
+  try { key = new ObjectId(key); } catch (res) { res.status(400); }
+  return res.json(await items.findOne({ _id: key }));
+}`, []string{"only calls methods of `res` and does not replace `key`"}, []string{"response methods"}, nil},
+		{"closure that writes the value, called in the try", `export default async function handler(req, res) {
+  let key = req.body?.id;
+  const reset = () => { key = null; };
+  try { reset(); key = new ObjectId(key); } catch {}
+  return res.json(await items.findOne({ _id: key }));
+}`, nil, []string{"still holds"}, nil},
+		{"hoisted function that writes the value", `export default async function handler(req, res) {
+  let key = req.body?.id;
+  try { reset(); key = new ObjectId(key); } catch {}
+  return res.json(await items.findOne({ _id: key }));
+  function reset() { key = null; }
+}`, nil, []string{"still holds"}, nil},
+		{"for-of that writes the value in the try", `export default async function handler(req, res) {
+  let key = req.body?.id;
+  try { for (key of [null]) {} key = new ObjectId(key); } catch {}
+  return res.json(await items.findOne({ _id: key }));
+}`, nil, []string{"still holds"}, nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -441,8 +465,9 @@ export async function POST(req, res) {
 }
 
 // TestDocumentOperandSiblingField: a typeof of a different plain property of
-// the same const object pattern does not withhold the absence sentence; every
-// guard condition has a twin where it is withheld.
+// the same const object pattern does not withhold the sentence about what the
+// lines read contain; it names the sibling. Every guard condition has a twin
+// where the sentence is withheld.
 func TestDocumentOperandSiblingField(t *testing.T) {
 	const tail = "\n  return res.json(await items.findOne({ b }));\n}"
 	head := "export default async function handler(req, res) {\n"
@@ -471,8 +496,11 @@ func TestDocumentOperandSiblingField(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			joined := strings.Join(operandFactTexts(operandRecord(t, head+c.body+tail, nil)), "\n")
-			if got := strings.Contains(joined, "contain no `typeof` test of `b`"); got != c.stated {
-				t.Errorf("absence sentence stated = %v, want %v:\n%s", got, c.stated, joined)
+			if strings.Contains(joined, "contain no `typeof` test of `b`") {
+				t.Errorf("the lines apply typeof to a sibling, yet the sentence denies any typeof test:\n%s", joined)
+			}
+			if got := strings.Contains(joined, "apply `typeof` to `a`, another property of the object pattern at line "); got != c.stated {
+				t.Errorf("sibling sentence stated = %v, want %v:\n%s", got, c.stated, joined)
 			}
 		})
 	}
@@ -525,8 +553,54 @@ func TestDocumentOperandSiblingMethodCheck(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			handler := "export default async function handler(" + c.req + ", res) {\n" + c.before + "\n  const { a, b } = " + c.req + ".body;\n  if (typeof a !== 'string') return res.status(400).end();\n  return res.json(await items.findOne({ b }));\n}"
 			joined := strings.Join(operandFactTexts(operandRecord(t, handler, nil)), "\n")
-			if got := strings.Contains(joined, "contain no `typeof` test of `b`"); got != c.stated {
-				t.Errorf("absence sentence stated = %v, want %v:\n%s", got, c.stated, joined)
+			if got := strings.Contains(joined, "apply `typeof` to `a`, another property of the object pattern at line "); got != c.stated {
+				t.Errorf("sibling sentence stated = %v, want %v:\n%s", got, c.stated, joined)
+			}
+		})
+	}
+}
+
+// TestDocumentOperandSiblingAlias: the reviewer's input. The handler makes the
+// sibling equal to the value through res.req.body, an alias of the request
+// that names neither req nor the pattern's source, then tests the sibling. A
+// sentence that denies any typeof test of the value is false here; the
+// sentence says which names the lines apply typeof to, which stays true
+// however the two were assigned.
+func TestDocumentOperandSiblingAlias(t *testing.T) {
+	handler := `export default async function handler(req, res) {
+  res.req.body.a = res.req.body.b;
+  const { a, b } = req.body;
+  if (typeof a !== 'string') return res.status(400).end();
+  return res.json(await items.findOne({ b }));
+}`
+	joined := strings.Join(operandFactTexts(operandRecord(t, handler, nil)), "\n")
+	if strings.Contains(joined, "no `typeof` test of `b`") {
+		t.Errorf("the sentence denies a typeof test of `b`:\n%s", joined)
+	}
+	want := "The handler statements read, lines 4 to 7 (those before the call and the one with it), apply `typeof` to `a`, another property of the object pattern at line 5 that binds `b`, and not to `b`."
+	if !strings.Contains(joined, want) {
+		t.Errorf("want %q, got:\n%s", want, joined)
+	}
+}
+
+// TestDocumentOperandSiblingWordingForms: several siblings are listed, a
+// later name of the value is named apart from the pattern binding, and a
+// typeof in an answer-only if is still named by line.
+func TestDocumentOperandSiblingWordingForms(t *testing.T) {
+	cases := []struct{ name, body, want string }{
+		{"two siblings", "  const { a, c, b } = req.body;\n  if (typeof a !== 'string' || typeof c !== 'string') return res.status(400).end();\n  return res.json(await items.findOne({ b }));",
+			"apply `typeof` to `a` and `c`, other properties of the object pattern at line 4 that binds `b`, and not to `b`."},
+		{"later name of the value", "  const { a, b } = req.body;\n  const v = b;\n  if (typeof a !== 'string') return res.status(400).end();\n  return res.json(await items.findOne({ v }));",
+			"apply `typeof` to `a`, another property of the object pattern at line 4 that binds `b`, and not to `v`."},
+		{"answer-only if", "  const { a, b } = req.body;\n  if (typeof a !== 'string') return res.status(400).end();\n  if (typeof b !== 'string') res.status(400);\n  return res.json(await items.findOne({ b }));",
+			"apply `typeof` to `a`, another property of the object pattern at line 4 that binds `b`, and not to `b` outside the condition of the if statement at line 6, whose branch only calls methods of `res`."},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			handler := "export default async function handler(req, res) {\n" + c.body + "\n}"
+			joined := strings.Join(operandFactTexts(operandRecord(t, handler, nil)), "\n")
+			if !strings.Contains(joined, c.want) {
+				t.Errorf("want %q, got:\n%s", c.want, joined)
 			}
 		})
 	}

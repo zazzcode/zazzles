@@ -388,6 +388,23 @@ finding may reflect changed coverage. Treat `candidate_resolved` as ready
 for independent behavior and protection checks. One open successor keeps
 the original open even when other successors are protected.
 
+A claim whose Finding ID and Use ID survive in the candidate is `matched`
+with successor basis `snapshot` when it is unchanged. Each ID must be unique
+on its side, and the entry, caller and operation evidence must agree. Every
+file the claim's saved records cite must have the same digest in both input
+inventories. This applies even when the claim records incomplete operand
+evidence. Other candidates then cannot make that row ambiguous. The scanner's
+IDs record only the sink's path and offset. An edit to a cited file, such as
+a helper that holds the sink, therefore leaves the claim to the typed and
+weak rules. Files the scanner did not cite can still change, so a match is
+not proof that the behavior is unchanged. The outcome always comes from the
+candidate scan's own status. A matched row still carries its own coverage and
+judgment holds. When that status moves to `candidate_resolved` or `regressed`
+over unchanged cited files, the successor and row also list the informational
+reason `cited_source_unchanged`. It is not a hold and does not change the
+outcome; it tells a reviewer that no cited code moved, so the change came from
+judgment or from code the scanner did not cite.
+
 | Observation | Recovery |
 | --- | --- |
 | Binding or lineage failed | Recover the trusted job records, exact saved pair and immutable source. Verify the candidate history includes the original revision. |

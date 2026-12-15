@@ -95,6 +95,8 @@ type identity struct {
 	callerAvailable bool
 	complete        bool
 	review          RelationshipEndpoint
+	cited           claimCitations
+	inputs          map[string]string
 }
 
 func identities(side boundCapture, b *budget) ([]identity, error) {
@@ -107,6 +109,14 @@ func captureIdentities(side boundCapture, b *budget, pool *identityFactPool) ([]
 
 func buildIdentities(side boundCapture, builder *identityBuilder) ([]identity, error) {
 	if err := builder.budget.add(len(side.items) + len(side.manifest.Claims)); err != nil {
+		return nil, err
+	}
+	inputs, inventoried, err := inputDigests(side.manifest, builder.budget)
+	if err != nil {
+		return nil, err
+	}
+	builder.inputs, builder.inventoried = inputs, inventoried
+	if err := builder.indexCheckMatches(side.report.CheckMatches); err != nil {
 		return nil, err
 	}
 	descriptors := make(map[string]scanDescriptor, len(side.manifest.Claims))
@@ -126,6 +136,10 @@ func buildIdentities(side boundCapture, builder *identityBuilder) ([]identity, e
 
 func (m *identityBuilder) makeIdentity(item Item, desc scanDescriptor) (identity, error) {
 	obs, err := m.observation(item)
+	if err != nil {
+		return identity{}, err
+	}
+	cited, err := m.citations(item, desc)
 	if err != nil {
 		return identity{}, err
 	}
@@ -157,6 +171,7 @@ func (m *identityBuilder) makeIdentity(item Item, desc scanDescriptor) (identity
 		instance: obs.caller.parts, invocationProof: obs.proof, useReceiver: useReceiver,
 		language: obs.c.Language, claim: claim, check: str(desc.CheckID),
 		component: pack, operation: operation, roles: roles, callerAvailable: caller != nil, complete: completed,
+		cited: cited, inputs: m.inputs,
 	}
 	id.review = RelationshipEndpoint{
 		EntryID: item.EntryID, InvocationID: obs.inv.ID, DispatchID: obs.d.ID, RegistrationID: obs.r.ID, CallableID: obs.c.ID,

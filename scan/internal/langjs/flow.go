@@ -82,9 +82,6 @@ type flow struct {
 	// conditions, when set, collects the modeled conditionals of a helper body so
 	// the helper keeps its precision policy for tests that may guard content.
 	conditions *[]modeledCondition
-	// unmodeled, set in a helper body's flow, records the inputs of calls whose
-	// result is not modeled (helper_unmodeled.go).
-	unmodeled map[callSpan]unmodeledCall
 	// methodThis marks the flow of an entered object method, where this is the
 	// object it was called on and is not modeled.
 	methodThis bool
@@ -756,13 +753,6 @@ func (f *flow) eval(n *sitter.Node) value {
 			return v
 		}
 		v := f.transfer(f.children(n), "expression", n)
-		if args := n.ChildByFieldName("arguments"); args != nil && hasFunctionArgument(args) && f.unmodeled != nil {
-			// In a helper body, a construction that runs a callback, such as a
-			// promise, is a result the scanner does not model; the gap travels
-			// with the value (helper_unmodeled.go).
-			f.noteUnmodeledCall(n, args)
-			v.gaps = append(v.gaps, f.gap("unknown_call_result", "construction result is not modeled", n))
-		}
 		if len(v.configuration) > 0 {
 			v.configuredURL = f.boundURL(n)
 			if !v.configuredURL {
@@ -1102,7 +1092,6 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	if mapped != nil {
 		return f.transfer(*mapped, "collection_map", n)
 	}
-	f.localReceives(fn, values)
 	disclosureVerifier := f.noteDisclosureVerifier(n, fn, values)
 	f.configuredSigning(n, fn, args, values)
 	f.pollutionCall(n, fn, args, values)
@@ -1274,7 +1263,6 @@ func (f *flow) evalCall(n *sitter.Node) value {
 			fetched := f.module.evidence("fetched_content", n)
 			return value{web: "fetchedResponse", deps: []analysis.Dependency{{Source: fetched, Transfers: []analysis.Evidence{}}}}
 		}
-		f.noteUnmodeledCall(n, args)
 		return value{gaps: []analysis.Gap{f.gap("unknown_call_result", "sink/transport return value is not modeled", n)}}
 	}
 	if modelCall {
@@ -1292,17 +1280,22 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		return value{} // a verified database client; its setup is not request flow
 	}
 	ret, entered, precise := f.enterHelper(n, name, values)
-	if !entered {
+	// A call that only the shared module lookup follows is entered so that the
+	// operations in its helper are recorded; its value stays the one a call that
+	// is not followed gets, plus the dependencies the followed result adds.
+	lookupOnly := entered && f.set != nil && f.set.lookupOnlyCall(f.module, n)
+	unfollowed := !entered || lookupOnly
+	if unfollowed {
 		f.sqlTextRecord(n, fn, args, values)
 	}
-	if v, ok := f.ownAPIHelperCall(n, values, ret, entered && precise); ok {
+	if v, ok := f.ownAPIHelperCall(n, values, ret, entered && precise && !lookupOnly); ok {
 		return v
 	}
-	if entered && precise {
+	if entered && precise && !lookupOnly {
 		return ret
 	}
 	// A helper that contains the sink is not a validator of its arguments.
-	if !entered {
+	if unfollowed {
 		if f.entry.Kind == "graphql" || f.entry.Kind == "grpc" {
 			for _, v := range values {
 				if len(v.deps) > 0 && !nativeStringOperation(f.module, n) {
@@ -1325,7 +1318,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	// An in-repository callee that inline expansion did not resolve: a closed
 	// summary with inert arguments gives the empty result (spec §8b D-14).
 	if f.set != nil && f.helpers != nil {
-		if hm, helper := f.set.resolveCall(f.module, n); helper != nil && f.closedSummaryCall(n, hm, helper, values) {
+		if hm, helper := f.set.resolveCallBase(f.module, n); helper != nil && f.closedSummaryCall(n, hm, helper, values) {
 			return value{}
 		}
 	}
@@ -1349,13 +1342,12 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		v.gaps = append(v.gaps, f.gap("unknown_transfer", "call may transform or discard its arguments: "+name, n))
 		// enterHelper already recorded the definition when the body was analyzed.
 		if !entered {
-			if hm, helper := f.set.resolve(f.module, name); hm != nil && helper != nil && !shadowed(n, name, f.module.src) {
+			if hm, helper := f.set.resolveBase(f.module, name); hm != nil && helper != nil && !shadowed(n, name, f.module.src) {
 				f.context = append(f.context, hm.evidence("helper_definition", helper))
 			}
 		}
 	}
 	if len(v.deps) == 0 && !f.independentCall(n) {
-		f.noteUnmodeledCall(n, args)
 		v.gaps = append(v.gaps, f.gap("unknown_call_result", "call result is not modeled: "+name, n))
 	}
 	v = f.transfer(v, "call_argument_dependency", n)
@@ -1368,7 +1360,27 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		v.configuration = v.configuration.Transfer(f.module.evidence("configuration_transform", n), analysis.ConfiguredUnknownContent)
 	}
 	v.configuration = parse.JoinConfiguration(v.configuration, f.configurationRead(f.module, n, 0))
+	if lookupOnly && precise {
+		v.deps = addNewSources(v.deps, ret.deps)
+	}
 	return v
+}
+
+// addNewSources appends the dependencies of more whose source deps does not
+// already have.
+func addNewSources(deps, more []analysis.Dependency) []analysis.Dependency {
+	have := map[analysis.Span]bool{}
+	for _, d := range deps {
+		have[d.Source.Span] = true
+	}
+	out := deps
+	for _, d := range more {
+		if !have[d.Source.Span] {
+			have[d.Source.Span] = true
+			out = append(append([]analysis.Dependency{}, out...), d)
+		}
+	}
+	return out
 }
 
 // tagBranch appends a branch condition to the selected dependencies of a value

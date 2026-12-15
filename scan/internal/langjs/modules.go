@@ -312,6 +312,9 @@ func (m *sourceModule) readImport(n *sitter.Node) {
 }
 
 func (s *moduleSet) resolve(m *sourceModule, name string) (*sourceModule, *sitter.Node) {
+	if moduleLookupOff {
+		return s.resolveBase(m, name)
+	}
 	parts := strings.Split(name, ".")
 	if len(parts) == 3 {
 		if imp, ok := m.imports[parts[0]]; ok && imp.name == "*" {
@@ -408,6 +411,88 @@ func (s *moduleSet) resolve(m *sourceModule, name string) (*sourceModule, *sitte
 			if hm, fn := s.moduleMember(target, key, accessDefault, 0); fn != nil {
 				return hm, fn
 			}
+			if fn := exportedMember(target, key); fn != nil {
+				return target, fn
+			}
+		}
+		return target, target.exports[key]
+	}
+	return nil, nil
+}
+
+// moduleLookupOff, set only by tests, resolves every name as resolveBase does.
+var moduleLookupOff bool
+
+// resolveBase is the resolution that held before the shared module lookup
+// (moduleMember). A call that resolves only through the lookup is entered so
+// that its operations are recorded, but its value is the one a call that is not
+// followed gets (lookupOnlyCall); summaries, the call index and namespace
+// callees keep this resolution, so every call it followed behaves as before.
+func (s *moduleSet) resolveBase(m *sourceModule, name string) (*sourceModule, *sitter.Node) {
+	parts := strings.Split(name, ".")
+	if len(parts) == 3 {
+		if imp, ok := m.imports[parts[0]]; ok && imp.name == "*" {
+			if target := s.importModule(m, imp.module); target != nil && exportedName(target, parts[1]) {
+				obj := topVariable(target, parts[1])
+				if obj != nil && obj.Kind() == "object" && !exportMemberAssigned(target, parts[1], parts[2]) {
+					if method := objectMethod(obj, parts[2], target.src); method != nil {
+						return target, method
+					}
+				}
+			}
+			if target := s.importModule(m, imp.module); target != nil {
+				if obj := target.exports[parts[1]]; obj != nil && obj.Kind() == "object" && !exportMemberAssigned(target, parts[1], parts[2]) {
+					if method := objectMethod(obj, parts[2], target.src); method != nil {
+						return target, method
+					}
+				}
+			}
+		}
+	}
+	if parts := strings.Split(name, "."); len(parts) == 2 {
+		if imp, ok := m.imports[parts[0]]; ok && imp.name == "default" {
+			if target := s.importModule(m, imp.module); target != nil {
+				if fn := exportedMember(target, parts[1]); fn != nil {
+					return target, fn
+				}
+			}
+		}
+		if imp, ok := m.imports[parts[0]]; ok && imp.name == "*" {
+			if target := s.importModule(m, imp.module); target != nil {
+				if exported := target.exports[parts[1]]; exported != nil {
+					return target, exported
+				}
+				if obj := target.exports["default"]; obj != nil && obj.Kind() == "object" {
+					return target, property(obj, parts[1], target.src)
+				}
+			}
+		}
+	}
+
+	if n := m.funcs[name]; n != nil {
+		return m, n
+	}
+	imp, ok := m.imports[name]
+	if !ok {
+		return nil, nil
+	}
+	for _, p := range s.moduleCandidates(m, imp.module) {
+		if !s.allowed[p] {
+			continue
+		}
+		target, err := s.load(p)
+		if err != nil {
+			return nil, nil
+		}
+		key := imp.name
+		if key == "*" {
+			key = "default"
+		}
+		if member, ok := strings.CutPrefix(key, "default."); ok {
+			return target, exportedMember(target, member)
+		}
+		if target.exports[key] == nil && key != "default" {
+			// require destructuring of a CommonJS module.exports object.
 			if fn := exportedMember(target, key); fn != nil {
 				return target, fn
 			}

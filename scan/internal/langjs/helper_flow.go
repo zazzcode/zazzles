@@ -46,7 +46,10 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		}
 	}
 	hm, helper := f.set.resolveCall(f.module, call)
-	if hm == nil || helper == nil || !supportedCallee(helper) {
+	// An object method is entered only when the shared module lookup alone finds
+	// it; its result is then not used (lookupOnlyCall).
+	method := helper != nil && helper.Kind() == "method_definition" && f.set.lookupOnlyCall(f.module, call)
+	if hm == nil || helper == nil || !supportedCallee(helper) && !method {
 		return value{}, false, false
 	}
 	params, ok := functionParameters(helper, hm.src)
@@ -98,8 +101,7 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		gaps:       append([]analysis.Gap{}, f.gaps...),
 		depth:      f.depth + 1,
 		helpers:    f.helpers,
-		unmodeled:  map[callSpan]unmodeledCall{},
-		methodThis: helper.Kind() == "method_definition",
+		methodThis: method,
 		facts:      f.facts,
 		web:        f.web,
 	}
@@ -189,7 +191,6 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		ret = combine(ret, r)
 	}
 	ret.outboundLiterals, ret.outboundUnresolved = destinationAlternatives(child.returns, nil)
-	ret = f.carryUnmodeledInputs(ret, &child, hm, helper, call, name, args)
 	if len(child.returns) > 1 {
 		ret.gaps = append(ret.gaps, f.gap("conditional_merge", "multiple helper returns merged without path feasibility: "+name, call))
 	}
@@ -205,7 +206,7 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 var summaryShadow func(f *flow, call *sitter.Node, hm *sourceModule, helper *sitter.Node, args []value, ret value, precise bool, uses []analysis.CandidateUse)
 
 func supportedCallee(n *sitter.Node) bool {
-	return n.Kind() == "function_declaration" || n.Kind() == "method_definition" || isFunction(n)
+	return n.Kind() == "function_declaration" || isFunction(n)
 }
 
 func functionParameters(fn *sitter.Node, src []byte) ([]boundParam, bool) {
@@ -369,6 +370,6 @@ func (f *flow) namespaceCallee(call, fn *sitter.Node) bool {
 	if imp, ok := f.module.imports[name]; !ok || imp.name != "*" {
 		return false
 	}
-	hm, helper := f.set.resolveCall(f.module, call)
+	hm, helper := f.set.resolveCallBase(f.module, call)
 	return hm != nil && hm != f.module && helper != nil && supportedCallee(helper)
 }

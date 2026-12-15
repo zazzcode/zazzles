@@ -40,7 +40,7 @@ func (f *flow) instantiateJSWitness(call *sitter.Node, plan *jsWitnessPlan, args
 		context: append(append([]analysis.Evidence{}, f.context...), f.module.evidence("helper_call", call)),
 		gaps:    append([]analysis.Gap{}, f.gaps...), depth: f.depth + 1,
 		helpers: f.helpers, facts: f.facts, web: f.web,
-		witness: &jsWitnessFrame{plan: plan}, unmodeled: map[callSpan]unmodeledCall{}, methodThis: helper.Kind() == "method_definition",
+		witness: &jsWitnessFrame{plan: plan},
 	}
 	for i, p := range plan.params {
 		if nodes := call.ChildByFieldName("arguments"); nodes != nil && uint(i) < nodes.NamedChildCount() {
@@ -75,9 +75,6 @@ func (f *flow) instantiateJSWitness(call *sitter.Node, plan *jsWitnessPlan, args
 	}
 	for _, v := range child.returns {
 		ret = combine(ret, v)
-	}
-	if fn := call.ChildByFieldName("function"); fn != nil {
-		ret = f.carryUnmodeledInputs(ret, &child, hm, helper, call, fn.Utf8Text(f.module.src), args)
 	}
 	return ret, true, len(child.returns) > 0
 }

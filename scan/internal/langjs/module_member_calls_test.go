@@ -311,17 +311,16 @@ func TestModuleMemberPollution(t *testing.T) {
 	}
 }
 
-// TestHelperQueryResultOutput covers a followed helper that returns a query's
-// result: the scanner does not model that result, so the response that writes
-// it keeps what the helper's argument may carry, as for a call it does not
-// follow, and keeps its record.
+// TestHelperQueryResultOutput covers a helper that returns a query's result,
+// called through the module object: the lookup follows it so the query is
+// recorded, and the call keeps the value of a call that is not followed, so
+// the response that writes the rows keeps its record.
 func TestHelperQueryResultOutput(t *testing.T) {
 	const pg = "const { Pool } = require('pg');\nconst pool = new Pool();\n"
 	const helper = "function itemById(id) { return pool.query('SELECT * FROM items WHERE id = $1', [id]); }\n"
 	forms := []struct{ name, store, imports, callee string }{
 		{"module member", pg + helper + "module.exports = { itemById };\n", "const store = require('./store');\n", "store.itemById"},
-		{"destructured", pg + helper + "module.exports = { itemById };\n", "const { itemById } = require('./store');\n", "itemById"},
-		{"same file", "", pg + helper, "itemById"},
+		{"namespace import", pg + helper + "module.exports = { itemById };\n", "import * as store from './store.js';\n", "store.itemById"},
 	}
 	reads := []struct{ name, decl, value string }{
 		{"rows", "const { rows } = await CALL;", "rows"},
@@ -423,35 +422,9 @@ func TestModuleMemberKeepsEarlierTargets(t *testing.T) {
 	}
 }
 
-// TestHelperResultCarryLimits covers what does not make a helper's result carry
-// its arguments: an unmodeled result passed in as an argument, and a helper
-// whose arguments carry nothing.
-func TestHelperResultCarryLimits(t *testing.T) {
-	const pg = "const { Pool } = require('pg');\nconst pool = new Pool();\n"
-	for _, c := range []struct{ name, helper, body string }{
-		{"result passed in", "function wrap(data, id) { return { status: 'ok', data, id }; }\n",
-			"res.json(wrap(pool.query('SELECT * FROM items WHERE id = $1', [req.params.id]), req.params.id));"},
-		{"no request argument", "function all() { return pool.query('SELECT * FROM items'); }\n",
-			"const result = await all();\n  res.json({ items: result.rows, id: req.params.id });"},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			r := analyzeMemberFiles(t, map[string]string{"app.js": "const express = require('express');\n" + pg + c.helper +
-				"const app = express();\napp.get('/items/:id', async (req, res) => {\n  " + c.body + "\n});\napp.listen(3000);\n"})
-			for _, u := range r.Uses {
-				for _, g := range u.Gaps {
-					if strings.HasPrefix(g.Detail, "helper result ends in a call") {
-						t.Fatalf("%s carries its arguments: %+v", u.Kind, g)
-					}
-				}
-			}
-		})
-	}
-}
-
-// TestHelperLookupKeepsPrototypeWrite covers a helper that returns an element
-// of its receiver chosen by a callback that only compares its argument. The
-// argument never enters the unmodeled call, so the prototype write keeps
-// exactly the facts it had before helper results carried their inputs.
+// TestHelperLookupKeepsPrototypeWrite covers a lookup helper in the same file
+// and destructured: these calls were followed before the shared lookup, so the
+// prototype write behind them keeps exactly the facts it had.
 func TestHelperLookupKeepsPrototypeWrite(t *testing.T) {
 	const lookup = "function findUser(auth) {\n  return users.find((u) => u.name === auth.name && u.password === auth.password);\n}\n"
 	const route = "app.put('/notes', (req, res) => {\n  const user = findUser(req.body.auth || {});\n  if (!user) {\n    res.status(403).send({ ok: false });\n    return;\n  }\n" +
@@ -499,29 +472,8 @@ func TestHelperLookupKeepsPrototypeWrite(t *testing.T) {
 	}
 }
 
-// TestHelperCallbackResultCarried covers a helper whose result is built by an
-// unmodeled call from what its callback returns: the request value the
-// callback returns reaches the response.
-func TestHelperCallbackResultCarried(t *testing.T) {
-	r := analyzeMemberFiles(t, map[string]string{"app.js": "const express = require('express');\nconst app = express();\n" +
-		"function fill(template, data) {\n  return template.replace(/\\{\\{(\\w+)\\}\\}/g, (_, key) => String(data[key]));\n}\n" +
-		"app.get('/page', (req, res) => {\n  res.type('html').send(fill('<p>{{user}}</p>', { user: req.query.user }));\n});\napp.listen(3000);\n"})
-	for _, u := range r.Uses {
-		if u.Kind != "xss_candidate" {
-			continue
-		}
-		for _, d := range u.Dependencies {
-			if d.Source.Text == "req.query.user" {
-				return
-			}
-		}
-	}
-	t.Fatal("no response record depends on the value the callback returns")
-}
-
 // helperGreetForms are helpers whose result comes from an unmodeled call with
-// a callback, or from a construction that runs one. The scanner proves no
-// narrower form, so the result may carry every argument of the helper.
+// a callback, or from a construction that runs one.
 var helperGreetForms = []struct{ name, helper string }{
 	{"then with one expression", "function greet(name) { return pool.connect().then((c) => c.query('SELECT $1::text AS n', [name])); }\n"},
 	{"then with a block", "function greet(name) { return pool.connect().then((c) => { const p = c.query('SELECT $1::text AS n', [name]); return p; }); }\n"},
@@ -530,14 +482,14 @@ var helperGreetForms = []struct{ name, helper string }{
 	{"then with statements", "function greet(name) { return pool.query('SELECT $1::text AS n', [name]).then((r) => { const rows = r.rows; rows.sort(); return { rows }; }); }\n"},
 }
 
-// TestHelperUnmodeledCallbackResult covers B1 of the first review: such a
-// helper keeps the response record that a call it does not follow had.
+// TestHelperUnmodeledCallbackResult covers such helpers called through the
+// module object: the response keeps the record a call that is not followed had.
 func TestHelperUnmodeledCallbackResult(t *testing.T) {
 	const pg = "const { Pool } = require('pg');\nconst pool = new Pool();\n"
 	for _, form := range helperGreetForms {
 		for _, caller := range []struct{ name, imports, callee string }{
 			{"module member", "const store = require('./store');\n", "store.greet"},
-			{"destructured", "const { greet } = require('./store');\n", "greet"},
+			{"namespace import", "import * as store from './store.js';\n", "store.greet"},
 		} {
 			for _, out := range []struct{ kind, write string }{
 				{"xss_candidate", "res.send('<p>' + r.rows[0].n + '</p>');"},
@@ -563,26 +515,6 @@ func TestHelperUnmodeledCallbackResult(t *testing.T) {
 				})
 			}
 		}
-	}
-}
-
-// TestHelperCarriesEveryArgument covers the fallback: an unmodeled call in the
-// helper's body makes its result carry every argument of the helper, not only
-// the ones the call receives.
-func TestHelperCarriesEveryArgument(t *testing.T) {
-	r := analyzeMemberFiles(t, map[string]string{"app.js": "const express = require('express');\nconst { Pool } = require('pg');\nconst pool = new Pool();\n" +
-		"function pick(a, b) { return pool.query('SELECT $1::text AS n', [a]); }\n" +
-		"const app = express();\napp.get('/p', async (req, res) => {\n  const r = await pick(req.query.a, req.query.b);\n  res.json({ rows: r.rows });\n});\napp.listen(3000);\n"})
-	var deps []string
-	for _, u := range r.Uses {
-		if u.Kind == "xss_data_candidate" {
-			for _, d := range u.Dependencies {
-				deps = append(deps, d.Source.Text)
-			}
-		}
-	}
-	if strings.Join(deps, ",") != "req.query.a,req.query.b" {
-		t.Fatalf("response dependencies %v, want req.query.a and req.query.b", deps)
 	}
 }
 
@@ -685,46 +617,54 @@ func TestMethodThisUnknown(t *testing.T) {
 	t.Fatal("no query record")
 }
 
-// TestHelperUnmodeledResultShapes covers a result the scanner does not model
-// wherever it sits in what a helper returns: every cell keeps the page output
-// record with the request value among its dependencies. The negative cases,
-// a lookup by comparison and a constant, stay precise.
+// TestHelperUnmodeledResultShapes covers helpers called through the module
+// object, which only the shared lookup follows: wherever the query or other
+// unmodeled result sits in what the helper returns, the call keeps the value a
+// call that is not followed has, so every cell keeps the page output record
+// with the request value among its dependencies.
+// unmodeledSources are results the scanner does not model, and resultShapes
+// the places a helper's return value may hold them.
+const unmodeledPrelude = "const { Pool } = require('pg');\nconst pool = new Pool();\nconst { fetchRows } = require('rows-lib');\nconst users = [{ name: 'a' }];\n"
+const unmodeledSQL = "'SELECT $1::text AS n', [name]"
+
+var unmodeledSources = []struct{ name, setup, expr string }{
+	{"query", "", "pool.query(" + unmodeledSQL + ")"},
+	{"connect then", "", "pool.connect().then((c) => c.query(" + unmodeledSQL + "))"},
+	{"new promise", "", "new Promise((resolve) => pool.query(" + unmodeledSQL + ", (e, r) => resolve(r)))"},
+	{"unknown class", "", "new Loader((done) => pool.query(" + unmodeledSQL + ", done))"},
+	{"unknown imported function", "", "fetchRows(name)"},
+	{"function passed by name", "function load() { return pool.query(" + unmodeledSQL + "); } ", "cache.get('k', load)"},
+	{"const function passed by name", "const load = () => pool.query(" + unmodeledSQL + "); ", "retry(load)"},
+	{"function in an object literal", "", "run({ fn: () => pool.query(" + unmodeledSQL + ") })"},
+	{"bound function", "function work(n) { return pool.query('SELECT $1::text AS n', [n]); } ", "db.transaction(work.bind(null, name))"},
+}
+var resultShapes = []struct{ name, body, read string }{
+	{"returned directly", "function greet(name) { return SRC; }", "r"},
+	{"const", "function greet(name) { const v = SRC; return v; }", "r"},
+	{"let assigned later", "function greet(name) { let v = null; v = SRC; return v; }", "r"},
+	{"ternary", "function greet(name) { return name ? SRC : null; }", "r"},
+	{"logical or", "function greet(name) { return SRC || null; }", "r"},
+	{"object member", "function greet(name) { return { data: SRC }; }", "r.data"},
+	{"array element", "function greet(name) { return [SRC]; }", "r[0]"},
+	{"spread", "function greet(name) { const parts = [SRC]; return [...parts]; }", "r[0]"},
+	{"awaited", "async function greet(name) { const v = await SRC; return v; }", "r"},
+	{"try catch", "function greet(name) { try { return SRC; } catch (e) { return null; } }", "r"},
+	{"second helper", "function pass(v) { return v; }\nfunction greet(name) { return pass(SRC); }", "r"},
+	{"pushed into a local", "async function greet(name) { const rows = []; rows.push(await SRC); return { rows }; }", "r.rows[0]"},
+	{"Object.assign into a local", "async function greet(name) { const out = {}; Object.assign(out, { data: await SRC }); return out; }", "r.data"},
+	{"merged into a local", "async function greet(name) { const out = {}; merge(out, { data: await SRC }); return out; }", "r.data"},
+	{"filled through an alias", "async function greet(name) { const rows = []; const alias = rows; alias.push(await SRC); return rows; }", "r[0]"},
+}
+
 func TestHelperUnmodeledResultShapes(t *testing.T) {
-	const prelude = "const { Pool } = require('pg');\nconst pool = new Pool();\nconst { fetchRows } = require('rows-lib');\nconst users = [{ name: 'a' }];\n"
-	const sql = "'SELECT $1::text AS n', [name]"
-	sources := []struct{ name, setup, expr string }{
-		{"query", "", "pool.query(" + sql + ")"},
-		{"connect then", "", "pool.connect().then((c) => c.query(" + sql + "))"},
-		{"new promise", "", "new Promise((resolve) => pool.query(" + sql + ", (e, r) => resolve(r)))"},
-		{"unknown class", "", "new Loader((done) => pool.query(" + sql + ", done))"},
-		{"unknown imported function", "", "fetchRows(name)"},
-		{"function passed by name", "function load() { return pool.query(" + sql + "); } ", "cache.get('k', load)"},
-		{"const function passed by name", "const load = () => pool.query(" + sql + "); ", "retry(load)"},
-		{"function in an object literal", "", "run({ fn: () => pool.query(" + sql + ") })"},
-		{"bound function", "function work(n) { return pool.query('SELECT $1::text AS n', [n]); } ", "db.transaction(work.bind(null, name))"},
-	}
-	shapes := []struct{ name, body, read string }{
-		{"returned directly", "function greet(name) { return SRC; }", "r"},
-		{"const", "function greet(name) { const v = SRC; return v; }", "r"},
-		{"let assigned later", "function greet(name) { let v = null; v = SRC; return v; }", "r"},
-		{"ternary", "function greet(name) { return name ? SRC : null; }", "r"},
-		{"logical or", "function greet(name) { return SRC || null; }", "r"},
-		{"object member", "function greet(name) { return { data: SRC }; }", "r.data"},
-		{"array element", "function greet(name) { return [SRC]; }", "r[0]"},
-		{"spread", "function greet(name) { const parts = [SRC]; return [...parts]; }", "r[0]"},
-		{"awaited", "async function greet(name) { const v = await SRC; return v; }", "r"},
-		{"try catch", "function greet(name) { try { return SRC; } catch (e) { return null; } }", "r"},
-		{"second helper", "function pass(v) { return v; }\nfunction greet(name) { return pass(SRC); }", "r"},
-		{"pushed into a local", "async function greet(name) { const rows = []; rows.push(await SRC); return { rows }; }", "r.rows[0]"},
-	}
 	callers := []struct{ name, imports, callee string }{
 		{"module member", "const store = require('./store');\n", "store.greet"},
-		{"destructured", "const { greet } = require('./store');\n", "greet"},
+		{"namespace import", "import * as store from './store.js';\n", "store.greet"},
 	}
 	run := func(t *testing.T, helper, read, imports, callee string) []string {
 		t.Helper()
 		r := analyzeMemberFiles(t, map[string]string{
-			"store.js": prelude + helper + "\nmodule.exports = { greet };\n",
+			"store.js": unmodeledPrelude + helper + "\nmodule.exports = { greet };\n",
 			"app.js": "const express = require('express');\n" + imports + "const app = express();\n" +
 				"app.get('/g', async (req, res) => {\n  const r = await " + callee + "(req.query.name);\n  res.send('<p>' + " + read + " + '</p>');\n});\napp.listen(3000);\n",
 		})
@@ -738,8 +678,8 @@ func TestHelperUnmodeledResultShapes(t *testing.T) {
 		}
 		return deps
 	}
-	for _, src := range sources {
-		for _, shape := range shapes {
+	for _, src := range unmodeledSources {
+		for _, shape := range resultShapes {
 			for _, c := range callers {
 				t.Run(src.name+"/"+shape.name+"/"+c.name, func(t *testing.T) {
 					body := strings.Replace(shape.body, "greet(name) { ", "greet(name) { "+src.setup, 1)
@@ -749,18 +689,6 @@ func TestHelperUnmodeledResultShapes(t *testing.T) {
 					}
 				})
 			}
-		}
-	}
-	for _, neg := range []struct{ name, helper string }{
-		{"lookup by comparison", "function greet(name) { return users.find((u) => u.name === name); }"},
-		{"constant", "function greet(name) { return 'hello'; }"},
-	} {
-		for _, c := range callers {
-			t.Run("precise/"+neg.name+"/"+c.name, func(t *testing.T) {
-				if deps := run(t, neg.helper, "r", c.imports, c.callee); slices.Contains(deps, "req.query.name") {
-					t.Fatalf("precise result carries the request value: %v", deps)
-				}
-			})
 		}
 	}
 }

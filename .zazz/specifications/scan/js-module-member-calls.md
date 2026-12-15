@@ -52,9 +52,10 @@ it is written, a name. It does not go on to the function that the name stands fo
    import of an ES module never reaches a member of its default export through the new path.
 5. **Nothing else moves.** Existing bounds, gaps and helper limits stay. No question, request format, schema or
    status rule changes. A record that exists today keeps its facts.
-6. **Helper results.** A followed helper keeps its own return value and gaps. When the value comes from a call, or a
-   construction that runs a callback, that the scanner does not model in the helper's own body, the result may also
-   carry every argument of the helper, with `unknown_transfer`, as a call that is not followed does. Two forms are
+6. **Helper results.** A followed helper keeps its own return value and gaps. When the value, or a member or element
+   of it at any depth, holds the result of a call, or of a construction that runs a callback, that the scanner does
+   not model in the helper's own body, the result and each of its members may also carry every argument of the
+   helper, with `unknown_transfer`, as a call that is not followed does. Two forms are
    proven narrower: a call with no function argument carries its own arguments; a callback whose every return is a
    boolean by the language's definition and that neither assigns nor passes on a value contributes nothing.
 
@@ -150,3 +151,8 @@ the run. Answer keys are read last.
   `uploadEntry` asks for when that handler resolves. It now resolves because the handler is exported through an
   `export { ... }` clause, which the lookup follows; before, it fell back to the first entry with a request context.
 - 2026-12-15: Earlier entries about narrowing by the callback's returned expression are superseded by behavior 6.
+- 2026-12-15: Lead check after review 1: four helper results lost their page record because the unmodeled
+  construction was found by syntax at the return statement only (a promise held in a variable, assigned later,
+  under a ternary, or inside an object). An unmodeled construction that runs a callback now gives an
+  `unknown_call_result` gap inside a helper's flow, the result is searched for such gaps at any depth of members, and
+  what the fallback carries is added to every member. Outside followed helpers no record changes.

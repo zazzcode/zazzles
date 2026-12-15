@@ -32,7 +32,7 @@ explains how the files in this folder work.
 
 Say which records each kind of caller may read and change: by owner,
 tenant or role, and which data is public. Name where the check is made.
-An answer counts only as committed before the repair. An answer that
+An answer counts only as committed before the repair starts. An answer that
 allows more than the code shows is reported as a contradiction, and an
 answer alone never proves that a caller cannot reach a record.
 

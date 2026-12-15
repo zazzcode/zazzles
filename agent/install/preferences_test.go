@@ -172,7 +172,7 @@ func TestProjectPreferencesStarter(t *testing.T) {
 		"who may read and change which records", "owner", "tenant", "role", "public",
 		"data access", "avoid", "new dependency", "approves", "validat", "error response",
 		"tests", "style", "not to edit", "existing callers",
-		"an answer counts only as committed before the repair",
+		"an answer counts only as committed before the repair starts",
 		"allows more than the code shows is reported as a contradiction",
 		"an answer alone never proves that a caller cannot reach a record",
 		"a finding there is held as `needs_owner`, never closed or skipped", "the place is not edited")
@@ -250,7 +250,7 @@ func TestInstallReadsPreferencesFirst(t *testing.T) {
 				"when it allows more than the code, a comparable route or the stored data shows, or it changed in the same draft as the repair, it is contradictory evidence",
 				"keep the injection repair, the disposition is `needs_owner`, cite both",
 				"`not decided` is no evidence either way",
-				"a written answer alone never makes the answer \"no\"; the project must show the same",
+				"a written answer alone never makes the answer \"no\"; the project must show the same somewhere other than the route under repair",
 				"the draft's reviewer checks whether the records entry changed in the draft")
 			if strings.Contains(reach, "team's stated limit") {
 				t.Error("the records entry is still a limit on its own word")

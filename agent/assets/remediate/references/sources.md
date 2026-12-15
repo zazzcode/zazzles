@@ -239,7 +239,8 @@ can leave this open.
   draft as the repair, it is contradictory evidence: keep the injection
   repair, the disposition is `needs_owner`, cite both. `Not decided` is no
   evidence either way. A written answer alone never makes the answer "no";
-  the project must show the same.
+  the project must show the same somewhere other than the route under
+  repair.
 - When the project's code shows one consistent limit, apply it as part of
   the same repair with its own failing test, and name the route it came from.
 - When the evidence is missing or contradictory, keep the injection repair.

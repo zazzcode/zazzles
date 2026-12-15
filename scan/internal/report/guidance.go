@@ -8,6 +8,18 @@ import "github.com/zazzcode/zazzles/scan/internal/analysis"
 type Guidance = analysis.Recommendation
 
 func guidance(use analysis.CandidateUse) Guidance {
+	return withPosture(kindGuidance(use))
+}
+
+// withPosture puts the hardening posture first.
+func withPosture(g Guidance) Guidance {
+	// Project tenet: an agent can harden weak practice cheaply, so every result says so.
+	g.Actions = append([]string{"Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change."}, g.Actions...)
+	return g
+}
+
+// kindGuidance is the advice for the use's kind, without the posture.
+func kindGuidance(use analysis.CandidateUse) Guidance {
 	kind := use.Kind
 	if use.Check != nil {
 		kind = use.Check.Kind
@@ -99,7 +111,5 @@ func guidance(use analysis.CandidateUse) Guidance {
 	default:
 		g = Guidance{Title: "Review protection for the named use", Actions: []string{"Resolve the source-to-use relationship and applicable guards.", "Apply the destination/API-specific protection and the route's declared field requirements.", "Add vulnerable, protected and inconclusive regression cases."}, ExampleStatus: "no code example for an unverified library model"}
 	}
-	// Project tenet: an agent can harden weak practice cheaply, so every result says so.
-	g.Actions = append([]string{"Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change."}, g.Actions...)
 	return g
 }

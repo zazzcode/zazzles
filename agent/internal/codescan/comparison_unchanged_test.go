@@ -250,6 +250,24 @@ func TestComparisonUnchangedIdentityRequiresUnchangedCitedSource(t *testing.T) {
 		{"edited file cited only by a linked use", citeThroughGroupedUse(true), nil, func(side *boundCapture) {
 			citeOtherUse(side, sha('f'))
 		}, "ambiguous"},
+		{"unchanged check match", citeThroughCheckMatch(false), nil, nil, "matched"},
+		{"edited file cited only by a check match on the invocation", citeThroughCheckMatch(false), nil, func(side *boundCapture) {
+			setInput(side, "check.py", sha('f'))
+			setCheckEvidence(side, sha('f'))
+		}, "ambiguous"},
+		{"unchanged logging witness", citeThroughCheckMatch(true), nil, nil, "matched"},
+		{"edited file cited only by a logging witness for the use", citeThroughCheckMatch(true), nil, func(side *boundCapture) {
+			setInput(side, "check.py", sha('f'))
+			setCheckEvidence(side, sha('f'))
+		}, "ambiguous"},
+		{"edited file named only by a selector registration file", citeThroughCheckMatch(true), nil, func(side *boundCapture) {
+			setInput(side, "selector.py", sha('f'))
+		}, "ambiguous"},
+		{"unchanged inventoried source path", nameSourcePath("route.py"), nil, nil, "matched"},
+		{"edited file named only by an inventoried source path", nameSourcePath("route.py"), nil, func(side *boundCapture) {
+			setInput(side, "route.py", sha('f'))
+		}, "ambiguous"},
+		{"route source path outside the inventory", nameSourcePath("/route/one"), nil, nil, "matched"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			left, right := unchangedCaptures(t, "confirmed_vulnerability", "repair")
@@ -459,5 +477,82 @@ func TestComparisonUnchangedIdentityOutranksLogicalDuplicate(t *testing.T) {
 		if got, want := relationsByWork(a, z, g), wantUnchanged(a); !reflect.DeepEqual(got, want) {
 			t.Fatalf("unchanged duplicate operations related as %v, want %v", got, want)
 		}
+	}
+}
+
+// citeThroughCheckMatch records a logging check match whose call is in
+// check.py and whose selector names selector.py, neither cited elsewhere. It
+// is keyed by the invocation or, for a witness, by the use alone.
+func citeThroughCheckMatch(byUse bool) func(*boundCapture) {
+	return func(side *boundCapture) {
+		side.report.CheckMatches = nil
+		for _, item := range side.items {
+			match := checkMatch{CheckID: "logging-check", EntryID: item.EntryID, InvocationID: item.InvocationContextID,
+				Logging: &loggingWitness{Selector: loggingSelector{Kind: "http", RegistrationFile: "selector.py"},
+					Operation: &loggingOperation{Call: checkEvidence(strings.Repeat("e", 64))}}}
+			if byUse {
+				match.InvocationID, match.Logging.UseID = "", item.UseID
+			}
+			side.report.CheckMatches = append(side.report.CheckMatches, match)
+		}
+		setInput(side, "check.py", strings.Repeat("e", 64))
+		setInput(side, "selector.py", strings.Repeat("e", 64))
+	}
+}
+
+func checkEvidence(sha string) evidence {
+	return evidence{Kind: "log_call", Text: "log()", Span: span{File: "check.py", StartLine: 1, EndLine: 1, EndByte: 5}, SHA256: sha}
+}
+
+func setCheckEvidence(side *boundCapture, sha string) {
+	for n := range side.report.CheckMatches {
+		side.report.CheckMatches[n].Logging.Operation.Call = checkEvidence(sha)
+	}
+}
+
+// nameSourcePath sets the HTTP source path of every entry. A path is read
+// into the inventory only when it does not look like a route.
+func nameSourcePath(path string) func(*boundCapture) {
+	return func(side *boundCapture) {
+		for id, e := range side.index.entries {
+			if e.HTTP == nil {
+				continue
+			}
+			http := *e.HTTP
+			http.SourcePath = path
+			e.HTTP = &http
+			side.index.entries[id] = e
+		}
+		if !strings.HasPrefix(path, "/") {
+			setInput(side, path, strings.Repeat("e", 64))
+		}
+	}
+}
+
+// TestComparisonUnchangedIdentityFlipIsNotHistoryHold feeds a status-flip row
+// from an unchanged identity to the history chain, which must not turn its
+// informational reason into a hold.
+func TestComparisonUnchangedIdentityFlipIsNotHistoryHold(t *testing.T) {
+	left, right := unchangedCaptures(t, "confirmed_vulnerability", "repair")
+	for n := range right.items {
+		right.items[n].Status, right.items[n].Action = "protected_for_claim", "preserve"
+	}
+	a, z, g, b := relateCaptures(t, left, right, framedDigest)
+	result, err := completeInventory(Comparison{}, a, z, g, compareCoverageTest(t, left, right), nil, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := result.Rows[0]
+	if !slices.Contains(row.Reasons, "cited_source_unchanged") {
+		t.Fatalf("fixture row lacks the informational reason: %+v", row)
+	}
+	pair := testHistoryComparison("pair", []ComparisonRow{row}, right.items...)
+	h := verificationChain{budget: new(budget)}
+	obs := historyObservation("after", Pins{})
+	if err := h.addObservationEdges(&obs, historyRelation{row, pair, 0}, map[string]bool{}); err != nil {
+		t.Fatal(err)
+	}
+	if hasComparisonCoverageHold(obs.Holds, "cited_source_unchanged") {
+		t.Fatalf("history turned the informational reason into a hold: %v", obs.Holds)
 	}
 }

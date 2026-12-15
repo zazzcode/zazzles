@@ -15,8 +15,13 @@ const documentOperationV2 = "document-operation-v2"
 // request values.
 const documentValueAction = "Every request value that ends up compared or stored must have the expected type, a primitive wherever a primitive is expected, checked before the call. In a query filter, $eq around the value has the same effect; inside an aggregation or update-pipeline expression it does not, so use $literal there."
 
+// documentReachAction closes every answer's actions. It is a question, not a
+// claim about the code: a repair that keeps every value data can still let an
+// ordinary value reach a record the caller should not.
+const documentReachAction = "Then ask what the repaired call can still reach: with an ordinary value, can the request select, change or confirm a record or field this caller should not reach? If so, look at comparable operations on the same collection in this project for the intended condition, and set it in code where the request cannot replace it."
+
 // documentControlActions fit each request_control answer of a confirmed
-// MongoDB document operation; documentValueAction follows each list. Each is
+// MongoDB document operation; documentValueAction and documentReachAction follow each list. Each is
 // conditional on the kind of input the answer names; none says the other
 // kinds are absent.
 var documentControlActions = map[string][]string{
@@ -59,7 +64,7 @@ func answerActions(u analysis.CandidateUse, f analysis.Finding, actions []string
 	case u.Kind == "nosql_query_candidate" && u.APIModel.ID == analysispacks.MongoDBDocumentContract &&
 		(a.QuestionVersion == analysispacks.DocumentOperationProtocol || a.QuestionVersion == documentOperationV2):
 		if fit := documentControlActions[control]; fit != nil {
-			return append(append([]string(nil), fit...), documentValueAction)
+			return append(append([]string(nil), fit...), documentValueAction, documentReachAction)
 		}
 	case u.Kind == "sql_query_candidate" && u.APIModel.ID == analysispacks.SQLTextContract &&
 		a.QuestionVersion == analysispacks.SQLTextOperationProtocol && len(actions) > 0:

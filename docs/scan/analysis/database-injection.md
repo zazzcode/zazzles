@@ -124,7 +124,10 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   `pattern` escapes regular-expression metacharacters or compares the whole value; `name` maps the value to
   a fixed list with an own-property lookup; `written_fields` copies only named fields. Every answer ends with
   the same action: each compared or stored request value has its expected type, checked before the call,
-  and `$eq` protects a value only in a query filter, not inside an expression. The actions are conditional
+  and `$eq` protects a value only in a query filter, not inside an expression. A closing question follows:
+  with an ordinary value, can the request still select, change or confirm a record or field the caller should
+  not reach, and does a comparable operation on the same collection show the intended condition to set in
+  code. It makes no claim about the code. The actions are conditional
   and do not say that other kinds of input are absent. Review and poor-practice records, and NoSQL records of
   other contracts, keep the general advice.
 - **Definitions read through a member.** A module-level constant that the handler uses only through a

@@ -50,6 +50,9 @@ and a held selection with an accepted repair elsewhere.
 
 ## Implementation and review change log
 
+The owner placed the pilot workflow in the Zazzles checkout. Keep the
+build and intake exercise separate from installed application instructions.
+
 Pilot review showed that the source guide went directly from comparison to
 final verification. An accepted item elsewhere in history can make the
 total positive. Require the batch and per-item checks above.
@@ -131,3 +134,25 @@ fresh design context after exposure.
 2026-12-14 · Owner review · The previous guidance assumed an evaluation
 environment. Require a source-backed handoff for ordinary projects and
 repeat the installed and native controls above.
+
+## Build tools and reconcile the baseline
+
+Route the product's `AGENTS.md` to a repository-only exercise. Build
+the two Go tools, run the synthetic shared-helper control and check the
+native pair against the complete work list. Account for folded callers
+before focusing a repair. Keep the independent job, model, evidence and
+final verification requirements unchanged. Document the reusable pilot
+objective, separate product and application drafts, first-run proof and
+fresh repeat after product changes. Track coverage and independent outcomes
+by application, language, framework and tool revision. Require explicit
+limits on cross-project claims. No scanner or verifier changes.
+
+Execute the Bash blocks in `docs/agent/scan-remediation-iterative-improvment-guide.md` from a clean
+product root. Verify with `agent/install/install.sh install --target` on
+a disposable directory that neither installed copy includes the pilot
+guide or links to it. Require two work items, one folded member and two unrun assessments.
+Dropping one item must fail reconciliation. Repeat the comparison on a
+validated zero-use control with no findings array. Expect zero matched
+items and no implied repair credit. Repeat
+`TestScanInspectSelectionUsesOnlyNativeEvidence` in `./agent/cli` to
+confirm that unrelated labels cannot select work.

@@ -82,6 +82,12 @@ excerpts, so keep them with the same access controls as that source.
 
 ## Save and verify a run bundle
 
+For an end-to-end offline example, [build both Go tools and check every
+reported caller](../agent/scan-remediation-iterative-improvment-guide.md).
+For later binding, include the same approved opaque `--repository-id`
+on each capture and keep an [independent job record](../agent/code-scan-evidence.md#bind-a-retained-run).
+Validation can succeed without that identity. Binding requires it.
+
 Add `--run-manifest` to an analysis run to save a manifest alongside the
 report. This works with an explicit output directory or `SCAN_FINDINGS_DIR`.
 An empty or unset effective output root, an incompatible mode, or an extra
@@ -90,7 +96,7 @@ alias also accepts the opt-in. Other analysis options keep their usual
 behavior, including judge selection and machine-readable stdout.
 
 ```bash
-./bin/scan --analyze --run-manifest --output-dir "$HOME/zazzles-findings" /path/to/app
+./bin/scan --analyze --run-manifest --repository-id my-app --output-dir "$HOME/zazzles-findings" /path/to/app
 ./bin/scan --validate-run /path/to/saved/run-directory
 ```
 

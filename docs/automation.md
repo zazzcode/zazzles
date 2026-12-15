@@ -134,7 +134,7 @@ jobs:
           ref: ${{ vars.ZAZZLES_REF }}
           path: zazzles
           persist-credentials: false
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: zazzles/go.mod
           cache-dependency-path: zazzles/go.sum
@@ -235,7 +235,7 @@ jobs:
           ref: ${{ vars.ZAZZLES_REF }}
           path: zazzles
           persist-credentials: false
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: zazzles/go.mod
           cache-dependency-path: zazzles/go.sum

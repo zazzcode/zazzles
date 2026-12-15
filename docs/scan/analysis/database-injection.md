@@ -114,9 +114,12 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   that changes the operation beyond the choices the code itself lists. For a database query the finding
   answers are `operator`, `expression_text`, `pattern`, `name` and `written_fields`; `data_only` says that
   the request can only supply a value.
-- **A stored document.** When `operation` is `stores_document`, only `written_fields` is a finding. Every
-  other `request_control` answer, `cannot_tell` and a weak `data_only` included, gives Not Applicable.
-  Missing required evidence still gives Review, as for any record of this contract.
+- **A stored document.** When `operation` is `stores_document`, only `written_fields` is a finding.
+  `data_only`, strong or weak, gives Not Applicable when there is no judged limit. Every other case is
+  Review: `cannot_tell`; `data_only` with a judged limit, because the scanner did not follow code that
+  could let the request choose the field names; and `operator`, `expression_text`, `pattern` or `name`,
+  which do not fit the stored-document answer. Missing required evidence still gives Review, as for any
+  record of this contract.
 - **Scanner reading limits.** Code the flow could not model is shown to the model and listed in
   `completeness.judged_limits`. A record with such a limit is never Protected.
 - **Protected** needs `operation` `database_query`, `data_only` at a probability of 0.95 or more and

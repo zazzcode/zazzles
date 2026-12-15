@@ -285,6 +285,10 @@ func TestSQLTextOperationPolicy(t *testing.T) {
 		if len(tt.blockers) > 0 && tt.control == "data_only" && len(a.BlockingGaps) != len(tt.blockers) {
 			t.Errorf("%s: blocking gaps %v", tt.name, a.BlockingGaps)
 		}
+		// A saved reason says what the request can do, not that a value "stays data".
+		if strings.Contains(a.Reason, "as data") || strings.Contains(a.Reason, "stays data") {
+			t.Errorf("%s: reason %q", tt.name, a.Reason)
+		}
 	}
 }
 

@@ -72,3 +72,29 @@ the run. Answer keys are read last.
 
 - 2026-12-15: Created by the lead from a missed finding in the first round of application scans, reproduced with six
   synthetic applications.
+- 2026-12-15: One lookup. `moduleMember` (`scan/internal/langjs/module_members.go`) replaces `exportedMember`. A
+  destructured name, a named or default import, a call through the module object and a member module
+  (`db.users.find`) all use it. `module.exports = store`, where `store` is a top-level object literal that is never
+  reassigned, and `module.exports = require('./x')` are now recorded on the module.
+- 2026-12-15: Order decides a spread or computed key. One written after the member may replace it, so the member has
+  no target. One written before it is replaced by the member, so the member keeps its target. This is how the
+  language evaluates an object literal, not a guess, and it keeps the destructured record of `{ ...base, find }`.
+- 2026-12-15: A duplicate key has no target, as behavior 4 says, although the language takes the last one. Before
+  this change the destructured form took the first one.
+- 2026-12-15: A write that may replace the member or the export ends the lookup: `module.exports.find = …`,
+  `exports.find = …` or `holder.find = …` anywhere in the defining module, `module.exports` assigned more than once,
+  a reassigned function name, and `store.find = …` or `store[k] = …` in the calling module.
+- 2026-12-15: A namespace import (`import * as`) reaches the members of the exported object only when
+  `module.exports` holds it. Today's fallback for a namespace or require binding is kept unchanged after the lookup:
+  the named export as written, then the property as written. A named import (`import { find }`) still reaches a
+  member of an ES default export object, as it did before.
+- 2026-12-15: Object methods (`{ async find(x) {} }`) are supported callees, so the helper flow enters them.
+- 2026-12-15: A re-export chain ends after three hops, the helper depth. Two `export *` that give different functions
+  for the name give none.
+- 2026-12-15: Left out: `export { find as default }`, an imported name exported again
+  (`import { find } from './x'; export { find }`), `export * as ns from`, `exports.find = find` where `find` is a
+  `const` function, a member module more than one level deep or reached through an ES namespace, and
+  `module.exports = require('./x').member`. Each keeps no target. The report's scope line, "re-exports … remain
+  uncertain", is unchanged: other re-exports and dynamic imports still are.
+- 2026-12-15: The prototype pollution capability row `PP-N12` now lists only the re-export forms still not
+  followed.

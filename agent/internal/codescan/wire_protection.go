@@ -342,6 +342,10 @@ func pathProtection(u scanUse) bool {
 	return true
 }
 
+func documentProtocol(version string) bool {
+	return version == "document-operation-v2" || version == "document-operation-v3"
+}
+
 func injectionProof(u scanUse) bool {
 	a := u.Assessment.Answers
 	if u.APIModel == nil || a["injection_protection"] != "protected" {
@@ -351,8 +355,9 @@ func injectionProof(u scanUse) bool {
 	switch {
 	case contract == "sql-text-v1" || protocol == "sql-text-operation-v1":
 		return u.Kind == "sql_query_candidate" && contract == "sql-text-v1" && protocol == "sql-text-operation-v1" && a["operation"] == "runs_sql" && a["request_control"] == "data_only"
-	case contract == "mongodb-document-query-v1" || protocol == "document-operation-v2":
-		return u.Kind == "nosql_query_candidate" && contract == "mongodb-document-query-v1" && protocol == "document-operation-v2" && a["operation"] == "database_query" && a["request_control"] == "data_only"
+	case contract == "mongodb-document-query-v1" || documentProtocol(protocol):
+		// v3 adds scanner observations to the v2 question set. Both are valid saved protocols.
+		return u.Kind == "nosql_query_candidate" && contract == "mongodb-document-query-v1" && documentProtocol(protocol) && a["operation"] == "database_query" && a["request_control"] == "data_only"
 	case u.Kind == "nosql_query_candidate":
 		for _, key := range []string{"all_paths_protected", "guard_coverage", "library_coverage", "path_coverage", "source_coverage"} {
 			if a[key] != "yes" {

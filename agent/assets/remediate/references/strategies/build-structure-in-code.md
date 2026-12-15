@@ -65,10 +65,8 @@ a key naming the owner field still widens or replaces the match.
   routes. Look for the fixed owner, tenant or state condition they set and the fields they return.
 - Which filters are ordinary: what pages, clients, seeds and tests send, including optional fields.
 - Answer the [reach question](../sources.md#check-what-a-plain-value-reaches) for each caller: with a plain string or
-  number, can the request still select, change, delete or confirm a record it should not reach?
-- One consistent limit: apply it in the same repair with its own failing test, and name the route it came from.
-  Sources that disagree or show nothing: keep the structure repair and set `needs_owner` with the question, its two or
-  three plausible answers and an expected-fail test of what is still reachable.
+  number, can the request still select, change, delete or confirm a record it should not reach? It says how to apply
+  a limit or set `needs_owner`; keep the structure repair either way.
 
 ## Prove it
 

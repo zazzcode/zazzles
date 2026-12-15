@@ -74,8 +74,9 @@ a type annotation, a string type check inside an expression, and an equality ope
 
 ## Prove it
 
-- Attack inputs: the probes above for the evaluator in question, plus one that would read a hidden field or the
-  environment. Each shows the effect on the original code. After the repair each is refused or returned as text.
+- Attack inputs: the probes above for the evaluator in question, plus one that would read a hidden field or a marker
+  the test seeds; never read the real environment as evidence. Each shows the effect on the original code. After the
+  repair each is refused or returned as text.
 - Ordinary inputs: every formula, filter, label or template value the project sends, one test per distinct form, and
   a stored label that begins with `$`.
 - Unaffected control: a sibling route that uses the same data or template behaves the same.

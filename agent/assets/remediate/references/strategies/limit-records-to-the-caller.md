@@ -54,6 +54,7 @@ write, and a check on the list route only.
 
 - The read checked, the update and delete not: B's identifier sent to the update still changes B's record.
 - The check compares the record's owner with an owner value in the body: A sends B's identifier and B's owner value.
+- The check and the write use different identifiers: A's identifier in the path passes, B's in the body is written.
 - The check runs after the write: the change to B's record stays even though the answer is an error.
 - The list filtered by owner, the detail route by identifier only: B's identifier on the detail route still works.
 - The injection or type of the identifier repaired: an ordinary identifier of B's record still returns it.
@@ -69,10 +70,8 @@ write, and a check on the list route only.
   page that lists it publicly. A written rule counts only as the reach question below says; a guess from the route's
   name is not evidence. Without evidence it is `needs_owner`.
 - Who may use the function: administrative routes, role checks on sibling operations, and seeds that create roles.
-- Answer the [reach question](../sources.md#check-what-a-plain-value-reaches) for each caller and each operation. One
-  consistent limit: apply it with its own failing test, and name the route it came from. Sources that disagree, or a
-  sharing model the project does not show: keep what it shows, set `needs_owner`, ask with the plausible answers
-  (owner only, owner's team, every signed-in account) and keep an expected-fail test of what is still reachable.
+- Answer the [reach question](../sources.md#check-what-a-plain-value-reaches) for each caller and each operation; it
+  says how to apply a limit or set `needs_owner`. Plausible answers: owner only, owner's team, any signed-in account.
 
 ## Prove it
 

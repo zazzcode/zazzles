@@ -65,7 +65,8 @@ data do not count.
 ## Prove it
 
 - Attack inputs: every input in "Looks fixed, is not". Assert exactly one message, to the stored address, with a link
-  to the configured site, and that the cross-account reset fails.
+  to the configured site, and that the cross-account reset fails. A used secret fails a second time, and an expired
+  one fails.
 - Ordinary inputs: a full reset of the seeded account works, with the identifier forms ordinary users type.
 - Unaffected control: login and password change for a logged-in user behave as before.
 - Check each caller on its own. Restore the old recipient once and see the attack test fail.

@@ -88,5 +88,6 @@ $doc = Doc::where('id', $docId)->where('owner_id', $request->user()->id)->firstO
 Escape hatches: a value joined into `DB::raw`, `whereRaw`, `selectRaw` or `orderByRaw`. Column names are not bound,
 so a request-chosen column, also in `orderBy`, reaches the statement. With `whereNot`, `whereNone`, `whereRelation` or
 `wherePivot`, write the operator explicitly; without it a value such as `<>` can be read as the operator.
-`$guarded = []` makes every attribute fillable. A query's `update($array)`, such as
-`Doc::where(...)->update($request->all())`, never reads `$fillable` and writes every column the array names.
+`$guarded = []` makes every attribute fillable, and `forceFill`, `forceCreate` and `Model::unguard()` go around
+`$fillable`. A query's `update($array)`, such as `Doc::where(...)->update($request->all())`, never reads `$fillable`
+and writes every column the array names.

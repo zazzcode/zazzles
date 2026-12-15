@@ -288,3 +288,23 @@ None.
     written rule count only as the reach question in `sources.md` says; `contain-file-paths` names the reach question
     in its limit section; `secure-the-setting` asks for a check of each caller; `keep-secrets-out-of-output` checks
     the downstream contract, moved from `sources.md`.
+- 2026-12-15 · Fixes after the independent content review of the cards:
+  - `hide-account-existence`: the PHP example let an account without a stored hash log in with the dummy's fixed
+    password (reproduced on PHP 8.6.0). The rule for every language: the dummy hash is made once from random bytes and
+    does comparable work only; its result never signs anyone in, and an account without a stored hash never logs in.
+    All three examples run against no account, a null, missing, empty, list or object hash, a check that returns a
+    truthy value other than true, and Unicode.
+  - `bind-values`: an identifier format counted as a protection, but outside quotes `owner_id` matches every row
+    (reproduced with sqlite3 in Python 3.14.7). The format now follows where the value lands: inside a quoted literal
+    letters, digits and underscore; outside quotes digits only. `map-names-to-a-list` refuses an identifier format.
+  - The same mistake elsewhere, a fallback that becomes an accepted value: `String(...)` of a missing value in two
+    data-layer examples and of a list password in the JavaScript password check; the Python password check now
+    returns false instead of raising for a missing value. A case-insensitive range in Python also accepted the Kelvin
+    sign; the example adds `re.A`.
+  - `TestStrategyCardFallbacks` holds both rules and refuses an example that falls back to, or hard-codes, a dummy
+    hash. `TestHideAccountExamplesRun` runs the three examples where Node, Python and PHP are installed and skips a
+    missing runtime.
+  - Optional points taken: TypeORM, Knex, Django, SQLAlchemy, PyMongo, Eloquent and MarsDB notes; asynchronous
+    scrypt in a request path; a check and a write on different identifiers; a seeded marker instead of the real
+    environment; SVG and XML as page types; a used or expired recovery secret; mail sent only for a found account;
+    the reach-question text of three cards shortened to a link.

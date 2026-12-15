@@ -66,11 +66,11 @@ or repeated fast digest, a fast digest with a secret key, or reversible encrypti
 
 ## Language notes
 
-A repair that the protection catalog does not list can still be correct. A rescan may then still report the item, and
-the behavior tests decide.
+A rescan may still report a correct repair that the protection catalog does not list; behavior tests decide.
 
 **JavaScript and TypeScript.** Usual API: `crypto`, or a password hashing package the project already has. Safe form
-below. Trap: `crypto.createHash` is a fast digest, salted or not.
+below; in a request path use the asynchronous `crypto.scrypt`, because the synchronous call blocks every other
+request. Trap: `crypto.createHash` is a fast digest, salted or not.
 
 ```js
 const crypto = require('crypto');
@@ -81,9 +81,9 @@ function hashPassword(password) {
 }
 function verifyPassword(password, stored) {
   const [alg, N, r, p, salt, hash] = String(stored).split('$');
-  if (alg !== 'scrypt' || !/^[0-9a-f]{128}$/.test(hash)) return false;
+  if (typeof password !== 'string' || alg !== 'scrypt' || !/^[0-9a-f]{128}$/.test(hash)) return false;
   const opts = { N: Number(N), r: Number(r), p: Number(p), maxmem: 2 ** 28 };
-  const actual = crypto.scryptSync(String(password), Buffer.from(salt, 'hex'), 64, opts);
+  const actual = crypto.scryptSync(password, Buffer.from(salt, 'hex'), 64, opts);
   return crypto.timingSafeEqual(actual, Buffer.from(hash, 'hex'));
 }
 ```
@@ -99,7 +99,7 @@ def hash_password(password):
     digest = hashlib.scrypt(password.encode(), salt=salt, **P).hex()
     return f"scrypt${P['n']}${P['r']}${P['p']}${salt.hex()}${digest}"
 def verify_password(password, stored):
-    parts = stored.split("$")
+    parts = stored.split("$") if isinstance(stored, str) and isinstance(password, str) else []
     if len(parts) != 6 or parts[0] != "scrypt": return False
     opts = dict(P, n=int(parts[1]), r=int(parts[2]), p=int(parts[3]))
     actual = hashlib.scrypt(password.encode(), salt=bytes.fromhex(parts[4]), **opts)

@@ -37,7 +37,8 @@ forbidden extensions, a substring test on the name, or a content check do not co
 - Take the last extension, lower-cased, and look it up in a fixed list held in code. Store the extension from the list,
   never the client's text. Refuse anything not listed.
 - Store outside every directory the web server serves or runs. Serve uploads through a route that sets the content type
-  from the list, `X-Content-Type-Options: nosniff`, and a download disposition for types browsers render as pages.
+  from the list, `X-Content-Type-Options: nosniff`, and a download disposition for types browsers render as pages,
+  such as HTML, SVG and XML.
 - Path containment is a separate claim: see [contain-file-paths](contain-file-paths.md).
 - If the weak place has more than one caller, follow the [shared-code guide](../shared-code.md) before changing it.
 
@@ -74,8 +75,7 @@ forbidden extensions, a substring test on the name, or a content check do not co
 
 ## Language notes
 
-A repair that the protection catalog does not list can still be correct. A rescan may then still report the item, and
-the behavior tests decide.
+A rescan may still report a correct repair that the protection catalog does not list; behavior tests decide.
 
 **JavaScript and TypeScript.** Usual API: multer disk storage. Safe form: a `filename` callback returning the name
 below. Trap: multer adds no extension, so appending `path.extname(file.originalname)` keeps the user's extension.

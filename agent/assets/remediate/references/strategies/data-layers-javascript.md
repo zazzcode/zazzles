@@ -1,7 +1,6 @@
 # Data layers: JavaScript and TypeScript
 
-Shared notes for the cards that touch a store. The card says what must hold; this page says how each layer does it,
-checked against the version in brackets.
+Shared notes for the cards that touch a store, checked against the version in brackets. Check every value's type first.
 
 **First rule.** Find the data layer the project already uses and repair with it. Do not add a library or mix in a
 second one. Hold work that needs an unauthorized dependency. Using an ORM does not make a query safe by itself: each
@@ -10,7 +9,7 @@ layer below has a raw form that brings the weakness back.
 **What a rescan shows.** Code Scan has contracts for Sequelize, Prisma raw queries, sql.js, better-sqlite3 and the
 other adapters its SQL coverage lists, and records any other call when SQL statement text reaches it as an argument.
 A query built with a builder, and a raw fragment without statement keywords, is not recorded: a rescan neither finds
-nor confirms that repair, and behavior tests decide. Document queries are recorded for Mongoose and `mongodb`.
+nor confirms that repair, and behavior tests decide. Document queries are recorded for Mongoose, MarsDB and `mongodb`.
 
 ## Plain drivers: pg, mysql2
 
@@ -32,7 +31,8 @@ Safe: each compared value checked to be a string or number before the call; in a
 an operator object literal [MongoDB manual 9.0]. Inside `$expr` and pipeline stages, wrap values in `$literal`.
 
 ```js
-const list = await orders.find({ status: { $eq: String(status) }, ownerId: user.id }).toArray();
+if (typeof status !== "string") throw new TypeError("status must be a string");
+const list = await orders.find({ status: { $eq: status }, ownerId: user.id }).toArray();
 ```
 
 Escape hatches: a request object as the filter, update or stage; request text in `$where`, `$function`,
@@ -53,8 +53,8 @@ request-chosen name still chooses any column; map it first.
 
 Safe: `find({ where: { name } })` and query-builder parameters `.where("u.name = :name", { name })` bind values
 [typeorm 1.1.3, local]. A nested plain object in `find` reaches the driver as a value: sql.js refuses it, but mysql2
-3.9.3 turns it into a column comparison that is always true. Check the type first. An `undefined` value in `where`
-is refused by default; the `invalidWhereValuesBehavior` option can turn that off.
+3.9.3 turns it into a column comparison that is always true. An `undefined` value in `where` is refused by default
+in 1.1.3; some versions drop it and match every record. Check that the identity is set.
 
 ```js
 const doc = await repo.findOne({ where: { id: docId, ownerId: user.id } });
@@ -74,9 +74,8 @@ const rows = await prisma.$queryRaw`SELECT id FROM "Doc" WHERE "ownerId" = ${use
 
 Escape hatches: `$queryRawUnsafe` or `$executeRawUnsafe` with text joined from a value, and `Prisma.raw`. Filters are
 plain objects with operator keys such as `endsWith`, `OR` and `NOT`, so a request object used as `where` adds filters.
-A key whose value is `undefined` is left out of the query, unless the `strictUndefinedChecks` preview feature is on,
-which throws: `where: { ownerId: undefined }` matches every record, and `deleteMany` with it deletes every record.
-Check that the identity is set.
+A key whose value is `undefined` is left out unless the `strictUndefinedChecks` preview feature is on, which throws:
+`where: { ownerId: undefined }` matches every record, and `deleteMany` with it deletes all. Check the identity is set.
 
 ## Knex
 
@@ -86,8 +85,8 @@ Safe: builder values and `knex.raw(text, bindings)` with `?` for values [knex 3,
 const rows = await knex("docs").where({ id: docId, owner_id: user.id });
 ```
 
-Escape hatch: values joined into the text of `knex.raw`, `whereRaw` or `orderByRaw`. `??` binds an identifier with
-quoting, but a request-chosen identifier still chooses any column.
+Escape hatch: values joined into the text of `knex.raw`, `whereRaw` or `orderByRaw`. `??` quotes an identifier, but a
+request-chosen identifier still chooses any column. Check each value's type before the call.
 
 ## Sequelize
 
@@ -113,7 +112,8 @@ top-level `$` keys except `$and`, `$or` and `$nor`; `mongoose.trusted()` exempts
 an empty object, or a key that names the owner field, still widens or replaces the match.
 
 ```js
-const doc = await Doc.findOne({ _id: String(docId), owner: user.id });
+if (typeof docId !== "string") throw new TypeError("docId must be a string");
+const doc = await Doc.findOne({ _id: docId, owner: user.id });
 ```
 
 Escape hatches: request text in `$where`, and a request object as the filter, also with `sanitizeFilter` on. The

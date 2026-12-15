@@ -92,14 +92,15 @@ module.exports = { lookup };
 ```
 
 **Python.** Usual API: `subprocess`. Safe form: `subprocess.run` with a list and the default `shell=False`; test with
-`re.fullmatch`, because `$` also matches before a final line break. Trap: with `shell=True`, only the first list item is
-the command; the others become the shell's own arguments.
+`re.fullmatch`, because `$` also matches before a final line break, and `re.A`, because with `re.I` alone the Kelvin
+sign matches `[a-z]`. Trap: with `shell=True`, only the first list item is the command; the others become the shell's
+own arguments.
 
 ```python
 import re
 import subprocess
 def lookup(host):
-    if not isinstance(host, str) or not re.fullmatch(r"[a-z0-9.-]+", host, re.I) or host.startswith("-"):
+    if not isinstance(host, str) or not re.fullmatch(r"[a-z0-9.-]+", host, re.I | re.A) or host.startswith("-"):
         raise ValueError("invalid host")
     return subprocess.run(["/usr/bin/host", host], capture_output=True, text=True, timeout=10).stdout
 ```

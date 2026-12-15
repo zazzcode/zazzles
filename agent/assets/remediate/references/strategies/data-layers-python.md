@@ -43,6 +43,7 @@ rows = conn.execute(text("SELECT id FROM docs WHERE owner_id = :owner"), {"owner
 
 Escape hatches: a value joined into the string given to `text()`, and `literal_column(value)`, which applies no
 quoting. The keyword constructor of a mapped class accepts every mapped attribute, so `Doc(**payload)` sets any of them.
+`filter_by(**payload)` lets the request choose which mapped attribute each value is compared with; map the keys.
 
 ## Django ORM
 
@@ -57,12 +58,14 @@ people = Person.objects.raw("SELECT * FROM myapp_person WHERE last_name = %s", [
 Escape hatches: string formatting in `raw`, `extra` or `cursor.execute`, and a quoted placeholder such as `'%s'`.
 `order_by(value)` follows relations through `__`, so a request-chosen value can sort by a field of a related model.
 A `ModelForm` without an explicit `fields` list, or with `"__all__"` or `exclude`, can let a request set fields the
-page does not show.
+page does not show. Request-chosen keyword names in `filter(**payload)` follow relations and lookups, such as
+`owner__password__startswith`; map the keys to a fixed list first.
 
 ## PyMongo
 
 Safe: check that each compared value is a `str` or number before the call; in a query filter `{"$eq": value}` keeps an
 operator object literal [PyMongo 4.20, MongoDB manual 9.0, documentation]. A parsed structured body yields dicts.
+Inside `$expr` and pipeline stages, wrap each value in `{"$literal": value}`.
 
 ```python
 status = payload.get("status")

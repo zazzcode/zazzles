@@ -229,13 +229,17 @@ func buildSharedCodeView(r *analysis.AnalysisReport) (*htmlSharedCode, map[strin
 				line.Label = e.EntryID
 			}
 			finding := false
-			var words []string
+			present := map[string]bool{}
 			for _, id := range e.UseIDs {
 				if analysis.SharedStatusGroup(status[id]) == "findings" && !finding {
 					finding = true
 					line.Anchor = reviewAnchor("finding", findingOf[id])
 				}
-				if w := sharedStatusWords(status[id]); !slices.Contains(words, w) {
+				present[sharedStatusWords(status[id])] = true
+			}
+			var words []string
+			for _, w := range []string{"Confirmed", "Poor practice", "Review", "Protected", "Not applicable"} {
+				if present[w] {
 					words = append(words, w)
 				}
 			}

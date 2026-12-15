@@ -124,10 +124,11 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   `pattern` escapes regular-expression metacharacters or compares the whole value; `name` maps the value to
   a fixed list with an own-property lookup; `written_fields` copies only named fields. Every answer ends with
   the same action: each compared or stored request value has its expected type, checked before the call,
-  and `$eq` protects a value only in a query filter, not inside an expression. A closing question follows:
-  with an ordinary value, can the request still select, change or confirm a record or field the caller should
-  not reach, and does a comparable operation on the same collection show the intended condition to set in
-  code. It makes no claim about the code. The actions are conditional
+  and `$eq` protects a value only in a query filter; inside an expression the value is wrapped in `$literal` even
+  after the type check, because a `$`-string is a field path there. A closing question follows: with an ordinary
+  value, can the request still select, create, change, delete or confirm a record or field the caller should not
+  reach, and does a comparable operation in the project, first on the same collection, show the intended
+  condition to set in code. It makes no claim about the code. The actions are conditional
   and do not say that other kinds of input are absent. Review and poor-practice records, and NoSQL records of
   other contracts, keep the general advice.
 - **Definitions read through a member.** A module-level constant that the handler uses only through a
@@ -198,7 +199,7 @@ measurements.
 - **Protected** needs `data_only` at 0.95 or more, no reading limit and at least one request value.
 - **Recommendation.** A confirmed record names no driver: `statement_text` asks for each request value to be
   passed apart from the statement text through a placeholder or bind API, and notes that `%` and `_` in a bound
-  `LIKE` value still widen the match; `name` says that a name, ordering or keyword cannot be bound and must come
+  `LIKE` value still widen the match and are escaped, with an `ESCAPE` clause where needed, for a literal match; `name` says that a name, ordering or keyword cannot be bound and must come
   from a fixed list held in code.
 - **Review by scanner evidence.** A finding answer for a record whose request values are all in slot `sql_parameters`,
   beside a statement text the scanner resolved whole, is Review (`bound_parameters_only`), as for a contract record. A

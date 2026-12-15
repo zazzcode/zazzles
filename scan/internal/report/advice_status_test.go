@@ -157,6 +157,9 @@ func TestDocumentAdviceFollowsRequestControl(t *testing.T) {
 				strings.Count(text, "Every request value that ends up compared or stored") != 1 || strings.Count(text, "Then ask what the repaired call") != 1 {
 				t.Errorf("%s %s: the value and reach actions are not last, once each: %q", protocol, control, actions)
 			}
+			if !strings.Contains(text, "wrap the value in $literal even after the type check") {
+				t.Errorf("%s %s: no $literal rule for expressions: %q", protocol, control, actions)
+			}
 			// Location and posture lines first, then at most five actions.
 			if n-2 > 5 {
 				t.Errorf("%s %s: %d actions after location and posture: %q", protocol, control, n-2, actions)
@@ -209,7 +212,7 @@ func TestDocumentAdviceFollowsRequestControl(t *testing.T) {
 // TestSQLTextAdviceFollowsRequestControl checks the SQL text record: a name
 // cannot be bound, and a record with no driver contract names no driver.
 func TestSQLTextAdviceFollowsRequestControl(t *testing.T) {
-	for control, want := range map[string]string{"statement_text": "% and _", "name": "cannot be bound"} {
+	for control, want := range map[string]string{"statement_text": "with an ESCAPE clause where the database needs one", "name": "cannot be bound"} {
 		answers := map[string]string{"operation": "runs_sql", "request_control": control, "injection_protection": "vulnerable"}
 		f := describe(judgedOperationUse("sql_query_candidate", analysispacks.SQLTextContract, analysispacks.SQLTextOperationProtocol, "confirmed_vulnerability", answers))
 		text := strings.Join(f.Recommendations.Actions, " ")

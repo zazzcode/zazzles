@@ -54,8 +54,8 @@ whose model answer names how the request changes the operation gets actions that
     closing reach question (at most five actions after the location and posture lines):
     - `operator`: keys, whole filters, stages, pipelines or commands built in code from named fields; a spread
       or merged filter built from named fields with the fixed conditions last;
-    - `expression_text`: no request text in `$where`, `$function`, `$accumulator` or mapReduce, conditions
-      expressed with query operators; inside an aggregation or update-pipeline expression (where a `$`-string is
+    - `expression_text`: no request text in `$where`, `$function`, `$accumulator` or mapReduce, a condition
+      expressed with query operators and a computation with aggregation stages; inside an aggregation or update-pipeline expression (where a `$`-string is
       a field path and an object is evaluated) `$literal` or only a number or boolean, and a fixed list of field
       names where the request chooses a field;
     - `pattern`: escape every regular-expression metacharacter, or compare the whole value;
@@ -63,20 +63,22 @@ whose model answer names how the request changes the operation gets actions that
       own-property lookup;
     - `written_fields`: copy only named fields into the update or stored document;
     - shared, last, once: every compared or stored request value has its expected type (a primitive wherever a
-      primitive is expected), checked before the call; `$eq` has that effect only in a query filter, and inside
-      an expression `$literal` is used.
+      primitive is expected), checked before the call; `$eq` has that effect only in a query filter; inside an
+      aggregation or update-pipeline expression the value is wrapped in `$literal` even after the type check,
+      because a type-checked string that begins with `$` is still a field path there.
     - closing, last, once: a question, not a claim about the code: "Then ask what the repaired call can still
-      reach: with an ordinary value, can the request select, change or confirm a record or field this caller
-      should not reach? If so, look at comparable operations on the same collection in this project for the
-      intended condition, and set it in code where the request cannot replace it." It uses no wording such as
+      reach: with an ordinary value, can the request select, create, change, delete or confirm a record or field
+      this caller should not reach? If so, look at comparable operations in this project, first those on the same
+      collection, for the intended condition, and set it in code where the request cannot replace it." It uses no wording such as
       "does not limit" or "is missing". Reason: in an independent verification, engineers who followed
       operator-only advice left the request free to choose another user's record although a comparable route in
       the same project showed the limit. It reads for every operation: a find or aggregate can select or confirm
-      a record, an update, delete or insert can change one, and a database command can do either; for a command
-      without a collection the comparable operations are other commands in the project.
+      a record, an insert creates one, an update changes one, a delete deletes one, and a database command can do
+      any of these; a command without a collection falls to the comparable operations elsewhere in the project.
   - `sql_query_candidate`, contract `sql-text-v1`, protocol `sql-text-operation-v1`: the first (binding) action is
     replaced; `statement_text` asks for a placeholder or bind API with no driver named and notes that `%` and `_`
-  in a bound `LIKE` value still widen the match, and `name` says a name,
+    in a bound `LIKE` value still widen the match and are escaped, with an `ESCAPE` clause where the database needs
+    one, when the value must match literally; and `name` says a name,
     ordering or keyword cannot be bound and must come from a fixed list in code. The other SQL actions stay.
 - Saved and exported reports: `findings.json` is never rewritten. A native saved report's HTML and a
   `remediate scan-packet` copy the saved text, so reports written before this slice keep their text; SARIF export
@@ -93,8 +95,10 @@ operation in the project shows an intended condition.
 | --- | --- | --- | --- | --- |
 | `$where` built by concatenation | `expression_text` | `find({ name: v })` with `typeof v === T` checked first (no JavaScript, query operator; shared action) | Nothing: an object `v` is rejected | `find({ name: v, owner: me })` when a comparable route limits by owner |
 | `$regex` from `v` | `pattern` | `find({ name: { $regex: escapeRegExp(v) } })` or `find({ name: v })`, with `v` a string checked first | Nothing: no metacharacter or operator survives | the same owner condition on the search, set in code |
-| `$expr: { $eq: ['$owner', v] }` | `expression_text` or `operator` | `$expr: { $eq: ['$owner', { $literal: v }] }` with `v` checked, or `v` a number | Nothing: `$literal` keeps a `$`-string or object as data; `$eq` alone is not used here | `$expr` replaced by `owner: me` when the request should not pick the owner |
+| `$expr: { $eq: ['$owner', v] }` | `expression_text` or `operator` | `$expr: { $eq: ['$owner', { $literal: v }] }` with `v` type-checked first | Nothing: `$literal` keeps a `$`-string or object as data; neither `$eq` nor the type check alone is relied on here |
+| `$expr` with a type-checked string, `typeof v === 'string'` then `{ $eq: ['$owner', v] }` | any | `{ $eq: ['$owner', { $literal: v }] }`: the shared action wraps it even after the type check | Nothing: `v = "$owner"` compares as the text `$owner`, not the field | `owner: me` in the filter when the request should not pick the owner | `$expr` replaced by `owner: me` when the request should not pick the owner |
 | Update pipeline `[{ $set: { note: v } }]` | `expression_text` | `[{ $set: { note: { $literal: v } } }]` with `v` checked | Nothing | the update's filter gains `owner: me` |
+| Update pipeline `$set` with a type-checked string, `typeof v === 'string'` then `[{ $set: { note: v } }]` | any | `[{ $set: { note: { $literal: v } } }]` | Nothing: `v = "$password"` is stored as that text, not copied from the field | the update's filter gains `owner: me` |
 | `$group: { _id: '$' + v }` | `expression_text` or `name` | `$group: { _id: '$' + FIELDS[v] }` with an own-property lookup in a fixed map | Nothing: only listed fields | a `$match: { owner: me }` stage before the group |
 | `find(req.body)` (whole filter) | `operator` | `find({ email: b.email, status: b.status })`, each value checked | Nothing | `owner: me` added in code |
 | `find({ ...req.query, owner: me })` | `operator` | `find({ status: q.status, owner: me })`, `q.status` checked, fixed condition last | Nothing: keys are named; a merge with fixed conditions last alone is not the advice | already set in code, last |
@@ -118,9 +122,9 @@ operation in the project shows an intended condition.
 | AC | Criterion | Verified by |
 | --- | --- | --- |
 | AC-1 | For every kind of every registered family, under every judged status and question version plus not-run and failed assessments, no `confirmed_vulnerability` or `poor_practice` record carries the Review title or text, and every Review record (`needs_review`, `needs_evidence`, `supported_potential`) carries the Review title and no "Remediate established" or "Change the observed operation" text. Every kind reaches a finding status in the test | `TestRecommendationFollowsStatusForEveryKind` |
-| AC-2 | A confirmed `mongodb-document-query-v1` record under v3 and v2 gets the actions of its answer, none of another answer's actions and none of the general NoSQL actions, ends with the shared value action and then the reach question, each exactly once, has at most five actions after the location and posture lines, and the reach question uses no claim wording ("does not limit", "is missing", "lacks") | `TestDocumentAdviceFollowsRequestControl` |
+| AC-2 | A confirmed `mongodb-document-query-v1` record under v3 and v2 gets the actions of its answer, every answer's set (`operator` included) says to wrap an expression value in `$literal` even after the type check, none of another answer's actions and none of the general NoSQL actions, ends with the shared value action and then the reach question, each exactly once, has at most five actions after the location and posture lines, and the reach question uses no claim wording ("does not limit", "is missing", "lacks") | `TestDocumentAdviceFollowsRequestControl` |
 | AC-3 | A Mongoose record, a document record under the family protocol, a Review document record and a `poor_practice` document record keep today's advice and carry neither the value action nor the reach question | `TestDocumentAdviceFollowsRequestControl` |
-| AC-4 | A confirmed `sql-text-v1` record gets the answer's binding (with the `LIKE` note) or name action and no "verified driver" text; a driver-contract SQL finding keeps the driver binding action | `TestSQLTextAdviceFollowsRequestControl` |
+| AC-4 | A confirmed `sql-text-v1` record gets the answer's binding (with the `LIKE` and `ESCAPE` note) or name action and no "verified driver" text; a driver-contract SQL finding keeps the driver binding action | `TestSQLTextAdviceFollowsRequestControl` |
 | AC-5 | Uses, request digests and signatures in the architecture baseline are unchanged; only report and SARIF hashes move, for fixtures whose upload records are `poor_practice` | `TestArchitectureBaseline` (rebaselined), diff review |
 | AC-6 | Every other scan and agent test passes unchanged | `go test ./scan/... ./agent/... -count=1` |
 
@@ -159,3 +163,9 @@ the keys, so following it alone does not leave request keys in the filter. The S
 2026-12-15 · Review r1 addition · Every confirmed MongoDB answer closes with the reach question after the value
 action, so a repair that keeps values as data still checks which records an ordinary value can reach. Contract,
 AC-2, AC-3 and the walk-through table carry it; the longest list (`operator`, `expression_text`) has four actions.
+
+2026-12-15 · Review r2 · A type check before the call does not stop `"$owner"` inside `$expr` or an update
+pipeline, so the value action now says to wrap an expression value in `$literal` even after the type check; two
+table rows show the type-checked string. The reach question names create and delete and looks first at the same
+collection, then the rest of the project. The `expression_text` action names aggregation stages for a
+computation. The SQL `LIKE` note names the `ESCAPE` clause.

@@ -121,31 +121,111 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   member with no definition of its own, such as `ALLOWED.has(x)` or `MAP.get(x)` on a built-in `Map`,
   `Set` or array, is sent with the source. A handler parameter used the same way never brings its handler.
 - **Operand facts** (`scanner_facts`, role `document_operand_facts`). Owner direction (2026-12-14): recall
-  first. A fact only exposes a possible weakness; none leans toward `data_only` or Protected. Each sentence cites
-  its line and is literally true of the lines it cites; a fact about what is absent says only what the scanner
-  read. A record with no fact keeps its request byte for byte. The facts:
-  - a check of a value whose branch only answers the request (`res.status(400)`) and neither returns nor
-    throws: this statement does not stop the request;
-  - a check that tests a converted copy (`String(x).length`) of a value, when the steps read from the value
-    to the call do not apply that conversion;
-  - a `try` that converts a value in place, with a `catch` that neither stops the request nor replaces it;
-  - a value in the call's own literal arguments inside `$expr`, or in an expression stage (`$set`,
-    `$addFields`, `$project`, `$group`, `$replaceWith`, `$replaceRoot`) of an update or aggregation pipeline,
-    not under `$literal` and not a number or boolean conversion;
-  - a request-body value, or a `JSON.parse` result with no reviver, that reaches the call through reads,
-    assignments and returns only (not under a comparison operator, `$in`, `$nin` or `$literal`): the sentence
-    says which handler lines were read (those before the call and the one with it), that they contain no
-    `typeof` test of the value that can stop the request and no conversion of it, lists other stopping checks
-    there that test it and calls there that take it or its source object and were not read (standard-library
-    calls are not listed; each list stops at five items and counts the rest), and says when the function that
-    holds the call is not covered, and when route middleware is not covered (middleware or validation
-    evidence on the record, or a route registration that passes callables before its handler). The value is
-    named by its local names and by its source path with each field projection (`req.body.name`). It is not
-    stated when the lines read contain such a `typeof` test or conversion; a `typeof` test in an `if` whose
-    branch calls anything other than a response method counts as one that can stop the request;
+  first. A fact only exposes a possible weakness; none leans toward `data_only` or Protected. A record with no
+  fact keeps its request byte for byte.
+- **The rule for observations** (owner, 2026-12-15). Each sentence is one of: (a) what the cited lines
+  contain, checkable word for word by a person who sees only those lines; (b) where a value comes from, when
+  the scanner traced every step and lists them; (c) a rule of JavaScript, JSON or MongoDB that is true in
+  every program, from a fixed list in the code that a test pins; or (d) what the statement does not cover.
+  No sentence says what this program does as a result. Tests reject consequence words ("stops the request",
+  "still holds", "only if", "unless" and others) in (a) and (b), after the rules of (c) are taken out. A
+  line in another file than the fact's own is named with its file. A long quote keeps the part that names
+  the value and puts the ellipsis outside the backticks. A sentence that cannot be stated truthfully is
+  dropped or replaced by a true one; the fact about the value itself stays. No record may lose its facts:
+  the operand tests compare each record's fact count with a stored baseline. The facts:
+  - a check of a value with no `else` whose branch contains no `return`, `throw`, `break` or `continue`
+    statement outside nested functions and calls only response methods by name (`res.status(400)`): "The `if`
+    statement at line N tests `<condition>`; its branch contains no `return`, `throw`, `break` or `continue`
+    statement." (with "outside nested functions" when one contains such a statement), then the rule "When the
+    branch runs to its end, the statements after the `if` statement run next.";
+  - a check whose test has no identifier outside native conversion calls (`String(x).length > 9`, an
+    unshadowed conversion), when the traced steps of the value apply no conversion: "The check `<test>` (line
+    N) tests `String(x)`, not `x` itself." It names what is inside the conversion. "The steps the scanner
+    traced from `x` to the call contain no conversion." follows only when that is the value's own name and
+    every traced step is a read or an assignment. When a read statement assigns the value again, this
+    sentence is withheld; the converted copy still selects the value for its source sentence;
+  - a `try` whose block writes a value's name, with a catch block that contains no write of the name
+    outside nested functions (assignments, updates, declarations, `for … of`/`in` targets, catch and
+    function parameters all count) and either no `return` or `throw` statement: "The catch block at line N
+    contains no `return` or `throw` statement and no assignment to `x`.", then the rule "When the block and
+    any `finally` block run to their end, the statements after the try statement run next."; or each one
+    only inside an `if` with no `else`: "The catch block at line N contains a `return` only inside the `if`
+    statement at line M, which tests `<condition>`, and no assignment to `x`.", then "When that condition is
+    false and the block and any `finally` block run to their end, the statements after the try statement run
+    next." (several `if` statements are named in order, "When those conditions are false"). An exit under an
+    `else`, or a `finally` block that contains a `return` or `throw`, gets no catch sentence; the value keeps
+    its source sentence. Nothing is said about what `x` holds;
+  - a value in the call's own literal arguments inside `$expr` in the first argument (the filter or the
+    pipeline; not in options), or in an expression stage (`$set`, `$addFields`, `$project`, `$group`,
+    `$replaceWith`, `$replaceRoot`) of an update or aggregation pipeline, not under `$literal` and not a
+    number or boolean conversion, named by a variable of the function that holds the call, then the rule
+    that there a string that begins with `$` is read as a field path. A stage is the top-level key of an
+    element of a pipeline array (the call's own, a `$lookup` or `$unionWith` pipeline, or a `$facet`
+    output); `{ $match: { x: { $set: b } } }` is not a `$set` stage;
+  - a request-body value (`req.body`, or `await request.json()`), or a `JSON.parse` result with no reviver,
+    whose traced steps are each a read, an assignment, an await, an argument or return, a `??` or `||`
+    default, a choice between the value and null or between two objects, or a literal that holds it (not
+    under a comparison operator, `$in`, `$nin` or `$literal`): "`x` is read from the request body (line N).
+    The steps the scanner traced from there to the call contain no conversion: each is …". The sentence
+    speaks about the traced steps, never about every run of the program. Every other assignment to the
+    value's names in the handler body, nested and hoisted functions included (assignments, compound
+    assignments, updates, `var` declarations, `for (var x …)` targets), is listed: "Line M also assigns
+    `x`: `<statement>`." (five at most, then the line numbers). A variable of the same name bound below the
+    handler body (a nested function's parameter or variable, a block or catch binding) is another variable:
+    it is not listed and does not count as a reassignment. A write to the source path or a prefix of it
+    before the value is read (`req.body.email = …` before `const { email } = req.body`) is listed the same way. Then a sentence on which handler lines were
+    read (from the first handler statement to the end of the one with the call) and that they contain no
+    `typeof` test of the value, calls there that take it or its source object and were not read (the list
+    stops at five items and counts the rest), whether the function that holds the call and route
+    middleware are not covered, and the rule that a field of a JSON request body, or a `JSON.parse` result,
+    can hold any JSON value. A step read by a computed key of the value itself (`req.body?.[field]` in a
+    loop, or `body[k]` where `body` holds the body) is a read; a lookup by the value in another object
+    (`TABLE[value]`) is not. The sentence about the lines is checked against every node on those lines,
+    parameters and code after the call on the same line included. When it is not true there, each `typeof`
+    the lines contain is quoted instead ("A `typeof` test is at line N: `<statement>`."), with nothing
+    about whether it covers the value. A `typeof` whose operand is spelled as a name or dot path of the
+    value, outside an `if` with no `else` whose branch has no `return` or `throw` and only calls response
+    methods, withholds the fact when the handler itself holds the call (as since agent-scan-packet); a
+    `typeof` by another spelling (`req.body["name"]`) or before a call in another function is quoted;
+    then, directly before the general rule, each `if` statement in the handler lines before the call whose
+    condition tests the value is quoted: "The handler also tests `x` at line N: `<if statement>`." (the
+    name as it appears in the condition; at most five, then "Lines …, … also test it."). It is a quote: it
+    never says that the check stops the request, covers the value or is enough. The value counts when it is,
+    in the handler's scope, an operand of a comparison, `in` or `instanceof`, under a negation, a truth test
+    of the condition or of a `&&` or `||` operand, the object of a property or method access that is itself
+    tested, or the argument of a call whose result is compared, negated or the whole condition (so
+    `if (save(x))` is quoted). An index (`cache[x]`) or a call inside a `&&` or `||` operand
+    (`other === 1 && log(x)`) is not. An `if` is quoted only when the statement list that directly holds it
+    (the handler body or a statement block, not a `switch` case) also holds, later, the statement with the
+    database call, or the handler statement that reaches it when the call is in another function: whatever
+    skips the check (a throw caught around it, an outer condition, a `break`) then skips the call too. An
+    `if` in a nested function, an `if` with a `typeof` in its condition, and one that another fact names are
+    left out. Known limits: checks in nested functions, in a block that does not hold the call, and of
+    block-scoped values (a `const` declared inside a loop or block) are not quoted, nor are a ternary, a `&&` guard statement, a
+    `switch` or an assertion call;
+  - for a value of known origin (request body, query, route parameters or `JSON.parse`) that a selection
+    rule chose (a check, catch, converted-copy or position fact names it, or a prior `if` with no `else`,
+    no direct exit and only response calls tests it) but whose own sentence was not stated, one sentence
+    per value: "`x` is read from the request body at line N: `<statement>`." when every traced step keeps
+    the value, else "`x` is traced back to the request body, read at line N: `<statement>`."; then "A step
+    the scanner does not count as unchanged is at line N: `<text>`." and the other assignments as above;
   - a helper whose every return is `Object.fromEntries(Object.entries(p).filter(([k]) => !k.startsWith('$')))`
     on its parameter, without a self-call on the remaining values: it removes such keys only at that level;
-  - a `JSON.parse` reviver whose body contains `new RegExp(...)`.
+  - a `JSON.parse` call passed a reviver function that contains the expression `new RegExp(...)`, as text:
+    "`JSON.parse` at line N is passed `revive`; the function at line M contains the expression
+    `new RegExp(...)`.", then the rule "What a reviver returns replaces the parsed value, and MongoDB
+    matches a regular expression object in a query filter as a pattern."
+  Scope rules keep the sentences about the lines literal. The value is named only by names bound in the
+  handler's own scope and by its source path with each field projection (`req.body.name`); a listed call must
+  take that whole name or path, not rebound below the handler. The absence sentence is withheld when the
+  handler statements read contain any `typeof`, nested functions included, except two. One tests a sibling:
+  a bare identifier that resolves to another plain property of the same flat `const` object pattern that
+  binds the value, under the guard of the [contract](../../../.zazz/specifications/scan/sql-nosql-judgment.md);
+  the sentence then says the lines "apply `typeof` to `a`, another property of the object pattern at line N
+  that binds `b`, and not to `b`" ("`a`, bound by another property (`x`)" for a renamed binding). The other
+  is in the condition of an `if` with no `else` whose branch contains no `return`, `throw`, `break` or
+  `continue` statement outside nested functions, which is named instead ("outside the condition of the if
+  statement at line N"). Whether a check stops the request for every harmful value is left to the model.
   Removed, because they lean safe: a number or JSON placed in JavaScript text, the output of a closed schema,
   `$in`/`$nin` and comparison operands, constant-table lookups, literal computed keys, recursive key filters,
   revivers that remove keys, and the comparison of type-limited and unlimited sibling values.

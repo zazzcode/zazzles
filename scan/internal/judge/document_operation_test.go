@@ -151,7 +151,7 @@ func TestDocumentOperationScannerFacts(t *testing.T) {
 	}
 	use := documentUse()
 	fact := analysis.Evidence{Kind: analysis.DocumentOperandFacts, Text: "if (typeof name !== 'string') res.status(400);",
-		ModelText: "`if (typeof name !== 'string') res.status(400);` (line 8) answers the request but neither returns nor throws",
+		ModelText: "The `if` statement at line 8 tests `typeof name !== 'string'`; its branch contains no `return`, `throw`, `break` or `continue` statement. After a branch without such a statement, the statements that follow run as well, unless a call in the branch throws or ends the process.",
 		Span:      analysis.Span{File: "app.js", StartLine: 8, EndLine: 8}}
 	use.Completeness.Evidence[analysis.DocumentOperandFacts] = []analysis.Evidence{fact}
 	payload, err := c.payloadForm(use, true)

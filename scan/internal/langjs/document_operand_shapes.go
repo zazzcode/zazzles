@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -15,7 +16,9 @@ import (
 // what the cited lines show; none leans toward data_only (owner direction,
 // 2026-12-14: recall first).
 
-var requestBody = regexp.MustCompile(`^[A-Za-z_$][\w$]*\.body\b`)
+// requestBody is a request body source: req.body, or the parsed JSON body of a
+// Web Request (await request.json()).
+var requestBody = regexp.MustCompile(`^[A-Za-z_$][\w$]*\.(body\b|json\(\)$)`)
 
 func (p *operandProof) valueShapeFacts(values []operandValue) []operandFact {
 	var out []operandFact
@@ -30,40 +33,100 @@ func (p *operandProof) valueShapeFacts(values []operandValue) []operandFact {
 // the statement with the call contain no type test of it that returns or throws
 // and no conversion of it. It says what was read, not that nothing checks it.
 func (p *operandProof) bodyValueFacts(values []operandValue) []operandFact {
-	m, prior, site := p.hm, p.prior, p.site
+	m, site := p.hm, p.site
 	if site == nil {
 		return nil
 	}
 	var out []operandFact
 	for _, v := range values {
-		if !requestBody.MatchString(v.dep.Source.Text) || len(v.names) == 0 || v.converted() || !p.movesUnchanged(v.dep.Transfers) {
+		if !requestBody.MatchString(v.dep.Source.Text) || (len(v.names) == 0 && len(v.callNames) == 0) || v.converted() || !p.movesUnchanged(v.dep) {
 			continue
 		}
-		if reassigned(m, prior, v.names) {
+		if p.reassigned(v.names) {
 			continue
 		}
-		read, ok := p.readObservation(v)
+		read, ok := p.readObservation(v, m)
 		if !ok {
 			continue
 		}
-		out = append(out, operandFact{m, site, "`" + v.label + "` is read from the request body and reaches the call through reads and assignments only. " + read + " A field of a JSON request body can hold any JSON value, an object or an array included."})
+		srcLine := ""
+		if sm := p.s.modules[v.dep.Source.Span.File]; sm != nil {
+			if src := parseNodeAt(sm, v.dep.Source.Span.StartByte, v.dep.Source.Span.EndByte); src != nil {
+				srcLine = " (line " + lineOf(src) + inFile(sm, m) + ")"
+			}
+		}
+		out = append(out, operandFact{m, site, "`" + v.label + "` is read from the request body" + srcLine + ". " + tracedSteps + spaced(p.alsoAssigns(v, m)) + spaced(read) + spaced(p.alsoTests(v, m)) + " " + ruleBodyJSON})
 	}
 	return out
 }
 
 // movesUnchanged reports transfers that keep the value as it is, and that do
-// not place it under a comparison operator, $in, $nin or $literal.
-func (p *operandProof) movesUnchanged(ts []analysis.Evidence) bool {
-	for _, t := range ts {
+// not place it under a comparison operator, $in, $nin or $literal. A read of
+// a field of the value itself by a computed key (req.body?.[field], or
+// body[k] where body holds the value) is a read: the value is the object
+// read from, not the key. A lookup by the value in another object
+// (TABLE[value]) is not.
+func (p *operandProof) movesUnchanged(dep analysis.Dependency) bool {
+	return p.firstChangingStep(dep) == nil
+}
+
+// firstChangingStep is the first transfer of dep that does not keep the
+// value as it is, or nil.
+func (p *operandProof) firstChangingStep(dep analysis.Dependency) *analysis.Evidence {
+	carriers := []string{normText(dep.Source.Text)}
+	for i, t := range dep.Transfers {
 		text := strings.TrimSpace(t.Text)
 		if t.Kind == "conditional_value" && p.s.objectChoice(t) {
 			continue
 		}
-		if !p.s.unchanged(t) || comparedOperand(text) != "" || strings.HasPrefix(text, "$in:") || strings.HasPrefix(text, "$nin:") || strings.HasPrefix(text, "$literal:") {
-			return false
+		if comparedOperand(text) != "" || strings.HasPrefix(text, "$in:") || strings.HasPrefix(text, "$nin:") || strings.HasPrefix(text, "$literal:") {
+			return &dep.Transfers[i]
+		}
+		if !p.s.unchanged(t) && !p.s.computedReadOf(t, carriers) {
+			return &dep.Transfers[i]
+		}
+		switch t.Kind {
+		case "assignment":
+			if left, _, ok := strings.Cut(t.Text, "="); ok {
+				carriers = append(carriers, normText(strings.TrimSpace(left)))
+			}
+		case "field_projection", "property_read":
+			carriers = append(carriers, normText(t.Text))
 		}
 	}
-	return true
+	return nil
+}
+
+// computedReadOf reports an assignment or read whose value is a computed-key
+// read (x[k]) that is the source itself, or whose object is one of carriers
+// (the source and the names the value took).
+func (s *moduleSet) computedReadOf(t analysis.Evidence, carriers []string) bool {
+	if t.Kind != "assignment" && t.Kind != "property_read" && t.Kind != "expression" {
+		return false
+	}
+	m := s.modules[t.Span.File]
+	if m == nil {
+		return false
+	}
+	n := parseNodeAt(m, t.Span.StartByte, t.Span.EndByte)
+	if n == nil {
+		return false
+	}
+	switch n.Kind() {
+	case "variable_declarator":
+		n = n.ChildByFieldName("value")
+	case "assignment_expression":
+		n = n.ChildByFieldName("right")
+	}
+	n = unwrapParens(n)
+	if n == nil || n.Kind() != "subscript_expression" {
+		return false
+	}
+	if len(carriers) > 0 && normText(n.Utf8Text(m.src)) == carriers[0] {
+		return true // the read is the source itself
+	}
+	obj := normText(unwrapParens(n.ChildByFieldName("object")).Utf8Text(m.src))
+	return slices.Contains(carriers, obj)
 }
 
 // operandFunction is the function that contains n.
@@ -83,7 +146,7 @@ func operandFunction(n *sitter.Node) *sitter.Node {
 // a template or another operator may change it.
 func (s *moduleSet) unchanged(t analysis.Evidence) bool {
 	switch t.Kind {
-	case "field_projection", "parameter_binding", "await", "return_value":
+	case "field_projection", "parameter_binding", "await", "await_request_read", "return_value":
 		return true
 	case "assignment", "expression", "property_read", "conditional_value":
 	default:
@@ -147,8 +210,14 @@ func keepsValue(m *sourceModule, n *sitter.Node) bool {
 		return false
 	}
 	switch n.Kind() {
-	case "identifier", "shorthand_property_identifier", "member_expression", "subscript_expression", "object", "array", "pair", "spread_element", "ternary_expression":
+	case "identifier", "shorthand_property_identifier", "member_expression", "object", "array", "pair", "spread_element":
 		return true
+	case "subscript_expression":
+		// C[value] returns what C holds; only a fixed key reads the value.
+		idx := unwrapParens(n.ChildByFieldName("index"))
+		return idx != nil && (idx.Kind() == "string" || idx.Kind() == "number")
+	case "ternary_expression":
+		return nullChoice(m, n) // the value or nothing; any other choice may pick another value
 	case "await_expression":
 		return n.NamedChildCount() == 1 && keepsValue(m, n.NamedChild(0))
 	case "binary_expression":
@@ -173,56 +242,18 @@ func (s *moduleSet) objectChoice(t analysis.Evidence) bool {
 	return a != nil && b != nil && a.Kind() == "object" && b.Kind() == "object"
 }
 
-// emptinessTest reports a use of a value in a test that only asks whether it
-// is empty: !x, x == null, x === undefined. Objects and arrays pass such a test.
-func emptinessTest(m *sourceModule, use, test *sitter.Node) bool {
-	if unwrapParens(test).Id() == use.Id() {
-		return true // the value itself is the condition
-	}
-	p := use.Parent()
-	for p != nil && p.Kind() == "parenthesized_expression" {
-		p = p.Parent()
-	}
-	if p == nil {
-		return false
-	}
-	switch p.Kind() {
-	case "unary_expression":
-		return strings.HasPrefix(p.Utf8Text(m.src), "!")
-	case "binary_expression":
-		op := p.ChildByFieldName("operator")
-		if op == nil {
-			return false
-		}
-		other := p.ChildByFieldName("right")
-		if other != nil && other.Id() == use.Id() {
-			other = p.ChildByFieldName("left")
-		}
-		switch op.Utf8Text(m.src) {
-		case "==", "===", "!=", "!==":
-			t := other.Utf8Text(m.src)
-			return t == "null" || t == "undefined"
-		case "||", "&&":
-			return true // the value itself used as a condition
-		}
-	case "if_statement":
-		return true
-	}
-	return p.Id() == test.Id()
-}
-
 // reassigned reports a prior statement that assigns one of names again, so the
-// value at the call may not be the one read. A try whose catch neither stops
-// the request nor assigns the name still lets the value read through.
-func reassigned(m *sourceModule, prior []*sitter.Node, names []string) bool {
-	for _, st := range prior {
+// value at the call may not be the one read. A try after which the name may
+// still hold its earlier value (catchShape: the catch block contains no
+// return, throw or write of the name) does not count.
+func (p *operandProof) reassigned(names []string) bool {
+	for _, st := range p.prior {
 		for _, name := range names {
-			if !assigns(m, st, name) {
+			if !p.assignsValueName(st, name) {
 				continue
 			}
 			if st.Kind() == "try_statement" {
-				h := st.ChildByFieldName("handler")
-				if h != nil && h.ChildByFieldName("body") != nil && !exitsBlock(m, h.ChildByFieldName("body")) && !assigns(m, h, name) && st.ChildByFieldName("finalizer") == nil {
+				if catchKeepsValue(p.hm, st, name) {
 					continue
 				}
 			}
@@ -230,39 +261,6 @@ func reassigned(m *sourceModule, prior []*sitter.Node, names []string) bool {
 		}
 	}
 	return false
-}
-
-// stoppingTests are the tests of if statements in n, at any depth outside
-// nested functions, whose consequence returns or throws, and of the try
-// statements' catch blocks: any of them may stop the request for a value.
-func stoppingTests(m *sourceModule, n *sitter.Node) []*sitter.Node {
-	var out []*sitter.Node
-	var walk func(*sitter.Node)
-	walk = func(x *sitter.Node) {
-		switch x.Kind() {
-		case "arrow_function", "function_expression", "function", "function_declaration":
-			return
-		case "if_statement":
-			if test, cons := x.ChildByFieldName("condition"), x.ChildByFieldName("consequence"); test != nil && cons != nil && exitsBlock(m, cons) {
-				out = append(out, test)
-			}
-			if alt := x.ChildByFieldName("alternative"); alt != nil {
-				// An else that stops leaves the request only when the test holds.
-				if test := x.ChildByFieldName("condition"); test != nil && exitsBlock(m, alt) {
-					out = append(out, test)
-				}
-			}
-		case "switch_statement":
-			if v := x.ChildByFieldName("value"); v != nil {
-				out = append(out, v)
-			}
-		}
-		for i := uint(0); i < x.NamedChildCount(); i++ {
-			walk(x.NamedChild(i))
-		}
-	}
-	walk(n)
-	return out
 }
 
 // functionNode returns the function a resolved definition names.
@@ -600,6 +598,7 @@ func (p *operandProof) helperKeyFacts(values []operandValue) []operandFact {
 			var fm *sourceModule
 			var f *sitter.Node
 			reviver := false
+			var revArg *sitter.Node
 			switch t.Kind {
 			case "call_argument_dependency":
 				if n.Kind() != "call_expression" {
@@ -612,7 +611,7 @@ func (p *operandProof) helperKeyFacts(values []operandValue) []operandFact {
 				if fn.Utf8Text(m.src) == "JSON.parse" && nativeCall(m, n, "JSON.parse") {
 					if a := namedArgs(args); len(a) == 2 {
 						fm, f = s.resolveFunction(m, a[1])
-						reviver = true
+						reviver, revArg = true, a[1]
 					}
 				} else if fn.Kind() == "identifier" {
 					fm, f = s.resolveFunction(m, fn)
@@ -640,9 +639,12 @@ func (p *operandProof) helperKeyFacts(values []operandValue) []operandFact {
 				continue
 			}
 			if reviver {
-				text := body.Utf8Text(fm.src)
-				if strings.Contains(text, "new RegExp(") {
-					out = append(out, operandFact{fm, f, "The JSON.parse reviver " + name + " (line " + lineOf(f) + ") contains `new RegExp(...)`. What a reviver returns replaces the parsed value, so where it returns that expression the parsed value holds a regular expression object, which MongoDB matches as a pattern where a value is compared."})
+				if constructsRegExp(fm, body) {
+					callFile, fnFile := "", ""
+					if m != fm {
+						callFile, fnFile = " of `"+m.file+"`", " of `"+fm.file+"`"
+					}
+					out = append(out, operandFact{fm, f, "`JSON.parse` at line " + lineOf(n) + callFile + " is passed " + codeText(m, revArg) + "; the function at line " + lineOf(f) + fnFile + " contains the expression `new RegExp(...)`. " + ruleReviver})
 				}
 				continue
 			}
@@ -672,4 +674,36 @@ func comparedOperand(text string) string {
 		}
 	}
 	return ""
+}
+
+// constructsRegExp reports a new RegExp(...) expression in n, as text.
+func constructsRegExp(m *sourceModule, n *sitter.Node) bool {
+	if n.Kind() == "new_expression" {
+		if c := n.ChildByFieldName("constructor"); c != nil && c.Utf8Text(m.src) == "RegExp" {
+			return true
+		}
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if constructsRegExp(m, n.NamedChild(i)) {
+			return true
+		}
+	}
+	return false
+}
+
+// assignsValueName reports an assignment, compound assignment or update of
+// name in n, at any depth, that writes the handler's own variable: a write
+// to a variable of that name bound below the handler body (a nested
+// function's parameter or variable, a block or catch binding) is another
+// variable and does not count.
+func (p *operandProof) assignsValueName(n *sitter.Node, name string) bool {
+	if assignsTarget(p.hm, n, name) && !boundBelow(p.hm, n, name, p.body) {
+		return true
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if p.assignsValueName(n.NamedChild(i), name) {
+			return true
+		}
+	}
+	return false
 }

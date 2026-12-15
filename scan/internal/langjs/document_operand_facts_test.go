@@ -24,6 +24,11 @@ func operandRecord(t *testing.T, handler string, extra map[string]string) analys
 	}
 	for _, u := range r.Uses {
 		if u.Kind == "nosql_query_candidate" && u.APIModel != nil && u.APIModel.ID == analysispacks.MongoDBDocumentContract {
+			facts := operandFactTexts(u)
+			for _, check := range operandFactChecks {
+				check(t, facts)
+			}
+			checkFactBaseline(t, len(facts))
 			return u
 		}
 	}
@@ -51,7 +56,7 @@ func TestDocumentOperandFacts(t *testing.T) {
   const { name } = req.body || {};
   if (typeof name !== 'string') res.status(400);
   return res.json(await items.findOne({ name }));
-}`, "neither returns nor throws"},
+}`, "contains no `return`, `throw`, `break` or `continue` statement"},
 		{"check without return, safe twin", `export default async function handler(req, res) {
   const { name } = req.body || {};
   if (typeof name !== 'string') return res.status(400).json({});
@@ -62,7 +67,7 @@ func TestDocumentOperandFacts(t *testing.T) {
   const code = req.body?.code;
   if (String(code).trim().length < 6) return res.status(400).json({});
   return res.json(await items.findOne({ code }));
-}`, "a converted copy, not `code` itself"},
+}`, "not `code` itself"},
 		{"check of a converted copy, safe twin", `export default async function handler(req, res) {
   const code = req.body?.code;
   if (typeof code !== 'string' || code.trim().length < 6) return res.status(400).json({});
@@ -129,9 +134,16 @@ func TestDocumentOperandFacts(t *testing.T) {
 		{"catch keeps the raw value", `export default async function handler(req, res) {
   let key = req.body?.id;
   try { key = new ObjectId(key); }
+  catch { res.status(400); }
+  return res.json(await items.findOne({ _id: key }));
+}`, "The catch block at line 6 contains no `return` or `throw` statement and no assignment to `key`. When the block and any `finally` block run to their end, the statements after the try statement run next."},
+		// A catch with a return only inside an if: the sentence names the if.
+		{"catch with a conditional return", `export default async function handler(req, res) {
+  let key = req.body?.id;
+  try { key = new ObjectId(key); }
   catch { if (!key) return res.status(400).json({}); }
   return res.json(await items.findOne({ _id: key }));
-}`, "neither stops the request nor replaces `key`"},
+}`, "The catch block at line 6 contains a `return` only inside the `if` statement at line 6, which tests `!key`, and no assignment to `key`. When that condition is false and the block and any `finally` block run to their end, the statements after the try statement run next."},
 		{"catch stops, safe twin", `export default async function handler(req, res) {
   let key = req.body?.id;
   try { key = new ObjectId(key); }
@@ -204,7 +216,7 @@ export default async function handler(req, res) {
   const otp = req.body?.otp;
   if (String(otp).length < 6) return res.status(400).json({});
   return res.json(await first('people', { otp }));
-}`, "a converted copy, not `otp` itself"},
+}`, "not `otp` itself"},
 		{"one of a pair converted before a method", `import { People } from '../../lib/repository.js';
 import { db } from '../../lib/conn.js';
 export default async function handler(req, res) {

@@ -21,7 +21,7 @@ func TestDocumentOperandObservations(t *testing.T) {
   const { name } = req.body || {};
   if (typeof name !== 'string') res.status(400);
   return res.json(await items.findOne({ name }));
-}`, "contain no `typeof` test of `name` that can stop the request", "", nil},
+}`, "contain no `typeof` test of `name` outside the condition of the if statement at line 5", "", nil},
 		{"body value after an emptiness test", `export default async function handler(req, res) {
   const { name } = req.body ?? {};
   if (!name) return res.status(400).json({});
@@ -32,12 +32,12 @@ export default async function handler(req, res) {
   const { team } = req.body || {};
   if (!OPEN.includes(team)) return res.status(400).json({});
   return res.json(await items.findOne({ team }));
-}`, "Other checks there that can stop the request and test it: `(!OPEN.includes(team))`", "", nil},
+}`, "contain no `typeof` test of `team`", "Other checks", nil},
 		{"standard-library calls are not listed as unread", `export default async function handler(req, res) {
   const otp = req.body?.otp;
   if (!/^\d{6}$/.test(otp) || !Object.keys(req.body).length) return res.status(400).json({});
   return res.json(await items.findOne({ otp }));
-}`, "Other checks there that can stop the request and test it", "which was not read", nil},
+}`, "contain no `typeof` test of `otp`", "which was not read", nil},
 		{"body value passed to an unread check is listed", `import { mustString } from '../../lib/check.js';
 export default async function handler(req, res) {
   const { name } = req.body || {};
@@ -65,11 +65,13 @@ export default async function handler(req, res) {
   if (typeof name === 'string') { return res.json(await items.findOne({ name })); }
   return res.status(400).json({});
 }`, "", "can hold any JSON value", nil},
+		// A converted copy does not change the value the call receives: the
+		// sentence about the raw value stays true; the copy gets none.
 		{"body value converted before the call", `export default async function handler(req, res) {
   const { name } = req.body || {};
   const text = String(name);
   return res.json(await items.findOne({ name, text }));
-}`, "", "`name` is read from the request body", nil},
+}`, "`name` is read from the request body", "`text` is read from the request body", nil},
 		{"body value under $eq", `export default async function handler(req, res) {
   const { name } = req.body || {};
   return res.json(await items.findOne({ name: { $eq: name } }));
@@ -94,19 +96,20 @@ export default async function handler(req, res) {
   if (!claims?.sub) return res.status(401).json({});
   return res.json(await items.findOne({ login: claims.sub }));
 }`, "JSON.parse returns any JSON value", "which was not read", map[string]string{"lib/token.js": "export function decode(token) {\n  return JSON.parse(Buffer.from(String(token), 'base64url').toString());\n}\n"}},
-		// Item 4: a typeof branch that calls a function may stop the request.
+		// Item 4: a typeof branch that calls a function other than a response
+		// method is not selected (as on 3bd4741e): no sentence.
 		{"typeof branch that calls a function", `import { fail } from '../../lib/check.js';
 export default async function handler(req, res) {
   const { name } = req.body || {};
   if (typeof name !== 'string') fail();
   return res.json(await items.findOne({ name }));
 }`, "", "can hold any JSON value", map[string]string{"lib/check.js": check}},
-		{"typeof branch that calls a function is not called non-stopping", `import { fail } from '../../lib/check.js';
+		{"typeof branch that answers and calls a function", `import { fail } from '../../lib/check.js';
 export default async function handler(req, res) {
   const { name } = req.body || {};
   if (typeof name !== 'string') { res.status(400); fail(); }
   return res.json(await items.findOne({ name }));
-}`, "", "neither returns nor throws", map[string]string{"lib/check.js": check}},
+}`, "", "its branch contains", map[string]string{"lib/check.js": check}},
 		// Item 5: long lists are capped.
 		{"long lists are capped", `import { a, b, c, d, e, f, g } from '../../lib/many.js';
 export default async function handler(req, res) {
@@ -174,7 +177,17 @@ export default async function handler(req, res) {
 export default async function handler(req, res) {
   const { login = '' } = JSON.parse(req.body.payload, revive);
   return res.json(await items.findOne({ login }));
-}`, "contains `new RegExp(...)`", "", nil},
+}`, "contains the expression `new RegExp(...)`", "", nil},
+		{"reviver with a shadowed RegExp", `const revive = (key, value) => { const RegExp = String; return typeof value === 'string' ? new RegExp(value) : value; };
+export default async function handler(req, res) {
+  const { login = '' } = JSON.parse(req.body.payload, revive);
+  return res.json(await items.findOne({ login }));
+}`, "contains the expression `new RegExp(...)`", "", nil},
+		{"reviver whose parameter is named RegExp", `const revive = (key, value, RegExp) => (typeof value === 'string' ? new RegExp(value) : value);
+export default async function handler(req, res) {
+  const { login = '' } = JSON.parse(req.body.payload, revive);
+  return res.json(await items.findOne({ login }));
+}`, "contains the expression `new RegExp(...)`", "", nil},
 		{"reviver without patterns", `const revive = (key, value) => (key.startsWith('$') ? undefined : value);
 export default async function handler(req, res) {
   const { login = '' } = JSON.parse(req.body.payload, revive);
@@ -186,7 +199,7 @@ export default async function handler(req, res) {
   try { key = new ObjectId(key); } catch {}
   if (!(key instanceof ObjectId)) return res.status(400).json({});
   return res.json(await items.findOne({ _id: key }));
-}`, "still holds the request value", "can receive", nil},
+}`, "The catch block at line 5 contains no `return` or `throw` statement and no assignment to `key`. When the block and any `finally` block run to their end, the statements after the try statement run next.", "can receive", nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

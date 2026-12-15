@@ -81,7 +81,9 @@ answers into a result.
 
 A record usually stays in Review for one of these reasons. A record with a saved answer states its
 reason: JSON keeps it in the assessment's `reason` and in `blocking_evidence`. A record without one has
-`assessment_state` `not_run` or `failed` and explains why in its `uncertainty` text.
+`assessment_state` `not_run` or `failed`, and the assessment's `reason` adds detail when the scan saved
+it. A scan run with `--run-manifest` also saves an `outcome` and `reason` for every judged or unjudged
+use in `scan-run.json` ([what each reason means](findings-schema.md#coverage-and-judgment-evidence)).
 
 - **The model could not tell.** The source it received does not settle the question.
 - **The scanner could not follow the code.** A value passes through a function, package or stored

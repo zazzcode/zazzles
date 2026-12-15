@@ -127,7 +127,7 @@ finding if the request chooses the field names it writes (`written_fields`). It 
 the request can only supply a value (`data_only`, at any probability) and the scanner followed the code.
 It is Review in every other case: the model could not tell, the scanner did not follow all the code on
 the way to the call, or the model also answered an operator, an expression, a pattern or a name, which
-contradicts "only stores a document".
+does not fit "only stores a document".
 
 For a MongoDB call, missing required evidence keeps the record in Review whatever the model answers,
 a stored document included. For an SQL call, code the scanner did not follow rules out only Protected:

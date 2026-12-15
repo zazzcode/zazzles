@@ -118,7 +118,7 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   `data_only`, strong or weak, gives Not Applicable when there is no judged limit. Every other case is
   Review: `cannot_tell`; `data_only` with a judged limit, because the scanner did not follow code that
   could let the request choose the field names; and `operator`, `expression_text`, `pattern` or `name`,
-  which contradict the stored-document answer. Missing required evidence still gives Review, as for any
+  which do not fit the stored-document answer. Missing required evidence still gives Review, as for any
   record of this contract.
 - **Scanner reading limits.** Code the flow could not model is shown to the model and listed in
   `completeness.judged_limits`. A record with such a limit is never Protected.

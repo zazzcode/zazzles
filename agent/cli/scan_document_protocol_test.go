@@ -178,7 +178,7 @@ app.listen(3000);
 	}
 	use := records[0]
 	a := use["assessment"].(map[string]any)
-	if a["status"] != "completed" || a["finding_status"] != "needs_evidence" || !strings.Contains(fmt.Sprint(a["reason"]), "contradict") {
+	if a["status"] != "completed" || a["finding_status"] != "needs_evidence" || !strings.Contains(fmt.Sprint(a["reason"]), "do not fit together") {
 		t.Fatalf("a stored document with an operator answer is not Review: %v", a)
 	}
 	var findingID string

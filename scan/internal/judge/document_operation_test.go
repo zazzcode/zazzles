@@ -99,7 +99,7 @@ func TestDocumentOperationPolicy(t *testing.T) {
 		// with no reading limit is Not Applicable, strong or weak; every other
 		// answer is Review: the scanner did not follow the code that a reading
 		// limit marks, and an operator, expression, pattern or name answer
-		// contradicts the answer that the call only stores a document.
+		// does not fit the answer that the call only stores a document.
 		{"stored, weak data only", "stores_document", "data_only", 0.5, nil, nil, "not_applicable", "not_applicable"},
 		{"stored, cannot tell", "stores_document", "cannot_tell", 0, nil, nil, "needs_evidence", "unknown"},
 		{"stored, operator", "stores_document", "operator", 0, nil, nil, "needs_evidence", "unknown"},
@@ -124,7 +124,7 @@ func TestDocumentOperationPolicy(t *testing.T) {
 		if tt.operation == "stores_document" && tt.want == "needs_evidence" && tt.blockers == nil && tt.control != "cannot_tell" {
 			want := "did not follow"
 			if tt.control != "data_only" {
-				want = "contradict"
+				want = "do not fit together"
 			}
 			if !strings.Contains(a.Reason, want) {
 				t.Errorf("%s: reason %q does not say %q", tt.name, a.Reason, want)

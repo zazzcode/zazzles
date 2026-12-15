@@ -190,7 +190,7 @@ func (c *Client) documentPayload(use analysis.CandidateUse) ([]byte, error) {
 // fields the request chooses. Protected needs the data_only answer at
 // documentProtectedFloor or above and no reading limit left to the model. A
 // stored document is Not Applicable only for a data_only answer with no reading
-// limit; any other answer for it is Review, so that an answer that contradicts
+// limit; any other answer for it is Review, so that an answer that does not fit
 // "only stores a document" cannot hide a finding.
 // injection_protection is set from the outcome for the report, which reads it.
 func applyDocumentPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
@@ -213,7 +213,7 @@ func applyDocumentPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 	case operation == "stores_document" && control == "data_only":
 		review("The model answered that the call only stores a document and the request can only supply a value, but the scanner did not follow all the code on the way to the call; that code could let the request choose the field names it writes, so the record stays Review.")
 	case operation == "stores_document" && control != "written_fields" && analysispacks.DocumentOperationControls[control]:
-		review("The model answered that the call only stores a document, and also that the request changes the operation (" + control + "); the two answers contradict each other, so the record stays Review.")
+		review("The model answered that the call only stores a document, and also that the request changes the operation (" + control + "); the two answers do not fit together, so the record stays Review.")
 	case operation == "cannot_tell" || control == "cannot_tell":
 		review("The model could not tell what the call is or what the request controls in it.")
 	case analysispacks.DocumentOperationControls[control]:

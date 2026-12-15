@@ -40,3 +40,21 @@ func strategyCodes(u analysis.CandidateUse) []string {
 	slices.Sort(codes)
 	return codes
 }
+
+// strategyTitle names a strategy for the HTML report. An ID this build does
+// not know, from a report of another build, is shown as the ID.
+func strategyTitle(id any) string {
+	var s string
+	switch v := id.(type) {
+	case string:
+		s = v
+	case *string:
+		if v != nil {
+			s = *v
+		}
+	}
+	if known, ok := analysispacks.StrategyByID(s); ok {
+		return known.Title
+	}
+	return s
+}

@@ -185,6 +185,9 @@ func TestSavedRegeneratedLogProtection(t *testing.T) {
 			}
 			r.Findings[0].Status = "needs_review"
 			r.Findings[0].RecordType = "analysis"
+			// The saved strategy follows the edited status, as a writer's would.
+			strategy := report.StrategyFor(u, "needs_review")
+			r.Findings[0].Strategy = &strategy
 			input := marshalSavedGroupFixture(t, &r)
 			if _, err := analysis.ReadSaved(input); (err == nil) != valid {
 				t.Errorf("reader accepted=%t, want %t (%v)", err == nil, valid, err)

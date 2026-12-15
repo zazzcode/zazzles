@@ -602,8 +602,23 @@
         },
         "blocking_evidence": {
           "anyOf": [{"type": "array", "items": {"type": "object", "properties": {"kind": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "detail": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "source": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "at": {"anyOf": [{"$ref": "#/$defs/span"}, {"type": "null"}]}}}}, {"type": "null"}]
-        }
+        },
+        "strategy": {"$ref": "#/$defs/strategy"}
       }
-    }
+    },
+    "strategy": {
+      "description": "The repair strategy chosen from the finding kind, the final status, the saved answers and three closed scanner codes. Absent in a report from a build before strategies. A well-formed ID that a reader does not know is valid.",
+      "type": "object",
+      "required": ["primary", "also", "established", "basis", "matched", "reason"],
+      "properties": {
+        "primary": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/strategyID"}]},
+        "also": {"type": "array", "items": {"$ref": "#/$defs/strategyID"}, "maxItems": 2, "uniqueItems": true},
+        "established": {"type": "boolean"},
+        "basis": {"enum": [null, "answer", "fact", "kind", "practice_rule"]},
+        "matched": {"type": "object", "additionalProperties": {"type": "string"}},
+        "reason": {"enum": [null, "no_repair_for_status", "no_strategy_for_kind"]}
+      }
+    },
+    "strategyID": {"type": "string", "pattern": "^[a-z]+(-[a-z]+)*$", "maxLength": 64}
   }
 }

@@ -55,6 +55,9 @@ func SARIF(report *analysis.AnalysisReport) map[string]any {
 			props["scan.outbound"] = use.Outbound
 		}
 		props["scan.assessmentState"] = finding.AssessmentState
+		if finding.Strategy != nil {
+			props["scan.strategy"] = finding.Strategy
+		}
 		props["assessmentState"] = finding.AssessmentState
 		if len(finding.BlockingEvidence) > 0 {
 			props["scan.blockingEvidence"] = finding.BlockingEvidence

@@ -15,6 +15,9 @@ type Finding struct {
 	Protection          string         `json:"use_protection"`
 	Uncertainty         string         `json:"uncertainty"`
 	Recommendations     Recommendation `json:"recommendations"`
+	// Strategy names the repair pattern chosen from the final status and the
+	// saved answers. Older reports have none.
+	Strategy *StrategyChoice `json:"strategy,omitempty"`
 	// AssessmentState separates unjudged records ("not_run") from completed
 	// ("completed") and failed ("failed") semantic assessments.
 	AssessmentState string `json:"assessment_state,omitempty"`

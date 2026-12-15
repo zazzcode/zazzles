@@ -335,6 +335,9 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 	// The advice is built last, from the final record type and status: a
 	// family step above can still raise a record to a finding.
 	f.Recommendations = scopedGuidance(u, f)
+	// The strategy is chosen last, from the same final status.
+	strategy := StrategyFor(u, f.Status)
+	f.Strategy = &strategy
 	return f
 }
 

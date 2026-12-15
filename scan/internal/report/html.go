@@ -19,9 +19,10 @@ var htmlSource string
 var sortSource string
 
 var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
-	"label":  displayLabel,
-	"assess": assessmentLabel,
-	"score":  score,
+	"label":    displayLabel,
+	"assess":   assessmentLabel,
+	"score":    score,
+	"strategy": strategyTitle,
 }).Parse(htmlSource))
 
 type htmlItem struct {

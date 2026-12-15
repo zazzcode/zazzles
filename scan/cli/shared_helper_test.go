@@ -282,9 +282,14 @@ func checkSharedHelperReference(t *testing.T, source, phase string, m analysis.R
 	if code := Run([]string{"--validate-run", dir}, &out, &stderr); code != 0 {
 		t.Fatalf("reference capture exit %d: %s", code, &stderr)
 	}
-	if !bytes.Equal(refFindings, findings) || m.Artifact.SHA256 != fmt.Sprintf("%x", sha256.Sum256(refFindings)) {
+	// The pinned pair is a capture of a build before strategies: it stays the
+	// older report that intake and packet tests read. The regenerated report
+	// equals it byte for byte once its strategies are removed.
+	if !bytes.Equal(refFindings, sharedHelperWithoutStrategies(t, findings)) || m.Artifact.SHA256 != fmt.Sprintf("%x", sha256.Sum256(findings)) ||
+		ref.Artifact.SHA256 != fmt.Sprintf("%x", sha256.Sum256(refFindings)) {
 		t.Fatalf("%s regenerated findings differ from the pinned capture", phase)
 	}
+	m.Artifact.SHA256, m.Artifact.Bytes, ref.Artifact.SHA256, ref.Artifact.Bytes = "", 0, "", 0
 	// Each regenerating executable has its own producer identity.
 	m.Producer, ref.Producer = analysis.RunProducer{}, analysis.RunProducer{}
 	m.Limits = sharedHelperEvidenceLimits(m.Limits)
@@ -292,6 +297,42 @@ func checkSharedHelperReference(t *testing.T, source, phase string, m analysis.R
 	if !reflect.DeepEqual(m, ref) {
 		t.Fatalf("%s regenerated receipt evidence differs from the pinned capture", phase)
 	}
+}
+
+// sharedHelperWithoutStrategies removes every finding's strategy and writes
+// the report as the bundle writer does, after checking that each finding
+// has a strategy that fits its status and answers.
+func sharedHelperWithoutStrategies(t *testing.T, findings []byte) []byte {
+	t.Helper()
+	saved, err := analysis.DecodeRunFindings(findings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range saved.Findings {
+		answers := map[string]string{}
+		for _, u := range saved.Uses {
+			if u.ID == f.UseID && u.Assessment.Status == "completed" {
+				answers = u.Assessment.Answers
+			}
+		}
+		if f.Strategy == nil || analysis.ValidateStrategy(f.Strategy, f.Status, answers) != nil {
+			t.Fatalf("%s: regenerated finding lacks a valid strategy: %+v", f.ID, f.Strategy)
+		}
+		if f.Status == "confirmed_vulnerability" && (f.Strategy.Primary == nil || *f.Strategy.Primary != "bind-values") {
+			t.Fatalf("%s: confirmed SQL caller strategy %+v", f.ID, f.Strategy)
+		}
+	}
+	for i := range saved.Findings {
+		saved.Findings[i].Strategy = nil
+	}
+	// The same encoder settings as the bundle writer.
+	var out bytes.Buffer
+	enc := json.NewEncoder(&out)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(saved); err != nil {
+		t.Fatal(err)
+	}
+	return out.Bytes()
 }
 
 func sharedHelperEvidenceLimits(limits []string) []string {

@@ -152,8 +152,19 @@ func TestDocumentAdviceFollowsRequestControl(t *testing.T) {
 				t.Errorf("%s %s: location or posture lost: %q", protocol, control, f.Recommendations.Actions)
 			}
 			actions := f.Recommendations.Actions
-			if actions[len(actions)-1] != documentValueAction || strings.Count(text, "Every request value that ends up compared or stored") != 1 {
-				t.Errorf("%s %s: the value action is not last exactly once: %q", protocol, control, actions)
+			n := len(actions)
+			if actions[n-2] != documentValueAction || actions[n-1] != documentReachAction ||
+				strings.Count(text, "Every request value that ends up compared or stored") != 1 || strings.Count(text, "Then ask what the repaired call") != 1 {
+				t.Errorf("%s %s: the value and reach actions are not last, once each: %q", protocol, control, actions)
+			}
+			// Location and posture lines first, then at most five actions.
+			if n-2 > 5 {
+				t.Errorf("%s %s: %d actions after location and posture: %q", protocol, control, n-2, actions)
+			}
+			for _, claim := range []string{"does not limit", "is missing", "lacks"} {
+				if strings.Contains(documentReachAction, claim) {
+					t.Errorf("reach action makes a claim about the code: %q", claim)
+				}
 			}
 			for other, phrase := range fixed {
 				if other != control && strings.Contains(text, phrase) {
@@ -184,12 +195,12 @@ func TestDocumentAdviceFollowsRequestControl(t *testing.T) {
 		}
 		text := strings.Join(f.Recommendations.Actions, " ")
 		if tc.review {
-			if f.Recommendations.Title != reviewAdviceTitle || strings.Contains(text, documentValueAction) {
+			if f.Recommendations.Title != reviewAdviceTitle || strings.Contains(text, documentValueAction) || strings.Contains(text, documentReachAction) {
 				t.Errorf("%s: %+v", tc.name, f.Recommendations)
 			}
 			continue
 		}
-		if f.Status != "confirmed_vulnerability" && f.Status != "poor_practice" || !strings.Contains(text, generic) || strings.Contains(text, documentValueAction) {
+		if f.Status != "confirmed_vulnerability" && f.Status != "poor_practice" || !strings.Contains(text, generic) || strings.Contains(text, documentValueAction) || strings.Contains(text, documentReachAction) {
 			t.Errorf("%s: status %s, actions %q", tc.name, f.Status, f.Recommendations.Actions)
 		}
 	}

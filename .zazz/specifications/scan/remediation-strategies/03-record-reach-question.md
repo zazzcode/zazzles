@@ -200,9 +200,10 @@ The owner approves the exact count first.
 - 2026-12-15 · Independent check against the experiment method. Added no retries, the hard stop and token reporting, paired
   reporting against the control, labels in the question's own choices so agreement is decidable, and the method's note
   that DVWA is not held out. The cap of 358 of 400 is unchanged.
-- 2026-12-15 · **Experiment run: failed, not implemented.** 349 requests to `gpt-6-luna` within the cap of 358, and the 179 primary
-  requests to Gemini as a comparison. On the check records `gpt-6-luna` found 16 of 32 reachable records (needs 80%) and closed
-  16 (at most 5%). It called 3 of 56 limited or public records reachable (at most 15%). Gemini found 20 and closed 12. The
-  second arm did not help. Python and JavaScript had too few records and are not measured.
 - 2026-12-15 · Changed before any check request: DVWA uses all 68 call sites instead of at most 40, because the labels showed
   19 reachable records where 20 are required. The cap of 188 primary requests and the pass rule are unchanged.
+- 2026-12-15 · **Experiment run: failed, not implemented.** 349 requests to `gpt-6-luna` within the cap of 358, and the 179 primary
+  requests to Gemini as a comparison. On the check records `gpt-6-luna` found 16 of 32 reachable records (needs 80%) and closed
+  16 (at most 5%). Agreement in PHP was 64% (needs 70%). It called
+  3 of 56 limited or public records reachable (at most 15%, passed). Gemini found 20 and closed 12. The
+  second arm did not help. Python and JavaScript had too few records and are not measured.

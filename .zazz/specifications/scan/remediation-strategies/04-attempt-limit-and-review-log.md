@@ -42,7 +42,7 @@ The next run starts from those answers.
 | --- | --- |
 | [02 §4.3](02-strategy-cards.md#43-reproduce-first) ends in `no_change` | Changes no application code. Records `no_change` with the proof. Uses no attempt |
 | The repair passes its tests and a rescan still reports the item | Does not change the code again for that reason alone. Tries the card's "looks fixed" inputs once. If none works, records `repaired` with `still_reported`. If one works, the attempt has failed |
-| An attempt fails | Starts another with a different approach. After the third, restores this item's files from the copies taken at `start`, except parts already proven, and records `attempts_used`. Changes for other items stay. Nothing is restored from Git |
+| An attempt fails | Starts another with a different approach. After the third, reverts this item's own changes, using the copies taken at `start` to see them, except parts already proven, and records `attempts_used`. Changes for other items stay. Nothing is restored from Git |
 | The intended behavior is not in the project | Keeps what is proven and records `needs_owner` with the question |
 | No card fits, or the card's rule did not work here | Adds a `strategy_gap` note and continues with the general rules |
 
@@ -62,14 +62,15 @@ installer keeps out of Git and never removes.
 | --- | --- |
 | `remediate review init DIR` | Creates an empty log. Refuses an existing one |
 | `remediate review check DIR REQUEST.json` | Tells what to do with an item now (4.4). Required before work on it |
-| `remediate review start DIR REQUEST.json` | Reserves an attempt and returns `{"attempt": 2, "limit": 3}`. Refused when the limit is used, when another attempt on the item is open, or when a possible match is not settled |
+| `remediate review start DIR REQUEST.json` | Reserves an attempt and returns `{"attempt": 2, "limit": 3}`. Copies the application files the request names into `DIR`. Refused when the limit is used, when another attempt on the item is open, or when a possible match is not settled |
 | `remediate review finish DIR REQUEST.json` | Ends the attempt as `passed` or `failed` and returns `{"failed": 3, "limit": 3, "stop": true}` |
 | `remediate review record DIR REQUEST.json` | Records an outcome, a note or a verifier's result (4.3) |
 | `remediate review answer DIR REQUEST.json` | Records the owner's answer (4.5) |
 | `remediate review report DIR REQUEST.json` | Writes `DIR/REPORT.md` for the selected items (4.6) |
 | `remediate review schema` | Prints the JSON schema of requests and log lines, which is embedded in the tool |
 
-When a verifier disagrees with `repaired`, the attempt that passed counts as failed.
+When a verifier disagrees with `repaired`, the attempt that passed counts as failed. When a verifier disagrees with
+`no_change`, one failed attempt is recorded, so a disputed safety claim cannot be repeated without limit.
 
 An attempt without a `finish` stays open and blocks a second agent. The lead ends an abandoned one with `finish` and
 `failed`, so a crash uses an attempt and can never add one.
@@ -98,8 +99,8 @@ files.
 | `question`, `options` | For the owner. At most three options and the agent's recommendation |
 | `by` | `engineer`, `verifier` or `owner`, with the branch and commit |
 
-Requests name a packet file and a `work_id`. The command copies the item's fields from the packet, so an agent does not
-retype them.
+Requests name a packet file and one or more `work_id`s; `start` and `finish` apply to each named item. The command copies
+the items' fields from the packet, so an agent does not retype them.
 
 ### 4.4 Recognizing an item
 
@@ -120,7 +121,7 @@ For a `same` or continued item, `check` returns the failed attempts, the last ou
 | --- | --- |
 | `work` | No outcome yet and attempts left; or the owner's answer asks for a change |
 | `skip` | The outcome is `attempts_used` or `needs_owner` without an answer; or `no_change` or `repaired` and nothing below applies; or the owner said to leave it |
-| `recheck` | The outcome is `no_change` or `repaired`, or the owner said to leave it, and one of these is true: a protective line's text or the operation's text is no longer in its file; a test that pins it fails; the item's status rose to `confirmed_vulnerability`; the verifier disagreed |
+| `recheck` | The outcome is `no_change` or `repaired`, or the owner said to leave it, and one of these is true: a protective line's text or the operation's text is no longer in its file; a test that pins it fails; the item's status rose to `confirmed_vulnerability` since the outcome was recorded; the verifier disagreed with the latest outcome |
 
 - `recheck` means: run the pinning tests and 02 §4.3 again. If the result is the same, record it again with the current
   lines. Application code changes only after a new `start`.
@@ -152,14 +153,17 @@ of the selected items.
    test that shows it. Items repaired but still reported are marked.
 5. **Left by your decision**, with your words and the current status.
 6. **Answers entered since the last report**, and items an agent called different from an earlier one.
-7. **Guidance that did not help**, for the Zazzles maintainers: `strategy_gap` notes and safe items by finding kind and
+7. **Earlier items not in this report**: every item of the log that no selected packet matched, with its last outcome,
+   failed attempts and status. Items without an accepted verification come first. A weakness the scanner stopped
+   reporting after an incomplete repair stays visible here.
+8. **Guidance that did not help**, for the Zazzles maintainers: `strategy_gap` notes and safe items by finding kind and
    the answers that selected the strategy.
 
 Every item shows finding kind, scanner status, entry, file and line, what an attacker can still do, the branch and commit,
 and the scanner build. Open weaknesses come first in each section, confirmed before poor practice before Review. Reports
 hold no severity score, because the scanner gives none.
 
-The draft pull request repeats sections 2 and 3 for its own items, without private content. Sending section 7 anywhere is
+The draft pull request repeats sections 2 and 3 for its own items, without private content. Sending section 8 anywhere is
 the owner's choice.
 
 ### 4.7 Installation into a new application
@@ -197,10 +201,10 @@ automatic matching of moved code.
 | --- | --- | --- |
 | AC-1 | The third failed attempt returns `stop: true`, and a fourth `start` is refused. With many concurrent `start` calls on one item exactly one succeeds. An unfinished attempt blocks, and ending it uses one | `TestReviewAttemptLimit` |
 | AC-2 | With packets from real offline scans: after an edit to the operation's file, after a new build label, and with two operations in one function, `check` returns `same` or `possible` with the earlier attempts, never `new`, and `start` is refused until the agent decides | `TestReviewFindsItemAfterEdit`, JavaScript, Python and PHP |
-| AC-3 | A verifier's disagreement turns the passed attempt into a failed one. Every row of the `next` table, including a neighbor's edit that leaves `skip`, a removed protective line, a risen status, and a `strategy_gap` note that changes nothing | `TestReviewCheck` |
+| AC-3 | A verifier's disagreement turns the passed attempt into a failed one, and with `no_change` records one failed attempt. Every row of the `next` table, including a neighbor's edit that leaves `skip`, a removed protective line, a risen status, and a `strategy_gap` note that changes nothing | `TestReviewCheck` |
 | AC-4 | An absent directory, a missing file, an empty file, a cut line, a removed last line and a changed line are each an error in every command except `init` and `schema` | `TestReviewLogDamaged` |
 | AC-5 | `change` and `more_attempts` allow three more attempts, `leave` allows none, and each answer appears in the next report | `TestReviewAnswer` |
-| AC-6 | Report totals add up to the selected items. Unverified claims are never under the verifier's heading. The report is written when nothing is waiting | `TestReviewReport`, golden file |
+| AC-6 | Report totals add up to the selected items. Unverified claims are never under the verifier's heading. A log item that no selected packet matches is listed in section 7. The report is written when nothing is waiting | `TestReviewReport`, golden file |
 | AC-7 | No command writes outside `DIR`. Existing command outputs are unchanged. Every accepted request and log line validates against the printed schema, and the published copy in `docs/agent/schema/` equals it | `TestReviewWritesOnlyItsDirectory`, `TestReviewSchema`, existing goldens |
 | AC-8 | Both installed copies say when to stop, that protected code is not changed, to call `check` and `start` before and `report` at the end, and that only the owner answers. Removing one of these fails a test | `TestInstallReviewGuidance` |
 | AC-9 | **Fresh install** into an empty JavaScript, Python and PHP application: the file list of 02 AC-7 gains only `review-log.md` in both copies, and the installed tool runs `init`, `check`, `start`, `finish`, `record`, `report` and `schema` there, without a Zazzles checkout | `TestInstallFileList`, `TestInstalledReview` |
@@ -226,3 +230,8 @@ None.
   added comment changed all eight IDs of a file. Attempts are now reserved before the edit. The log is one directory for
   all checkouts, and an absent one is an error. An owner's answer gives new attempts. A strategy note no longer blocks its
   item. Verified and unverified safety claims are separate. Totals have a source. Install criteria were added.
+- 2026-12-15 · Independent check. A disputed `no_change` could be recorded again on every run without using an attempt;
+  the dispute now uses one. `recheck` looks at the latest outcome only, so it ends. The report lists log items absent
+  from the selected packets, which could hide a weakness the scanner no longer reports. Requests may name several items,
+  as one change for several items needs. `start` names the copies that the restore rule relies on, and the restore
+  reverts only the item's own changes.

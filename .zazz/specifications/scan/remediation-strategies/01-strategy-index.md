@@ -27,8 +27,8 @@ remediation packet, so an agent opens the right card without interpreting prose.
 ## 3. Invariants
 
 1. No status, policy, request byte, Finding ID, Use ID or work ID changes.
-2. Selection reads only the finding's kind, final status, saved answers and the closed codes of 4.1. It reads no source
-   text, path, language, package or contract ID, and no confidence.
+2. Selection reads only the finding's kind, final status, saved answers, the closed codes of 4.1 and whether a scanner
+   rule set a poor-practice status. It reads no source text, path, language, package or contract ID, and no confidence.
 3. Selection is a pure function of those inputs and the catalog.
 4. A finding the catalog cannot place says so. It never gets a near match.
 5. A published strategy ID is never removed or given another meaning.
@@ -66,8 +66,11 @@ type StrategyInput struct {
 }
 
 func Strategies() []Strategy // sorted by ID, defensive copy
-func SelectStrategy(in StrategyInput) StrategyChoice
+func SelectStrategy(in StrategyInput) analysis.StrategyChoice
 ```
+
+`StrategyChoice` is defined in `scan/internal/analysis`, because `Finding` holds it and `analysis` cannot import
+`analysispacks`. Its fields are those of 4.4.
 
 **Codes**, a closed list built by the report package from facts already saved:
 
@@ -133,16 +136,16 @@ can be a write without an owner check or a response that returns stored credenti
 | | 20 | `access_adequacy=inadequate` | `limit-records-to-the-caller` |
 | | 30 | code `data_exposure` | `keep-secrets-out-of-output` |
 | | default | | `limit-records-to-the-caller` |
-| Deserialization kind | 10 | `deserialization_exposure=vulnerable` | `parse-plain-data` |
-| Prototype pollution kind | 10 | `prototype_key_control=vulnerable` | `guard-object-keys` |
-| Mass assignment kind | 10 | `key_control=request_chosen` | `copy-named-fields` |
+| `deserialization_candidate` | 10 | `deserialization_exposure=vulnerable` | `parse-plain-data` |
+| `prototype_write_candidate` | 10 | `prototype_key_control=vulnerable` | `guard-object-keys` |
+| `mass_assignment_candidate` | 10 | `key_control=request_chosen` | `copy-named-fields` |
 | `log_sink_candidate` | 10 | `log_exposure=vulnerable` | `keep-secrets-out-of-output` |
-| Information exposure kind | 10 | `exposure_output=internal_state` | `keep-secrets-out-of-output` |
-| Account enumeration kind | 10 | `existence_disclosure=discloses` | `hide-account-existence` |
-| Recovery delivery kind | 10 | `recipient_control=request_controlled` | `protect-account-recovery` |
+| `info_exposure_candidate` | 10 | `exposure_output=internal_state` | `keep-secrets-out-of-output` |
+| `account_enumeration_candidate` | 10 | `existence_disclosure=discloses` | `hide-account-existence` |
+| `recovery_delivery_candidate` | 10 | `recipient_control=request_controlled` | `protect-account-recovery` |
 | | 11 | `secret_quality=weak` | `protect-account-recovery` |
-| Password hash kind | 10 | `hash_strength=fast_digest` | `store-passwords-with-a-slow-hash` |
-| Configuration kind | 10 | `weakness=weakens` | `secure-the-setting` |
+| `password_hash_candidate` | 10 | `hash_strength=fast_digest` | `store-passwords-with-a-slow-hash` |
+| `configuration_candidate` | 10 | `weakness=weakens` | `secure-the-setting` |
 | `input_validation_candidate` | 10 | `validation=insufficient` | `enforce-the-field-policy` |
 
 A kind without a default row in the table uses the strategy of its other rows as its default. `outbound_http_candidate`,
@@ -152,10 +155,15 @@ Document and SQL text policies write `injection_protection` themselves beside `r
 value from adding "bind the value" to a finding about a name, which cannot be bound. A contract record has no
 `request_control`, so it names both strategies: the scanner does not know whether the text is a value or a name.
 
+The authorization policy confirms only with `access_adequacy=inadequate`, so a confirmed record with `data_exposure`
+gets `limit-records-to-the-caller` first and `keep-secrets-out-of-output` in `also`. Row 30 is primary only for Review
+records.
+
 ### 4.3 Selection
 
 - **Status.** `confirmed_vulnerability`, `poor_practice`, `needs_review`, `needs_evidence` and `supported_potential` get
-  a strategy. `protected_for_claim` and `not_applicable` get none, with `reason: "no_repair_for_status"`.
+  a strategy. `protected_for_claim` and `not_applicable` get none, with `reason: "no_repair_for_status"`. The status is
+  checked before the kind, so a protected record of a kind without selectors has this reason.
 - **Established.** `established` is true for `confirmed_vulnerability` and `poor_practice`. For the others the strategy is
   the pattern to check, not an established defect.
 - **Primary.** The matching selector with the lowest order. When none matches, the kind default.
@@ -163,7 +171,8 @@ value from adding "bind the value" to a finding about a name, which cannot be bo
   primary selector names an answer, `fact` when it names only a code, and `kind` for the default.
 - **Also.** Strategies of the other matching selectors, without repeats and without the primary, in order, at most two.
   The kind default is never listed here.
-- **Matched.** The answers the primary selector named, with their saved values. Empty for `fact` and `kind`.
+- **Matched.** The answers the primary selector named, with their saved values, also under `practice_rule`. Empty when
+  the primary selector names no answer or is the kind default.
 - **No selector for the kind.** `primary` is null with `reason: "no_strategy_for_kind"`.
 
 `unknown`, `cannot_tell` and missing answers match nothing.
@@ -213,7 +222,8 @@ The Agent cannot import `scan/internal`, and `analysis` cannot import `analysisp
 - **Recommendation.** Unchanged. It stays the short version for a person reading the report.
 - **Packet.** `finding.strategy` is a required field of the packet schema. It is null for an older report. Otherwise it is
   the saved object plus `cards`: for the primary and each `also`, the ID, the title and the path
-  `references/strategies/<id>.md`, or a null path for an unknown ID. The confidence of a matched answer is in
+  `references/strategies/<id>.md`, relative to the installed skill directory and the same in both installed copies, or a
+  null path for an unknown ID. The confidence of a matched answer is in
   `model_answers` ([00](00-model-confidence.md)) under the same question. The card files arrive with 02. A build between
   the two is not installed in an application.
 - **Intake.** `scan-inspect` output stays byte-identical.
@@ -223,9 +233,10 @@ The Agent cannot import `scan/internal`, and `analysis` cannot import `analysisp
 No model call and no repair. An isolated evaluator reads the source and the pattern sentences of 4.2, not the scanner's
 choice, and names the fitting strategy for each sampled finding. The lead then compares.
 
-- **Sample.** Every confirmed and poor-practice finding of ThreatByte and vulnerable-node (22). From DVWA 30: sort by
-  finding ID, take the first two of each pair of kind and primary strategy, then fill from the start of the list. From the
-  lab, every confirmed finding that belongs to one of the 72 vulnerable routes, one per route.
+- **Sample.** Every confirmed and poor-practice finding of ThreatByte and vulnerable-node (22). From DVWA 30: sort its
+  confirmed and poor-practice findings by finding ID; take the first finding of each pair of kind and primary strategy,
+  then the second of each pair, then the rest in order, until there are 30. From the lab, for each of the 72 vulnerable
+  routes, its confirmed finding with the lowest finding ID.
 - **Count.** A primary is right when it equals the evaluator's choice. A finding whose code is safe is graded by the
   pattern it claims and is also counted on its own. A route without a finding is a detection miss, reported apart.
 - **Pass.** At most one wrong primary in ThreatByte and one in vulnerable-node, at least 27 of 30 in DVWA and at least 90%
@@ -260,16 +271,16 @@ selectors, agent triage scope.
 
 | AC | Criterion | Verified by |
 | --- | --- | --- |
-| AC-1 | For every registered kind with a policy and every protocol chosen per record, each combination of registered choices that the policy makes `confirmed_vulnerability` or `poor_practice` gets exactly one primary, with the basis of 4.3. The test lists each kind and protocol it ran and fails when one has no confirming combination | `TestEveryConfirmedAnswerHasOneStrategy` in `scan/internal/judge` |
+| AC-1 | For every registered kind with a policy and every protocol chosen per record, each combination of registered choices that the policy makes `confirmed_vulnerability` or `poor_practice` gets a non-null primary. A combination whose basis is `kind` fails unless the test lists it with a one-line reason; today these are confirmations that do not read the selecting answer, such as a code sandbox advisory, a redirect prefix test and a cited path witness. The test lists each kind and protocol it ran and fails when one has no confirming combination | `TestEveryConfirmedAnswerHasOneStrategy` in `scan/internal/judge` |
 | AC-2 | Each practice rule (SQL and NoSQL query text, XSS raw output, two logging rules, upload type) gets its strategy with `practice_rule`, with no judgment and with an answer that says protected | `TestPracticeRuleStrategy` in `scan/internal/report` |
 | AC-3 | Every kind, question and answer in a selector is registered in some protocol. Orders are unique within a kind. No text names a language, framework, package or driver from the list in the test | `TestStrategyCatalogWellFormed` |
 | AC-4 | Every row of 4.2, the five rules of 4.3, a name finding without `bind-values`, and a contract SQL finding with both | `TestSelectStrategy` |
-| AC-5 | Synthetic JavaScript, Python and PHP findings with the same kind and answers get the same strategy through the real scanner with a local stub judge | `TestStrategyIsLanguageNeutral` |
+| AC-5 | Synthetic JavaScript, Python and PHP findings with the same kind and answers get the same strategy through the real scanner with a local stub judge | `TestStrategyIsLanguageNeutral` in `scan/cli` |
 | AC-6 | Both readers accept new and old reports and an unknown ID, and reject each malformed case of 4.4 | `TestSavedStrategy` in both modules |
 | AC-7 | `strategies.json` equals the Go catalog | `TestStrategyCatalogFiles` |
 | AC-8 | Request bytes, IDs, statuses and recommendation text are unchanged on the architecture baseline fixtures | `TestArchitectureBaseline`, request-byte test |
 | AC-9 | The packet carries the strategy and card paths, null for an older report, and validates against its schema. `scan-inspect` goldens are unchanged | `TestScanPacketStrategy` |
-| AC-10 | Coverage over the four saved reports of the series README: every confirmed and poor-practice finding has a primary. The table per application and strategy is recorded here | Lead, offline |
+| AC-10 | Coverage over the four saved reports of the series README, re-enriched offline by the new build: every confirmed and poor-practice finding has a primary. The table per application and strategy is recorded here | Lead, offline |
 | AC-11 | Selection check of 4.7 passes before cards are written | Independent evaluator |
 
 ## 8. Test strategy
@@ -298,3 +309,8 @@ None. The strategy list in 4.2 is a lead default that the owner may revise.
   "bind the value", and credential responses and `$where` text got the wrong strategy. Split account security into three.
   Renamed `run-without-a-shell`, which did not fit program and option control. Placed tests and the shared file where the
   packages can be imported. Unknown IDs are accepted. The selection check moved here from 02, because it needs no card.
+- 2026-12-15 · Independent check against every confirming policy. No confirming answer set lacks a strategy or has two
+  equal ones. Real kind names replace descriptions. `StrategyChoice` lives in `analysis`, which the saved finding needs.
+  AC-1 now fails on an unexplained kind-default confirmation instead of asserting "one primary", which the order already
+  guarantees. Status is checked before kind. The DVWA and lab samples are fixed by a decidable rule. Card paths are
+  relative to the skill directory. Row 30 is named as Review-only.

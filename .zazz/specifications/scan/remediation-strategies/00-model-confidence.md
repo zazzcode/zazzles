@@ -26,7 +26,8 @@ values in `uses[].assessment.answer_details`. The packet drops them, so an engin
 
 ## 3. Invariants
 
-1. Confidence never hides, skips, downgrades, closes or reorders a finding. There is no threshold, in Go or in guidance.
+1. Confidence never hides, skips, downgrades, closes or reorders a finding. This slice adds no threshold, in Go or in
+   guidance. The existing protected floor of the two operation policies is unchanged.
 2. No status, policy, request byte, ID, saved report field or `scan-inspect` byte changes.
 3. A missing value is shown as missing, never as zero or as certain.
 
@@ -37,19 +38,30 @@ values in `uses[].assessment.answer_details`. The packet drops them, so an engin
 `packets[].model_answers` is always present: an array with one row for each saved answer of the use, sorted by question.
 
 ```json
+"status_from_assessment": true,
+"model_answers_from": { "source": "record", "group_key": null },
 "model_answers": [
   { "question": "request_control", "answer": "operator", "confidence": 0.45,
     "runner_up": { "answer": "data_only", "probability": 0.41 } }
 ]
 ```
 
-- Rows come from `assessment.answers` when the assessment is `completed`. Otherwise the array is empty.
+- Rows come from `assessment.answers` when the assessment is `completed`, with details from `assessment.answer_details`
+  under the same question. Otherwise the array is empty. A `failed` assessment can hold answers; they are not shown.
 - `confidence` is the saved value or null. `runner_up` is the most probable other choice in the saved probabilities, ties
-  broken by choice name, or null when there is none. The two are independent: a provider can return one without the other.
+  broken by choice name, or null when there is none. The two are independent: every provider may return either, both or
+  neither, and the saved details omit a question with neither. Values are shown as saved and are not rescaled. Values of
+  different providers or models are not comparable.
 - `injection_protection` is left out when the question version starts with `document-operation-` or
   `sql-text-operation-`. In those protocols Go writes it, so it is not an answer of the model.
-- A reused assessment and a record judged in path groups show the answers saved on the use.
-- The packet schema gets the required field. Packets are produced on demand and not stored as input, so the version
+- A reused assessment shows the answers saved on the use, which the scanner replayed from the origin's response.
+- A record judged in path groups saves the answers of one judged group: the first confirmed group, otherwise the first
+  completed one. A group that was not run contributes nothing. `model_answers_from.source` is `path_group` with that
+  group's `group_key` for such a record, and `record` with a null key otherwise.
+- `status_from_assessment` is true when the assessment is `completed` and its `finding_status` equals the item's status.
+  It is false when a scanner rule set the status, for example a poor-practice finding from interpolated query text, raw
+  output, a logged credential or a client-chosen upload type. Then the answers did not set the status.
+- The packet schema gets the three required fields. Packets are produced on demand and not stored as input, so the version
   stays `v1`, as for earlier packet additions.
 
 ### 4.2 HTML report
@@ -58,7 +70,10 @@ Directly under the finding's summary, for a completed assessment:
 
 > Model's answer: `request_control` = operator · confidence 0.45 · next: data_only 0.41
 
-It lists the same rows as 4.1 by the same rules, with "confidence not reported" for a missing value. The existing list in
+It lists the same rows as 4.1 by the same rules, values rounded to two decimals, with "confidence not reported" for a
+missing value. For a path-group record it adds "answers of path group <key>". When the assessment is completed and
+`status_from_assessment` is false it adds "The status comes from a scanner rule, not from these answers." Without a completed assessment the line reads "No
+model answer". In a group of callers, each caller's evidence shows its own line under the same rules. The existing list in
 the technical section stays for the full probabilities. SARIF already carries the saved assessment in `scan.assessment`
 and does not change.
 
@@ -69,6 +84,7 @@ vulnerable." The installed source handoff adds one bullet under "Read the packet
 
 > **`model_answers`** shows how sure the model was. Use it to decide what to check first and how hard to look. A low value
 > does not make code safe and a high value does not prove a weakness. Never skip, close or rank down an item because of it.
+> When `status_from_assessment` is false, a scanner rule set the status and the answers did not.
 
 Earlier work found that no cut-off separates true from false
 ([learnings, rule 19](../../../learnings/detection-generalization/README.md#the-working-rules-what-to-send-the-judge-and-what-to-ask)).
@@ -90,11 +106,11 @@ Earlier work found that no cut-off separates true from false
 
 | AC | Criterion | Verified by |
 | --- | --- | --- |
-| AC-1 | `model_answers` equals the saved answers and details for a judged, a reused and a path-group record, and is empty for `not_run` and `failed` | `TestScanPacketModelAnswers`, table test |
+| AC-1 | `model_answers` equals the saved answers and details for a judged, a reused and a path-group record, and is empty for `not_run` and for a `failed` record that holds answers. `model_answers_from` names the group of a path-group record. `status_from_assessment` is false for a scanner-rule practice finding with a completed assessment and with none | `TestScanPacketModelAnswers`, table test |
 | AC-2 | Confidence only, probabilities only, neither, and a probability tie give the stated nulls and order | Same test |
 | AC-3 | The Go-written `injection_protection` is absent for both operation protocols and present for a contract record | Same test |
-| AC-4 | Two reports that differ only in confidence give the same items, statuses, actions, holds and order in intake and packet, and the same counts and order in HTML | `TestConfidenceChangesNothingElse` in both modules |
-| AC-5 | HTML shows the line above the recommendation, says "confidence not reported" when missing, and escapes values | `TestHTMLModelAnswers` |
+| AC-4 | Two reports that differ only in confidence give the same items, statuses, actions, holds and order in intake and packet, and the same counts and order in HTML | `TestConfidenceChangesNothingElse` in `agent/internal/codescan` and in `scan/internal/report` |
+| AC-5 | HTML shows the line directly under the summary and for each grouped caller, says "confidence not reported", "No model answer", the path-group note and the scanner-rule note in their cases, and escapes values | `TestHTMLModelAnswers` |
 | AC-6 | The packet validates against its schema. `scan-inspect` goldens and saved reports are byte-identical | Existing goldens, schema test |
 | AC-7 | Both installed copies of the handoff hold the bullet. Removing "Never skip, close or rank down" fails a test | `TestInstallPacketReading` |
 
@@ -107,5 +123,10 @@ No paid call. Open questions: none.
 
 ## 9. Change log
 
-2026-12-15 · Split out of 01 at the owner's request, as the first slice. One "deciding" answer was replaced by all
-answers, which removes the dependency on the catalog.
+- 2026-12-15 · Split out of 01 at the owner's request, as the first slice. One "deciding" answer was replaced by all
+  answers, which removes the dependency on the catalog.
+- 2026-12-15 · Independent check against the code. A scanner-rule practice finding showed unrelated answers as if they set
+  the status: added `status_from_assessment`. Path-group records save one group's answers: added `model_answers_from`.
+  The HTML line now covers grouped callers, unjudged records and rounding, and its position agrees between 4.2 and AC-5.
+  The "no threshold" invariant now names the existing protected floor. AC-4 names its two packages, since there is one
+  Go module.

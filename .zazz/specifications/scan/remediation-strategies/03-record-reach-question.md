@@ -110,8 +110,8 @@ earlier experiments did. Nothing ships from it.
 
 1. **Count first.** For each application, count the database operations in the source that take a request value, and how
    many have a record. Report both. Every later result is about recorded operations only.
-2. **Labels.** Two evaluators label each record from the source at the exact revision that is sent, before any answer is
-   seen. Records they disagree on are reported and leave the denominator. Findings of the repair verifiers describe repaired
+2. **Labels.** Two evaluators label each record with one choice of 4.3, from the source at the exact revision that is
+   sent, before any answer is seen. Agreement means the same choice. Records they disagree on are reported and leave the denominator. Findings of the repair verifiers describe repaired
    code and are not labels for the original.
 3. **Wording, on development records.** At most 40 lab records, chosen by a fixed rule. The question and choices may be
    reworded once. Then they are frozen.
@@ -122,7 +122,8 @@ earlier experiments did. Nothing ships from it.
 6. **Names.** File and route names, identifiers and comments can give the answer away in applications built to be
    vulnerable. The primary arm replaces comments and neutralizes names that judge the code, by a stated list. The evaluators
    check that nothing else changed.
-7. **Cap.** 400 requests with `gpt-6-luna`, one attempt each:
+7. **Cap.** 400 requests with `gpt-6-luna`, one attempt each, no retries and a hard stop at the approved count, with
+   tokens reported ([experiment method](../../../learnings/detection-generalization/experiment-method.md), rule 2):
 
 | Use | At most |
 | --- | --- |
@@ -148,8 +149,10 @@ The owner approves the exact count first.
 - A failure in one measured language stops the product change for all, because the aim is one question for every language.
 - The lab is reported beside this and decides nothing: its wording records come from it, and its near twins make it easy.
 - Comparable operations ship only if the second arm is better on both kinds of error by more than the control moves.
-- Every row is reported, also after a pass. All four applications were used in development, so a pass supports Review
-  findings in this product and not a claim about other applications.
+  The arms and the control are reported as paired records: answers that changed against the primary arm.
+- Every row is reported, also after a pass. All four applications were used in development, and the experiment method
+  lists DVWA as used. A pass therefore only permits this Review-only product change under the owner's decision of
+  2026-11-27. It is not evidence that the question generalizes to other applications.
 
 ## 6. Implementation, only after a pass
 
@@ -192,3 +195,6 @@ The owner approves the exact count first.
   were missing: a role that may act on every record, and an operation that only creates one. The arms now fit the cap, one
   arm decides, every closing answer counts as a miss, and labels match the code that is sent. The lab no longer decides the
   pass. Held-out applications were removed to agree with the owner's decision of 2026-11-27.
+- 2026-12-15 · Independent check against the experiment method. Added no retries, the hard stop and token reporting, paired
+  reporting against the control, labels in the question's own choices so agreement is decidable, and the method's note
+  that DVWA is not held out. The cap of 358 of 400 is unchanged.

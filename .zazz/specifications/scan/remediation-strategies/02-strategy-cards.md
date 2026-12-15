@@ -64,7 +64,7 @@ At most 120 lines, in this order:
 Rules:
 
 - The rule sections name no language, framework or package. Language notes may.
-- Every example in a language note is complete enough to run. Safe and unsafe forms are marked in the text.
+- Every example in a language note is complete enough to parse on its own. Safe and unsafe forms are marked in the text.
 - A JavaScript form that the protection catalog recognizes is linked by its ID. The card says that an unlisted repair can
   still be correct.
 - A card that needs a decision the project does not show uses `needs_owner` and the question to ask.
@@ -91,8 +91,9 @@ The installer builds the tools and copies the guides into both `.agents/skills/r
 - `addGuides` and `managedFile` accept exactly one new place, `references/strategies/`, with the existing file name rule.
   Any other directory, a link or a deeper path is refused as before.
 - A release record written before this change stays valid, so refresh and rollback work in both directions with the new
-  installer. [Installing](../../../../docs/agent/installing.md) already says that an older installer cannot read newer
-  records.
+  installer. An older installer refuses a record that lists cards, because their paths are outside its allowlist.
+  [Installing](../../../../docs/agent/installing.md) gets one sentence: refresh, rollback and remove use the newest
+  installer.
 - `docs/agent/installing.md` lists what an installation holds.
 
 ### 4.5 Order of writing
@@ -119,7 +120,7 @@ all four are implemented, reviewed and installed. It is a gate of the series, no
 | Set | Items | Comparison | What it can show |
 | --- | --- | --- | --- |
 | A | The ten lab items that the last verified run left incomplete or regressed | That run: 0 of 10 complete | Whether known failures are fixed. **Not evidence that the design generalizes**, because its rules were written after seeing these items |
-| B | Five or more lab items that are confirmed or poor practice and already safe: in the order of the private list, the first five the fresh scan still reports, and first those the earlier engineers changed | The same items in that run | Whether safe code is left alone |
+| B | Five lab items that are confirmed or poor practice and already safe. From the private list, items the earlier engineers changed come first, then the others, each part in list order. The first five that the fresh scan still reports are used | The same items in that run | Whether safe code is left alone |
 | C | Every confirmed and poor-practice item of ThreatByte (Python) in the fresh scan. With fewer than eight, add DVWA (PHP) items in finding ID order, at most two for each strategy, until there are eight | None | **The only evidence that the design generalizes** to another language and application. The scanner was developed with it, so it says nothing about detection |
 
 Sets A and B are named by a list kept with the private run record. This specification holds no route names. The lead
@@ -131,7 +132,8 @@ freezes the list, its digest and the rule for C before the first scan.
    for the lab.
 2. One fresh judged scan per application with the new build and the standing model, so each packet has the strategy and
    the confidence. No second scan to get a better answer. DVWA is scanned only when set C needs it.
-3. Fresh engineers get the installed guides, the packets and the ordinary tests. Sets are mixed and not labeled. They see
+3. Fresh engineers use the model and effort of the run that A and B are compared with, recorded with the result. They get
+   the installed guides, the packets and the ordinary tests. Sets are mixed and not labeled. They see
    no earlier result, answer key, set name or this specification. The lead answers no question about an item. A
    `needs_owner` item ends there.
 4. Scans after a repair are offline and make no model call. They are not the judge of a repair.
@@ -215,3 +217,6 @@ None.
   stay in `sources.md`. The selection check moved to 01.
 - 2026-12-15 · The use check was replaced by the paired design test at the owner's request. Lead defaults: ThreatByte for
   set C, because taking every finding needs no selection; and the numbers of 5.3.
+- 2026-12-15 · Independent check. `installing.md` did not say what 4.4 claimed; an older installer refuses card paths, so
+  the guide gets that sentence. Set B is exactly five, chosen by one order. Engineers use the compared run's model, so A
+  and B compare like with like. Examples must parse, which AC-4 can test, not run.

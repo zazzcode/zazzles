@@ -90,7 +90,8 @@ refresh of an older installation with edited standards, verify, rollback and rem
    it. Where they differ, the agent follows the standard unless it leaves the weakness open, and records the conflict.
 5. **No sample names** in runtime logic, cards, prompts or fixtures. Measurements may name samples.
 6. **Unmeasured stays unmeasured.** Each result names its application, language, model and denominator.
-7. **Confidence informs, it never decides.** It hides, skips, closes and downgrades nothing, and there is no threshold.
+7. **Confidence informs, it never decides.** It hides, skips, closes and downgrades nothing, and this series adds no
+   threshold. The existing protected floor of the document and SQL text operation policies is unchanged.
 
 ## Effect on earlier work
 
@@ -108,3 +109,5 @@ refresh of an older installation with edited standards, verify, rollback and rem
 - 2026-12-15 · Independent review, with corrections recorded in each file. At the owner's request: confidence became its own
   first slice (00), the attempt limit (04) was listed, the order was fixed, installation into new applications became
   explicit, and the use check became the paired design test.
+- 2026-12-15 · Second independent check of the rewritten series. Rule 7 now names the existing probability floor of two
+  policies, which it had denied.

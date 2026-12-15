@@ -386,3 +386,31 @@ None. The strategy list in 4.2 is a lead default that the owner may revise.
   which `map-names-to-a-list` repairs as well as `remove-dynamic-code`. Today's answers cannot tell a field path from an
   evaluated expression, so the record gets `remove-dynamic-code`, and card 02 for it must name the fixed-list repair as
   the option for a field path.
+- 2026-12-15 · **AC-10 and AC-11 recorded.** Coverage over the four saved reports: every confirmed and poor-practice finding has
+  a primary.
+
+  | Primary | Lab, 85 | DVWA, 206 | ThreatByte, 10 | vulnerable-node, 12 |
+  | --- | ---: | ---: | ---: | ---: |
+  | `build-structure-in-code` | 39 | 0 | 0 | 1 |
+  | `remove-dynamic-code` | 12 | 2 | 0 | 1 |
+  | `map-names-to-a-list` | 11 | 0 | 0 | 0 |
+  | `escape-or-compare-patterns` | 6 | 0 | 0 | 0 |
+  | `copy-named-fields` | 5 | 0 | 0 | 0 |
+  | `encode-for-the-output` | 4 | 89 | 3 | 1 |
+  | `bind-values` | 3 | 68 | 2 | 0 |
+  | `restrict-destination` | 3 | 3 | 1 | 3 |
+  | `contain-file-paths` | 1 | 11 | 1 | 1 |
+  | `constrain-the-process-call` | 1 | 13 | 0 | 2 |
+  | `store-passwords-with-a-slow-hash` | 0 | 12 | 0 | 0 |
+  | `restrict-stored-files` | 0 | 4 | 2 | 0 |
+  | `keep-secrets-out-of-output` | 0 | 2 | 0 | 2 |
+  | `secure-the-setting` | 0 | 2 | 0 | 0 |
+  | `guard-object-keys` | 0 | 0 | 0 | 1 |
+  | `enforce-the-field-policy` | 0 | 0 | 1 | 0 |
+
+  Selection check 1, 122 findings: ThreatByte 9 of 10, vulnerable-node 12 of 12, DVWA 28 of 30, lab 64 of 70. It **failed**,
+  because `remove-dynamic-code` was right for 6 of 9 in the lab. The lab sample is 70, not 72: two vulnerable routes are
+  Review items. Selection check 2 after the corrected sentences, 54 findings, a fresh evaluator: DVWA 30 of 30,
+  `remove-dynamic-code` in the lab 11 of 12 (3 of 3 not seen before). It **passed**. DVWA has no unsampled finding of the
+  corrected strategy, so the repeat added lab findings. The sentences of the second fix round came later. They were
+  reviewed and not checked blind again.

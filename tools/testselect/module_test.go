@@ -250,7 +250,7 @@ func TestRunWritesMatrix(t *testing.T) {
 		t.Fatal(err)
 	}
 	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
-	if want := []string{"areas=cli lex", "go_files=", "vet=example.com/m/cli example.com/m/lex", "lint_assets=false", "installer=false", "docs_only=false"}; len(lines) != 7 || !slices.Equal(lines[1:], want) {
+	if want := []string{"areas=cli lex", "go_files=", "vet=example.com/m/cli example.com/m/lex", "lint_assets=false", "installer=false", "doc_guard=false", "docs_only=false"}; len(lines) != 8 || !slices.Equal(lines[1:], want) {
 		t.Fatalf("output:\n%s", data)
 	}
 	var matrix struct{ Include []matrixEntry }
@@ -301,7 +301,8 @@ func TestRepositoryReads(t *testing.T) {
 			t.Errorf("%s: a test path literal resolves to the module root; read it more narrowly or add a reviewed readOverride", p.Path)
 		}
 	}
-	if got := choose(m, []string{"docs/scan/README.md", ".zazz/project/implementation-plan.md"}).selected(); len(got) != 0 {
+	// Living guides are read by tools/docguard; dated records stay unread prose.
+	if got := choose(m, []string{".zazz/evaluation/corpus/README.md", ".zazz/learnings/README.md"}).selected(); len(got) != 0 {
 		t.Errorf("unread prose selects %d packages in the ordinary selector", len(got))
 	}
 	// The docs-only lane bypasses selection. When a PR mixes these paths with

@@ -21,12 +21,14 @@ func TestJudgeLimitConfiguration(t *testing.T) {
 		limit   int
 		conc    int
 	}{
-		{"environment", nil, map[string]string{"JUDGE_RPM": "60", "JUDGE_TPM": "600000", "JUDGE_LIMIT": "30", "JUDGE_CONCURRENCY": "2"}, false, 60, 600000, 30, 2},
+		{"environment limit ignored", nil, map[string]string{"JUDGE_RPM": "60", "JUDGE_TPM": "600000", "JUDGE_LIMIT": "30", "JUDGE_CONCURRENCY": "2"}, false, 60, 600000, noJudgeLimit, 2},
 		{"flags override", []string{"--judge-rpm=2", "--judge-tpm=50000", "--judge-limit=5", "--judge-concurrency=8"}, map[string]string{"JUDGE_RPM": "invalid", "JUDGE_TPM": "invalid", "JUDGE_LIMIT": "invalid", "JUDGE_CONCURRENCY": "invalid"}, false, 2, 50000, 5, 8},
 		{"malformed", nil, map[string]string{"JUDGE_RPM": "NaN"}, true, 0, 0, 0, 0},
 		{"negative", nil, map[string]string{"JUDGE_TPM": "-1"}, true, 0, 0, 0, 0},
 		{"overflow", nil, map[string]string{"JUDGE_RPM": "9999999999999999999999"}, true, 0, 0, 0, 0},
-		{"bad limit", nil, map[string]string{"JUDGE_LIMIT": "no"}, true, 0, 0, 0, 0},
+		{"malformed environment limit ignored", nil, map[string]string{"JUDGE_LIMIT": "no"}, false, 0, 0, noJudgeLimit, 4},
+		{"parameter limit", []string{"--judge-limit=1"}, nil, false, 0, 0, 1, 4},
+		{"parameter zero", []string{"--judge-limit=0"}, nil, true, 0, 0, 0, 0},
 		{"removed cost environment ignored", nil, map[string]string{"JUDGE_BUDGET_USD": "invalid", "JUDGE_INPUT_USD_PER_MILLION": "invalid"}, false, 0, 0, noJudgeLimit, 4},
 		{"concurrency default", nil, nil, false, 0, 0, noJudgeLimit, 4},
 		{"concurrency serial", []string{"--judge-concurrency=1"}, nil, false, 0, 0, noJudgeLimit, 1},
@@ -52,6 +54,10 @@ func TestJudgeLimitConfiguration(t *testing.T) {
 			cfg := runtime.limits
 			if err == nil && (cfg.RPM != tt.rpm || cfg.TPM != tt.tpm || limit != tt.limit || runtime.concurrency != tt.conc) {
 				t.Fatalf("runtime=%+v limit=%d", runtime, limit)
+			}
+			// Only the typed parameter limits a run; a set variable is reported as ignored.
+			if err == nil && (runtime.limited != (limit != noJudgeLimit) || runtime.ignoredLimitEnv != (tt.env["JUDGE_LIMIT"] != "")) {
+				t.Fatalf("runtime=%+v", runtime)
 			}
 		})
 	}

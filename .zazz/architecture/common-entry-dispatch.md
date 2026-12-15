@@ -285,7 +285,7 @@ before implementation and pin fixture dependency declarations; source fixtures a
 Initial expansion limits: 128 derived registrations per registration site, 16 target
 alternatives per entry, 64 contexts per entry and 10,000 newly derived entry/binding/context
 records per scan. These are deterministic adapter limits, additional to existing
-flow limits (three helper levels / 24 expansions), file/input and judge limits. At a limit,
+flow limits (three helper levels / 24 expansions) and file/input limits. At a limit,
 retain a located reached-limit gap including unexpanded remainder; do not silently truncate
 and claim coverage. Sort work before consuming budgets. Preserve existing direct entries;
 a generation limit does not discard unrelated supported registrations.

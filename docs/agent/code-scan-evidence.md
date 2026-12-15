@@ -626,7 +626,7 @@ original's follow-up.
 | --- | --- |
 | Binding or lineage failed | Recover the trusted job records, exact saved pair and immutable source. Verify the candidate history includes the original revision. |
 | Caller excluded or check, path or coverage missing | Recover comparable full scope on both snapshots under the original objective. Verify the missing caller, path and check in the saved coverage ledger, including contexts with zero uses. |
-| Judgment incomplete or assessment stale | Collect the missing completed assessments under comparable settings. Check judgment limits and the actual per-claim records. |
+| Judgment incomplete or assessment stale | Collect the missing completed assessments under comparable settings. Check the recorded judgment gates, the stop state and the actual per-claim records. |
 | Evaluator or check policy changed | Capture the original tree under the candidate policy, keep the original baseline, and review evaluator drift separately before comparing source revisions. |
 | Caller or operand relation is ambiguous | Use the typed caller and operand evidence to distinguish each occurrence. Keep unreviewed proposals and competing candidates pending review. |
 | An operation or caller is gone | Keep the original work ID and the missing relation. Supply independent removal evidence for the intended change, with verified caller coverage or an authorized retirement. |

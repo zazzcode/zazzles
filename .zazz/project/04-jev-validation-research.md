@@ -72,7 +72,7 @@ measure Jev's false-negative rate.
 
 Diagnostic deterministic-only, Jev-only, and LLM-only baselines measure each component's contribution;
 they do not replace the planned full sequence. A provider adapter is required for the reviewer, with
-provider/model and request budgets selected in its future spec.
+provider/model and request pacing selected in its future spec.
 
 ## Proposed corpus and evaluation protocol
 

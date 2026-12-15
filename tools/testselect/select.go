@@ -404,11 +404,15 @@ type checks struct {
 	Vet        string // packages for go vet: "./..." for all, empty for none
 	LintAssets bool   // lint every Markdown file of the shipped agent/assets tree
 	Installer  bool   // check the installer's shell syntax
+	// DocGuard runs the tools/docguard test in the documentation-only lane,
+	// which loads no package graph. On the Go lane the guard is selected
+	// through the living guides it reads.
+	DocGuard bool
 }
 
 func (s selection) checks(dir string) checks {
 	if s.docsOnly {
-		return checks{}
+		return checks{DocGuard: true}
 	}
 	if s.all || s.fallback != "" {
 		return checks{GoFiles: ".", Vet: "./...", LintAssets: true, Installer: true}

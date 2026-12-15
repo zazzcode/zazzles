@@ -18,7 +18,7 @@ compare results as the lab grows.
 ## Full application scan
 
 Both paid reruns of lab revision `f5d47de` used scanner `b07fe54b` on 2026-12-03.
-Each ran all analyzers with the default judge limit and produced 54 records across 37 entries.
+Each ran all analyzers with that day's scanner defaults and produced 54 records across 37 entries.
 The published sample uses Gemini.
 
 | Decision model | Keyed positives Confirmed | Practice | Protected | Review | Requests | Input tokens |

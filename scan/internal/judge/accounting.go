@@ -55,7 +55,7 @@ func NewAccounting(client *Client, discoveryEnabled bool, discoveryLimit int) *A
 		attempts: []analysis.JudgmentAttempt{},
 	}
 	if client != nil {
-		rec.caps = analysis.JudgmentCaps{FollowUpPercent: FollowUpShare, Concurrency: 1, MaxRetries: maxRetries, RequestBytes: requestLimit}
+		rec.caps = analysis.JudgmentCaps{FollowUpPercent: FollowUpPercent, Concurrency: 1, MaxRetries: maxRetries, RequestBytes: requestLimit}
 		if client.limiter != nil {
 			rec.caps.RPM, rec.caps.TPM = client.limiter.settings.RPM, client.limiter.settings.TPM
 		}

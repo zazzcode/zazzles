@@ -9,7 +9,7 @@ judge the checks along each path. [What Code Scan does](../README.md#code-scan)
 | Path | Contents |
 |---|---|
 | [cmd/scan](cmd/scan/) | The canonical `scan` command. The root [cmd/scan](../cmd/scan/) is a compatibility entry point that builds the same executable |
-| [cli](cli/) | Flag parsing, pipeline wiring, request caps and export modes |
+| [cli](cli/) | Flag parsing, pipeline wiring, request pacing and export modes |
 | [internal](internal/) | Language adapters, analyzers, pipeline, decision-model judge and reporting packages |
 
 **Use it:** [setup](../docs/scan/getting-started.md) · [running scans](../docs/scan/running-scans.md) ·

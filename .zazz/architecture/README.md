@@ -108,7 +108,7 @@ fallback occurs. See [decision-model setup](../../docs/scan/decision-models.md).
 Decision-model judgment is core to a completed security assessment. Offline inventory, evidence
 inspection, deterministic construction findings and saved-report export remain available.
 A run without `--judge` leaves model assessments `not_run`; it does not complete a model-assessed
-scan. A request cap or transport failure remains visible.
+scan. A transport failure or stop remains visible.
 
 **Independent Findings Review is planned.** It is a separate evidence review by an LLM reviewer,
 not another name for the implemented semantic judge or the report's Review category.
@@ -527,7 +527,7 @@ product behavior; `.zazz/standards/` governs development. Neither is loaded dyna
 
 ## 7. Evidence bundle contract
 
-Request size, evidence relevance, the request budget and planned compaction are designed in
+Request size, evidence relevance, the request size budget and planned compaction are designed in
 [request size and evidence relevance](request-size-and-evidence-relevance.md).
 
 The [trace judgment design](trace-judgment.md) owns evidence-version 3: deduplicated
@@ -617,7 +617,7 @@ Root retains one Go module (`go.mod` / `go.sum`). Scan packages live under `scan
 |---|---|
 | `scan/cmd/scan` | Canonical `scan` executable wrapper calling `scan/cli.Run` |
 | `cmd/scan` | Root compatibility `scan` executable wrapper calling `scan/cli.Run` |
-| `scan/cli` | CLI arguments, pipeline wiring, request caps, export modes, and architecture baseline tests |
+| `scan/cli` | CLI arguments, pipeline wiring, request pacing, export modes, and architecture baseline tests |
 | `scan/internal/walk` | Target file selection and manifest |
 | `scan/internal/lang` | File-extension language registry |
 | `scan/internal/pipeline` | Repository analysis orchestration: one walk, runner selection and concurrency, fixed-order assembly, check and pack attachment; route inventory (`Routes`, with its own walk and sort) |

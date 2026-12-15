@@ -65,9 +65,6 @@ func TestDVWARequestSizes(t *testing.T) {
 			onChain, offChain := excerptRelevance(g.Request)
 			lines = append(lines, fmt.Sprintf("    group %d %s: deps=%d bytes=%d fits=%v excerpt_bytes on_chain=%d off_chain=%d", i, groups[i].key, len(groups[i].deps), g.RequestBytes, fit, onChain, offChain))
 		}
-		for i := maxPathGroups; i < len(groups); i++ {
-			lines = append(lines, fmt.Sprintf("    group %d %s: deps=%d not judged (%s)", i, groups[i].key, len(groups[i].deps), pathGroupCap))
-		}
 		if fits == 0 {
 			remaining++
 			head += fmt.Sprintf(" REMAINS evidence_too_large (smallest group %d bytes)", trace.RequestBytes)

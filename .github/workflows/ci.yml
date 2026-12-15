@@ -59,6 +59,12 @@ jobs:
           fi
           go run ./tools/mdlint -base "$base" -head "$GITHUB_SHA"
 
+      # A documentation-only change runs no Go tests; the guard that living
+      # guides never limit judging still runs here.
+      - name: Guard living documentation
+        if: steps.select.outputs.doc_guard == 'true'
+        run: go test -count=1 ./tools/docguard
+
       - name: Lint shipped remediation skill Markdown
         if: steps.select.outputs.lint_assets == 'true'
         run: go run ./tools/mdlint -all agent/assets

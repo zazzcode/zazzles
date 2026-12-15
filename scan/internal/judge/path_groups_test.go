@@ -2,14 +2,17 @@ package judge
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // groupedXSS is one rendering claim whose two request paths come from two
@@ -48,7 +51,8 @@ func TestPathGroupCombination(t *testing.T) {
 	g := func(status string) analysis.PathGroupResult {
 		r := analysis.PathGroupResult{Status: "completed", FindingStatus: status}
 		if status == "" {
-			r = analysis.PathGroupResult{Status: "not_run", Reason: pathGroupCap}
+			// An unjudged group, as older reports recorded past the fifth.
+			r = analysis.PathGroupResult{Status: "not_run", Reason: "path_group_cap"}
 		}
 		return r
 	}
@@ -174,5 +178,90 @@ func TestPathGroupReplayAndLimit(t *testing.T) {
 				t.Fatalf("limit 2: %d calls, groups %+v", calls, got.PathGroups)
 			}
 		}
+	}
+}
+
+// manyGroupXSS is one rendering claim whose request paths come from seven
+// dispatch-alternative files.
+func manyGroupXSS() map[string]string {
+	files := map[string]string{}
+	index := "<?php\n$html = \"\";\n"
+	for i := 1; i <= 7; i++ {
+		name := fmt.Sprintf("source/alt%d.php", i)
+		files[name] = fmt.Sprintf("<?php\n$html .= '<p>' . $_GET['name%d'] . '</p>';\n", i)
+		cond := "if"
+		if i > 1 {
+			cond = "} elseif"
+		}
+		index += fmt.Sprintf("%s ($_GET['level'] == '%d') {\n\tinclude '%s';\n", cond, i, name)
+	}
+	files["index.php"] = index + "}\necho $html;\n"
+	return files
+}
+
+// TestPathGroupsBeyondFive (owner, 2026-12-15): every path group of a record
+// is judged. With seven groups and only the last answered Confirmed, the
+// record is Confirmed, the scheduler spends one slot per group, and the
+// ledger validates.
+func TestPathGroupsBeyondFive(t *testing.T) {
+	r, u := parsedXSS(t, manyGroupXSS())
+	c, err := New("openai", "fixture-model", "synthetic-test-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	full, _ := c.payload(u)
+	var groups []pathGroup
+	for limit := len(full) - 1; limit > 0; limit -= 64 {
+		withRequestLimit(t, limit)
+		g, ok := c.planPathGroups(u)
+		if ok && len(g) >= 6 && !slices.ContainsFunc(g, func(p pathGroup) bool { return !c.groupFits(u, p) }) {
+			groups = g
+			break
+		}
+	}
+	if len(groups) < 6 {
+		t.Fatalf("fixture wants more than five fitting path groups")
+	}
+	var mu sync.Mutex
+	calls, confirmed := 0, 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		raw, _ := io.ReadAll(req.Body)
+		mu.Lock()
+		defer mu.Unlock()
+		calls++
+		// The last group's request is the one that does not withhold alt7.php.
+		_, withheld, _ := strings.Cut(string(raw), "withheld paths by source file:")
+		withheld, _, _ = strings.Cut(withheld, `"`)
+		mode := "unknown"
+		if !strings.Contains(withheld, "source/alt7.php") {
+			mode, confirmed = "raw", confirmed+1
+		}
+		w.Write(xssAnswer(u, "openai", mode))
+	}))
+	defer server.Close()
+	c.UseEndpoint(server.URL, server.Client())
+	report := *r
+	report.Uses = []analysis.CandidateUse{u}
+	rec := NewAccounting(c, false, 0)
+	c.AssessScheduled(WithAccounting(context.Background(), rec), &report, ScheduleOptions{Limit: 1<<31 - 1})
+	got := report.Uses[0].Assessment
+	if calls != len(groups) || confirmed != 1 || len(got.PathGroups) != len(groups) || got.FindingStatus != "confirmed_vulnerability" {
+		t.Fatalf("calls %d confirmed %d groups %d status %s reason %q", calls, confirmed, len(got.PathGroups), got.FindingStatus, got.Reason)
+	}
+	last := got.PathGroups[len(got.PathGroups)-1]
+	if last.Status != "completed" || last.FindingStatus != "confirmed_vulnerability" {
+		t.Fatalf("last group %+v", last)
+	}
+	for _, g := range got.PathGroups {
+		if g.Status != "completed" || g.RequestDigest == "" || strings.Contains(g.Reason, "path_group_cap") {
+			t.Fatalf("group %+v", g)
+		}
+	}
+	j := rec.Snapshot(&report)
+	if err := analysis.ValidateJudgment(&j, &report, analysispacks.FamilySlugForKind); err != nil {
+		t.Fatalf("ledger of a record with %d groups: %v", len(groups), err)
+	}
+	if j.Counts.SplitRequests != len(groups) {
+		t.Fatalf("split requests %d", j.Counts.SplitRequests)
 	}
 }

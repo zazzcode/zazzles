@@ -67,8 +67,8 @@ func run(dir string, args []string, stdout, stderr io.Writer) int {
 	sel.print(stdout)
 	{
 		c := sel.checks(dir)
-		fmt.Fprintf(stdout, "checks: gofmt %q; go vet %q; shipped assets lint %t; installer syntax %t\n",
-			c.GoFiles, c.Vet, c.LintAssets, c.Installer)
+		fmt.Fprintf(stdout, "checks: gofmt %q; go vet %q; shipped assets lint %t; installer syntax %t; documentation guard %t\n",
+			c.GoFiles, c.Vet, c.LintAssets, c.Installer, c.DocGuard)
 	}
 	if *output != "" {
 		if err := writeOutput(dir, *output, sel); err != nil {
@@ -135,8 +135,8 @@ func writeOutput(dir, name string, sel selection) error {
 		areas = append(areas, e.Area)
 	}
 	c := sel.checks(dir)
-	_, err = fmt.Fprintf(f, "matrix=%s\nareas=%s\ngo_files=%s\nvet=%s\nlint_assets=%t\ninstaller=%t\ndocs_only=%t\n",
-		data, strings.Join(areas, " "), c.GoFiles, c.Vet, c.LintAssets, c.Installer, sel.docsOnly)
+	_, err = fmt.Fprintf(f, "matrix=%s\nareas=%s\ngo_files=%s\nvet=%s\nlint_assets=%t\ninstaller=%t\ndoc_guard=%t\ndocs_only=%t\n",
+		data, strings.Join(areas, " "), c.GoFiles, c.Vet, c.LintAssets, c.Installer, c.DocGuard, sel.docsOnly)
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}

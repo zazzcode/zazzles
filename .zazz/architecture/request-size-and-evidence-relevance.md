@@ -27,7 +27,7 @@ string inside the provider envelope, so every quote and newline in it is escaped
 ## Measured baseline
 
 Offline measurement of every request the scanner would build (8 sample applications plus every parser
-fixture as its own root; 4,404 candidates; base commit `9b17b17`, before the request budget):
+fixture as its own root; 4,404 candidates; base commit `9b17b17`, before the request size budget):
 
 | Measure | Value |
 |---|---|
@@ -51,7 +51,7 @@ gathered for the whole entry, not for the data path:
 - repeated gaps from the JavaScript `if` walk (the same `unsupported_control_flow` and
   `unknown_control_effect` text at every `if`).
 
-What the request budget shed to fit it (29 items, 7,233 source bytes, listed in the record's
+What the request size budget shed to fit it (29 items, 7,233 source bytes, listed in the record's
 `evidence_omissions`): `middleware_handler` and `helper_definition` bodies in `routes/verify.ts`,
 `lib/insecurity.ts`, `lib/antiCheat.ts`, `lib/utils.ts`, `lib/challengeUtils.ts` and `routes/metrics.ts`;
 three `server.ts` registrations; and the four Sequelize model and library bindings. This is the same set
@@ -138,11 +138,12 @@ Status values: `implemented`, `planned`, `proposed`, `rejected`.
   dispatch alternative), split by storage key only when that file alone is over the limit; whole
   groups are packed into one request while it still fits (first fit, key order). Each request is
   lossless for the paths it carries and names the withheld paths in a `path_group_omitted` coverage
-  gap. At most 5 group requests are sent per record, raw groups first; each counts against
-  `--judge-limit`, has its own digest and replays alone. Confirmed when any group is Confirmed (scoped
+  gap. Every group request is sent, raw groups first (until 2026-12-15 at most 5 per record); each
+  uses its own request slot,
+  has its own digest and replays alone. Confirmed when any group is Confirmed (scoped
   to that path); Protected only when every group was judged and is Protected; otherwise Review. A
-  group still over the limit keeps `evidence_too_large`; groups past the cap are reported
-  `path_group_cap`. Records under the limit are unchanged.
+  group still over the limit keeps `evidence_too_large`; older reports record groups past the fifth
+  as `path_group_cap`. Records under the limit are unchanged.
 - **Measured (DVWA `a1978a2`):** 8 records over the limit (67,703–83,340 bytes) become 24 group
   requests of 54–65 KB, none past the cap. The page-shell excerpts
   (~18–20 KB) and fixed sections are repeated in every group, which meets S2's re-open condition.
@@ -381,7 +382,8 @@ A lossy change is adopted only with evidence that answers stay correct.
    (for example `routes/order.ts:164`, the VulnPy path routes and `updateProductReviews.ts:17`).
 2. **Arms.** The current request, then the request with one change. Same model, provider and question
    version, and no fallback.
-3. **Budget.** The owner sets an explicit request cap for each run; record it.
+3. **Scope.** The owner sets the scope of each run, such as one route or entry; record it. Every
+   finding in that scope is judged.
 4. **Compare.** Choices and probabilities per question, the final finding status, and input tokens.
    A change passes when no case moves toward a wrong verdict and the confidence of correct answers does
    not drop materially. The threshold is set in the contract before running.

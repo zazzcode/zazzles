@@ -50,7 +50,9 @@ native driver answers and the probability Protected needs.
 ## Measured accuracy of the native driver support
 
 The measured results, by decision model, are in the
-[evaluation record](../../../.zazz/evaluation/detection-generalization-results/19.md). A safe
+[evaluation record](../../../.zazz/evaluation/detection-generalization-results/19.md). On the development lab (57 vulnerable
+routes and 71 safe controls, not held out) neither model marked a vulnerable route Protected. Gemini
+`gemini-decision-1` confirmed 4 safe controls and OpenAI `gpt-6-luna` 15. A safe
 sanitizer the model misreads can still be reported: a complete string literal built with
 `JSON.stringify`, a `JSON.parse` reviver that drops operator keys, or a character filter. Python
 and PHP drivers are not covered (`NOSQL-N02`): a PyMongo `find_one` or a PHP `MongoDB\Client`

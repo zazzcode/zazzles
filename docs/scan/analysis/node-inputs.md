@@ -33,8 +33,10 @@ as an `unsupported_binding` gap.
   module object is a namespace import (`import * as ns`) or a `require` binding, and the export is
   `export { name }`, an exported function, `exports.name`, or an object literal assigned to
   `module.exports` whose member is a function, a method or the name of a top-level function. A class
-  instance (`module.exports = new Store()`), a member written again, and a spread or computed key
-  after the member give no callee. A module outside the scan keeps both gaps.
+  instance (`module.exports = new Store()`), a member of an exported object literal that another
+  statement or the calling module writes again, a duplicate key, and a spread or computed key after
+  the member give no callee. An `exports.name` that is written more than once is followed to its last
+  write. A module outside the scan keeps both gaps.
   A handler reference `ns.obj.method` resolves when `obj` is an exported object literal and `method`
   is a shorthand method, a function-valued property or an arrow function of it. A computed key, a
   spread in the literal, a duplicate key, an accessor, or any later assignment of the export or of

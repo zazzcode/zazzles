@@ -7,7 +7,8 @@ records settings that can weaken an application, each joined to the application 
 that give the setting meaning. A judged scan can report **Insecure configuration**.
 Use `--only-family configuration` with `--analyze --judge` to assess this family alone.
 The family reads PHP, JavaScript and TypeScript projects. Python has no adapter for it: a
-Python-only project gets no configuration record, also not from the deployment files listed below.
+project with Python entries can get no configuration record, also not from the deployment files
+listed below, and the report shows no gap for that.
 
 The claim has no request source. The lists below describe the configuration-file adapter. The Express adapter can also inspect artifacts under a verified listed directory.
 

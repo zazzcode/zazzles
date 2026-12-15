@@ -72,7 +72,7 @@ mapping (namespace declarations are read directly) and unresolved dynamic includ
 and cannot establish protection. See the [Symfony guide](symfony-support.md#bounds) for framework-specific bounds.
 
 Scan time grows quickly with the number of independent optional branches in one file. A file that
-adds 22 optional request filters to one query scans in seconds; 26 take about a minute, and each
+adds 22 optional request filters to one query scans in seconds; 26 take one to two minutes, and each
 further filter multiplies the time.
 
 PHP has no adapter for the `nosql` and `pollution` families: a `MongoDB\Client` query gives no NoSQL

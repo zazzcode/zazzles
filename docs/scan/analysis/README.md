@@ -17,7 +17,7 @@ should improve its analysis. They belong outside `.zazz/`, alongside user docume
 | [Prototype pollution](prototype-pollution.md) | Verified JS/TS prototype writes, key-bearing inputs, and per-level controls |
 | [Code and template injection](code-injection.md) | Verified interpreter and template-source operands and their restrictions |
 | [Unsafe deserialization](deserialization.md) | Verified data operands, loader and schema facts, and byte-level integrity and class restrictions |
-| [Information exposure](information-exposure.md) | PHP diagnostic operations and Express error and stack output, the internal state they reveal, entry reach and dominating guards |
+| [Information exposure](information-exposure.md) | PHP diagnostic operations, Express error and stack output and rendered API documentation, the internal state they reveal, entry reach and dominating guards |
 | [Mass assignment](mass-assignment.md) | Request-chosen property names, key origin, key guards and the security-field census |
 | [Authorization](authorization.md) | Subject, operation, entry access and the guards that dominate a protected operation |
 | [Account security](account-security.md) | Account lookups and their branch responses, recovery secrets delivered by mail, and fast password digests |

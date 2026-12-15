@@ -37,7 +37,7 @@ contracts, which add evidence such as bound-parameter slots.
 | [Server-side template injection](detection-capabilities/template-injection.md) | [CWE-1336](https://cwe.mitre.org/data/definitions/1336.html) | `code` | JS/TS, Python, PHP | — |
 | [Unsafe deserialization](detection-capabilities/unsafe-deserialization.md) | [CWE-502](https://cwe.mitre.org/data/definitions/502.html) | `deserialization` | JS/TS, Python, PHP | — |
 | [Information exposure](detection-capabilities/information-exposure.md) | [CWE-200](https://cwe.mitre.org/data/definitions/200.html), [CWE-215](https://cwe.mitre.org/data/definitions/215.html) | `exposure` | JS/TS, PHP | [A02:2025 Security Misconfiguration](https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/) |
-| [Credential response disclosure](detection-capabilities/information-exposure.md#credential-fields-in-related-response-records) | [CWE-201](https://cwe.mitre.org/data/definitions/201.html) | `authorization` | JS/TS, PHP | [API3:2023 Broken Object Property Level Authorization](https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/) |
+| [Credential response disclosure](detection-capabilities/information-exposure.md#credential-fields-in-related-response-records) | [CWE-201](https://cwe.mitre.org/data/definitions/201.html) | `authorization` | JS/TS | [API3:2023 Broken Object Property Level Authorization](https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/) |
 | [Mass assignment](detection-capabilities/mass-assignment.md) | [CWE-915](https://cwe.mitre.org/data/definitions/915.html) | `mass-assignment` | JS/TS, PHP | [API3:2023 Broken Object Property Level Authorization](https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/) |
 | [Missing authorization](detection-capabilities/missing-authorization.md) | [CWE-862](https://cwe.mitre.org/data/definitions/862.html), [CWE-639](https://cwe.mitre.org/data/definitions/639.html), [CWE-291](https://cwe.mitre.org/data/definitions/291.html) | `authorization` | JS/TS, PHP | [A01:2025 Broken Access Control](https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/) |
 | [Account enumeration](detection-capabilities/account-enumeration.md) | [CWE-204](https://cwe.mitre.org/data/definitions/204.html) | `account` | JS/TS, PHP | [A07:2025 Authentication Failures](https://top10.owasp.org/2025/A07_2025-Authentication_Failures/) |
@@ -52,11 +52,10 @@ CWE identifies the weakness. OWASP Top 10 references use the indicated edition a
 weaknesses into broader risks. An analyzer’s coverage is the set of operations and paths listed
 on its class pages. [OWASP Web Top 10](https://top10.owasp.org/) · [OWASP API Top 10](https://api-security.owasp.org/)
 
-Languages names the languages with an adapter for the family. A Python application gets no
-`nosql`, `pollution`, `exposure`, `mass-assignment`, `authorization`, `account` or `configuration`
-record, and a PHP application no `nosql` or `pollution` record. A Python-only project gets no
-configuration record, also not from the deployment files that family reads. `--help` lists the
-families.
+Languages names the languages in which the class is read. A Python application gets no `nosql`,
+`pollution`, `exposure`, `mass-assignment`, `authorization`, `account` or `configuration` record, and a
+PHP application no `nosql` or `pollution` record. A project with Python entries can also lose the
+configuration records of its deployment files. `--help` lists the families.
 
 ## Practice checks and observations
 
@@ -73,7 +72,7 @@ families.
 | Language | Supported entry points | Guide |
 |---|---|---|
 | JavaScript and TypeScript | Supported HTTP handlers in Express, Fastify and Hapi, Next.js routes, pages and Server Actions, browser entry points, Apollo GraphQL resolvers and unary gRPC. An Express entry records the access its middleware chain gives it (a listed authentication middleware, or an unresolved local guard). The exposure, mass-assignment, authorization, account and configuration families also read Express applications that use Sequelize, Mongoose or a Mongo-style collection ([JavaScript details](detection-capabilities/information-exposure.md#javascript-and-typescript-express)) | [Node inputs](analysis/node-inputs.md) · [Next.js](nextjs-support.md) · [Entry selection](running-scans.md#common-entry-selection-and-tagged-checks) |
-| Python | Supported HTTP dispatch in Flask, FastAPI, Quart, Django, Falcon, Bottle, Pyramid, aiohttp and WSGI. A Django, Falcon, Bottle, Pyramid or aiohttp handler is an entry only when it is defined in the module that registers it, so a Django view imported into `urls.py` is not an entry. Bottle entries come only from `app.route(path, method, callback)`, not from the `@route` or `@app.route` decorators | [Python analysis](python-support.md#entries-and-request-values) |
+| Python | Supported HTTP dispatch in Flask, FastAPI, Quart, Django, Falcon, Bottle, Pyramid, aiohttp and WSGI, in the [listed forms](python-support.md#entries-and-request-values). A Django view imported into `urls.py` is not an entry | [Python analysis](python-support.md#entries-and-request-values) |
 | PHP | Server-mapped `.php` and `.phtml` files and Symfony attribute, annotation, and YAML routes. A Symfony route entry also records the access the security configuration requires of its caller. Allow-listed deployment files (Dockerfile, Apache, nginx, cron, php.ini, `.htaccess`) are read for the configuration family and are not language entries. The configuration family also reads the session cookie flags PHP code sets | [PHP analysis](php-support.md), [Symfony analysis](symfony-support.md), [Insecure configuration](detection-capabilities/insecure-configuration.md) |
 
 Framework coverage pages list the entries, inputs, stored values and operations read in one

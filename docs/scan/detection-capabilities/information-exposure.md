@@ -76,7 +76,8 @@ disclosure. Dynamic content or an unresolved shared initializer stays in Review.
 
 ## Credential fields in related response records
 
-Use `--only-family authorization` to include credential disclosures from related records.
+Use `--only-family authorization` to include credential disclosures from related records. This class is
+read in JavaScript and TypeScript only.
 The scanner follows a verified relationship read into a JSON body emitted by Express
 (`res.json`, `res.send`) or a supported Next.js route handler (`Response.json`,
 `NextResponse.json`). A model-bound digest setter or the field's use in a verified

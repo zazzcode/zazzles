@@ -29,6 +29,9 @@ against the recorded evidence before classifying them.
   `--only-family` selectors, supported entry points, and framework practice checks.
 - [Analysis rules](analysis/README.md) explain how Scan interprets operations, guards, evidence,
   and poor-practice findings.
+- [Protection forms](protection-forms.md) lists the JavaScript and TypeScript repair shapes a
+  rescan records as protection, those the decision model judges, and common ones it does not
+  recognize.
 - [Finding categories and terminology](glossary.md) defines labels used in reports.
 - [Next.js](nextjs-support.md), [Python](python-support.md), [PHP](php-support.md), and
   [Symfony](symfony-support.md) describe their entry and language boundaries.

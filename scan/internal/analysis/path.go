@@ -133,12 +133,22 @@ type PathGuard struct {
 	Kind    string `json:"kind"`
 }
 
+// enforcingPathGuardKinds are the control kinds that can establish containment.
+var enforcingPathGuardKinds = []string{PathGuardAllowlist, PathGuardPrefixBoundary, PathGuardRelative, PathGuardCommonPath, PathGuardSingleComponent, PathGuardComponentSanitizer, PathGuardFrameworkRoot, PathGuardLibraryEntryCheck}
+
 func pathEnforcingKind(kind string) bool {
-	switch kind {
-	case PathGuardAllowlist, PathGuardPrefixBoundary, PathGuardRelative, PathGuardCommonPath, PathGuardSingleComponent, PathGuardComponentSanitizer, PathGuardFrameworkRoot, PathGuardLibraryEntryCheck:
-		return true
+	for _, k := range enforcingPathGuardKinds {
+		if k == kind {
+			return true
+		}
 	}
 	return false
+}
+
+// EnforcingPathGuardKinds returns a copy of the kinds pathEnforcingKind accepts,
+// in declaration order. The protection-form catalog is tested against it.
+func EnforcingPathGuardKinds() []string {
+	return append([]string(nil), enforcingPathGuardKinds...)
 }
 
 // EnforcingPathGuard reports whether a control kind can establish containment

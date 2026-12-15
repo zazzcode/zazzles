@@ -2,10 +2,12 @@ package langjs
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -190,35 +192,37 @@ func verifiedOutputProtection(m *sourceModule, call *sitter.Node) string {
 	if len(parts) == 2 && (imp.name == "default" || imp.name == "*") {
 		method = parts[1]
 	}
-	switch imp.module {
-	case "marked":
+	if imp.module == "marked" {
+		// Rich-HTML conversion, never a protection; kept out of the catalog.
 		if len(parts) == 1 || method == "parse" {
 			return "markdown"
 		}
-	case "entities", "he":
-		if method == "encode" || method == "encodeHTML" || method == "escapeHTML" {
-			return "encode"
-		}
-	case "escape-html":
-		if len(parts) == 1 {
-			return "encode"
-		}
-	case "sanitize-html":
-		if len(parts) == 1 {
-			return "sanitize_html"
-		}
-	case "dompurify":
-		// Without a DOM window (for example in Node) DOMPurify returns its input.
-		if method == "sanitize" {
-			return "sanitize_dom"
-		}
-	case "isomorphic-dompurify":
-		if method == "sanitize" {
-			return "sanitize"
-		}
+		return ""
+	}
+	row, ok := xssLibraryForms[imp.module]
+	if !ok {
+		return ""
+	}
+	// A row without methods accepts only a direct call of the import binding.
+	// dompurify's mode (sanitize_dom) applies only in browser code: without a
+	// DOM window, for example in Node, DOMPurify returns its input.
+	if len(row.Methods) == 0 && len(parts) == 1 || slices.Contains(row.Methods, method) {
+		return row.RecognizerMode()
 	}
 	return ""
 }
+
+// xssLibraryForms maps a module to its recognized XSS library row in the
+// protection-form catalog, the only source of the module and method table.
+var xssLibraryForms = func() map[string]analysispacks.ProtectionForm {
+	out := map[string]analysispacks.ProtectionForm{}
+	for _, p := range analysispacks.ProtectionForms() {
+		if p.Basis == analysispacks.ProtectionRecognized && p.Library != "" && slices.Contains(p.Kinds, "xss_candidate") {
+			out[p.Library] = p
+		}
+	}
+	return out
+}()
 
 // neutralStringCall reports a call that keeps its string content: join, toString, trim.
 func neutralStringCall(m *sourceModule, call *sitter.Node) bool {

@@ -159,13 +159,22 @@ or more entries reach:
   function ("input recorded here"), outside it, or both. That is where the read was recorded, not
   necessarily where the code reads it.
 - **Wrapper**: a function that the framework analysis recorded around several handlers. The row also
-  names the entries in the same folders without this wrapper recorded, leaving out entries that record
-  another listed wrapper.
+  names the entries in the same folders with no listed wrapper and, apart from them, those with a
+  different listed wrapper.
 
-Each row names the file, line and first line of the place and how many entries, findings and Review
-items reach it. Expanded, it lists the entries with a finding first, then those without one, each linked
+Each row names the file and line of the place and how many entries, findings and Review items reach
+it. An operation row names the function that holds the operation ("Operation at `lib/db.js:5`, in
+`function find(name) {`") or, when none is recorded, the operation's own first line; other rows show
+the first line of the function. A function assigned to a name shows its own first line, such as
+`(value) => {`, because the saved evidence does not hold the name. Expanded, it lists the entries with a finding first, then those without one, each linked
 to its record; an entry folded into a group links to its line in the group's caller list. Each record in
 turn links to its places, at most five.
+
+Only entries with a recorded use are listed, and a wrapper lists the entries that record it, so the
+section is not a complete list of callers: search the code for other callers before changing a shared
+place. A run of selected entries counts places within those entries only and says so; a place shared
+with an entry outside the selection is not shown, so "No shared place" then speaks only of the
+selection.
 
 Read it as a map, not as advice. Sharing is a fact: it does not show that one repair is enough. Callers of
 one place can need different repairs, an item can meet several places, and a repair at one place covers

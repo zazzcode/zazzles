@@ -393,8 +393,9 @@ A repair at the shared place can close the injection while each caller still owe
 ### 8.5 Particular places
 
 - **Wrapper and middleware.** Check its coverage (which entries register it), its order against the handler and other
-  middleware, and the entries that do not record it: they may bypass it or use another. The listed siblings leave out
-  entries that use any other wrapper, also a weaker one; read those too. A new global control or a changed global order
+  middleware, and the entries that do not record it: they may bypass it or use another. The report lists the entries
+  in the same folders with no listed wrapper and, apart from them, those with a different listed wrapper, also a
+  weaker one; read both. An entry whose wrapper no other entry records counts as one with no listed wrapper. A new global control or a changed global order
   changes a trust boundary; it needs `zazzles-spec-builder` and the owner, per `SKILL.md`.
 - **Output functions and templates.** Encode where the output context is known, once. A page frame that prints markup the
   callers build cannot encode that markup; the code that inserts the untrusted value encodes it.
@@ -562,4 +563,29 @@ files, 06b about 15, 06c about 12.
   - `TestArchitectureBaseline` hashes reports and SARIF without the list and pins it in `shared_code_sha256`; the
     golden changed only by that added line per fixture. The strategy capture was regenerated and gains an empty list.
     Two judged captures under `scan/cli/testdata/shared-code-capture/` feed both readers' tests.
+- 2026-12-15 · Fixes after the independent review of `ca82a95a`:
+  - A place title is one safe line for any source text. A raw carriage return, line or paragraph separator, tab, NUL
+    or invalid UTF-8 on a function's first line made a title both readers refused, so the export failed and a scan
+    with `--run-manifest` failed. The title ends at the first line break of any kind, other control characters become
+    spaces, each invalid byte becomes U+FFFD as JSON encoding does, so a recomputed title equals the saved one, and
+    the 120-character cut never splits a character. A place also needs a path, evidence kind and entry the readers
+    accept. Rule: no place text may make a scan fail; `FuzzSharedTitle` and a hostile-text scan hold it.
+  - The wrapper row named the saved siblings "without this wrapper recorded", which was false for entries with
+    another listed wrapper. It now shows "with no listed wrapper" from the saved field and, computed for the view
+    from the saved places, "with a different listed wrapper". 8.5 is corrected for 06b.
+  - An operation row reads "Operation at FILE:LINE, in FIRST LINE OF ITS FUNCTION", or the operation text when no
+    holding function is recorded. A run of selected entries says, in the section and on the console, that places
+    are counted within the selection only. The section says that only entries with a recorded use are listed and
+    that other callers must be searched in the code. Text for people says "function the input passes through", not
+    "value step"; saved role names stay.
+  - Not done: a function assigned to a name (`const clean = (v) => {`) is titled `(v) => {`. No saved evidence holds
+    the declaration line, and reading source or saving a new analyzer fact is outside 06a (invariants 2 and 5). A
+    later analyzer slice can save the declared name.
+  - The Agent reader checks the shape only, by design (4.4): it cannot import the rule, and recomputing would need a
+    second copy of it.
+  - Sample reports are refreshed once after the stack is merged, not in this slice: their views were last rendered
+    with presentation 6, so a refresh here would add about 150,000 changed lines of unrelated presentation changes
+    to this pull request.
+- Known limits of rule version 1. Re-exports through `module.exports = require(...)`, Python class methods and
+  Express handler factories produce no recorded uses today, so they show no shared place.
 

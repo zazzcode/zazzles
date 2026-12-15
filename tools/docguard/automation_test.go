@@ -165,8 +165,11 @@ func TestAutomationGuideWorkflows(t *testing.T) {
 		for _, step := range steps {
 			uses, _ := step["uses"].(string)
 			if strings.HasPrefix(uses, "actions/upload-artifact@") &&
-				!strings.Contains(stringValue(step["if"]), "vars.ZAZZLES_PRIVATE_ARTIFACTS == 'true'") {
-				t.Errorf("step %v uploads reports without the private-repository opt-in", step["name"])
+				step["if"] != "${{ always() && vars.ZAZZLES_PRIVATE_ARTIFACTS == 'true' }}" {
+				t.Errorf("step %v uploads reports on %v, not exactly on the private-repository opt-in", step["name"], step["if"])
+			}
+			if want, ok := exactConditions[stringValue(step["name"])]; ok && step["if"] != want {
+				t.Errorf("step %v runs on %v, want %s", step["name"], step["if"], want)
 			}
 			if strings.HasPrefix(uses, "actions/checkout@") {
 				with, _ := step["with"].(map[string]any)
@@ -187,6 +190,15 @@ func TestAutomationGuideWorkflows(t *testing.T) {
 			}
 		}
 	}
+}
+
+// exactConditions are the conditions the guide's text explains: the check runs
+// whenever the scan ran, also after a failed scan, and the notice appears
+// exactly when nothing was uploaded.
+var exactConditions = map[string]string{
+	"Check that Code Scan covered the application": "${{ !cancelled() && steps.scan.outcome != 'skipped' }}",
+	"Say that reports were not kept":               "${{ always() && vars.ZAZZLES_PRIVATE_ARTIFACTS != 'true' }}",
+	"Say that Code Scan was skipped":               "${{ !cancelled() && steps.scan.outcome == 'skipped' }}",
 }
 
 func without(m map[string]any, key string) map[string]any {

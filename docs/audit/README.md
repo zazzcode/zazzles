@@ -385,11 +385,12 @@ capture and what the remediation Agent reads.
 ## CI and exit codes
 
 Run with `--no-input` and a threshold such as `--fail-on high` if a job should fail on high or
-critical advisories. Add `--scope prod` when the gate applies only to production. Upload the run
-folder and use `summary.md` in the job summary or as a pull-request comment. To reuse responses
-between jobs, cache the directory named by `--cache-dir` or `ZAZZLES_AUDIT_CACHE`, not the
-output directory. In a public repository, keep the run folder, `summary.md` and Audit's
-stderr out of artifacts, job summaries and comments, because they name the vulnerable packages.
+critical advisories. Add `--scope prod` when the gate applies only to production. In a private
+repository, upload the run folder and use `summary.md` in the job summary or as a pull-request
+comment. In a public repository, keep the run folder, `summary.md` and Audit's stderr out of
+artifacts, job summaries and comments, because they name the vulnerable packages. To reuse
+responses between jobs, cache the directory named by `--cache-dir` or `ZAZZLES_AUDIT_CACHE`, not
+the output directory.
 [Run in CI or on a schedule](../automation.md) has complete examples.
 
 `summary.md` is the report's first screen in Markdown: the digest's verdict, run conditions,

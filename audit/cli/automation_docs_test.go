@@ -196,7 +196,7 @@ func TestAutomationGuideAuditCommands(t *testing.T) {
 			if err := os.Chmod(filepath.Join(temp, "bin", "audit"), 0700); err != nil {
 				t.Fatal(err)
 			}
-			cmd := exec.Command(bash, "--noprofile", "--norc", "-eo", "pipefail", "-c", step)
+			cmd := exec.Command(bash, "-e", "-c", step) // GitHub's shell for a run step that names none
 			cmd.Env = append(os.Environ(), "RUNNER_TEMP="+temp, "PATH="+shellPath)
 			var stdout, stderr bytes.Buffer
 			cmd.Stdout, cmd.Stderr = &stdout, &stderr

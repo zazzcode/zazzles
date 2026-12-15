@@ -18,7 +18,8 @@ example. Flags and exit codes stay on the tool pages; this page links them.
 
 **The tools.** Audit (`audit run`) finds vulnerable dependencies. `--fail-on LEVEL` fails the job
 when an advisory reaches that level. Code Scan (`scan --analyze --judge …`) finds weak places in
-the source and asks a decision model (the judge) about each one. It has no gate: its exit code says
+the source reached from each entry (a route or handler it supports) and asks a decision model, the
+judge, about each one; one such question is an assessment. It has no gate: its exit code says
 whether the run finished, not what it found. Remediation is not automated: a person starts the
 coding agent, the agent prepares draft pull requests, and a person reviews and merges them.
 [Work in draft PRs](agent/running-a-remediation.md#work-in-draft-prs)
@@ -26,17 +27,23 @@ coding agent, the agent prepares draft pull requests, and a person reviews and m
 When you run both, run Audit first. If dependency work follows, scan the source again on the commit
 that includes it.
 
+**What the examples need:** Go and a C toolchain to build `scan` (Audit builds without one), and
+`jq`. On your own host the provider key must come from a credential store that works without a
+desktop session; `secret-tool` usually needs an unlocked keyring, which cron does not have.
+
 ## When the job is red
 
 | Step | Meaning | What to do |
 | --- | --- | --- |
 | Require a pinned Zazzles commit | `ZAZZLES_REF` is not a full commit ID | Set it to the 40-character commit ID of a Zazzles version you trust |
-| Audit, exit 1 | An advisory reached your `--fail-on` level | Open `report.html` in the Audit folder. [Exit codes](audit/README.md#ci-and-exit-codes) |
-| Audit, exit 3 | Some project could not be fully audited, or an operation failed | Read `audit.stderr`. Often a missing lockfile (the file that pins exact package versions, such as `package-lock.json`) or tool. [Install the tools](audit/install-tools.md) |
-| Scan, exit 1 | The judge stopped (account failure or no answer), or the scan failed to start | Read the step log. A stopped scan still kept what it judged. [Reliability](scan/decision-models.md#judged-scan-reliability) |
-| Check that Code Scan covered the application | The scan found no entry (no route or handler it supports), or no model question (assessment) completed | Check the path and the [supported languages](README.md#code-scan); check the provider account |
+| Audit, exit 1 | An advisory reached your `--fail-on` level | The log names no package. Open `report.html` in the Audit folder. [Exit codes](audit/README.md#ci-and-exit-codes) |
+| Audit, exit 3 | Some project could not be fully audited, or an operation failed. Exit 3 wins over 1, so it can hide an advisory at your level | The log names each project and why. Often a missing lockfile (the file that pins exact package versions, such as `package-lock.json`) or tool. [Install the tools](audit/install-tools.md) |
+| Scan, exit 1 | The provider key is missing, the judge stopped (account failure or no answer), or the scan failed to start | The log says which. A stopped scan still kept what it judged. [Reliability](scan/decision-models.md#judged-scan-reliability) |
+| Scan, exit 2 | A flag or setting such as `JUDGE_RPM` is invalid | The log names it |
+| Check that Code Scan covered the application | No run folder, no entry, or no assessment completed | The log says which. Check the path, the [supported languages](README.md#code-scan), the provider account, and that `JUDGE_TPM` is not below one request's size |
 
-Open the Scan report at `scan/<app>/run-<id>/findings.html`.
+The kept Scan report is `scan/<app>/run-<id>/findings.html`. Without kept reports, run the same
+commands on your machine with the same Zazzles commit.
 
 ## Keep reports private
 
@@ -86,7 +93,8 @@ Yours will differ. Each run prints its own count as `transport_attempts` on stde
 
 - The scanner has no money budget. Set a spending limit in the provider account.
 - `--judge-rpm`, `--judge-tpm` and `--judge-concurrency` change how long a scan takes, not what it
-  costs. [Rate and spending](scan/decision-models.md#rate-and-spending-configuration)
+  costs. A tokens-per-minute value below one request's size leaves that request unjudged.
+  [Rate and spending](scan/decision-models.md#rate-and-spending-configuration)
 - Audit makes no model calls. Lookups in NVD, the public US vulnerability database, are slow
   without a free key, not paid.
   [NVD key](audit/README.md#setup-nvd-api-key)
@@ -163,18 +171,21 @@ jobs:
         if: ${{ !cancelled() && steps.scan.outcome != 'skipped' }}
         run: |
           run=$(ls -d "$RUNNER_TEMP"/scan/*/run-*/ 2>/dev/null | tail -n 1) || true
-          [ -n "$run" ] || { echo "::error::Code Scan wrote no run folder"; exit 1; }
-          m="${run}scan-run.json"
-          [ -f "$m" ] || { echo "::error::Code Scan wrote no run manifest"; exit 1; }
-          jq -e '(.scope.applied.selected_entries | length) > 0' "$m" >/dev/null ||
-            { echo "::error::Code Scan found no entry to scan. Check the path and the supported languages."; exit 1; }
-          jq -e '.judgment.counts | (.attempted_uses == 0) or (.completed + .reused > 0)' "$m" >/dev/null ||
-            { echo "::error::Code Scan judged nothing: no assessment completed."; exit 1; }
-          if jq -e '.judgment | .counts.failed + .counts.not_run > 0 or any(.uses[]; .reason == "request_preflight")' "$m" >/dev/null; then
-            echo "::warning::Some Code Scan assessments are incomplete. The report gives each reason."
-          elif jq -e '.judgment.counts.attempted_uses == 0' "$m" >/dev/null; then
-            echo "::notice::Code Scan found nothing that needed a judgment. Check that findings.html lists your routes."
-          fi
+          [ -n "$run" ] || { echo "::error::Code Scan wrote no run folder. The Scan step log says why."; exit 1; }
+          state=$(jq -r 'if (.scope.applied.selected_entries | length) == 0 then "no-entry" else
+              .judgment.uses | (map(select(.outcome == "completed" or .outcome == "reused")) | length) as $judged
+              | (map(select((.outcome == "completed" or .outcome == "reused" or .outcome == "skipped"
+                  and (.reason | IN("evidence_gate", "family_filter", "observation_only"))) | not)) | length) as $open
+              | if $open == 0 then (if $judged > 0 then "complete" else "nothing" end)
+                elif $judged == 0 then "none" else "partial" end end' "${run}scan-run.json") || state=unreadable
+          case $state in
+            complete) ;;
+            partial) echo "::warning::Some Code Scan assessments are incomplete. findings.html gives each reason." ;;
+            nothing) echo "::notice::Code Scan found nothing that needed a judgment. Check that findings.html lists your routes." ;;
+            no-entry) echo "::error::Code Scan found no entry to scan. Check the path and the supported languages."; exit 1 ;;
+            none) echo "::error::Code Scan judged nothing. findings.html gives each reason."; exit 1 ;;
+            *) echo "::error::Code Scan wrote no readable run manifest."; exit 1 ;;
+          esac
       # Nothing checks that the repository is private. Set ZAZZLES_PRIVATE_ARTIFACTS only in a private repository.
       - name: Keep reports (private repositories only)
         if: ${{ always() && vars.ZAZZLES_PRIVATE_ARTIFACTS == 'true' }}
@@ -267,18 +278,21 @@ jobs:
         if: ${{ !cancelled() && steps.scan.outcome != 'skipped' }}
         run: |
           run=$(ls -d "$RUNNER_TEMP"/scan/*/run-*/ 2>/dev/null | tail -n 1) || true
-          [ -n "$run" ] || { echo "::error::Code Scan wrote no run folder"; exit 1; }
-          m="${run}scan-run.json"
-          [ -f "$m" ] || { echo "::error::Code Scan wrote no run manifest"; exit 1; }
-          jq -e '(.scope.applied.selected_entries | length) > 0' "$m" >/dev/null ||
-            { echo "::error::Code Scan found no entry to scan. Check the path and the supported languages."; exit 1; }
-          jq -e '.judgment.counts | (.attempted_uses == 0) or (.completed + .reused > 0)' "$m" >/dev/null ||
-            { echo "::error::Code Scan judged nothing: no assessment completed."; exit 1; }
-          if jq -e '.judgment | .counts.failed + .counts.not_run > 0 or any(.uses[]; .reason == "request_preflight")' "$m" >/dev/null; then
-            echo "::warning::Some Code Scan assessments are incomplete. The report gives each reason."
-          elif jq -e '.judgment.counts.attempted_uses == 0' "$m" >/dev/null; then
-            echo "::notice::Code Scan found nothing that needed a judgment. Check that findings.html lists your routes."
-          fi
+          [ -n "$run" ] || { echo "::error::Code Scan wrote no run folder. The Scan step log says why."; exit 1; }
+          state=$(jq -r 'if (.scope.applied.selected_entries | length) == 0 then "no-entry" else
+              .judgment.uses | (map(select(.outcome == "completed" or .outcome == "reused")) | length) as $judged
+              | (map(select((.outcome == "completed" or .outcome == "reused" or .outcome == "skipped"
+                  and (.reason | IN("evidence_gate", "family_filter", "observation_only"))) | not)) | length) as $open
+              | if $open == 0 then (if $judged > 0 then "complete" else "nothing" end)
+                elif $judged == 0 then "none" else "partial" end end' "${run}scan-run.json") || state=unreadable
+          case $state in
+            complete) ;;
+            partial) echo "::warning::Some Code Scan assessments are incomplete. findings.html gives each reason." ;;
+            nothing) echo "::notice::Code Scan found nothing that needed a judgment. Check that findings.html lists your routes." ;;
+            no-entry) echo "::error::Code Scan found no entry to scan. Check the path and the supported languages."; exit 1 ;;
+            none) echo "::error::Code Scan judged nothing. findings.html gives each reason."; exit 1 ;;
+            *) echo "::error::Code Scan wrote no readable run manifest."; exit 1 ;;
+          esac
       # Nothing checks that the repository is private. Set ZAZZLES_PRIVATE_ARTIFACTS only in a private repository.
       - name: Keep reports (private repositories only)
         if: ${{ always() && vars.ZAZZLES_PRIVATE_ARTIFACTS == 'true' }}
@@ -328,24 +342,28 @@ mkdir -p "$OUT" && git -C "$APP" fetch --quiet origin &&
 "$BIN/audit" run --target "$APP" --out "$OUT/audit" --no-input --fail-on high \
   > "$OUT/audit.stdout" 2> "$OUT/audit.stderr"
 audit_exit=$?
-[ -n "$prev" ] && "$BIN/audit" compare --before "$prev" --after "$OUT/audit" --format jsonl \
-  > "$OUT/audit-compare.jsonl" 2> "$OUT/audit-compare.stderr"
+[ -z "$prev" ] || "$BIN/audit" compare --before "$prev" --after "$OUT/audit" --format jsonl \
+  > "$OUT/audit-compare.jsonl" 2> "$OUT/audit-compare.stderr" ||
+  echo "app-security: audit compare failed; see $OUT/audit-compare.stderr" >&2
 key=$(secret-tool lookup service zazzles provider openai) ||
-  { echo "app-security: no provider key in the credential store; see $OUT" >&2; exit 1; }
+  echo "app-security: no provider key in the credential store" >&2
 OPENAI_API_KEY=$key "$BIN/scan" --analyze --judge openai --run-manifest --repository-id app \
   --output-dir "$OUT/scan" "$APP" > "$OUT/scan.stdout" 2> "$OUT/scan.stderr"
 scan_exit=$?
 m=$(ls "$OUT"/scan/*/run-*/scan-run.json 2>/dev/null | tail -n 1)
+state=$(jq -r 'if (.scope.applied.selected_entries | length) == 0 then "no-entry" else
+    .judgment.uses | (map(select(.outcome == "completed" or .outcome == "reused")) | length) as $judged
+    | (map(select((.outcome == "completed" or .outcome == "reused" or .outcome == "skipped"
+        and (.reason | IN("evidence_gate", "family_filter", "observation_only"))) | not)) | length) as $open
+    | if $open == 0 then (if $judged > 0 then "complete" else "nothing" end)
+      elif $judged == 0 then "none" else "partial" end end' "$m" 2>/dev/null) || state=unreadable
 if [ "$scan_exit" -eq 0 ]; then
-  if ! jq -e '(.scope.applied.selected_entries | length) > 0 and
-      (.judgment.counts | .attempted_uses == 0 or .completed + .reused > 0)' "$m" >/dev/null 2>&1; then
-    scan_exit=4
-  elif jq -e '.judgment | .counts.failed + .counts.not_run > 0 or any(.uses[]; .reason == "request_preflight")' \
-      "$m" >/dev/null; then
-    echo "app-security: some scan assessments are incomplete; see $OUT" >&2
-  elif jq -e '.judgment.counts.attempted_uses == 0' "$m" >/dev/null; then
-    echo "app-security: the scan found nothing that needed a judgment; see $OUT" >&2
-  fi
+  case $state in
+    complete) ;;
+    partial) echo "app-security: some scan assessments are incomplete; see $OUT" >&2 ;;
+    nothing) echo "app-security: the scan found nothing that needed a judgment; see $OUT" >&2 ;;
+    *) scan_exit=4 ;;
+  esac
 fi
 printf 'audit %s\nscan %s\n' "$audit_exit" "$scan_exit" > "$OUT/exit-codes"
 [ "$audit_exit" -eq 0 ] && [ "$scan_exit" -eq 0 ] && exit 0
@@ -359,7 +377,8 @@ exit 1
   the scan found nothing that needed a judgment, check that `findings.html` lists your routes.
 - The script prints nothing when both tools succeed and the scan judged what it found. Otherwise
   it prints the lines above or its exit summary, which cron mails to the job's owner.
-- The key is a shell variable, not exported; only the scan command receives it.
+- The key is a shell variable, not exported; only the scan command receives it. Without a key the
+  scan exits 1 and the script still records both exit codes.
 - Make the clone with `git clone` (not shallow, not a worktree) and use it for nothing else: the
   script resets it to the default branch.
 - Build `audit` and `scan` from a Zazzles commit you trust:
@@ -383,14 +402,11 @@ full scan. [Use a retained run](agent/code-scan-evidence.md#bind-a-retained-run)
 
 ### Compare scans over time
 
-- A full rescan lists every current finding with its status. You can compare totals by status,
-  route and kind between two runs.
-- A finding in unchanged code, scanned twice by the same scanner version and settings, is matched
-  between the runs.
-- A finding's ID changes when a file it cites changes. In JavaScript and TypeScript a repaired
-  handler appears as missing in the old run and new in the new one, so there is no reliable "new
-  since last scan" list for changed code there. Python links such a repair to its original. PHP was
-  not measured. Behavior tests, not the comparison, show whether a repair works.
-- After a scanner upgrade, scan the old commit again with the new version and compare with that run.
+Two CI runs can be compared only by their totals (findings by status, route and kind) and by
+reading the reports. Matching each finding between runs (`remediate scan-compare`) needs two bound
+runs, and no command writes the record binding needs today. Even bound, a repaired JavaScript or
+TypeScript handler appears as missing in one run and new in the other; behavior tests, not the
+comparison, show whether a repair works. After a scanner upgrade, scan the old commit again with
+the new version before comparing totals.
 
 [Compare two saved runs](agent/code-scan-evidence.md#compare-two-saved-runs)

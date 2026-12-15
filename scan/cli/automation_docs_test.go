@@ -325,6 +325,8 @@ type automationCase struct {
 	source    map[string]string
 	status    func(body []byte) int // HTTP status of the stub; 200 answers every question
 	env       map[string]string     // settings of the scanner's environment
+	noJudge   bool                  // run the guide's command without --judge
+	edit      func(uses []any)      // change the saved uses before the check reads them
 	scanExit  int
 	checkExit int
 	says      string // the GitHub annotation the check prints, or "" for none
@@ -367,9 +369,20 @@ func TestAutomationCoverageCheck(t *testing.T) {
 			}
 			return http.StatusOK
 		}, says: "::warning::Some Code Scan assessments are incomplete", runShSays: "app-security: some scan assessments are incomplete"},
-		{name: "requests over the token window", source: automationRoutes, status: always(http.StatusOK),
-			env:  map[string]string{"JUDGE_TPM": "10"},
+		{name: "every request over the token window", source: automationRoutes, status: always(http.StatusOK),
+			env: map[string]string{"JUDGE_TPM": "10"}, checkExit: 1, says: "::error::Code Scan judged nothing", runShExit: 4},
+		{name: "no judge", source: automationRoutes, status: always(http.StatusOK), noJudge: true,
+			checkExit: 1, says: "::error::Code Scan judged nothing", runShExit: 4},
+		{name: "a skip reason the check does not know", source: automationRoutes, status: always(http.StatusOK),
+			edit: func(uses []any) { setUse(uses[0], "skipped", "future_reason") },
 			says: "::warning::Some Code Scan assessments are incomplete", runShSays: "app-security: some scan assessments are incomplete"},
+		{name: "every use settled without a judgment", source: automationRoutes, status: always(http.StatusOK),
+			edit: func(uses []any) {
+				for _, use := range uses {
+					setUse(use, "skipped", "evidence_gate")
+				}
+			},
+			says: "::notice::Code Scan found nothing that needed a judgment", runShSays: "app-security: the scan found nothing that needed a judgment"},
 		{name: "every assessment failed", source: automationRoutes, status: always(http.StatusBadRequest),
 			checkExit: 1, says: "::error::Code Scan judged nothing", runShExit: 4},
 		{name: "decision model unreachable", source: automationRoutes, status: always(http.StatusServiceUnavailable),
@@ -425,8 +438,21 @@ func TestAutomationCoverageCheck(t *testing.T) {
 	if complete == nil {
 		t.Fatal("no complete manifest to check the jq paths against")
 	}
+	programs := jqProgram.FindAllStringSubmatch(check+runSh, -1)
+	if len(programs) != 2 || programs[0][1] != programs[1][1] {
+		t.Fatalf("the check step and run.sh must read the manifest with one jq program, found %d", len(programs))
+	}
 	checkJQPaths(t, check+runSh, complete)
 }
+
+// setUse gives a saved use another terminal outcome, as an older or newer
+// scanner might write it.
+func setUse(use any, outcome, reason string) {
+	m := use.(map[string]any)
+	m["outcome"], m["reason"] = outcome, reason
+}
+
+var jqProgram = regexp.MustCompile(`jq -[er] '([^']+)'`)
 
 // automationScan writes the case's application to <temp>/app, points the
 // judge at a stub and runs the guide's Scan step with RUNNER_TEMP=<temp>.
@@ -491,8 +517,12 @@ func automationScan(t *testing.T, tc automationCase, step guideStep) string {
 	}
 	vars := map[string]string{"RUNNER_TEMP": temp, "GITHUB_REPOSITORY": "example/app"}
 	var args []string
-	for _, arg := range commands[0].args {
-		arg = os.Expand(arg, func(name string) string { return vars[name] })
+	for i := 0; i < len(commands[0].args); i++ {
+		arg := os.Expand(commands[0].args[i], func(name string) string { return vars[name] })
+		if tc.noJudge && arg == "--judge" {
+			i++
+			continue
+		}
 		if arg == "app" {
 			arg = app // the guide's checkout path, relative to the workspace
 		}
@@ -501,6 +531,28 @@ func automationScan(t *testing.T, tc automationCase, step guideStep) string {
 	var stderr bytes.Buffer
 	if code := run(args, io.Discard, &stderr); code != tc.scanExit {
 		t.Fatalf("scan exit %d, want %d:\n%s", code, tc.scanExit, stderr.String())
+	}
+	if tc.edit != nil {
+		manifests, _ := filepath.Glob(filepath.Join(temp, "scan", "*", "run-*", "scan-run.json"))
+		data, err := os.ReadFile(manifests[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		var manifest map[string]any
+		if err := json.Unmarshal(data, &manifest); err != nil {
+			t.Fatal(err)
+		}
+		uses := manifest["judgment"].(map[string]any)["uses"].([]any)
+		if len(uses) < 3 {
+			t.Fatalf("the fixture saved %d uses", len(uses))
+		}
+		tc.edit(uses)
+		if data, err = json.Marshal(manifest); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(manifests[0], data, 0600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return temp
 }
@@ -530,7 +582,7 @@ func runGuideScript(t *testing.T, shell, script, temp string) (string, int) {
 	t.Helper()
 	args := []string{"-c", script}
 	if shell == "bash" {
-		args = []string{"--noprofile", "--norc", "-eo", "pipefail", "-c", script}
+		args = []string{"-e", "-c", script} // GitHub's shell for a run step that names none
 	}
 	cmd := exec.Command(shell, args...)
 	cmd.Env = append(os.Environ(), "RUNNER_TEMP="+temp, "OUT="+temp)
@@ -545,8 +597,8 @@ func runGuideScript(t *testing.T, shell, script, temp string) (string, int) {
 
 // checkJQPaths finds every field path the guide's jq programs read and checks
 // that it exists in the run manifest schema and in a real manifest. A path
-// read after a pipe or inside any() or all() is resolved below the paths read
-// before it in the same program.
+// read after a pipe or inside map() is resolved below the paths read before it
+// in the same program.
 func checkJQPaths(t *testing.T, scripts string, realManifest []byte) {
 	t.Helper()
 	var schema, manifest any
@@ -560,21 +612,28 @@ func checkJQPaths(t *testing.T, scripts string, realManifest []byte) {
 	if err := json.Unmarshal(realManifest, &manifest); err != nil {
 		t.Fatal(err)
 	}
-	program := regexp.MustCompile(`jq -e '([^']+)'`)
 	field := regexp.MustCompile(`(\.[a-z_]+)+(\[\])?`)
 	checked := 0
-	for _, p := range program.FindAllStringSubmatch(scripts, -1) {
+	for _, p := range jqProgram.FindAllStringSubmatch(scripts, -1) {
 		var bases [][]string
 		bases = append(bases, nil)
 		for _, f := range field.FindAllString(p[1], -1) {
 			path := strings.Split(strings.TrimPrefix(f, "."), ".")
 			resolved := false
+		search:
 			for _, base := range slices.Backward(bases) {
-				full := append(slices.Clone(base), path...)
-				if schemaHas(t, schema, schema, full) && valueHas(manifest, full) {
-					bases = append(bases, full)
-					resolved = true
-					break
+				candidates := [][]string{append(slices.Clone(base), path...)}
+				if n := len(base); n > 0 && !strings.HasSuffix(base[n-1], "[]") {
+					// map() and select() read each element of an array.
+					items := append(slices.Clone(base[:n-1]), base[n-1]+"[]")
+					candidates = append(candidates, append(items, path...))
+				}
+				for _, full := range candidates {
+					if schemaHas(t, schema, schema, full) && valueHas(manifest, full) {
+						bases = append(bases, full)
+						resolved = true
+						break search
+					}
 				}
 			}
 			if !resolved {
@@ -583,7 +642,7 @@ func checkJQPaths(t *testing.T, scripts string, realManifest []byte) {
 			checked++
 		}
 	}
-	if checked < 15 {
+	if checked < 12 {
 		t.Fatalf("checked %d jq paths", checked)
 	}
 }

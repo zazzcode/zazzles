@@ -269,3 +269,22 @@ None.
   pilot run. Each card links the shared-code guide of 06 in one fixed sentence. The guide lands on this branch so that
   the links resolve; the packet field `shared_places` stays in 06b (4.1). The link from `sources.md` sits in "Choose the
   repair", not "Read the packet", to stay clear of the open change near `model_answers`.
+- 2026-12-15 · Implemented AC-1 to AC-11 on `remediate-strategy-cards`, in one pull request (41 counted files, so no
+  split under 4.5). Readings chosen where the text left room, each keeping the invariants:
+  - The index is generated from the catalog: per strategy its title, ID, pattern and every selector row as kind and
+    answers, plus each kind's default. Data-layer notes are listed there, not in the catalog.
+  - AC-4: no card has an unsafe example block; traps are written inline. Every card's language notes say that a rescan
+    may still report a correct repair and the behavior tests decide. Notes that state what a rescan records for their own
+    example are held against the scanner's facts in an offline scan: the bound SQL slot, the PHP encoded output, the
+    JavaScript process guard, and no deserialization record for the plain-data parsers beside an object-building
+    loader as control. All 75 examples also parse with Node 24.21, Python 3.14.7 and PHP 8.6.0.
+  - AC-5: the test pins the number of "looks fixed" entries per card; all 189 single removals of the table, the closing
+    sentence, an entry or the limit section were tried and each fails.
+  - AC-8: `TestStrategyCapture` pins judged Python and PHP captures beside the JavaScript one, so the installed real
+    build reads a saved pair of each language.
+  - Two older installer tests read every reference file; they now read the cards too.
+  - Corrections to the drafts: an own-property check that skips keys the target does not own counts as a guard in
+    `guard-object-keys` (the scanner credits it and a local run confirms it); `limit-records-to-the-caller` lets a
+    written rule count only as the reach question in `sources.md` says; `contain-file-paths` names the reach question
+    in its limit section; `secure-the-setting` asks for a check of each caller; `keep-secrets-out-of-output` checks
+    the downstream contract, moved from `sources.md`.

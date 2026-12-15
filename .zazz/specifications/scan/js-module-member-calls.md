@@ -34,8 +34,9 @@ it is written, a name. It does not go on to the function that the name stands fo
 
 ## Behavior
 
-1. **Same function, same result.** A call resolves to the same function whether the caller destructures the name,
-   uses a default import or calls it through the module object. One lookup serves all of them.
+1. **Same function, one lookup.** A call resolves to the same function whether the caller destructures the name,
+   uses a default import or calls it through the module object. One lookup serves all of them. A call that resolved
+   before this change (same file, destructured, default import) keeps exactly its earlier behavior and records.
 2. **Forms followed.** The exported value is an object literal, or a top-level `const` that holds one, or an ES
    module's `export { name }` and `export { name as other }`. The member is an inline function, a method, or a name
    of a top-level function declaration or `const` function in that module.
@@ -54,13 +55,12 @@ it is written, a name. It does not go on to the function that the name stands fo
    import of an ES module never reaches a member of its default export through the new path.
 5. **Nothing else moves.** Existing bounds, gaps and helper limits stay. No question, request format, schema or
    status rule changes. A record that exists today keeps its facts.
-6. **Helper results.** A followed helper keeps its own return value and gaps. When the value, or a member or element
-   of it at any depth, holds the result of a call, or of a construction that runs a callback, that the scanner does
-   not model in the helper's own body, the result and each of its members may also carry every argument of the
-   helper, with `unknown_transfer`, as a call that is not followed does. A call on a local that receives such a
-   value, or one that depends on an unmodeled result, leaves it with the local. The one exception is a call whose
-   arguments are all inline callbacks that only return booleans by the language's definition and neither assign nor
-   pass on a value, such as a lookup by comparison: it puts nothing into the result.
+6. **Following adds, the value stays.** A call that only the new lookup resolves (the earlier resolution gave no
+   function to enter) enters the helper, so the operations inside it are recorded. The call's value is the one a call
+   that is not followed gets: a may-dependency on every argument with `unknown_transfer`, no members, plus at the top
+   level the dependency sources of the followed return value that it lacks. Summaries, the call index and namespace
+   callees keep the earlier resolution. An object method is entered only through the new lookup, and `this` in it is
+   an unresolved value.
 
 Out of scope: functions built by a call, class instances (`module.exports = new Store()`), bodies of inline callbacks
 (zazzcode/zazzles#224), and other languages. Python and PHP resolve module functions by other rules.
@@ -168,3 +168,19 @@ the run. Answer keys are read last.
   whole argument values copied their members into every member of the result and made one saved application take two
   minutes instead of one second. A value a local receives adds only sources and unmodeled results the local does not
   already hold, so a local that already depends on a source gets no second path to it.
+- 2026-12-15: Review pass 3 of PR 231 at `d59c59ce` found exponential time in the walks over nested members, a
+  local that lost the uncertainty gap, and locals filled by `Object.assign`, a merge or an alias that still lost the
+  output record. Three passes each found one more form because the change tried to prove what a helper's result
+  holds. Decision (lead): following a call that was not followed before adds what is found inside the helper and
+  changes nothing about the call's value (behavior 6); calls followed before keep their behavior exactly. Removed:
+  `helper_unmodeled.go`, the construction gap, the locals rule, the member walks and the comparison exception. A
+  property test scans the same applications with the lookup switched off and on: every record stays, with the same
+  or more dependency sources and no status closer to Protected; only validation records fold.
+- 2026-12-15: Known limit and follow-up: a destructured or same-file helper that returns the result of an unmodeled
+  query (or a promise, `then`, wrapper or local built from one) gives that result no dependencies, so the page output
+  that writes it has no record. This is older than this change and was the case on `6ea4139d`. The forms of
+  `TestHelperUnmodeledResultShapes` (nine sources by fifteen result shapes) are its acceptance cases, to run
+  destructured and in the same file.
+- 2026-12-15: Known limits: a helper whose body is very expensive to analyze costs as much through the module object as
+  it already did destructured; a response written in a callback the helper calls back (`greet(x, (e, r) =>
+  res.send(...))`) has no record, as before.

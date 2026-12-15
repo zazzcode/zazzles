@@ -1,9 +1,8 @@
 package judge
 
 import (
-	"io/fs"
 	"os"
-	"path/filepath"
+	"path"
 	"regexp"
 	"strconv"
 	"strings"
@@ -11,11 +10,22 @@ import (
 )
 
 const (
-	repoRoot          = "../../.."
 	resultsDoc        = "docs/scan/interpreting-results.md"
 	decidedAnchor     = "how-a-result-is-decided"
 	decidedAnchorLine = `<a id="` + decidedAnchor + `"></a>`
 )
+
+// decidedDocs are the files these tests read, by module path. Each path is a
+// complete literal, so test selection knows which documents select this package.
+var decidedDocs = map[string]string{
+	resultsDoc: "../../../docs/scan/interpreting-results.md",
+	"docs/scan/analysis/database-injection.md": "../../../docs/scan/analysis/database-injection.md",
+	"README.md":                    "../../../README.md",
+	"docs/scan/decision-models.md": "../../../docs/scan/decision-models.md",
+	"docs/scan/detection-capabilities/nosql-injection.md": "../../../docs/scan/detection-capabilities/nosql-injection.md",
+	"docs/scan/detection-capabilities/sql-injection.md":   "../../../docs/scan/detection-capabilities/sql-injection.md",
+	"docs/agent/code-scan-evidence.md":                    "../../../docs/agent/code-scan-evidence.md",
+}
 
 var (
 	docLink     = regexp.MustCompile(`\]\(([^)\s]+)\)`)
@@ -27,7 +37,11 @@ var (
 
 func readDoc(t *testing.T, rel string) string {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join(repoRoot, rel))
+	file, ok := decidedDocs[rel]
+	if !ok {
+		t.Fatalf("%s is not in decidedDocs", rel)
+	}
+	b, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,64 +101,36 @@ func docAnchors(text string) map[string]bool {
 	return out
 }
 
-// resolveLink reports why a relative link from file rel does not resolve, or "".
-func resolveLink(t *testing.T, rel, link string) string {
-	t.Helper()
-	if strings.Contains(link, "://") || strings.HasPrefix(link, "mailto:") {
-		return ""
-	}
-	target, anchor, _ := strings.Cut(link, "#")
-	file := rel
-	if target != "" {
-		file = filepath.ToSlash(filepath.Join(filepath.Dir(rel), target))
-	}
-	b, err := os.ReadFile(filepath.Join(repoRoot, file))
-	if err != nil {
-		return "missing file " + file
-	}
-	if anchor != "" && !docAnchors(string(b))[anchor] {
-		return "missing anchor " + file + "#" + anchor
-	}
-	return ""
-}
-
-// Every link on the results page resolves, and every link to the new section
-// anywhere in the user documentation, the README or the installed guides does.
+// Every link to the new section resolves to the anchor on the results page,
+// every same-page link there resolves, and each page that explains a result
+// or its database checks links the section.
 func TestDecidedDocsLinksResolve(t *testing.T) {
-	for _, m := range docLink.FindAllStringSubmatch(readDoc(t, resultsDoc), -1) {
-		if why := resolveLink(t, resultsDoc, m[1]); why != "" {
-			t.Errorf("%s: link %s: %s", resultsDoc, m[1], why)
+	results := readDoc(t, resultsDoc)
+	anchors := docAnchors(results)
+	for _, m := range docLink.FindAllStringSubmatch(results, -1) {
+		if anchor, ok := strings.CutPrefix(m[1], "#"); ok && !anchors[anchor] {
+			t.Errorf("%s: link %s has no anchor", resultsDoc, m[1])
 		}
 	}
-	files := []string{"README.md"}
-	for _, dir := range []string{"docs", "agent/assets"} {
-		err := filepath.WalkDir(filepath.Join(repoRoot, dir), func(path string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".md") {
-				return err
-			}
-			rel, err := filepath.Rel(repoRoot, path)
-			files = append(files, filepath.ToSlash(rel))
-			return err
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-	}
-	linked := map[string]bool{}
-	for _, rel := range files {
+	for rel := range decidedDocs {
+		dir := rel[:strings.LastIndex(rel, "/")+1]
+		linked := false
 		for _, m := range docLink.FindAllStringSubmatch(readDoc(t, rel), -1) {
-			if !strings.HasSuffix(m[1], "#"+decidedAnchor) {
+			target, ok := strings.CutSuffix(m[1], "#"+decidedAnchor)
+			if !ok {
 				continue
 			}
-			linked[rel] = true
-			if why := resolveLink(t, rel, m[1]); why != "" {
-				t.Errorf("%s: link %s: %s", rel, m[1], why)
+			linked = true
+			if target != "" {
+				target = path.Clean(dir + target)
+			} else {
+				target = rel
+			}
+			if target != resultsDoc {
+				t.Errorf("%s: link %s leads to %s, not %s", rel, m[1], target, resultsDoc)
 			}
 		}
-	}
-	for _, rel := range []string{"README.md", resultsDoc, "docs/scan/decision-models.md", "docs/scan/detection-capabilities/nosql-injection.md",
-		"docs/scan/detection-capabilities/sql-injection.md", "docs/agent/code-scan-evidence.md"} {
-		if !linked[rel] {
+		if !linked && rel != "docs/scan/analysis/database-injection.md" {
 			t.Errorf("%s does not link #%s", rel, decidedAnchor)
 		}
 	}

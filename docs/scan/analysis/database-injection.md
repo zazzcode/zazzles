@@ -116,8 +116,26 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   `completeness.judged_limits`. A record with such a limit is never Protected.
 - **Protected** needs `data_only` at a probability of 0.95 or more and no judged limit. Below that
   the record stays in Review.
-- **No scanner rule decides a verdict** for these records. Facts added to the request as text were
-  tested three times and each time changed unrelated answers; do not add them without a measured run.
+- **Definitions read through a member.** A module-level constant that the handler uses only through a
+  member with no definition of its own, such as `ALLOWED.has(x)` or `MAP.get(x)` on a built-in `Map`,
+  `Set` or array, is sent with the source. A handler parameter used the same way never brings its handler.
+- **Operand facts** (`scanner_facts`, role `document_operand_facts`). The scanner adds a sentence that cites
+  its line when it can check one of these in the syntax; a record without one keeps its request byte for byte:
+  - a check of a value that answers the request (`res.status(400)`) but neither returns nor throws;
+  - a check that tests a converted copy (`String(x).length`) of a value that reaches the call unconverted;
+  - values whose type a returning `typeof` check or a conversion limits, beside values that reach the same
+    call with neither (only when every value reaches the call by reads, assignments and expressions);
+  - a value in the call's own literal arguments inside `$expr`, or in an expression stage (`$set`,
+    `$addFields`, `$project`, `$group`, `$replaceWith`, `$replaceRoot`) of an update or aggregation pipeline,
+    not under `$literal` and not a number or boolean conversion;
+  - a `try` that converts a value in place and a `catch` that neither stops the request nor replaces it;
+  - a value whose last type-deciding step is `JSON.parse` with no reviver;
+  - a template substitution in the call's arguments that is a native `Number`, `parseInt` or
+    `parseFloat` result, directly or through a `const`, or a native `JSON.stringify` of a request value.
+  A fact says what the code does, never whether the call is safe. Protections the scanner does not model
+  (key pruners, escape functions, schemas, allow-list lookups) get no fact; their code is in the source.
+- **No scanner rule decides a verdict** for these records; the facts change no policy. Value facts sent
+  in spec 19's experiments changed unrelated answers; these facts are kept only by a measured run.
 - **Calibration is open.** On the lab, 93% of Confirmed routes were vulnerable with Gemini
   `gemini-decision-1` and 75% with `gpt-6-luna`; neither marked a vulnerable route Protected. The series bar is 95%.
   About 13% of lab routes change answer when the request wording changes.

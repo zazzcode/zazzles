@@ -54,3 +54,33 @@ balanced question wording, public analysis guides, and internal query design. Pr
 The focused live pair now distinguishes protected and vulnerable conditionals while preserving
 Juice Shop detection. Full latest-protocol corpus validation and final target reports remain pending;
 logger-leak is handed off for a new session. See the [calibration record](../../evaluation/juice-shop/query-judgment-calibration.md).
+
+### 2026-12-14 — MongoDB driver operand facts (branch `scan-nosql-request-control`)
+
+**Request.** Improve NoSQL judgment of native MongoDB driver records (contract `mongodb-document-query-v1`, protocol
+`document-operation-v2`) from a judged baseline: 43 of 54 vulnerable routes Confirmed, 11 in Review, 15 of 67 safe
+routes Confirmed. Generic patterns only; no application, route, file or helper names in runtime logic or prompts.
+
+**Diagnosis.** In 25 of the 26 wrong records the needed source was already in the request; the judge (one pass, no
+reasoning tokens) did not take the step. One false confirmation lacked a definition: a constant `Map` used only through
+`has` and `get`. Details and counts stay in the run log.
+
+**Scope.**
+
+- Evidence: a module-level value declaration used only through a member that resolves to nothing is sent as a
+  referenced definition (`langjs/referenced_definitions.go`).
+- Facts: `langjs/document_operand_facts.go` records the syntax facts listed in the
+  [NoSQL analysis guide](../../../docs/scan/analysis/database-injection.md#native-mongodb-driver-operations) under
+  role `document_operand_facts`; `judge/document_operation.go` sends them as `scanner_facts` with one task sentence.
+- Unchanged: questions, choices, protocol version, policy, other contracts and families. A record with no fact and
+  no new definition sends the same bytes.
+
+**Acceptance.**
+
+| AC | Criterion | Status |
+|---|---|---|
+| N1 | Offline twins: each fact appears on its vulnerable form and not on its safe twin; safe helpers the scanner does not model get no fact and stay in the source | Met: `TestDocumentOperandFacts`, `TestDocumentOperandFactsThroughHelpers`, `TestDocumentOperandFactsLeaveSafeHelpersToTheModel`, `TestReferencedDefinitionsMemberFallback` |
+| N2 | The request carries `scanner_facts` only when there is a fact; the policy maps answers as before | Met: `TestDocumentOperationScannerFacts` |
+| N3 | On the baseline corpus, only records with a fact or a new definition change their request | Met offline: 18 of 128 requests changed, 110 byte-identical |
+| N4 | Paid check (owner's standing live check): no vulnerable route Protected; true Confirmed not below the baseline; false Confirmed not above it | Pending the lead's run |
+| N5 | `go build`, `go vet`, `go test ./scan/...`, gofmt on changed files, Markdown lint on changed documents | Met before the paid check |

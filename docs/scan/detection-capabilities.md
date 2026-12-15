@@ -54,8 +54,8 @@ on its class pages. [OWASP Web Top 10](https://top10.owasp.org/) · [OWASP API T
 
 Languages names the languages in which the class is read. A Python application gets no `nosql`,
 `pollution`, `exposure`, `mass-assignment`, `authorization`, `account` or `configuration` record, and a
-PHP application no `nosql` or `pollution` record. A project with Python entries can also lose the
-configuration records of its deployment files. `--help` lists the families.
+PHP application no `nosql` or `pollution` record. Deployment files, such as a Dockerfile, web server
+or `php.ini` settings, are read only when the scan includes PHP files. `--help` lists the families.
 
 ## Practice checks and observations
 

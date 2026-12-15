@@ -22,7 +22,7 @@ and troubleshooting, use [offline evidence inspection](running-scans.md#offline-
 | Area | Implemented subset |
 | --- | --- |
 | Entries | Verified Flask/Blueprint, Quart and FastAPI decorators, bounded generated Flask add_url_rule/FastAPI registrations, separate verified generated-route application mounts, RESTX Resource methods; Django URLconf, Falcon, Bottle, Pyramid and aiohttp route registrations and WSGI dispatch, with the [forms below](#entries-and-request-values) |
-| Sources | Flask args/form/values/JSON/cookies/headers/data/files/session; the members of the same names, `GET`, `POST` and `META` of the request in Django, Pyramid, Bottle, aiohttp and Falcon handlers; Falcon `get_param`, aiohttp `request.rel_url.query`, RESTX payload, FastAPI parameters; HTTP response text is a separate source |
+| Sources | Flask args/form/values/JSON/cookies/headers/data/files/session; the members of the same names except `session`, and `GET`, `POST` and `META`, of the request in Django, Pyramid, Bottle, aiohttp and Falcon handlers; Falcon `get_param`, aiohttp `request.rel_url.query`, RESTX payload, FastAPI parameters; HTTP response text is a separate source |
 | Flow | Assignments/reassignments, f-strings, percent/format/concatenation, output alternatives, bounded direct helpers and local imports; explicit request-method guards exclude impossible method branches |
 | SQL | sqlite3 connection/cursor provenance, SQL text versus parameter tuple/list, statement construction and separate validation evidence |
 | Validation | Policy-backed standalone field judgments and SQL facets; actual handler/helper guards and matching forms' field requirements are evidence. A browser constraint is not server enforcement. Missing policy stays uncertain. |
@@ -70,13 +70,14 @@ module that registers it. A Django view imported into `urls.py` (`from . import 
 method written as a string (`"POST"`) instead of a list (`["POST"]`) gives a `GET` entry. aiohttp
 entries come only from `web.get(path, handler)` and `web.post(path, handler)`, not from
 `app.router.add_get`, `add_route` or route-table decorators. Pyramid entries come only from
-`config.add_route` with `config.add_view(view, route_name=...)` on a variable set by
-`config = Configurator()`, not from `with Configurator() as config:` or `@view_config`.
+`config.add_route` with `config.add_view(view, route_name=...)`, the view as the first positional
+argument, on a variable set by `config = Configurator()`, not from `with Configurator() as config:` or `@view_config`.
 
 A request value is read only under the names in the Sources row. Not read are Bottle's
 `request.query`, `request.forms` and `request.params`, Pyramid's `request.params`, `json_body` and
-`matchdict`, aiohttp's `request.query`, `match_info` and `await request.post()`, Django's
-`request.COOKIES` and `request.body`, and Falcon's `req.params`, `get_header` and `media`.
+`matchdict`, aiohttp's `request.query`, `match_info`, `await request.post()` and
+`await request.json()`, Django's `request.COOKIES`, `request.FILES` and `request.body`, Falcon's
+`req.params`, `get_header` and `media`, and `request.session` in all five.
 
 `--routes` lists Flask, Quart, FastAPI and RESTX routes only; the other adapters'
 entries appear in `--analyze`.

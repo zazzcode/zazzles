@@ -6,9 +6,11 @@ The `configuration` family reads a bounded set of framework and deployment files
 records settings that can weaken an application, each joined to the application facts
 that give the setting meaning. A judged scan can report **Insecure configuration**.
 Use `--only-family configuration` with `--analyze --judge` to assess this family alone.
-The family reads PHP, JavaScript and TypeScript projects. Python has no adapter for it: a
-project with Python entries can get no configuration record, also not from the deployment files
-listed below, and the report shows no gap for that.
+The PHP adapter reads the configuration and deployment files listed below. It runs only when the scan
+includes PHP files. A JavaScript, TypeScript or Python project without them, or a scan whose
+`--entry` is not a PHP file, gets no record from those files, and the report shows no gap for that.
+The JavaScript and TypeScript adapters record settings in the application's own code. Python has no
+adapter for this family.
 
 The claim has no request source. The lists below describe the configuration-file adapter. The Express adapter can also inspect artifacts under a verified listed directory.
 

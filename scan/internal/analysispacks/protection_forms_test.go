@@ -35,14 +35,18 @@ func TestProtectionCatalogWellFormed(t *testing.T) {
 			t.Errorf("duplicate ID %s", p.ID)
 		}
 		seen[p.ID] = true
-		if len(p.Kinds) == 0 || !slices.Equal(p.Languages, []string{"javascript"}) {
+		jsRow := slices.Equal(p.Languages, []string{"javascript"})
+		if len(p.Kinds) == 0 || !jsRow && !(len(p.Languages) == 0 && strings.HasPrefix(p.Form, "No JavaScript form")) {
 			t.Errorf("%s: kinds %v languages %v (phase A is JS/TS only)", p.ID, p.Kinds, p.Languages)
+		}
+		if hasExample := len(p.ExampleFiles()) > 0; hasExample != (jsRow && p.Basis == analysispacks.ProtectionRecognized) {
+			t.Errorf("%s: a recognized JS row, and only such a row, carries an example", p.ID)
 		}
 		if p.Form == "" || !strings.HasSuffix(p.Form, ".") {
 			t.Errorf("%s: form must be a sentence", p.ID)
 		}
-		if p.Limit == "" || !strings.HasSuffix(p.Limit, ".") || strings.Count(p.Limit, ". ") > 0 {
-			t.Errorf("%s: limit must be one sentence: %q", p.ID, p.Limit)
+		if p.Limit == "" || !strings.HasSuffix(p.Limit, ".") {
+			t.Errorf("%s: limit must be sentences: %q", p.ID, p.Limit)
 		}
 		if !slices.Contains([]string{"any", "client", "server"}, p.Environment) {
 			t.Errorf("%s: environment %q", p.ID, p.Environment)
@@ -154,6 +158,20 @@ func TestProtectionFormsDocCurrent(t *testing.T) {
 	}
 }
 
+// sentences splits text at a full stop followed by a space and a capital or a
+// backtick, which never occurs inside the catalog's code spans.
+func sentences(text string) []string {
+	var out []string
+	start := 0
+	for i := 0; i+2 < len(text); i++ {
+		if text[i] == '.' && text[i+1] == ' ' && (text[i+2] >= 'A' && text[i+2] <= 'Z' || text[i+2] == '`') {
+			out = append(out, text[start:i+1])
+			start = i + 2
+		}
+	}
+	return append(out, text[start:])
+}
+
 func renderProtectionForms() string {
 	var b strings.Builder
 	b.WriteString(`# Protection forms for JavaScript and TypeScript
@@ -169,19 +187,20 @@ have no rows yet.
 
 Each row has one of three bases:
 
-- **Recognized**: write the form exactly as stated and a rescan records the protection fact the
-  finding's policy needs. When Needs model is yes, a Protected result also needs the decision
+- **Recognized**: write the form exactly as stated, as in its example, and a rescan records the
+  protection fact the finding's policy needs. When Needs model is yes, a Protected result also needs the decision
   model's consistent answers.
 - **Judged**: the scanner records the evidence and the decision model decides. The form is a
   correct repair, but no scanner fact makes it Protected by itself.
 - **Not recognized**: a common repair that no recognizer accepts. A rescan records no protection
   fact for it, even when the repair is correct.
 
-Read the form, environment and limit together: they state every condition the recognizer
-needs. A neighbouring shape that the form does not name is not promised, even when it looks
-equivalent, and a limit that says the recognizer also accepts a shape does not make that shape a
-protection. Contexts are XSS output contexts or operand slots; an empty cell means the row is not
-specific to one.
+A recognized form is one shape that is safe against the finding's attack and that the scanner
+accepts. Its example is tested twice: the scanner records the protection for it, and its logic
+resists the attack (by a Go emulation, or by a stated argument where the logic is a library or
+framework escaper). Meet every condition in the form. A limit sentence that starts "Also
+accepted, but not this form" names a shape the scanner also records as protected although it is
+not safe; do not write it. Contexts are XSS output contexts or operand slots.
 
 `)
 	b.WriteString("Catalog digest: `" + analysispacks.ProtectionCatalogDigest() + "`.\n")
@@ -191,9 +210,7 @@ specific to one.
 		{analysispacks.ProtectionNotRecognized, "Forms not recognized"},
 	}
 	for _, s := range sections {
-		b.WriteString("\n## " + s.title + "\n\n")
-		b.WriteString("| ID | Kinds | Form | Environment | Contexts | Effect | Needs model | Limit |\n")
-		b.WriteString("|---|---|---|---|---|---|---|---|\n")
+		b.WriteString("\n## " + s.title + "\n")
 		for _, p := range analysispacks.ProtectionForms() {
 			if p.Basis != s.basis {
 				continue
@@ -202,11 +219,25 @@ specific to one.
 			if p.NeedsModel {
 				model = "yes"
 			}
-			cells := []string{"`" + p.ID + "`", strings.Join(p.Kinds, ", "), p.Form, p.Environment, strings.Join(p.Contexts, ", "), p.Effect, model, p.Limit}
-			for i, c := range cells {
-				cells[i] = strings.ReplaceAll(c, "|", `\|`)
+			contexts := strings.Join(p.Contexts, ", ")
+			if contexts == "" {
+				contexts = "not specific"
 			}
-			b.WriteString("| " + strings.Join(cells, " | ") + " |\n")
+			b.WriteString("\n### `" + p.ID + "`\n\n")
+			b.WriteString("- Finding kind: " + strings.Join(p.Kinds, ", ") + "\n")
+			b.WriteString("- Environment: " + p.Environment + "; contexts: " + contexts + "\n")
+			b.WriteString("- Effect: " + p.Effect + "; needs the decision model: " + model + "\n")
+			b.WriteString("- Form:\n")
+			for _, sentence := range sentences(p.Form) {
+				b.WriteString("  - " + sentence + "\n")
+			}
+			b.WriteString("- Limit:\n")
+			for _, sentence := range sentences(p.Limit) {
+				b.WriteString("  - " + sentence + "\n")
+			}
+			if p.Example != "" {
+				b.WriteString("\nExample:\n\n```js\n" + p.Example + "```\n")
+			}
 		}
 	}
 	return b.String()

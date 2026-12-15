@@ -83,11 +83,18 @@ own Git ignore rules before committing.
 
 ## Customize remediation policy
 
-Start with five editable standards for sensitive logging, input validation,
-SQL query binding, document database queries and text output. Set
-conventions for your architecture, tools, directories and tests under
-`.zazzles/standards/`. Add a file and route it by path or activity in
-`index.yaml` following the
+Installation seeds seven editable Markdown files and their `index.yaml`
+under `.zazzles/standards/`: a [README](../../agent/install/standards/README.md)
+that explains the folder to the team, the
+[team preferences](../../agent/install/standards/project-preferences.md)
+for how code is written in the application, and five topic standards for
+sensitive logging, input validation, SQL query binding, document database
+queries and text output. Agents read the preferences before every repair.
+An entry left `Not decided` sends the agent to the project's own code and
+never stops the work. No preference can close or skip a finding, lower a
+repair rule or switch off verification. Set conventions for your
+architecture, tools, directories and tests in these files. Add a file and
+route it by path or activity in `index.yaml` following the
 [customization example](../../agent/assets/remediate/references/project-settings.md#customize-project-standards).
 When an upgrade adds standards beside an existing index, the installer asks
 you to review the routes and leaves that index intact. Add a route for the

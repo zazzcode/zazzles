@@ -119,3 +119,7 @@ reuse the existing tables by adding the two paths.
   `.zazz/specifications/agent/source-remediation-workflow/02-the-loop.md`) reads `project-preferences.md` in its prepare
   step, so its file list will include the files this slice installs: `.zazzles/standards/README.md` and
   `.zazzles/standards/project-preferences.md`.
+- 2026-12-15. Implemented as specified. The seven acceptance tests failed on the assets before the change and pass after
+  it. Judgment call: the preferences entry "Which places must changes not edit?" stays here as a code-writing rule;
+  draft PR #232 also plans a "Paths not to change" workflow setting, and the two should be reconciled when that file
+  lands.

@@ -5,7 +5,8 @@ rule, source span, revision, affected callers, analyzer coverage and reproductio
 Plan focused behavior tests with a failing control. Obtain source-edit permission
 and independent design review. An authorized verifier must rescan the exact
 integrated revision, confirm coverage and check regressions. Missing analyzers or
-excluded files keep the finding open.
+excluded files keep the finding open. Read
+`.zazzles/standards/project-preferences.md` first.
 
 ## Select work from Scan evidence
 
@@ -230,6 +231,9 @@ can leave this open.
   asking: another route on the same collection, table or resource that
   fixes the owner, a flag or the returned fields; a response shape that
   leaves a field out; a check on a sibling route. Cite it.
+- The records entry of `.zazzles/standards/project-preferences.md` is the
+  team's stated limit. Apply it with its own failing test and cite it, as
+  for a limit the code shows. `Not decided` there is no evidence either way.
 - When the project's code shows one consistent limit, apply it as part of
   the same repair with its own failing test, and name the route it came from.
 - When the evidence is missing or contradictory, keep the injection repair.

@@ -1,0 +1,45 @@
+# 20 — How a password is stored
+
+Branch `scan-credential-storage`, base `scan-field-writes`. Wave 5. Pattern 21.
+Parent: [plan](README.md) · [shared contract](contract.md)
+
+Shorter: it binds existing questions to facts of [14](14-statement-columns.md) and [15](15-record-operations.md). Standalone fix S2 must be merged first.
+
+## 1. Capability
+
+A password that is stored as one fast digest, or as plain text, is recorded in JavaScript, Python and PHP, for any store.
+
+## 2. Behavior
+
+1. **Digest** as a fact of the value: one call of a fast digest of the standard library (`crypto.createHash`, `hashlib`, `md5`, `sha1`, `hash`), also in separate statements (`h.update(x)`, `h.digest()`). It stays on the value through encoding and concatenation, as PHP's `digest` side fact does. Algorithm, salt and repetition as today.
+2. **Plain**: a request value reaches a credential column and passed no digest and no unread function.
+3. **Credential column or field.** Proven by use, in this order: a column that is compared with a digest, with a password check, or together with an account name in a statement whose empty result refuses the login; a field that a password check of the language reads (`password_verify`, `crypto.scrypt`, `crypto.timingSafeEqual`,
+   `hmac.compare_digest`); a framework contract of today. A column name such as `password` is a hint: with a hint only, the record stays in Review.
+4. **Where**: a written or compared slot of 14, a written field of 15.
+5. **Questions**: the two of today. Digests use the contracts of today plus `python-password-digest-v1`. Plain text uses the new contract `plain-credential-v1`: the question `password_input` fits; `hash_strength` gets the answer `stored_as_text` in a new protocol version that only these records use.
+6. `setDataValue` and the Mongoose `set` option are read as functions of the project's model (06, 07); their special code is removed when the records are equal.
+
+## 3. Cost
+
+No walk: facts travel with values. One request for each distinct write or comparison, expected 0 to 3 for a typical application.
+
+## 4. Tests and acceptance
+
+| AC | Criterion |
+| --- | --- |
+| AC-1 | Register, change and login forms in three languages with text SQL, parameters, an ORM and an invented ORM; digest in a helper; digest in separate statements |
+| AC-2 | Safe: an adaptive function of the standard library, an unknown package function such as `hash(x)` of an invented package (Review, never a finding), a checksum of a file, a cache key |
+| AC-3 | A plain password that is only compared with a stored digest through a check function gives no plain record |
+| AC-4 | No lost record; PHP and JavaScript requests of today are byte-identical |
+
+## 5. Measurement
+
+New Python and SQL records and all plain records: at most 60 requests, with 15 safe forms. Standard pass rule.
+
+## 6. What stays specific, and why
+
+Symfony's hasher configuration and hasher class: rules in a file and an interface. Digest functions belong to the languages. An unknown hashing package gives Review with its name.
+
+## 7. Change log
+
+- 2026-12-15 · Drafted. About 26 counted files.

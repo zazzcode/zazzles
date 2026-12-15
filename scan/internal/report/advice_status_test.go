@@ -133,8 +133,8 @@ func judgedOperationUse(kind, contract, protocol, status string, answers map[str
 // other contracts, protocols and Review records keep today's advice.
 func TestDocumentAdviceFollowsRequestControl(t *testing.T) {
 	fixed := map[string]string{
-		"operator":        "under $eq",
-		"expression_text": "$literal",
+		"operator":        "a whole filter",
+		"expression_text": "server-side JavaScript",
 		"pattern":         "regular-expression metacharacter",
 		"name":            "own-property lookup",
 		"written_fields":  "Copy only named fields",
@@ -151,6 +151,10 @@ func TestDocumentAdviceFollowsRequestControl(t *testing.T) {
 			if !strings.Contains(text, "Change the observed operation at store.ts:12") || !strings.HasPrefix(f.Recommendations.Actions[1], "Remediate established") {
 				t.Errorf("%s %s: location or posture lost: %q", protocol, control, f.Recommendations.Actions)
 			}
+			actions := f.Recommendations.Actions
+			if actions[len(actions)-1] != documentValueAction || strings.Count(text, "Every request value that ends up compared or stored") != 1 {
+				t.Errorf("%s %s: the value action is not last exactly once: %q", protocol, control, actions)
+			}
 			for other, phrase := range fixed {
 				if other != control && strings.Contains(text, phrase) {
 					t.Errorf("%s %s: carries the %s action: %q", protocol, control, other, f.Recommendations.Actions)
@@ -166,16 +170,26 @@ func TestDocumentAdviceFollowsRequestControl(t *testing.T) {
 		{"mongoose contract", "mongoose-model-query-v2", analysispacks.NoSQLProtocol, "confirmed_vulnerability", false},
 		{"document contract, family protocol", analysispacks.MongoDBDocumentContract, analysispacks.NoSQLProtocol, "confirmed_vulnerability", false},
 		{"document contract, Review", analysispacks.MongoDBDocumentContract, analysispacks.DocumentOperationProtocol, "needs_evidence", true},
+		{"document contract, poor practice", analysispacks.MongoDBDocumentContract, analysispacks.DocumentOperationProtocol, "needs_evidence", false},
 	} {
-		f := describe(judgedOperationUse("nosql_query_candidate", tc.contract, tc.protocol, tc.status, operator))
+		u := judgedOperationUse("nosql_query_candidate", tc.contract, tc.protocol, tc.status, operator)
+		if strings.HasSuffix(tc.name, "poor practice") {
+			// A value built into a $where string is poor practice without a model;
+			// a Review answer leaves it so.
+			u.Gaps = []analysis.Gap{{Kind: "query_text_interpolated"}}
+		}
+		f := describe(u)
+		if strings.HasSuffix(tc.name, "poor practice") && f.Status != "poor_practice" {
+			t.Fatalf("%s: fixture status %s", tc.name, f.Status)
+		}
 		text := strings.Join(f.Recommendations.Actions, " ")
 		if tc.review {
-			if f.Recommendations.Title != reviewAdviceTitle || strings.Contains(text, "under $eq") {
+			if f.Recommendations.Title != reviewAdviceTitle || strings.Contains(text, documentValueAction) {
 				t.Errorf("%s: %+v", tc.name, f.Recommendations)
 			}
 			continue
 		}
-		if f.Status != "confirmed_vulnerability" || !strings.Contains(text, generic) || strings.Contains(text, "under $eq") {
+		if f.Status != "confirmed_vulnerability" && f.Status != "poor_practice" || !strings.Contains(text, generic) || strings.Contains(text, documentValueAction) {
 			t.Errorf("%s: status %s, actions %q", tc.name, f.Status, f.Recommendations.Actions)
 		}
 	}
@@ -184,7 +198,7 @@ func TestDocumentAdviceFollowsRequestControl(t *testing.T) {
 // TestSQLTextAdviceFollowsRequestControl checks the SQL text record: a name
 // cannot be bound, and a record with no driver contract names no driver.
 func TestSQLTextAdviceFollowsRequestControl(t *testing.T) {
-	for control, want := range map[string]string{"statement_text": "placeholder or bind API", "name": "cannot be bound"} {
+	for control, want := range map[string]string{"statement_text": "% and _", "name": "cannot be bound"} {
 		answers := map[string]string{"operation": "runs_sql", "request_control": control, "injection_protection": "vulnerable"}
 		f := describe(judgedOperationUse("sql_query_candidate", analysispacks.SQLTextContract, analysispacks.SQLTextOperationProtocol, "confirmed_vulnerability", answers))
 		text := strings.Join(f.Recommendations.Actions, " ")

@@ -9,21 +9,27 @@ import (
 // questions and request_control choices without operand facts.
 const documentOperationV2 = "document-operation-v2"
 
+// documentValueAction ends the actions of every request_control answer of a
+// confirmed MongoDB document operation: the generic NoSQL actions it replaces
+// held the scalar rule, and every answer's repair still compares or stores
+// request values.
+const documentValueAction = "Every request value that ends up compared or stored must have the expected type, a primitive wherever a primitive is expected, checked before the call. In a query filter, $eq around the value has the same effect; inside an aggregation or update-pipeline expression it does not, so use $literal there."
+
 // documentControlActions fit each request_control answer of a confirmed
-// MongoDB document operation. Each is conditional on the kind of input the
-// answer names; none says the other kinds are absent.
+// MongoDB document operation; documentValueAction follows each list. Each is
+// conditional on the kind of input the answer names; none says the other
+// kinds are absent.
 var documentControlActions = map[string][]string{
 	"operator": {
-		"Where a compared value is expected, require a primitive of the expected type before the call, or put the value under $eq, so an object or array cannot act as operators.",
 		"Where the request supplies keys, a whole filter, a stage, a pipeline or a command, build it in code from named request fields instead.",
-		"Where request parts are spread or merged into a filter, a later or nested part can replace or widen a fixed condition: write the fixed conditions last, or outside what the request can reach.",
+		"Where request parts are spread or merged into a filter, a later or nested part can replace or widen a fixed condition and the request chooses the keys: build the filter from named fields, with the fixed conditions last.",
 	},
 	"expression_text": {
-		"Pass no request text into server-side JavaScript ($where, $function, $accumulator, mapReduce); express the condition with query operators and compared values.",
-		"Inside an aggregation or update-pipeline expression a string that begins with $ is read as a field path: wrap the request value in $literal, or require a non-string type.",
+		"Pass no request text into server-side JavaScript ($where, $function, $accumulator, mapReduce). Express the condition with query operators instead.",
+		"Inside an aggregation or update-pipeline expression, a string that begins with $ is read as a field path and an object is evaluated: wrap the request value in $literal, or accept only a number or boolean. Where the request is meant to choose a field, map it to a fixed list of field names instead.",
 	},
 	"pattern": {
-		"Escape every regular-expression metacharacter in the request value before it enters a pattern, or compare the whole value instead of matching a pattern.",
+		"Escape every regular-expression metacharacter in the request value before it enters a pattern, or compare the whole value instead.",
 	},
 	"name": {
 		"Map the request value to a fixed list of field, sort, projection, collection or database names held in code, with an own-property lookup, so that only a listed name can be chosen.",
@@ -36,7 +42,7 @@ var documentControlActions = map[string][]string{
 // sqlTextControlActions replace the binding action of a confirmed SQL text
 // record (no driver contract) by the answer's kind of input.
 var sqlTextControlActions = map[string]string{
-	"statement_text": "Pass each request value apart from the statement text, through the database library's placeholder or bind API, so it arrives as a bound value. Keep SQL query, update and insert structure separate from data.",
+	"statement_text": "Pass each request value apart from the statement text, through the database library's placeholder or bind API, so it arrives as a bound value. Keep SQL query, update and insert structure separate from data. A bound LIKE value still widens the match with % and _; escape them where the value must match literally.",
 	"name":           "A table or column name, an ordering or a keyword cannot be bound: map the request value to a fixed list of names or keywords held in code, and put only a listed one into the statement text.",
 }
 
@@ -53,7 +59,7 @@ func answerActions(u analysis.CandidateUse, f analysis.Finding, actions []string
 	case u.Kind == "nosql_query_candidate" && u.APIModel.ID == analysispacks.MongoDBDocumentContract &&
 		(a.QuestionVersion == analysispacks.DocumentOperationProtocol || a.QuestionVersion == documentOperationV2):
 		if fit := documentControlActions[control]; fit != nil {
-			return append([]string(nil), fit...)
+			return append(append([]string(nil), fit...), documentValueAction)
 		}
 	case u.Kind == "sql_query_candidate" && u.APIModel.ID == analysispacks.SQLTextContract &&
 		a.QuestionVersion == analysispacks.SQLTextOperationProtocol && len(actions) > 0:

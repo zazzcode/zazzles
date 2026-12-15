@@ -50,22 +50,44 @@ whose model answer names how the request changes the operation gets actions that
   `answerActions(use, finding, kindActions)` before the posture and location lines are added.
 - `answerActions` acts only for `confirmed_vulnerability` with a completed assessment:
   - `nosql_query_candidate`, contract `mongodb-document-query-v1`, protocol `document-operation-v3` or `-v2`:
-    the kind actions are replaced by the actions of the answer:
-    - `operator`: a primitive of the expected type or `$eq`; keys, whole filters, stages, pipelines or
-      commands built in code from named fields; fixed conditions written last or outside what merged request
-      parts can reach;
-    - `expression_text`: no request text in `$where`, `$function`, `$accumulator` or mapReduce; `$literal` or a
-      non-string type for a `$`-string in an aggregation or update-pipeline expression;
+    the kind actions are replaced by the actions of the answer, followed by one shared value action:
+    - `operator`: keys, whole filters, stages, pipelines or commands built in code from named fields; a spread
+      or merged filter built from named fields with the fixed conditions last;
+    - `expression_text`: no request text in `$where`, `$function`, `$accumulator` or mapReduce, conditions
+      expressed with query operators; inside an aggregation or update-pipeline expression (where a `$`-string is
+      a field path and an object is evaluated) `$literal` or only a number or boolean, and a fixed list of field
+      names where the request chooses a field;
     - `pattern`: escape every regular-expression metacharacter, or compare the whole value;
     - `name`: map to a fixed list of field, sort, projection, collection or database names with an
       own-property lookup;
-    - `written_fields`: copy only named fields into the update or stored document.
+    - `written_fields`: copy only named fields into the update or stored document;
+    - shared, last, once: every compared or stored request value has its expected type (a primitive wherever a
+      primitive is expected), checked before the call; `$eq` has that effect only in a query filter, and inside
+      an expression `$literal` is used.
   - `sql_query_candidate`, contract `sql-text-v1`, protocol `sql-text-operation-v1`: the first (binding) action is
-    replaced; `statement_text` asks for a placeholder or bind API with no driver named, and `name` says a name,
+    replaced; `statement_text` asks for a placeholder or bind API with no driver named and notes that `%` and `_`
+  in a bound `LIKE` value still widen the match, and `name` says a name,
     ordering or keyword cannot be bound and must come from a fixed list in code. The other SQL actions stay.
 - Saved and exported reports: `findings.json` is never rewritten. A native saved report's HTML and a
   `remediate scan-packet` copy the saved text, so reports written before this slice keep their text; SARIF export
   re-runs `Enrich` and shows the current text. `presentation_version` stays 7.
+
+### Walk-through of the MongoDB actions
+
+Each row is the code an engineer writes by following the answer's whole action set and nothing else (the shared
+value action included), and what is left. `v` is a request value; `T` the expected primitive type.
+
+| Weakness | Answer | Code produced | Left |
+| --- | --- | --- | --- |
+| `$where` built by concatenation | `expression_text` | `find({ name: v })` with `typeof v === T` checked first (no JavaScript, query operator; shared action) | Nothing: an object `v` is rejected |
+| `$regex` from `v` | `pattern` | `find({ name: { $regex: escapeRegExp(v) } })` or `find({ name: v })`, with `v` a string checked first | Nothing: no metacharacter or operator survives |
+| `$expr: { $eq: ['$owner', v] }` | `expression_text` or `operator` | `$expr: { $eq: ['$owner', { $literal: v }] }` with `v` checked, or `v` a number | Nothing: `$literal` keeps a `$`-string or object as data; `$eq` alone is not used here |
+| Update pipeline `[{ $set: { note: v } }]` | `expression_text` | `[{ $set: { note: { $literal: v } } }]` with `v` checked | Nothing |
+| `$group: { _id: '$' + v }` | `expression_text` or `name` | `$group: { _id: '$' + FIELDS[v] }` with an own-property lookup in a fixed map | Nothing: only listed fields |
+| `find(req.body)` (whole filter) | `operator` | `find({ email: b.email, status: b.status })`, each value checked | Nothing |
+| `find({ ...req.query, owner: me })` | `operator` | `find({ status: q.status, owner: me })`, `q.status` checked, fixed condition last | Nothing: keys are named; a merge with fixed conditions last alone is not the advice |
+| `sort({ [v]: 1 })`, `db.collection(v)` | `name` | `sort({ [SORT[v]]: 1 })`, `db.collection(COLLECTIONS[v])` with own-property lookups | Nothing: inherited properties such as `__proto__` are not listed |
+| `updateOne(q, { $set: req.body })` | `written_fields` | `updateOne(q, { $set: { name: b.name } })`, `b.name` checked | Nothing: an outer `$set` value is data, and the type check rejects an object |
 
 ## 5. Scope
 
@@ -84,9 +106,9 @@ whose model answer names how the request changes the operation gets actions that
 | AC | Criterion | Verified by |
 | --- | --- | --- |
 | AC-1 | For every kind of every registered family, under every judged status and question version plus not-run and failed assessments, no `confirmed_vulnerability` or `poor_practice` record carries the Review title or text, and every Review record (`needs_review`, `needs_evidence`, `supported_potential`) carries the Review title and no "Remediate established" or "Change the observed operation" text. Every kind reaches a finding status in the test | `TestRecommendationFollowsStatusForEveryKind` |
-| AC-2 | A confirmed `mongodb-document-query-v1` record under v3 and v2 gets the actions of its answer, none of another answer's actions and none of the general NoSQL actions, and keeps its location and posture lines | `TestDocumentAdviceFollowsRequestControl` |
-| AC-3 | A Mongoose record, a document record under the family protocol, and a Review document record keep today's advice | `TestDocumentAdviceFollowsRequestControl` |
-| AC-4 | A confirmed `sql-text-v1` record gets the answer's binding or name action and no "verified driver" text; a driver-contract SQL finding keeps the driver binding action | `TestSQLTextAdviceFollowsRequestControl` |
+| AC-2 | A confirmed `mongodb-document-query-v1` record under v3 and v2 gets the actions of its answer, none of another answer's actions and none of the general NoSQL actions, ends with the shared value action exactly once, and keeps its location and posture lines | `TestDocumentAdviceFollowsRequestControl` |
+| AC-3 | A Mongoose record, a document record under the family protocol, a Review document record and a `poor_practice` document record keep today's advice | `TestDocumentAdviceFollowsRequestControl` |
+| AC-4 | A confirmed `sql-text-v1` record gets the answer's binding (with the `LIKE` note) or name action and no "verified driver" text; a driver-contract SQL finding keeps the driver binding action | `TestSQLTextAdviceFollowsRequestControl` |
 | AC-5 | Uses, request digests and signatures in the architecture baseline are unchanged; only report and SARIF hashes move, for fixtures whose upload records are `poor_practice` | `TestArchitectureBaseline` (rebaselined), diff review |
 | AC-6 | Every other scan and agent test passes unchanged | `go test ./scan/... ./agent/... -count=1` |
 
@@ -112,3 +134,12 @@ reports render their saved text.
 2026-12-15 · Specified and implemented together on `scan-advice-follows-judgment` from a pilot observation. Cause of
 defect 2: `scopedGuidance` ran before `describeInterpreter` and `describeUpload` set the final status; status was
 not set after `Enrich`. The SQL text slice was as simple as the document slice and is included.
+
+2026-12-15 · Review r1 · The answer sets had replaced the generic scalar rule, so `expression_text` and `pattern`
+steered to an unchecked `find({ name: v })`; "require a non-string type" admitted an object, which an expression
+evaluates; and "`$eq`" holds only in a query filter. Every answer now ends with one shared value action, the
+expression action admits only `$literal` or a number or boolean, and the walk-through table above checks each set.
+The shared action says "the expected type, a primitive wherever a primitive is expected" rather than "a primitive",
+because a stored field can legitimately hold an object. The merged-filter action now also says the request chooses
+the keys, so following it alone does not leave request keys in the filter. The SQL `statement_text` action notes
+`LIKE` wildcards. A `poor_practice` document record test was added.

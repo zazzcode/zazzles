@@ -46,9 +46,9 @@ material, set the attempt aside and restart in a fresh context.
   one handler. They can depend on each other: a repair of one can change
   the value, filter or result another sees. Plan them together, change them
   in order and rerun every linked item's tests after each change.
-- **`model_answers`** shows how sure the model was. Use it to decide what
-  to check first and how hard to look. A low value does not make code safe
-  and a high value does not prove a weakness. Never skip, close or rank
+- **`model_answers`** shows what the model answered and how sure it was.
+  Use it to decide what to check first and how hard to look. A low value
+  does not make code safe and a high value does not prove a weakness. Never skip, close or rank
   down an item because of it. When `status_from_assessment` is false, a
   scanner rule set the status and the answers did not.
 
@@ -141,7 +141,18 @@ has a null `api_model_id`. Keep those open until fresh Scan evidence
 supports a repair.
 
 The assessment examined the item and did not establish protection. A
-false `execution_complete` means the judgment is partial. Verification
+Review item is not probably safe: the scan could not settle it. The model
+could not tell, the scanner did not follow code on the way, the answers
+disagreed, an answer that the request can only supply a value was too weak
+for Protected, or no answer was saved. For a judged item, its `blockers`
+and `finding.use_protection` say which. An item with no saved answer has
+`assessment_state` `not_run` or `failed`, and `finding.uncertainty` and
+its `judgment` row's `outcome` and `reason` say why. A probability limit
+exists only between Review and Protected, for MongoDB document and SQL
+text operations. It never moves a finding to Review and sets no limit for
+your own reading.
+
+A false `execution_complete` means the judgment is partial. Verification
 still treats it as inconclusive. For triage, record it as a limit and
 make your own reading cover the paths the judgment did not examine.
 

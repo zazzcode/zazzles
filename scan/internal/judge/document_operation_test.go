@@ -95,6 +95,16 @@ func TestDocumentOperationPolicy(t *testing.T) {
 		{"cannot tell", "database_query", "cannot_tell", 0, nil, nil, "needs_evidence", "unknown"},
 		{"not a database operation", "not_database_operation", "operator", 0, nil, nil, "not_applicable", "not_applicable"},
 		{"stored data", "stores_document", "data_only", 0.99, nil, nil, "not_applicable", "not_applicable"},
+		// A stored document is a finding only for written_fields; every other
+		// answer is Not Applicable, and only missing evidence keeps Review.
+		{"stored, weak data only", "stores_document", "data_only", 0.5, nil, nil, "not_applicable", "not_applicable"},
+		{"stored, cannot tell", "stores_document", "cannot_tell", 0, nil, nil, "not_applicable", "not_applicable"},
+		{"stored, operator", "stores_document", "operator", 0, nil, nil, "not_applicable", "not_applicable"},
+		{"stored, expression text", "stores_document", "expression_text", 0, nil, nil, "not_applicable", "not_applicable"},
+		{"stored, pattern", "stores_document", "pattern", 0, nil, nil, "not_applicable", "not_applicable"},
+		{"stored, name", "stores_document", "name", 0, nil, nil, "not_applicable", "not_applicable"},
+		{"stored, data only with a reading limit", "stores_document", "data_only", 0.99, limit, nil, "not_applicable", "not_applicable"},
+		{"stored, evidence missing", "stores_document", "written_fields", 0, nil, []analysis.Gap{{Kind: "unresolved_wrapper"}}, "needs_evidence", "unknown"},
 		{"entry not established", "database_query", "operator", 0, nil, []analysis.Gap{{Kind: "unresolved_wrapper"}}, "needs_evidence", "unknown"},
 	} {
 		use := documentUse()

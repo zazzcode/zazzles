@@ -21,6 +21,10 @@ Driver contracts cover Sequelize, Prisma raw queries, sql.js, better-sqlite3 and
 
 ## Recorded in Review
 
+Review is not "probably safe": the scan could not settle the record.
+[How Code Scan decides a result](../interpreting-results.md#how-a-result-is-decided) explains the
+answers for a call with no driver contract and the probability Protected needs.
+
 | ID | Form | Example | Why it is in Review | Evidence needed |
 | --- | --- | --- | --- | --- |
 | `SQL-R01` | Unresolved query transformation | A custom helper transforms SQL text before execution | Review when the helper’s effect or a route guard is unresolved | Establish the effective SQL text and its source path |

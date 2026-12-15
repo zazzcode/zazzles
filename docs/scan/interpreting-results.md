@@ -9,8 +9,9 @@
 Start with the [result status](#result-statuses) and its [color](#status-colors). Then read the
 input, the path it takes, the operation it reaches and the controls found on that path
 ([locations and evidence](#locations-and-evidence)). A record marked [Model-resolved](#model-resolved-records) rests on a model answer verified against the
-request, so read its cited spans. [Model's answer](#model-answers) shows how sure the model was and
-never changes the status. [Repair strategy](#repair-strategy) names the pattern that repairs the finding. Finish with the [remediation workflow](#remediation-workflow) to
+request, so read its cited spans. [Model's answer](#model-answers) shows what the model answered and
+how sure it was; [How Code Scan decides a result](#how-a-result-is-decided) says what that means for the
+status. [Repair strategy](#repair-strategy) names the pattern that repairs the finding. Finish with the [remediation workflow](#remediation-workflow) to
 decide what to do next. [Counts and categories](#counts-and-categories) explains the totals.
 
 <a id="findings-review-and-protected"></a>
@@ -60,6 +61,99 @@ A CWE-502 finding describes the impact of the verified deserializer. A code-capa
 supports code execution by design. PHP object injection depends on the classes available to the
 application. Unresolved loaders, schemas or required versions leave the record in Review.
 [Unsafe deserialization coverage](detection-capabilities/unsafe-deserialization.md)
+
+<a id="how-a-result-is-decided"></a>
+
+### How Code Scan decides a result
+
+A result combines two things: what the scanner can show in your source, and what the decision model
+answers about it. The model is not asked "is this vulnerable?". It gets narrow questions with a fixed
+list of answers, for example what a request value can do to a query. Scanner rules then turn the
+answers into a result.
+
+| Result | What it takes |
+|---|---|
+| **Findings** (vulnerability) | The model's answers name a problem, agree with each other and with the source, and the rule has the evidence it needs for a finding |
+| **Findings** (poor practice) | An established weak construction, from a scanner rule or from the answers |
+| **Review** | Anything that settles neither a problem nor a protection |
+| **Protected** | The answers name a protection and the scanner has the evidence the rule requires for it |
+| **Not Applicable** | The evidence or the answers show that the claim does not apply, for example the call runs no database operation |
+
+A record usually stays in Review for one of these reasons. A record with a saved answer states its
+reason: JSON keeps it in the assessment's `reason` and in `blocking_evidence`. A record without one has
+`assessment_state` `not_run` or `failed`, and the assessment's `reason` adds detail when the scan saved
+it. A scan run with `--run-manifest` also saves an `outcome` and `reason` for every judged or unjudged
+use in `scan-run.json` ([what each reason means](findings-schema.md#coverage-and-judgment-evidence)).
+
+- **The model could not tell.** The source it received does not settle the question.
+- **The scanner could not follow the code.** A value passes through a function, package or stored
+  record that the scanner did not read. An answer of "safe" is then not accepted as protection. In some
+  checks missing evidence also holds back an answer of "vulnerable".
+- **The answers contradict each other or the source.**
+- **The answer "safe" was too weak.** See the next table.
+- **No answer was saved.** The scan ran without a judge, the evidence was too large to send, or the
+  request failed.
+
+#### Example: a database call
+
+The question behind a database check is: can someone who sends a request change **what the query does**,
+or only **which value it looks up or saves**?
+
+Take a login that looks up a user with `{ username: req.body.username }`:
+
+- The request sends `"anna"`. The query looks for the user named anna. The request can only supply a
+  value.
+- The request sends `{ "$ne": null }`. If nothing stops it, the query now means "any user who has a
+  name". The request can change what the query does. That is an injection.
+
+For calls through the MongoDB Node.js driver (npm package `mongodb`), and for SQL calls that the scanner
+has no driver rules for, the report shows the answers `operation` (what the call is) and
+`request_control` (what the request can change in it). When the model answers that a MongoDB call is
+a database query, or that an SQL call runs SQL:
+
+| What the model answers | Result |
+|---|---|
+| The request can change what the query does, for example add an operator or SQL text, act as a search pattern, or choose a field or table | **Findings**, at any probability |
+| It cannot tell | **Review** |
+| The request can only supply a value (`data_only`), but the scanner did not follow all the code on the way to the call | **Review**, at any probability |
+| The request can only supply a value, with a probability below 0.95 | **Review** |
+| The request can only supply a value, with a probability of 0.95 or more, and the scanner followed the code | **Protected** |
+
+An answer that the call is not a database operation makes the record Not Applicable. An answer that
+the model cannot tell what the call is keeps it in Review.
+
+When the model answers that a MongoDB call only stores a document, such as an insert, the record is a
+finding if the request chooses the field names it writes (`written_fields`). With any other answer
+about the request it is Not Applicable: also when the model could not tell, when it answered an
+operator or a pattern, and when its answer that the request can only supply a value was weak.
+
+For a MongoDB call, missing required evidence keeps the record in Review whatever the model answers,
+a stored document included. For an SQL call, code the scanner did not follow rules out only Protected:
+the model reads that code and can still report a finding.
+
+An SQL call with no driver rules also stays in Review in these three cases:
+
+- Only stored values reach the call, such as values read back from the session or the database.
+  Whether a request wrote them is not judged here, so any answer except "runs no SQL" leaves the
+  record in Review.
+- The model answers that the request changes the statement, yet every request value is passed as a
+  separate parameter (`bound_parameters_only`).
+- The model answers that the request changes the statement, and the statement is a tagged template
+  whose tag function is not in the scanned source (`template_tag_unresolved`).
+
+In these two kinds of database call, and nowhere else, a probability takes part in the decision as a
+limit: the probability the provider reported for the answer `data_only`. A missing probability counts as below the
+limit, and the confidence figure is not used. The probability only decides between Review and
+Protected; a low probability never turns a finding into Review. The limit is strict because a model can
+be wrong and sure: in one test it answered "can only supply a value" at 0.98 for a query that the
+request could change. So 0.95 is not a guarantee either, and Protected always also needs the scanner's
+evidence.
+
+#### What Review means for you
+
+Review is not a weak finding, and it is not "probably safe". It says: look here, the scan could not
+settle it. Real vulnerabilities can be in Review. Start with the stated reason and the model's answers,
+read the missing code, then repair the problem or record why the code is safe.
 
 ## Status colors
 
@@ -120,8 +214,9 @@ combines every group, while the line shows that one group's answers. It says "Th
 scanner rule, not from these answers." when a scanner rule set the status. The document and SQL text
 operation protocols leave out `injection_protection`, which the scanner writes itself.
 
-Confidence changes no status, count or order. Use it to decide what to check first and how hard to
-look, never to skip or close a finding. The technical section keeps every option probability. The
+Confidence changes no status, count or order. A probability takes part only in the database calls
+described in [How Code Scan decides a result](#how-a-result-is-decided). Use confidence to decide what
+to check first and how hard to look, never to skip or close a finding. The technical section keeps every option probability. The
 [Agent packet](../agent/code-scan-evidence.md#hand-one-item-to-an-implementer) carries the same rows.
 
 <a id="repair-strategy"></a>

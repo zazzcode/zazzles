@@ -260,3 +260,17 @@ rows restricted to quoted attributes that hold no URL, script or style, with `<o
 table is unchanged, so `he.encodeHTML`, `he.escapeHTML` and `entities.escapeHTML` are named in limits); framework
 root `/` named; constant base in the fixed-origin form. `path.js.commonpath` has no JavaScript form and no language.
 The catalog is split into four files by area to stay under the file-size threshold.
+
+2026-12-15 · Review r2 BLOCKING (3) resolved · The Pug row is dropped: `script #{v}` and `style #{v}` are element
+text that runs, and the scanner records every `#{}` outside an attribute list as encoded HTML text, so no truthful
+recognized row exists and the not-recognized basis would be false; `TestPugEscapedOutputRecorded` pins today's
+behaviour. EJS and Handlebars forms state the view-engine setup (`app.set('view engine', 'ejs')` or `'hbs'` with the
+hbs package, no other engine registered for that extension); `app.engine('html', require('ejs').renderFile)` and
+express-handlebars are named as not recognized and pinned (recorded unknown). The DOMPurify and isomorphic-dompurify
+forms require a current release, 3.2.4 or later, with no open advisory; the repository holds no DOMPurify advisory
+data, and the limits say the scanner does not read the version. Also: "outside script and style elements" in the
+encoder, sanitizer, EJS, Handlebars, Vue and React forms, with React's script or style child pinned; framework root
+"holds only files meant to be served"; jsdom wording for isomorphic-dompurify; the fixed-prefix limit names the
+redirect-body link; path examples end in `res.download`, and every example is checked to open no finding of another
+kind (input_validation_candidate, the field-policy record, excepted); lexical-containment notes on the path rows;
+the page header names all catalog files.

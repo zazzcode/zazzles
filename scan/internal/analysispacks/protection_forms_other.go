@@ -16,7 +16,7 @@ var otherForms = []ProtectionForm{
 		Example:     express + "app.get('/continue', (req, res) => {\n  res.redirect('https://site.example/account/' + req.query.section);\n});\n",
 		Environment: "any", Contexts: []string{redirectSlot}, Effect: "fixed_origin", NeedsModel: false,
 		Limit: "The scanner then records no open-redirect candidate. A prefix of `?` or `#` is accepted too and keeps the current page. " +
-			"Also accepted, but not this form: any scheme, so `'javascript://x/' + value` is accepted although it runs script when a browser navigates to it; and a tab or line break after a leading `/`, which browsers drop, so the value can start a `//host` destination. " +
+			"Also accepted, but not this form: any scheme, so `'javascript://x/' + value` is accepted; a browser refuses a `javascript:` target in a Location redirect, but Express also writes the destination as a link in the redirect body, which runs script when followed; and a tab or line break after a leading `/`, which browsers drop, so the value can start a `//host` destination. " +
 			"Not recognized: an absolute origin without a following `/`.",
 		Recognizer: "langjs.fixedLiteralPrefixRedirect"},
 	{ID: "redirect.js.parsed-origin-compare", Kinds: []string{redirectKind}, Languages: []string{javascript}, Basis: ProtectionJudged,

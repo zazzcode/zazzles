@@ -4,7 +4,7 @@
 
 This page lists the JavaScript and TypeScript repair shapes Code Scan knows, by finding kind, and
 what a rescan records for each. It is generated from the catalog in
-`scan/internal/analysispacks/protection_forms.go`; do not edit it by hand. Tests run the
+`scan/internal/analysispacks/protection_forms*.go`; do not edit it by hand. Tests run the
 rows through the scanner: a row the scanner stops accepting fails the build, and so does a module
 added to the XSS encoder table or an enforcing path guard kind added without a row. Python and PHP
 have no rows yet.
@@ -26,7 +26,7 @@ framework escaper). Meet every condition in the form. A limit sentence that star
 accepted, but not this form" names a shape the scanner also records as protected although it is
 not safe; do not write it. Contexts are XSS output contexts or operand slots.
 
-Catalog digest: `834e6b2c10d685a73865b871354f1d058bbc47d9b486e729ce17179964799a91`.
+Catalog digest: `5812c1c17f0ac7f03fbe7107ebe81241302dc548ddb7cbd3cb4ca0e9f66a4784`.
 
 ## Recognized forms
 
@@ -38,7 +38,7 @@ Catalog digest: `834e6b2c10d685a73865b871354f1d058bbc47d9b486e729ce17179964799a9
 - Form:
   - Declare the allowed file names at module level as an array of plain names, with no `/` and no `..`, and never change it.
   - Read the request value into a `const`.
-  - Stop the request unless `ALLOWED.includes(name)`, then open `path.join(BASE, name)` with BASE a constant directory.
+  - Stop the request unless `ALLOWED.includes(name)`, then pass `path.join(BASE, name)` to the file call, with BASE a constant directory.
 - Limit:
   - `SET.has(name)` on a module-level `new Set([...])` and `name in OBJ` on a module-level object literal are accepted too.
   - Also accepted, but not this form: a list with an entry that holds `/` or `..`, because the scanner does not read the entries; such an entry leaves BASE.
@@ -50,14 +50,13 @@ Example:
 // file: app.js
 const express = require('express');
 const app = express();
-const fs = require('fs');
 const path = require('path');
 const BASE = '/srv/files';
 const ALLOWED = ['report.pdf', 'terms.pdf'];
 app.get('/file', (req, res) => {
   const name = req.query.name;
   if (!ALLOWED.includes(name)) return res.status(404).end();
-  res.send(fs.readFileSync(path.join(BASE, name)));
+  res.download(path.join(BASE, name));
 });
 ```
 
@@ -77,10 +76,12 @@ app.get('/file', (req, res) => {
 - Environment: server; contexts: path
 - Effect: contained; needs the decision model: yes
 - Form:
-  - In a Next.js project, reduce the name with `const safe = value.replace(/[^a-zA-Z0-9_-]/g, '_')`: a negated class without `/`, a backslash or `.`, the flags exactly `g`, and a replacement without `/` or a backslash.
-  - Use `safe` as one segment under a constant directory and do not decode it afterwards.
+  - In a Next.js project, reduce the name with exactly `const safe = value.replace(/[^a-zA-Z0-9_-]/g, '_')`.
+  - Use `safe` as one segment under a constant directory.
+  - Do not decode it afterwards.
 - Limit:
   - Also accepted, but not this form: a class that keeps `.`, which lets the whole name be `..`, the parent directory; the y (sticky) flag, which stops at the first kept character and leaves later separators; and a decoding call such as `decodeURIComponent` afterwards, which turns `%2f` back into `/`.
+  - Containment is lexical: a symbolic link inside the directory can still lead outside it.
   - Not recognized: `replaceAll` (the guard is recorded but the path stays unknown), flags that do not start with `g`, a class written with an escape such as `\w`, and the same code outside a Next.js project.
 
 Example:
@@ -105,10 +106,11 @@ export async function POST(request: Request) {
 - Environment: server; contexts: path
 - Effect: contained; needs the decision model: yes
 - Form:
-  - Call `res.sendFile(value, { root: DIR })` with an object-literal options argument and DIR a constant directory other than `/`.
+  - Call `res.sendFile(value, { root: DIR })` with an object-literal options argument and DIR a constant directory that holds only files meant to be served.
 - Limit:
-  - Also accepted, but not this form: `root: '/'`, which contains nothing.
+  - Also accepted, but not this form: `root: '/'` or any directory that also holds files not meant to be served, which the request can then read.
   - Not recognized: a root taken from the request or otherwise not constant.
+  - Containment is lexical: a symbolic link inside the directory can still lead outside it.
 
 Example:
 
@@ -157,9 +159,10 @@ app.post('/import', (req, res) => {
 - Form:
   - Resolve first: `const p = path.resolve(BASE, value)`, with BASE a constant absolute directory.
   - Stop the request unless `p.startsWith(BASE + path.sep)`.
-  - Open `p`.
+  - Pass `p` to the file call.
 - Limit:
   - Also accepted, but not this form: `startsWith('/')` or `startsWith(path.sep)` alone, which every absolute path passes; a base chosen by the request, which lets the request choose the directory; and a value that was never resolved, such as `BASE + '/' + value`, which `..` segments leave.
+  - Containment is lexical: a symbolic link inside the directory can still lead outside it.
   - Not recognized: a literal prefix that already ends in `/`, such as `startsWith('/srv/files/')`, recorded as the non-enforcing prefix_bare.
 
 Example:
@@ -168,13 +171,12 @@ Example:
 // file: app.js
 const express = require('express');
 const app = express();
-const fs = require('fs');
 const path = require('path');
 const BASE = '/srv/files';
 app.get('/file', (req, res) => {
   const p = path.resolve(BASE, req.query.name);
   if (!p.startsWith(BASE + path.sep)) return res.status(404).end();
-  res.send(fs.readFileSync(p));
+  res.download(p);
 });
 ```
 
@@ -187,10 +189,11 @@ app.get('/file', (req, res) => {
   - Resolve the value with `const p = path.resolve(BASE, value)`, with BASE a constant absolute directory.
   - Compute `const rel = path.relative(BASE, p)`.
   - Stop the request when `rel.startsWith('..') || path.isAbsolute(rel)`.
-  - Open `p`.
+  - Pass `p` to the file call.
 - Limit:
   - Also accepted, but not this form: `rel === '..'`, `rel.endsWith('..')`, `rel.includes('../..')` or `path.isAbsolute(rel)` alone, each of which lets `../secret` through.
   - The scanner does not check the receiver of `.relative(`.
+  - Containment is lexical: a symbolic link inside the directory can still lead outside it.
 
 Example:
 
@@ -198,14 +201,13 @@ Example:
 // file: app.js
 const express = require('express');
 const app = express();
-const fs = require('fs');
 const path = require('path');
 const BASE = '/srv/files';
 app.get('/file', (req, res) => {
   const p = path.resolve(BASE, req.query.name);
   const rel = path.relative(BASE, p);
   if (rel.startsWith('..') || path.isAbsolute(rel)) return res.status(404).end();
-  res.send(fs.readFileSync(p));
+  res.download(p);
 });
 ```
 
@@ -220,6 +222,7 @@ app.get('/file', (req, res) => {
   - Then call `res.sendFile(path.resolve(BASE, name))` with that single argument and BASE a constant absolute directory.
 - Limit:
   - Also accepted, but not this form: the `/` test alone, which lets a name of `..` select the parent directory.
+  - Containment is lexical: a symbolic link inside the directory can still lead outside it.
   - Not recognized: `req.params.name` used inline, a destructured parameter, an `indexOf` or regular-expression test, a query or body value, and any file call other than `res.sendFile` or `res.download`.
 
 Example:
@@ -271,7 +274,7 @@ app.get('/continue', (req, res) => {
 - Limit:
   - The scanner then records no open-redirect candidate.
   - A prefix of `?` or `#` is accepted too and keeps the current page.
-  - Also accepted, but not this form: any scheme, so `'javascript://x/' + value` is accepted although it runs script when a browser navigates to it; and a tab or line break after a leading `/`, which browsers drop, so the value can start a `//host` destination.
+  - Also accepted, but not this form: any scheme, so `'javascript://x/' + value` is accepted; a browser refuses a `javascript:` target in a Location redirect, but Express also writes the destination as a link in the redirect body, which runs script when followed; and a tab or line break after a leading `/`, which browsers drop, so the value can start a `//host` destination.
   - Not recognized: an absolute origin without a following `/`.
 
 Example:
@@ -342,7 +345,7 @@ export class Page {
 - Effect: sanitized; needs the decision model: yes
 - Form:
   - Delete every `<`, `>` and quote with `value.replace(/[<>"']/g, '')`, and write the result.
-  - Use it in HTML text or in a quoted attribute that does not hold a URL, script or style.
+  - Use it in HTML text outside script and style elements, or in a quoted attribute that does not hold a URL, script or style.
 - Limit:
   - Deleting only `<` is recorded for HTML text only.
   - A deletion without the g flag is recorded as a bypassable strip.
@@ -371,8 +374,10 @@ app.get('/greet', (req, res) => {
   - In browser code, assign `DOMPurify.sanitize(value)` as the whole HTML of an element, as in `element.innerHTML = DOMPurify.sanitize(value)`.
   - Import it at the top of the module and never reassign or shadow that name.
   - Call it with exactly one argument and nothing else between the parentheses.
+  - Use a current dompurify release, 3.2.4 or later, with no open advisory.
 - Limit:
   - In server code the path is unknown, because DOMPurify without a DOM window returns its input.
+  - Also accepted, but not this form: an old dompurify release with a known bypass; the scanner does not read the dompurify version, so it is still recorded as sanitized.
   - Also accepted, but not this form: a sanitized value placed inside an attribute or other position of the markup assigned to innerHTML, which the browser adapter records as html_text; DOMPurify output does not escape quotes, so it can leave an attribute.
   - Also accepted, but not this form: any member chain after a named import binding, such as `name.bind(null)(value)`; the scanner does not check what that call returns.
   - A call inside a project helper counts only when the scanner follows the value into that helper, which depends on how the helper is defined and called.
@@ -380,6 +385,8 @@ app.get('/greet', (req, res) => {
 Example:
 
 ```js
+// file: package.json
+{"dependencies": {"dompurify": "3.2.4"}}
 // file: browser.js
 import DOMPurify from 'dompurify';
 const params = new URLSearchParams(location.search);
@@ -392,11 +399,13 @@ document.getElementById('preview').innerHTML = DOMPurify.sanitize(params.get('ht
 - Environment: server; contexts: html_text, html_attribute
 - Effect: encoded; needs the decision model: yes
 - Form:
-  - In an EJS view that `res.render` renders, write the value with `<%= value %>`.
-  - Use it in HTML text or in a quoted attribute that does not hold a URL, script or style.
+  - Set `app.set('view engine', 'ejs')` and register no engine of your own with `app.engine`.
+  - In a `.ejs` view that `res.render` renders, write the value with `<%= value %>`.
+  - Use it in HTML text outside script and style elements, or in a quoted attribute that does not hold a URL, script or style.
 - Limit:
   - `<%- %>` is raw output.
   - A request object passed whole as the render locals makes the record unknown.
+  - Not recognized: `app.engine('html', require('ejs').renderFile)` with `.html` views, which is recorded as unknown.
   - Also accepted, but not this form: `<object data>`, SVG `xlink:href`, `<animate values>` and `<meta content>` are classified as html_attribute too, and encoding does not stop a `javascript:` URL or a refresh target there.
 
 Example:
@@ -420,7 +429,7 @@ app.get('/greet', (req, res) => res.render('greet', { name: req.query.name }));
   - Call `encodeHTML(value)` from entities on the value as it is written into the page.
   - Import it at the top of the module and never reassign or shadow that name.
   - Call it with exactly one argument and nothing else between the parentheses.
-  - Use it in HTML text or in a quoted attribute that does not hold a URL, script or style.
+  - Use it in HTML text outside script and style elements, or in a quoted attribute that does not hold a URL, script or style.
 - Limit:
   - `entities.encode` is accepted too and also escapes `&`, `<`, `>`, `"` and `'`.
   - Also accepted, but not this form: `entities.escapeHTML`, which entities does not export, so the call throws.
@@ -449,7 +458,7 @@ app.get('/greet', (req, res) => {
   - Call `escapeHtml(value)` from escape-html on the value as it is written into the page.
   - Import it at the top of the module and never reassign or shadow that name.
   - Call it with exactly one argument and nothing else between the parentheses.
-  - Use it in HTML text or in a quoted attribute that does not hold a URL, script or style.
+  - Use it in HTML text outside script and style elements, or in a quoted attribute that does not hold a URL, script or style.
 - Limit:
   - Entity encoding does not protect script, style, URL, unquoted, event-handler or tag positions.
   - Also accepted, but not this form: `<object data>`, SVG `xlink:href`, `<animate values>` and `<meta content>` are classified as html_attribute too, and encoding does not stop a `javascript:` URL or a refresh target there.
@@ -473,11 +482,13 @@ app.get('/greet', (req, res) => {
 - Environment: server; contexts: html_text, html_attribute
 - Effect: encoded; needs the decision model: yes
 - Form:
-  - In a Handlebars view that `res.render` renders, write the value with two braces, `{{value}}`.
-  - Use it in HTML text or in a quoted attribute that does not hold a URL, script or style.
+  - Use the hbs package: set `app.set('view engine', 'hbs')` and register no other engine for `hbs` with `app.engine`.
+  - In a `.hbs` view that `res.render` renders, write the value with two braces, `{{value}}`.
+  - Use it in HTML text outside script and style elements, or in a quoted attribute that does not hold a URL, script or style.
 - Limit:
   - Three braces are raw output, and a Handlebars SafeString on the path makes the record raw.
   - A request object passed whole as the render locals makes the record unknown.
+  - Not recognized: express-handlebars, registered as `app.engine('handlebars', engine())` or `app.engine('hbs', engine())`, which is recorded as unknown.
   - Also accepted, but not this form: `<object data>`, SVG `xlink:href`, `<animate values>` and `<meta content>` are classified as html_attribute too, and encoding does not stop a `javascript:` URL or a refresh target there.
 
 Example:
@@ -501,7 +512,7 @@ app.get('/greet', (req, res) => res.render('greet', { name: req.query.name }));
   - Call `he.encode(value)` on the value as it is written into the page.
   - Import it at the top of the module and never reassign or shadow that name.
   - Call it with exactly one argument and nothing else between the parentheses.
-  - Use it in HTML text or in a quoted attribute that does not hold a URL, script or style.
+  - Use it in HTML text outside script and style elements, or in a quoted attribute that does not hold a URL, script or style.
 - Limit:
   - Also accepted, but not this form: `he.encodeHTML` and `he.escapeHTML`, which he does not export, so the call throws.
   - `he.escape`, which he exports, is not recognized.
@@ -527,11 +538,13 @@ app.get('/greet', (req, res) => {
 - Environment: any; contexts: html_text
 - Effect: sanitized; needs the decision model: yes
 - Form:
-  - Call `DOMPurify.sanitize(value)` from isomorphic-dompurify and put the result in HTML text.
+  - Call `DOMPurify.sanitize(value)` from isomorphic-dompurify and put the result in HTML text outside script and style elements.
   - Import it at the top of the module and never reassign or shadow that name.
   - Call it with exactly one argument and nothing else between the parentheses.
+  - Use a current isomorphic-dompurify release whose dompurify dependency is 3.2.4 or later, with no open advisory.
 - Limit:
   - Sanitized markup is safe only as HTML text.
+  - Also accepted, but not this form: an old dompurify release with a known bypass; the scanner does not read the dompurify version, so it is still recorded as sanitized.
   - Also accepted, but not this form: in browser code, a sanitized value inside an attribute of the markup assigned to innerHTML, recorded as html_text; the output does not escape quotes.
   - Also accepted, but not this form: any member chain after a named import binding, such as `name.bind(null)(value)`; the scanner does not check what that call returns.
   - A call inside a project helper counts only when the scanner follows the value into that helper, which depends on how the helper is defined and called.
@@ -573,40 +586,17 @@ app.get('/page', (req, res) => {
 });
 ```
 
-### `xss.js.pug-escaped-text`
-
-- Finding kind: xss_candidate
-- Environment: server; contexts: html_text
-- Effect: encoded; needs the decision model: yes
-- Form:
-  - In a Pug view that `res.render` renders, write the value with `#{value}` as the text content of a Pug element, as in `p #{value}`.
-- Limit:
-  - `!{}` is raw output.
-  - Also accepted, but not this form: `#{}` on a line of inline HTML, inside an attribute or an inline `<script>`, which is recorded as HTML text; Pug's escaper leaves `'` alone, so a single-quoted attribute can be left, and script text is not escaped for script.
-  - Also accepted, but not this form: `#{}` inside a Pug attribute list, recorded as an attribute value.
-
-Example:
-
-```js
-// file: app.js
-const express = require('express');
-const app = express();
-app.set('view engine', 'pug');
-app.get('/greet', (req, res) => res.render('greet', { name: req.query.name }));
-// file: views/greet.pug
-p Hello #{name}
-```
-
 ### `xss.js.react-text-child`
 
 - Finding kind: xss_candidate
 - Environment: client; contexts: html_text
 - Effect: encoded; needs the decision model: yes
 - Form:
-  - In a React component, show the value as the child of an element, as in `<p>{value}</p>`.
+  - In a React component, show the value as the child of an element other than `<script>` or `<style>`, as in `<p>{value}</p>`.
 - Limit:
   - `dangerouslySetInnerHTML` is raw output, and attribute values such as `href={value}` are not covered.
   - In a Next.js client module this form produces no record at all.
+  - Also accepted, but not this form: a child of `<script>` or `<style>`, recorded as encoded HTML text; when React renders on the server, that text runs as script or style.
 
 Example:
 
@@ -623,7 +613,7 @@ export const Greeting = () => <p>{name}</p>;
 - Environment: any; contexts: html_text
 - Effect: sanitized; needs the decision model: yes
 - Form:
-  - Call `sanitizeHtml(value)` with default options and put the result in HTML text.
+  - Call `sanitizeHtml(value)` with default options and put the result in HTML text outside script and style elements.
   - Import it at the top of the module and never reassign or shadow that name.
   - Call it with exactly one argument and nothing else between the parentheses.
   - Declare sanitize-html at an exact version of 2.17.4 or later in package.json.
@@ -653,7 +643,7 @@ app.post('/preview', (req, res) => {
 - Environment: client; contexts: html_text
 - Effect: encoded; needs the decision model: yes
 - Form:
-  - In a Vue single-file component, show the value as element text with `{{ value }}`.
+  - In a Vue single-file component, show the value as element text with `{{ value }}`, not inside a script or style element.
 - Limit:
   - `v-html` is raw output.
   - Interpolation outside HTML text is not recorded.

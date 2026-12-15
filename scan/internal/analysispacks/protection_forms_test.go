@@ -180,7 +180,7 @@ func renderProtectionForms() string {
 
 This page lists the JavaScript and TypeScript repair shapes Code Scan knows, by finding kind, and
 what a rescan records for each. It is generated from the catalog in
-` + "`scan/internal/analysispacks/protection_forms.go`" + `; do not edit it by hand. Tests run the
+` + "`scan/internal/analysispacks/protection_forms*.go`" + `; do not edit it by hand. Tests run the
 rows through the scanner: a row the scanner stops accepting fails the build, and so does a module
 added to the XSS encoder table or an enforcing path guard kind added without a row. Python and PHP
 have no rows yet.

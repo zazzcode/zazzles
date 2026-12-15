@@ -52,6 +52,13 @@ func TestProtectionFormExamples(t *testing.T) {
 	for _, row := range recognizedJSRows() {
 		t.Run(row.ID, func(t *testing.T) {
 			r := analyzeExample(t, row)
+			// An example opens no other finding: input_validation_candidate is the
+			// field-policy record made for every request value read.
+			for _, u := range r.Uses {
+				if !slices.Contains(row.Kinds, u.Kind) && u.Kind != "input_validation_candidate" {
+					t.Fatalf("example also records %s at %s", u.Kind, u.Sink.Text)
+				}
+			}
 			switch {
 			case slices.Contains(row.Kinds, "xss_candidate"):
 				uses := xssUses(r)
@@ -198,10 +205,9 @@ var exampleReasoned = map[string]string{
 	"xss.js.entities-encode":              "entities encodeHTML writes & < > \" ' as references.",
 	"xss.js.sanitize-html":                "sanitize-html 2.17.4 with default options keeps only an allow-list of tags and attributes and drops script and event handlers; the known bypasses are the recorded advisory versions.",
 	"xss.js.dompurify":                    "DOMPurify in a browser parses the markup with the DOM and removes script, event handlers and javascript: URLs before it is assigned as the element's whole HTML.",
-	"xss.js.isomorphic-dompurify":         "isomorphic-dompurify runs DOMPurify over jsdom on the server, with the same sanitization as in a browser.",
+	"xss.js.isomorphic-dompurify":         "isomorphic-dompurify runs DOMPurify over a jsdom window on the server; DOMPurify removes script, event handlers and javascript: URLs from the tree jsdom parses, though jsdom's parse can differ from a browser's.",
 	"xss.js.ejs-escaped-output":           "EJS <%= %> escapes & < > \" ' before writing.",
 	"xss.js.handlebars-escaped-output":    "Handlebars {{ }} escapes & < > \" ' ` = before writing.",
-	"xss.js.pug-escaped-text":             "Pug #{} escapes & < > \" in element text, where no other character can open markup.",
 	"xss.js.vue-text-interpolation":       "Vue sets text interpolation as text content, never parsed as HTML.",
 	"xss.js.react-text-child":             "React renders a child expression as a text node, never parsed as HTML.",
 	"xss.js.angular-default-sanitization": "Angular sanitizes values bound to [innerHTML] and URL properties unless a bypassSecurityTrust* wrapper marks them trusted.",

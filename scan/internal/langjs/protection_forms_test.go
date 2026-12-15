@@ -198,11 +198,8 @@ func TestProtectionFormContexts(t *testing.T) {
 			t.Errorf("escaped output in %s: %s, want protected=%v", context, protection, want)
 		}
 	}
-	// Pug, Vue and React rows promise HTML text only; their other recorded
+	// Vue and React rows promise HTML text only; their other recorded
 	// positions are stated in their limits and pinned in TestProtectionFormLimits.
-	pug := formRow(t, "xss.js.pug-escaped-text")
-	covered[pug.ID] = true
-	t.Run(pug.ID+"/html_text", func(t *testing.T) { check(t, pug, "html_text", templateXSS(t, "pug", "p #{value}")) })
 	for id, file := range map[string][2]string{
 		"xss.js.vue-text-interpolation": {"view.vue", `<script setup>const value=location.hash</script><template><div>{{value}}</div></template>`},
 		"xss.js.react-text-child":       {"browser.jsx", "import React from 'react';const value=location.hash;const View=()=> <p>{value}</p>"},
@@ -225,6 +222,24 @@ func TestProtectionFormContexts(t *testing.T) {
 	for _, p := range analysispacks.ProtectionForms() {
 		if p.Basis == analysispacks.ProtectionRecognized && slices.Contains(p.Kinds, "xss_candidate") && !covered[p.ID] {
 			t.Errorf("recognized XSS row %s has no context-matrix fixture", p.ID)
+		}
+	}
+}
+
+// TestPugEscapedOutputRecorded pins today's recognizer behaviour for Pug, which
+// has no catalog row: every #{} outside an attribute list is recorded as
+// encoded HTML text, including the text of a script or style element, where it
+// is not safe (review r2 dropped the row for that reason).
+func TestPugEscapedOutputRecorded(t *testing.T) {
+	for _, view := range []string{"p #{value}", "script #{value}", "style #{value}"} {
+		u := templateXSS(t, "pug", view)
+		if u.XSS.OutputContext != "html_text" || u.XSS.Protection != "encoded" {
+			t.Fatalf("%q: %s/%s", view, u.XSS.OutputContext, u.XSS.Protection)
+		}
+		for _, p := range analysispacks.ProtectionForms() {
+			if strings.Contains(p.ID, "pug") {
+				t.Fatalf("Pug has a catalog row again (%s): rewrite this test", p.ID)
+			}
 		}
 	}
 }

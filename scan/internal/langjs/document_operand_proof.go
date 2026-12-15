@@ -786,7 +786,10 @@ func (p *operandProof) alsoTests(v operandValue, ref *sourceModule) string {
 		if callStart >= 0 && int(x.StartByte()) >= callStart {
 			return
 		}
-		if x.Kind() == "if_statement" && (callStart < 0 || int(x.EndByte()) <= callStart) && !p.namedIfs[x.Id()] {
+		if isFunctionNode(x) {
+			return // a return there leaves the nested function, not the handler
+		}
+		if x.Kind() == "if_statement" && (callStart < 0 || int(x.EndByte()) <= callStart) && !p.namedIfs[x.Id()] && p.unconditionalIf(x) {
 			if c := x.ChildByFieldName("condition"); c != nil && !containsTypeof(m, c) {
 				if name := testedRef(m, r, unwrapParens(c)); name != "" {
 					line := lineOf(x)
@@ -812,6 +815,56 @@ func (p *operandProof) alsoTests(v operandValue, ref *sourceModule) string {
 		out = append(out, "Lines "+strings.Join(more, ", ")+inFile(m, ref)+" also test it.")
 	}
 	return strings.Join(out, " ")
+}
+
+// unconditionalIf reports an if statement that the handler reaches without
+// another condition: between it and the handler body there are only plain
+// blocks, loop bodies, labels and try blocks (not an if, else, switch case,
+// ternary, catch or finally), and no earlier statement in an enclosing loop
+// holds a break or continue statement outside nested functions.
+func (p *operandProof) unconditionalIf(n *sitter.Node) bool {
+	child := n
+	for q := n.Parent(); q != nil && !sameNode(q, p.body); child, q = q, q.Parent() {
+		switch q.Kind() {
+		case "statement_block", "labeled_statement":
+		case "for_statement", "for_in_statement", "while_statement", "do_statement":
+			if !sameNode(q.ChildByFieldName("body"), child) {
+				return false
+			}
+			if earlierBreak(n, q) {
+				return false
+			}
+		case "try_statement":
+			if !sameNode(q.ChildByFieldName("body"), child) {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// earlierBreak reports a break or continue statement, outside nested
+// functions, in a statement of loop's body that comes before n.
+func earlierBreak(n, loop *sitter.Node) bool {
+	jumps := map[string]bool{"break_statement": true, "continue_statement": true}
+	for c := n; c != nil && !sameNode(c, loop); c = c.Parent() {
+		q := c.Parent()
+		if q == nil || q.Kind() != "statement_block" {
+			continue
+		}
+		for i := uint(0); i < q.NamedChildCount(); i++ {
+			s := q.NamedChild(i)
+			if s.StartByte() >= c.StartByte() {
+				break
+			}
+			if containsKindOutside(s, jumps) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // containsTypeof reports a typeof expression in n.

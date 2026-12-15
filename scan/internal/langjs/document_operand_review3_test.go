@@ -530,7 +530,10 @@ func TestDocumentOperandAssignmentScope(t *testing.T) {
 // condition tests the value is quoted, never judged ("The handler also tests
 // `x` at line N: `<if statement>`."). A mention that does not test the value
 // (an index, a call inside a && operand), a check after the call, a shadowed
-// name, or an if another fact names is not quoted; at most five are quoted.
+// name, an if another fact names, an if in a nested function, or one under
+// another condition (an if, else, switch case, ternary, catch, finally, or
+// after a break or continue in the same loop) is not quoted; at most five
+// are quoted.
 func TestDocumentOperandAlsoTests(t *testing.T) {
 	head := "export default async function handler(req, res) {\n  const { name } = req.body || {};\n"
 	tail := "\n  return res.json(await items.findOne({ name }));\n}"
@@ -548,6 +551,15 @@ func TestDocumentOperandAlsoTests(t *testing.T) {
 		{"index is not a test", "  const cache = {};\n  if (cache[name]) return res.status(304).end();", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
 		{"call inside a && operand is not a test", "  const other = 1;\n  if (other === 1 && console.log(name)) res.status(200);", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
 		{"shadowed name", "  [1].forEach((name) => { if (!name) return; });", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
+		{"check inside a callback", "  const list = [{ name: 'a' }];\n  const found = list.find((u) => { if (u.name === name) return true; });", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
+		{"if inside an if", "  if (req.query.mode === 'strict') { if (!/^\\w+$/.test(name)) return res.status(400).end(); }", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
+		{"if under an else", "  if (req.query.a) { res.status(200); } else if (!name) return res.status(400).end();", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
+		{"if in a switch case", "  switch (req.query.m) { case 'a': if (!name) return res.status(400).end(); }", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
+		{"if in a ternary arm", "  const f = req.query.a ? (() => { if (!name) return 1; })() : 0;", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
+		{"if in a catch block", "  try { JSON.parse('x'); } catch { if (!name) return res.status(400).end(); }", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
+		{"if in a finally block", "  try { JSON.parse('x'); } finally { if (!name) return res.status(400).end(); }", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
+		{"if after a conditional continue", "  for (const k of [1, 2]) { if (k === 1) continue; if (!name) return res.status(400).end(); }", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
+		{"if in a plain block", "  { if (!name) return res.status(400).end(); }", []string{"The handler also tests `name` at line 5:"}, nil},
 		{"limit of five", "  if (!name) return res.status(400).end();\n  if (name === '') return res.status(400).end();\n  if (name.length > 9) return res.status(400).end();\n  if (name[0] === '$') return res.status(400).end();\n  if (/x/.test(name)) return res.status(400).end();\n  if (name in {}) return res.status(400).end();\n  if (name === 'admin') return res.status(403).end();",
 			[]string{"The handler also tests `name` at line 9:", "Lines 10, 11 also test it."}, []string{"at line 10:"}},
 	}

@@ -677,3 +677,13 @@ argument of a call whose result is compared, negated or the whole condition. An 
 non-exiting `if`, the converted copy, a catch condition). At most five, then the line numbers. Known limit:
 ternaries, `&&` guard statements, `switch` and assertion calls. It adds text to existing facts only; no
 record gains or loses a fact. Tests: `TestDocumentOperandAlsoTests`.
+
+### 2026-12-15 — Round 7, r11: quote only checks the handler reaches unconditionally
+
+Review of `a6c36f46`: `alsoTests` entered nested functions (a `return` in a `.find` callback leaves the
+callback, not the handler) and quoted an `if` without its outer condition. It now stops at every function
+node and quotes only an `if` reached through plain blocks, loop bodies, labels and try blocks, with no
+`break` or `continue` in an earlier statement of an enclosing loop. An `if` inside another `if`, an
+`else`, a `switch` case, a `catch` or `finally` block is not quoted. Known limits: checks in nested
+functions, in conditional blocks and of block-scoped values are not quoted. Wording unchanged; no record
+gains or loses a fact. Tests: eight new cases in `TestDocumentOperandAlsoTests`, all failing on `a6c36f46`.

@@ -16,6 +16,16 @@ func TestInstallSourceNavigation(t *testing.T) {
 				t.Errorf("%s source card omits %q", dir, phrase)
 			}
 		}
+		_, selection, _ := strings.Cut(card, "## Select work from Scan evidence")
+		selection, _, _ = strings.Cut(selection, "\n## ")
+		selection = strings.Join(strings.Fields(selection), " ")
+		for _, phrase := range []string{"`scan-packet` output for the selected `work_id`", "adds no work",
+			"`to_verify` text names evidence for the operator to obtain and is not proof",
+			"`same_operation` lists only callers the saved report has a use for"} {
+			if !strings.Contains(selection, phrase) {
+				t.Errorf("%s work selection omits %q", dir, phrase)
+			}
+		}
 	}
 }
 

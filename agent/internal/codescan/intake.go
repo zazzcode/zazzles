@@ -126,18 +126,25 @@ type capture struct {
 }
 
 func loadCapture(path string, b *budget) (capture, error) {
+	c, _, err := loadCaptureBytes(path, b)
+	return c, err
+}
+
+// loadCaptureBytes also returns the validated findings bytes, so a reader
+// that needs more saved fields decodes the same bytes the capture came from.
+func loadCaptureBytes(path string, b *budget) (capture, []byte, error) {
 	var c capture
 	raw, err := readBundle(path, b)
 	if err != nil {
-		return c, err
+		return c, nil, err
 	}
 	if raw.manifest != nil {
 		m, err := decodeManifest(raw.manifest, b)
 		if err != nil {
-			return c, err
+			return c, nil, err
 		}
 		if m.Artifact.Bytes != int64(len(raw.findings)) || m.Artifact.Digest != digest(raw.findings) {
-			return c, errors.New("digest_mismatch: fixed artifact bytes differ")
+			return c, nil, errors.New("digest_mismatch: fixed artifact bytes differ")
 		}
 		c.manifest = &m
 		c.manifestDigest = digest(raw.manifest)
@@ -147,25 +154,25 @@ func loadCapture(path string, b *budget) (capture, error) {
 	}
 	c.report, err = decodeReport(raw.findings, b)
 	if err != nil {
-		return c, err
+		return c, nil, err
 	}
 	c.index, err = index(c.report)
 	if err != nil {
-		return c, err
+		return c, nil, err
 	}
 	if err := validateLoggingEvidence(c.manifest, c.report, c.index); err != nil {
-		return c, err
+		return c, nil, err
 	}
 	c.items, c.counts, err = project(c.report, c.index, c.manifest, c.findingsDigest, b)
 	if err != nil {
-		return c, err
+		return c, nil, err
 	}
 	if c.manifest != nil {
 		if err := validateManifest(*c.manifest, c.report, c.index, c.counts); err != nil {
-			return c, err
+			return c, nil, err
 		}
 	}
-	return c, nil
+	return c, raw.findings, nil
 }
 
 // Inspect projects saved records into an independent, read-only intake.
@@ -183,7 +190,13 @@ func inspect(req Request, evidence bool) (Intake, error) {
 	if err != nil {
 		return result, err
 	}
-	result = Intake{Schema: Schema, Kind: "intake", Binding: "inspection", Pins: c.pins(), Items: c.items, Counts: c.counts, CarryForward: []CarryResult{}, Holds: []Hold{}, NextSteps: []string{}}
+	return intakeFromCapture(req, c, evidence, b)
+}
+
+// intakeFromCapture computes binding, holds and carried work for a loaded capture.
+func intakeFromCapture(req Request, c capture, evidence bool, b *budget) (Intake, error) {
+	var err error
+	result := Intake{Schema: Schema, Kind: "intake", Binding: "inspection", Pins: c.pins(), Items: c.items, Counts: c.counts, CarryForward: []CarryResult{}, Holds: []Hold{}, NextSteps: []string{}}
 	if evidence && c.manifest != nil && c.manifest.Judgment != nil {
 		result.Judgments = intakeJudgments(c.manifest.Judgment, c.index.uses)
 	}
@@ -213,8 +226,7 @@ func inspect(req Request, evidence bool) (Intake, error) {
 			}
 		}
 		for _, claim := range c.manifest.Claims {
-			if len(claim.Rows) == 0 || slices.ContainsFunc(claim.Rows, func(id string) bool { return !measured[id] }) ||
-				c.claimEvidenceIncomplete(claim, c.index.uses[claim.UseID]) {
+			if len(claimHoldTriggers(c, claim, measured)) > 0 {
 				result.Holds = append(result.Holds, Hold{workID(c.findingsDigest, claim.FindingID), "coverage_incomplete"})
 			}
 		}

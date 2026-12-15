@@ -388,7 +388,9 @@ Run with `--no-input` and a threshold such as `--fail-on high` if a job should f
 critical advisories. Add `--scope prod` when the gate applies only to production. Upload the run
 folder and use `summary.md` in the job summary or as a pull-request comment. To reuse responses
 between jobs, cache the directory named by `--cache-dir` or `ZAZZLES_AUDIT_CACHE`, not the
-output directory.
+output directory. In a public repository, keep the run folder, `summary.md` and Audit's
+stderr out of artifacts, job summaries and comments, because they name the vulnerable packages.
+[Run in CI or on a schedule](../automation.md) has complete examples.
 
 `summary.md` is the report's first screen in Markdown: the digest's verdict, run conditions,
 action tables and Left open table, the `--fail-on` result with the affected copies at or above

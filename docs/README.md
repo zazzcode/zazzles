@@ -14,7 +14,7 @@ The tools also work independently.
 | Dependency Audit | [Audit the repository and save a bundle](#dependency-audit) | Available for npm, pnpm, Python and Composer |
 | Remediation Framework | [Install the tools and verify fixes](#remediation-framework) | Signed workflows for qualified locked npm and pnpm projects |
 | Code Scan | [Scan source and review findings](#code-scan) | Available for JavaScript, TypeScript, Python and PHP |
-| Recurring security maintenance | [Schedule audits and refresh drafts](#recurring-security-maintenance) | Operator-managed workflow |
+| Recurring security maintenance | [Run Audit and Code Scan in CI or on a schedule](#recurring-security-maintenance) | Your own CI or scheduler |
 
 <a id="try-it"></a>
 <a id="first-steps"></a>
@@ -68,8 +68,9 @@ The tools also work independently.
 
 ## Recurring security maintenance
 
-- [Recurring maintenance workflow](../README.md#recurring-security-maintenance) explains
-  scheduling periodic Audit runs and using fresh evidence in authorized draft updates.
+- [Run in CI or on a schedule](automation.md) helps you choose what runs on pull requests and on
+  a schedule, keep reports private and the provider key secret, and see what a judged scan costs.
+  It has GitHub Actions and cron examples.
 - [Dependency Audit CI and exit codes](audit/README.md#ci-and-exit-codes) covers severity gates
   and artifacts. [Code Scan CI/CD reports](scan/ci.md) covers source report artifacts.
 - [Work in draft PRs](agent/running-a-remediation.md#work-in-draft-prs) describes verification,

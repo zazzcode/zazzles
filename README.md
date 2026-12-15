@@ -33,7 +33,7 @@ against a fresh scan and behavior tests. You decide what to merge.
 1. Run [Dependency Audit](#dependency-audit) on your repository and save the complete evidence bundle.
 2. Install the [Remediation Framework](#remediation-framework) in your application repository so your coding agent can verify runtime and dependency fixes.
 3. Run [Code Scan](#code-scan) and review the saved findings with the owner to prioritize issues.
-4. Set up [recurring security maintenance](#recurring-security-maintenance) to repeat audits and use fresh evidence to review and refresh remediation drafts.
+4. Set up [recurring security maintenance](#recurring-security-maintenance) to repeat Audit and Code Scan in your own CI or scheduler and keep the reports private.
 
 Dependency Audit and Code Scan also run independently.
 
@@ -287,18 +287,13 @@ found 33 on the same application set.
 
 ## Recurring security maintenance
 
-Run Dependency Audit nightly or weekly using your own CI or scheduler. Audit the
-intended revision, write a new bundle per run, and retain it even when the
-configured advisory gate fails or coverage is incomplete. Review new advisories
-and runtime changes against the previous baseline. Revisit tracked Code Scan
-issues and rescan changed source on an authorized cadence.
-[Audit in CI](docs/audit/README.md#ci-and-exit-codes) · [Code Scan in CI](docs/scan/ci.md)
-
-An operator or separately authorized automation can use fresh evidence to
-refresh an existing remediation draft. Recheck the current base, rerun the
-affected installs, tests and comparisons, then verify CI and obtain independent
-review for the new head. Only the owner marks the PR ready and decides whether
-to merge. Built-in scheduling and automatic draft refresh are future capabilities.
+Run Dependency Audit and Code Scan in your own CI or scheduler. Audit can gate pull
+requests; a full judged scan runs on a schedule your team chooses. Keep the reports
+where only people who may read the source can see them. Zazzles has no built-in
+scheduler, and a person starts remediation and merges every draft. To see what
+changed since the last run, compare two kept Audit folders with
+`audit compare --before <previous run>/audit --after <this run>/audit`.
+[Run in CI or on a schedule](docs/automation.md) · [Compare two saved audits](docs/audit/query.md#compare-two-saved-audits) ·
 [Work in draft PRs](docs/agent/running-a-remediation.md#work-in-draft-prs)
 
 <a id="project-direction"></a>

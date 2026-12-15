@@ -36,7 +36,8 @@ native driver answers and the probability Protected needs.
 | ID | Form | Example | Why it is in Review | Evidence needed |
 | --- | --- | --- | --- | --- |
 | `NOSQL-R02` | Native driver, code the scanner did not follow itself | A value passes through a callback or a helper the flow cannot model before a `mongodb` call | The model reads that code and may report a finding. It is never Protected: protection needs evidence the scanner read | Model the construct in the flow |
-| `NOSQL-R03` | Native driver, weak "data only" answer | The model answers that the call is a database query and finds no way to change it, below the strength Protected requires. For a call the model answers only stores a document, the same answer is Not Applicable | Review, not Protected | A stronger answer, or scanner evidence of the control |
+| `NOSQL-R03` | Native driver, weak "data only" answer | The model answers that the call is a database query and finds no way to change it, below the strength Protected requires | Review, not Protected | A stronger answer, or scanner evidence of the control |
+| `NOSQL-R04` | Native driver, unsure stored document | The model answers that an insert only stores a document but cannot tell what the request controls, or also answers an operator, an expression, a pattern or a name; or it answers that the request can only supply a value while the scanner did not follow all the code on the way | The answers contradict each other or rest on code the scanner did not read. Not Applicable needs a `data_only` answer and no reading limit | A consistent answer, or scanner evidence of the code on the way |
 | `NOSQL-R01` | Unresolved selector constraint | A helper checks a selector object before the query, but its effect is unknown | Review when the relevant value or guard is unresolved | Follow the input through the helper and verify its constraint |
 
 ## Not recorded

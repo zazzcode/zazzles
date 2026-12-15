@@ -427,7 +427,7 @@
       "title": "SQL values remain separate from query syntax",
       "summary": "The verified driver binding and injection assessment support data/statement separation for this operation. Field validity and authorization are separate claims.",
       "input_validation": "A type, conversion, or length restriction was observed. Whether it meets the field's business requirements still needs review; it does not establish query protection. Evidence: the check on req.query.shelf only constrains type or length. Tighten it further when the business field can be restricted",
-      "use_protection": "Assessed injection/use protection: sufficient. Every request value reaches the database call as data.",
+      "use_protection": "Assessed injection/use protection: sufficient. The request can only supply a value to the database call.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
         "title": "Preserve the verified protection",
@@ -4873,7 +4873,7 @@
         "model": "fixture-model",
         "question_version": "sql-text-operation-v1",
         "protection": "sufficient",
-        "reason": "Every request value reaches the database call as data."
+        "reason": "The request can only supply a value to the database call."
       }
     }
   ],

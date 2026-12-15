@@ -123,9 +123,11 @@ An answer that the call is not a database operation makes the record Not Applica
 the model cannot tell what the call is keeps it in Review.
 
 When the model answers that a MongoDB call only stores a document, such as an insert, the record is a
-finding if the request chooses the field names it writes (`written_fields`). With any other answer
-about the request it is Not Applicable: also when the model could not tell, when it answered an
-operator or a pattern, and when its answer that the request can only supply a value was weak.
+finding if the request chooses the field names it writes (`written_fields`). It is Not Applicable when
+the request can only supply a value (`data_only`, at any probability) and the scanner followed the code.
+It is Review in every other case: the model could not tell, the scanner did not follow all the code on
+the way to the call, or the model also answered an operator, an expression, a pattern or a name, which
+contradicts "only stores a document".
 
 For a MongoDB call, missing required evidence keeps the record in Review whatever the model answers,
 a stored document included. For an SQL call, code the scanner did not follow rules out only Protected:

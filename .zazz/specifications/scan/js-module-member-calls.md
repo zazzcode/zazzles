@@ -184,3 +184,11 @@ the run. Answer keys are read last.
 - 2026-12-15: Known limits: a helper whose body is very expensive to analyze costs as much through the module object as
   it already did destructured; a response written in a callback the helper calls back (`greet(x, (e, r) =>
   res.send(...))`) has no record, as before.
+- 2026-12-15: Review pass 4 of PR 231 at `c5e18ba3`, H1: the holder object of `const store = { ... };
+  module.exports = store` was written into the exports table, which `resolveBase`, `exportedMember` and
+  `sql_text_pieces` also read, so the call counted as followed before and took the precise result. Everything new
+  about exports now lives in fields only the new lookup reads (`exportHolder`, `requireExport`); `resolveBase` and
+  `exportedMember` are the stage code, unchanged, and every older reader sees the stage table. The switch is now a
+  field on the module set (`lookupOff`) that also drops that content, and `TestModuleLookupOffEqualsStage` checks
+  that with it off all 142 cases give exactly the records of the stage build (`testdata/module_lookup_stage.json`,
+  written by `bin/scan-before-stage` over the cases `TestWriteLookupCases` writes).

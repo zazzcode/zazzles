@@ -99,6 +99,10 @@ Specifications live in [`scan/`](scan/).
 | 64 | [Phase 8: npm library mode](scan/architecture-phase-8-npm-library-mode.md) | Library-mode scanning on the existing analyzers | 2026-11-17 | Starts after phase 7 (waypoint W4) |
 | 65 | [Phase 9: Drupal](scan/architecture-phase-9-drupal.md) | Drupal module routes as PHP entries | 2026-11-17 | Planned |
 | 66 | [Code Scan gaps surfaced by Daybreak](scan/fix-juiceshop-gaps/README.md) | Configured-secret logging, outbound destination provenance and reporting, and eager-loaded response disclosure | [Juice Shop results](../evaluation/fix-juiceshop-gaps-results.md) | Implemented and evaluated in `fix-juiceshop-gaps` |
+| 68.1 | [Document scope 1: filter-scope facts](scan/document-scope-1-filter-facts.md) | Where a MongoDB filter's keys come from, and a scope action in NoSQL recommendations | 2026-12-14 | Specified. Branch 1 of a three-branch stack |
+| 68.2 | [Document scope 2: authorization candidates](scan/document-scope-2-authorization.md) | Authorization records for native MongoDB operations | 2026-12-14 | Specified. Branch 2, stacked on 68.1 |
+| 68.3 | [Document scope 3: filter peers](scan/document-scope-3-filter-peers.md) | Sibling filter-key comparison for those records | 2026-12-14 | Specified. Branch 3, stacked on 68.2 |
+| 69 | [Remediation evidence: series index](scan/remediation-evidence/README.md), specifications 01, 02a, 02b, 03a, 03b, 04 to 06, 07a, 07b | Work-item packet, operand positions, protection-form catalog, callers, route usage, repair inventory and judgment labelling for repair agents | 2026-12-14 | Draft. 01, 07a, 02a, 02b, 03a and 03b proposed for 1.0.0 |
 
 ## 2. Dependency Audit (`audit/`)
 

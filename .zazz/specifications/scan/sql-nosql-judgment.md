@@ -651,3 +651,14 @@ case in `TestDocumentOperandStagePositions`, and the rule list in `TestOperandRu
 | N42 | Every sentence form attacked once; a clause that can be broken is fixed or dropped | Met: report table |
 | N43 | No record below `3bd4741e` except the two listed in r7 | Met |
 | N44 | Gates green | Met offline |
+
+### 2026-12-15 — Round 7, r9: assignments by scope
+
+Delta review of `5a2d6439`: `alsoAssigns` and `reassigned` ignored scope, so a write to a nested function's
+own parameter or variable of the same name was listed as an assignment of the value and withheld the body
+sentence. Both now skip a write whose name is bound below the handler body (`boundBelow`): parameters
+(plain, destructured, default, rest), `let`/`const`/`function`/`class` declarations, catch parameters, and
+`var` inside a nested function. A hoisted function without its own binding is still listed. `alsoAssigns`
+also lists a write to the source path or a prefix of it before the value is read from it, in the same
+sentence form. No wording changed. Tests: `TestDocumentOperandAssignmentScope` (six of its seven cases fail
+on `5a2d6439`; the hoisted case guards the kept behaviour). No fixture record has fewer facts.

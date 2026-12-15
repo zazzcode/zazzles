@@ -464,3 +464,64 @@ const repo = { async get(id) { return items.findOne({ _id: id }); } };`, nil, []
 		})
 	}
 }
+
+// TestDocumentOperandAssignmentScope: the delta review of 5a2d6439. A write to
+// a variable of the same name bound below the handler body (a nested
+// function's parameter or variable, a block or catch binding) is another
+// variable: it is not listed and does not withhold the body sentence. A
+// hoisted function without its own binding still writes the value. A write
+// to the source path, or a prefix of it, before the value is read is listed.
+func TestDocumentOperandAssignmentScope(t *testing.T) {
+	cases := []struct {
+		name, handler string
+		want, absent  []string
+	}{
+		{"parameter of a nested arrow", `export default async function handler(req, res) {
+  let id = req.body?.ref;
+  const tidy = (id) => { id = String(id).trim(); return id; };
+  try { id = new ObjectId(id); } catch {}
+  return res.json(await items.findOne({ _id: id, tag: tidy(req.query.t) }));
+}`, []string{"`id` is read from the request body (line 4).", "Line 6 also assigns `id`: `id = new ObjectId(id);`."}, []string{"Line 5 also assigns"}},
+		{"var in a nested function", `export default async function handler(req, res) {
+  const { name } = req.body;
+  const label = (function () { var name = 'x'; return name; })();
+  return res.json(await items.findOne({ name, label }));
+}`, []string{"`name` is read from the request body (line 4)."}, []string{"also assigns"}},
+		{"destructured, default and rest parameters", `export default async function handler(req, res) {
+  const { id } = req.body;
+  const a = ({ id }) => { id = 1; return id; };
+  const b = (id = 2) => { id++; return id; };
+  const c = (...id) => { id = []; return id; };
+  return res.json(await items.findOne({ id, x: [a, b, c] }));
+}`, []string{"`id` is read from the request body (line 4)."}, []string{"also assigns"}},
+		{"block, catch, function and class bindings", `export default async function handler(req, res) {
+  let { id } = req.body;
+  if (req.query.x) { let id = 1; id = 2; }
+  try { JSON.parse('x'); } catch (id) { id = null; }
+  function f(id) { id = 3; return id; }
+  class C { m(id) { id = 4; return id; } }
+  return res.json(await items.findOne({ id, f, C }));
+}`, []string{"`id` is read from the request body (line 4)."}, []string{"also assigns"}},
+		{"hoisted function without its own binding", `export default async function handler(req, res) {
+  let { v } = req.body;
+  fix();
+  return res.json(await items.findOne({ v }));
+  function fix() { v = String(v); }
+}`, []string{"Line 7 also assigns `v`: `v = String(v);`."}, nil},
+		{"write to the source path before the read", `export default async function handler(req, res) {
+  req.body.email = req.body.email.toLowerCase();
+  const { email } = req.body;
+  return res.json(await items.findOne({ email }));
+}`, []string{"Line 4 also assigns `req.body.email`: `req.body.email = req.body.email.toLowerCase();`."}, nil},
+		{"write to a prefix of the source path before the read", `export default async function handler(req, res) {
+  req.body = { ...req.body, email: 'x' };
+  const { email } = req.body;
+  return res.json(await items.findOne({ email }));
+}`, []string{"Line 4 also assigns `req.body`:"}, nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			wantFacts(t, strings.Join(operandFactTexts(operandRecord(t, c.handler, nil)), "\n"), c.want, c.absent)
+		})
+	}
+}

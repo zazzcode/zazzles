@@ -170,7 +170,10 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
     speaks about the traced steps, never about every run of the program. Every other assignment to the
     value's names in the handler body, nested and hoisted functions included (assignments, compound
     assignments, updates, `var` declarations, `for (var x …)` targets), is listed: "Line M also assigns
-    `x`: `<statement>`." (five at most, then the line numbers). Then a sentence on which handler lines were
+    `x`: `<statement>`." (five at most, then the line numbers). A variable of the same name bound below the
+    handler body (a nested function's parameter or variable, a block or catch binding) is another variable:
+    it is not listed and does not count as a reassignment. A write to the source path or a prefix of it
+    before the value is read (`req.body.email = …` before `const { email } = req.body`) is listed the same way. Then a sentence on which handler lines were
     read (from the first handler statement to the end of the one with the call) and that they contain no
     `typeof` test of the value, calls there that take it or its source object and were not read (the list
     stops at five items and counts the rest), whether the function that holds the call and route

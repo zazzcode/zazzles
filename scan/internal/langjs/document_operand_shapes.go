@@ -249,7 +249,7 @@ func (s *moduleSet) objectChoice(t analysis.Evidence) bool {
 func (p *operandProof) reassigned(names []string) bool {
 	for _, st := range p.prior {
 		for _, name := range names {
-			if !assigns(p.hm, st, name) {
+			if !p.assignsValueName(st, name) {
 				continue
 			}
 			if st.Kind() == "try_statement" {
@@ -685,6 +685,23 @@ func constructsRegExp(m *sourceModule, n *sitter.Node) bool {
 	}
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		if constructsRegExp(m, n.NamedChild(i)) {
+			return true
+		}
+	}
+	return false
+}
+
+// assignsValueName reports an assignment, compound assignment or update of
+// name in n, at any depth, that writes the handler's own variable: a write
+// to a variable of that name bound below the handler body (a nested
+// function's parameter or variable, a block or catch binding) is another
+// variable and does not count.
+func (p *operandProof) assignsValueName(n *sitter.Node, name string) bool {
+	if assignsTarget(p.hm, n, name) && !boundBelow(p.hm, n, name, p.body) {
+		return true
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if p.assignsValueName(n.NamedChild(i), name) {
 			return true
 		}
 	}

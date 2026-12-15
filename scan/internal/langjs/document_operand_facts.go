@@ -971,6 +971,18 @@ func (p *operandProof) alsoAssigns(v operandValue, ref *sourceModule) string {
 				d := x.Parent()
 				hit = d != nil && d.Kind() == "variable_declaration" && patternDeclares(m, x.ChildByFieldName("name"), name)
 			}
+			// A variable of that name bound below the handler body (a nested
+			// function's parameter or variable, a block or catch binding) is
+			// another variable. A var declaration binds the variable of the
+			// function it is in: it is another variable inside a nested
+			// function.
+			if hit {
+				if x.Kind() == "variable_declarator" || (x.Kind() == "for_in_statement" && x.ChildByFieldName("kind") != nil) {
+					hit = !functionBetween(x, p.body)
+				} else {
+					hit = !boundBelow(m, x, name, p.body)
+				}
+			}
 			if hit && !traced(x) {
 				line := lineOf(x)
 				if key := name + "@" + line; !seen[key] {
@@ -988,10 +1000,67 @@ func (p *operandProof) alsoAssigns(v operandValue, ref *sourceModule) string {
 		}
 		walk(p.body)
 	}
+	// A write to the source path, or to a prefix of it, before the value is
+	// read from it (req.body.email = …; const { email } = req.body).
+	if v.dep.Source.Span.File == m.file {
+		src := normText(strings.TrimSpace(v.dep.Source.Text))
+		paths := []string{src}
+		for _, t := range v.dep.Transfers {
+			if t.Kind == "field_projection" && plainName.MatchString(t.Text) {
+				paths = append(paths, paths[len(paths)-1]+"."+t.Text)
+			}
+		}
+		var walk func(*sitter.Node)
+		walk = func(x *sitter.Node) {
+			if int(x.StartByte()) >= v.dep.Source.Span.StartByte {
+				return
+			}
+			var left *sitter.Node
+			switch x.Kind() {
+			case "assignment_expression", "augmented_assignment_expression":
+				left = unwrapParens(x.ChildByFieldName("left"))
+			case "update_expression":
+				left = unwrapParens(x.ChildByFieldName("argument"))
+			}
+			if left != nil && (left.Kind() == "member_expression" || left.Kind() == "subscript_expression") && !traced(x) {
+				lp := normPath(m, left)
+				root := rootIdentifier(left)
+				hit := false
+				for _, path := range paths {
+					hit = hit || (lp != "" && (lp == path || strings.HasPrefix(path, lp+".")))
+				}
+				if hit && root != nil && !boundBelow(m, root, root.Utf8Text(m.src), p.body) {
+					line := lineOf(x)
+					if key := lp + "@" + line; !seen[key] {
+						seen[key] = true
+						if len(out) < maxListed {
+							out = append(out, "Line "+line+inFile(m, ref)+" also assigns `"+left.Utf8Text(m.src)+"`: "+codeTextNaming(m, statementOf(x), root.Utf8Text(m.src))+".")
+						} else {
+							more = append(more, line)
+						}
+					}
+				}
+			}
+			for i := uint(0); i < x.NamedChildCount(); i++ {
+				walk(x.NamedChild(i))
+			}
+		}
+		walk(p.body)
+	}
 	if len(more) > 0 {
 		out = append(out, "Lines "+strings.Join(more, ", ")+inFile(m, ref)+" also contain such an assignment.")
 	}
 	return strings.Join(out, " ")
+}
+
+// functionBetween reports a function node between n and stop.
+func functionBetween(n, stop *sitter.Node) bool {
+	for q := n.Parent(); q != nil && !sameNode(q, stop); q = q.Parent() {
+		if isFunctionNode(q) {
+			return true
+		}
+	}
+	return false
 }
 
 // requestOrigin names where a request source comes from, or "".

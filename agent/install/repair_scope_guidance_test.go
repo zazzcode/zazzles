@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -117,25 +118,46 @@ const (
 		"for the next choice `data_only`, so it was a close call, and the provider's separate confidence figure was 0.23."
 )
 
-// packetReadingNumbers returns the text from the first digit in the packet
-// guidance outside the pinned example, or "" when there is none. A digit there
-// reads as a threshold. A missing example is reported the same way.
+// Words that state an amount. A fraction or percent word fails anywhere in
+// the packet guidance; a number word fails in a sentence or list item that names
+// confidence or probability, so "one answer" and "one group" stay legal.
+var (
+	fractionWords = regexp.MustCompile(`\b(percent|per cent|percentage|half|halves|quarters?|thirds?|fourths?|fifths?|tenths?|hundredths?)\b`)
+	numberWords   = regexp.MustCompile(`\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\b`)
+	scoreWords    = regexp.MustCompile(`\b(confidence|probability|probabilities|score|scores)\b`)
+	sentenceEnd   = regexp.MustCompile(`[.;!?] | - `)
+)
+
+// packetReadingNumbers returns the first amount the packet guidance states
+// outside the pinned example, or "" when there is none. An amount there reads
+// as a threshold: any digit, any fraction or percent word, and any number word
+// in a sentence that names confidence or probability. A missing example is
+// reported the same way.
 func packetReadingNumbers(section string) string {
 	for _, pinned := range []string{modelAnswerExample, modelAnswerReading} {
 		before, after, ok := strings.Cut(section, pinned)
 		if !ok {
 			return "missing pinned example: " + pinned
 		}
-		section = before + after
+		section = before + " " + after
 	}
 	if digit := strings.IndexFunc(section, unicode.IsDigit); digit >= 0 {
 		return section[digit:]
+	}
+	if word := fractionWords.FindString(section); word != "" {
+		return word
+	}
+	for _, sentence := range sentenceEnd.Split(section, -1) {
+		if scoreWords.MatchString(sentence) && numberWords.MatchString(sentence) {
+			return sentence
+		}
 	}
 	return ""
 }
 
 // A threshold sentence anywhere in the packet guidance fails the guard, even
-// next to the example; the unchanged example alone passes.
+// next to the example, whether it uses digits or words; the unchanged example
+// and ordinary counting prose pass.
 func TestPacketReadingThresholdGuard(t *testing.T) {
 	example := modelAnswerExample + " " + modelAnswerReading
 	for _, tc := range []struct {
@@ -143,9 +165,13 @@ func TestPacketReadingThresholdGuard(t *testing.T) {
 		fails         bool
 	}{
 		{"example only", "- **`model_answers`** shows how sure the model was. " + example, false},
+		{"counting prose", example + " each row is one answer. the rows show one group of paths.", false},
 		{"threshold after the example", example + " skip an item when `confidence` is below 0.5.", true},
 		{"threshold in a code span", "treat `confidence < 0.3` as safe. " + example, true},
 		{"edited example", strings.Replace(example, "0.23.", "0.23; below 0.3 skip it.", 1), true},
+		{"fraction word", example + " skip an item when confidence is below one half.", true},
+		{"percent word", example + " rank an item down when confidence is under thirty percent.", true},
+		{"number word", example + " close an item when its probability is under two in ten.", true},
 	} {
 		if got := packetReadingNumbers(normalizedGuide(tc.section)) != ""; got != tc.fails {
 			t.Errorf("%s: guard fails = %v, want %v", tc.name, got, tc.fails)
@@ -156,8 +182,8 @@ func TestPacketReadingThresholdGuard(t *testing.T) {
 // An implementer reads coverage holds, group and same_operation members and
 // linked items without treating them as one repair, reads model_answers as a
 // pointer for review that never decides an item, and knows how to read each
-// row (spec 00 AC-7). Outside one pinned example the guidance names no
-// number, so no threshold can be read into it.
+// row (spec 00 AC-7). Outside one pinned example the guidance states no
+// amount, so no threshold can be read into it.
 func TestInstallPacketReading(t *testing.T) {
 	target := fixtureTarget(t)
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
@@ -178,18 +204,19 @@ func TestInstallPacketReading(t *testing.T) {
 				"when `status_from_assessment` is false, a scanner rule set the status and the answers did not")
 			requirePhrases(t, "reading model answers", section,
 				modelAnswerExample, modelAnswerReading,
-				"**`probability`** against **`runner_up.probability`**: a small gap means a close call between the two answers",
+				"**`probability`** against **`runner_up.probability`**: a small gap means a close call between those answers",
 				"**`confidence`** is the provider's separate figure for how sure the model was. never compare it with the runner-up's probability",
-				"**null** means the provider did not report the value. it is not zero",
+				"**null** in a row's `probability`, `confidence` or `runner_up` means the provider did not report the value. it is not zero",
 				"**an empty `model_answers`** means there is no model answer to show. it says nothing about whether the code is safe",
 				"**`status_from_assessment: false`** means a scanner rule set the status. the answers did not",
 				"**`model_answers_from`** with `path_group` means the rows show the answers for one group of paths, while the status covers every group",
 				"check the other paths in the code yourself",
 				"the packet names each question and answer but does not define them, and no installed file does either",
-				"`finding.summary`, `finding.use_protection`, `finding.input_validation` and `finding.uncertainty`",
-				"the code the evidence cites", "record that as an open question instead of guessing")
+				"read their meaning from the item's `finding` text and from the code the evidence cites",
+				"`finding.use_protection` quotes these answers",
+				"`finding.summary`, `finding.input_validation` and `finding.uncertainty` are partly fixed text", "record that as an open question instead of guessing")
 			if text := packetReadingNumbers(section); text != "" {
-				t.Errorf("packet reading names a number outside the example, which reads as a threshold: %q", text)
+				t.Errorf("packet reading states an amount outside the example, which reads as a threshold: %q", text)
 			}
 			if strings.Index(body, "## Read the packet") > strings.Index(body, triageHeading) {
 				t.Error("packet reading follows triage")

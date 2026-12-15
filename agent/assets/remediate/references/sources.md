@@ -66,11 +66,12 @@ that answer and 0.41 for the next choice `data_only`, so it was a close
 call, and the provider's separate confidence figure was 0.23.
 
 - **`probability`** against **`runner_up.probability`**: a small gap means
-  a close call between the two answers. Read the code the question is
+  a close call between those answers. Read the code the question is
   about before you rely on either.
 - **`confidence`** is the provider's separate figure for how sure the model
   was. Never compare it with the runner-up's probability.
-- **null** means the provider did not report the value. It is not zero.
+- **null** in a row's `probability`, `confidence` or `runner_up` means the
+  provider did not report the value. It is not zero.
 - **An empty `model_answers`** means there is no model answer to show. It
   says nothing about whether the code is safe.
 - **`status_from_assessment: false`** means a scanner rule set the status.
@@ -80,10 +81,11 @@ call, and the provider's separate confidence figure was 0.23.
   Check the other paths in the code yourself.
 - **What a question asks.** The packet names each question and answer
   but does not define them, and no installed file does either. Read their
-  meaning from the item's `finding.summary`, `finding.use_protection`,
-  `finding.input_validation` and `finding.uncertainty`, which the scanner
-  wrote from these answers, and from the code the evidence cites. When neither makes an answer clear, record that
-  as an open question instead of guessing.
+  meaning from the item's `finding` text and from the code the evidence
+  cites. `finding.use_protection` quotes these answers. `finding.summary`,
+  `finding.input_validation` and `finding.uncertainty` are partly fixed
+  text. When neither makes an answer clear, record that as an open
+  question instead of guessing.
 
 ## Triage investigation items
 

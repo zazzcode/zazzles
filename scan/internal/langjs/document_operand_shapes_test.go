@@ -9,7 +9,7 @@ import (
 // has a form where its sentence is stated and a form where the sentence would
 // not be literally true of the cited lines, so it is absent.
 func TestDocumentOperandObservations(t *testing.T) {
-	check := "export function mustString(v) { if (typeof v !== 'string') throw new Error('x'); }\n"
+	check := "export function mustString(v) { if (typeof v !== 'string') throw new Error('x'); }\nexport function validate(b) { return b; }\nexport function fail() { throw new Error('x'); }\n"
 	helper := "import { MongoClient } from 'mongodb';\nconst items = new MongoClient('mongodb://x').db('d').collection('items');\n" +
 		"export async function byName(n) {\n  return items.findOne({ name: n });\n}\n"
 	cases := []struct {
@@ -43,7 +43,7 @@ export default async function handler(req, res) {
   const { name } = req.body || {};
   mustString(name);
   return res.json(await items.findOne({ name }));
-}`, "It is passed there to `mustString(name)` (line 6), which was not read.", "", map[string]string{"lib/check.js": check}},
+}`, "It or its source is passed there to `mustString(name)` (line 6), which was not read.", "", map[string]string{"lib/check.js": check}},
 		{"body value reaching a helper names the helper", `import { byName } from '../../lib/by.js';
 export default async function handler(req, res) {
   const { name } = req.body || {};
@@ -74,6 +74,46 @@ export default async function handler(req, res) {
   const { name } = req.body || {};
   return res.json(await items.findOne({ name: { $eq: name } }));
 }`, "", "can hold any JSON value", nil},
+		// Item 1: a stopping typeof check that names the value by its source path.
+		{"typeof check through the source path", `export default async function handler(req, res) {
+  const { name } = req.body || {};
+  if (typeof req.body.name !== 'string') return res.status(400).json({});
+  return res.json(await items.findOne({ name }));
+}`, "", "can hold any JSON value", nil},
+		// Item 2: a call that takes the value's source object is listed.
+		{"source object passed to an unread call", `import { validate } from '../../lib/check.js';
+export default async function handler(req, res) {
+  const { name } = req.body || {};
+  validate(req.body);
+  return res.json(await items.findOne({ name }));
+}`, "It or its source is passed there to `validate(req.body)`", "", map[string]string{"lib/check.js": check}},
+		// A helper the value was traced through was read; it is not listed as unread.
+		{"parsed through a traced helper", `import { decode } from '../../lib/token.js';
+export default async function handler(req, res) {
+  const claims = req.headers['x-pass'] ? decode(req.headers['x-pass']) : null;
+  if (!claims?.sub) return res.status(401).json({});
+  return res.json(await items.findOne({ login: claims.sub }));
+}`, "JSON.parse returns any JSON value", "which was not read", map[string]string{"lib/token.js": "export function decode(token) {\n  return JSON.parse(Buffer.from(String(token), 'base64url').toString());\n}\n"}},
+		// Item 4: a typeof branch that calls a function may stop the request.
+		{"typeof branch that calls a function", `import { fail } from '../../lib/check.js';
+export default async function handler(req, res) {
+  const { name } = req.body || {};
+  if (typeof name !== 'string') fail();
+  return res.json(await items.findOne({ name }));
+}`, "", "can hold any JSON value", map[string]string{"lib/check.js": check}},
+		{"typeof branch that calls a function is not called non-stopping", `import { fail } from '../../lib/check.js';
+export default async function handler(req, res) {
+  const { name } = req.body || {};
+  if (typeof name !== 'string') { res.status(400); fail(); }
+  return res.json(await items.findOne({ name }));
+}`, "", "neither returns nor throws", map[string]string{"lib/check.js": check}},
+		// Item 5: long lists are capped.
+		{"long lists are capped", `import { a, b, c, d, e, f, g } from '../../lib/many.js';
+export default async function handler(req, res) {
+  const { name } = req.body || {};
+  a(name); b(name); c(name); d(name); e(name); f(name); g(name);
+  return res.json(await items.findOne({ name }));
+}`, "; and 2 more, which was not read.", "", map[string]string{"lib/many.js": "export const a = () => 1, b = () => 1, c = () => 1, d = () => 1, e = () => 1, f = () => 1, g = () => 1;\n"}},
 		// JSON.parse result: what the read statements contain.
 		{"parsed header", `export default async function handler(req, res) {
   const claims = JSON.parse(req.headers['x-claims'] ?? '{}');
@@ -84,7 +124,7 @@ export default async function handler(req, res) {
   const claims = JSON.parse(req.headers['x-claims'] ?? '{}');
   mustString(claims.sub);
   return res.json(await items.findOne({ name: claims.sub }));
-}`, "It is passed there to `mustString(claims.sub)`", "", map[string]string{"lib/check.js": check}},
+}`, "It or its source is passed there to `mustString(claims.sub)`", "", map[string]string{"lib/check.js": check}},
 		{"parsed value converted by a constructor", `export default async function handler(req, res) {
   const claims = JSON.parse(req.headers['x-claims'] ?? '{}');
   const id = new ObjectId(claims.sub);

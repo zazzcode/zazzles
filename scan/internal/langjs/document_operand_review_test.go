@@ -118,3 +118,73 @@ func TestDocumentOperandFactsRecallKept(t *testing.T) {
 		t.Errorf("a typeof-checked value is described as unchecked:\n%s", joined)
 	}
 }
+
+// TestDocumentOperandFactsNonStoppingWording: the sentence about a check that
+// does not return says only that this statement does not stop the request; a
+// later statement may still stop it.
+func TestDocumentOperandFactsNonStoppingWording(t *testing.T) {
+	handler := `export default async function handler(req, res) {
+  const { name } = req.body || {};
+  if (typeof name !== 'string') res.status(400);
+  if (res.headersSent) return;
+  return res.json(await items.findOne({ name }));
+}`
+	joined := strings.Join(operandFactTexts(operandRecord(t, handler, nil)), "\n")
+	if !strings.Contains(joined, "so this statement does not stop the request when its test is true") {
+		t.Errorf("the non-stopping check is not described:\n%s", joined)
+	}
+	if strings.Contains(joined, "still run") {
+		t.Errorf("the sentence claims what later statements do:\n%s", joined)
+	}
+}
+
+// TestDocumentOperandFactsRouteMiddleware: a route that passes callables before
+// its handler gets the clause that route middleware is not covered.
+func TestDocumentOperandFactsRouteMiddleware(t *testing.T) {
+	for _, c := range []struct{ name, route string }{
+		{"validation chain", `app.post("/x", body("name").isString(), handler);`},
+		{"middleware function", `app.post("/x", onlyStrings, handler);`},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			files := map[string]string{
+				"package.json": `{"dependencies":{"express":"4.18.0","mongodb":"6.0.0","express-validator":"7.0.0"}}`,
+				"server.js": `const express = require("express");
+const { body } = require("express-validator");
+const { MongoClient } = require("mongodb");
+const items = new MongoClient("mongodb://x").db("d").collection("items");
+const app = express();
+app.use(express.json());
+const onlyStrings = (req, res, next) => (typeof req.body.name === "string" ? next() : res.status(400).end());
+async function handler(req, res) {
+  const { name } = req.body;
+  return res.json(await items.findOne({ name }));
+}
+` + c.route + `
+app.listen(3000);
+`,
+			}
+			root := t.TempDir()
+			for name, text := range files {
+				writeSource(t, root, name, text)
+			}
+			r, err := Analyze(root, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			found := false
+			for _, u := range r.Uses {
+				if u.Kind != "nosql_query_candidate" || u.APIModel == nil || u.APIModel.ID != "mongodb-document-query-v1" {
+					continue
+				}
+				found = true
+				joined := strings.Join(operandFactTexts(u), "\n")
+				if !strings.Contains(joined, "can hold any JSON value") || !strings.Contains(joined, "Route middleware and validation that run before the handler are not covered") {
+					t.Errorf("no middleware clause:\n%s", joined)
+				}
+			}
+			if !found {
+				t.Fatal("no MongoDB driver operation recorded")
+			}
+		})
+	}
+}

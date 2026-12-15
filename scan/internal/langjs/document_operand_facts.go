@@ -3,7 +3,6 @@ package langjs
 import (
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -332,6 +331,30 @@ func mentions(m *sourceModule, n *sitter.Node, name string) []*sitter.Node {
 
 var answerMethods = map[string]bool{"status": true, "sendStatus": true, "json": true, "send": true, "end": true, "writeHead": true}
 
+// onlyAnswerCalls reports a branch whose every call answers the request
+// (res.status(400).json(...)): a call of any other function may stop it.
+func onlyAnswerCalls(m *sourceModule, n *sitter.Node) bool {
+	ok := true
+	var walk func(*sitter.Node)
+	walk = func(x *sitter.Node) {
+		if !ok {
+			return
+		}
+		if x.Kind() == "call_expression" || x.Kind() == "new_expression" {
+			fn := x.ChildByFieldName("function")
+			if fn == nil || fn.Kind() != "member_expression" || !answerMethods[memberName(m, fn)] {
+				ok = false
+				return
+			}
+		}
+		for i := uint(0); i < x.NamedChildCount(); i++ {
+			walk(x.NamedChild(i))
+		}
+	}
+	walk(n)
+	return ok
+}
+
 // answers reports a call in n that answers the request (res.status(400) and the like).
 func answers(m *sourceModule, n *sitter.Node) bool {
 	found := false
@@ -441,8 +464,8 @@ func checkFacts(m *sourceModule, prior []*sitter.Node, values []operandValue) []
 				continue
 			}
 			stops := exitsBlock(m, cons)
-			if !stops && st.ChildByFieldName("alternative") == nil && answers(m, cons) {
-				out = append(out, operandFact{m, st, codeText(m, st) + " (line " + lineOf(st) + ") answers the request but neither returns nor throws: the statements after it, including the call, still run when its test is true."})
+			if !stops && st.ChildByFieldName("alternative") == nil && answers(m, cons) && onlyAnswerCalls(m, cons) {
+				out = append(out, operandFact{m, st, codeText(m, st) + " (line " + lineOf(st) + ") answers the request but neither returns nor throws, so this statement does not stop the request when its test is true."})
 				continue
 			}
 			if !stops {
@@ -477,19 +500,6 @@ func checkFacts(m *sourceModule, prior []*sitter.Node, values []operandValue) []
 			out = append(out, catchFacts(m, st, prior[si+1:], values)...)
 		}
 	}
-	return out
-}
-
-func uniqueSorted(in []string) []string {
-	seen := map[string]bool{}
-	out := []string{}
-	for _, s := range in {
-		if !seen[s] {
-			seen[s] = true
-			out = append(out, s)
-		}
-	}
-	sort.Strings(out)
 	return out
 }
 
@@ -711,7 +721,7 @@ func (p *operandProof) parsedValueFacts(values []operandValue) []operandFact {
 		if args == nil || len(namedArgs(args)) != 1 {
 			continue
 		}
-		read, ok := p.readObservation(v.label, v.names)
+		read, ok := p.readObservation(v)
 		if !ok {
 			continue
 		}

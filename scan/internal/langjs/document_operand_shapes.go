@@ -9,31 +9,13 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// What a request value can be when it reaches a database package operation.
-//
-// The judge answers in one pass. In a measured run it acted on a fact that
-// stated the consequence for the value's type ("it can be any JSON value") and
-// did not act on facts that left that last step to it ("the check neither
-// returns nor throws"). These facts state the shape a value can have at the
-// call, or what a helper on its way does to keys, where the syntax settles it:
-//
-//   - a value of the JSON request body that reaches the call by reads and
-//     assignments only, with no check that stops the request and no conversion;
-//   - a value that passes through a helper that removes keys that begin with $
-//     (at the top level only, or at every depth), or through a JSON.parse
-//     reviver that removes such keys or builds regular expressions;
-//   - the output of a closed zod object schema of primitive fields;
-//   - a lookup in a constant object of literals, guarded by an own-key test,
-//     with a literal fallback;
-//   - a computed key that is one of the string literals the code lists;
-//   - the operand of $in or $nin.
-//
-// A fact describes the value; it never says whether the call is safe.
+// Observations about a request value on its way to a database package
+// operation: a request-body value that reaches the call unchanged, and helpers
+// or revivers on its way that leave keys or build patterns. Each sentence says
+// what the cited lines show; none leans toward data_only (owner direction,
+// 2026-12-14: recall first).
 
 var requestBody = regexp.MustCompile(`^[A-Za-z_$][\w$]*\.body\b`)
-
-// plainKinds are transfers that move a value without changing it.
-var plainKinds = map[string]bool{"expression": true, "field_projection": true, "assignment": true, "property_read": true, "parameter_binding": true, "await": true}
 
 func (p *operandProof) valueShapeFacts(values []operandValue) []operandFact {
 	var out []operandFact
@@ -60,7 +42,7 @@ func (p *operandProof) bodyValueFacts(values []operandValue) []operandFact {
 		if reassigned(m, prior, v.names) {
 			continue
 		}
-		read, ok := p.readObservation(v.label, v.names)
+		read, ok := p.readObservation(v)
 		if !ok {
 			continue
 		}

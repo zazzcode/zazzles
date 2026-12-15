@@ -209,5 +209,27 @@ observations on members/options, desk/checkin, desk/enter and reports/run.
 
 | AC | Criterion | Status |
 |---|---|---|
-| N14 | No sentence leans toward `data_only`; every kept sentence is literally true of its cited lines | Met offline |
-| N15 | Paid check: vulnerable Confirmed not below N4; none Protected that is vulnerable | Pending the lead's run |
+| N14 | No sentence leans toward `data_only`; kept sentences state only what the cited lines show (with the round-6 fixes below) | Met offline |
+| N15 | Paid check: vulnerable Confirmed not below N4; none Protected that is vulnerable | Met (lead's run, head `ed706a9c`; one application, one model): vulnerable Confirmed 52 of 54, safe Confirmed 14 of 67 (up from 8, accepted under the recall-first direction), 6 Protected controls, no vulnerable route Protected |
+
+### 2026-12-14 — Round 6: third review passed; wording made literal
+
+The third independent review of the recall-first rework passed with no blocking item. Its non-blocking items are
+fixed, each with a test in `TestDocumentOperandObservations`, `TestDocumentOperandFactsNonStoppingWording` or
+`TestDocumentOperandFactsRouteMiddleware`:
+
+- The value is also named by its source path with each field projection, so `typeof req.body.name` counts as a
+  test of `name`; a call that takes the source object (`validate(req.body)`) is listed as unread.
+- The route-middleware clause is added when the route registration passes callables before its handler, not
+  only for middleware evidence.
+- The non-stopping check says only that this statement does not stop the request.
+- A `typeof` branch that calls anything other than a response method counts as possibly stopping; such a
+  branch gets no non-stopping sentence.
+- Lists stop at five items and count the rest; stale comments and unused helpers are removed.
+- A function the value's own steps pass through (a decoder whose JSON.parse produced it) is not listed as unread.
+- Offline against N5: 2 of 128 requests change (`sign-in/partner`: the non-stopping wording; `desk/pass`: an
+  emptiness test is no longer listed as another check), 126 are byte-identical.
+
+| AC | Criterion | Status |
+|---|---|---|
+| N16 | Each round-6 item has a test; gates green | Met offline |

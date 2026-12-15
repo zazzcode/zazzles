@@ -124,7 +124,8 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   first. A fact only exposes a possible weakness; none leans toward `data_only` or Protected. Each sentence cites
   its line and is literally true of the lines it cites; a fact about what is absent says only what the scanner
   read. A record with no fact keeps its request byte for byte. The facts:
-  - a check of a value that answers the request (`res.status(400)`) but neither returns nor throws;
+  - a check of a value whose branch only answers the request (`res.status(400)`) and neither returns nor
+    throws: this statement does not stop the request;
   - a check that tests a converted copy (`String(x).length`) of a value, when the steps read from the value
     to the call do not apply that conversion;
   - a `try` that converts a value in place, with a `catch` that neither stops the request nor replaces it;
@@ -135,9 +136,13 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
     assignments and returns only (not under a comparison operator, `$in`, `$nin` or `$literal`): the sentence
     says which handler lines were read (those before the call and the one with it), that they contain no
     `typeof` test of the value that can stop the request and no conversion of it, lists other stopping checks
-    there that test it and calls there that take it and were not read (standard-library calls are not
-    listed), and says when the function that holds the call or route middleware is not covered. It is not
-    stated when the lines read contain such a `typeof` test or conversion;
+    there that test it and calls there that take it or its source object and were not read (standard-library
+    calls are not listed; each list stops at five items and counts the rest), and says when the function that
+    holds the call is not covered, and when route middleware is not covered (middleware or validation
+    evidence on the record, or a route registration that passes callables before its handler). The value is
+    named by its local names and by its source path with each field projection (`req.body.name`). It is not
+    stated when the lines read contain such a `typeof` test or conversion; a `typeof` test in an `if` whose
+    branch calls anything other than a response method counts as one that can stop the request;
   - a helper whose every return is `Object.fromEntries(Object.entries(p).filter(([k]) => !k.startsWith('$')))`
     on its parameter, without a self-call on the remaining values: it removes such keys only at that level;
   - a `JSON.parse` reviver whose body contains `new RegExp(...)`.

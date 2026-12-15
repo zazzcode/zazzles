@@ -345,13 +345,16 @@ func TestSharedCodeWrappers(t *testing.T) {
 var updateSharedCodeCapture = flag.Bool("update-shared-code-capture", false, "rewrite the pinned shared code captures")
 
 // sharedCodeCaptures are judged reports of this scanner for the JavaScript,
-// Next.js and hostile-text fixtures, pinned so that both saved-report readers
-// read real scanner output with operation, value step and wrapper places.
+// Python, PHP, Next.js and hostile-text fixtures, pinned so that both
+// saved-report readers and the Agent's packet read real scanner output with
+// operation, value step and wrapper places.
 var sharedCodeCaptures = []struct {
 	file, fixture, families string
 	files                   map[string]string
 }{
 	{"testdata/shared-code-capture/js/findings.json", "js", "sql,xss", nil},
+	{"testdata/shared-code-capture/py/findings.json", "py", "sql,xss", nil},
+	{"testdata/shared-code-capture/php/findings.json", "php", "sql,xss", nil},
 	{"testdata/shared-code-capture/next/findings.json", "next", "command", nil},
 	{"testdata/shared-code-capture/hostile/findings.json.gz", "", "sql,xss", sharedHostileApp},
 }

@@ -11,9 +11,12 @@ excluded files keep the finding open.
 
 Keep the validated native report, independent job record and unmodified
 `scan-inspect` output together. Pin their hashes before evaluation. For a
-repair, require a bound item with `action` set to `repair` and permission
-for the change. Check holds before editing. Keep investigation items open
-until fresh Scan evidence supports a repair. Preserve excluded callers and
+repair, require a bound item with `action` set to `repair`, or an eligible
+investigation item that triage found needs a change, and permission for the
+change. Check holds before editing. Before selecting work,
+[triage eligible investigation items](#triage-investigation-items).
+Keep the other investigation items open until fresh Scan evidence
+supports a repair or makes them eligible. Preserve excluded callers and
 protected controls. A project standard guides implementation once the
 finding exists. It cannot add work to the scan.
 
@@ -26,6 +29,86 @@ run for missed findings. Route misses to scanner review. After a scanner
 change, rebuild it, repeat reporting on the original inputs and recheck
 the new inventory. Keep the old evidence. If an implementer sees evaluation
 material, set the attempt aside and restart in a fresh context.
+
+## Triage investigation items
+
+Code Scan surfaces potential vulnerabilities. Triage decides whether each
+one needs a change. Decide eligibility from the saved Scan evidence only.
+Run `scan-inspect --evidence` and join each item's `use_id` to its
+`judgments` row. Triage needs that row. An item is eligible when all of
+these hold:
+
+- The item's `kind` and the row's `api_model_id` match an entry in the
+  triage operation list below.
+- The intake `binding` is `bound` and the item's `action` is `investigate`.
+- Its `status` is `needs_review`, `needs_evidence` or `supported_potential`.
+- Its `assessment_state` is `completed`. Its `judgments` row shows
+  `completed`, or `reused` from a completed origin.
+
+Triage operation list:
+
+- Kind `nosql_query_candidate` with `api_model_id`
+  `mongodb-document-query-v1`, a MongoDB document operation.
+
+This list is the only place that sets the scope. A product decision dated
+2026-12-14 limits triage to this operation. A later decision extends it by
+adding an entry here. The kind alone is not enough. The same kind can name
+another operation contract, such as an ORM filter object. That item is not
+eligible. Neither is an item of another kind, even when its judged Review
+completed, nor an item whose row has a null `api_model_id`. Keep those
+open until fresh Scan evidence supports a repair.
+
+The assessment examined the item and did not establish protection. A
+false `execution_complete` means the judgment is partial. Verification
+still treats it as inconclusive. For triage, record it as a limit and
+make your own reading cover the paths the judgment did not examine.
+
+Check `holds` and the item's `blockers` for its `work_id`, including
+`coverage_incomplete`. Record each with the disposition. Holds stay in
+force for verification.
+
+An item whose assessment did not run is not eligible by default. This
+covers `not_run`, `failed`, `evidence_gate`, `observation_only` and other
+skip gates. Nothing has examined it yet. Keep it as an investigation.
+To make it eligible, the operator resolves the recorded reason and runs
+the eligible judgment within the grant. See
+[Recheck the same operation](#recheck-the-same-operation).
+Use the fresh capture for triage.
+
+For each eligible item, read the caller and the code it reaches. Reach
+one disposition and attach its proof:
+
+- **`repaired`**. Apply the rules for repair items, including permission
+  for the change. Write a behavior test
+  that fails before and passes after. Make the smallest supported change.
+  [Choose the repair](#choose-the-repair) and follow the
+  [regression checklist](behavior.md).
+- **`no_change`**. The code is already safe for the stated claim. Add a
+  test that pins the protective behavior. Add a negative control showing
+  that the test fails when the protection is removed. Write one paragraph
+  explaining why, citing the protective lines.
+- **`needs_owner`**. The answer depends on intended scope, ownership or
+  business rules. The evidence and project standards do not state them.
+  Record the question. Do not guess.
+
+For each caller, also state whether a plain, well-typed request value can
+still reach data or effects that the route appears meant to restrict, such
+as another user's records. Removing injection can leave this open. Record
+the answer with the disposition. If the intended scope is unclear, the
+disposition is `needs_owner`. Report reachable restricted data as a separate
+observation with a failing test. It adds no work to the scan.
+
+Keep the original `work_id`, `status` and `action` in the triage record.
+Triage never rewrites scanner evidence. It never turns an investigation
+into a repair item. A `repaired` or `no_change` disposition is the agent's
+claim. Every triaged item stays open in the work list, with the disposition
+attached, until an independent disposition, independent verification and a
+comparable rescan accept it. A scanner that still reports the item keeps it
+open regardless. A missing report does not close it.
+
+The isolation rules above still apply. Use only scan evidence, source,
+project standards and ordinary behavior tests. Protected controls remain
+regression controls. A missing finding or a zero count closes nothing.
 
 ## Choose the repair
 
@@ -80,7 +163,8 @@ the missing evidence and continue unaffected work.
    A subject beginning with `row:` identifies an inventory coverage row.
    `confirmed_vulnerability` and `poor_practice` enter repair.
    `needs_review`, `needs_evidence` and `supported_potential` enter
-   investigation. Preserve protected claims as controls. A focused assessment
+   investigation. [Triage](#triage-investigation-items) the eligible
+   items. Preserve protected claims as controls. A focused assessment
    on unchanged baseline source adds investigation evidence. Keep the
    original classification and use full independently bound captures for
    comparison and verification. Plan a failing regression check, normal
@@ -131,8 +215,9 @@ Compare the same entry, invocation, family, policy and operation on both
 revisions. Preserve the original full runs. Run `scan-inspect --evidence REQUEST.json`
 on each and match the item's `use_id` in `judgments`. Follow `reused_from` within
 that capture. Missing rows and false `execution_complete` leave judgment
-inconclusive. Check splits, follow-ups, stop reasons and `judgment.counts`
-in `scan-run.json`. Join the exact use in `judgment.uses`. Read the actual
+inconclusive for verification. [Triage](#triage-investigation-items)
+records a false `execution_complete` as a limit instead. Check splits,
+follow-ups, stop reasons and `judgment.counts` in `scan-run.json`. Join the exact use in `judgment.uses`. Read the actual
 assessment in `findings.json`. Reconcile provider attempts separately.
 
 - **Skipped.** Read the gate. Resolve `family_filter`, `request_cap` or
@@ -165,7 +250,9 @@ A Review item needs an independent `investigation` disposition for the
 exact comparison that raised it. Retain every earlier unresolved review.
 If the observation simply disappears, `claim_missing` remains held even
 after that disposition. A passing test and a removal record earn no repair
-credit for this transition. Preserve the original classification.
+credit for this transition. Preserve the original classification. A
+triage disposition is the agent's claim. It cannot replace this
+independent disposition.
 
 If the work later becomes actionable, retain that capture. Use it as the
 before side for discriminating caller tests against observed protection.

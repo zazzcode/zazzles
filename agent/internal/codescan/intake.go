@@ -185,7 +185,7 @@ func inspect(req Request, evidence bool) (Intake, error) {
 	}
 	result = Intake{Schema: Schema, Kind: "intake", Binding: "inspection", Pins: c.pins(), Items: c.items, Counts: c.counts, CarryForward: []CarryResult{}, Holds: []Hold{}, NextSteps: []string{}}
 	if evidence && c.manifest != nil && c.manifest.Judgment != nil {
-		result.Judgments = intakeJudgments(c.manifest.Judgment)
+		result.Judgments = intakeJudgments(c.manifest.Judgment, c.index.uses)
 	}
 	if req.Mode == "bind" {
 		result.Pins.RunID = nonempty(req.RunID)

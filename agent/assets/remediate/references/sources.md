@@ -314,7 +314,9 @@ the missing evidence and continue unaffected work.
    comparison and verification. Plan a failing regression check, normal
    behavior and an unaffected control.
 3. Once authorized, make one small change. Repeat the tests and rescan the
-   affected caller. [Check the operation and judgment](#recheck-the-same-operation).
+   affected caller. Never limit how many findings are judged; to scan less,
+   scan one route, GraphQL resolver or entry.
+   [Check the operation and judgment](#recheck-the-same-operation).
    If its ID changed, retrieve a fresh full inventory.
    Run `scan-locate` with a private JSON request containing `schema` set to
    `zazzles.agent.scan-location/v1` and the original and current complete
@@ -364,8 +366,9 @@ records a false `execution_complete` as a limit instead. Check splits,
 follow-ups, stop reasons and `judgment.counts` in `scan-run.json`. Join the exact use in `judgment.uses`. Read the actual
 assessment in `findings.json`. Reconcile provider attempts separately.
 
-- **Skipped.** Read the gate. Resolve `family_filter`, `request_cap` or
-  `request_preflight` within the grant. For `evidence_gate`, obtain the
+- **Skipped.** Read the gate. Resolve `family_filter` or `request_preflight`
+  within the grant. A `request_cap` gate comes from a limited test run;
+  rescan the same entry without a limit. For `evidence_gate`, obtain the
   missing evidence first. An `observation_only` use requires separate proof.
   For failed or unrun cases resolve the recorded failure or stop. Rerun
   the same eligible use when authorized and retain both attempts. Keep

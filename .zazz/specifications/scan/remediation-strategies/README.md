@@ -57,9 +57,9 @@ applications were used to develop the scanner.
 | 3 | [02 Strategy cards](02-strategy-cards.md) | One installed card per strategy, the router and the installer support | 01, with its selection check passed |
 | 4 | [04 Attempt limit and review log](04-attempt-limit-and-review-log.md) | At most three failed attempts for an item over all runs, and a report for the owner | 02 |
 | 5 | [The design test](02-strategy-cards.md#5-the-design-test) | Proof that 00, 01, 02 and 04 work together, with the pass rule fixed now | 00, 01, 02, 04 installed |
-| Beside | [03 Record reach question](03-record-reach-question.md) | One model question about which records an ordinary request can reach, tested before it ships | Experiment: none. Product change: 01 |
+| Beside | [03 Record reach question](03-record-reach-question.md) | One model question about which records an ordinary request can reach. **Its experiment failed on 2026-12-15; it does not ship** | None |
 
-No other repair work on applications starts before the design test passes. 03 is not part of that test. Until it ships, the
+No other repair work on applications starts before the design test passes. 03 is not part of that test and does not ship. The
 card for record access is reached through `authorization_candidate` findings and the reach question in the installed
 guidance.
 
@@ -98,7 +98,7 @@ refresh of an older installation with edited standards, verify, rollback and rem
 | Work | Decision (lead default, 2026-12-15, open to the owner's revision) |
 | --- | --- |
 | Operand observations in the MongoDB request, six known false statements | Finish first. The fix branch `scan-operand-observation-truth` needs one wording change and a review. False text in a request is not left in place |
-| `scan-document-filter-scope` and document scopes 2 and 3 | Stop. 03 asks the model the question they tried to derive from syntax, for every language. Revisit only if the 03 experiment fails |
+| `scan-document-filter-scope` and document scopes 2 and 3 | Stop. 03 asked the model the same question for every language and failed its experiment. This stays stopped: its own reviews failed three times. A new attempt at either needs a new proposal |
 | `scan-operand-positions` and its presentation slice | Park. One tested fix is known. It helps comparison of repaired operations, not strategy selection |
 | `scan-protection-forms` | Absorb. 02 cards name the recognized forms from the accepted catalog. A per-finding list is not needed to choose a strategy |
 | Repairs of sample applications | Paused until the design test passes |
@@ -111,3 +111,4 @@ refresh of an older installation with edited standards, verify, rollback and rem
   explicit, and the use check became the paired design test.
 - 2026-12-15 · Second independent check of the rewritten series. Rule 7 now names the existing probability floor of two
   policies, which it had denied.
+- 2026-12-15 · The 03 experiment failed and 03 does not ship. The build order and the design test do not depend on it.

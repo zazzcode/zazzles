@@ -88,5 +88,5 @@ before any request and without the answers.
 
 Three of the four unaccepted JavaScript slices tried to derive which records a query can reach, where a value lands, and which protection fits a
 place. Each ended with a short list of open findings after three reviews, always from a shape the rules had not listed.
-The same intent was plain to a reader. The next attempt asks the model:
-[record reach question](../../specifications/scan/remediation-strategies/03-record-reach-question.md).
+The same intent was plain to a reader. Asking the model about it failed its first test too:
+[record reach](record-reach.md).

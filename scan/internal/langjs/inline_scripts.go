@@ -25,6 +25,9 @@ func AnalyzeInlineScripts(texts *parse.TextSources, scripts []InlineScript, out 
 		return err
 	}
 	set := &moduleSet{root: texts.Root(), parsers: parsers, modules: map[string]*sourceModule{}, allowed: map[string]bool{}, text: texts}
+	if newModuleSetHook != nil {
+		newModuleSetHook(set)
+	}
 	defer set.close()
 	for _, script := range scripts {
 		snapshot, _ := texts.Get(script.File)

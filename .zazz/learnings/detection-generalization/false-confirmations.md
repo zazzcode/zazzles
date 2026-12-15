@@ -42,12 +42,39 @@ So confidence tells an engineer what to check first. It cannot decide a status. 
 
 | # | Lead | Cost to decide | What is known |
 | ---: | --- | --- | --- |
-| 1 | Ask a second question for weak confirmed answers only: write one request that does this and trace it to the call. A failure moves the finding to Review, never to Protected | 110 requests | Differs from the rejected two-wording test: another question, weak records only, and it can only downgrade. Needs the owner's approval |
+| 1 | Ask a second question for weak confirmed answers only: write one request that does this and trace it to the call | Spent: 108 requests | **Failed on `gpt-6-luna`**, see below. Do not build it |
 | 2 | Reword answer choices that a safe form satisfies, and the mysqli contract sentence | 130 requests | Wording changes move other answers. One rewording cost five true findings |
-| 3 | A second model for weak answers | 55 requests | Gemini confirmed 4 of 71 lab controls where `gpt-6-luna` confirmed 15. One family measured |
+| 3 | A second model for weak answers | Spent: 108 requests | Gemini with the question of lead 1 does far better, see below. Combining two models was not registered before the run, and it would break the rule that a scan has one judge |
 
 Scanner rules to correct whatever the leads show: a `$where` substring that fires on a constant operand, the string-built
 SQL rule on listed names and converted values, and the upload fact that reports a client file name the code replaces.
+
+## Result of lead 1: the second question (2026-12-15)
+
+**It failed on the standing judge.** Records: the 55 confirmed findings whose deciding answer was below 0.70, from the lab
+(27), DVWA (23) and vulnerable-node (5). Two share one request, so each arm is 54 requests. The arm kept the evidence bytes and replaced the questions with
+one: "Write one concrete request value that does this, and trace it line by line to the call", with the choices `reaches`,
+`stopped` and `cannot_tell`. The control is the original request with one neutral sentence. One attempt each, none failed.
+
+| Rule, fixed before the run | `gpt-6-luna` | Gemini, same requests |
+| --- | --- | --- |
+| At least 9 of 13 false lab findings move to Review | 5, **fails** | 12 |
+| At most 1 of 14 weak true lab findings moves in the arm only | 4, **fails** | 1 |
+| No weak true finding elsewhere (21) moves in the arm only | 7, **fails** | 0 |
+| The arm moves more findings than the control | 19 against 10 | 18 against 20, **fails** |
+| None becomes Protected | 2, both safe code in the control | 4, all safe code in the control |
+
+- On `gpt-6-luna` the second answer is as weak as the first. It moved 5 of 20 false findings and 14 of 35 true ones, so it
+  does worse than no second question.
+- On DVWA it called all 7 false SQL findings reachable.
+- Gemini fails the third rule only because its own control already moves 17 of the 20 false findings. It answers the
+  original question better, so the second one adds little there.
+- **Not registered, so a lead and not a result:** Gemini's answer to the second question, applied to the weak findings of
+  `gpt-6-luna`, moves 17 of 20 false and 1 of 35 true. The neutral sentence alone moves 7 and 3 on `gpt-6-luna`.
+
+Limits: the model returns closed choices only, so no written value was seen. One application was read during development.
+All four were used to develop the scanner. Most labels have one reader. The 17 new DVWA labels were made from source
+before any request and without the answers.
 
 ## Extracting intent from syntax
 

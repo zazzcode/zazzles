@@ -23,6 +23,36 @@ The percentage is the share of Confirmed routes that are vulnerable.
 
 On one full Juice Shop scan each, with identical evidence, Gemini found 36 of 41 keyed positives and `gpt-6-luna` 41 ([run record](../../evaluation/gemini-sample-runs-20261127.md#juice-shop-model-or-scanner)). A `gpt-6-luna` rerun on the same scanner reproduced the published report byte for byte, so the gap is the model. Four of the five rows are mass-assignment writes of an owner foreign key (`UserId`) that the request carries only as a name hint; `gpt-6-luna` called them privileged at 0.07 to 0.64, Gemini not sensitive at 0.52 to 0.74. Where the evidence leaves a question open, the two models fall on different sides of it; adding the source fact is the fix, not choosing the model.
 
+## Four applications, all families with a label (2026-12-15)
+
+245 original requests of scanner build `38642830`, in the form the Gemini adapter sends, were sent once and judged by the scanner's own policy offline.
+The `gpt-6-luna` answers are the saved ones from the same evidence. Counts are Confirmed findings. A lab row is a route.
+
+| Application | Label | Records | `gpt-6-luna` | Gemini |
+|---|---|---:|---:|---:|
+| Lab, JavaScript | True | 72 | 69 | 70 |
+| | False | 77 | 13 | 3 |
+| DVWA, PHP | True | 40 | 37 | 36 |
+| | False | 9 | 9 | 3 |
+| vulnerable-node, JavaScript | True | 12 | 12 | 12 |
+| ThreatByte, Python | True | 7 | 5 | 5 |
+| | False | 1 | 0 | 0 |
+| **All** | **True** | **131** | **123** | **123** |
+| | **False** | **87** | **22** | **6** |
+
+- **Same recall, about a quarter of the false findings.** Gemini confirmed no false finding that `gpt-6-luna` did not.
+- **No true finding was Protected** by Gemini.
+- **Gemini is surer when right.** Its confirmed true findings are below 0.70 in 10 of 124 answers, against 34 of 124.
+- **Gemini is not stable near the line.** One neutral sentence changed the outcome of 5 of 54 weak records.
+- Two of its four misses against `gpt-6-luna` are XSS findings it called vulnerable at 0.76 and 0.80. The policy sent them
+  to Review because it answered the encoding question `unknown`. That is a policy rule written against the other model.
+
+**Why this does not decide a switch.** Outside the lab, the false records were chosen among what `gpt-6-luna` confirmed. A
+false finding that only Gemini makes there is not counted. Only two groups have ten or more false records: MongoDB on the
+lab, and no other. The rule set before the run asked for at most 2% fewer true findings in every application and fewer
+false ones in each. DVWA lost one of 37, and two applications have too few false records to show anything. Juice Shop
+above still stands at 36 of 41 against 41.
+
 ## What makes the comparison fair, and what does not
 
 | Point | Detail |
@@ -56,7 +86,8 @@ On one full Juice Shop scan each, with identical evidence, Gemini found 36 of 41
 
 ## Not measured
 
-- Any family other than NoSQL on Gemini. One judged Juice Shop scan on Gemini, compared with the saved gpt-6-luna answers,
-  would show it.
+- False findings that only Gemini makes outside the lab. A full Gemini scan of one application with its new findings labeled
+  from source would show it.
+- Families with fewer than ten true or ten false records. Outside MongoDB and SQL most have one to five.
 - Cost and speed side by side. The owner states the cost is equivalent (2026-11-26).
 - A third model.

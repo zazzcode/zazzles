@@ -47,9 +47,9 @@ When a finding gets its own page is stated in the [learnings root](../README.md#
 | [Judge requests](judge-requests.md) | What to send, what not to trim, certainty and stability |
 | [Package and library knowledge](package-knowledge.md) | Drivers, ORMs, versions, validators, NoSQL: what generalizes and what is specific |
 | [Experiment method](experiment-method.md) | How to test a change so that the result can be believed, and the mistakes made |
-| [False confirmations](false-confirmations.md) | Why the scan confirms safe code, how confidence relates to it in three languages, and the leads to reduce it (2026-12-15) |
+| [False confirmations](false-confirmations.md) | Why the scan confirms safe code, how confidence relates to it in three languages, why a second question on weak answers failed, and the leads that remain (2026-12-15) |
 | [Open leads](open-leads.md) | What could become a change, in order, and what a pull request needs |
-| [Judge model comparison](judge-model-comparison.md) | Gemini and gpt-6-luna on identical requests: what differs, what makes the comparison fair, what is not measured (2026-11-26) |
+| [Judge model comparison](judge-model-comparison.md) | Gemini and gpt-6-luna on identical requests: what differs, what makes the comparison fair, what is not measured (2026-11-26, four applications added 2026-12-15) |
 | [Request wording and agreement](request-wording-and-agreement.md) | Why text changes reshuffle answers, why added facts and two-wording agreement were not kept (2026-11-26) |
 | [SQL driver independence](sql-driver-independence.md) | Which SQL drivers each language recognizes today; package origin and SQL-text recognition against the contract records; a driver-free judge request against the contract request, and records made with no contract across 27 driver forms, on Gemini (2026-11-26) |
 | [Database package operations](database-package-operations.md) | Recording MongoDB operations by package origin; the judge-request experiments in order; strategies that work, show promise, or do not (2026-11-25) |

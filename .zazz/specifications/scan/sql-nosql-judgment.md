@@ -46,15 +46,19 @@ Use the existing [execution discipline](../../docs/agent-execution-discipline.md
 
 ## Rule for observations
 
-Owner decision, 2026-12-15. An operand observation (`scanner_facts`) says only what the cited lines contain
-as text. Each sentence must pass one question: could a person who sees only these lines, and knows nothing
-else about the program, check it word for word? If not, change it or delete it. No observation states a
-consequence (what a value holds, whether the request stops, what a call or function does at run time) or an
-equality of values. Quoting a line is always allowed. The query-language notes already explain what
-operators, patterns and `$` strings do; the model draws the consequence. The scanner's trace and syntax
-checks may select which lines are described, but no sentence relies on them. Tests check every emitted
-sentence against a list of consequence words (`consequenceWords` in
-`scan/internal/langjs/document_operand_facts_test.go`).
+Owner decision, 2026-12-15, revised the same day after the paid run of `823c79de`. Each operand
+observation (`scanner_facts`) sentence is one of:
+
+- (a) what the cited lines contain, checkable word for word by a person who sees only those lines;
+- (b) where a value comes from, when the scanner traced every step and lists them;
+- (c) a rule of JavaScript, JSON or MongoDB that is true in every program, from the fixed list
+  `operandRules` in `scan/internal/langjs/document_operand_facts.go`, pinned by `TestOperandRulesPinned`;
+- (d) what the statement does not cover.
+
+No sentence says what this program does as a result. `checkNoConsequence` applies the consequence-word test
+to (a) and (b) on every record the operand tests build, after the rules of (c) are taken out. A line in
+another file than the fact's own is named with its file. No record may lose its facts:
+`checkFactBaseline` compares each record's fact count with `testdata/operand_fact_counts.json`.
 
 ## Implementation and review change log
 
@@ -476,3 +480,73 @@ moved to the new text.
 | N30 | No emitted sentence contains a consequence word | Met: `checkNoConsequence` in `operandRecord` |
 | N31 | The rule is in this contract and in the database-injection guide | Met |
 | N32 | Gates green | Met offline; paid result to be re-measured by the lead |
+
+### 2026-12-15 — Round 7, r6: sentences by kind, no record loses facts
+
+The paid run of `823c79de` failed (44 of 54 vulnerable routes confirmed, 52 needed; safe unchanged at 14 of
+67): the model needs the general rules and the traced source. Lead decision: restore group 1, keep text
+plus a rule for the three sentences that failed review, and gate on fact counts.
+
+**Sentences** (kind in brackets):
+
+| Fact | Sentence |
+|---|---|
+| Body value (b, a, d, c) | "`x` is read from the request body and reaches the call without a conversion: each step traced after it is …. The handler statements read, lines A to B (those before the call and the one with it), contain no `typeof` test of `x`[ outside the condition of the if statement at line N]. It or its source is passed there to …, which was not read. The function that holds the call, `f` (line N[ of `file`]), is not covered by this statement. Route middleware and validation that run before the handler are not covered by this statement. A field of a JSON request body can hold any JSON value, an object or an array included." |
+| `JSON.parse` value (b, a, d, c) | "`x` comes from `JSON.parse(…)` (line N) and reaches the call without a conversion: …" with the same middle and "JSON.parse returns any JSON value, an object or an array included." |
+| Sibling (a) | "… apply `typeof` to `a`, another property of the object pattern at line N that binds `b`, and not to `b`"; renamed: "`a`, bound by another property (`x`)"; several: "`a` (bound by `x`) and `c`, other properties" |
+| Converted copy (a) | "The check `…` (line N) tests `String(x)`, a converted copy, not the identifier `x` itself, and the steps read from `x` to the call do not apply that conversion to it." |
+| Position (a, c) | "`x` (line N) is inside `$expr` (an aggregation expression): there a string that begins with $ is read as a field path or variable, not as data; only `$literal` keeps it data." or "… is a value of a `$set` stage of an aggregation pipeline: …" |
+| Key filter | "`prune` (line N) removes keys that begin with $ only at the level of the object it is given: it does not call itself on the values of the remaining keys, so a nested object keeps its own keys that begin with $." (as in `4c3ed07e`) |
+| `if` (a, c) | "The `if` statement at line N tests `<condition>`; its branch contains no `return`, `throw`, `break` or `continue` statement[ outside nested functions]. After a branch without such a statement, the statements that follow run as well, unless a call in the branch throws or ends the process." |
+| Catch (a, c) | "The catch block at line N contains no `return` or `throw` statement and no assignment to `x`[ outside nested functions]. After such a block the statements that follow the try statement run as well, unless a call in the block throws or ends the process." |
+| Reviver (a, c) | "`JSON.parse` at line N[ of `a.js`] is passed `revive`; the function at line M[ of `b.js`] contains the expression `new RegExp(...)`. What a reviver returns replaces the parsed value, and MongoDB matches a regular expression object as a pattern." |
+
+**Review of `823c79de`, fixed here:** the sentence about lines A to B is now checked against every node that
+touches those lines (a `typeof` after the call on the same line, a parameter default); when it is not true
+there it is left out and the value keeps the rest of its fact. Lines in two files name both files. Only the
+top-level key of an element of a pipeline array (the call's own, a `$lookup`/`$unionWith` pipeline, a
+`$facet` output) is a stage. A shortened quote keeps the part naming the value, with the ellipsis outside
+the backticks.
+
+**Selection.** Group 1 selects as in `4c3ed07e`, except where a sentence was false or a rule served only a
+removed consequence: the absence sentence's `if` exception and the `if` fact select a branch with no exit
+statement outside nested functions (was: only response calls on `res`); the catch fact and the try exception
+in `reassigned` use `catchShape` (the try block writes the name; the catch block has no return, throw or
+write of it outside nested functions), which accepts every try the old `catchKeeps` accepted; the reviver
+needs only the text `new RegExp(...)`. Each is a superset of the old rule. Removed: `catchKeeps`,
+`functionAssigns`, the for-in/of case of `assignsTarget`, `answerOnly`, `answerChain`, `responseName`,
+`webMethods`, `emptyBlock`, the native-`RegExp` check, the unused `stoppingTests`, and the `res` field. The
+judge's `documentFactsTask` names the four kinds.
+
+**Lost facts on `823c79de`, causes:**
+
+1. A body value converted in a `try` whose catch answers through a callback (`res.status(400).json(list.map((x) => { return x; }))`):
+   `catchShape` counted the callback's `return`, so the catch fact was withheld and `reassigned` then
+   withheld the body fact (2 to 0). Fixed: exits and writes count outside nested functions; the sentence
+   says "outside nested functions" when one has them.
+2. A value tested by a stopping `if` on `=== undefined` or `=== ''`, and
+3. an object tested with `!Object.keys(value).length`: the synthetic forms (pages, app router, Express
+   router, inline and separate route modules) kept their facts on `823c79de`; no drop path was found from
+   the description. In this commit group-1 selection is a superset of `4c3ed07e`, a failed line sentence no
+   longer drops the fact, and the fact-count baseline guards every fixture.
+4. Two fields of one parsed header (`s.user`, `s.org`): both facts became the same text ("Line N contains
+   `const s = JSON.parse(…)`. …"), and the identical-text filter in `documentOperandFacts` kept one. The
+   restored sentences name each value, so they differ again.
+
+**Fixture effect** (171 records built by `operandRecord`): against `4c3ed07e` and `af99706b` no record has
+fewer facts except `[{ $match: { x: { $set: b } } }]`, whose false stage sentence is gone (2 to 1); 16 and 10
+records have more. Against `823c79de`, 3 records have fewer, all from 823-only selections that restoring
+group 1 undid: the converted copy under a shadowed `String` and after a later assignment, and a key-filter
+merge form.
+
+**Tests:** `TestDocumentOperandTextOnly`, `TestDocumentOperandLineScope`, `TestDocumentOperandFileNames`,
+`TestDocumentOperandStagePositions`, `TestDocumentOperandQuoteShortening`,
+`TestDocumentOperandLostFactShapes` (all fail on `823c79de`), `TestOperandRulesPinned`, and the per-record
+checks `checkNoConsequence` and `checkFactBaseline` in `operandRecord`.
+
+| AC | Criterion | Status |
+|---|---|---|
+| N33 | Each review input of `823c79de` fails there and passes now | Met |
+| N34 | No fixture record has fewer facts than on `4c3ed07e`, except a false sentence removed | Met: baseline |
+| N35 | Rules of (c) are a pinned list; consequence words absent from (a) and (b) | Met |
+| N36 | Gates green | Met offline; free real-code scan and paid result to be run by the lead |

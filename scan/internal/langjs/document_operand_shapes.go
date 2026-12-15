@@ -10,10 +10,10 @@ import (
 )
 
 // Observations about a request value on its way to a database package
-// operation: a request-body value that the trace shows reaching the call
-// unchanged, and helpers or revivers on its way. The trace only selects which
-// lines to describe; each sentence quotes or names what those lines contain
-// (owner rule, 2026-12-15) and none leans toward data_only.
+// operation: a request-body value that reaches the call unchanged, and helpers
+// or revivers on its way that leave keys or build patterns. Each sentence says
+// what the cited lines show; none leans toward data_only (owner direction,
+// 2026-12-14: recall first).
 
 // requestBody is a request body source: req.body, or the parsed JSON body of a
 // Web Request (await request.json()).
@@ -27,9 +27,10 @@ func (p *operandProof) valueShapeFacts(values []operandValue) []operandFact {
 	return append(out, p.helperKeyFacts(values)...)
 }
 
-// bodyValueFacts describes a request body value that the trace shows reaching
-// the call by reads and assignments only (selection): it quotes the statement
-// that holds the source and says what the read statements contain.
+// bodyValueFacts observes a request body value that reaches the call by reads
+// and assignments only, when the handler statements read before the call and
+// the statement with the call contain no type test of it that returns or throws
+// and no conversion of it. It says what was read, not that nothing checks it.
 func (p *operandProof) bodyValueFacts(values []operandValue) []operandFact {
 	m, site := p.hm, p.site
 	if site == nil {
@@ -43,19 +44,11 @@ func (p *operandProof) bodyValueFacts(values []operandValue) []operandFact {
 		if p.reassigned(v.names) {
 			continue
 		}
-		read, ok := p.readObservation(v)
+		read, ok := p.readObservation(v, m)
 		if !ok {
 			continue
 		}
-		sm := p.s.modules[v.dep.Source.Span.File]
-		if sm == nil {
-			continue
-		}
-		src := parseNodeAt(sm, v.dep.Source.Span.StartByte, v.dep.Source.Span.EndByte)
-		if src == nil {
-			continue
-		}
-		out = append(out, operandFact{m, site, anchorText(sm, src, v.label) + " " + read})
+		out = append(out, operandFact{m, site, "`" + v.label + "` is read from the request body and reaches the call without a conversion: " + unchangedSteps + spaced(read) + " " + ruleBodyJSON})
 	}
 	return out
 }
@@ -188,9 +181,10 @@ func (s *moduleSet) objectChoice(t analysis.Evidence) bool {
 	return a != nil && b != nil && a.Kind() == "object" && b.Kind() == "object"
 }
 
-// reassigned reports a prior statement that assigns one of names again
-// (selection only: such a value is not described). A try statement with the
-// catch shape of catchShape does not count.
+// reassigned reports a prior statement that assigns one of names again, so the
+// value at the call may not be the one read. A try after which the name may
+// still hold its earlier value (catchShape: the catch block contains no
+// return, throw or write of the name) does not count.
 func (p *operandProof) reassigned(names []string) bool {
 	for _, st := range p.prior {
 		for _, name := range names {
@@ -397,45 +391,132 @@ func methodCallStatic(m *sourceModule, n *sitter.Node, name string) (*sitter.Nod
 	return a[0], true
 }
 
-// keyFilter returns an expression in the one-parameter function f that is
-// Object.fromEntries(Object.entries(P).filter(([k]) => key test)) on the
-// parameter P with no .map after the filter, or nil. It only selects the
-// expression the sentence quotes.
-func keyFilter(m *sourceModule, f *sitter.Node) *sitter.Node {
+// keyFilter describes a one-parameter function every return of which is the
+// pruned entries of its parameter, the parameter when a typeof test shows it
+// is not an object, or its elements mapped through the function itself when it
+// is an array. recursive: the pruned entries' values pass through the function.
+func keyFilter(m *sourceModule, f *sitter.Node) (filters, recursive bool) {
 	params := f.ChildByFieldName("parameters")
 	var param string
 	if params != nil {
 		named := namedArgs(params)
 		if len(named) != 1 || named[0].Kind() != "identifier" {
-			return nil
+			return false, false
 		}
 		param = named[0].Utf8Text(m.src)
 	} else if p := f.ChildByFieldName("parameter"); p != nil && p.Kind() == "identifier" {
 		param = p.Utf8Text(m.src)
 	} else {
-		return nil
+		return false, false
 	}
 	self := functionName(m, f)
-	var found *sitter.Node
-	var walk func(*sitter.Node)
-	walk = func(x *sitter.Node) {
-		if found != nil {
-			return
-		}
-		if ok, rec := prunedEntries(m, x, param, self); ok {
-			if !rec {
-				found = x
+	body := f.ChildByFieldName("body")
+	if body == nil {
+		return false, false
+	}
+	var returns []guardedReturn
+	if body.Kind() == "statement_block" {
+		for i := uint(0); i < body.NamedChildCount(); i++ {
+			st := body.NamedChild(i)
+			switch st.Kind() {
+			case "return_statement":
+				if st.NamedChildCount() != 1 {
+					return false, false
+				}
+				returns = append(returns, guardedReturn{nil, st.NamedChild(0)})
+			case "if_statement":
+				cons := st.ChildByFieldName("consequence")
+				if st.ChildByFieldName("alternative") != nil || cons == nil {
+					return false, false
+				}
+				if cons.Kind() == "statement_block" && cons.NamedChildCount() == 1 {
+					cons = cons.NamedChild(0)
+				}
+				if cons.Kind() != "return_statement" || cons.NamedChildCount() != 1 {
+					return false, false
+				}
+				returns = append(returns, guardedReturn{st.ChildByFieldName("condition"), cons.NamedChild(0)})
+			default:
+				return false, false
 			}
-			return
 		}
-		for i := uint(0); i < x.NamedChildCount(); i++ {
-			walk(x.NamedChild(i))
+	} else {
+		returns = append(returns, guardedReturn{nil, body})
+	}
+	pruned := false
+	recursive = true
+	var check func(n, cond *sitter.Node) bool
+	check = func(n, cond *sitter.Node) bool {
+		n = unwrapParens(n)
+		if n == nil {
+			return false
+		}
+		if n.Kind() == "ternary_expression" {
+			c := n.ChildByFieldName("condition")
+			return check(n.ChildByFieldName("consequence"), c) && check(n.ChildByFieldName("alternative"), nil)
+		}
+		if ok, rec := prunedEntries(m, n, param, self); ok {
+			pruned = true
+			recursive = recursive && rec
+			return true
+		}
+		if n.Utf8Text(m.src) == param {
+			// The parameter itself, only where a typeof test shows a non-object.
+			return cond != nil && notObjectTest(m, cond, param)
+		}
+		if recv, cb := methodCall(m, n, "map"); recv != nil && recv.Utf8Text(m.src) == param && cond != nil && isArrayTest(m, cond, param) {
+			if cb.Utf8Text(m.src) == self && self != "" {
+				return true
+			}
+			if cb.Kind() == "arrow_function" {
+				ps := cb.ChildByFieldName("parameters")
+				x := ""
+				if p := cb.ChildByFieldName("parameter"); p != nil {
+					x = p.Utf8Text(m.src)
+				} else if ps != nil && len(namedArgs(ps)) == 1 {
+					x = namedArgs(ps)[0].Utf8Text(m.src)
+				}
+				b := unwrapParens(cb.ChildByFieldName("body"))
+				if b != nil && b.Kind() == "call_expression" {
+					fn, args := b.ChildByFieldName("function"), namedArgs(b.ChildByFieldName("arguments"))
+					return fn != nil && fn.Utf8Text(m.src) == self && len(args) == 1 && args[0].Utf8Text(m.src) == x && x != ""
+				}
+			}
+			return false
+		}
+		return false
+	}
+	for _, r := range returns {
+		if !check(r.ret, r.cond) {
+			return false, false
 		}
 	}
-	if body := f.ChildByFieldName("body"); body != nil {
-		walk(body)
+	return pruned, pruned && recursive
+}
+
+// guardedReturn is a returned expression and the if test that guards it.
+type guardedReturn struct{ cond, ret *sitter.Node }
+
+// notObjectTest reports a test whose truth shows param is not an object:
+// typeof param !== 'object', alone or as an || disjunct with param === null.
+func notObjectTest(m *sourceModule, cond *sitter.Node, param string) bool {
+	typeofSeen := false
+	for _, d := range disjuncts(m, cond) {
+		t := strings.Join(strings.Fields(d.Utf8Text(m.src)), "")
+		switch t {
+		case "typeof" + param + "!=='object'", "typeof" + param + "!=\"object\"", "typeof" + param + "!==\"object\"", "typeof" + param + "!='object'":
+			typeofSeen = true
+		case param + "===null", param + "==null", "!" + param:
+		default:
+			return false
+		}
 	}
-	return found
+	return typeofSeen
+}
+
+// isArrayTest reports a test that is exactly Array.isArray(param).
+func isArrayTest(m *sourceModule, cond *sitter.Node, param string) bool {
+	return strings.Join(strings.Fields(unwrapParens(cond).Utf8Text(m.src)), "") == "Array.isArray("+param+")"
 }
 
 // helperKeyFacts reads the helpers and revivers a value passes through.
@@ -486,9 +567,11 @@ func (p *operandProof) helperKeyFacts(values []operandValue) []operandFact {
 				continue
 			}
 			seen[f] = true
-			name := "the function at line " + lineOf(f)
-			if fname := functionName(fm, f); fname != "" {
-				name = "the function `" + fname + "` at line " + lineOf(f)
+			name := functionName(fm, f)
+			if name == "" {
+				name = "the function"
+			} else {
+				name = "`" + name + "`"
 			}
 			body := f.ChildByFieldName("body")
 			if body == nil {
@@ -496,12 +579,18 @@ func (p *operandProof) helperKeyFacts(values []operandValue) []operandFact {
 			}
 			if reviver {
 				if constructsRegExp(fm, body) {
-					out = append(out, operandFact{fm, f, "`JSON.parse` at line " + lineOf(n) + " is passed " + codeText(m, revArg) + "; " + name + " contains the expression `new RegExp(...)`."})
+					callFile, fnFile := "", ""
+					if m != fm {
+						callFile, fnFile = " of `"+m.file+"`", " of `"+fm.file+"`"
+					}
+					out = append(out, operandFact{fm, f, "`JSON.parse` at line " + lineOf(n) + callFile + " is passed " + codeText(m, revArg) + "; the function at line " + lineOf(f) + fnFile + " contains the expression `new RegExp(...)`. " + ruleReviver})
 				}
 				continue
 			}
-			if expr := keyFilter(fm, f); expr != nil {
-				out = append(out, operandFact{fm, f, strings.ToUpper(name[:1]) + name[1:] + " contains " + codeText(fm, expr) + ", with no `.map` call on the result of its `.filter`."})
+			if filters, recursive := keyFilter(fm, f); filters {
+				if !recursive {
+					out = append(out, operandFact{fm, f, name + " (line " + lineOf(f) + ") removes keys that begin with $ only at the level of the object it is given: it does not call itself on the values of the remaining keys, so a nested object keeps its own keys that begin with $."})
+				}
 			}
 		}
 	}

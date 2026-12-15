@@ -123,50 +123,67 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
 - **Operand facts** (`scanner_facts`, role `document_operand_facts`). Owner direction (2026-12-14): recall
   first. A fact only exposes a possible weakness; none leans toward `data_only` or Protected. A record with no
   fact keeps its request byte for byte.
-- **The rule for observations** (owner, 2026-12-15). An observation says only what the cited lines contain as
-  text. Test each sentence with one question: could a person who sees only these lines, and knows nothing
-  else about the program, check it word for word? If not, change or delete it. No observation states a
-  consequence: what a value holds, whether the request stops, what a call or function does at run time, or
-  that two values are equal. No alias, shadowing, hoisting or call can make such a sentence false. Quoting a
-  line is always allowed. The query-language notes in the request say what operators, patterns and `$`
-  strings do, so the model draws the consequence itself. The scanner's trace only selects which lines to
-  describe. The sentences:
-  - "The `if` statement at line N tests `<condition>`; its branch contains no `return`, `throw`, `break` or
-    `continue` statement." Selected for an `if` before the call with no `else`, whose condition names a value
-    and whose branch calls a response method by name (`status`, `json`, `send`, `end` and the like);
-  - "The test of the `if` statement at line N, `<condition>`, contains `x` only inside `String(x)`."
-    Selected when the branch can exit and every identifier `x` in the test is an argument of a call named
-    `String`, `Number`, `Boolean`, `parseInt`, `parseFloat` or `JSON.stringify`;
-  - "The catch block at line N contains no `return` or `throw` statement and no assignment to `x`." Selected
-    for a `try` whose block writes `x`. Every syntactic write in the catch block counts: assignments,
-    updates, `var`, `let` and `const` declarations, `for (x of …)` and `for (x in …)` targets, and catch and
-    function parameters, at any depth;
-  - "`x` (line N) is inside `$expr`." and "`x` (line N) is a value in a `$set` stage of the array passed as
-    the second argument of `updateOne`" (or the first argument of `aggregate`), for a value in the call's own
-    literal arguments not under `$literal`;
-  - for a request-body value or an unconverted `JSON.parse` result that the trace shows reaching the call by
-    reads, assignments and defaults: the statement that holds its source quoted ("`name` appears at line N:
-    `const { name } = req.body || {};`." or "Line N contains `…`." when the name is not in it), then "Handler
-    lines A to B contain no `typeof` expression". Lines A to B are the handler statements before the call and
-    the one with it, nested functions included. A `typeof` in the condition of an `if` with no `else`
-    whose branch contains no `return`, `throw`, `break` or `continue` statement is named instead ("outside
-    the condition of the `if` statement at line N"). When the only other `typeof` operands are siblings, the
-    sentence says "apply `typeof` only to `a`, another property of the object pattern at line N that binds
-    `b`" ("`a`, bound by another property (`x`)" for a renamed binding). A sibling is a bare identifier that
-    resolves to another plain property of the same flat `const` object pattern that binds the value, under
-    the guard of the [contract](../../../.zazz/specifications/scan/sql-nosql-judgment.md). Any other
-    `typeof` withholds the sentence;
-  - "The function `f` at line N contains `Object.fromEntries(Object.entries(p).filter(([k]) => …))`, with no
-    `.map` call on the result of its `.filter`.";
-  - "`JSON.parse` at line N is passed `revive`; the function `revive` at line M contains the expression
-    `new RegExp(...)`."
-  Removed: the calls that take the value, which the request source already shows; the clauses about the
-  function that holds the call and about route middleware; and every consequence (the branch stops the
-  request only if a call throws, the value still holds what it held before the `try`, a field can hold any
-  JSON value, a `$` string is read as a field path, a reviver's result is a regular expression object).
-  Removed earlier because they lean safe: a number or JSON placed in JavaScript text, the output of a closed
-  schema, `$in`/`$nin` and comparison operands, constant-table lookups, literal computed keys, recursive key
-  filters, revivers that remove keys, and the comparison of type-limited and unlimited sibling values.
+- **The rule for observations** (owner, 2026-12-15). Each sentence is one of: (a) what the cited lines
+  contain, checkable word for word by a person who sees only those lines; (b) where a value comes from, when
+  the scanner traced every step and lists them; (c) a rule of JavaScript, JSON or MongoDB that is true in
+  every program, from a fixed list in the code that a test pins; or (d) what the statement does not cover.
+  No sentence says what this program does as a result. Tests reject consequence words ("stops the request",
+  "still holds", "only if", "unless" and others) in (a) and (b), after the rules of (c) are taken out. A
+  line in another file than the fact's own is named with its file. A long quote keeps the part that names
+  the value and puts the ellipsis outside the backticks. No record may lose its facts: the operand tests
+  compare each record's fact count with a stored baseline. The facts:
+  - a check of a value with no `else` whose branch contains no `return`, `throw`, `break` or `continue`
+    statement outside nested functions and calls a response method by name (`res.status(400)`): "The `if`
+    statement at line N tests `<condition>`; its branch contains no `return`, `throw`, `break` or `continue`
+    statement." (with "outside nested functions" when one contains such a statement), then the rule "After a
+    branch without such a statement, the statements that follow run as well, unless a call in the branch
+    throws or ends the process.";
+  - a check that tests a converted copy (`String(x).length`, an unshadowed native conversion) of a value, when
+    the test has no identifier outside native conversion calls, no read statement assigns the value, and the
+    steps read from the value to the call do not apply that conversion ("not the identifier `x` itself");
+  - a `try` whose block writes a value's name, with a catch block that contains no `return` or `throw`
+    statement and no write of the name outside nested functions (assignments, updates, declarations,
+    `for … of`/`in` targets, catch and function parameters all count): "The catch block at line N contains no
+    `return` or `throw` statement and no assignment to `x`.", then the rule "After such a block the
+    statements that follow the try statement run as well, unless a call in the block throws or ends the
+    process." Nothing is said about what `x` holds;
+  - a value in the call's own literal arguments inside `$expr`, or in an expression stage (`$set`,
+    `$addFields`, `$project`, `$group`, `$replaceWith`, `$replaceRoot`) of an update or aggregation pipeline,
+    not under `$literal` and not a number or boolean conversion, named by a variable of the function that
+    holds the call, then the rule that there a string that begins with `$` is read as a field path. A stage
+    is the top-level key of an element of a pipeline array (the call's own, a `$lookup` or `$unionWith`
+    pipeline, or a `$facet` output); `{ $match: { x: { $set: b } } }` is not a `$set` stage;
+  - a request-body value (`req.body`, or `await request.json()`), or a `JSON.parse` result with no reviver,
+    that reaches the call without a conversion (each traced step is a read, an assignment, an await, an
+    argument or return, a `??` or `||` default, a choice between the value and null or between two objects,
+    or a literal that holds it; not under a comparison operator, `$in`, `$nin` or `$literal`): the traced
+    steps, then a sentence on which handler lines were read (from the first handler statement to the end of
+    the one with the call) and that they contain no `typeof` test of the value, calls there that take it or
+    its source object and were not read (the list stops at five items and counts the rest), whether the
+    function that holds the call and route middleware are not covered, and the rule that a field of a JSON
+    request body, or a `JSON.parse` result, can hold any JSON value. The sentence about the lines is checked
+    against every node on those lines, parameters and code after the call on the same line included; when
+    it is not true there, it is left out and the value keeps the rest of its fact;
+  - a helper whose every return is `Object.fromEntries(Object.entries(p).filter(([k]) => !k.startsWith('$')))`
+    on its parameter, without a self-call on the remaining values: it removes such keys only at that level;
+  - a `JSON.parse` call passed a reviver function that contains the expression `new RegExp(...)`, as text:
+    "`JSON.parse` at line N is passed `revive`; the function at line M contains the expression
+    `new RegExp(...)`.", then the rule "What a reviver returns replaces the parsed value, and MongoDB
+    matches a regular expression object as a pattern."
+  Scope rules keep the sentences about the lines literal. The value is named only by names bound in the
+  handler's own scope and by its source path with each field projection (`req.body.name`); a listed call must
+  take that whole name or path, not rebound below the handler. The absence sentence is withheld when the
+  handler statements read contain any `typeof`, nested functions included, except two. One tests a sibling:
+  a bare identifier that resolves to another plain property of the same flat `const` object pattern that
+  binds the value, under the guard of the [contract](../../../.zazz/specifications/scan/sql-nosql-judgment.md);
+  the sentence then says the lines "apply `typeof` to `a`, another property of the object pattern at line N
+  that binds `b`, and not to `b`" ("`a`, bound by another property (`x`)" for a renamed binding). The other
+  is in the condition of an `if` with no `else` whose branch contains no `return`, `throw`, `break` or
+  `continue` statement outside nested functions, which is named instead ("outside the condition of the if
+  statement at line N"). Whether a check stops the request for every harmful value is left to the model.
+  Removed, because they lean safe: a number or JSON placed in JavaScript text, the output of a closed schema,
+  `$in`/`$nin` and comparison operands, constant-table lookups, literal computed keys, recursive key filters,
+  revivers that remove keys, and the comparison of type-limited and unlimited sibling values.
 - **No scanner rule decides a verdict** for these records; the facts change no policy. Value facts sent
   in spec 19's experiments changed unrelated answers; these facts are kept only by a measured run.
 - **Calibration is open.** On the lab, 93% of Confirmed routes were vulnerable with Gemini

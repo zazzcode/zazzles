@@ -115,10 +115,59 @@ func containsKind(n *sitter.Node, kinds map[string]bool) bool {
 	return false
 }
 
-// writesNameText reports any syntactic write of name in n, at any depth, nested
-// functions included: an assignment, compound assignment or update, a for-in
-// or for-of target, or a declaration, catch parameter or function parameter
-// that binds it.
+// containsKindOutside reports a node of one of kinds in n outside nested
+// functions.
+func containsKindOutside(n *sitter.Node, kinds map[string]bool) bool {
+	if n == nil {
+		return false
+	}
+	if kinds[n.Kind()] {
+		return true
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if c := n.NamedChild(i); !isFunctionNode(c) && containsKindOutside(c, kinds) {
+			return true
+		}
+	}
+	return false
+}
+
+// writesNameOutside reports a syntactic write of name in n outside nested
+// functions (see writesNameText).
+func writesNameOutside(m *sourceModule, n *sitter.Node, name string) bool {
+	if n == nil || isFunctionNode(n) {
+		return false
+	}
+	switch n.Kind() {
+	case "assignment_expression", "augmented_assignment_expression", "update_expression":
+		if assignsTarget(m, n, name) {
+			return true
+		}
+	case "for_in_statement":
+		if patternDeclares(m, unwrapParens(n.ChildByFieldName("left")), name) {
+			return true
+		}
+	case "variable_declarator":
+		if patternDeclares(m, n.ChildByFieldName("name"), name) {
+			return true
+		}
+	case "catch_clause":
+		if patternDeclares(m, n.ChildByFieldName("parameter"), name) {
+			return true
+		}
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if writesNameOutside(m, n.NamedChild(i), name) {
+			return true
+		}
+	}
+	return false
+}
+
+// writesNameText reports any syntactic write of name in n, at any depth,
+// nested functions included: an assignment, compound assignment or update, a
+// for-in or for-of target, or a declaration, catch parameter or function
+// parameter that binds it.
 func writesNameText(m *sourceModule, n *sitter.Node, name string) bool {
 	if n == nil {
 		return false
@@ -226,6 +275,12 @@ func normText(t string) string {
 		}
 	}
 	return strings.ReplaceAll(t, "..", ".")
+}
+
+// pathRoot is the first segment of a normalized path.
+func pathRoot(p string) string {
+	root, _, _ := strings.Cut(p, ".")
+	return root
 }
 
 // rootIdentifier is the identifier an access path starts from, or nil.

@@ -10,23 +10,35 @@ import (
 )
 
 // Owner direction, 2026-12-14: recall first. Operand facts only expose a
-// possible weakness; none leans toward data_only or Protected. Owner rule,
-// 2026-12-15: an observation says only what the cited lines contain as text.
-// A person who sees only those lines, and knows nothing else about the
-// program, can check it word for word. No observation states a consequence
-// (what a value holds, whether a request stops): the query-language notes and
-// the source let the model draw it.
+// possible weakness; none leans toward data_only or Protected. A fact that
+// speaks about what is not there says only what the scanner read: the handler
+// statements before the call and the statement with the call. It lists calls
+// that take the value there, and names what it did not read
+// (the function that holds the call, route middleware), so each sentence is
+// literally true of the lines it cites.
 
 type operandProof struct {
-	s       *moduleSet
-	use     *analysis.CandidateUse
-	hm      *sourceModule // handler module
-	body    *sitter.Node  // handler body
-	sm      *sourceModule // module of the database call
-	call    *sitter.Node  // the database call
-	site    *sitter.Node  // handler statement that reaches the call
-	prior   []*sitter.Node
-	located bool
+	s        *moduleSet
+	use      *analysis.CandidateUse
+	hm       *sourceModule // handler module
+	body     *sitter.Node  // handler body
+	sm       *sourceModule // module of the database call
+	call     *sitter.Node  // the database call
+	site     *sitter.Node  // handler statement that reaches the call
+	siteCall *sitter.Node  // the handler's call of the function that holds the call
+	prior    []*sitter.Node
+	located  bool
+}
+
+// allowedCall reports the database call and the handler's call of its function.
+func (p *operandProof) allowedCall(n *sitter.Node) bool {
+	return n.Id() == p.call.Id() || (p.siteCall != nil && n.Id() == p.siteCall.Id())
+}
+
+// isHandler reports the handler function itself.
+func (p *operandProof) isHandler(fn *sitter.Node) bool {
+	b := fn.ChildByFieldName("body")
+	return p.body != nil && p.hm == p.sm && b != nil && b.Id() == p.body.Id()
 }
 
 // read returns the handler statements the scanner read for an observation:
@@ -41,15 +53,17 @@ func (p *operandProof) read() []*sitter.Node {
 // valueRefs tells which syntax in the handler is the value: a whole
 // identifier or access path that names it in the handler's own scope.
 type valueRefs struct {
-	m     *sourceModule
-	body  *sitter.Node
-	plain map[string]bool // identifiers bound to the value in the handler scope
-	paths map[string]bool // normalized access paths of the value
+	m          *sourceModule
+	body       *sitter.Node
+	plain      map[string]bool // identifiers bound to the value in the handler scope
+	paths      map[string]bool // normalized access paths of the value
+	sourceRoot string          // the request object the source starts from (req)
+	source     string          // the object the value is read from, or ""
 }
 
 func (p *operandProof) refs(v operandValue) *valueRefs {
 	r := &valueRefs{m: p.hm, body: p.body, plain: map[string]bool{}, paths: map[string]bool{}}
-	paths := valuePaths(v)
+	paths, source := valuePaths(v)
 	for _, n := range paths {
 		t := normText(n)
 		if plainName.MatchString(t) {
@@ -57,6 +71,8 @@ func (p *operandProof) refs(v operandValue) *valueRefs {
 		}
 		r.paths[t] = true
 	}
+	r.source = normText(source)
+	r.sourceRoot = pathRoot(normText(v.dep.Source.Text))
 	return r
 }
 
@@ -93,6 +109,15 @@ func (r *valueRefs) containsStrict(n *sitter.Node) bool {
 		}
 	}
 	return false
+}
+
+// takesSource reports the object the value is read from (validate(req.body)).
+func (r *valueRefs) takesSource(n *sitter.Node) bool {
+	n = unwrapParens(n)
+	if r.source == "" || n == nil {
+		return false
+	}
+	return normPath(r.m, n) == r.source
 }
 
 // siblingField reports a typeof operand that is another property of the same
@@ -235,116 +260,173 @@ func namesIdentifier(m *sourceModule, n *sitter.Node, name string) bool {
 	return false
 }
 
-// readObservation says what the read statements (the handler statements
-// before the call and the one with it) contain as text: no typeof expression,
-// or typeof applied only to siblings of the value's own const pattern
-// (siblingField). A typeof in the condition of an if statement with no else
-// whose branch contains no return, throw, break or continue statement is
-// named by line instead. Any other typeof withholds the sentence. Owner rule,
-// 2026-12-15: a person who sees only the cited lines can check each word.
-func (p *operandProof) readObservation(v operandValue) (string, bool) {
+// readObservation describes, for a value, what the read lines contain: the
+// handler lines from the first statement to the end of the statement with
+// the call. ok (selection, unchanged) is false when the read statements
+// contain any typeof, at any depth, other than one of a sibling field of the
+// value's own const pattern (siblingField) or one in the condition of an if
+// statement with no else whose branch contains no return, throw, break or
+// continue statement outside nested functions. The sentence itself is checked against every node that
+// touches those lines (parameters and neighbours on the same line included);
+// when that finds another typeof, text is "" and the caller states the value's
+// source without this sentence. A sibling test is named as syntax, never as
+// the absence of a test of the value. ref is the module of the fact: a line in
+// another file is named with its file. Nested functions are not read for calls.
+func (p *operandProof) readObservation(v operandValue, ref *sourceModule) (string, bool) {
 	stmts := p.read()
 	if len(stmts) == 0 || p.hm == nil {
 		return "", false
 	}
 	m := p.hm
 	r := p.refs(v)
-	blocked := false
-	var exempt []string
-	var siblings []*sitter.Node
-	var typeofs func(*sitter.Node)
-	typeofs = func(x *sitter.Node) {
-		if blocked {
-			return
+	label := v.label
+	if len(v.names) > 0 {
+		label = v.names[len(v.names)-1]
+	} else if paths, _ := valuePaths(v); len(paths) > 0 {
+		label = paths[len(paths)-1] // a name of the helper is not the handler's
+	}
+	own := map[[2]int]bool{}
+	for _, d := range p.use.Dependencies {
+		for _, t := range d.Transfers {
+			own[[2]int{t.Span.StartByte, t.Span.EndByte}] = true
 		}
-		if x.Kind() == "unary_expression" && strings.HasPrefix(x.Utf8Text(m.src), "typeof") && x.NamedChildCount() == 1 {
+	}
+	// Functions the value's own steps pass through were read for those steps.
+	entered := map[string]bool{}
+	for _, t := range v.dep.Transfers {
+		if t.Kind != "parameter_binding" {
+			continue
+		}
+		if tm := p.s.modules[t.Span.File]; tm != nil {
+			if n := parseNodeAt(tm, t.Span.StartByte, t.Span.EndByte); n != nil {
+				if name := enclosingFunctionName(tm, n); name != "" {
+					entered[name] = true
+				}
+			}
+		}
+	}
+	calleeName := func(fn *sitter.Node) string {
+		if fn.Kind() == "member_expression" {
+			return memberName(m, fn)
+		}
+		return fn.Utf8Text(m.src)
+	}
+	var calls []string
+	seen := map[string]bool{}
+	// scan applies the typeof rules to the nodes visit reaches.
+	scan := func(visit func(func(*sitter.Node))) (blocked bool, exempt []string, siblings []*sitter.Node) {
+		visit(func(x *sitter.Node) {
+			if blocked || x.Kind() != "unary_expression" || !strings.HasPrefix(x.Utf8Text(m.src), "typeof") || x.NamedChildCount() != 1 {
+				return
+			}
 			if op := x.NamedChild(0); p.siblingField(v, r, op) {
 				siblings = append(siblings, unwrapParens(op))
 			} else if q := nonStoppingIf(m, x); q != nil {
 				exempt = append(exempt, lineOf(q))
 			} else {
 				blocked = true
+			}
+		})
+		return blocked, exempt, siblings
+	}
+	first, last := stmts[0], stmts[len(stmts)-1]
+	fromRow, toRow := first.StartPosition().Row, last.EndPosition().Row
+	inStatements := func(f func(*sitter.Node)) {
+		var rec func(*sitter.Node)
+		rec = func(x *sitter.Node) {
+			f(x)
+			for i := uint(0); i < x.NamedChildCount(); i++ {
+				rec(x.NamedChild(i))
+			}
+		}
+		for _, st := range stmts {
+			rec(st)
+		}
+	}
+	onLines := func(f func(*sitter.Node)) {
+		var rec func(*sitter.Node)
+		rec = func(x *sitter.Node) {
+			if x.EndPosition().Row < fromRow || x.StartPosition().Row > toRow {
 				return
+			}
+			f(x)
+			for i := uint(0); i < x.NamedChildCount(); i++ {
+				rec(x.NamedChild(i))
+			}
+		}
+		rec(m.tree.RootNode())
+	}
+	if blocked, _, _ := scan(inStatements); blocked {
+		return "", false
+	}
+	blocked, exempt, siblings := scan(onLines)
+	if blocked {
+		return "", true
+	}
+	var walk func(*sitter.Node)
+	walk = func(x *sitter.Node) {
+		if isFunctionNode(x) {
+			return
+		}
+		if x.Kind() == "call_expression" || x.Kind() == "new_expression" {
+			fn := x.ChildByFieldName("function")
+			if fn == nil {
+				fn = x.ChildByFieldName("constructor")
+			}
+			if args := x.ChildByFieldName("arguments"); fn != nil && args != nil {
+				takes := false
+				for _, a := range namedArgs(args) {
+					takes = takes || r.strict(a) || r.takesSource(a)
+				}
+				if takes && !p.allowedCall(x) && !own[[2]int{int(x.StartByte()), int(x.EndByte())}] && !builtinCall(m, fn) && !nativeConversion(m, x) && !entered[calleeName(fn)] {
+					t := codeText(m, x) + " (line " + lineOf(x) + ")"
+					if !seen[t] {
+						seen[t] = true
+						calls = append(calls, t)
+					}
+				}
 			}
 		}
 		for i := uint(0); i < x.NamedChildCount(); i++ {
-			typeofs(x.NamedChild(i))
+			walk(x.NamedChild(i))
 		}
 	}
 	for _, st := range stmts {
-		typeofs(st)
+		walk(st)
 	}
-	if blocked {
-		return "", false
-	}
-	first, last := stmts[0], stmts[len(stmts)-1]
-	text := "Handler lines " + lineOf(first) + " to " + strconv.Itoa(int(last.EndPosition().Row)+1) + " "
-	if len(siblings) == 0 {
-		text += "contain no `typeof` expression"
+	text := "The handler statements read, lines " + lineOf(first) + " to " + strconv.Itoa(int(toRow)+1) + inFile(m, ref) +
+		" (those before the call and the one with it), "
+	if decl := p.valuePattern(v); len(siblings) > 0 && decl != nil && valueBinding(m, decl, r) != "" {
+		// Syntax only: which names typeof is applied to. However the values
+		// were assigned, the words stay true.
+		text += "apply `typeof` to " + siblingWords(m, decl, siblings) + " of the object pattern at line " + lineOf(decl) + " that binds `" + valueBinding(m, decl, r) + "`, and not to `" + label + "`"
+	} else if len(siblings) > 0 {
+		return "", true
 	} else {
-		decl := p.valuePattern(v)
-		bound := valueBinding(m, decl, r)
-		if decl == nil || bound == "" {
-			return "", false
-		}
-		text += "apply `typeof` only to " + siblingWords(m, decl, siblings) + " of the object pattern at line " + lineOf(decl) + " that binds `" + bound + "`"
-	}
-	if len(siblings) > 0 && len(exempt) > 0 {
-		text += ","
+		text += "contain no `typeof` test of `" + label + "`"
 	}
 	if lines := slices.Compact(exempt); len(lines) == 1 {
-		text += " outside the condition of the `if` statement at line " + lines[0]
+		text += " outside the condition of the if statement at line " + lines[0]
 	} else if len(lines) > 1 {
-		text += " outside the conditions of the `if` statements at lines " + strings.Join(lines, ", ")
+		text += " outside the conditions of the if statements at lines " + strings.Join(lines, ", ")
 	}
-	return text + ".", true
-}
-
-// siblingWords names the sibling bindings: "`a`, another property", "`a`,
-// bound by another property (`x`)", or "`a` and `c` (bound by `x`), other
-// properties".
-func siblingWords(m *sourceModule, decl *sitter.Node, ops []*sitter.Node) string {
-	var items []string
-	renamed := ""
-	for _, op := range ops {
-		name := op.Utf8Text(m.src)
-		item := "`" + name + "`"
-		if key := patternKey(m, decl, name); key != "" && key != name {
-			renamed = key
-			item += " (bound by `" + key + "`)"
-		}
-		if !slices.Contains(items, item) {
-			items = append(items, item)
-		}
+	text += "."
+	if len(calls) > 0 {
+		text += " It or its source is passed there to " + capped(calls) + ", which was not read."
 	}
-	if len(items) == 1 {
-		name := ops[0].Utf8Text(m.src)
-		if renamed != "" {
-			return "`" + name + "`, bound by another property (`" + renamed + "`)"
+	if fn := operandFunction(p.call); fn != nil && !p.isHandler(fn) {
+		name := functionName(p.sm, fn)
+		if name == "" {
+			name = "the function"
+		} else {
+			name = "`" + name + "`"
 		}
-		return "`" + name + "`, another property"
+		text += " The function that holds the call, " + name + " (line " + lineOf(fn) + inFile(p.sm, ref) + "), is not covered by this statement."
 	}
-	return andList(items) + ", other properties"
-}
-
-// patternKey is the property key that the const object pattern decl binds
-// name from, or "".
-func patternKey(m *sourceModule, decl *sitter.Node, name string) string {
-	pat := decl.NamedChild(0).ChildByFieldName("name")
-	for i := uint(0); pat != nil && i < pat.NamedChildCount(); i++ {
-		c := pat.NamedChild(i)
-		switch c.Kind() {
-		case "shorthand_property_identifier_pattern":
-			if c.Utf8Text(m.src) == name {
-				return name
-			}
-		case "pair_pattern":
-			if k, val := c.ChildByFieldName("key"), c.ChildByFieldName("value"); k != nil && val != nil && val.Utf8Text(m.src) == name {
-				return strings.Trim(k.Utf8Text(m.src), "'\"")
-			}
-		}
+	if p.routeMiddleware() {
+		text += " Route middleware and validation that run before the handler are not covered by this statement."
 	}
-	return ""
+	return text, true
 }
 
 // valueBinding is the binding of the const object pattern decl that names
@@ -375,11 +457,77 @@ func andList(items []string) string {
 	return strings.Join(items[:len(items)-1], ", ") + " and " + items[len(items)-1]
 }
 
+// inFile is " of `file`" when m is not the module ref of the fact, else "".
+func inFile(m, ref *sourceModule) string {
+	if m == nil || ref == nil || m == ref {
+		return ""
+	}
+	return " of `" + m.file + "`"
+}
+
+// siblingWords names the sibling bindings: "`a`, another property", "`a`,
+// bound by another property (`x`)", or "`a` (bound by `x`) and `c`, other
+// properties".
+func siblingWords(m *sourceModule, decl *sitter.Node, ops []*sitter.Node) string {
+	var items, names []string
+	renamed := ""
+	for _, op := range ops {
+		name := op.Utf8Text(m.src)
+		if slices.Contains(names, name) {
+			continue
+		}
+		names = append(names, name)
+		item := "`" + name + "`"
+		if key := patternKey(m, decl, name); key != "" && key != name {
+			renamed = key
+			item += " (bound by `" + key + "`)"
+		}
+		items = append(items, item)
+	}
+	if len(items) == 1 {
+		if renamed != "" {
+			return "`" + names[0] + "`, bound by another property (`" + renamed + "`)"
+		}
+		return "`" + names[0] + "`, another property"
+	}
+	return andList(items) + ", other properties"
+}
+
+// patternKey is the property key that the const object pattern decl binds
+// name from, or "".
+func patternKey(m *sourceModule, decl *sitter.Node, name string) string {
+	pat := decl.NamedChild(0).ChildByFieldName("name")
+	for i := uint(0); pat != nil && i < pat.NamedChildCount(); i++ {
+		c := pat.NamedChild(i)
+		switch c.Kind() {
+		case "shorthand_property_identifier_pattern":
+			if c.Utf8Text(m.src) == name {
+				return name
+			}
+		case "pair_pattern":
+			if k, val := c.ChildByFieldName("key"), c.ChildByFieldName("value"); k != nil && val != nil && val.Utf8Text(m.src) == name {
+				return strings.Trim(k.Utf8Text(m.src), "'\"")
+			}
+		}
+	}
+	return ""
+}
+
+// maxListed bounds the checks and calls a sentence lists.
+const maxListed = 5
+
+func capped(items []string) string {
+	if len(items) <= maxListed {
+		return strings.Join(items, "; ")
+	}
+	return strings.Join(items[:maxListed], "; ") + "; and " + strconv.Itoa(len(items)-maxListed) + " more"
+}
+
 // valuePaths returns the expressions that name the value in the handler: its
 // local names, its source path with each field projection (req.body.name for
 // const { name } = req.body) or the source itself when the value is the whole
-// source.
-func valuePaths(v operandValue) []string {
+// source; and the object the value is read from, when it is a field of it.
+func valuePaths(v operandValue) ([]string, string) {
 	names := append([]string{}, v.names...)
 	source := strings.TrimSpace(v.dep.Source.Text)
 	path := source
@@ -397,14 +545,52 @@ func valuePaths(v operandValue) []string {
 		}
 	}
 	if !field {
-		return append(names, source)
+		return append(names, source), ""
 	}
-	return names
+	return names, source
+}
+
+// routeMiddleware reports route middleware or validation evidence on the
+// record, or a route registration that passes callables before its handler
+// (app.post('/x', check, handler)).
+func (p *operandProof) routeMiddleware() bool {
+	for _, e := range p.use.Context {
+		switch e.Kind {
+		case "middleware_handler", "middleware_registration", "validation_control", "validation_schema", "validation_middleware", "http_schema", "http_hook":
+			return true
+		case "route_registration", "registration":
+			m := p.s.modules[e.Span.File]
+			if m == nil {
+				continue
+			}
+			n := parseNodeAt(m, e.Span.StartByte, e.Span.EndByte)
+			for n != nil && n.Kind() != "call_expression" && n.Parent() != nil && n.Kind() != "program" {
+				if n.Kind() == "expression_statement" && n.NamedChildCount() == 1 {
+					n = n.NamedChild(0)
+					break
+				}
+				n = n.Parent()
+			}
+			if n == nil || n.Kind() != "call_expression" {
+				continue
+			}
+			args := namedArgs(n.ChildByFieldName("arguments"))
+			for i := 0; i+1 < len(args); i++ {
+				switch unwrapParens(args[i]).Kind() {
+				case "string", "template_string", "array", "object", "number", "regex":
+				default:
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // nonStoppingIf returns the if statement in whose condition n is, when it
 // has no else and its branch contains no return, throw, break or continue
-// statement at any depth, or nil.
+// statement outside nested functions, or nil (selection only: the sentence
+// names the line and says nothing about the branch).
 func nonStoppingIf(m *sourceModule, n *sitter.Node) *sitter.Node {
 	for q := n.Parent(); q != nil; q = q.Parent() {
 		switch q.Kind() {
@@ -413,7 +599,7 @@ func nonStoppingIf(m *sourceModule, n *sitter.Node) *sitter.Node {
 			if c == nil || cons == nil || n.StartByte() < c.StartByte() || n.EndByte() > c.EndByte() {
 				return nil
 			}
-			if q.ChildByFieldName("alternative") == nil && !containsKind(cons, exitKinds) {
+			if q.ChildByFieldName("alternative") == nil && !containsKindOutside(cons, exitKinds) {
 				return q
 			}
 			return nil
@@ -425,6 +611,35 @@ func nonStoppingIf(m *sourceModule, n *sitter.Node) *sitter.Node {
 		}
 	}
 	return nil
+}
+
+// nativeConversion reports a call of a native conversion (String(x),
+// Number(x)) whose name is not shadowed: there is nothing to read.
+func nativeConversion(m *sourceModule, c *sitter.Node) bool {
+	fn := c.ChildByFieldName("function")
+	return fn != nil && conversionCallees[fn.Utf8Text(m.src)] && nativeCall(m, c, fn.Utf8Text(m.src))
+}
+
+// builtinCall reports a callee of the JavaScript standard library (Object.keys,
+// Array.isArray, a regular expression's test): its behaviour is known, so it
+// is not listed as unread code.
+func builtinCall(m *sourceModule, fn *sitter.Node) bool {
+	if fn.Kind() != "member_expression" {
+		return false
+	}
+	obj := unwrapParens(fn.ChildByFieldName("object"))
+	if obj == nil {
+		return false
+	}
+	if obj.Kind() == "regex" {
+		return true
+	}
+	switch obj.Utf8Text(m.src) {
+	case "Object", "Array", "JSON", "Number", "String", "Math", "Reflect":
+		_, imported := m.imports[obj.Utf8Text(m.src)]
+		return !imported && !declaredAtTop(m, obj.Utf8Text(m.src))
+	}
+	return false
 }
 
 // methodRead reports an identifier that is the object of a non-computed

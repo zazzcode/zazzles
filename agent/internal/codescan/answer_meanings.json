@@ -1,0 +1,942 @@
+{
+  "note": "A meaning says what the decision model claimed when it chose an answer. It is a reading of the evidence the model was sent, not proof, and it never closes an item.",
+  "versions": {
+    "account-components-v2": {
+      "existence_disclosure": {
+        "asks": "Does that difference tell a caller with no login whether an account exists for the value sent?",
+        "general_form": false,
+        "answers": {
+          "discloses": "The difference tells a caller with no login whether an account exists for the value sent.",
+          "does_not_disclose": "The difference does not reveal whether an account exists.",
+          "unknown": "The supplied evidence does not establish whether existence is disclosed."
+        }
+      },
+      "hash_strength": {
+        "asks": "Is the stored form a single fast digest or an adaptive password hash?",
+        "general_form": false,
+        "answers": {
+          "adaptive": "The stored form comes from an adaptive, iterated password hash.",
+          "fast_digest": "The stored form is one fast digest, salted or not.",
+          "unknown": "The supplied evidence does not establish the hash strength."
+        }
+      },
+      "password_input": {
+        "asks": "Is the digest's input a user password?",
+        "general_form": false,
+        "answers": {
+          "not_password": "The digest input is not a password.",
+          "password": "The digest input is a user password.",
+          "unknown": "The supplied evidence does not establish whether the input is a password."
+        }
+      },
+      "recipient_control": {
+        "asks": "Does the request choose who receives the recovery secret?",
+        "general_form": false,
+        "answers": {
+          "account_bound": "The secret goes only to an address stored for the account.",
+          "request_controlled": "The request chooses who receives the secret.",
+          "unknown": "The supplied evidence does not establish who chooses the recipient."
+        }
+      },
+      "response_difference": {
+        "asks": "Can a caller tell the found response of an account lookup from the not-found response?",
+        "general_form": false,
+        "answers": {
+          "distinguishable": "A caller can tell the found response from the not-found response.",
+          "indistinguishable": "The two responses look the same to a caller.",
+          "unknown": "The supplied evidence does not establish whether the responses differ to a caller."
+        }
+      },
+      "secret_quality": {
+        "asks": "Is the recovery secret unpredictable?",
+        "general_form": false,
+        "answers": {
+          "adequate": "The secret comes from a cryptographically secure source.",
+          "unknown": "The supplied evidence does not establish the secret's quality.",
+          "weak": "The secret is predictable or guessable."
+        }
+      },
+      "validation_coverage": {
+        "asks": "Does a check tie every recipient to the account the secret is for?",
+        "general_form": false,
+        "answers": {
+          "complete": "A check tied every recipient to the account the secret is for.",
+          "none": "No check ties a recipient to the account.",
+          "partial": "A check covered some recipients or one element, not every recipient.",
+          "unknown": "The supplied evidence does not establish the check's coverage."
+        }
+      }
+    },
+    "authorization-components-v9": {
+      "access_adequacy": {
+        "asks": "Is the entry's recorded access enough for the operation and the security fields it touches?",
+        "general_form": false,
+        "answers": {
+          "adequate": "Authentication is required with listed roles that cover a census-field read, or with a role only some users hold for a request-selected write, delete or object-level read, and no peer writer of the same key requires a role this entry lacks.",
+          "inadequate": "Authentication is none, or the only listed role is one every signed-in user holds for a request-selected write, delete or object-level read, or a peer writer of the same key requires a role this entry lacks.",
+          "unknown": "The supplied evidence does not establish whether the entry's access is enough."
+        }
+      },
+      "guard_adequacy": {
+        "asks": "Do the recorded guards limit the operation to a caller who should be allowed to perform it on this record?",
+        "general_form": false,
+        "answers": {
+          "adequate": "A recorded ownership_check, role_check, authenticated_check or secret_check dominates this operation on this subject and limits it to an allowed caller.",
+          "inadequate": "Every recorded guard fails to limit the operation to an allowed caller (including an address_check alone).",
+          "none": "No guard is recorded on the operation.",
+          "unknown": "The supplied evidence does not establish whether a recorded guard is enough."
+        }
+      },
+      "subject_control": {
+        "asks": "Does the request choose which record the operation acts on, or which records are returned?",
+        "general_form": false,
+        "answers": {
+          "not_selected": "The request does not choose the record.",
+          "request_selected": "The request chooses the record or the set of records the operation returns.",
+          "unknown": "The supplied evidence does not establish whether the request chooses the record."
+        }
+      }
+    },
+    "authorization-participation-v1": {
+      "access_adequacy": {
+        "asks": "Is the entry's recorded access enough for the operation and the security fields it touches?",
+        "general_form": false,
+        "answers": {
+          "adequate": "Authentication is required with listed roles that cover a census-field read, or with a role only some users hold for a request-selected write, delete or object-level read, and no peer writer of the same key requires a role this entry lacks.",
+          "inadequate": "Authentication is none, or the only listed role is one every signed-in user holds for a request-selected write, delete or object-level read, or a peer writer of the same key requires a role this entry lacks.",
+          "unknown": "The supplied evidence does not establish whether the entry's access is enough."
+        }
+      },
+      "guard_adequacy": {
+        "asks": "Do the recorded guards limit the operation to a caller who should be allowed to perform it on this record?",
+        "general_form": false,
+        "answers": {
+          "adequate": "A recorded ownership_check, role_check, authenticated_check or secret_check dominates this operation on this subject and limits it to an allowed caller.",
+          "inadequate": "Every recorded guard fails to limit the operation to an allowed caller (including an address_check alone).",
+          "none": "No guard is recorded on the operation.",
+          "unknown": "The supplied evidence does not establish whether a recorded guard is enough."
+        }
+      },
+      "operation_applicability": {
+        "asks": "Does this update only record the signed-in actor's own participation, or does it need authorization on the record?",
+        "general_form": false,
+        "answers": {
+          "record_restricted": "This operation requires authorization on the target record.",
+          "shared_participation": "Source shows this exact update records the authenticated actor's own interaction with a shared record.",
+          "unknown": "The actor, interaction scope, or required policy is unresolved."
+        }
+      },
+      "subject_control": {
+        "asks": "Does the request choose which record the operation acts on, or which records are returned?",
+        "general_form": false,
+        "answers": {
+          "not_selected": "The request does not choose the record.",
+          "request_selected": "The request chooses the record or the set of records the operation returns.",
+          "unknown": "The supplied evidence does not establish whether the request chooses the record."
+        }
+      }
+    },
+    "authorization-response-disclosure-v1": {
+      "access_adequacy": {
+        "asks": "Does the entry's recorded access limit this credential-bearing response to the audience that needs every listed field?",
+        "general_form": false,
+        "answers": {
+          "adequate": "Authentication is required with listed roles that cover a census-field read, or with a role only some users hold for a request-selected write, delete or object-level read, and no peer writer of the same key requires a role this entry lacks.",
+          "inadequate": "Authentication is none, or the only listed role is one every signed-in user holds for a request-selected write, delete or object-level read, or a peer writer of the same key requires a role this entry lacks.",
+          "unknown": "The supplied evidence does not establish whether the entry's access is enough."
+        }
+      },
+      "guard_adequacy": {
+        "asks": "Do the conditions in the code keep the credential fields from callers who do not need them?",
+        "general_form": false,
+        "answers": {
+          "adequate": "A recorded ownership_check, role_check, authenticated_check or secret_check dominates this operation on this subject and limits it to an allowed caller.",
+          "inadequate": "Every recorded guard fails to limit the operation to an allowed caller (including an address_check alone).",
+          "none": "No guard is recorded on the operation.",
+          "unknown": "The supplied evidence does not establish whether a recorded guard is enough."
+        }
+      },
+      "subject_control": {
+        "asks": "Does request data select the returned records?",
+        "general_form": false,
+        "answers": {
+          "not_selected": "The request does not choose the record.",
+          "request_selected": "The request chooses the record or the set of records the operation returns.",
+          "unknown": "The supplied evidence does not establish whether the request chooses the record."
+        }
+      }
+    },
+    "code-components-v2": {
+      "code_control": {
+        "asks": "Where does request text sit in the interpreter's code operand?",
+        "general_form": false,
+        "answers": {
+          "data_only": "The code is fixed; request data reaches the interpreter only as context data.",
+          "inside_string_literal": "Request text is inside a string literal of the code the interpreter runs.",
+          "none": "No request text reaches the interpreter's code operand.",
+          "unknown": "The supplied evidence does not establish where request text sits in the code operand.",
+          "whole_program": "Request text is program code in the interpreter's code operand, outside any string literal."
+        }
+      },
+      "code_restriction": {
+        "asks": "Which enforced restriction applies to the code operand?",
+        "general_form": false,
+        "answers": {
+          "allowlist_grammar": "An enforced allow-list or grammar limits what the code operand can contain.",
+          "blacklist_only": "Only a blacklist is applied to the code operand; quoting and blacklist replacement do not constrain code.",
+          "none": "No enforced restriction on the code operand is established.",
+          "sandbox_library": "A sandbox library evaluates the code operand.",
+          "type_conversion": "An enforced type conversion limits the code operand.",
+          "unknown": "The supplied evidence does not establish which restriction applies to the code operand."
+        }
+      },
+      "protection_coverage": {
+        "asks": "Is protection enforced on every relevant operand and path?",
+        "general_form": false,
+        "answers": {
+          "complete": "Protection is enforced on every relevant operand and path.",
+          "incomplete": "Protection is missing on at least one relevant operand or path.",
+          "unknown": "The supplied evidence does not establish coverage; a missing flow counts as unknown."
+        }
+      }
+    },
+    "command-components-v5": {
+      "argument_control": {
+        "asks": "Can a request value in a separate argument supply an option or interpreter input, or is it limited to data?",
+        "general_form": false,
+        "answers": {
+          "constrained": "Argument operands are enforced, source-backed data-only constraints.",
+          "not_applicable": "No request-derived separate argument operand applies.",
+          "unknown": "Argument semantics, utility options or constraints are not established.",
+          "unsafe": "A request-derived argument operand has established option or interpreter control."
+        }
+      },
+      "executable_control": {
+        "asks": "Is the program or interpreter that runs fixed, or limited to a finite choice in the code?",
+        "general_form": false,
+        "answers": {
+          "constrained": "The executable is fixed or an enforced source-backed finite choice.",
+          "not_applicable": "No separate executable operand applies to this use.",
+          "unknown": "Executable selection or its PATH resolution is not established.",
+          "unsafe": "A request-derived value selects the executable, interpreter, override or shell configuration."
+        }
+      },
+      "guard_bypass": {
+        "asks": "Does a value pass every guard on a guarded path and still add a command, substitution, redirection or option?",
+        "general_form": true,
+        "answers": {
+          "bypass_identified": "A value passes every guard on a guarded path and adds a command, substitution, redirection or option of the request's choosing.",
+          "guard_semantics_unknown": "A guard's accepted values or their effect on the built operand are not established.",
+          "no_bypass": "No value the guards accept adds a command, substitution, redirection or option; at most it breaks a line or a word.",
+          "not_applicable": "No request-derived path is guarded."
+        }
+      },
+      "protection_coverage": {
+        "asks": "Do the other answers cover every relevant request-derived operand and path?",
+        "general_form": false,
+        "answers": {
+          "complete": "Relevant operand and path protection obligations are established.",
+          "incomplete": "A relevant operand, path or sibling remains unprotected or unanalyzed.",
+          "unknown": "Coverage cannot be determined from the supplied evidence."
+        }
+      },
+      "shell_syntax_protection": {
+        "asks": "Can outside text change the effective shell syntax of this process call?",
+        "general_form": false,
+        "answers": {
+          "not_applicable": "The effective shell mode is disabled with data operands only; no shell command operand exists.",
+          "protected": "An enforced source-backed constraint keeps request text from altering shell syntax on every relevant path.",
+          "unknown": "Required binding, option, operand or path evidence is missing or ambiguous.",
+          "vulnerable": "The supplied source and verified contract establish request text altering effective shell syntax on a supported path."
+        }
+      }
+    },
+    "configuration-components-v7": {
+      "mitigation": {
+        "asks": "Do the recorded mitigations remove the weakness?",
+        "general_form": false,
+        "answers": {
+          "adequate": "A recorded mitigation removes the weakness.",
+          "inadequate": "A recorded mitigation does not remove the weakness.",
+          "none": "No mitigation is recorded.",
+          "unknown": "The supplied evidence does not establish whether a mitigation removes the weakness."
+        }
+      },
+      "setting_effect": {
+        "asks": "Is the recorded setting applied to the deployed application?",
+        "general_form": false,
+        "answers": {
+          "in_effect": "A recorded fact puts the file in the deployed application (config_installed, deployed_file or schedule), and the setting's scope applies there.",
+          "not_in_effect": "A recorded fact shows the setting is overridden, or its scope is not part of the deployed application.",
+          "unknown": "No recorded fact puts the file in the deployed application, or its scope is not mapped."
+        }
+      },
+      "weakness": {
+        "asks": "Does the setting weaken this application, given the application facts joined to it?",
+        "general_form": false,
+        "answers": {
+          "benign": "The joined application facts do not make the setting a weakness.",
+          "unknown": "The supplied evidence does not establish whether the setting weakens the application.",
+          "weakens": "The joined application facts make the setting a weakness."
+        }
+      }
+    },
+    "configuration-listing-disclosure-v1": {
+      "mitigation": {
+        "asks": "Do the recorded mitigations remove the weakness?",
+        "general_form": false,
+        "answers": {
+          "adequate": "A recorded mitigation removes the weakness.",
+          "inadequate": "A recorded mitigation does not remove the weakness.",
+          "none": "No mitigation is recorded.",
+          "unknown": "The supplied evidence does not establish whether a mitigation removes the weakness."
+        }
+      },
+      "setting_effect": {
+        "asks": "Is the recorded setting applied to the deployed application?",
+        "general_form": false,
+        "answers": {
+          "in_effect": "A recorded fact puts the file in the deployed application (config_installed, deployed_file or schedule), and the setting's scope applies there.",
+          "not_in_effect": "A recorded fact shows the setting is overridden, or its scope is not part of the deployed application.",
+          "unknown": "No recorded fact puts the file in the deployed application, or its scope is not mapped."
+        }
+      },
+      "weakness": {
+        "asks": "Does indexing this directory disclose names, metadata or content meant for a narrower audience than this entry?",
+        "general_form": false,
+        "answers": {
+          "benign": "The joined application facts do not make the setting a weakness.",
+          "unknown": "The supplied evidence does not establish whether the setting weakens the application.",
+          "weakens": "The joined application facts make the setting a weakness."
+        }
+      }
+    },
+    "deserialization-components-v1": {
+      "class_restriction": {
+        "asks": "Does an allow-list limit the classes the data can name to classes with no dangerous behavior?",
+        "general_form": false,
+        "answers": {
+          "adequate": "An allow-list limits the classes the data can name to classes with no dangerous behavior.",
+          "inadequate": "An allow-list is present, but it does not limit the classes to ones with no dangerous behavior.",
+          "none": "No class allow-list is present.",
+          "unknown": "The supplied evidence does not establish what the class allow-list does."
+        }
+      },
+      "deserialization_exposure": {
+        "asks": "Do request-controlled bytes reach the verified deserializer's data operand?",
+        "general_form": false,
+        "answers": {
+          "not_applicable": "The question does not apply: no request-controlled bytes reach this data operand.",
+          "protected": "A control protects the deserializer's data operand from request-controlled bytes.",
+          "unknown": "The supplied evidence does not establish whether request-controlled bytes reach the data operand.",
+          "vulnerable": "Request-controlled bytes reach the verified deserializer's data operand."
+        }
+      },
+      "integrity_control": {
+        "asks": "Does a keyed check verify the same bytes before the deserializer runs?",
+        "general_form": false,
+        "answers": {
+          "none": "No keyed check of the bytes is established before the call.",
+          "present_inadequate": "A check is present, but it is not a keyed verification of the same bytes before the call; unkeyed hashes, encodings and format checks give no integrity.",
+          "unknown": "The supplied evidence does not establish what the integrity check does.",
+          "verified_before_decode": "A keyed check verifies the same bytes before the deserializer runs."
+        }
+      },
+      "protection_coverage": {
+        "asks": "Is the protection enforced on every path?",
+        "general_form": false,
+        "answers": {
+          "complete": "The protection is enforced on every path.",
+          "incomplete": "The protection is missing on at least one path.",
+          "unknown": "The supplied evidence does not establish coverage; a missing flow counts as unknown."
+        }
+      }
+    },
+    "document-operation-v3": {
+      "operation": {
+        "asks": "What is the call, judged from how its receiver is defined and from the call itself?",
+        "general_form": false,
+        "answers": {
+          "cannot_tell": "The supplied source does not show what the call is.",
+          "database_query": "A MongoDB operation on a collection, cursor, database or client that selects, reads, counts, updates, deletes, aggregates or runs a command, and takes a filter, an update, a pipeline, a command document, or a field, collection or database name.",
+          "not_database_operation": "Not a MongoDB server operation: receiver_path does not lead to a collection, cursor, database or client, or the call is a method of a result value or a constructor of a value.",
+          "stores_document": "A MongoDB operation whose request-derived argument is only a document to store: an insert, or the replacement document of a replace."
+        }
+      },
+      "request_control": {
+        "asks": "Can an attacker send an input that changes this database operation beyond the choices the code lists?",
+        "general_form": false,
+        "answers": {
+          "cannot_tell": "The supplied source does not show what a check, conversion or helper on the way does.",
+          "data_only": "No: on every path each request value arrives only as a compared primitive value, an operand of $eq, $in or $literal, a number, one complete literal, escaped or filtered text, or one of the alternatives the code lists.",
+          "expression_text": "Yes: text the attacker writes arrives inside JavaScript that the server runs, or as a string beginning with $ inside an aggregation or update-pipeline expression.",
+          "name": "Yes: a field, sort, projection, collection or database name that the code does not list arrives as a name.",
+          "operator": "Yes: a JSON object or array such as {\"$ne\": \"\"} arrives where a compared value is expected, or the request supplies a top-level key or a whole filter, stage, pipeline or command.",
+          "pattern": "Yes: regular-expression metacharacters arrive inside a pattern.",
+          "written_fields": "Yes: a field name that the code does not list arrives as a key of an update operator's operand or of a stored or replacement document."
+        }
+      }
+    },
+    "exposure-components-v1": {
+      "exposure_output": {
+        "asks": "Does the recorded operation emit server configuration, environment, runtime state or a stack?",
+        "general_form": false,
+        "answers": {
+          "benign": "The operation emits nothing internal for this claim.",
+          "internal_state": "The operation emits server configuration, environment, runtime state or a stack.",
+          "unknown": "The supplied evidence does not establish what the operation emits."
+        }
+      },
+      "exposure_reach": {
+        "asks": "Can a caller reach the operation through the recorded entry?",
+        "general_form": false,
+        "answers": {
+          "reachable": "A caller of the recorded entry reaches the operation with no restricting guard.",
+          "restricted": "A recorded guard that dominates the operation restricts who reaches it.",
+          "unknown": "Reach cannot be established from the supplied entry and guards."
+        }
+      }
+    },
+    "exposure-rendered-document-v1": {
+      "exposure_output": {
+        "asks": "Does the document this renderer sends serialize sensitive material or internal server state?",
+        "general_form": false,
+        "answers": {
+          "benign": "The operation emits nothing internal for this claim.",
+          "internal_state": "The operation emits server configuration, environment, runtime state or a stack.",
+          "unknown": "The supplied evidence does not establish what the operation emits."
+        }
+      },
+      "exposure_reach": {
+        "asks": "Can a caller reach the operation through the recorded entry?",
+        "general_form": false,
+        "answers": {
+          "reachable": "A caller of the recorded entry reaches the operation with no restricting guard.",
+          "restricted": "A recorded guard that dominates the operation restricts who reaches it.",
+          "unknown": "Reach cannot be established from the supplied entry and guards."
+        }
+      }
+    },
+    "log-components-v2": {
+      "content_exposure": {
+        "asks": "Does this log call write the value's content, wholly or in part?",
+        "general_form": false,
+        "answers": {
+          "no": "Only derived non-content facts or a verified redacted form are written, or the value is not logged.",
+          "unknown": "An unmodeled transformation, serializer or format decides what is written.",
+          "yes": "The value's content, or part of it, is written to the log."
+        }
+      },
+      "data_class": {
+        "asks": "Is the logged request value a credential, personal data or neither?",
+        "general_form": false,
+        "answers": {
+          "credential": "The value authenticates or authorizes a principal.",
+          "other": "The evidence establishes that the value is neither a credential nor personal data.",
+          "personal_data": "The value identifies or describes a person.",
+          "unknown": "The evidence does not establish the data class."
+        }
+      },
+      "log_exposure": {
+        "asks": "Does this log call expose credential or personal-data content to the log?",
+        "general_form": false,
+        "answers": {
+          "not_applicable": "The logged data is not sensitive.",
+          "protected": "Only non-revealing facts or effectively redacted content are logged.",
+          "unknown": "Data class, content or redaction cannot be decided from the supplied evidence.",
+          "vulnerable": "Sensitive content reaches the log without effective redaction on a supported path."
+        }
+      },
+      "redaction": {
+        "asks": "Is the value redacted or masked before this log call on every relevant path?",
+        "general_form": false,
+        "answers": {
+          "no": "No redaction is shown.",
+          "not_applicable": "No content of the value is exposed.",
+          "unknown": "A call or configuration whose effect is not shown may redact.",
+          "yes": "Effective redaction before emission is shown on every relevant path."
+        }
+      }
+    },
+    "log-components-v3": {
+      "content_exposure": {
+        "asks": "Does any supported path write secret content into the log?",
+        "general_form": false,
+        "answers": {
+          "no": "Only derived non-content facts or a verified redacted form are written, or the value is not logged.",
+          "unknown": "An unmodeled transformation, serializer or format decides what is written.",
+          "yes": "The value's content, or part of it, is written to the log."
+        }
+      },
+      "data_class": {
+        "asks": "Is the configured value a secret used to authenticate, authorize, sign or connect as a privileged user?",
+        "general_form": false,
+        "answers": {
+          "configured_secret": "The role evidence establishes credential use of this configured value.",
+          "other": "The evidence establishes that this configured value is not secret.",
+          "unknown": "The role evidence cannot establish the class of the configured value."
+        }
+      },
+      "log_exposure": {
+        "asks": "Does this log call write the configured secret's revealing content without effective redaction?",
+        "general_form": false,
+        "answers": {
+          "not_applicable": "The logged data is not sensitive.",
+          "protected": "Only non-revealing facts or effectively redacted content are logged.",
+          "unknown": "Data class, content or redaction cannot be decided from the supplied evidence.",
+          "vulnerable": "Sensitive content reaches the log without effective redaction on a supported path."
+        }
+      },
+      "redaction": {
+        "asks": "Does a supported transform or logger setting remove or mask the secret before logging on every relevant path?",
+        "general_form": false,
+        "answers": {
+          "no": "No redaction is shown.",
+          "not_applicable": "No content of the value is exposed.",
+          "unknown": "A call or configuration whose effect is not shown may redact.",
+          "yes": "Effective redaction before emission is shown on every relevant path."
+        }
+      }
+    },
+    "mass-assignment-components-v1": {
+      "field_impact": {
+        "asks": "Does the target have a field the request should not choose?",
+        "general_form": false,
+        "answers": {
+          "no_sensitive_field": "No field of the target needs protection from the request.",
+          "privileged_field": "The target has a field the request should not choose.",
+          "unknown": "The target's fields are not established."
+        }
+      },
+      "key_control": {
+        "asks": "Does the request choose which properties are written?",
+        "general_form": false,
+        "answers": {
+          "fixed": "The written property names are fixed by the code.",
+          "request_chosen": "The request chooses the property names written.",
+          "unknown": "The origin of the property names is not established."
+        }
+      },
+      "key_restriction": {
+        "asks": "Do the recorded key guards limit the names to a set that excludes fields the request should not choose?",
+        "general_form": false,
+        "answers": {
+          "adequate": "A recorded key allow-list excludes every field the request should not choose.",
+          "inadequate": "A recorded guard leaves a field the request should not choose writable.",
+          "none": "No recorded guard limits the names.",
+          "unknown": "The effect of the recorded guards is not established."
+        }
+      }
+    },
+    "mass-assignment-components-v2": {
+      "field_impact": {
+        "asks": "Does the target have a field the request should not choose?",
+        "general_form": false,
+        "answers": {
+          "no_sensitive_field": "No field of the target needs protection from the request.",
+          "privileged_field": "The target has a field the request should not choose.",
+          "unknown": "The target's fields are not established."
+        }
+      },
+      "key_control": {
+        "asks": "Does the request choose which properties are written?",
+        "general_form": false,
+        "answers": {
+          "fixed": "The written property names are fixed by the code.",
+          "request_chosen": "The request chooses the property names written.",
+          "unknown": "The origin of the property names is not established."
+        }
+      },
+      "key_restriction": {
+        "asks": "Do the recorded key guards limit the names to a set that excludes fields the request should not choose?",
+        "general_form": false,
+        "answers": {
+          "adequate": "A recorded key allow-list excludes every field the request should not choose.",
+          "inadequate": "A recorded guard leaves a field the request should not choose writable.",
+          "none": "No recorded guard limits the names.",
+          "unknown": "The effect of the recorded guards is not established."
+        }
+      }
+    },
+    "nosql-components-v2": {
+      "all_paths_protected": {
+        "asks": "Is injection protection established on every relevant feasible branch?",
+        "general_form": true,
+        "answers": {
+          "no": "The supplied evidence establishes the contrary fact or identifies the missing body, as defined in this question.",
+          "unknown": "The evidence does not establish the requested fact or its contrary.",
+          "yes": "The fact asked about by this question is established by the supplied evidence."
+        }
+      },
+      "guard_coverage": {
+        "asks": "Are the relevant middleware and value checks described well enough to judge their effect?",
+        "general_form": true,
+        "answers": {
+          "no": "The supplied evidence establishes the contrary fact or identifies the missing body, as defined in this question.",
+          "unknown": "The evidence does not establish the requested fact or its contrary.",
+          "yes": "The fact asked about by this question is established by the supplied evidence."
+        }
+      },
+      "injection_protection": {
+        "asks": "Can request-controlled input change executable database query syntax or selector operators?",
+        "general_form": true,
+        "answers": {
+          "not_applicable": "This operation has no applicable injection question.",
+          "protected": "The supplied evidence establishes that the relevant input remains data or is constrained so it cannot change syntax/operators for this operation.",
+          "unknown": "Required source, library, guard, transformation, or path evidence is missing or ambiguous.",
+          "vulnerable": "The supplied source and verified operation model support input changing executable query syntax or selector operators on a relevant path."
+        }
+      },
+      "library_coverage": {
+        "asks": "Do the import evidence and the API contract establish the actual collection and query behavior?",
+        "general_form": true,
+        "answers": {
+          "no": "The supplied evidence establishes the contrary fact or identifies the missing body, as defined in this question.",
+          "unknown": "The evidence does not establish the requested fact or its contrary.",
+          "yes": "The fact asked about by this question is established by the supplied evidence."
+        }
+      },
+      "path_coverage": {
+        "asks": "Is at least one relevant path from the request to the operation established as feasible?",
+        "general_form": true,
+        "answers": {
+          "no": "The supplied evidence establishes the contrary fact or identifies the missing body, as defined in this question.",
+          "unknown": "The evidence does not establish the requested fact or its contrary.",
+          "yes": "The fact asked about by this question is established by the supplied evidence."
+        }
+      },
+      "protection": {
+        "asks": "Is the query, update or insert at this sink built so request values cannot change its structure, under the analysis guidelines?",
+        "general_form": true,
+        "answers": {
+          "insufficient": "The supplied evidence shows a relevant protection or validation gap for this use.",
+          "not_applicable": "The question does not apply to this use; this is not a general safety claim.",
+          "sufficient": "The supplied evidence establishes adequate protection or validation for the named question and use.",
+          "uncertain": "Evidence, binding, flow, sink requirements or relevant code is incomplete or ambiguous."
+        }
+      },
+      "source_coverage": {
+        "asks": "Are a request source and its transfer into the query slot established?",
+        "general_form": true,
+        "answers": {
+          "no": "The supplied evidence establishes the contrary fact or identifies the missing body, as defined in this question.",
+          "unknown": "The evidence does not establish the requested fact or its contrary.",
+          "yes": "The fact asked about by this question is established by the supplied evidence."
+        }
+      },
+      "validation": {
+        "asks": "Is the request input validated enough for this use, under the analysis guidelines and any declared requirement?",
+        "general_form": true,
+        "answers": {
+          "insufficient": "The supplied evidence shows a relevant protection or validation gap for this use.",
+          "not_applicable": "The question does not apply to this use; this is not a general safety claim.",
+          "sufficient": "The supplied evidence establishes adequate protection or validation for the named question and use.",
+          "uncertain": "Evidence, binding, flow, sink requirements or relevant code is incomplete or ambiguous."
+        }
+      }
+    },
+    "path-components-v3": {
+      "containment_control": {
+        "asks": "Which enforced containment, if any, protects the path operand?",
+        "general_form": false,
+        "answers": {
+          "finite_allowlist": "The same value must be one of a finite set of trusted constant identities, rejecting before use.",
+          "lexical_boundary": "The same value is checked against the trusted root at a path-component boundary, rejecting before use; symbolic links are not addressed.",
+          "none": "No enforced containment is established.",
+          "resolved_boundary": "As lexical_boundary, on a value produced by a symbolic-link-resolving call in the supplied source.",
+          "unknown": "Control semantics are not established by the supplied source."
+        }
+      },
+      "path_traversal": {
+        "asks": "Can outside text select a file outside the intended location through the path operand?",
+        "general_form": false,
+        "answers": {
+          "not_applicable": "No request-derived value reaches the effective path operand.",
+          "protected": "An enforced source-backed containment keeps the request value inside the trusted location on every relevant path.",
+          "unknown": "Required binding, helper, guard or platform evidence is missing or ambiguous.",
+          "vulnerable": "The supplied source and verified contract establish a request value selecting a file outside any intended location on a supported path with no enforced containment."
+        }
+      },
+      "protection_coverage": {
+        "asks": "Do the other answers cover every request-derived path to the path operand and every feasible branch?",
+        "general_form": false,
+        "answers": {
+          "complete": "Relevant operand and path protection obligations are established.",
+          "incomplete": "A relevant operand, path or sibling remains unprotected or unanalyzed.",
+          "unknown": "Coverage cannot be determined from the supplied evidence."
+        }
+      }
+    },
+    "pollution-components-v1": {
+      "key_guard_bypass": {
+        "asks": "Does a recorded key guard leave an inherited route to the prototype open?",
+        "general_form": false,
+        "answers": {
+          "bypass_identified": "The supplied key guard leaves a viable prototype lookup open on a supported write path.",
+          "guard_semantics_unknown": "The supplied evidence does not establish how the guard treats relevant keys.",
+          "no_bypass": "The supplied controls close every prototype lookup supported by this write.",
+          "not_applicable": "No key guard stands between the operand and this write."
+        }
+      },
+      "protection_coverage": {
+        "asks": "Do the recorded controls protect every relevant key-bearing path and lookup level?",
+        "general_form": false,
+        "answers": {
+          "complete": "Every key-bearing path and prototype lookup level has enforcing coverage.",
+          "incomplete": "At least one supported key path has no effective control.",
+          "unknown": "Coverage cannot be determined on one or more required paths."
+        }
+      },
+      "prototype_key_control": {
+        "asks": "Can the key operand select a prototype lookup followed by a write on the shared object prototype?",
+        "general_form": false,
+        "answers": {
+          "not_applicable": "The operand cannot select keys for this write.",
+          "protected": "Source-backed controls prevent the key operand from reaching the prototype on every path.",
+          "unknown": "The source or its control over a relevant key is unresolved.",
+          "vulnerable": "A request-controlled key reaches a prototype lookup and a later write on a supported path."
+        }
+      }
+    },
+    "redirect-components-v1": {
+      "destination_control": {
+        "asks": "Which part of the redirect destination does request text control?",
+        "general_form": false,
+        "answers": {
+          "fixed_origin": "The code fixes the origin of the redirect destination.",
+          "full_url": "Request text controls the whole redirect URL.",
+          "host": "Request text controls the host of the redirect destination.",
+          "none": "No request text reaches the redirect destination.",
+          "path_only": "Request text controls only the path of the redirect destination; a path that starts with one slash can still form //host or /\\host.",
+          "unknown": "The supplied evidence does not establish which part of the destination request text controls."
+        }
+      },
+      "destination_restriction": {
+        "asks": "Which enforced check applies to the redirect destination?",
+        "general_form": false,
+        "answers": {
+          "host_allowlist": "An enforced check compares the destination's host with an allow-list.",
+          "none": "No enforced check on the destination is established.",
+          "parsed_origin_check": "An enforced check parses the destination and checks its origin.",
+          "prefix_or_substring": "Only a prefix or substring test of the destination text is applied.",
+          "same_site_relative": "An enforced check allows only relative destinations on this site and excludes // and backslash.",
+          "unknown": "The supplied evidence does not establish which check is applied."
+        }
+      },
+      "protection_coverage": {
+        "asks": "Is protection enforced on every relevant destination path?",
+        "general_form": false,
+        "answers": {
+          "complete": "Protection is enforced on every relevant destination path.",
+          "incomplete": "Protection is missing on at least one relevant destination path.",
+          "unknown": "The supplied evidence does not establish coverage; a missing flow counts as unknown."
+        }
+      }
+    },
+    "sql-components-v4": {
+      "injection_protection": {
+        "asks": "Can request-controlled input change executable database query syntax?",
+        "general_form": true,
+        "answers": {
+          "not_applicable": "This operation has no applicable injection question.",
+          "protected": "The supplied evidence establishes that the relevant input remains data or is constrained so it cannot change syntax for this operation.",
+          "unknown": "Required source, library, guard, transformation, or path evidence is missing or ambiguous.",
+          "vulnerable": "The supplied source and verified operation model support input changing executable query syntax on a relevant path."
+        }
+      },
+      "protection": {
+        "asks": "Is the query, update or insert at this sink built so request values cannot change its structure, under the analysis guidelines?",
+        "general_form": true,
+        "answers": {
+          "insufficient": "The supplied evidence shows a relevant protection or validation gap for this use.",
+          "not_applicable": "The question does not apply to this use; this is not a general safety claim.",
+          "sufficient": "The supplied evidence establishes adequate protection or validation for the named question and use.",
+          "uncertain": "Evidence, binding, flow, sink requirements or relevant code is incomplete or ambiguous."
+        }
+      },
+      "validation": {
+        "asks": "Is the request input validated enough for this use, under the analysis guidelines and any declared requirement?",
+        "general_form": true,
+        "answers": {
+          "insufficient": "The supplied evidence shows a relevant protection or validation gap for this use.",
+          "not_applicable": "The question does not apply to this use; this is not a general safety claim.",
+          "sufficient": "The supplied evidence establishes adequate protection or validation for the named question and use.",
+          "uncertain": "Evidence, binding, flow, sink requirements or relevant code is incomplete or ambiguous."
+        }
+      }
+    },
+    "sql-text-operation-v1": {
+      "operation": {
+        "asks": "What does the call do with SQL text?",
+        "general_form": false,
+        "answers": {
+          "cannot_tell": "The supplied source does not show what the call is.",
+          "not_database_operation": "The call does not send SQL to a database: it logs, prints, returns, stores or compares the text, or builds a value.",
+          "runs_sql": "The call sends SQL statement text to a database to be run or prepared, or runs a statement that was prepared from such text."
+        }
+      },
+      "request_control": {
+        "asks": "Can an attacker send an input that changes the SQL statement beyond the choices the code lists?",
+        "general_form": false,
+        "answers": {
+          "cannot_tell": "The supplied source does not show what a check, conversion or helper on the way does, or where the statement text comes from.",
+          "data_only": "No: on every path each request value arrives only as a bound value passed apart from the statement text, a number, a fully escaped quoted literal, or one of the alternatives the code lists.",
+          "name": "Yes: a table or column name, an ordering or a keyword that the code does not list arrives in the statement text.",
+          "statement_text": "Yes: text the attacker writes arrives inside the statement text, placed there by concatenation, interpolation, formatting or replacement, outside a quoted literal or without escaping that fits the database and the quoting."
+        }
+      }
+    },
+    "ssrf-components-v2": {
+      "destination_control": {
+        "asks": "Which part of the outbound destination does request-derived text control?",
+        "general_form": false,
+        "answers": {
+          "full_url": "Request-derived text supplies the whole URL, including scheme and host.",
+          "host": "A fixed scheme with a request-derived host or authority.",
+          "none": "No request-derived value reaches the destination operand.",
+          "path_or_query": "A fixed scheme and host precede the request value, which controls only path, query or fragment.",
+          "unknown": "The resulting destination shape is not established by the supplied source."
+        }
+      },
+      "destination_restriction": {
+        "asks": "Which enforced restriction, if any, limits the destination before the call?",
+        "general_form": false,
+        "answers": {
+          "host_allowlist": "The parsed host or URL of the same value must be one of a finite set of trusted constants, rejecting before the call.",
+          "none": "No enforced restriction is established.",
+          "prefix_only": "Only an unparsed string prefix, substring or pattern test is applied.",
+          "scheme_and_host_check": "The same value is parsed and its scheme and host are checked against trusted constants or resolved internal ranges, rejecting before the call.",
+          "unknown": "Control semantics are not established by the supplied source."
+        }
+      },
+      "protection_coverage": {
+        "asks": "Do the other answers cover every request-derived path to the destination and every feasible branch?",
+        "general_form": false,
+        "answers": {
+          "complete": "Relevant destination protection obligations are established.",
+          "incomplete": "A relevant path, branch or sibling remains unprotected or unanalyzed.",
+          "unknown": "Coverage cannot be determined from the supplied evidence."
+        }
+      }
+    },
+    "upload-components-v2": {
+      "execution_exposure": {
+        "asks": "Can the stored file be requested and run?",
+        "general_form": false,
+        "answers": {
+          "not_served": "The stored file is not served.",
+          "served_executable": "The file is stored in a served directory where a client-chosen extension can run.",
+          "served_static": "The file is served, but no client-chosen executable extension can reach it.",
+          "unknown": "The supplied evidence does not establish whether the stored file is served or can run."
+        }
+      },
+      "protection_coverage": {
+        "asks": "Is the type restriction enforced before the write on every relevant path?",
+        "general_form": false,
+        "answers": {
+          "complete": "The type restriction is enforced before the write on every relevant path.",
+          "incomplete": "The type restriction is missing before the write on at least one relevant path.",
+          "unknown": "The supplied evidence does not establish coverage; a missing flow counts as unknown."
+        }
+      },
+      "type_restriction": {
+        "asks": "Which server-side restriction applies to the stored file's type?",
+        "general_form": false,
+        "answers": {
+          "client_declared_only": "Only a client-supplied type or name is checked, and the client can choose it.",
+          "content_check": "The file's content is checked, such as its leading bytes.",
+          "extension_allow_list": "The file's extension is checked against an allow-list.",
+          "none": "No server-side restriction applies to the stored file's type.",
+          "re_encoded": "The content is re-encoded and the file name is generated.",
+          "unknown": "The supplied evidence does not establish the restriction on the file's type."
+        }
+      }
+    },
+    "validation-components-v2": {
+      "enforcement_coverage": {
+        "asks": "Is enough server code present and linked to judge how the field policy is enforced?",
+        "general_form": true,
+        "answers": {
+          "complete": "Required implementation and path evidence are supplied.",
+          "incomplete": "A required definition or path fact is missing."
+        }
+      },
+      "field_requirement": {
+        "asks": "Does the source or an explicit requirement establish a concrete policy for this field?",
+        "general_form": true,
+        "answers": {
+          "established": "A concrete field policy is source-backed or explicitly supplied.",
+          "not_applicable": "This use has no applicable field requirement.",
+          "unknown": "No concrete applicable requirement is established."
+        }
+      },
+      "validation": {
+        "asks": "Does server-side enforcement on the supplied path meet the declared policy for this field?",
+        "general_form": true,
+        "answers": {
+          "insufficient": "The supplied evidence shows a relevant protection or validation gap for this use.",
+          "not_applicable": "The question does not apply to this use; this is not a general safety claim.",
+          "sufficient": "The supplied evidence establishes adequate protection or validation for the named question and use.",
+          "uncertain": "Evidence, binding, flow, sink requirements or relevant code is incomplete or ambiguous."
+        }
+      }
+    },
+    "xss-components-v4": {
+      "encoding_adequacy": {
+        "asks": "Does the encoding before this sink protect this output context on every relevant source path?",
+        "general_form": false,
+        "answers": {
+          "adequate": "A verified encoder, or escaped output, that fits this exact output context is applied before the sink on every relevant source path.",
+          "inadequate": "Encoding is applied, but it does not fit this output context on some relevant source path.",
+          "not_present": "No encoder is on the path.",
+          "unknown": "The supplied code does not establish what the encoding does."
+        }
+      },
+      "output_context": {
+        "asks": "In which browser output context is this value written?",
+        "general_form": false,
+        "answers": {
+          "active_attribute": "The value is written into an active attribute, such as an event handler.",
+          "html_attribute": "The value is written inside a quoted attribute that is not active.",
+          "html_tag": "The value takes part in building an HTML tag itself.",
+          "html_text": "The value is written as text between HTML tags.",
+          "script": "The value is written inside script code.",
+          "style": "The value is written inside style text.",
+          "template_code": "The value is written into template code.",
+          "unknown": "The output context is unresolved or mixed in the supplied evidence.",
+          "unquoted_attribute": "The value is written into an attribute without quotes.",
+          "url": "The value is written where the browser reads a URL."
+        }
+      },
+      "sanitizer_effectiveness": {
+        "asks": "Is effective sanitization applied before this sink on every relevant path?",
+        "general_form": false,
+        "answers": {
+          "absent": "No sanitizer is shown.",
+          "effective": "A verified sanitizer that applies here runs before this sink on every relevant path.",
+          "ineffective": "A sanitizer is applied, but its supplied semantics establish a bypass or a context it does not fit.",
+          "unknown": "A helper, its body, its configuration or its version is missing, so the sanitizer's effect is not established."
+        }
+      },
+      "xss_all_paths_protected": {
+        "asks": "Is every relevant source-to-sink path protected for its output context?",
+        "general_form": false,
+        "answers": {
+          "no": "At least one established path is unsafe for its output context.",
+          "unknown": "Source, storage, API, guard or transformation evidence is missing for some path.",
+          "yes": "Every modeled source-to-sink path is protected for its output context."
+        }
+      },
+      "xss_exposure": {
+        "asks": "Can untrusted input reach active browser markup or code in this rendering?",
+        "general_form": false,
+        "answers": {
+          "not_applicable": "There is no rendering claim, as for data returned only as JSON.",
+          "protected": "Protection that fits the output context is applied on every relevant path.",
+          "unknown": "The evidence is missing or contradictory.",
+          "vulnerable": "Untrusted input reaches active browser markup or code: a verified source, binding, transfer path and output context with inadequate protection on a supported path."
+        }
+      }
+    }
+  }
+}

@@ -26,7 +26,9 @@ remediation packet, so an agent opens the right card without interpreting prose.
 
 ## 3. Invariants
 
-1. No status, policy, request byte, Finding ID, Use ID or work ID changes.
+1. No status, policy, request byte, Finding ID, Use ID or work ID changes. Work IDs derive from the digest of the
+   findings file, so a report of a build that saves strategies has other work IDs than a report of an earlier build,
+   as with every earlier change to the saved report; the same saved report keeps its work IDs.
 2. Selection reads only the finding's kind, final status, saved answers, the closed codes of 4.1 and whether a scanner
    rule set a poor-practice status. It reads no source text, path, language, package or contract ID, and no confidence.
 3. Selection is a pure function of those inputs and the catalog.
@@ -80,33 +82,38 @@ func SelectStrategy(in StrategyInput) analysis.StrategyChoice
 | `response_fields` | The authorization facts list response fields |
 | `data_exposure` | The authorization facets hold `data_exposure` |
 
+**Coverage rule.** The title and the pattern sentence of a strategy cover everything that each of its selecting
+answers, codes, practice rules and kind defaults describes, in every protocol, and no more. They name no language,
+framework, package or driver. A selecting answer that needs a different repair than its strategy gets another
+strategy; the sentence is not widened to fit it.
+
 The codes are needed because the kind and the answers are the same for different repairs: an `authorization_candidate`
 can be a write without an owner check or a response that returns stored credentials.
 
 ### 4.2 First strategies and their selectors
 
-| ID | Pattern |
-| --- | --- |
-| `build-structure-in-code` | The request supplies operators, keys or a whole filter, stage or command document |
-| `map-names-to-a-list` | The request chooses a field, table, collection, sort or keyword |
-| `bind-values` | Request text becomes part of a query statement |
-| `remove-dynamic-code` | Request text becomes code, a template or a database-side script |
-| `escape-or-compare-patterns` | The request supplies pattern syntax |
-| `copy-named-fields` | The request chooses which fields are written |
-| `constrain-the-process-call` | Request text reaches a shell, chooses the program or becomes an option |
-| `contain-file-paths` | The request chooses a file |
-| `restrict-destination` | The request chooses where the server connects or the browser goes |
-| `encode-for-the-output` | Request text becomes markup or script |
-| `restrict-stored-files` | The request chooses a stored file's type or content |
-| `limit-records-to-the-caller` | An ordinary request can act on a record or use a function meant for someone else |
-| `parse-plain-data` | Request bytes are turned into objects |
-| `guard-object-keys` | The request chooses a property path |
-| `keep-secrets-out-of-output` | Secrets or internal state reach a log or a response |
-| `hide-account-existence` | A response shows whether an account exists |
-| `protect-account-recovery` | The request chooses who gets a recovery secret, or the secret can be guessed |
-| `store-passwords-with-a-slow-hash` | A password is stored as a fast digest |
-| `secure-the-setting` | A deployed setting weakens the application |
-| `enforce-the-field-policy` | A declared field rule is not enforced on the server |
+| ID | Title | Pattern |
+| --- | --- | --- |
+| `bind-values` | Bind request values apart from the statement | Request text is placed inside the text of a query statement. |
+| `build-structure-in-code` | Build query structure in code | The request supplies query operators, keys, or a whole filter, stage, pipeline or command document. |
+| `constrain-the-process-call` | Constrain the process call | Request text reaches a shell command, chooses the program or its shell settings, or becomes an option or code the program acts on. |
+| `contain-file-paths` | Contain file paths under a fixed root | The request chooses a file path that can leave the intended directory. |
+| `copy-named-fields` | Copy only named fields | The request chooses which fields or properties a write sets. |
+| `encode-for-the-output` | Encode for the output context | Untrusted text reaches browser markup or script without the encoding its context needs. |
+| `enforce-the-field-policy` | Enforce the field policy on the server | A declared rule for a request field is not enforced on the server. |
+| `escape-or-compare-patterns` | Escape patterns or compare plain values | Request text supplies the syntax of a regular-expression pattern. |
+| `guard-object-keys` | Keep request keys away from object prototypes | A request-chosen key reaches a prototype lookup and a later write. |
+| `hide-account-existence` | Answer the same whether an account exists | A response tells a caller without a login whether an account exists. |
+| `keep-secrets-out-of-output` | Keep secrets and personal data out of logs and responses | Credentials, personal data, sensitive stored fields or internal server state reach a log or a response. |
+| `limit-records-to-the-caller` | Limit records and functions to the caller | An ordinary request can act on a record or use a function meant for someone else. |
+| `map-names-to-a-list` | Map request names to a fixed list | The request chooses a name the code does not list: a field, column, table, collection, database, sort order, projection or keyword. |
+| `parse-plain-data` | Parse request bytes as plain data | Request bytes reach a deserializer that can create objects whose types or behavior the data chooses. |
+| `protect-account-recovery` | Protect account recovery | The request chooses who receives a recovery secret, or the secret can be guessed. |
+| `remove-dynamic-code` | Keep request text out of evaluated code and expressions | Request text becomes code, a template, a database-side script, or an expression or field path that the database evaluates. |
+| `restrict-destination` | Restrict where requests and redirects go | The request chooses where the server connects or where the browser is sent. |
+| `restrict-stored-files` | Restrict the type and place of stored uploads | An upload keeps a type or extension the client chose, where the server can serve or run it. |
+| `secure-the-setting` | Secure the deployed setting | A deployed setting weakens the application. |
+| `store-passwords-with-a-slow-hash` | Store passwords with a slow hash | A password is stored as a fast digest. |
 
 | Kind | Order | Condition | Strategy |
 | --- | --- | --- | --- |
@@ -343,3 +350,18 @@ None. The strategy list in 4.2 is a lead default that the owner may revise.
     saved report offline and writes kind, status, group, primary, also, basis, matched and reason for every finding,
     then the established count per strategy. No product command was added.
   - The saved findings schema gains the optional `strategy`. The HTML line also names each `also`.
+- 2026-12-15 · The first selection check failed one rule. Application totals passed (9 of 10, 12 of 12, 28 of 30 and 64
+  of 70), but `remove-dynamic-code` was right for 6 of 9 findings in one application. Cause: `expression_text` also
+  covers a string that the database reads as an expression or a field path, and the pattern sentence named only code,
+  templates and scripts, so a reader looked for code that was not there. The sentence was wrong, not the selector. Added
+  the coverage rule to 4.1 and audited all 20 strategies against the registered description of every selecting answer,
+  code, practice rule and kind default. Titles and patterns were completed for `remove-dynamic-code` (database
+  expression or field path), `keep-secrets-out-of-output` (personal data and sensitive stored fields),
+  `parse-plain-data` (objects whose types or behavior the data chooses, not plain parsing), `map-names-to-a-list`
+  (column, database, projection), `build-structure-in-code` (pipeline), `constrain-the-process-call` (shell settings,
+  code the program acts on), `encode-for-the-output` (untrusted, not only request, text), `restrict-stored-files` (type
+  or extension kept where the server can serve or run it), `contain-file-paths`, `guard-object-keys`,
+  `escape-or-compare-patterns`, `copy-named-fields` and `hide-account-existence`. 4.2 now lists titles. IDs and
+  selectors are unchanged; no answer needed a different repair. `TestSelectStrategy` had read its expectations from the
+  catalog it tested; `TestSelectorsMatchSpecification` now holds the table to a literal copy of 4.2, and an overlay test
+  shows that one changed row per kind fails it. Invariant 1 now says that work IDs differ between builds.

@@ -41,3 +41,18 @@ source excerpts. Exit codes distinguish a completed run from a stopped judge. Fi
 does not currently gate CI. See GitHub's
 [artifact guide](https://docs.github.com/en/actions/tutorials/store-and-share-data) and
 [upload action](https://github.com/actions/upload-artifact) for supported runner/edition requirements.
+
+## Retain inputs for change verification
+
+If a separate CI job reviews changes with `remediate scan-verify`, retain the
+last reviewed base, fresh candidate bundle, exact execution pins and independent
+review evidence in operator-managed private storage. Keep job records separate
+from report artifacts so a copied report or a second rendering cannot substitute
+for a fresh execution. Provide comparable requested scope and completed coverage.
+A verification exit of 2 identifies in-mode work or holds. Exit 1 identifies an
+invalid invocation and leaves stdout empty. Use the receipt to distinguish
+existing debt, new work and coverage gaps. A new actionable caller,
+increased exposure or lost protection holds the change check even when a
+residual is accepted. Keep scanner job status, regression
+review and signed remediation acceptance in their owning workflows.
+[Change verification example](../agent/code-scan-evidence.md#change-against-the-last-reviewed-base)

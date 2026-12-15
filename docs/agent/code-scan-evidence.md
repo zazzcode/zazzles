@@ -329,13 +329,306 @@ under `relationship_review` in the comparison request. Use the
 Keep the adjacent intake schema available for offline validation. Retain the
 two bindings, the comparison result and the independent review privately.
 
+## Verify a rescan sequence
+
+Run `remediate scan-verify REQUEST.json` on saved captures. Use the
+[verification schema](schema/zazzles.agent.scan-verification.v1.schema.json)
+with the adjacent intake and comparison schemas available locally.
+
+Build the request from the independently retained job and review records.
+
+1. Put complete `scan-inspect` bindings in `captures` in execution order,
+   starting with the original baseline. Set `repository_id` to the same
+   repository in every binding. A fresh execution can rescan the same commit,
+   with a new independently recorded run ID even if the report bytes repeat.
+   Every capture after the first names its previous retained execution in
+   `prior_ref`. Omit `prior_ref` from the first capture. Git ancestry is
+   checked separately.
+2. Supply the operator-managed `catalog_dir`, independently pinned
+   `objective_ref` and ordered `capture_refs`. The objective fixes the
+   workflow, baseline, requested full scope, retained execution sequence,
+   affected callers and expected assertions. Use the contextual entry ID
+   for a Scan caller. Inventory additional callers under independent IDs
+   even when Scan does not observe them. An independently retained capture
+   can include `purpose` of `baseline`, `batch`, `change` or `final`.
+   The terminal capture for final verification must designate `final`.
+   Batch and change require a terminal capture without that designation.
+3. Reference the applicable review records in `relationship_refs`,
+   `behavior_refs`, `disposition_refs`, `dependency_refs` and `history_refs`.
+   Use exact lowercase SHA-256 references. Keep capture and history
+   references chronological and sort the other reference arrays bytewise.
+   Store each file as `<digest>.json` in the private catalog, including
+   opaque evidence bytes.
+   Hash the bytes exactly as retained, including the final LF when present.
+   Keep job and reviewer authority in the independent workflow and source the
+   pins from those records. The digest checks the bytes against those pins.
+4. Keep the receipts, full ordered run records, checkpoint references and
+   original ticket links privately, including accepted items removed from
+   the active queue. Preserve the first-seen origin of additions and earlier
+   obligations when a dependency migration begins a linked objective.
+
+Behavior evidence joins both run references and commit/tree pairs to
+a reviewed caller, assertion, expectation, harness and test. Include the
+observed and expected exits and results, execution and skip counts,
+successful setup and teardown, artifact digest and reviewer. Include a test
+that distinguishes the old behavior where applicable. When an informational,
+protected or Review observation first becomes actionable at a later capture,
+use that actionable capture as the before side of the repair proof. If A is
+the original observation, B is first actionable and C shows restored
+protection, supply a comparable B-to-C result with positively observed
+protection. For this recovery path, supply positive independent proof for
+every affected caller, including at least one actual discriminating
+observation per actionable caller. Unrelated assertions may remain unchanged. When A was protected,
+both A-to-C protection proof and B-to-C discriminating repair proof can make
+the evidence ready for review before independent acceptance. A-to-C evidence
+alone leaves the repair held. Repair counts and later recurrence require
+independent acceptance for every affected caller.
+Keep each investigation disposition tied to the comparison that observed
+the Review work. If A-to-B opened an investigation and the caller is
+protected at C, retain the A-to-B investigation and its exact disposition.
+Later A-to-C behavior proof, approval, retirement or a new objective
+leaves that investigation outstanding until the original comparison is
+reviewed. Check the original and later obligations through ordinary moves,
+splits and merges. An outstanding investigation holds final and affected
+batch or change review and prevents repair credit. A
+successor that is only a Review observation keeps an earlier repair or lost
+control held, even after the investigation disposition is recorded. This
+includes a control first observed after the initial finding and a control
+established by an independently accepted repair. After an interruption,
+bind fresh independent caller proof from a positively protected occurrence
+to the recovered control. Check the reviewed after result and after exit at
+both executions, along with the usual caller, test, artifact and execution
+checks. If A was actionable, B was protected, C interrupted the control and
+D restored it, supply both B-to-D protection evidence and separate
+discriminating A-to-D repair evidence. Restoration alone earns no repair
+credit. An actionable anchor supplied by a reviewed policy bridge uses the
+repair proof rules. A single, unambiguous branch that stays comparable from
+protected to actionable to protected can use the first actionable capture as
+the sole proof anchor. That exception requires positive independent proof
+and repair acceptance for every affected caller, at least one actual
+discriminating observation per actionable caller, and compatible baseline
+protection. Keep the recorded loss and change holds in history. Missing or Review-only observations, an interruption after the
+actionable capture, and sibling branches keep separate protection obligations.
+When a split adds a protected caller, inventory it and retain independent
+proof for the exact source and split captures. A positively protected source
+uses the reviewed after result and exit at both endpoints. An informational,
+Review or actionable source uses the reviewed before result and exit at the
+source and the after result and exit at the split. An equal observation is
+valid only when the reviewed assertion allows a non-discriminating result.
+Check every earlier split caller's proof before evaluating the current
+relationship, including removal. A later removal with its own proof and
+approval leaves any earlier split proof outstanding. Keep historical proof
+references separate from the current-pair evidence that supports removal,
+retirement or repair acceptance. This protection proof earns no repair
+credit. Keep the original split caller identity through each reviewed
+reciprocal move, including moves while the branch is still actionable.
+Use that original caller for the inventory and for protection or removal
+proof at a later capture. Proof for a substituted caller leaves the original
+obligation outstanding. A reviewed investigation or an accepted residual on
+another branch leaves the new caller
+proof outstanding, including when the affected work is open or residual
+outside the batch selection. Keep the residual visible.
+
+When callers from the reviewed A-to-B split first gain protection at C, retain a separate reviewed A-to-C mapping for the same split.
+Each B-to-C branch must have one measured reciprocal match or move with
+complete and unambiguous coverage. Use independent discriminating B-to-C
+proof on each actionable caller that qualifies as a repair candidate. An
+informational or independently investigated Review branch can also gain
+protection directly through that measured continuation. Supply independent
+B-to-C behavior for the original caller and keep any required investigation
+disposition. An interruption leaves earlier actionable obligations in force.
+Use the B caller identity across a reviewed move. If A was informational,
+independently investigated or protected and the reviewed split at B includes
+one or more newly actionable callers, check every branch against its own
+B-to-C proof. Require discriminating behavior for each actionable caller
+and the reviewed expectations for other callers. Together those reciprocal
+continuations must cover exactly the protected candidates in the reviewed
+A-to-C split. Keep A-to-C group assertions separate. For a protected A,
+check the reviewed after behavior and exit at both ends of that group pair.
+Bind each caller's repair approval to A-to-C. Partial approvals earn zero
+repair credit. Complete evidence and approvals count one accepted original.
+After a reviewed same-tree policy bridge, use the effective reviewed
+counterpart under the new policy as the group proof anchor. A protected
+counterpart uses retention proof with the reviewed after behavior and exit
+at both endpoints. An actionable counterpart uses new repair proof.
+Qualifying uninterrupted protection preserves the earlier acceptance
+without new repair credit. Keep the original work ID and earlier proofs
+in history. If C was accepted and D
+shows uninterrupted, fully proved protection, retain C's acceptance as the
+basis for a later recurrence even when D has no new acceptance. A fresh
+review at D earns no additional repair credit without its own approvals.
+The same rule applies to an accepted removal that remains continuously
+absent. Keep the earlier acceptance as the basis for a later return only
+when a full measured comparison, unchanged caller scope and exact
+independent removal review and proof cover the current pair. Bare absence
+or an interruption leaves that continuity unproved.
+Missing or ambiguous adjacent evidence leaves the repair held. Check each
+earlier actionable branch before combining duplicate candidate IDs. If two
+branches from that split merge into one candidate, the required reciprocal
+continuity is missing. Keep the original actionable branch identities
+through intervening protected observations. Their later convergence holds
+even if the intervening protection was independently accepted.
+Keep the original work ID in the proof records. The receipt retains the
+original ticket and the earlier history. Missing comparable evidence or caller proof leaves the repair held.
+A later scanner policy change can supply a new proof anchor through the
+reviewed same-tree bridge when the reviewed counterpart is itself actionable. A comparable coverage
+record and a missing finding alone leave behavior unverified. Removal and
+retirement require independent review and caller proof. Counting a repair
+also requires independent acceptance for every affected caller, including
+after removal. If a reviewed protected policy counterpart at C becomes
+actionable at D and the operation is absent at E, require measured D-to-E
+absence and exact discriminating behavior for the actionable caller, with
+proof for all affected callers. Keep this evidence separate from the C-to-E
+protected expectations and independent removal or retirement review. Bind
+that review and the repair approvals to their exact C-to-E proof references.
+An informational counterpart cannot supply the actionable proof. When
+protection continues to removal without an actionable interruption, use the
+ordinary removal requirements. A later loss counts as a recurrence only when the history
+establishes that acceptance. Keep accepted
+residual risk visible with its owner, reason, scope and review trigger or
+expiry. Residual review requires `review_at` in that capture's trusted
+record. The terminal capture and objective review instants must agree,
+including when equivalent offsets are used. Expiry must be strictly later
+than the capture review instant. A trigger-only disposition records that
+exact instant in `trigger_checked_at`. Fractional seconds may contain one
+to nine digits. Omit unused optional fields. When both expiry and trigger
+evidence are supplied, both timestamps must be valid.
+Source evidence and independently accepted dispositions remain distinct in
+the receipt.
+
+### Retain a history checkpoint
+
+After independent review, retain the complete receipt and the inputs needed
+to recompute it. Store each emitted value in `history_records` as its own
+canonical JSON file, with compact UTF-8, bytewise sorted keys, literal HTML
+characters, escaped U+2028 and U+2029, and one final LF. Hash the file bytes
+and verify the resulting digests form the `prior_ref` chain through
+`history_head`. The records commit to the stable `objective_sha256`, the
+capture reference and the recomputed observations. To reproduce
+`observations_sha256`, take each work row as it stood at that execution with
+only its last observation in `observations`. Sort rows bytewise by `work_id`.
+Encode these values as canonical JSON without final LF, prefix each with an
+unsigned 64-bit big-endian byte length, and hash the concatenated frames.
+Pin the reviewed head separately in the operator's independent record.
+
+Supply the retained prefix as ordered `history_refs` on the next invocation.
+The new objective record names the independently pinned
+`expected_history_head`. When linking objectives, set `predecessor_ref` to
+the preceding objective record's digest. Keep all captures in the request
+and give the new objective the suffix beginning at the new baseline. The
+independent `reconcile` disposition pins each carried original, the comparison
+to the new baseline, observed candidate IDs and the continued caller inventory.
+The reviewed mapping preserves the original caller and assertion inventory
+and merges the current obligations. Conflicting assertions hold review.
+Pin the required checkpoint for every predecessor within its own history
+prefix. The new objective file receives its own digest after its references
+are fixed.
+Retain the earlier records and their original work and ticket links when
+extending the chain. Recompute each earlier residual at the original
+capture's pinned review instant. Check current work at the new capture's
+instant so an earlier valid review stays in history after the exception
+expires. A missing checkpoint, broken prefix or unreconciled prior
+obligation holds readiness.
+
+### Batch on a selected repair
+
+In the [shared-helper fixture](../../scan/testdata/remediation/shared-helper/README.md),
+the baseline has two actionable callers. In `private/batch-verify.json`
+select the original `/one` work ID with `work_ids`, keep both callers in the
+objective, and retain the targeted candidate and reviewed move for `/one`.
+With its caller assertion still missing, the batch returns exit 2. `/two`
+remains in history with the coverage gap. Batch readiness also checks
+affected controls outside the selection, including lost protection and
+callers that become actionable. A newly held control can block the batch
+when an intermediate capture first established the protection or recorded
+independent acceptance. Include a newly protected branch and its caller
+proof even when its original work ID is outside the selection. After the independently reviewed
+`/one` assertion qualifies, the selected batch can return exit 0 with zero
+accepted repairs. An independent disposition for the exact pair and proof
+can count that repair. Recover full-scope evidence for `/two` before final
+review.
+
+```sh
+rc=0
+remediate scan-verify private/batch-verify.json > private/batch-result.json || rc=$?
+test "$rc" -eq 2
+```
+
+### Final on the integrated tree
+
+In `private/final-verify.json` use `final` with the original full objective and
+a fresh full execution independently recorded with `purpose` set to `final`.
+A full batch and a terminal final scan can run on the same tree with distinct
+execution records. The request mode leaves the job designations unchanged.
+A distinct execution of the shared-helper baseline
+on the same integrated tree still observes both original issues. The
+fixture models independently accepted Audit evidence on that tree in both
+dependency scopes. The command returns exit 2 for the remaining source work. A repaired final
+tree needs its own full run, caller proof and independently accepted final
+Audit records for production and all dependencies on the exact commit and
+tree. Both the private Audit result and acceptance carry the wrapper's
+`capture_ref` for that execution. Use distinct Audit run identities for the
+integrated baseline and final handoff, including after a linked migration.
+If both open callers receive valid independent residual-risk dispositions,
+the same fixture can return exit 0 with `ready_for_review_with_residuals` and
+zero accepted repairs. A wrong-tree final Audit record holds combined
+readiness even when the source evidence qualifies.
+
+```sh
+rc=0
+remediate scan-verify private/final-verify.json > private/final-result.json || rc=$?
+test "$rc" -eq 2
+```
+
+Combined is the default workflow. Select `source_only` explicitly in the
+independent objective when working solely on source. The receipt then reports
+combined readiness as unavailable. Keep the source baseline at the integrated
+dependency revision for a combined objective.
+
+### Change against the last reviewed base
+
+In `private/change-verify.json` use `change` with the reviewed shared-helper
+base and a separately retained control execution on the same tree. Comparable
+coverage and unchanged controls yield exit 0 for this regression check.
+The existing work stays visible as debt. On a proposed change, investigate new
+actionable findings, lost protection, increased exposure or unresolved
+coverage before advancing. These changes hold the gate even when a residual
+is accepted. An independently accepted recovery leaves any regression since
+the active baseline visible and holds that change check. A resolved regression
+from an earlier reviewed objective stays in history without holding a clean
+change from the current baseline. After a reviewed objective transition,
+classify new work, unchanged debt and regressions against the reconciled
+active baseline using comparable adjacent evidence. A clean result requires
+measured coverage and resolved comparison holds. A retained historical
+regression by itself does not establish a fresh loss. A measured loss
+since the active baseline or the return of an independently accepted removal
+can still hold the check. Carry the earlier work ID, observations and
+independent approvals in history.
+For a scanner upgrade, retain the last full capture under the old evaluator
+and start a linked objective with a fresh full capture of the same Git tree
+under the new evaluator. Pin the reviewed history prefix. For each retained
+work item, supply a `reconcile` disposition for the adjacent old and new
+captures and their exact comparison ID. Record the original Finding ID, the
+single reviewed successor Finding ID and the continued caller inventory.
+Require a one-to-one bridge so each successor has exactly one retained
+original. Both evaluator captures need independently measured full coverage,
+including when there are no findings. The new capture
+anchors later comparisons under the new policy. Original tickets and
+first-seen observations stay in history. Review newly detectable issues
+separately. A simultaneous source and evaluator change or an unresolved
+mapping holds readiness.
+
+```sh
+remediate scan-verify private/change-verify.json > private/change-result.json
+```
+
 ## Exit status and limits
 
-| Exit | `scan-inspect` | `scan-compare` |
-| --- | --- | --- |
-| 0 | Inspected or bound evidence in stdout | Computed comparison without comparison holds, even with open work |
-| 1 | Diagnostic on stderr, empty stdout | Diagnostic on stderr, empty stdout |
-| 2 | Structured binding result with holds | Binding or lineage diagnostic, or computed comparison with holds |
+| Exit | `scan-inspect` | `scan-compare` | `scan-verify` |
+| --- | --- | --- | --- |
+| 0 | Inspected or bound evidence in stdout | Computed comparison without comparison holds, even with open work | Evidence ready for the requested review or a measured zero |
+| 1 | Diagnostic on stderr, empty stdout | Diagnostic on stderr, empty stdout | Invalid request or exceeded limit on stderr, empty stdout |
+| 2 | Structured binding result with holds | Binding or lineage diagnostic, or computed comparison with holds | Remaining in-mode work or holds in stdout |
 
 For binding holds, compare independently retained pins for
 `pin_mismatch`, establish the clean immutable source for `unbound_tree`,
@@ -344,14 +637,19 @@ selection for `scope_unknown`, or obtain a full coverage-profile run for
 `profile_incomplete`. A missing manifest records `manifest_missing`. A
 known excluded caller records `caller_excluded`, and missing positive
 coverage records `coverage_incomplete`. Find the preserved origin for
-`origin_unavailable`. Resolve each hold against the retained evidence.
+`origin_unavailable`. Read `next_actions` for the ordered evidence needed to resolve holds,
+including early binding and catalog diagnostics.
 
 The request ceiling is 32 MiB. Each invocation has 64 capture slots.
 Each primary capture uses one slot. Within one binding, carry rows sharing
 the same explicit origin location use one slot. Reading that location for
 a separate binding counts again against the same invocation budget. The
-other ceilings are 2 GiB cumulative pair bytes, 1,000,000 relation edges
-and 64 MiB encoded response.
+other ceilings are 2 GiB cumulative input bytes, 1,000,000 references and
+relation edges, and 64 MiB encoded response. The reference budget counts
+catalog lookups before resolution, including nested references, cache hits
+and misses. Verification includes typed
+catalog records and streamed attachments in the cumulative byte budget,
+and each typed catalog record has a 32 MiB limit.
 Individual manifests and findings follow the
 [Scan pair limits](../scan/findings-schema.md#offline-validation). The
 reader rejects an over-limit request atomically with `size_limit`.

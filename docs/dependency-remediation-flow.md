@@ -49,3 +49,15 @@ Repeat the behavior checks and verify production and all-dependency coverage
 on the integrated tree. A migration adds a reviewed specification and caller
 tests. The final journal status records the overall workflow outcome.
 [How grouping works](agent/how-it-works.md#compare-and-reconcile)
+
+### Follow dependency work with Code Scan
+
+Start the full source baseline at the integrated dependency commit and tree.
+Preserve pre-migration source observations and reconcile their obligations
+individually in the new objective. Retain and review a fresh Code Scan capture
+for each source batch. For final review, independently designate a distinct
+full Scan execution and repeat the caller checks. Bind the fresh Audit result
+and acceptance for production and all dependencies to that same execution,
+commit and tree. Retain the source and dependency outcomes
+alongside each other in the handoff. The owning workflows record independent
+acceptance. [Source verification and change checks](agent/code-scan-evidence.md#verify-a-rescan-sequence)

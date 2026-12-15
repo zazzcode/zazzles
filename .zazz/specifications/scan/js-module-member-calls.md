@@ -43,8 +43,10 @@ it is written, a name. It does not go on to the function that the name stands fo
    exported object whose member is a module (`{ users: require('./users') }`, then `db.users.find(x)`) lead to the
    function in the other file. A cycle or a chain longer than the existing helper depth ends without a target.
    `module.exports = require('./x')`, and an object literal assigned to `module.exports`, are followed only when that
-   assignment is the module's single reference to `module.exports` or `exports`: any other write, a member of either
-   at any depth, an alias, or either passed to a call such as `Object.assign` gives no new target.
+   assignment is the module's single reference to `module.exports`, `exports`, `module[...]` or a top-level `this`:
+   any other write in that module, a member of either at any depth, an alias, or either passed to a call such as
+   `Object.assign` gives no new target. A write from another module, such as `require('./store').find = ...`, is
+   not seen (a known limit).
 4. **No guess.** A spread or computed key written after the member, a duplicate key, an accessor, a member or export
    assigned again, or a name that is not a single function keeps today's result. A call through the module object
    has no target and stays an unresolved call; a destructured or default-import caller keeps the target it had. A
@@ -55,9 +57,10 @@ it is written, a name. It does not go on to the function that the name stands fo
 6. **Helper results.** A followed helper keeps its own return value and gaps. When the value, or a member or element
    of it at any depth, holds the result of a call, or of a construction that runs a callback, that the scanner does
    not model in the helper's own body, the result and each of its members may also carry every argument of the
-   helper, with `unknown_transfer`, as a call that is not followed does. Two forms are
-   proven narrower: a call with no function argument carries its own arguments; a callback whose every return is a
-   boolean by the language's definition and that neither assigns nor passes on a value contributes nothing.
+   helper, with `unknown_transfer`, as a call that is not followed does. A call on a local that receives such a
+   value, or one that depends on an unmodeled result, leaves it with the local. The one exception is a call whose
+   arguments are all inline callbacks that only return booleans by the language's definition and neither assign nor
+   pass on a value, such as a lookup by comparison: it puts nothing into the result.
 
 Out of scope: functions built by a call, class instances (`module.exports = new Store()`), bodies of inline callbacks
 (zazzcode/zazzles#224), and other languages. Python and PHP resolve module functions by other rules.
@@ -156,3 +159,12 @@ the run. Answer keys are read last.
   under a ternary, or inside an object). An unmodeled construction that runs a callback now gives an
   `unknown_call_result` gap inside a helper's flow, the result is searched for such gaps at any depth of members, and
   what the fallback carries is added to every member. Outside followed helpers no record changes.
+- 2026-12-15: Review pass 2 of PR 231 at `8f6dc009`. N1: the exception "a call without a function argument carries
+  its direct arguments" is removed; a function passed by name or inside an object literal was not seen as a function
+  argument, and the page record was lost. Only the inline comparison callback stays narrower (behavior 6). O5: a call
+  on a local that receives an unmodeled value leaves it with the local. O6: `module[...]` and a top-level `this`
+  count as export references; a write from another module is a known limit (behavior 3).
+- 2026-12-15: What the fallback carries is the arguments' dependencies and gaps, not their member structure. Carrying
+  whole argument values copied their members into every member of the result and made one saved application take two
+  minutes instead of one second. A value a local receives adds only sources and unmodeled results the local does not
+  already hold, so a local that already depends on a source gets no second path to it.

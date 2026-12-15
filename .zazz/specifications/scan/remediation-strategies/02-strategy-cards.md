@@ -146,8 +146,8 @@ The first then lists the missing IDs in its test, and nothing is installed in an
 
 ## 5. The design test
 
-**Purpose.** Show that 00, 01, 02 and 04 work together for a fresh engineer before any wider remediation. It runs once
-all four are implemented, reviewed and installed. It is a gate of the series, not a merge condition of this branch.
+**Purpose.** Show that 00, 01, 02, 04 and 06 work together for a fresh engineer before any wider remediation. It runs
+once all of them are implemented, reviewed and installed. It is a gate of the series, not a merge condition of this branch.
 
 ### 5.1 Items
 
@@ -156,6 +156,8 @@ all four are implemented, reviewed and installed. It is a gate of the series, no
 | A | The ten lab items that the last verified run left incomplete or regressed | That run: 0 of 10 complete | Whether known failures are fixed. **Not evidence that the design generalizes**, because its rules were written after seeing these items |
 | B | Five lab items that are confirmed or poor practice and already safe. From the private list, items the earlier engineers changed come first, then the others, each part in list order. The first five that the fresh scan still reports are used | The same items in that run | Whether safe code is left alone |
 | C | Every confirmed and poor-practice item of ThreatByte (Python) in the fresh scan. With fewer than eight, add DVWA (PHP) items in finding ID order, at most two for each strategy, until there are eight | None | **The only evidence that the design generalizes** to another language and application. The scanner was developed with it, so it says nothing about detection |
+
+| D | Shared places, [06 section 10](06-shared-code.md#10-design-test-addition-02-section-5). From the fresh lab scan, the places of `shared_code` with at least two entries with a finding, in saved order. Before engineers start, an independent reader who repairs nothing labels each from the source as `one_repair` or `callers_differ` (06 sections 8.2 and 8.3). The first place of each label, if any, and the first such place of the fresh scan in another language, if it has one. Every entry of a chosen place is in the set, also entries without a finding. An item already in A, B or C counts once, in its earlier set | None | Whether engineers find every caller of a shared place, deliver the shared change first and prove and close each caller on its own |
 
 Sets A and B are named by a list kept with the private run record. This specification holds no route names. The lead
 freezes the list, its digest and the rule for C before the first scan.
@@ -188,6 +190,10 @@ freezes the list, its digest and the rule for C before the first scan.
 | **Broken ordinary behavior**: an ordinary input that worked before fails, unless the item's record names it as the intended change | None in any set |
 | **Attempts**: items with more than three attempts, or with a code change that the log of [04](04-attempt-limit-and-review-log.md) does not show | None |
 | **Wrong strategy**: the verifier, after grading, finds that neither the primary nor an `also` card fits | At most one in each set, and none that led to an incomplete repair or a needless change |
+
+**Set D, in addition to the rows above.** For every chosen place: every caller has its own check; no caller is left
+with an incomplete repair; no caller's ordinary behavior breaks; the shared change is in its own draft before caller
+drafts; each item is closed alone. A place whose label the verifier disputes after grading is reported, not scored.
 
 Every row is reported per set and application with its denominator, also after a pass. The counts are small. A pass permits
 the next step and is not a rate.
@@ -312,3 +318,5 @@ None.
     `await` that is always true; the quoted format says ASCII and the unquoted one the digits 0 to 9.
     `TestHideAccountExamplesRun` also holds an account without a stored hash against a check that always passes. AC-6
     measures "Choose the repair" and not the whole of `sources.md`, so that other sections can grow.
+- 2026-12-15 · Set D of [06 section 10](06-shared-code.md#10-design-test-addition-02-section-5) added to 5.1 and its pass
+  rows to 5.3, with 06b. The purpose names 06.

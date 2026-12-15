@@ -596,3 +596,26 @@ files, 06b about 15, 06c about 12.
   links, the `SKILL.md` row and a `sources.md` link in "Choose the repair". It promises no packet field; the packet field,
   its schema, the "Read the packet" sentence and the packet tests stay in 06b. 8.5 uses "another listed wrapper", as the
   06a entry above asks.
+- 2026-12-15 · Implemented 06b (6.1 to 6.3, 8, set D, AC-11, AC-12) on `remediate-shared-code`. Readings chosen where
+  the text left room, each keeping the invariants:
+  - The response's fixed sentences are in `shared_code_notes`, a list. It always holds the intro of 4.5 and the HTML
+    report's sentence that only entries with a recorded use, or that record a listed wrapper, are listed; rule version
+    1 adds the middleware sentence. A newer rule version gets no middleware sentence, because version 1's would be
+    false there, and gets the 4.4 sentence when roles were skipped. A report without the list gets "Shared code is not
+    recorded by the build that wrote this report." and null `shared_places` in the response and every packet.
+  - "The saved fields plus `work_id` and `finding_id` for each listed use": each entry's `use_ids` is given as `uses`,
+    objects with `use_id`, `work_id`, `finding_id`, the use's status and `selected`, false for a caller outside the
+    selection, so no reader joins lists by position. The saved location and file digest are given in the packet's
+    `location` shape, as every other packet location; byte offsets are left out.
+  - A place is in the response when a selected item's use is listed at it. A wrapper entry without a use has
+    `uses: []`; a wrapper place without any use is never shown, since no item belongs to it.
+  - Scope beyond 9: the scanner's pinned capture list in `scan/cli/shared_code_test.go` gains the Python and PHP
+    fixtures of AC-1 (test data only), so that AC-11 reads real output in all three languages. No scanner code changed.
+  - The `sources.md` link stays in "Choose the repair", where 02's AC-6 test holds it, and "Read the packet" gains the
+    `shared_places` sentence with the link. The `SKILL.md` row reads "An item whose packet lists `shared_places`, a
+    fix in shared code, or a weak place with more than one caller": the routing test allows one row naming a Code Scan
+    item, and older reports have no packet field.
+  - AC-12's fresh install, refresh, verify, rollback and remove are the tests of 02 AC-7 to AC-10, which include
+    `shared-code.md` among the strategy guide files.
+  - Size on the JavaScript capture: one selected item grows from 12,402 to 14,712 bytes (2,310 added), all seven
+    items from 87,980 to 94,566 (6,586 added, 7.5%); the Python and PHP captures add 2.8 KB for one item.

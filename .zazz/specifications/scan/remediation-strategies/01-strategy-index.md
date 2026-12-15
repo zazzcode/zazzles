@@ -341,8 +341,8 @@ None. The strategy list in 4.2 is a lead default that the owner may revise.
     `strategy_sha256`. The golden changed only by that added line per fixture, which shows AC-8.
   - The shared-helper reference pair stays a capture of a build before strategies, so the `scan-inspect` goldens
     that read it are unchanged. `TestSharedHelperBundle` compares the regenerated report with the pinned one after
-    removing strategies, and checks that each regenerated strategy is valid. The fixture's README still says
-    regeneration compares bytes; it is outside this scope.
+    removing strategies, and checks that each regenerated strategy is valid. The fixture's README says so; the lead
+    allowed that file in the first fix round.
   - The Agent cannot run the scanner, so `TestStrategyCapture` pins a judged report of this build, made with a local
     stub judge, under `scan/cli/testdata/strategy-capture/`. The Agent's reader and packet tests read it.
   - AC-10: `--export-sarif` re-runs `Enrich` but skips grouped members. `TestStrategyTableOfSavedReport` in
@@ -365,3 +365,6 @@ None. The strategy list in 4.2 is a lead default that the owner may revise.
   selectors are unchanged; no answer needed a different repair. `TestSelectStrategy` had read its expectations from the
   catalog it tested; `TestSelectorsMatchSpecification` now holds the table to a literal copy of 4.2, and an overlay test
   shows that one changed row per kind fails it. Invariant 1 now says that work IDs differ between builds.
+- 2026-12-15 · First fix round, after review. AC-1 lists the 29 expected kind and protocol pairs and fails on one not
+  reached or one not listed. Both readers and the findings schema reject a null strategy and an unknown member inside
+  it. The shared-helper README states how its older pair is compared and what replacing it would change.

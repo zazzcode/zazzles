@@ -51,10 +51,26 @@ GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off go test -trimpath -buildvcs=false \
 The test generates each capture twice under separate temporary parent
 directories using the relative root label `target`. On the same test
 executable both files in each pair must match exactly across roots.
-Regeneration compares findings bytes and receipt evidence with the
-checked-in reference. The producer identity and its associated limit
-codes can differ when the executable is rebuilt. [SHA256SUMS](SHA256SUMS)
-pins the checked-in files.
+The checked-in pairs come from a build before findings carried a
+repair strategy and before reports listed shared code. They stay as they
+are, so the intake and packet tests read an older report and their
+outputs and work IDs do not move. A regenerated report carries a strategy
+on each finding and a `shared_code` list. The test checks each strategy,
+checks that capture A lists the shared operation of its two callers,
+removes both, writes the report as the bundle writer does, and compares
+those bytes with the checked-in findings. It compares the
+receipt evidence apart from the artifact byte count and digest, which
+follow the regenerated file. The producer identity and its associated
+limit codes can differ when the executable is rebuilt.
+[SHA256SUMS](SHA256SUMS) pins the checked-in files.
+
+The recipe above writes the current pairs, with strategies, to the
+scratch directory. Copying them over the checked-in pairs makes them a
+newer report: the agent's `scan-inspect` goldens and work IDs then change
+and must be regenerated and reviewed in the same change. The comparison
+in `TestSharedHelperBundle` must change with them, since the reference
+would then hold strategies and shared code: compare the regenerated
+bytes directly instead of after removing them.
 
 The optional target recipe creates an independent clean repository for
 each revision. B carries A as its parent. Run it from the scanner

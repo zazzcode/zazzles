@@ -148,12 +148,15 @@ installed copies come from these assets. Keep the guidance generic.
 
 Decide eligibility from saved Scan evidence only. Triage requires
 `scan-inspect --evidence`; the agent joins each item's `use_id` to its
-`judgments` row. By owner decision on 2026-12-14 the scope is deliberately
-limited to the MongoDB document operation: the item's `kind` is
-`nosql_query_candidate` and the row's `api_model_id` is
-`mongodb-document-query-v1`. The kind alone is not enough, because the
+`judgments` row. By owner decisions on 2026-12-14 the scope is deliberately
+limited to the MongoDB document operation and the Mongoose operation
+contracts: the item's `kind` is `nosql_query_candidate` and the row's
+`api_model_id` is `mongodb-document-query-v1`, `mongoose-model-query-v1`,
+`mongoose-model-query-v2`, `mongoose-path-id-objectid-v1` or
+`mongoose-find-by-id-objectid-v1`. The kind alone is not enough, because the
 scanner also gives that kind to verified ORM filter-object calls
-(`prisma-filter-object-v1`). Those items, every other kind (including judged
+(`prisma-filter-object-v1`) and MarsDB collection calls
+(`marsdb-collection-v1`). Those items, every other kind (including judged
 SQL and XSS Review items) and rows with a null `api_model_id` keep the
 earlier rule and stay open until fresh Scan evidence supports a repair.
 
@@ -162,7 +165,7 @@ scope. A later per-analyzer decision adds an entry there and updates
 `TestInstallInvestigationTriageKindScope`, `docs/agent/code-scan-evidence.md`
 and this contract.
 
-An item of that operation is eligible when binding is `bound`, `action` is
+An item of a listed operation is eligible when binding is `bound`, `action` is
 `investigate`, `status` is `needs_review`, `needs_evidence` or
 `supported_potential`, `assessment_state` is `completed` and the row shows
 `completed` or `reused` from a completed origin. A false
@@ -215,8 +218,9 @@ use, an ORM filter use of the same kind, an unmodeled use and an unsafe
 label, and `TestScanInspectJudgments` in `agent/cli/scan_test.go` for the
 field on saved evidence and unchanged default output. Each fails on the assets before this change. They
 pin the eligibility rule and its placement before repair selection, the
-operation list read from its bullets only, with an ORM filter of the same
-kind, an unmodeled use and judged SQL and XSS Review items excluded, the
+operation list read from its bullets only as the exact eligible set, with an
+ORM filter and a MarsDB collection of the same kind, an unmodeled use and
+judged SQL and XSS Review items excluded, the
 not-eligible-by-default rule and operator step, each disposition's proof,
 the scope question, the triage record, verification wording and the
 existing isolation rules. Existing installed-content tests stay green.
@@ -242,6 +246,102 @@ saved operation contract, exposed as `api_model_id` under `--evidence`.
 Require `--evidence` for triage, treat partial judgment as a recorded limit,
 record holds and blockers, keep every triaged item open until independent
 acceptance, and qualify Go's eligibility role in `SKILL.md`.
+
+2026-12-14 · Owner decision · Triage also covers the Mongoose operation
+contracts `mongoose-model-query-v1`, `mongoose-model-query-v2`,
+`mongoose-path-id-objectid-v1` and `mongoose-find-by-id-objectid-v1`, all
+of kind `nosql_query_candidate`. ORM filter objects
+(`prisma-filter-object-v1`), MarsDB (`marsdb-collection-v1`), every other
+kind and rows with a null `api_model_id` stay excluded. The Scan
+JavaScript analyzer assigns the first two and the last to
+`nosql_query_candidate` uses (`langjs/checks.go`,
+`langjs/mongoose_query_context.go`, `langjs/mongoose_path_id.go`). No
+current analyzer assigns `mongoose-path-id-objectid-v1`. Scan still
+defines it as a NoSQL contract (`analysispacks/nosql.go`) and its report
+and judge code handle it for that kind, so a saved report can carry it.
+`TestInstallInvestigationTriageKindScope` asserts the exact eligible set.
+
+## Repair scope, ordinary input and document queries
+
+Update `agent/assets/remediate/references/sources.md`, the source of both
+installed copies:
+
+- Add "Read the packet" before triage: record `coverage_incomplete` as the
+  operator's work, give `group` and `same_operation` members their own
+  repairs and plan `linked` items on one handler together.
+- Move the reach question from triage into "Choose the repair" so it
+  applies to every item. The agent looks for the intended limit in the
+  project's own code, applies one consistent limit with its own failing
+  test and names the route it came from. Missing or contradictory evidence
+  keeps the injection repair, gives `needs_owner` with the plausible answers
+  and an expected-fail test, and never reports the item as simply repaired.
+  Every item ends with a triage disposition. Triage links to the rule.
+- Add "Keep ordinary input working": build the allowed set from what the
+  project sends, stores, documents or handles in a sibling route and test
+  each ordinary form. Operators, stages, field names and names of existing
+  things follow a list held in code, never a blocklist. A caller-invented
+  name is built in code from a required fixed prefix only this route
+  writes plus the value limited to letters, digits and a few safe
+  separators, without a format the project never stated. An incomplete
+  ordinary set gives the narrowest shown set and `needs_owner`.
+- Add "Prove the result": `no_change` on a bound repair item with the
+  triage proof, structural plus ordinary-behavior proof when no harmless
+  input shows the weakness, and how to run a negative control.
+- Route "Query parameters" to a new starter standard,
+  `agent/install/standards/document-queries.md`, embedded, seeded and
+  indexed like the others. Each rule has one desired and one not-desired
+  example with illustrative names. Its value rules agree with the scanner's
+  MongoDB recommendation in `scan/internal/report/answer_guidance.go`: a
+  type check before every compared or stored value, `$eq` protects only in
+  a query filter (including a `$match` stage without `$expr`), and inside
+  an aggregation or update-pipeline expression the value is wrapped in
+  `$literal` even after the type check. A checked number or boolean needs
+  no wrapper only in `$set` and `$addFields`.
+
+The installer seeds only missing starters. A refresh of an earlier
+installation adds `document-queries.md`, asks the owner to review routes and
+leaves the existing index and every existing standard unchanged, edited or
+not. No installer code changes beyond embedding the file.
+
+Acceptance: `TestInstallRepairScopeQuestion`,
+`TestInstallRepairBehaviorAndProof`, `TestInstallPacketReading`,
+`TestInstallDocumentQueryStandard`,
+`TestDocumentStandardRefreshKeepsProjectStandards` and
+`TestDocumentStandardMatchesScannerAdvice` in
+`agent/install/repair_scope_guidance_test.go` fail on the assets before this
+change and pass after it for both installed copies.
+`TestInstallInvestigationTriageDispositions` now checks the triage link to
+the reach question. The standards tests include the new file. Update
+`docs/agent/installing.md` and the triage path in
+`docs/agent/code-scan-evidence.md`.
+
+2026-12-15 · Engineer reports · Engineers who used the installed guidance
+on scanner packets differed on bound repair items whose scope was unclear:
+one applied the limit a comparable route showed, others left an open
+question although such a route existed. Two chose allow-lists narrower than
+what existing callers send. Add the rules above. Reading: the brief's
+`needs_owner` and `no_change` for repair items use the triage disposition
+vocabulary, so every item now ends with one of the three dispositions; the
+negative-control wording is read as "stash nothing and leave saved copies
+alone; edit the working file and restore it from a copy made just before".
+
+2026-12-15 · Independent review · A guess rule that preferred blocking the
+weakness over an allow-list invited stage blocklists and name rules that
+fail on later collections; replace it with the allow-list rules above. A
+`$match` stage without `$expr` is a query filter, where `$eq` protects and
+`$literal` is unknown. Limit the number-or-boolean exemption to `$set` and
+`$addFields`. State that limiting reach makes an item `repaired` and that
+`no_change` needs a "no" to the reach question. Limit structural proof to
+poor practice and converted values. Word `linked` as independent claims on
+the same operation. A new test ties the standard's value sentences to the
+scanner's MongoDB recommendation.
+
+2026-12-15 · Independent review r2 · Filtering characters or checking
+existence still lets a caller name something the application uses later,
+so a caller-invented name requires a fixed prefix, in the guide and in the
+standard's names rule. A triage `no_change` needs the reach answer no. The
+scanner's `expression_text` action now limits the number-or-boolean
+exemption to `$set` and `$addFields`, and the drift test covers it.
 
 ## Build tools and reconcile the baseline
 

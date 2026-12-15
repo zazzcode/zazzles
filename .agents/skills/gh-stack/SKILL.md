@@ -28,15 +28,17 @@ This skill adapts the [Zazz upstream gh-stack skill](https://github.com/zazzcode
    syntax, an explicit `--base stage`, and a branch name. Add each higher branch
    by name from the tip of its parent in the same lane. Use flat branch names.
 2. Before switching layers or placing a commit, verify branch ownership and
-   inspect the staged diff. After changing a lower branch, rebase the affected
-   upper layers and rerun their gates.
+   inspect the staged diff. After changing a lower branch, carry the change into the
+   affected upper layers and rerun their gates: rebase layers that were never pushed,
+   and merge the lower branch into layers that were pushed. Never
+   force-push those.
 3. Before publishing, inspect `gh stack view --json` and every consecutive
    parent-to-child diff. When publication is authorized, use the installed
    noninteractive draft form of `gh stack submit --auto`. On current versions
    that creates drafts by default. Verify the actual remote base of every PR and
    record a compact stack map and slice evidence.
 4. Verify `sync` effects before running it on shared state. It can rebase and push
-   stack branches. When multiple remotes are configured, name the intended remote
+   stack branches, so do not run it on a stack with pushed layers. When multiple remotes are configured, name the intended remote
    on commands that support it. Check `gh stack view --json` after synchronization
    because a successful exit alone does not establish that the stack was updated.
    Surface unexpected divergence without discarding work. The owner controls

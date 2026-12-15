@@ -1,0 +1,102 @@
+[
+  {
+    "id": "bind-values",
+    "title": "Bind outside values apart from the statement",
+    "pattern": "A value from outside the code is placed inside the text of a query statement."
+  },
+  {
+    "id": "build-structure-in-code",
+    "title": "Build query structure in code",
+    "pattern": "A value from outside the code supplies query operators, keys, or a whole filter, stage, pipeline or command document."
+  },
+  {
+    "id": "constrain-the-process-call",
+    "title": "Constrain the process call",
+    "pattern": "A value from outside the code reaches a shell command, chooses the program or its shell settings, or becomes an option or code the program acts on."
+  },
+  {
+    "id": "contain-file-paths",
+    "title": "Contain file paths under a fixed root",
+    "pattern": "A value from outside the code chooses a file path that can leave the intended directory."
+  },
+  {
+    "id": "copy-named-fields",
+    "title": "Copy only named fields",
+    "pattern": "A value from outside the code chooses which fields or properties a write sets."
+  },
+  {
+    "id": "encode-for-the-output",
+    "title": "Encode for the output context",
+    "pattern": "Untrusted text reaches browser markup or script without the encoding its context needs."
+  },
+  {
+    "id": "enforce-the-field-policy",
+    "title": "Enforce the field policy on the server",
+    "pattern": "A declared rule for a request field is not enforced on the server."
+  },
+  {
+    "id": "escape-or-compare-patterns",
+    "title": "Escape patterns or compare plain values",
+    "pattern": "Text from outside the code supplies the syntax of a regular-expression pattern."
+  },
+  {
+    "id": "guard-object-keys",
+    "title": "Keep outside keys away from object prototypes",
+    "pattern": "A key from outside the code reaches a prototype lookup and a later write."
+  },
+  {
+    "id": "hide-account-existence",
+    "title": "Answer the same whether an account exists",
+    "pattern": "A response tells a caller without a login whether an account exists."
+  },
+  {
+    "id": "keep-secrets-out-of-output",
+    "title": "Keep secrets and personal data out of logs and responses",
+    "pattern": "Credentials, personal data, sensitive stored fields or internal server state reach a log or a response."
+  },
+  {
+    "id": "limit-records-to-the-caller",
+    "title": "Limit records and functions to the caller",
+    "pattern": "An ordinary request can act on a record or use a function meant for someone else."
+  },
+  {
+    "id": "map-names-to-a-list",
+    "title": "Map names to a fixed list",
+    "pattern": "A value from outside the code chooses a name the code does not list: a field, column, table, collection, database, sort order, projection or keyword."
+  },
+  {
+    "id": "parse-plain-data",
+    "title": "Parse outside bytes as plain data",
+    "pattern": "Bytes from outside the code reach a deserializer that can create objects whose types or behavior the data chooses."
+  },
+  {
+    "id": "protect-account-recovery",
+    "title": "Protect account recovery",
+    "pattern": "A recovery secret can reach a recipient that is not tied to the account, or the secret can be guessed."
+  },
+  {
+    "id": "remove-dynamic-code",
+    "title": "Keep outside values out of evaluated code and expressions",
+    "pattern": "A value from outside the code becomes code, a template, a database-side script, or an expression or field path that the database evaluates."
+  },
+  {
+    "id": "restrict-destination",
+    "title": "Restrict where outbound requests and redirects go",
+    "pattern": "A value from outside the code chooses where the server connects or where the browser is sent."
+  },
+  {
+    "id": "restrict-stored-files",
+    "title": "Restrict stored upload types and names",
+    "pattern": "An upload keeps a type or extension the client chose."
+  },
+  {
+    "id": "secure-the-setting",
+    "title": "Secure the deployed setting",
+    "pattern": "A deployed setting weakens the application."
+  },
+  {
+    "id": "store-passwords-with-a-slow-hash",
+    "title": "Store passwords with a slow hash",
+    "pattern": "A password is stored as a fast digest."
+  }
+]

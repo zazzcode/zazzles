@@ -150,6 +150,60 @@ evidence omission describes what was withheld from a bounded request. A
 | `findings[].status` | `confirmed_vulnerability`, `poor_practice`, `needs_review`, `needs_evidence`, `protected_for_claim`, `not_applicable`, `supported_potential`. |
 | `findings[].record_type` | `finding` for vulnerability and practice outcomes, `protection` for scoped protection, and `analysis` for review and advisory outcomes. |
 
+`findings[].strategy` is optional. A report from a build before strategies has
+none. When present it names the repair pattern that the scanner chose from the
+use's kind, the final status, the answers of a completed assessment and three
+closed scanner codes. It never sets or changes a status. When present it is an object, never null,
+with exactly these six members:
+
+| Member | Values and interpretation |
+| --- | --- |
+| `primary` | Strategy ID, lowercase words joined by hyphens and at most 64 characters, or null. |
+| `also` | Up to two other strategy IDs that also fit, in order. Never the primary or a repeat. |
+| `established` | True for `confirmed_vulnerability` and `poor_practice`. Otherwise the strategy is the pattern to check. |
+| `basis` | `answer`, `fact` (a scanner code), `kind` (the kind's default) or `practice_rule` (a scanner rule set the poor-practice status). Null without a primary. |
+| `matched` | The saved answers the choice named, with their values. Each equals the use's saved answer. Empty for `fact` and `kind`. |
+| `reason` | Null with a primary. Otherwise `no_repair_for_status` for `protected_for_claim` and `not_applicable`, or `no_strategy_for_kind` for an observation kind. |
+
+Readers accept a well-formed ID they do not know, so a report from a later
+build stays readable, and reject a strategy that breaks these rules.
+
+### Shared code
+
+The top-level `shared_code` object is optional. A report from a build before
+shared code has none. When present it is never null. It lists the places in the
+code that two or more entries reach, computed after the final statuses from saved
+fields only. Sharing is a fact. It does not show that one repair is enough, that a
+control is missing, or that an entry without a finding is safe.
+
+| Member | Values and interpretation |
+| --- | --- |
+| `version` | Rule version. Rule version 1 lists operations, value steps and wrappers, and no middleware. |
+| `places` | Every shared place, without a cap, ordered by `counts.findings`, `counts.review` and `counts.entries`, each descending, then by `id`. |
+| `places[].id` | `place:v1:` and a SHA-256 of the role, file, start and end byte and the file digest. An edit to the file gives a new ID. |
+| `places[].role` | `operation`: the operation of a use. `value_step`: a function, recorded as `helper_definition`, that the use's value passes through. `wrapper`: a `wrapper_definition` that the framework analysis recorded for an entry. |
+| `places[].evidence_kind`, `location`, `sha256` | The evidence kind, source span and file digest of the place. |
+| `places[].title` | First line of the evidence text, at most 120 characters. For an operation, the first line of the smallest function that holds it, when one is recorded. |
+| `places[].counts` | `entries`, `entries_with_finding`, and the listed uses by final status: `findings` (confirmed or poor practice), `review`, `protected`, `not_applicable`. |
+| `places[].entries[]` | `entry_id`, the `use_ids` of that entry at the place and their distinct final `statuses`, each sorted. Sorted by entry ID. |
+| `places[].entries[].input_source_here` | For a value step: `inside` when every recorded source of the values that pass through lies inside the place, `outside` when none does, `mixed` otherwise. It says where the analyzer recorded the input, not where the code reads it. Null for other roles. |
+| `places[].siblings_without` | For a wrapper: entries in the folder of an entry that records it, that record neither it nor another wrapper place. Empty for other roles. |
+
+A place is listed when two or more entries reach it and, for an operation or a value
+step, at least one use there is a finding or Review. A value step needs a transfer of
+one of the use's dependencies inside it whose kind is not `sink_binding`,
+`receiver_binding`, `logger_binding`, `module_import` or `call_binding`; those kinds
+bind the object an operation is called on, not the value. The use's handler, its entry
+registration and the smallest function holding its operation are not value steps. A
+wrapper place lists every use of every entry that records it, also an entry without
+uses.
+
+Both readers check the shape: well-formed unique IDs, known entries and uses, each use
+under its own entry, counts that match the listed statuses, known `input_source_here`
+values and sorted lists. The scanner's reader recomputes a list of its own rule version
+and rejects any difference. A list of another rule version passes on its shape, and a
+role the reader does not know is accepted there and not shown.
+
 An assessment outcome of `needs_evidence` can present as Review or as a
 source-backed `poor_practice`. Deterministic practice needs recorded support,
 such as an interpolated query construction, a credential-bearing logging

@@ -11,6 +11,10 @@ var nativeRequiredFields = map[reflect.Type][]string{
 	reflect.TypeFor[loggingInput]():                               {"source", "field"},
 	reflect.TypeFor[loggingSelector]():                            {"kind", "method", "path", "registration_file"},
 	reflect.TypeFor[report]():                                     {"schema_version", "presentation_version", "uses"},
+	reflect.TypeFor[savedSharedCode]():                            {"version", "places"},
+	reflect.TypeFor[savedSharedPlace]():                           {"id", "role", "evidence_kind", "location", "sha256", "title", "counts", "entries", "siblings_without"},
+	reflect.TypeFor[savedSharedCounts]():                          {"entries", "entries_with_finding", "findings", "review", "protected", "not_applicable"},
+	reflect.TypeFor[savedSharedEntry]():                           {"entry_id", "use_ids", "statuses"},
 	reflect.TypeFor[scanFinding]():                                {"id", "use_id", "entry_id", "invocation_context_id", "record_type", "status", "assessment_state"},
 	reflect.TypeFor[scanUse]():                                    {"id", "entry_id", "invocation_context_id", "kind", "sink", "assessment"},
 	reflect.TypeFor[assessment]():                                 {"status"},
@@ -53,9 +57,9 @@ func nativeNonNullIfPresent(t reflect.Type, key string) bool {
 	case reflect.TypeFor[loggingWitness](), reflect.TypeFor[loggingArgument](), reflect.TypeFor[loggingInput]():
 		return true
 	case reflect.TypeFor[report]():
-		return key == "findings"
+		return key == "findings" || key == "shared_code"
 	case reflect.TypeFor[scanFinding]():
-		return oneOf(key, "grouped_into", "grouped_use_ids", "linked_use_ids", "related_findings")
+		return oneOf(key, "grouped_into", "grouped_use_ids", "linked_use_ids", "related_findings", "strategy")
 	case reflect.TypeFor[assessment]():
 		return oneOf(key, "deduplicated_from", "request_digest", "finding_status")
 	case reflect.TypeFor[map[string]string](), reflect.TypeFor[map[string]int64]():

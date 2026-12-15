@@ -9,7 +9,8 @@
 Start with the [result status](#result-statuses) and its [color](#status-colors). Then read the
 input, the path it takes, the operation it reaches and the controls found on that path
 ([locations and evidence](#locations-and-evidence)). A record marked [Model-resolved](#model-resolved-records) rests on a model answer verified against the
-request, so read its cited spans. Finish with the [remediation workflow](#remediation-workflow) to
+request, so read its cited spans. [Model's answer](#model-answers) shows how sure the model was and
+never changes the status. [Repair strategy](#repair-strategy) names the pattern that repairs the finding. Finish with the [remediation workflow](#remediation-workflow) to
 decide what to do next. [Counts and categories](#counts-and-categories) explains the totals.
 
 <a id="findings-review-and-protected"></a>
@@ -41,6 +42,14 @@ evidence or an assessment backed by the supplied source.
 Poor practice is actionable. It does not need a demonstrated exploit to justify a correct refactor.
 Review is uncertainty about the problem or protection, not an instruction to postpone an established
 problem until someone proves exploitation.
+
+Each record's `recommendations` follow its final status. A Finding gets repair actions for the
+operation it names; a Review record gets the blockers to resolve and states that its status does not
+establish a defect; a Protected record names the control to preserve. A confirmed MongoDB document
+operation and a confirmed SQL call with no driver contract get actions that fit the saved
+`request_control` answer ([database injection](analysis/database-injection.md)). Recommendations are
+text saved at scan time: an older `findings.json`, its HTML and a `remediate scan-packet` from it keep
+the saved text, while SARIF export rebuilds it with the current rules.
 
 **Inconclusive** means the available evidence does not support a definitive judgment for that
 question. It is a result within Review, not a safe verdict. The human view uses this label for raw
@@ -92,6 +101,89 @@ A field's business validation and its destination protection are separate questi
 NoSQL operator/type constraints, numeric conversion, escaping, and arbitrary string filters have
 different effects. An ORM search value containing interpolation is not automatically executable SQL.
 Missing modeled validation alone does not establish that every runtime path lacks validation.
+
+<a id="model-answers"></a>
+
+### Model's answer
+
+Directly under a finding's summary, and for each caller of a group, the HTML report shows every saved
+answer of a completed assessment, for example "Model's answer: `xss_exposure` = vulnerable 0.44 ·
+next: unknown 0.37 · confidence 0.23". The two numbers beside the answers are probabilities: the
+probability the provider reported for each answer, the chosen one first and then the most probable
+other choice. Confidence, shown apart, is the provider's separate figure for how sure the model was. Neither
+is the probability that the code is vulnerable. Compare the answer's probability with the next one,
+never with the confidence. Scores are the provider's saved values rounded to two decimals, and values
+of different providers or models are not comparable. A missing probability is left out, a missing
+confidence reads "confidence not reported", and a record without a completed assessment reads "No
+model answer". The line names the path group whose answers the scanner kept; the record's status
+combines every group, while the line shows that one group's answers. It says "The status comes from a
+scanner rule, not from these answers." when a scanner rule set the status. The document and SQL text
+operation protocols leave out `injection_protection`, which the scanner writes itself.
+
+Confidence changes no status, count or order. Use it to decide what to check first and how hard to
+look, never to skip or close a finding. The technical section keeps every option probability. The
+[Agent packet](../agent/code-scan-evidence.md#hand-one-item-to-an-implementer) carries the same rows.
+
+<a id="repair-strategy"></a>
+
+### Repair strategy
+
+Above the recommendation, the HTML report names the finding's repair strategy, for example "Repair
+strategy: Restrict where outbound requests and redirects go `restrict-destination`". The scanner chooses it from
+the finding kind, the final status, the saved answers of a completed assessment and three closed
+scanner codes: query text built from a value, a response that returns credential fields, and an
+access record the scanner classes as data exposure. It never reads a language, a framework, a package, a file or a confidence,
+and it never changes a status, count or order. The same answers in any language give the same
+strategy.
+
+- A Review record's strategy reads "pattern to check": the pattern to look for, not an established
+  defect.
+- "also" names up to two other strategies that fit the same record.
+- A Protected or Not Applicable record, and an observation such as an outbound request, has none.
+- A strategy ID that this build does not know, from a report of another build, is shown as written.
+
+The recommendation is unchanged and stays the short version for a reader. The saved `strategy` field,
+SARIF's `scan.strategy` property and the Agent packet carry the same choice; the
+[findings schema](findings-schema.md) describes the field.
+
+<a id="shared-code"></a>
+
+### Shared code
+
+The "Shared code" section, directly after the whole-report totals, lists the places in the code that two
+or more entries reach:
+
+- **Operation**: the same operation, such as one query in a helper that several routes call.
+- **Function the input passes through**: a function on the path of a request value, such as a helper that
+  reads a cookie and returns it. Each entry line says whether the analyzer recorded the input inside that
+  function ("input recorded here"), outside it, or both. That is where the read was recorded, not
+  necessarily where the code reads it.
+- **Wrapper**: a function that the framework analysis recorded around several handlers. The row also
+  names the entries in the same folders with no listed wrapper and, apart from them, those with a
+  different listed wrapper.
+
+Each row names the file and line of the place and how many entries, findings and Review items reach
+it. An operation row names the function that holds the operation ("Operation at `lib/db.js:5`, in
+`function find(name) {`") or, when none is recorded, the operation's own first line; other rows show
+the first line of the function. A function assigned to a name shows its own first line, such as
+`(value) => {`, because the saved evidence does not hold the name. Expanded, it lists the entries with a finding first, then those without one, each linked
+to its record; an entry folded into a group links to its line in the group's caller list. Each record in
+turn links to its places, at most five.
+
+Only entries with a recorded use are listed, and a wrapper lists the entries that record it, so the
+section is not a complete list of callers: search the code for other callers before changing a shared
+place. A run of selected entries counts places within those entries only and says so; a place shared
+with an entry outside the selection is not shown, so "No shared place" then speaks only of the
+selection.
+
+Read it as a map, not as advice. Sharing is a fact: it does not show that one repair is enough. Callers of
+one place can need different repairs, an item can meet several places, and a repair at one place covers
+only the values that pass through it. An entry without a finding is listed so that it is checked, not
+because it is safe. Rule version 1 lists no middleware, so a missing middleware proves nothing.
+Connection and session helpers that only hold the object an operation runs on are not listed as
+functions the input passes through. A report written before this list was saved says so in its
+Scope section. SARIF names each result's places as related locations, and the saved `shared_code`
+object is described in the [findings schema](findings-schema.md#shared-code).
 
 ## Remediation workflow
 

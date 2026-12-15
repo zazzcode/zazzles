@@ -20,6 +20,7 @@ func SARIF(report *analysis.AnalysisReport) map[string]any {
 	indexes := map[string]int{}
 	notifications := []any{}
 	successful := true
+	shared := sharedPlacesByUse(report.SharedCode)
 	for i, use := range report.Uses {
 		if i < len(report.Findings) && report.Findings[i].GroupedInto != "" {
 			continue
@@ -55,6 +56,9 @@ func SARIF(report *analysis.AnalysisReport) map[string]any {
 			props["scan.outbound"] = use.Outbound
 		}
 		props["scan.assessmentState"] = finding.AssessmentState
+		if finding.Strategy != nil {
+			props["scan.strategy"] = finding.Strategy
+		}
 		props["assessmentState"] = finding.AssessmentState
 		if len(finding.BlockingEvidence) > 0 {
 			props["scan.blockingEvidence"] = finding.BlockingEvidence
@@ -169,6 +173,15 @@ func SARIF(report *analysis.AnalysisReport) map[string]any {
 				}
 			}
 		}
+		for n, p := range shared[use.ID] {
+			if n == sharedCodeSARIFLimit {
+				break
+			}
+			loc := location(p.Location, sharedPlaceMessage(p))
+			loc["id"] = len(related)
+			loc["properties"] = map[string]any{"scan.sharedPlaceId": p.ID}
+			related = append(related, loc)
+		}
 		if len(related) > 0 {
 			result["relatedLocations"] = related
 		}
@@ -223,6 +236,9 @@ func SARIF(report *analysis.AnalysisReport) map[string]any {
 	}
 	if len(report.OnlyFamilies) > 0 {
 		run["properties"].(map[string]any)["scan.onlyFamilies"] = report.OnlyFamilies
+	}
+	if report.SharedCode != nil {
+		run["properties"].(map[string]any)["zazzles_shared_code"] = sharedCodeRunProperty(report.SharedCode)
 	}
 	return map[string]any{"$schema": SchemaURI, "version": "2.1.0", "runs": []any{run}}
 }

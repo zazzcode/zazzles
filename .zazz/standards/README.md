@@ -1,51 +1,84 @@
 ---
-last_updated_at: 2026-12-13
+last_updated_at: 2026-12-15
 ---
 
 # Standards
 
-Engineering standards for the whole repository: Code Scan, Dependency Audit, Remediation Skills, user
-documentation, and repository tools. Agents route through
-[`index.yaml`](index.yaml): match the task's paths and activities, then load only the matched documents.
+## Purpose
+
+A standard is a rule for work on Zazzles that holds across every deliverable. Agents and human reviewers follow the
+standards that match the paths they change and the activity they do. Agents route through [`index.yaml`](index.yaml):
+match the task's paths and activities, then load only the matched documents.
+
+A standard differs from the other documents under `.zazz/`:
+
+- A **specification** bounds one deliverable and is done when that deliverable is.
+- A **learning** records what was tried and what happened. It approves nothing.
+- **Architecture** describes how the system works now.
+- A **standard** says how work MUST be done from now on, and links the specification, learning or decision it comes
+  from.
+
+## Types
+
+Each file has one type. Put a new rule into the type that matches the question it answers.
+
+| Type | Holds | Files |
+| --- | --- | --- |
+| Design and project preferences | How the product decides, records and recommends, and how the project prefers work to be done | [`scan-design.md`](scan-design.md), [`project-preferences.md`](project-preferences.md) |
+| Code and tests | How code is laid out and tested | [`code-structure.md`](code-structure.md), [`testing.md`](testing.md) |
+| Process | How pull requests are titled, scoped, reviewed and merged | [`pr-process.md`](pr-process.md) |
+| Documents and specifications | How standards, guides and specifications are written, cited and split | [`docs-hygiene.md`](docs-hygiene.md), [`docs-hygiene-reference-structure.md`](docs-hygiene-reference-structure.md), [`spec-hygiene.md`](spec-hygiene.md), [`contextual-split.md`](contextual-split.md) |
+| Agent skills | How shared and shipped agent skills are shaped | [`agent-skills.md`](agent-skills.md) |
+
+A rule about what the scanner records, asks or recommends goes into design. A rule about how the team works, decides or
+measures goes into project preferences, unless a process or document standard already owns it.
+
+## Not the same as a target application's standards
+
+These standards govern work on Zazzles itself. A target application meets two other kinds of guidance:
+
+- **Project standards.** The installer puts separate, editable starters into each target application under
+  `.zazzles/standards/`, with their own index. That application's team owns them, and an upgrade never replaces one
+  that exists ([installing](../../docs/agent/installing.md#customize-remediation-policy)).
+- **Strategy cards.** One card per repair pattern says how a weakness is repaired in any project. Zazzles manages the
+  cards and the installer delivers them, as [specification 02](../specifications/scan/remediation-strategies/02-strategy-cards.md)
+  specifies. Where a card and a project standard differ, the agent follows the standard
+  unless it leaves the weakness open
+  ([remediation strategies, rule 4](../specifications/scan/remediation-strategies/README.md#rules-for-every-specification-here)).
 
 ## Curation policy
 
-Two tiers exist (see [`contextual-split.md`](contextual-split.md) for the model):
+Two tiers exist (see [`contextual-split.md`](contextual-split.md)):
 
-1. **Vendored methodology standards** — stack-agnostic, adapted from
-   [zazz-skills](https://github.com/zazzcode/zazz-skills) `docs/standards/`. Divergence is deliberate and
-   recorded below.
-2. **Repository stack standards** — authored **for this repo** with the `standard-builder` skill against
-   real code. `code-structure.md` and `testing.md` landed with the bootstrap and apply to every module; the
-   Code Scan backlog is listed at the bottom of `index.yaml`.
+1. **Vendored methodology standards**: stack-agnostic, adapted from
+   [zazz-skills](https://github.com/zazzcode/zazz-skills) `docs/standards/`. Divergence is recorded below.
+2. **Repository standards**: written for this repository. Code and test standards describe real code. Design and
+   preference standards record decisions with their sources.
 
 The upstream stack-specific baselines (Python/Flask, SQL Server stored procedures, React/Next, AWS Lambda,
-Drizzle/Neon) are deliberately **not** vendored — they describe a stack this repository does not use. This
-is a single Go module with no web frontend, no SQL Server, and no serverless deployment.
+Drizzle/Neon) are not vendored. This repository is one Go module with no web frontend, no SQL Server and no serverless
+deployment.
 
 ## Local divergence from upstream
 
-Recorded so a future upstream sync does not blindly overwrite them:
+Recorded so that a future upstream sync does not overwrite them:
 
-- **`contextual-split.md`** — rewritten. Upstream's copy is a catalog of the upstream repo's own standards
-  (HTTP layer, stored procedures, data layer, service layer, reports, frontend, Python testing, tooling).
-  That catalog describes another repository entirely, so the file was rewritten around zazzles's standards and
-  backlog.
-- **`pr-process.md`** — rewritten. Upstream's copy is roughly two-thirds specific to a monorepo with a
-  frontend and a backend: `[FE]`/`[BE]`/`[DB]` scope labels, a legacy-screen-screenshot PR convention, and
-  a root-only `.envrc`/`yamlfmt`/pre-commit section. The portable rules (bracketed scope labels, one
-  logical change per PR, no transitional cruft, CVE identifiers in titles, draft-first human merge) were
-  kept, and the labels now map to zazzles's package layout.
-- **`docs-hygiene.md`** — one upstream Python example remains in the "working-doc identifiers" section; the
-  substance is stack-agnostic and the example is illustrative. Scheduled to be genericized.
-- **`docs-hygiene-reference-structure.md`** — the citation and section-ordering rules are kept; some
-  upstream example paths remain and are scheduled to be genericized.
+- **`contextual-split.md`**: rewritten around this repository's standards and backlog. Upstream's copy catalogs
+  another repository's standards.
+- **`pr-process.md`**: rewritten. Upstream's copy is mostly specific to a frontend and backend monorepo. The portable
+  rules were kept (bracketed scope labels, one logical change per PR, no transitional cruft, CVE identifiers in titles,
+  draft-first human merge), and the labels map to this repository's package layout.
+- **`docs-hygiene.md`**: one upstream Python example remains in the working-doc identifiers section. Scheduled to be
+  genericized.
+- **`docs-hygiene-reference-structure.md`**: the citation and section-ordering rules are kept; some upstream example
+  paths remain and are scheduled to be genericized.
 
 ## Adding a standard
 
-1. Run the `standard-builder` skill against actual code in the repo — standards describe real patterns, not
-   aspirations.
-2. Add the file to this directory.
-3. Register it in `index.yaml` with `applies_to` paths/activities and a purpose.
-4. Keep each standard scoped to one concern; split when it exceeds the size thresholds in
+1. Write code and test standards with the `standard-builder` skill against real code. Write design and preference
+   standards from decisions that are already recorded, and cite each one.
+2. Add the file to this directory and to the types table above.
+3. Register it in `index.yaml` with `applies_to` paths and activities and a purpose, and add it to the map in
+   [`contextual-split.md`](contextual-split.md).
+4. Keep each standard to one concern. Split it when it passes the size thresholds in
    [`code-structure.md`](code-structure.md).

@@ -72,20 +72,24 @@ defines this triage. The agent meets it before selecting work.
 Triage reads `scan-inspect --evidence` and joins each item's `use_id` to
 its `judgments` row. An item is eligible when all of these hold:
 
-- Its `kind` is `nosql_query_candidate` and the row's `api_model_id` is
-  `mongodb-document-query-v1`, the MongoDB document operation.
+- Its `kind` is `nosql_query_candidate` and the row's `api_model_id` names
+  one of the listed operations: `mongodb-document-query-v1`, the MongoDB
+  document operation, or a Mongoose operation contract
+  (`mongoose-model-query-v1`, `mongoose-model-query-v2`,
+  `mongoose-path-id-objectid-v1` or `mongoose-find-by-id-objectid-v1`).
 - The intake is bound and the item's `action` is `investigate`.
 - Its `status` is `needs_review`, `needs_evidence` or `supported_potential`.
 - Its `assessment_state` is `completed` and the row shows `completed`, or
   `reused` from a completed origin.
 
-By owner decision on 2026-12-14, triage covers only this operation. The
+By owner decisions on 2026-12-14, triage covers only these operations. The
 kind alone is not enough: the scanner also uses `nosql_query_candidate`
-for ORM filter objects, which carry a different `api_model_id`, such as
-`prisma-filter-object-v1`. Those items, items of other kinds such as judged
-SQL or XSS Review items, and rows with a null `api_model_id` stay open until
-fresh Scan evidence supports a repair. A later decision adds an entry to
-the single triage operation list in the source handoff.
+for other operation contracts, such as ORM filter objects
+(`prisma-filter-object-v1`) and MarsDB collections (`marsdb-collection-v1`).
+Those items, items of other kinds such as judged SQL or XSS Review items,
+and rows with a null `api_model_id` stay open until fresh Scan evidence
+supports a repair. A later decision adds an entry to the single triage
+operation list in the source handoff.
 
 A false `execution_complete` means the judgment is partial. It stays
 inconclusive for verification. For triage the agent records it as a limit
@@ -106,7 +110,12 @@ The agent records one disposition per eligible item:
 
 For each caller the agent also states whether an ordinary, well-typed
 request value can reach data or effects the route appears meant to
-restrict. An unclear intended scope gives `needs_owner`. The triage record
+restrict. The same question applies to repair items. The agent looks for
+the intended limit in the project's own code, such as a comparable route on
+the same collection, and applies one consistent limit with its own test.
+Missing or contradictory evidence gives `needs_owner`, with the plausible
+answers and an expected-fail test of what is still reachable. A repair item
+can also end with `no_change` under the same proof. The triage record
 keeps the original `work_id`, `status` and `action`. Triage never rewrites
 scanner evidence or turns an investigation into a repair item. A
 disposition is the agent's claim. Every triaged item stays open, with its
@@ -407,6 +416,94 @@ same file and byte span, so a shared helper's callers appear together. It
 lists only callers the saved report has a use for. Capped lists report how
 many entries they left out.
 
+`model_answers` shows how sure the decision model was of each answer. Each
+row has two separate figures. `probability` is the probability the provider
+reported for this answer. `confidence` is the provider's separate figure for
+how sure the model was. Neither is the probability that the code is
+vulnerable. The array has one row for
+each saved answer of a `completed` assessment, sorted by question, and is
+empty otherwise, even when a `failed` assessment holds answers.
+
+```json
+"status_from_assessment": true,
+"question_version": "document-operation-v3",
+"model_answers_note": "The answers and their meanings are the model's claims, not proof; ...",
+"model_answers_from": { "source": "record", "group_key": null },
+"model_answers": [
+  { "question": "request_control", "answer": "operator",
+    "meaning": "Yes: a JSON object or array such as {\"$ne\": \"\"} arrives where ...",
+    "probability": 0.44, "confidence": 0.23,
+    "runner_up": { "answer": "data_only", "meaning": "No: on every path ...",
+      "probability": 0.41 } }
+]
+```
+
+- `probability` is the saved probability of the chosen answer, or null.
+  `confidence` is the saved value, or null when the provider reported none.
+  `runner_up` is the most probable other choice in the saved probabilities,
+  ties broken by choice name, or null. The three are independent: compare
+  `runner_up` with `probability`, never with `confidence`. Values are shown
+  as saved. Values of different providers or models are not comparable.
+- The document and SQL text operation protocols leave out
+  `injection_protection`, which the scanner writes itself.
+- A reused assessment shows the answers saved on the use. A record judged in
+  path groups saves the answers of one group: the first confirmed group,
+  otherwise the first completed one. `model_answers_from.source` is then
+  `path_group` with that group's `group_key`. The record's status combines
+  every group, while the rows show that one group's answers.
+- `status_from_assessment` is false when a scanner rule set the status, for
+  example a poor-practice finding. Then the answers did not set it.
+- `meaning` says what the model claimed by choosing the answer, and
+  `runner_up.meaning` what the next choice would have claimed. The text
+  comes from a catalog built into `remediate` from the scanner's question
+  definitions; it is not in the saved report, so older reports get it too.
+  It is null when this build has no text for the item's `question_version`,
+  that question or that answer, as for a report of an older or newer
+  scanner. It never borrows the text of a similar entry.
+- `question_version` is the saved question version of a `completed`
+  assessment, otherwise null.
+- `model_answers_note` is the same fixed line on every item: "The answers and their meanings are the model's claims, not proof; they never close an item." It keeps
+  the rule with an item that is read on its own.
+
+The response also carries `answer_meanings`: a fixed `note`, that a meaning
+is a claim of the model and not proof and never closes an item, and
+`questions`, keyed by question version and then question. Each holds `asks`,
+the question in one short sentence, and `general_form`, true when the
+scanner can add record-specific text to the question, such as a declared
+requirement; `asks` is its general form. It does not say that a given record
+got such text. Only questions that have a row in the response appear.
+
+Confidence and meanings change no item, status, action, hold or order. Use
+confidence to decide what to check first, never to skip, close or rank down
+an item. The HTML report shows the same rows under each finding, with the
+meanings in a closed note under each answer. No cut-off separates true
+findings from false ones.
+
+`finding.strategy` names the repair pattern the scanner chose from the finding
+kind, the final status and the saved answers. It is null for a report from a
+build before strategies. Otherwise it holds the saved
+[strategy](../scan/findings-schema.md) and `cards`, the installed card of the
+primary and of each `also`:
+
+```json
+"strategy": {
+  "primary": "restrict-destination", "also": [], "established": true,
+  "basis": "answer", "matched": { "destination_control": "full_url" }, "reason": null,
+  "cards": [ { "id": "restrict-destination", "title": "Restrict where outbound requests and redirects go",
+    "path": "references/strategies/restrict-destination.md" } ]
+}
+```
+
+- `established` is false for a Review item. The strategy is then the pattern
+  to check, not an established defect.
+- `matched` names the answers that selected the strategy. Their confidence is
+  in `model_answers` under the same question.
+- A card `path` is relative to the installed skill directory and is the same
+  in both installed copies. An ID this build does not know has a null title
+  and path.
+- The strategy is the scanner's choice. Read the code: when another strategy
+  fits, or none does, use it and record why.
+
 After an edit changes an entry ID, run [`scan-locate`](#find-an-entry-after-editing-its-registration),
 read `current_entry_id` and request a packet over the current capture with
 `entry_ids`. Work IDs in that packet belong to the current capture. The
@@ -517,6 +614,13 @@ over unchanged cited files, the successor and row also list the informational
 reason `cited_source_unchanged`. It is not a hold and does not change the
 outcome; it tells a reviewer that no cited code moved, so the change came from
 judgment or from code the scanner did not cite.
+
+Two judgment hold reasons name which side lacks a complete judgment.
+`judgment_incomplete_both`: neither capture has a complete judgment for this
+use. Read each side's `judgments` row from `scan-inspect --evidence` for the
+outcome and reason. `judgment_lost`: the original capture has a complete
+judgment for this use and the candidate does not, or the candidate lacks the
+original's follow-up.
 
 | Observation | Recovery |
 | --- | --- |

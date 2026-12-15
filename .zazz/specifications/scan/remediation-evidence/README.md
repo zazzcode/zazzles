@@ -24,6 +24,7 @@ had, or could compute from syntax, but did not report. Stated generically:
 | A functional regression came from not knowing what an ordinary client sends and what the route returns | In-repository client call sites, response contract and request fields read | [05](05-route-usage.md) |
 | Agents reused existing helpers and libraries only after discovering them; allow-lists admitted secret fields | Matching helpers already imported, the sensitive-field census, tests that reach the route | [06](06-repair-inventory.md) |
 | The intake returned 936 `coverage_incomplete` holds for 435 items, with subjects an agent cannot act on | Hold triggers and an assessed marker in the packet; a true label for incomplete judgments | [01](01-work-item-packet.md), [07a](07a-judgment-incomplete-label.md), [07b](07b-skip-gate.md) |
+| Confirmed findings carried Review advice, and every NoSQL finding got one fixed action list whatever the model answered | Advice from the final status and the saved `request_control` answer | [08](08-advice-follows-judgment.md) |
 
 The numbers in this table come from one application. No specification in this series uses an application, route,
 helper or field name from any sample in runtime logic, prompts, defaults, installed assets or tests.
@@ -56,20 +57,21 @@ The order is by effect on the pilot outcomes. Release slices come first.
 | Slice | Delivers | Module | Depends on | Recommendation |
 | --- | --- | --- | --- | --- |
 | [01 Work-item packet](01-work-item-packet.md) | `remediate scan-packet`: everything an implementer needs for one work item from the saved pair, including hold triggers, the judgment view and same-site callers | Agent | The 06 intake command | **1.0.0 release.** Removes the manual join every hand-off needed; no scanner change |
-| [07a Judgment label](07a-judgment-incomplete-label.md) | `judgment_incomplete_both` instead of `judgment_lost` when neither capture has a complete judgment | Agent | None | **1.0.0 release.** One switch case makes a comparison reason true; no outcome changes |
+| [07a Judgment label](07a-judgment-incomplete-label.md) | `judgment_incomplete_both` instead of `judgment_lost` when neither capture has a complete judgment | Agent | None | **1.0.0 release.** One switch case makes a comparison reason true; no outcome changes. Implemented on `agent-judgment-incomplete-label`; awaiting review |
 | [02a Operand positions: record](02a-operand-positions-record.md) | `uses[].operand_positions`, claim roles from the saved record, Agent reader, comparison rule | Scan + Agent | None | **1.0.0 release.** Must ship as one PR so same-tree baselines keep relating across the upgrade |
 | [02b Operand positions: view](02b-operand-positions-presentation.md) | HTML, SARIF, recommendation action, packet field, guidance | Scan + Agent | 01, 02a | **1.0.0 release** with 02a |
-| [03a Protection catalog](03a-protection-catalog.md) | JS/TS catalog of protection forms, catalog-driven XSS table, drift tests, no outcome change | Scan | None | **1.0.0 release.** The base 03b needs |
+| [03a Protection catalog](03a-protection-catalog.md) | JS/TS catalog of protection forms, catalog-driven XSS table, drift tests, no outcome change | Scan | None | **1.0.0 release.** The base 03b needs. Implemented on `scan-protection-catalog`; awaiting review |
 | [03b Protection forms per finding](03b-protection-forms-per-finding.md) | `uses[].protection_forms`, saved catalog rows, action, SARIF, packet, guidance | Scan + Agent | 01, 03a; 02a for slots when present | **1.0.0 release.** Tells the agent before a repair which forms a rescan can record |
 | [04 Callers and siblings](04-callers-and-siblings.md) | (a2) helper call sites; (b) comparable operations with status | Scan + Agent | 01; (b) on [document scope 3](../document-scope-3-filter-peers.md) (not yet merged) | **Follow-up.** Same-site callers already ship in 01 |
 | [05 Route usage](05-route-usage.md) | Client call sites, response exits, request fields read | Scan + Agent | 01 | **Follow-up.** New JS/TS analysis with its own bounds |
 | [06 Repair inventory](06-repair-inventory.md) | Imported protection libraries and verified helpers, sensitive-field census, tests that reach the route | Scan + Agent | 01, 03b | **Follow-up.** Needs the 03b saved rows |
 | [07b Skip gate](07b-skip-gate.md) | The skip gate on the saved use, shown in findings, HTML and SARIF | Scan + Agent | None | **Follow-up.** The packet already shows the gate from the manifest |
+| [08 Advice follows judgment](08-advice-follows-judgment.md) | Recommendations built from the final status; confirmed document and SQL text records get actions for their `request_control` answer | Scan | None | **1.0.0 release.** Report text only. Implemented on `scan-advice-follows-judgment`; awaiting review |
 
 The author's starting view was "01 to 03 release, 04 to 07 follow-up". The code changes it in two places. Callers
 that reach the same operation site are already in the saved report (equal sink file and byte span across uses), so
-that part of 04 costs nothing in the scanner and ships in the 01 packet. And the comparison reports `judgment_lost`
-today when neither capture had a complete judgment; 07a corrects that label on its own.
+that part of 04 costs nothing in the scanner and ships in the 01 packet. And the comparison reported
+`judgment_lost` when neither capture had a complete judgment, before 07a corrected that label on its own.
 
 ## Shared contracts
 
@@ -118,6 +120,7 @@ in the worktree the owner assigns.
 | 02b | `scan-operand-positions-view` | the later of `agent-scan-packet` and `scan-operand-positions`; `stage` once both merge |
 | 03b | `scan-protection-forms` | the later of `agent-scan-packet` and `scan-protection-catalog`; `stage` once both merge |
 | 04, 05, 06, 07b | named in each specification | `stage` after their dependencies merge |
+| 08 | `scan-advice-follows-judgment` | the current stack tip (`scan-protection-catalog`); `stage` once it merges |
 
 Topology: 01, 07a, 02a and 03a are independent sibling PRs. 02b and 03b stack on two parents each; when both parents
 have merged they rebase on `stage`. Unmerged dependencies outside this series (document scopes 2 and 3) have no PR
@@ -156,3 +159,12 @@ in reports from a build with the catalog (03a, 03b); test locations opt-in (06).
 label fix and the 07b scanner follow-up; moved the packet's hold and judgment views into 01. Corrected the rendering
 statement (older saved reports render HTML without `Enrich`), the dependencies on 01, and the 07a rationale. Recorded
 the lead defaults above.
+
+2026-12-14 · 07a implemented · Branch `agent-judgment-incomplete-label`, stacked on the current stack tip rather
+than `stage`. Awaiting independent review and a draft PR.
+
+2026-12-15 · 03a implemented · Branch `scan-protection-catalog`, stacked on `agent-judgment-incomplete-label`.
+Rows narrowed to the recognizers; readings recorded in the 03a change log. Awaiting independent review.
+
+2026-12-15 · 08 added and implemented · Branch `scan-advice-follows-judgment`, stacked on `scan-protection-catalog`.
+A pilot showed recommendations that did not follow the assessment; report text only.

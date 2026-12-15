@@ -61,6 +61,14 @@ func TestSavedReportSchema(t *testing.T) {
 		{name: "negative byte offset", data: strings.Replace(row, `"end_byte":4`, `"end_byte":-1`, 1), rejectAt: "$.uses[0].sink.span.end_byte"},
 		{name: "invalid hash", data: strings.Replace(row, `"sha256":""`, `"sha256":"123"`, 1), rejectAt: "$.uses[0].sink.sha256"},
 		{name: "bad member ID", data: strings.Replace(row, `"id":"opaque"`, `"id":"opaque","grouped_use_ids":[2]`, 1), rejectAt: "$.findings[0].grouped_use_ids[0]"},
+		{name: "saved strategy", data: strings.Replace(row, `"id":"opaque"`, `"id":"opaque","strategy":{"primary":"bind-values","also":["map-names-to-a-list"],"established":true,"basis":"answer","matched":{"injection_protection":"vulnerable"},"reason":null}`, 1)},
+		{name: "strategy ID of a later build", data: strings.Replace(row, `"id":"opaque"`, `"id":"opaque","strategy":{"primary":"a-later-strategy","also":[],"established":true,"basis":"kind","matched":{},"reason":null}`, 1)},
+		{name: "strategy basis outside the list", data: strings.Replace(row, `"id":"opaque"`, `"id":"opaque","strategy":{"primary":"bind-values","also":[],"established":true,"basis":"guess","matched":{},"reason":null}`, 1), rejectAt: "$.findings[0].strategy.basis"},
+		{name: "strategy ID with other characters", data: strings.Replace(row, `"id":"opaque"`, `"id":"opaque","strategy":{"primary":"Bind_Values","also":[],"established":true,"basis":"kind","matched":{},"reason":null}`, 1), rejectAt: "$.findings[0].strategy.primary"},
+		{name: "three strategies beside the primary", data: strings.Replace(row, `"id":"opaque"`, `"id":"opaque","strategy":{"primary":"bind-values","also":["a","b","c"],"established":true,"basis":"kind","matched":{},"reason":null}`, 1), rejectAt: "$.findings[0].strategy.also"},
+		{name: "null strategy", data: strings.Replace(row, `"id":"opaque"`, `"id":"opaque","strategy":null`, 1), rejectAt: "$.findings[0].strategy"},
+		{name: "unknown strategy member", data: strings.Replace(row, `"id":"opaque"`, `"id":"opaque","strategy":{"primary":"bind-values","also":[],"established":true,"basis":"kind","matched":{},"reason":null,"note":"x"}`, 1), rejectAt: "$.findings[0].strategy.note"},
+		{name: "strategy member missing", data: strings.Replace(row, `"id":"opaque"`, `"id":"opaque","strategy":{"primary":"bind-values","also":[],"established":true,"basis":"kind","reason":null}`, 1), rejectAt: "$.findings[0].strategy.matched"},
 		{name: "bad discharge reference type", data: strings.Replace(row, `"status":"not_run"`, `"status":"not_run","resolutions":[{"question":"q","question_version":"v1","answer":"a","verified":true,"dependency":"zero"}]`, 1), rejectAt: "$.uses[0].assessment.resolutions[0].dependency"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -78,6 +86,20 @@ func TestSavedReportSchema(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("scanner output with strategies", func(t *testing.T) {
+		raw, err := os.ReadFile("../../cli/testdata/strategy-capture/findings.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var value any
+		if err := json.Unmarshal(raw, &value); err != nil {
+			t.Fatal(err)
+		}
+		if err := checkSchemaValue(schema, value, defs, "$"); err != nil {
+			t.Fatal(err)
+		}
+	})
 
 	t.Run("path group status parity", func(t *testing.T) {
 		baseline, err := os.ReadFile(pythonSample)
@@ -236,7 +258,7 @@ func checkSchemaKeywords(t *testing.T, schema any, defs map[string]any) {
 	}
 	for k, v := range schema.(map[string]any) {
 		switch k {
-		case "$schema", "title", "description", "type", "required", "enum", "const", "minimum", "minItems", "minLength", "uniqueItems":
+		case "$schema", "title", "description", "type", "required", "enum", "const", "minimum", "minItems", "maxItems", "minLength", "maxLength", "uniqueItems":
 		case "pattern":
 			if _, err := regexp.Compile(v.(string)); err != nil {
 				t.Fatal(err)
@@ -336,6 +358,9 @@ func checkSchemaValue(schema, value any, defs map[string]any, path string) error
 		if min, ok := rules["minItems"].(float64); ok && len(v) < int(min) {
 			return fmt.Errorf("%s: too few items", path)
 		}
+		if max, ok := rules["maxItems"].(float64); ok && len(v) > int(max) {
+			return fmt.Errorf("%s: too many items", path)
+		}
 		items, hasItems := rules["items"]
 		seen := make(map[string]bool)
 		for idx, entry := range v {
@@ -356,6 +381,9 @@ func checkSchemaValue(schema, value any, defs map[string]any, path string) error
 	case string:
 		if min, ok := rules["minLength"].(float64); ok && utf8.RuneCountInString(v) < int(min) {
 			return fmt.Errorf("%s: too short", path)
+		}
+		if max, ok := rules["maxLength"].(float64); ok && utf8.RuneCountInString(v) > int(max) {
+			return fmt.Errorf("%s: too long", path)
 		}
 		if pattern, ok := rules["pattern"].(string); ok {
 			matches, _ := regexp.MatchString(pattern, v)

@@ -210,3 +210,67 @@ specification with twin fixtures; when one lands, its row moves to `recognized` 
 
 2026-12-14 · Confirmation review r2 · `marked` stays in code outside the bijection; each library row carries its
 unexported mode; template auto-escaping row added; contexts enumerated in §4.3.
+
+2026-12-15 · Implemented on `scan-protection-catalog`, stacked on `agent-judgment-incomplete-label` · Every row was
+probed through the JS analyzer and narrowed to what the code accepts. Readings chosen where the spec and the code
+disagree, keeping the invariants (no outcome change, rows no wider than the recognizers):
+
+- §4.3: the JS adapters emit nine single contexts, not five: `html_text`, `html_attribute`, `unquoted_attribute`,
+  `url`, `script`, `style`, `html_tag`, `active_attribute`, `template_code` (from `parse.HTMLOutputContext`, the
+  template-compilation flow and the browser and Angular adapters). `XSSOutputContexts()` lists them and a test keeps
+  them equal to the `output_context` choices other than `unknown`; the halt is resolved by listing the real set.
+- `redirect.js.origin-prefix` is dropped. The redirect policy returns Protected for a full-origin prefix, but the
+  saved-report check has no `prefix_or_substring` case, so a report presenting that Protected record fails
+  `ValidateSaved`. The row cannot promise that a rescan recognizes the form; the defect is reported for its own fix.
+- `redirect.js.parsed-origin-compare` moves from not recognized to judged: the scanner records the guarded path and
+  predicate bypass facts, and the policy and saved check accept `parsed_origin_check`.
+- `xss.js.wrapped-encoder` is dropped. The flow follows the value into some project helpers (function declarations,
+  const functions, `exports.name` functions, function values in an exported object literal) and not others
+  (object-literal and class methods, a shorthand export reached through `require`), so neither basis is true in one
+  sentence. Library rows promise the direct call and say
+  in their limit that a helper counts only when the scanner follows it.
+- `xss.js.template-autoescape` covers EJS, Handlebars and Pug escaped output, Vue text interpolation and React JSX
+  text; Angular's protection is set by `angularPathProtection`, not by the escaped branch. A new row `xss.js.angular-default-sanitization` states what
+  `angularPathProtection` accepts (`[innerHTML]` as `html_text`, `[href]` and `[src]` as `url`, effect sanitized).
+- `redirect.js.fixed-origin` is split: `fixed-origin` (`fixedOriginDestination`) and `fixed-prefix`
+  (`fixedLiteralPrefixRedirect`); both suppress the candidate, so `NeedsModel` is false.
+- Path rows use the slots the guards cover (`path`; `archive` for `library_entry_check`). A JS fixture produces
+  `commonpath` (the shared classifier matches the call name), so that row keeps `javascript`.
+- Judged rows: the MongoDB row has no slots (02a is not on this stack) and the command row is not slot-specific.
+- AC-3: a renamed import is accepted; "aliased" is read as a local alias of the method, which is rejected. A wrapper
+  helper is accepted when followed, so AC-3 uses a class-method wrapper, which is not.
+- Each limit is one sentence. Recognizer looseness is stated, not hidden: the y flag, a single-backslash `<`, a
+  call between `JSON.stringify` and the escape, a named binding's member chain, `new URL(path, base)` with any base,
+  a tab or line break after a leading `/`, `startsWith(path.sep)` alone. `TestProtectionFormLimits` pins each, so a
+  recognizer fix forces the row to change. These are reported as recognizer defects; none is fixed here because
+  this slice changes no outcome.
+
+2026-12-15 · Review r1 BLOCKING (7, all row text) resolved · Rule for every recognized row: `form` is one canonical
+shape that is safe against the finding's attack and that the recognizer accepts, in short sentences; every other
+shape the recognizer accepts is named in `limit` as "also accepted, but not this form", with its danger; `limit` may
+be several sentences. Each recognized row carries an `example` (a new field; files marked `// file: <path>`).
+`TestProtectionFormExamples` runs every example through the analyzer; `TestProtectionFormExampleLogic` emulates the
+example's logic in Go against the attack for the replacement, path and redirect rows and records a reasoned argument
+for library and framework escapers; `TestProtectionFormLimits` pins each limit statement. Changes:
+JSON script escape only as a complete expression; canonical prefix_boundary, relative and single_component shapes
+with their accepted unsafe neighbours named; component_sanitizer `replace` with flags exactly `g`, no `.` in the kept
+class, no later decoding; template row split into EJS, Handlebars, Pug (text only), Vue and React rows; html_attribute
+rows restricted to quoted attributes that hold no URL, script or style, with `<object data>`, `xlink:href`,
+`<animate values>` and `<meta content>` named; only existing library methods named in forms (the recognizer's method
+table is unchanged, so `he.encodeHTML`, `he.escapeHTML` and `entities.escapeHTML` are named in limits); framework
+root `/` named; constant base in the fixed-origin form. `path.js.commonpath` has no JavaScript form and no language.
+The catalog is split into four files by area to stay under the file-size threshold.
+
+2026-12-15 · Review r2 BLOCKING (3) resolved · The Pug row is dropped: `script #{v}` and `style #{v}` are element
+text that runs, and the scanner records every `#{}` outside an attribute list as encoded HTML text, so no truthful
+recognized row exists and the not-recognized basis would be false; `TestPugEscapedOutputRecorded` pins today's
+behaviour. EJS and Handlebars forms state the view-engine setup (`app.set('view engine', 'ejs')` or `'hbs'` with the
+hbs package, no other engine registered for that extension); `app.engine('html', require('ejs').renderFile)` and
+express-handlebars are named as not recognized and pinned (recorded unknown). The DOMPurify and isomorphic-dompurify
+forms require a current release, 3.2.4 or later, with no open advisory; the repository holds no DOMPurify advisory
+data, and the limits say the scanner does not read the version. Also: "outside script and style elements" in the
+encoder, sanitizer, EJS, Handlebars, Vue and React forms, with React's script or style child pinned; framework root
+"holds only files meant to be served"; jsdom wording for isomorphic-dompurify; the fixed-prefix limit names the
+redirect-body link; path examples end in `res.download`, and every example is checked to open no finding of another
+kind (input_validation_candidate, the field-policy record, excepted); lexical-containment notes on the path rows;
+the page header names all catalog files.

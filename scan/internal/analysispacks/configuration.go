@@ -35,10 +35,16 @@ func ConfigurationQuestions() []Question {
 }
 
 func ConfigurationQuestionsFor(use analysis.CandidateUse) []Question {
-	items := ConfigurationQuestions()
 	if analysis.DirectoryListingDisclosure(use) {
-		items[1].Instructions = "Given the source-backed listed artifact and writer evidence, does indexing this directory disclose names, metadata, or content whose expected audience is more restricted than this entry (weakens, benign, unknown)? Treat artifact classification as evidence to interpret. Intentional publication and a listing being enabled do not alone establish a weakness. A verified access-log writer can establish nonpublic runtime artifacts even when the source inventory is empty. Without a supported sensitive artifact or writer, use benign only for a fully established public inventory, otherwise unknown."
+		return directoryListingQuestions()
 	}
+	return ConfigurationQuestions()
+}
+
+// directoryListingQuestions are the questions of the directory-listing protocol.
+func directoryListingQuestions() []Question {
+	items := ConfigurationQuestions()
+	items[1].Instructions = "Given the source-backed listed artifact and writer evidence, does indexing this directory disclose names, metadata, or content whose expected audience is more restricted than this entry (weakens, benign, unknown)? Treat artifact classification as evidence to interpret. Intentional publication and a listing being enabled do not alone establish a weakness. A verified access-log writer can establish nonpublic runtime artifacts even when the source inventory is empty. Without a supported sensitive artifact or writer, use benign only for a fully established public inventory, otherwise unknown."
 	return items
 }
 

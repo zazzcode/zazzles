@@ -96,7 +96,7 @@
     "finding": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["title", "summary", "input_validation", "use_protection", "uncertainty", "recommendation"],
+      "required": ["title", "summary", "input_validation", "use_protection", "uncertainty", "recommendation", "strategy"],
       "properties": {
         "title": {"$ref": "#/$defs/text"},
         "summary": {"$ref": "#/$defs/text"},
@@ -118,6 +118,38 @@
               }
             }
           ]
+        },
+        "strategy": {
+          "description": "The repair strategy the scanner chose from the finding kind, the final status and the saved answers, with the installed card of the primary and of each also. Null for a report from a build before strategies.",
+          "anyOf": [{"type": "null"}, {"$ref": "#/$defs/strategy"}]
+        }
+      }
+    },
+    "strategyID": {"type": "string", "pattern": "^[a-z]+(-[a-z]+)*$", "maxLength": 64},
+    "strategy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primary", "also", "established", "basis", "matched", "reason", "cards"],
+      "properties": {
+        "primary": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/strategyID"}]},
+        "also": {"type": "array", "items": {"$ref": "#/$defs/strategyID"}, "maxItems": 2, "uniqueItems": true},
+        "established": {"type": "boolean", "description": "True for confirmed_vulnerability and poor_practice. Otherwise the strategy is the pattern to check, not an established defect."},
+        "basis": {"enum": [null, "answer", "fact", "kind", "practice_rule"]},
+        "matched": {"type": "object", "additionalProperties": {"type": "string"}, "description": "The saved answers the selecting rule named. Their confidence is in model_answers under the same question."},
+        "reason": {"enum": [null, "no_repair_for_status", "no_strategy_for_kind"]},
+        "cards": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "path"],
+            "properties": {
+              "id": {"$ref": "#/$defs/strategyID"},
+              "title": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/text"}]},
+              "path": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^references/strategies/[a-z]+(-[a-z]+)*\\.md$"}], "description": "Relative to the installed skill directory. Null for an ID this build does not know."}
+            }
+          }
         }
       }
     },
@@ -306,6 +338,70 @@
         }
       ]
     },
+    "modelAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["question", "answer", "meaning", "probability", "confidence", "runner_up"],
+      "properties": {
+        "question": {"type": "string", "minLength": 1},
+        "answer": {"type": "string"},
+        "meaning": {"$ref": "#/$defs/answerMeaning"},
+        "probability": {"type": ["number", "null"], "description": "Saved probability the provider reported for this answer, or null."},
+        "confidence": {"type": ["number", "null"], "description": "Saved provider figure for how sure the model was, or null. Independent of probability."},
+        "runner_up": {
+          "anyOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["answer", "meaning", "probability"],
+              "properties": {
+                "answer": {"type": "string"},
+                "meaning": {"$ref": "#/$defs/answerMeaning"},
+                "probability": {"type": "number"}
+              }
+            }
+          ]
+        }
+      }
+    },
+    "answerMeaning": {
+      "anyOf": [{"type": "null"}, {"type": "string", "minLength": 1}],
+      "description": "What the decision model claimed by choosing this answer, from the catalog built into this tool. A claim, not proof; it never closes an item. Null when this build has no text for the item's question_version, this question or this answer."
+    },
+    "answerMeanings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["note", "questions"],
+      "properties": {
+        "note": {"type": "string", "minLength": 1},
+        "questions": {
+          "type": "object",
+          "description": "Keyed by question version, then by question. Holds each question that has a row in this response and a catalog entry.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["asks", "general_form"],
+              "properties": {
+                "asks": {"type": "string", "minLength": 1, "description": "The question in one short sentence."},
+                "general_form": {"type": "boolean", "description": "True when the scanner can add record-specific text to this question, such as a declared requirement; asks is its general form. It does not say that this record got such text."}
+              }
+            }
+          }
+        }
+      }
+    },
+    "modelAnswersFrom": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "group_key"],
+      "properties": {
+        "source": {"enum": ["record", "path_group"]},
+        "group_key": {"anyOf": [{"type": "null"}, {"type": "string", "minLength": 1}]}
+      }
+    },
     "member": {
       "type": "object",
       "additionalProperties": false,
@@ -347,7 +443,7 @@
     "packet": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["work_id", "finding_id", "use_id", "status", "action", "assessment_state", "kind", "type_ids", "finding", "entry", "caller", "operation", "evidence", "evidence_omitted", "claim", "blockers", "holds", "judgment", "group", "linked", "same_operation", "same_operation_omitted"],
+      "required": ["work_id", "finding_id", "use_id", "status", "action", "assessment_state", "kind", "type_ids", "finding", "entry", "caller", "operation", "evidence", "evidence_omitted", "claim", "blockers", "holds", "judgment", "status_from_assessment", "question_version", "model_answers_note", "model_answers_from", "model_answers", "group", "linked", "same_operation", "same_operation_omitted"],
       "properties": {
         "work_id": {"$ref": "#/$defs/workID"},
         "finding_id": {"$ref": "#/$defs/opaque512"},
@@ -367,6 +463,11 @@
         "blockers": {"type": "array", "items": {"$ref": "#/$defs/blocker"}},
         "holds": {"type": "array", "items": {"$ref": "#/$defs/hold"}},
         "judgment": {"$ref": "#/$defs/judgment"},
+        "status_from_assessment": {"type": "boolean", "description": "True when the assessment is completed and its finding_status equals status. False when a scanner rule set the status."},
+        "question_version": {"anyOf": [{"type": "null"}, {"type": "string", "minLength": 1}], "description": "The saved question version of a completed assessment, otherwise null. Keys answer_meanings.questions."},
+        "model_answers_note": {"const": "The answers and their meanings are the model's claims, not proof; they never close an item.", "description": "Fixed on every item, so an item read on its own keeps the rule."},
+        "model_answers_from": {"$ref": "#/$defs/modelAnswersFrom"},
+        "model_answers": {"type": "array", "items": {"$ref": "#/$defs/modelAnswer"}, "description": "The model's saved answers. probability is the probability the provider reported for this answer; confidence is the provider's separate figure for how sure it was. Neither is the probability that the code is vulnerable. Empty unless the assessment is completed."},
         "group": {
           "type": "object",
           "additionalProperties": false,
@@ -384,7 +485,7 @@
     "packetResponse": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["schema", "kind", "binding", "pins", "path_base", "holds", "judgment_ledger", "unassessed", "entries_without_items", "packets"],
+      "required": ["schema", "kind", "binding", "pins", "path_base", "holds", "judgment_ledger", "unassessed", "entries_without_items", "packets", "answer_meanings"],
       "properties": {
         "schema": {"$ref": "#/$defs/schema"},
         "kind": {"const": "packet"},
@@ -395,7 +496,8 @@
         "judgment_ledger": {"enum": ["present", "absent"]},
         "unassessed": {"$ref": "#/$defs/unassessed"},
         "entries_without_items": {"type": "array", "items": {"$ref": "#/$defs/opaque512"}, "maxItems": 256, "uniqueItems": true},
-        "packets": {"type": "array", "items": {"$ref": "#/$defs/packet"}, "maxItems": 256}
+        "packets": {"type": "array", "items": {"$ref": "#/$defs/packet"}, "maxItems": 256},
+        "answer_meanings": {"$ref": "#/$defs/answerMeanings"}
       },
       "allOf": [
         {

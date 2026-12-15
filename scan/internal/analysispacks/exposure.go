@@ -56,10 +56,16 @@ func ExposureQuestions() []Question {
 }
 
 func ExposureQuestionsFor(use analysis.CandidateUse) []Question {
-	items := ExposureQuestions()
 	if analysis.RenderedDocumentDisclosure(use) {
-		items[0].Instructions = "Judge the document that this verified renderer sends to its client. Does the supplied evidence establish that it serializes sensitive material or internal server state (internal_state, benign, unknown)? A declared public API contract, schema, security scheme or example field can be benign. Internal_state requires a supported sensitive content witness in the serialized document. Use unknown when the content or its publication is unresolved."
+		return renderedDocumentQuestions()
 	}
+	return ExposureQuestions()
+}
+
+// renderedDocumentQuestions are the questions of the rendered-document protocol.
+func renderedDocumentQuestions() []Question {
+	items := ExposureQuestions()
+	items[0].Instructions = "Judge the document that this verified renderer sends to its client. Does the supplied evidence establish that it serializes sensitive material or internal server state (internal_state, benign, unknown)? A declared public API contract, schema, security scheme or example field can be benign. Internal_state requires a supported sensitive content witness in the serialized document. Use unknown when the content or its publication is unresolved."
 	return items
 }
 

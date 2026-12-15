@@ -11,6 +11,14 @@ import (
 // Enrich adds deterministic display records while preserving raw evidence and assessments.
 // Rebuilding from uses also lets older saved reports use the current presentation guidelines.
 func Enrich(r *analysis.AnalysisReport) {
+	enrichFindings(r)
+	// Shared code reads the final statuses, so it runs last and changes
+	// nothing else.
+	r.SharedCode = analysis.SharedCode(r)
+}
+
+// enrichFindings builds every display record except the shared code list.
+func enrichFindings(r *analysis.AnalysisReport) {
 	r.PresentationVersion = 7
 	r.FindingTypes = append([]analysis.FindingType(nil), findingTypes...)
 	for _, t := range interpreterFindingTypes {
@@ -323,7 +331,6 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 	if u.Configuration != nil {
 		describeConfiguration(u, &f)
 	}
-	f.Recommendations = scopedGuidance(u, f)
 	if u.Code != nil || u.Redirect != nil {
 		describeInterpreter(u, &f)
 	}
@@ -333,6 +340,12 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 	if u.Kind == analysis.PollutionKind {
 		describePollution(&f)
 	}
+	// The advice is built last, from the final record type and status: a
+	// family step above can still raise a record to a finding.
+	f.Recommendations = scopedGuidance(u, f)
+	// The strategy is chosen last, from the same final status.
+	strategy := StrategyFor(u, f.Status)
+	f.Strategy = &strategy
 	return f
 }
 

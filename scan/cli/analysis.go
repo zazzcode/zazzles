@@ -132,6 +132,7 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 			fmt.Fprintf(stderr, "scan: output bundle incomplete at %s: %v\n", bundleDir, err)
 			return exitError
 		}
+		reportpkg.SharedCodeConsoleLine(stderr, report)
 		if asJSON || asSARIF {
 			fmt.Fprintf(stderr, "scan: findings saved to %s\n", bundleDir)
 		}

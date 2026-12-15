@@ -40,7 +40,10 @@ func ValidateSaved(r *AnalysisReport) error {
 	if err := index.validateClaimLinks(r); err != nil {
 		return err
 	}
-	return validateSavedEvidence(r, index.uses)
+	if err := validateSavedEvidence(r, index.uses); err != nil {
+		return err
+	}
+	return validateSavedSharedCode(r)
 }
 
 func validateSavedCatalog(c EntryCatalog) error {
@@ -116,6 +119,13 @@ func indexSavedFindings(r *AnalysisReport) (savedIndex, error) {
 func (idx savedIndex) validateFinding(r *AnalysisReport, i int, f Finding) error {
 	u := r.Uses[idx.uses[f.UseID]]
 	if err := validateSavedResult(u, f); err != nil {
+		return fmt.Errorf("findings[%d].%w", i, err)
+	}
+	answers := map[string]string{}
+	if u.Assessment.Status == "completed" {
+		answers = u.Assessment.Answers
+	}
+	if err := ValidateStrategy(f.Strategy, f.Status, answers); err != nil {
 		return fmt.Errorf("findings[%d].%w", i, err)
 	}
 	if f.GroupedInto != "" {

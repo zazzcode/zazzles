@@ -202,6 +202,10 @@ var savedRequired = map[reflect.Type][]string{
 	reflect.TypeFor[CommandPath]():            {"dependency"},
 	reflect.TypeFor[XSSPath]():                {"dependency"},
 	reflect.TypeFor[InputValueFact]():         {"dependency"},
+	reflect.TypeFor[SharedCodeReport]():       {"version", "places"},
+	reflect.TypeFor[SharedPlace]():            {"id", "role", "evidence_kind", "location", "sha256", "title", "counts", "entries", "siblings_without"},
+	reflect.TypeFor[SharedPlaceCounts]():      {"entries", "entries_with_finding", "findings", "review", "protected", "not_applicable"},
+	reflect.TypeFor[SharedPlaceEntry]():       {"entry_id", "use_ids", "statuses", "input_source_here"},
 }
 
 type savedWireField struct {
@@ -334,6 +338,10 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 }
 
 func savedFieldRequired(ty reflect.Type, key string) bool {
+	if ty == reflect.TypeFor[SharedPlaceEntry]() && key == "input_source_here" {
+		// Present for every entry, and null for every role but a value step.
+		return false
+	}
 	for _, required := range savedRequired[ty] {
 		if required == key {
 			return true
@@ -341,10 +349,10 @@ func savedFieldRequired(ty reflect.Type, key string) bool {
 	}
 	switch ty {
 	case savedReportType:
-		return key == "findings"
+		return key == "findings" || key == "shared_code"
 	case reflect.TypeFor[Finding]():
 		switch key {
-		case "grouped_into", "grouped_use_ids", "linked_use_ids", "related_findings":
+		case "grouped_into", "grouped_use_ids", "linked_use_ids", "related_findings", "strategy":
 			return true
 		}
 	case reflect.TypeFor[Assessment]():
@@ -388,7 +396,7 @@ func savedIndexedList(path string, elem reflect.Type) bool {
 	case "grouped_use_ids", "linked_use_ids", "related_findings", "server_side_requests",
 		"use_ids", "coverage_row_ids", "linked_finding_ids", "resolution_indices", "omission_indices",
 		"related_entries", "citation", "cited_ids", "dependencies", "omitted", "controls", "context", "required",
-		"eligible_entries", "selected_entries", "check_ids":
+		"eligible_entries", "selected_entries", "check_ids", "siblings_without":
 		return true
 	default:
 		return false

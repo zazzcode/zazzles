@@ -24,6 +24,7 @@ type packetFinding struct {
 	Protection     *string               `json:"use_protection"`
 	Uncertainty    *string               `json:"uncertainty"`
 	Recommendation *packetRecommendation `json:"recommendation"`
+	Strategy       *packetStrategy       `json:"strategy"`
 }
 
 type packetRecommendation struct {

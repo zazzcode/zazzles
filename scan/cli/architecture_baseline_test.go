@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"testing"
 
@@ -41,16 +42,23 @@ type baselineUse struct {
 }
 
 type baselineFixture struct {
-	Uses          []baselineUse `json:"uses"`
-	ReportSHA256  string        `json:"report_sha256"`
-	SARIFSHA256   string        `json:"sarif_sha256"`
-	Entries       int           `json:"entries"`
-	Registrations int           `json:"registrations"`
-	Dispatch      int           `json:"dispatch_bindings"`
-	Callables     int           `json:"callables"`
-	Invocations   int           `json:"invocation_contexts"`
-	UsesCount     int           `json:"uses_count"`
-	Gaps          int           `json:"gaps"`
+	Uses         []baselineUse `json:"uses"`
+	ReportSHA256 string        `json:"report_sha256"`
+	SARIFSHA256  string        `json:"sarif_sha256"`
+	// StrategySHA256 pins every finding's strategy apart from the report and
+	// SARIF digests, which are taken without it: a strategy change cannot
+	// hide a change to a status or a recommendation, nor be hidden by one.
+	StrategySHA256 string `json:"strategy_sha256"`
+	// SharedCodeSHA256 pins the shared code list in the same way: the report
+	// and SARIF digests are taken without it and its related locations.
+	SharedCodeSHA256 string `json:"shared_code_sha256"`
+	Entries          int    `json:"entries"`
+	Registrations    int    `json:"registrations"`
+	Dispatch         int    `json:"dispatch_bindings"`
+	Callables        int    `json:"callables"`
+	Invocations      int    `json:"invocation_contexts"`
+	UsesCount        int    `json:"uses_count"`
+	Gaps             int    `json:"gaps"`
 }
 
 func TestArchitectureBaseline(t *testing.T) {
@@ -204,18 +212,48 @@ func architectureSnapshot(t *testing.T, root, logicalRel string) baselineFixture
 		}
 		out.Uses = append(out.Uses, row)
 	}
-	reportpkg.Enrich(report)
-	encoded, err := json.Marshal(report)
-	if err != nil {
-		t.Fatal(err)
+	sarif := reportpkg.SARIF(report) // runs Enrich
+	strategies := make([]*analysis.StrategyChoice, len(report.Findings))
+	for i := range report.Findings {
+		strategies[i], report.Findings[i].Strategy = report.Findings[i].Strategy, nil
 	}
-	out.ReportSHA256 = sha256Hex(encoded)
-	sarif, err := json.Marshal(reportpkg.SARIF(report))
-	if err != nil {
-		t.Fatal(err)
+	shared := report.SharedCode
+	report.SharedCode = nil
+	for _, run := range sarif["runs"].([]any) {
+		delete(run.(map[string]any)["properties"].(map[string]any), "zazzles_shared_code")
+		for _, result := range run.(map[string]any)["results"].([]any) {
+			if related, ok := result.(map[string]any)["relatedLocations"].([]any); ok {
+				related = slices.DeleteFunc(related, func(loc any) bool {
+					props, ok := loc.(map[string]any)["properties"].(map[string]any)
+					return ok && props["scan.sharedPlaceId"] != nil
+				})
+				if len(related) == 0 {
+					delete(result.(map[string]any), "relatedLocations")
+				} else {
+					result.(map[string]any)["relatedLocations"] = related
+				}
+			}
+			props := result.(map[string]any)["properties"].(map[string]any)
+			delete(props, "scan.strategy")
+			finding := props["scan.finding"].(analysis.Finding)
+			finding.Strategy = nil
+			props["scan.finding"] = finding
+		}
 	}
-	out.SARIFSHA256 = sha256Hex(sarif)
+	out.ReportSHA256 = sha256Hex(mustJSON(t, report))
+	out.SARIFSHA256 = sha256Hex(mustJSON(t, sarif))
+	out.StrategySHA256 = sha256Hex(mustJSON(t, strategies))
+	out.SharedCodeSHA256 = sha256Hex(mustJSON(t, shared))
 	return out
+}
+
+func mustJSON(t *testing.T, v any) []byte {
+	t.Helper()
+	encoded, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return encoded
 }
 
 // firstBaselineDifference names the first differing use ID so a mismatch can be

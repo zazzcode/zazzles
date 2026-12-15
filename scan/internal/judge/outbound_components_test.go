@@ -31,6 +31,12 @@ func TestOutboundComponentEvidenceParity(t *testing.T) {
 				}
 			}
 			report.Enrich(r)
+			// The architecture baseline pins strategies and shared code; this
+			// digest holds the rest of the report unchanged without them.
+			for i := range r.Findings {
+				r.Findings[i].Strategy = nil
+			}
+			r.SharedCode = nil
 			b, _ := json.Marshal(r)
 			// The v7 catalog changes component provenance and family fact prose.
 			// Discovery identities and observation-only outcomes remain unchanged.

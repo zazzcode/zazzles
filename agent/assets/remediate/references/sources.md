@@ -33,6 +33,74 @@ change, rebuild it, repeat reporting on the original inputs and recheck
 the new inventory. Keep the old evidence. If an implementer sees evaluation
 material, set the attempt aside and restart in a fresh context.
 
+## Read the packet
+
+- **`coverage_incomplete`** in `holds` or `blockers` means the scanner did
+  not cover all the code this item depends on. Record it with your result.
+  Recovering coverage is the operator's work. The hold stays in force for
+  verification.
+- **`group`** and **`same_operation`** members share a representative or an
+  operation, not a repair. Members can need different repairs, or none.
+  Read and prove each caller separately.
+- **`linked`** items are independent claims on the same operation, as on
+  one handler. They can depend on each other: a repair of one can change
+  the value, filter or result another sees. Plan them together, change them
+  in order and rerun every linked item's tests after each change.
+- **`model_answers`** shows how sure the model was. Use it to decide what
+  to check first and how hard to look. A low value does not make code safe
+  and a high value does not prove a weakness. Never skip, close or rank
+  down an item because of it. When `status_from_assessment` is false, a
+  scanner rule set the status and the answers did not.
+
+### Read the model's answers
+
+Each `model_answers` row is one answer the decision model gave:
+
+```json
+{ "question": "request_control", "answer": "operator",
+  "meaning": "Yes: a JSON object or array such as {\"$ne\": \"\"} arrives where a compared value is expected, or the request supplies a top-level key or a whole filter, stage, pipeline or command.",
+  "probability": 0.44, "confidence": 0.23,
+  "runner_up": { "answer": "data_only",
+    "meaning": "No: on every path each request value arrives only as a compared primitive value, an operand of $eq, $in or $literal, a number, one complete literal, escaped or filtered text, or one of the alternatives the code lists.",
+    "probability": 0.41 } }
+```
+
+Read it as: the model answered `operator`, the provider reported 0.44 for
+that answer and 0.41 for the next choice `data_only`, so it was a close
+call, and the provider's separate confidence figure was 0.23.
+
+- **`probability`** against **`runner_up.probability`**: a small gap means
+  a close call between those answers. Read the code the question is
+  about before you rely on either.
+- **`confidence`** is the provider's separate figure for how sure the model
+  was. Never compare it with the runner-up's probability.
+- **null** in a row's `probability`, `confidence` or `runner_up` means the
+  provider did not report the value. It is not zero.
+- **An empty `model_answers`** means there is no model answer to show. It
+  says nothing about whether the code is safe.
+- **`status_from_assessment: false`** means a scanner rule set the status.
+  The answers did not.
+- **`model_answers_from`** with `path_group` means the rows show the
+  answers for one group of paths, while the status covers every group.
+  Check the other paths in the code yourself.
+- **What a question asks.** A row's `meaning` says what the model claimed
+  by its answer, and `runner_up.meaning` what the next choice would have
+  claimed. `answer_meanings.questions`, under the item's
+  `question_version` and the row's `question`, gives the question in one
+  short sentence. `general_form: true` means the scanner can add
+  record-specific text to this question, such as a declared requirement;
+  `asks` is its general form.
+- **A meaning is a claim, not proof.** It is the model's reading of the
+  evidence it was sent and it never closes an item. Each item repeats this
+  in `model_answers_note`, so it holds when you read one item on its own. "No: on every path"
+  is what the model answered, not a finding about the code. Check it
+  against the code the evidence cites.
+- **A null `meaning`**, or a question missing from `answer_meanings`, means
+  this tool has no text for that version or answer, as for a report of an
+  older or newer scanner. Read the answer from `finding.use_protection`
+  and the cited code. When that does not make it clear, record an open
+  question instead of guessing.
+
 ## Triage investigation items
 
 Code Scan surfaces potential vulnerabilities. Triage decides whether each
@@ -52,14 +120,25 @@ Triage operation list:
 
 - Kind `nosql_query_candidate` with `api_model_id`
   `mongodb-document-query-v1`, a MongoDB document operation.
+- Kind `nosql_query_candidate` with `api_model_id`
+  `mongoose-model-query-v1`, a Mongoose model query.
+- Kind `nosql_query_candidate` with `api_model_id`
+  `mongoose-model-query-v2`, a Mongoose model query for a pinned version.
+- Kind `nosql_query_candidate` with `api_model_id`
+  `mongoose-path-id-objectid-v1`, a Mongoose `findById` of an Express route parameter.
+- Kind `nosql_query_candidate` with `api_model_id`
+  `mongoose-find-by-id-objectid-v1`, a Mongoose `findById` on a model with
+  the default ObjectId `_id`.
 
-This list is the only place that sets the scope. A product decision dated
-2026-12-14 limits triage to this operation. A later decision extends it by
-adding an entry here. The kind alone is not enough. The same kind can name
-another operation contract, such as an ORM filter object. That item is not
-eligible. Neither is an item of another kind, even when its judged Review
-completed, nor an item whose row has a null `api_model_id`. Keep those
-open until fresh Scan evidence supports a repair.
+This list is the only place that sets the scope. Product decisions dated
+2026-12-14 limit triage to these operations. A later decision extends it by
+adding an entry here. An item is eligible only when its kind and
+`api_model_id` match one entry. The kind alone is not enough. The same kind
+can name other operation contracts, such as an ORM filter object or a
+MarsDB collection. Those items are not eligible. Neither is an item of
+another kind, even when its judged Review completed, nor an item whose row
+has a null `api_model_id`. Keep those open until fresh Scan evidence
+supports a repair.
 
 The assessment examined the item and did not establish protection. A
 false `execution_complete` means the judgment is partial. Verification
@@ -89,17 +168,14 @@ one disposition and attach its proof:
 - **`no_change`**. The code is already safe for the stated claim. Add a
   test that pins the protective behavior. Add a negative control showing
   that the test fails when the protection is removed. Write one paragraph
-  explaining why, citing the protective lines.
+  explaining why, citing the protective lines. The reach answer is no.
 - **`needs_owner`**. The answer depends on intended scope, ownership or
   business rules. The evidence and project standards do not state them.
   Record the question. Do not guess.
 
-For each caller, also state whether a plain, well-typed request value can
-still reach data or effects that the route appears meant to restrict, such
-as another user's records. Removing injection can leave this open. Record
-the answer with the disposition. If the intended scope is unclear, the
-disposition is `needs_owner`. Report reachable restricted data as a separate
-observation with a failing test. It adds no work to the scan.
+For each caller, also answer the
+[reach question](#check-what-a-plain-value-reaches) and record the answer
+with the disposition.
 
 Keep the original `work_id`, `status` and `action` in the triage record.
 Triage never rewrites scanner evidence. It never turns an investigation
@@ -119,7 +195,9 @@ In the private plan, map the affected operation and each caller to an
 expected result, a control and a rollback. Keep unrelated changes separate.
 For shared code or contract changes, follow the [refactor design](migration.md)
 and return here for source verification. Use the [regression checklist](behavior.md)
-before editing.
+before editing. Every item, repair or triage, ends with one of the
+[triage dispositions](#triage-investigation-items): `repaired`, `no_change`
+or `needs_owner`.
 
 - **Logging**. Follow `.zazzles/standards/sensitive-data-logging.md` via the
   project index and [settings guide](project-settings.md). Keep the event useful with a fixed message or approved fields.
@@ -131,14 +209,77 @@ before editing.
   `input-validation.md`. For a new framework, use `zazzles-spec-builder`
   and record the choice in the project standard. In `source_only`, hold
   work requiring a new dependency until authorized and verified.
-- **Query parameters**. Follow the indexed database rule (starter
-  `query-binding.md`). Check the same query, user boundaries, intended results
+- **Query parameters**. Follow the indexed database rule: starter
+  `query-binding.md` for SQL and `document-queries.md` for document
+  databases. Check the same query, user boundaries, intended results
   and rendered form. Record whether the original finding remains.
 - **Text output**. Follow the indexed renderer rule (starter `text-output.md`).
   Check literal text, normal interaction and every variant sharing the renderer.
 
 Keep independent proof for other operations. A test for one route cannot
 establish the behavior of a sibling.
+
+### Check what a plain value reaches
+
+For every item, repair and triage, ask for each caller whether a plain,
+well-typed request value can still reach data or effects the route appears
+meant to restrict, such as another user's records. Removing the injection
+can leave this open.
+
+- If it can, look for the intended limit in the project's own code before
+  asking: another route on the same collection, table or resource that
+  fixes the owner, a flag or the returned fields; a response shape that
+  leaves a field out; a check on a sibling route. Cite it.
+- When the project's code shows one consistent limit, apply it as part of
+  the same repair with its own failing test, and name the route it came from.
+- When the evidence is missing or contradictory, keep the injection repair.
+  The disposition is `needs_owner`. State the question with the two or three
+  plausible answers. Keep an expected-fail test that shows what is still
+  reachable. Never report such an item as simply repaired.
+- Protected controls and comparable routes are ordinary project source.
+  Answer keys, expected results and scanner evaluation stay off limits.
+
+Record the answer with the item. It adds no work to the scan. When the code
+is safe for the claim but a plain value reaches restricted data, applying
+the project's limit makes the item `repaired`; without clear evidence it
+is `needs_owner`. `no_change` needs a "no" to this question.
+
+### Keep ordinary input working
+
+Before limiting names, fields, stages or formats, build the allowed set
+from every value the project itself sends, stores, documents or handles in
+a sibling route (callers, pages, seeds, defaults). Keep all of it working,
+with a test for each distinct ordinary form.
+
+- Operators, stages, field names and names of existing things follow the
+  indexed database standard: a list held in code. Never a blocklist.
+- A value the caller invents, such as the name of a new output: do not
+  demand a format the project never stated. Keep accepting ordinary input
+  and make it harmless in code. Build the stored name from a fixed prefix
+  or namespace that only this route writes, plus the caller's value limited
+  to letters, digits and a few safe separators. The prefix is required:
+  filtering characters alone, or checking whether the name exists, still
+  lets the caller name something the application uses later. If the prefix
+  changes what the route returns, return the value the caller sent, or set
+  `needs_owner` when the project does not show which is expected.
+- When the project does not show the full ordinary set, take the narrowest
+  set it does show. The disposition is `needs_owner`; state which inputs
+  you now refuse.
+
+### Prove the result
+
+- `no_change` is allowed on a bound repair item, with the same proof as in
+  triage: a test that pins the protection, a negative control and one
+  paragraph citing the protective lines. The item stays open until
+  independent verification.
+- Only for a poor-practice item or a value already converted, where no
+  harmless input shows the weakness, a structural test that the dangerous
+  construct is gone plus a behavior test of the ordinary result is enough.
+  A confirmed vulnerability needs a behavior test that fails before.
+- For a negative control, stash nothing and leave saved copies alone. Copy
+  the working file just before, remove the protection, see the named test
+  fail, restore the working file from that copy and record the result.
+  Never restore from Git while uncommitted work exists.
 
 ## Follow a caller through an edit
 

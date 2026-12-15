@@ -57,8 +57,8 @@ decision. A challenged `[rock]` or `[boulder]` keeps the PR unapprovable until t
 checked out. No extra worktree and no cleanup step are needed. Skip the rest of this section.
 
 **A stacked PR where nothing else is running.** Switch the lane's one worktree to the head branch,
-resolve the feedback, then rebase the upper branches and rerun their gates, as the `gh-stack` skill
-describes.
+resolve the feedback, then merge the fixed branch into the upper branches and rerun their gates, as the
+`gh-stack` skill describes. Never force-push.
 
 **A stacked PR where another agent is working on a higher branch.** Read this only when it
 applies. A stacked lane normally keeps all its branches in one worktree. When another agent is
@@ -74,8 +74,8 @@ would break that agent's work. In that case:
    repository keeps per-worktree Git configuration, give the new worktree the same settings the
    other worktrees have.
 3. **Do all of the resolution work there:** edit, test, commit and push the head branch only.
-4. **Tell the owner what the upper branch must now rebase onto.** Name the files the fixes touched
-   that the upper branch also edits. Do not rebase or push the upper branch yourself while its
+4. **Tell the owner what the upper branch must now take in.** Name the files the fixes touched
+   that the upper branch also edits. Do not merge into or push the upper branch yourself while its
    agent is active.
 5. **Remove the temporary worktree after the push succeeds.** Use the repository's normal
    worktree removal, not a raw directory delete, and confirm the worktree list no longer shows it.
@@ -86,7 +86,7 @@ would break that agent's work. In that case:
 
 Prefer deferring a finding whose fix would rewrite large parts of files the upper branch is
 editing, such as a comment sweep or a file split. Record that in the challenge comment, so it is
-done once at the end of the lane instead of in every rebase.
+done once at the end of the lane instead of in every upper branch.
 
 ## Workflow
 
@@ -120,7 +120,7 @@ done once at the end of the lane instead of in every rebase.
 9. **Clean up.** Remove any temporary worktree you created, as described in "Where to work".
    An ordinary PR has nothing to clean up.
 10. **Hand over.** Tell the owner what is ready for review, what still needs their decision, and what an
-   upper stacked branch must now rebase onto.
+   upper stacked branch must now take in.
 
 ## Output
 

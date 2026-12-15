@@ -1,0 +1,729 @@
+package cli
+
+import (
+	"bytes"
+	"compress/gzip"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"io"
+	"io/fs"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/judge"
+	reportpkg "github.com/zazzcode/zazzles/scan/internal/report"
+)
+
+// sharedCodeStubClient answers the SQL statement questions for a local
+// stub judge. A request whose source reads the shelf parameter is answered
+// as data only, so that use is protected; every other request is answered
+// as statement text. Other questions get unknown.
+func sharedCodeStubClient(t *testing.T) func(string, string, string) (*judge.Client, error) {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw := new(bytes.Buffer)
+		_, _ = raw.ReadFrom(r.Body)
+		var body struct {
+			Questions []struct {
+				Name    string `json:"name"`
+				Choices []struct {
+					Value string `json:"value"`
+				} `json:"choices"`
+			} `json:"questions"`
+		}
+		_ = json.Unmarshal(raw.Bytes(), &body)
+		control, injection := "statement_text", "unknown"
+		if strings.Contains(raw.String(), "shelf") {
+			control, injection = "data_only", "protected"
+		}
+		values := map[string]string{"operation": "runs_sql", "request_control": control, "injection_protection": injection}
+		answers := []map[string]any{}
+		for _, q := range body.Questions {
+			choice, ok := values[q.Name]
+			if !ok {
+				choice = "unknown"
+				if strings.HasPrefix(q.Name, "resolve_") {
+					choice = "cite_none"
+				}
+				if len(q.Choices) > 0 && !slices.ContainsFunc(q.Choices, func(c struct {
+					Value string `json:"value"`
+				}) bool {
+					return c.Value == choice
+				}) {
+					choice = q.Choices[len(q.Choices)-1].Value
+				}
+			}
+			answers = append(answers, map[string]any{"name": q.Name, "type": "choice", "choice": choice,
+				"probabilities": []map[string]any{{"value": choice, "probability": 0.97}}, "confidence": 0.5})
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"model": "fixture-model", "answers": answers})
+	}))
+	t.Cleanup(server.Close)
+	return func(provider, model, key string) (*judge.Client, error) {
+		c, err := judge.New(provider, model, "synthetic-key")
+		if err == nil {
+			c.UseEndpoint(server.URL, server.Client())
+		}
+		return c, err
+	}
+}
+
+// sharedFixtureRoot is absolute, because a scan changes the working directory.
+var sharedFixtureRoot, _ = filepath.Abs("testdata/shared-code")
+
+// scanSharedCodeFixture copies a fixture tree of testdata/shared-code under
+// the root label app, scans
+// it with the local stub judge for the named families and returns the saved
+// findings bytes and the scanner's standard error.
+func scanSharedCodeFixture(t *testing.T, fixture, families string, extra ...string) ([]byte, string) {
+	t.Helper()
+	t.Setenv("SCAN_FINDINGS_DIR", "")
+	t.Setenv("JUDGE_SKIP_FAMILY", "")
+	t.Setenv("JUDGE_ONLY_FAMILY", "")
+	parent, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	copyTree(t, filepath.Join(sharedFixtureRoot, fixture), filepath.Join(parent, "app"))
+	t.Chdir(parent)
+	old := newJudgeClient
+	newJudgeClient = sharedCodeStubClient(t)
+	t.Cleanup(func() { newJudgeClient = old })
+	t.Setenv("OPENAI_API_KEY", "synthetic-key")
+	outDir := t.TempDir()
+	var out, errOut bytes.Buffer
+	args := append([]string{"--analyze", "--judge", "openai", "--judge-model", "gpt-6-luna", "--only-family", families, "--output-dir", outDir}, extra...)
+	if code := run(append(args, "app"), &out, &errOut); code != exitOK {
+		t.Fatalf("exit %d: %s", code, errOut.String())
+	}
+	var found []string
+	_ = filepath.WalkDir(outDir, func(path string, d os.DirEntry, err error) error {
+		if err == nil && d.Name() == "findings.json" {
+			found = append(found, path)
+		}
+		return nil
+	})
+	if len(found) != 1 {
+		t.Fatalf("findings files: %v", found)
+	}
+	raw, err := os.ReadFile(found[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw, errOut.String()
+}
+
+func copyTree(t *testing.T, from, to string) {
+	t.Helper()
+	err := filepath.WalkDir(from, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(from, path)
+		if d.IsDir() {
+			return os.MkdirAll(filepath.Join(to, rel), 0o700)
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(filepath.Join(to, rel), data, 0o600)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// sharedPlaceAt returns the place of a role whose location starts on a line
+// of a file, or nil.
+func sharedPlaceAt(s *analysis.SharedCodeReport, role, file string, line int) *analysis.SharedPlace {
+	for i := range s.Places {
+		p := &s.Places[i]
+		if p.Role == role && p.Location.File == file && p.Location.StartLine == line {
+			return p
+		}
+	}
+	return nil
+}
+
+type sharedFixture struct {
+	dir, families         string
+	operationFile         string
+	operationLine         int
+	operationTitle        string
+	stepFile              string
+	stepLine              int
+	stepTitle             string
+	connectionFile        string
+	connectionLine        int
+	inputValidationPlaces int
+}
+
+var sharedFixtures = map[string]sharedFixture{
+	"javascript": {dir: "js", families: "sql,xss", operationFile: "lib/store.js", operationLine: 9,
+		operationTitle: "function findByName(name) {", stepFile: "lib/store.js", stepLine: 12, stepTitle: "function themeName(req) {",
+		connectionFile: "lib/store.js", connectionLine: 4, inputValidationPlaces: 1},
+	"python": {dir: "py", families: "sql,xss", operationFile: "store.py", operationLine: 11,
+		operationTitle: "def find_by_name(name):", stepFile: "store.py", stepLine: 14, stepTitle: "def theme_name():",
+		connectionFile: "store.py", connectionLine: 6, inputValidationPlaces: 1},
+	"php": {dir: "php", families: "sql,xss", operationFile: "store.php", operationLine: 8,
+		operationTitle: "function find_by_name($name) {", stepFile: "store.php", stepLine: 12, stepTitle: "function theme_name() {",
+		connectionFile: "store.php", connectionLine: 2},
+}
+
+// TestSharedCodePlaces scans one synthetic application per language: two
+// entries call a helper that runs a database call on their value and a third
+// entry's use there is protected; a helper reads a cookie itself and returns
+// it to two entries; a connection helper serves the database helper.
+func TestSharedCodePlaces(t *testing.T) {
+	for _, language := range []string{"javascript", "python", "php"} {
+		t.Run(language, func(t *testing.T) {
+			fx := sharedFixtures[language]
+			raw, _ := scanSharedCodeFixture(t, fx.dir, fx.families)
+			saved, err := analysis.ReadSaved(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			s := saved.SharedCode
+			if s == nil || s.Version != analysis.SharedCodeRuleVersion {
+				t.Fatalf("shared code missing: %+v", s)
+			}
+			op := sharedPlaceAt(s, analysis.SharedRoleOperation, fx.operationFile, fx.operationLine)
+			if op == nil {
+				t.Fatalf("no operation place at %s:%d in %+v", fx.operationFile, fx.operationLine, s.Places)
+			}
+			if op.Title != fx.operationTitle || op.Counts.Entries != 3 || op.Counts.Protected != 1 || op.Counts.Review != 2 {
+				t.Fatalf("operation place: %q %+v", op.Title, op.Counts)
+			}
+			for _, e := range op.Entries {
+				if e.InputSourceHere != nil || len(e.UseIDs) != 1 {
+					t.Fatalf("operation entry: %+v", e)
+				}
+			}
+			step := sharedPlaceAt(s, analysis.SharedRoleValueStep, fx.stepFile, fx.stepLine)
+			if step == nil || step.Title != fx.stepTitle || step.Counts.Entries != 2 || step.Counts.Findings != 2 || step.EvidenceKind != "helper_definition" {
+				t.Fatalf("value step: %+v", step)
+			}
+			for _, e := range step.Entries {
+				if e.InputSourceHere == nil || *e.InputSourceHere != analysis.InputSourceInside {
+					t.Fatalf("value step entry: %+v", e)
+				}
+			}
+			if sharedPlaceAt(s, analysis.SharedRoleValueStep, fx.connectionFile, fx.connectionLine) != nil {
+				t.Fatal("the connection helper is listed as a value step")
+			}
+			validation := 0
+			for _, p := range s.Places {
+				switch {
+				case p.ID == op.ID || p.ID == step.ID:
+				case p.Role == analysis.SharedRoleOperation && slices.Equal(p.Entries[0].Statuses, []string{"needs_review"}):
+					validation++
+				default:
+					t.Errorf("unexpected place %s %s:%d %q", p.Role, p.Location.File, p.Location.StartLine, p.Title)
+				}
+				if p.Role == analysis.SharedRoleWrapper || len(p.SiblingsWithout) != 0 {
+					t.Errorf("wrapper or siblings in a fixture without wrappers: %+v", p)
+				}
+			}
+			if validation != fx.inputValidationPlaces {
+				t.Errorf("input-validation operation places: got %d, want %d", validation, fx.inputValidationPlaces)
+			}
+		})
+	}
+}
+
+// entryByRoute returns the ID of the entry with a method and path.
+func entryByRoute(t *testing.T, r *analysis.AnalysisReport, method, path string) string {
+	t.Helper()
+	for _, e := range r.Entries {
+		if e.HTTP != nil && e.HTTP.Method == method && e.HTTP.Path == path {
+			return e.ID
+		}
+	}
+	t.Fatalf("no entry %s %s", method, path)
+	return ""
+}
+
+// TestSharedCodeWrappers scans a Next.js application with two wrappers. Each
+// wrapper place lists every entry that records it, with all uses of those
+// entries, and the entries in their folders that record neither it nor the
+// other wrapper. The Flask and plain PHP fixtures record no wrapper.
+func TestSharedCodeWrappers(t *testing.T) {
+	raw, _ := scanSharedCodeFixture(t, "next", "command")
+	saved, err := analysis.ReadSaved(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := saved.SharedCode
+	endpoint := sharedPlaceAt(s, analysis.SharedRoleWrapper, "lib/endpoint.js", 1)
+	guarded := sharedPlaceAt(s, analysis.SharedRoleWrapper, "lib/guarded.js", 1)
+	if endpoint == nil || guarded == nil {
+		t.Fatalf("wrapper places: %+v", s.Places)
+	}
+	itemsGet, itemsPost, itemsPut := entryByRoute(t, saved, "GET", "/api/items"), entryByRoute(t, saved, "POST", "/api/items"), entryByRoute(t, saved, "PUT", "/api/items")
+	notesGet := entryByRoute(t, saved, "GET", "/api/notes")
+	statusGet, statusPost := entryByRoute(t, saved, "GET", "/api/status"), entryByRoute(t, saved, "POST", "/api/status")
+	sorted := func(ids ...string) []string { slices.Sort(ids); return ids }
+	entryIDs := func(p *analysis.SharedPlace) []string {
+		var out []string
+		for _, e := range p.Entries {
+			out = append(out, e.EntryID)
+		}
+		return out
+	}
+	if got := entryIDs(endpoint); !slices.Equal(got, sorted(itemsGet, notesGet)) {
+		t.Fatalf("endpoint entries %v", got)
+	}
+	if got := entryIDs(guarded); !slices.Equal(got, sorted(itemsPut, statusGet)) {
+		t.Fatalf("guarded entries %v", got)
+	}
+	var itemsUses []string
+	for _, u := range saved.Uses {
+		if u.EntryID == itemsGet {
+			itemsUses = append(itemsUses, u.ID)
+		}
+	}
+	slices.Sort(itemsUses)
+	for _, e := range endpoint.Entries {
+		switch e.EntryID {
+		case itemsGet:
+			if !slices.Equal(e.UseIDs, itemsUses) || len(itemsUses) == 0 {
+				t.Fatalf("endpoint uses %v, want every use of the entry %v", e.UseIDs, itemsUses)
+			}
+		case notesGet:
+			if len(e.UseIDs) != 0 || len(e.Statuses) != 0 {
+				t.Fatalf("an entry without uses lists %+v", e)
+			}
+		}
+		if e.InputSourceHere != nil {
+			t.Fatalf("wrapper entry with input_source_here: %+v", e)
+		}
+	}
+	status := map[string]string{}
+	for _, f := range saved.Findings {
+		status[f.UseID] = f.Status
+	}
+	if endpoint.Counts != analysis.SharedCountsOf(endpoint.Entries, status) || endpoint.Counts.Entries != 2 ||
+		endpoint.Counts.Findings+endpoint.Counts.Review+endpoint.Counts.Protected+endpoint.Counts.NotApplicable != len(itemsUses) {
+		t.Fatalf("endpoint counts %+v", endpoint.Counts)
+	}
+	// The PUT route records the other wrapper place and is not a sibling of
+	// this one; the status routes are in another folder.
+	if !slices.Equal(endpoint.SiblingsWithout, []string{itemsPost}) {
+		t.Fatalf("endpoint siblings %v, want %v", endpoint.SiblingsWithout, itemsPost)
+	}
+	if !slices.Equal(guarded.SiblingsWithout, sorted(itemsPost, statusPost)) {
+		t.Fatalf("guarded siblings %v", guarded.SiblingsWithout)
+	}
+	for _, p := range s.Places {
+		if p.Role != analysis.SharedRoleWrapper && p.Role != analysis.SharedRoleOperation && p.Role != analysis.SharedRoleValueStep {
+			t.Fatalf("unexpected role %q", p.Role)
+		}
+	}
+	for _, language := range []string{"python", "php"} {
+		fx := sharedFixtures[language]
+		raw, _ := scanSharedCodeFixture(t, fx.dir, fx.families)
+		saved, err := analysis.ReadSaved(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range saved.SharedCode.Places {
+			if p.Role == analysis.SharedRoleWrapper {
+				t.Fatalf("%s: wrapper place %+v", language, p)
+			}
+		}
+	}
+}
+
+var updateSharedCodeCapture = flag.Bool("update-shared-code-capture", false, "rewrite the pinned shared code captures")
+
+// sharedCodeCaptures are judged reports of this scanner for the JavaScript,
+// Next.js and hostile-text fixtures, pinned so that both saved-report readers
+// read real scanner output with operation, value step and wrapper places.
+var sharedCodeCaptures = []struct {
+	file, fixture, families string
+	files                   map[string]string
+}{
+	{"testdata/shared-code-capture/js/findings.json", "js", "sql,xss", nil},
+	{"testdata/shared-code-capture/next/findings.json", "next", "command", nil},
+	{"testdata/shared-code-capture/hostile/findings.json.gz", "", "sql,xss", sharedHostileApp},
+}
+
+// TestSharedCodeCapture holds the pinned captures equal to the scanner's
+// output. Run it with -update-shared-code-capture after a deliberate change.
+func TestSharedCodeCapture(t *testing.T) {
+	paths := make([]string, len(sharedCodeCaptures))
+	for n, c := range sharedCodeCaptures {
+		path, err := filepath.Abs(c.file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		paths[n] = path
+	}
+	for n, c := range sharedCodeCaptures {
+		file, path := c.file, paths[n]
+		var raw []byte
+		if c.files != nil {
+			raw, _ = scanSharedCodeFiles(t, c.files, c.families)
+		} else {
+			raw, _ = scanSharedCodeFixture(t, c.fixture, c.families)
+		}
+		saved, err := analysis.ReadSaved(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(saved.SharedCode.Places) == 0 {
+			t.Fatalf("%s: capture lists no place", file)
+		}
+		if *updateSharedCodeCapture {
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, sharedCaptureEncode(t, path, raw), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
+		want, err := os.ReadFile(path)
+		if err == nil && strings.HasSuffix(path, ".gz") {
+			want, err = sharedCaptureDecode(want)
+		}
+		if err != nil || !bytes.Equal(want, raw) {
+			t.Fatalf("%s differs from the scanner's output; run go test ./scan/cli -run TestSharedCodeCapture -update-shared-code-capture", file)
+		}
+	}
+}
+
+// sharedCaptureEncode stores a capture as written, or gzip-compressed when its
+// name ends in .gz. The hostile-text capture holds control characters on
+// purpose, which the documentation lint refuses in a plain file. The gzip
+// header carries no time and no name, so an update is reproducible.
+func sharedCaptureEncode(t *testing.T, path string, raw []byte) []byte {
+	t.Helper()
+	if !strings.HasSuffix(path, ".gz") {
+		return raw
+	}
+	var out bytes.Buffer
+	w, err := gzip.NewWriterLevel(&out, gzip.BestCompression)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Write(raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return out.Bytes()
+}
+
+func sharedCaptureDecode(data []byte) ([]byte, error) {
+	r, err := gzip.NewReader(bytes.NewReader(data))
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	return io.ReadAll(r)
+}
+
+// TestSharedCodePlaceIDs scans one tree twice and then after an edit to the
+// file that holds its places: the IDs are equal across the two scans and all
+// differ after the edit, since an ID contains the file digest.
+func TestSharedCodePlaceIDs(t *testing.T) {
+	ids := func(raw []byte) []string {
+		saved, err := analysis.ReadSaved(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, p := range saved.SharedCode.Places {
+			out = append(out, p.ID)
+		}
+		slices.Sort(out)
+		return out
+	}
+	first, _ := scanSharedCodeFixture(t, "js", "sql,xss")
+	second, _ := scanSharedCodeFixture(t, "js", "sql,xss")
+	a, b := ids(first), ids(second)
+	if len(a) == 0 || !slices.Equal(a, b) {
+		t.Fatalf("place IDs differ across two scans: %v %v", a, b)
+	}
+	edited := filepath.Join(t.TempDir(), "js")
+	copyTree(t, filepath.Join(sharedFixtureRoot, "js"), edited)
+	store := filepath.Join(edited, "lib", "store.js")
+	source, err := os.ReadFile(store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(store, append(source, []byte("// edited\n")...), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	old := sharedFixtureRoot
+	sharedFixtureRoot = filepath.Dir(edited)
+	t.Cleanup(func() { sharedFixtureRoot = old })
+	third, _ := scanSharedCodeFixture(t, "js", "sql,xss")
+	c := ids(third)
+	if len(c) != len(a) {
+		t.Fatalf("places after the edit: %v", c)
+	}
+	for _, id := range c {
+		if slices.Contains(a, id) {
+			t.Fatalf("place %s kept its ID after an edit to its file", id)
+		}
+	}
+}
+
+// TestSharedCodeExportPaths checks each path that runs Enrich: the text
+// output, SARIF export of a report without the list, and HTML of a report
+// that is not native presentation 7. Native HTML of a report without the list
+// renders no section and says that the build did not record it.
+func TestSharedCodeExportPaths(t *testing.T) {
+	raw, err := os.ReadFile("testdata/shared-code-capture/js/findings.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var report map[string]any
+	if err := json.Unmarshal(raw, &report); err != nil {
+		t.Fatal(err)
+	}
+	delete(report, "shared_code")
+	older, _ := json.Marshal(report)
+	dir := t.TempDir()
+	olderPath := filepath.Join(dir, "older.json")
+	if err := os.WriteFile(olderPath, older, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	if code := run([]string{"--export-html", olderPath}, &out, &errOut); code != exitOK {
+		t.Fatalf("export-html exit %d: %s", code, errOut.String())
+	}
+	if html := out.String(); strings.Contains(html, `class="shared-code"`) || !strings.Contains(html, "Shared code is not recorded by the build that wrote this report.") {
+		t.Fatal("native HTML of an older report")
+	}
+	out.Reset()
+	if code := run([]string{"--export-sarif", olderPath}, &out, &errOut); code != exitOK {
+		t.Fatalf("export-sarif exit %d: %s", code, errOut.String())
+	}
+	var sarif struct {
+		Runs []struct {
+			Properties map[string]json.RawMessage `json:"properties"`
+		} `json:"runs"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &sarif); err != nil {
+		t.Fatal(err)
+	}
+	var property struct {
+		Version int            `json:"version"`
+		Places  map[string]int `json:"places"`
+	}
+	if err := json.Unmarshal(sarif.Runs[0].Properties["zazzles_shared_code"], &property); err != nil || property.Version != 1 ||
+		property.Places["operation"] != 2 || property.Places["value_step"] != 1 || property.Places["wrapper"] != 0 {
+		t.Fatalf("SARIF of an older report: %s", sarif.Runs[0].Properties["zazzles_shared_code"])
+	}
+	report["presentation_version"] = 0.0
+	delete(report, "findings")
+	unpresented, _ := json.Marshal(report)
+	unpresentedPath := filepath.Join(dir, "presentation0.json")
+	if err := os.WriteFile(unpresentedPath, unpresented, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if code := run([]string{"--export-html", unpresentedPath}, &out, &errOut); code != exitOK {
+		t.Fatalf("export-html exit %d: %s", code, errOut.String())
+	}
+	if !strings.Contains(out.String(), `data-shared-code-places="3"`) {
+		t.Fatal("regenerated HTML lacks the computed section")
+	}
+	saved, err := analysis.ReadSaved(older)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reportpkg.Text(io.Discard, saved)
+	if saved.SharedCode == nil || len(saved.SharedCode.Places) != 3 {
+		t.Fatal("text output did not compute the list")
+	}
+	saved, _ = analysis.ReadSaved(older)
+	saved.SchemaVersion, saved.PresentationVersion = 2, 0
+	out.Reset()
+	if err := reportpkg.HTML(&out, saved); err != nil || !strings.Contains(out.String(), `data-shared-code-places="3"`) {
+		t.Fatalf("HTML of an earlier schema lacks the computed section: %v", err)
+	}
+}
+
+// TestSARIFSharedCode carries each result's places as related locations, at
+// most five in saved order, and the rule version and place count by role on
+// the run.
+func TestSARIFSharedCode(t *testing.T) {
+	saved, err := analysis.ReadSaved(func() []byte {
+		raw, err := os.ReadFile("testdata/shared-code-capture/js/findings.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return raw
+	}())
+	if err != nil {
+		t.Fatal(err)
+	}
+	places := map[string][]analysis.SharedPlace{}
+	for _, p := range saved.SharedCode.Places {
+		for _, e := range p.Entries {
+			for _, id := range e.UseIDs {
+				places[id] = append(places[id], p)
+			}
+		}
+	}
+	sarif := reportpkg.SARIF(saved)
+	encoded, _ := json.Marshal(sarif)
+	var decoded struct {
+		Runs []struct {
+			Results []struct {
+				Properties       map[string]json.RawMessage `json:"properties"`
+				RelatedLocations []struct {
+					ID      int `json:"id"`
+					Message struct {
+						Text string `json:"text"`
+					} `json:"message"`
+					Properties map[string]string `json:"properties"`
+				} `json:"relatedLocations"`
+			} `json:"results"`
+			Properties map[string]json.RawMessage `json:"properties"`
+		} `json:"runs"`
+	}
+	if err := json.Unmarshal(encoded, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	seen := 0
+	for _, result := range decoded.Runs[0].Results {
+		var use string
+		_ = json.Unmarshal(result.Properties["scan.useId"], &use)
+		var got []string
+		for _, loc := range result.RelatedLocations {
+			if id := loc.Properties["scan.sharedPlaceId"]; id != "" {
+				got = append(got, id+" "+loc.Message.Text)
+			}
+		}
+		var want []string
+		for _, p := range places[use] {
+			want = append(want, fmt.Sprintf("%s Shared code: %s, reached by %d entries, %d findings", p.ID,
+				map[string]string{"operation": "operation", "value_step": "function the input passes through"}[p.Role], p.Counts.Entries, p.Counts.Findings))
+		}
+		if !slices.Equal(got, want) {
+			t.Fatalf("use %s related places %v, want %v", use, got, want)
+		}
+		seen += len(got)
+	}
+	if seen == 0 || string(decoded.Runs[0].Properties["zazzles_shared_code"]) != `{"places":{"operation":2,"value_step":1,"wrapper":0},"version":1}` {
+		t.Fatalf("run property %s, related %d", decoded.Runs[0].Properties["zazzles_shared_code"], seen)
+	}
+}
+
+// TestScanConsoleSharedCode prints the shared code line after the judgment
+// line for a fixture with places and for one without.
+func TestScanConsoleSharedCode(t *testing.T) {
+	_, stderr := scanSharedCodeFixture(t, "js", "sql,xss", "--run-manifest")
+	const want = "scan: shared code: 2 operations and 1 function the input passes through, reached by 2+ entries, hold 2 findings; 0 wrappers; " +
+		"analyzer families selected, unjudged records counted with their unjudged status; middleware not listed; see Shared code in findings.html\n"
+	judgment := strings.Index(stderr, "scan: judgment ")
+	line := strings.Index(stderr, want)
+	if judgment < 0 || line < judgment {
+		t.Fatalf("stderr:\n%s", stderr)
+	}
+	// A run of one route counts places within that route only and says so.
+	_, scoped := scanSharedCodeFixture(t, "js", "sql,xss", "--route", "/one")
+	if !strings.Contains(scoped, "; counted within the selected entries only, shared use outside them is not shown;") ||
+		strings.Contains(scoped, "value step") {
+		t.Fatalf("stderr of a scoped run:\n%s", scoped)
+	}
+	raw, stderr := scanSharedCodeFiles(t, map[string]string{"server.js": `const express=require('express');const app=express();
+app.get('/ok',(req,res)=>{res.end('ok')});`}, "sql", "--run-manifest")
+	saved, err := analysis.ReadSaved(raw)
+	if err != nil || len(saved.SharedCode.Places) != 0 {
+		t.Fatalf("zero-place fixture: %v", err)
+	}
+	if !strings.Contains(stderr, "scan: shared code: 0 operations and 0 functions the input passes through, reached by 2+ entries, hold 0 findings; 0 wrappers; "+
+		"analyzer families selected, unjudged records counted with their unjudged status; middleware not listed; see Shared code in findings.html\n") {
+		t.Fatalf("stderr without places:\n%s", stderr)
+	}
+}
+
+// scanSharedCodeFiles writes files into a fresh tree and scans it like
+// scanSharedCodeFixture, with a run manifest.
+func scanSharedCodeFiles(t *testing.T, files map[string]string, families string, extra ...string) ([]byte, string) {
+	t.Helper()
+	dir := t.TempDir()
+	for name, source := range files {
+		path := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(source), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	old := sharedFixtureRoot
+	sharedFixtureRoot = filepath.Dir(dir)
+	t.Cleanup(func() { sharedFixtureRoot = old })
+	return scanSharedCodeFixture(t, filepath.Base(dir), families, extra...)
+}
+
+// sharedHostileApp puts hostile text on the first line of each shared
+// function: a raw carriage return, a tab, NUL, a line separator and invalid
+// UTF-8 inside a string and a comment, and a file with carriage returns only.
+var sharedHostileApp = map[string]string{
+	"server.js": `const express = require('express');
+const { findByName } = require('./lib/store');
+const { themeName } = require('./lib/theme');
+const app = express();
+
+app.get('/one', (req, res) => {
+  findByName(req.query.name);
+  res.send('<p>' + themeName(req) + '</p>');
+});
+
+app.get('/two', (req, res) => {
+  findByName(req.query.title);
+  res.send('<div>' + themeName(req) + '</div>');
+});
+`,
+	"lib/store.js": "const mysql = require('mysql');\nconst pool = mysql.createPool({ host: 'localhost' });\n\n" +
+		"function findByName(name) { /* \xff\xfe */ const tag = `a\tb\x00c\x1bd\u2028e\rf`; return pool.query('SELECT * FROM items WHERE name = ?', [name]); }\n\n" +
+		"module.exports = { findByName };\n",
+	"lib/theme.js": "function themeName(req) {\r  const theme = req.cookies.theme;\r  return theme;\r}\r\rmodule.exports = { themeName };\r",
+}
+
+// TestSharedCodeHostileText scans source whose shared functions start with
+// hostile text, with a run manifest: the scan succeeds, every title is one
+// safe line, and the saved report passes the scanner's reader and its HTML
+// and SARIF exports. The pinned capture of this scan feeds the Agent's reader.
+func TestSharedCodeHostileText(t *testing.T) {
+	raw, _ := scanSharedCodeFiles(t, sharedHostileApp, "sql,xss", "--run-manifest")
+	saved, err := analysis.ReadSaved(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(saved.SharedCode.Places) < 2 {
+		t.Fatalf("hostile fixture places: %+v", saved.SharedCode.Places)
+	}
+	for _, p := range saved.SharedCode.Places {
+		if !analysis.SharedTitleValid(p.Title) || strings.ContainsAny(p.Title, "\r\n\t\x00 ") {
+			t.Fatalf("unsafe title %q", p.Title)
+		}
+	}
+	path := filepath.Join(t.TempDir(), "findings.json")
+	if err := os.WriteFile(path, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, mode := range []string{"--export-html", "--export-sarif"} {
+		var out, errOut bytes.Buffer
+		if code := run([]string{mode, path}, &out, &errOut); code != exitOK {
+			t.Fatalf("%s exit %d: %s", mode, code, errOut.String())
+		}
+	}
+}

@@ -36,6 +36,7 @@ type reviewCaller struct {
 	Links                                     []reviewLink
 	GapSections                               []reviewGapSection
 	Judgment                                  *analysis.JudgmentUse
+	Answers                                   modelAnswerView
 }
 
 // BuildReview projects the saved presentation without rewriting findings or
@@ -110,6 +111,7 @@ func BuildReview(r *analysis.AnalysisReport, run *analysis.RunManifest) (Review,
 			return Review{}, err
 		}
 		call.GapSections, call.Judgment = gaps, judgments[u.ID]
+		call.Answers = modelAnswers(f, u)
 		dispatch := bindings[ctx[u.InvocationContextID].DispatchBindingID]
 		call.CallableLocation = callables[dispatch.CallableID].Location
 		if loc := regs[dispatch.RegistrationID]; loc.File != "" {

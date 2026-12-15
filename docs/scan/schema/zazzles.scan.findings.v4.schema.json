@@ -32,7 +32,8 @@
     },
     "files": {
       "anyOf": [{"type": "array", "items": {"$ref": "#/$defs/evidence"}}, {"type": "null"}]
-    }
+    },
+    "shared_code": {"$ref": "#/$defs/sharedCode"}
   },
   "if": {
     "required": ["uses"],
@@ -602,7 +603,69 @@
         },
         "blocking_evidence": {
           "anyOf": [{"type": "array", "items": {"type": "object", "properties": {"kind": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "detail": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "source": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "at": {"anyOf": [{"$ref": "#/$defs/span"}, {"type": "null"}]}}}}, {"type": "null"}]
-        }
+        },
+        "strategy": {"$ref": "#/$defs/strategy"}
+      }
+    },
+    "strategy": {
+      "description": "The repair strategy chosen from the finding kind, the final status, the saved answers and three closed scanner codes. Absent in a report from a build before strategies. A well-formed ID that a reader does not know is valid.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primary", "also", "established", "basis", "matched", "reason"],
+      "properties": {
+        "primary": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/strategyID"}]},
+        "also": {"type": "array", "items": {"$ref": "#/$defs/strategyID"}, "maxItems": 2, "uniqueItems": true},
+        "established": {"type": "boolean"},
+        "basis": {"enum": [null, "answer", "fact", "kind", "practice_rule"]},
+        "matched": {"type": "object", "additionalProperties": {"type": "string"}},
+        "reason": {"enum": [null, "no_repair_for_status", "no_strategy_for_kind"]}
+      }
+    },
+    "strategyID": {"type": "string", "pattern": "^[a-z]+(-[a-z]+)*$", "maxLength": 64},
+    "sharedCode": {
+      "description": "Places in the code that two or more entries reach, computed from the final statuses by the rule of the named version. Sharing is a fact; it does not show that one repair is enough. Absent in a report from a build before shared code. A reader of another rule version accepts a role it does not know.",
+      "type": "object",
+      "required": ["version", "places"],
+      "properties": {
+        "version": {"type": "integer", "minimum": 1},
+        "places": {"type": "array", "items": {"$ref": "#/$defs/sharedPlace"}}
+      }
+    },
+    "sharedPlace": {
+      "type": "object",
+      "required": ["id", "role", "evidence_kind", "location", "sha256", "title", "counts", "entries", "siblings_without"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^place:v[1-9][0-9]*:[0-9a-f]{64}$"},
+        "role": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "maxLength": 64},
+        "evidence_kind": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "maxLength": 64},
+        "location": {"$ref": "#/$defs/span"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "title": {"description": "One line without control characters or line or paragraph separators; both readers check this.", "type": "string", "maxLength": 120},
+        "counts": {"$ref": "#/$defs/sharedCounts"},
+        "entries": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/sharedEntry"}},
+        "siblings_without": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+      }
+    },
+    "sharedCounts": {
+      "type": "object",
+      "required": ["entries", "entries_with_finding", "findings", "review", "protected", "not_applicable"],
+      "properties": {
+        "entries": {"type": "integer", "minimum": 2},
+        "entries_with_finding": {"type": "integer", "minimum": 0},
+        "findings": {"type": "integer", "minimum": 0},
+        "review": {"type": "integer", "minimum": 0},
+        "protected": {"type": "integer", "minimum": 0},
+        "not_applicable": {"type": "integer", "minimum": 0}
+      }
+    },
+    "sharedEntry": {
+      "type": "object",
+      "required": ["entry_id", "use_ids", "statuses", "input_source_here"],
+      "properties": {
+        "entry_id": {"type": "string"},
+        "use_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "statuses": {"type": "array", "uniqueItems": true, "items": {"enum": ["confirmed_vulnerability", "poor_practice", "needs_review", "needs_evidence", "supported_potential", "protected_for_claim", "not_applicable"]}},
+        "input_source_here": {"enum": [null, "inside", "outside", "mixed"]}
       }
     }
   }

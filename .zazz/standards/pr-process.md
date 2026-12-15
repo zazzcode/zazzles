@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-13
+last_updated_at: 2026-12-15
 ---
 
 # PR process
@@ -180,6 +180,19 @@ distinct from the excluded product capability of scanning target repositories fo
 - **Agents do not merge PRs.** A human reviewer approves and merges.
 - Do not merge locally into `stage`; the PR is the integration path.
 - Release promotion (`stage` → `main` plus a version tag) is human-operated.
+
+## Review before stacking
+
+- Every draft gets one independent review. Findings and fixes are posted as comments on that pull request.
+- Fix the draft before starting the next branch on top of it. Do not stack several unreviewed drafts.
+- Before starting a branch, check that the lowest open draft still merges with `stage`. A stacked pull request is compared
+  with its parent and can look clean while it conflicts with `stage`.
+- Resolve such a conflict once, on the lowest affected branch, with a merge of `stage`. Run the tests before pushing and
+  trial-merge the branches above it.
+- Agents MUST NOT force-push, with or without an open pull request. Carry a lower fix upward by merging the lower branch into
+  the one above it. Rebase only branches that were never pushed. This rule takes precedence over the stack guides.
+- A pull request is ready for the owner when its review is posted, its gates passed and it has no conflict. Say which of
+  the three is missing.
 
 ## Codex contribution credit
 

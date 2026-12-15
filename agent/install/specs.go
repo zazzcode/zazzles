@@ -28,6 +28,8 @@ var (
 	validation []byte
 	//go:embed standards/query-binding.md
 	queryBinding []byte
+	//go:embed standards/document-queries.md
+	documentQueries []byte
 	//go:embed standards/text-output.md
 	textOutput []byte
 )
@@ -46,6 +48,7 @@ var starters = []starter{
 	{".zazzles/standards/sensitive-data-logging.md", logging},
 	{".zazzles/standards/input-validation.md", validation},
 	{".zazzles/standards/query-binding.md", queryBinding},
+	{".zazzles/standards/document-queries.md", documentQueries},
 	{".zazzles/standards/text-output.md", textOutput},
 }
 

@@ -148,3 +148,11 @@ Specified as the first case of the existing switch so one reason is added. The p
 
 2026-12-14 · Confirmation review r2 · Invariant 1 restated for the switch; the test harness gains `changeBefore` and
 edits the `/one` item's judgment row.
+
+2026-12-14 · Implementation · Implemented on `agent-judgment-incomplete-label`, stacked on the current stack tip
+(`remediate-triage-mongoose` over `agent-scan-packet`) instead of `stage`, as the lead directed; the change changes
+code and guide text only in the §5 files. `TestComparisonCoverageLocal` gains `changeBefore`, an `absent` reason and the `oneJudgment` helper,
+which edits the `/one` item's row in each capture. A case may leave `change` unset. The AC-2 row failed before the
+switch case and passes after; the AC-3 row reports `judgment_unrecorded` before and after. The existing AC-1 row
+is unchanged: the candidate capture has one judgment row, the `/one` item's. The guide text is a paragraph before the
+recovery table in "Compare two saved runs".

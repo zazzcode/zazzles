@@ -1,0 +1,2125 @@
+{
+  "finding_types": [
+    {
+      "id": "dom-xss",
+      "label": "Client-side XSS",
+      "description": "Browser or API data reaches a DOM or framework rendering operation in an active output context.",
+      "interpretation": "Client entries identify browser sources and verified sinks. Raw flows are construction findings; unknown origin, trust-to-template linkage or API response mapping remains Review. Framework defaults can protect a specific output.",
+      "remediation": "Prefer text APIs and default framework escaping/sanitization. Sanitize rich HTML before rendering, remove unnecessary trust bypasses and verify API origins.",
+      "coverage": "bounded browser DOM and Angular/React/Vue analysis"
+    },
+    {
+      "id": "rendering-flow-review",
+      "label": "Rendering Flow Review",
+      "description": "Data returned by an API needs its browser consumer linked before a rendering claim can be assessed.",
+      "interpretation": "JSON output alone is not an XSS sink or a vulnerability. This record is incomplete flow context for further analysis.",
+      "remediation": "Locate the browser consumer, establish its output context and protections, and assess that rendering flow before changing API data handling.",
+      "coverage": "bounded API response evidence"
+    },
+    {
+      "id": "sql-injection",
+      "label": "SQL Injection",
+      "description": "Input changes executable SQL structure instead of remaining a data value, potentially changing what the database reads or writes.",
+      "interpretation": "An SQL Injection pill identifies the risk family being reviewed. String-built executable SQL is poor practice to remediate even without a proven exploit; a library-managed search value may remain unresolved. The finding status and evidence determine the actual claim. The pill alone does not confirm injection.",
+      "remediation": "Use the verified driver's parameter-binding API for values. Review dynamic identifiers separately. Keep business-field validation independent of query-structure protection.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "nosql-injection",
+      "label": "NoSQL Injection",
+      "description": "Untrusted input changes a NoSQL query's operators, selector structure, or executable expression rather than remaining an allowed data value.",
+      "interpretation": "Executable $where string construction is poor practice to refactor even without a proven exploit. An unmodeled document constraint alone is Review, not an established defect. Inspect actual value types, keys, transformations, library behavior, and the named status.",
+      "remediation": "Prefer data-only query APIs, constrain scalar slots and permitted keys/operators, and avoid building executable $where strings from input.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "command-injection",
+      "label": "Command Injection",
+      "description": "Request-controlled values reach an operating-system process: shell command text, the executable, a separate argument or process shell configuration.",
+      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A confirmed record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
+      "remediation": "Prefer eliminating process execution. Otherwise use a fixed trusted absolute executable, pass values as separate arguments with the shell disabled, and enforce utility-specific constraints such as a finite set of permitted values. Do not rely on stripping punctuation or on `--` as a universal option terminator.",
+      "coverage": "bounded Node child_process and Python os/subprocess analysis"
+    },
+    {
+      "id": "path-traversal",
+      "label": "Path Traversal",
+      "description": "A request-controlled value selects the file a read or write operation opens, so '..' segments, an absolute path or an unconstrained name can reach files outside the intended directory.",
+      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A confirmed record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
+      "remediation": "Select files by a trusted identifier or a finite allow-list. Otherwise resolve the final path and enforce a path-component-boundary containment check against the trusted directory before the operation, and decide deliberately how symbolic links are treated.",
+      "coverage": "bounded Node fs and Python open/io.open/pathlib read and write analysis"
+    },
+    {
+      "id": "input-validation",
+      "label": "Input Validation",
+      "description": "Server-side checks enforce the business requirements for a field, such as required presence, runtime type, permitted format, range, or length.",
+      "interpretation": "Poor input validation means an applicable requirement is not adequately enforced. This neutral family label also covers unresolved checks and supported protection: no validator identified in an analyzed slice is not proof that every execution path lacks validation. Free-text punctuation is not itself a defect.",
+      "remediation": "Define field-specific requirements and enforce them before use on all applicable paths. Verify guard behavior and middleware. Apply destination-specific protection separately.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "account-creation-validation",
+      "label": "Account Creation Validation",
+      "description": "Required account fields and enforcing guards must be checked before an account is persisted.",
+      "interpretation": "Review field requirements, conditional bypasses, and generated persistence behavior. A modeled create operation alone does not prove a registration bypass.",
+      "remediation": "Enforce required fields before persistence, terminate rejected paths, add appropriate database constraints, and test the persisted result.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "server-side-request-forgery",
+      "label": "Server-Side Request Forgery",
+      "description": "A request-controlled value chooses the destination of an outbound HTTP request the server makes, so it can reach hosts the requester cannot reach directly.",
+      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A confirmed record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
+      "remediation": "Select destinations from a fixed table of trusted URLs. Otherwise parse the URL, allow-list scheme and host before the request, and disable or re-check redirects.",
+      "coverage": "bounded global fetch, axios and Python requests/httpx/urllib destination analysis"
+    },
+    {
+      "id": "outbound-request-safety",
+      "label": "Outbound Request Safety",
+      "description": "Input used in an outbound request may affect its destination, headers, or other request values. Unrestricted destination control can lead to server-side request forgery (SSRF).",
+      "interpretation": "The current scanner records bounded outbound-use evidence. A pill does not establish SSRF, destination reachability, or complete response-flow analysis.",
+      "remediation": "Verify allowed destinations and protocols, redirect handling, network boundaries, and sensitive request values for the specific HTTP client.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "reflected-xss",
+      "label": "Reflected XSS",
+      "description": "Request-controlled content is reflected into a browser response in a context that allows it to execute as script.",
+      "interpretation": "Request input reaches an HTML response or template output. Raw output is a construction finding; unknown context or sanitizers remain Review. Escaping protects only its modeled output context. Runtime exploitation is not implied.",
+      "remediation": "Use context-appropriate output encoding and safe template or DOM APIs. Input validation alone does not replace correct output handling.",
+      "coverage": "bounded server response and template analysis"
+    },
+    {
+      "id": "stored-xss",
+      "label": "Stored XSS",
+      "description": "Untrusted data is persisted and later rendered in an active browser context.",
+      "interpretation": "A matching model and field link source writes to rendering reads. Unresolved write origins remain Review; a verified raw path is a construction finding. A dependency version alone does not establish a reachable XSS flow.",
+      "remediation": "Preserve the intended stored data; apply context-appropriate escaping or maintained sanitization at every rendering sink, and review existing stored content.",
+      "coverage": "bounded model-field write/read and server template analysis"
+    },
+    {
+      "id": "sensitive-data-logging",
+      "label": "Sensitive Data Logging",
+      "description": "Logs expose credentials, tokens, personal information, or other sensitive values to readers or storage that should not receive them.",
+      "interpretation": "Covers verified console and winston calls in analyzed route handlers that receive request values with credential or personal-data evidence. A field name is a hint for review, not proof; Authorization and Cookie headers are credentials by HTTP semantics. Morgan request logging that records URLs is checked against credentials read from the query string. Constant messages are not leaks. Non-request secrets and logger redaction configuration are not yet analyzed.",
+      "remediation": "Avoid logging secrets; minimize sensitive fields and apply verified redaction before emission. Review log access and retention.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "sensitive-operation-review",
+      "label": "Sensitive Operation Review",
+      "description": "A possible sensitive use was recorded but does not yet map to a more specific supported risk family.",
+      "interpretation": "This is an analysis category. Inspect the evidence and missing operation semantics before making a security claim.",
+      "remediation": "Resolve the source, operation, API behavior, and required protection before selecting a fix.",
+      "coverage": "bounded analysis"
+    }
+  ],
+  "presentation_version": 7,
+  "findings": [
+    {
+      "type_ids": [
+        "command-injection"
+      ],
+      "id": "finding:candidate:v1:a46d469838fadb26ed79290036c2532457aef2c39bff90726144bed999472356",
+      "use_id": "candidate:v1:a46d469838fadb26ed79290036c2532457aef2c39bff90726144bed999472356",
+      "entry_id": "entry:v1:3812b9bffdff55506ff1ff32e1a6809355a3b349b673a45bff7ef3b9b119ed9e",
+      "invocation_context_id": "invocation:v1:b50420e4bbd99b13fdcb3445a6d5c2e000c0a1035cdf3528d95ee663ed0ffdc3",
+      "record_type": "finding",
+      "status": "confirmed_vulnerability",
+      "title": "Command injection supported by source analysis",
+      "summary": "A request-derived value reaches shell command text of child_process.exec with no established constraint. This is a static source judgment under the declared posix assumption, not runtime exploitation or independent Findings Review. Remediate the process operand named by the evidence; shell syntax, executable and arguments are separate facets.",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Command assessment: shell syntax vulnerable, executable Not applicable to this claim, arguments Not applicable to this claim, guard bypass Not applicable to this claim, coverage incomplete. Scanner policy: A consistent shell syntax (CWE-78) answer is supported by an independent source-to-operand path with a verified child_process.exec binding under the declared posix assumption. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation or independent Findings Review.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The execution assumption is posix; unresolved sibling paths, if any, remain separate blocking or coverage records.",
+      "recommendations": {
+        "title": "Repair this process invocation",
+        "actions": [
+          "At server.js:3, change operand shell_command of exec('ping -c 1 '+req.query.host,()=\u003e{}). Do not strip arbitrary punctuation, label an argument array safe by itself, or rely on quoting without an enforced constraint.",
+          "Prefer eliminating process execution by using a library API for the task.",
+          "Otherwise use a fixed trusted absolute executable, disable the shell, and pass each value as a separate argument.",
+          "Constrain each value with a utility-specific, enforced rule such as a finite set of permitted literals that cannot be option syntax, rejecting before the call. `--` is not a universal option terminator."
+        ],
+        "example_status": "no automatic patch; no verified fix is exported"
+      },
+      "strategy": {
+        "primary": "constrain-the-process-call",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "shell_syntax_protection": "vulnerable"
+        },
+        "reason": null
+      },
+      "assessment_state": "completed"
+    },
+    {
+      "type_ids": [
+        "input-validation"
+      ],
+      "id": "finding:candidate:v1:011820482acedb8a99b00328b2804428b33c5e4c25679f27f4504d876b835598",
+      "use_id": "candidate:v1:011820482acedb8a99b00328b2804428b33c5e4c25679f27f4504d876b835598",
+      "entry_id": "entry:v1:3812b9bffdff55506ff1ff32e1a6809355a3b349b673a45bff7ef3b9b119ed9e",
+      "invocation_context_id": "invocation:v1:b50420e4bbd99b13fdcb3445a6d5c2e000c0a1035cdf3528d95ee663ed0ffdc3",
+      "record_type": "analysis",
+      "status": "needs_review",
+      "title": "Request-field validation needs review",
+      "summary": "Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection.",
+      "input_validation": "The value reaches a call or middleware whose validation effect has not been established. Inspect the actual check and whether it runs before this use. Evidence: a call receives req.query.host before the sink, and that call is not a proven validator",
+      "use_protection": "Not established from the supplied evidence.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run. input-validation analyzer not used for this run (--only-family command,sql).",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at server.js:3: req.query.host. Its current Review status does not establish a code defect.",
+          "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "not_run",
+      "blocking_evidence": [
+        {
+          "kind": "input_validation_unresolved",
+          "detail": "a call receives req.query.host before the sink, and that call is not a proven validator",
+          "source": "scanner",
+          "at": {
+            "file": "server.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 204,
+            "end_byte": 218
+          }
+        },
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "source": "scanner",
+          "at": {
+            "file": "server.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 158,
+            "end_byte": 238
+          }
+        }
+      ]
+    },
+    {
+      "type_ids": [
+        "sql-injection",
+        "input-validation"
+      ],
+      "id": "finding:candidate:v1:01ea295771f944b9e9fef2de56279f286e46e0134ced48eef0bbf520dfc14e43",
+      "use_id": "candidate:v1:01ea295771f944b9e9fef2de56279f286e46e0134ced48eef0bbf520dfc14e43",
+      "entry_id": "entry:v1:d4ce6325427a8e073749831e58dda5c9757a428a055427b147c65312283dba31",
+      "invocation_context_id": "invocation:v1:11b20ea709dbe7186c2ba49f9aad006b11e23ef303fea72059eae67dc6e81992",
+      "record_type": "finding",
+      "status": "confirmed_vulnerability",
+      "title": "SQL injection supported by source analysis",
+      "summary": "The supplied source and injection-specific assessment establish that request input can affect query syntax or selector structure in the stated analysis scope. Remediate the injection using the verified database API; the underlying construction-practice concern is included in this one finding.",
+      "input_validation": "Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: req.query.id reaches a sensitive use with no validator call in the handler or applicable middleware",
+      "use_protection": "Assessed injection/use protection: insufficient. Source-backed injection claim: request data reaches the statement text of a database call (statement_text); this is a static judgment, not runtime confirmation.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Separate input data from SQL structure",
+        "actions": [
+          "Change the observed operation at server.js:4: db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))",
+          "Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.",
+          "Pass each request value apart from the statement text, through the database library's placeholder or bind API, so it arrives as a bound value. Keep SQL query, update and insert structure separate from data. A bound LIKE value still widens the match with % and _; escape them, with an ESCAPE clause where the database needs one, when the value must match literally.",
+          "Restrict each field as far as its business requirement allows. A string or length check is not injection protection. A comment or other free-text field may contain any character, so the sink construction is the injection control.",
+          "Add regression cases for normal input, rejected malformed input and query-structure preservation; resolve inconclusive guard and binding evidence before applying a fix."
+        ],
+        "example_status": "not_generated; driver-specific adaptation and tests required"
+      },
+      "strategy": {
+        "primary": "bind-values",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "request_control": "statement_text"
+        },
+        "reason": null
+      },
+      "assessment_state": "completed"
+    }
+  ],
+  "selected_scope": {},
+  "schema_version": 4,
+  "root": "app",
+  "registrations": [
+    {
+      "declared_handler": {
+        "name": "",
+        "kind": "anonymous",
+        "span": {
+          "file": "server.js",
+          "start_line": 4,
+          "end_line": 4,
+          "start_byte": 256,
+          "end_byte": 349
+        }
+      },
+      "syntax_steps": [
+        {
+          "kind": "registration",
+          "symbol": {
+            "name": "app.get",
+            "kind": "method",
+            "span": {
+              "file": "server.js",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 240,
+              "end_byte": 247
+            }
+          }
+        },
+        {
+          "kind": "handler",
+          "symbol": {
+            "name": "",
+            "kind": "anonymous",
+            "span": {
+              "file": "server.js",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 256,
+              "end_byte": 349
+            }
+          }
+        },
+        {
+          "kind": "call",
+          "symbol": {
+            "name": "db.query",
+            "kind": "method",
+            "span": {
+              "file": "server.js",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 268,
+              "end_byte": 348
+            }
+          }
+        }
+      ],
+      "id": "registration:v1:635beaa9ee7f17b740308ed1fb07d529c534b31984f0620190ad6503b174101a",
+      "entry_id": "entry:v1:d4ce6325427a8e073749831e58dda5c9757a428a055427b147c65312283dba31",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "app.get('/item',(req,res)=\u003e{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))})",
+        "span": {
+          "file": "server.js",
+          "start_line": 4,
+          "end_line": 4,
+          "start_byte": 240,
+          "end_byte": 350
+        },
+        "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+      },
+      "framework": "express"
+    },
+    {
+      "declared_handler": {
+        "name": "",
+        "kind": "anonymous",
+        "span": {
+          "file": "server.js",
+          "start_line": 3,
+          "end_line": 3,
+          "start_byte": 174,
+          "end_byte": 237
+        }
+      },
+      "syntax_steps": [
+        {
+          "kind": "registration",
+          "symbol": {
+            "name": "app.get",
+            "kind": "method",
+            "span": {
+              "file": "server.js",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 158,
+              "end_byte": 165
+            }
+          }
+        },
+        {
+          "kind": "handler",
+          "symbol": {
+            "name": "",
+            "kind": "anonymous",
+            "span": {
+              "file": "server.js",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 174,
+              "end_byte": 237
+            }
+          }
+        },
+        {
+          "kind": "call",
+          "symbol": {
+            "name": "exec",
+            "kind": "identifier",
+            "span": {
+              "file": "server.js",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 186,
+              "end_byte": 226
+            }
+          }
+        },
+        {
+          "kind": "call",
+          "symbol": {
+            "name": "res.end",
+            "kind": "method",
+            "span": {
+              "file": "server.js",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 227,
+              "end_byte": 236
+            }
+          }
+        }
+      ],
+      "id": "registration:v1:64d4aac1a56dc98b3fa8b605ac7e5f8322e2b204b876a463640d8b57b1337cd4",
+      "entry_id": "entry:v1:3812b9bffdff55506ff1ff32e1a6809355a3b349b673a45bff7ef3b9b119ed9e",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "app.get('/ping',(req,res)=\u003e{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()})",
+        "span": {
+          "file": "server.js",
+          "start_line": 3,
+          "end_line": 3,
+          "start_byte": 158,
+          "end_byte": 238
+        },
+        "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+      },
+      "framework": "express"
+    }
+  ],
+  "dispatch_bindings": [
+    {
+      "id": "dispatch:v1:535b0765dcb0a62420a2ba37b695c47ec520d2e83aebdca776cc2b964c6abeb9",
+      "entry_id": "entry:v1:3812b9bffdff55506ff1ff32e1a6809355a3b349b673a45bff7ef3b9b119ed9e",
+      "registration_id": "registration:v1:64d4aac1a56dc98b3fa8b605ac7e5f8322e2b204b876a463640d8b57b1337cd4",
+      "callable_id": "callable:v1:df7a1ce7f123852eb9e956a386248ca14cfa0b6505bb8d4d59f9667f47b9b5c2",
+      "mechanism": "direct_registration",
+      "resolution": "resolved",
+      "stage": 0
+    },
+    {
+      "id": "dispatch:v1:6f28d4e53f727df16f16e7dfdbc209596e19e8dc81e236287d33b7f2a385e1d8",
+      "entry_id": "entry:v1:d4ce6325427a8e073749831e58dda5c9757a428a055427b147c65312283dba31",
+      "registration_id": "registration:v1:635beaa9ee7f17b740308ed1fb07d529c534b31984f0620190ad6503b174101a",
+      "callable_id": "callable:v1:287c58c7f708a795592a4cddce11ed68328e80a7208ed3241f352a7f60727cdf",
+      "mechanism": "direct_registration",
+      "resolution": "resolved",
+      "stage": 0
+    }
+  ],
+  "callables": [
+    {
+      "id": "callable:v1:287c58c7f708a795592a4cddce11ed68328e80a7208ed3241f352a7f60727cdf",
+      "language": "javascript",
+      "definition": {
+        "kind": "handler",
+        "text": "{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))}",
+        "span": {
+          "file": "server.js",
+          "start_line": 4,
+          "end_line": 4,
+          "start_byte": 267,
+          "end_byte": 349
+        },
+        "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+      }
+    },
+    {
+      "id": "callable:v1:df7a1ce7f123852eb9e956a386248ca14cfa0b6505bb8d4d59f9667f47b9b5c2",
+      "language": "javascript",
+      "definition": {
+        "kind": "handler",
+        "text": "{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()}",
+        "span": {
+          "file": "server.js",
+          "start_line": 3,
+          "end_line": 3,
+          "start_byte": 185,
+          "end_byte": 237
+        },
+        "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+      }
+    }
+  ],
+  "invocation_contexts": [
+    {
+      "id": "invocation:v1:11b20ea709dbe7186c2ba49f9aad006b11e23ef303fea72059eae67dc6e81992",
+      "entry_id": "entry:v1:d4ce6325427a8e073749831e58dda5c9757a428a055427b147c65312283dba31",
+      "dispatch_binding_id": "dispatch:v1:6f28d4e53f727df16f16e7dfdbc209596e19e8dc81e236287d33b7f2a385e1d8",
+      "inputs": [
+        {
+          "role": "http.request",
+          "parameter": "req",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_binding",
+                "text": "req",
+                "span": {
+                  "file": "server.js",
+                  "start_line": 4,
+                  "end_line": 4,
+                  "start_byte": 257,
+                  "end_byte": 260
+                },
+                "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+              }
+            ]
+          }
+        },
+        {
+          "role": "http.response",
+          "parameter": "res",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_binding",
+                "text": "res",
+                "span": {
+                  "file": "server.js",
+                  "start_line": 4,
+                  "end_line": 4,
+                  "start_byte": 261,
+                  "end_byte": 264
+                },
+                "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+              }
+            ]
+          }
+        }
+      ],
+      "controls": [
+        {
+          "invocation_context_id": "invocation:v1:11b20ea709dbe7186c2ba49f9aad006b11e23ef303fea72059eae67dc6e81992",
+          "dispatch_binding_id": "dispatch:v1:6f28d4e53f727df16f16e7dfdbc209596e19e8dc81e236287d33b7f2a385e1d8",
+          "evidence": {
+            "kind": "invoked_callable",
+            "text": "{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))}",
+            "span": {
+              "file": "server.js",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 267,
+              "end_byte": 349
+            },
+            "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+          }
+        }
+      ]
+    },
+    {
+      "id": "invocation:v1:b50420e4bbd99b13fdcb3445a6d5c2e000c0a1035cdf3528d95ee663ed0ffdc3",
+      "entry_id": "entry:v1:3812b9bffdff55506ff1ff32e1a6809355a3b349b673a45bff7ef3b9b119ed9e",
+      "dispatch_binding_id": "dispatch:v1:535b0765dcb0a62420a2ba37b695c47ec520d2e83aebdca776cc2b964c6abeb9",
+      "inputs": [
+        {
+          "role": "http.request",
+          "parameter": "req",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_binding",
+                "text": "req",
+                "span": {
+                  "file": "server.js",
+                  "start_line": 3,
+                  "end_line": 3,
+                  "start_byte": 175,
+                  "end_byte": 178
+                },
+                "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+              }
+            ]
+          }
+        },
+        {
+          "role": "http.response",
+          "parameter": "res",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_binding",
+                "text": "res",
+                "span": {
+                  "file": "server.js",
+                  "start_line": 3,
+                  "end_line": 3,
+                  "start_byte": 179,
+                  "end_byte": 182
+                },
+                "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "entry:v1:3812b9bffdff55506ff1ff32e1a6809355a3b349b673a45bff7ef3b9b119ed9e",
+      "kind": "http",
+      "name": "GET /ping",
+      "instance_id": "server.js:f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314:app",
+      "location": {
+        "kind": "entry_registration",
+        "text": "app.get('/ping',(req,res)=\u003e{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()})",
+        "span": {
+          "file": "server.js",
+          "start_line": 3,
+          "end_line": 3,
+          "start_byte": 158,
+          "end_byte": 238
+        },
+        "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+      },
+      "http": {
+        "source_path": "/ping",
+        "framework": "express",
+        "method": "GET",
+        "path": "/ping",
+        "receiver": "app"
+      },
+      "gaps": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "at": {
+            "file": "server.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 158,
+            "end_byte": 238
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry:v1:d4ce6325427a8e073749831e58dda5c9757a428a055427b147c65312283dba31",
+      "kind": "http",
+      "name": "GET /item",
+      "instance_id": "server.js:f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314:app",
+      "location": {
+        "kind": "entry_registration",
+        "text": "app.get('/item',(req,res)=\u003e{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))})",
+        "span": {
+          "file": "server.js",
+          "start_line": 4,
+          "end_line": 4,
+          "start_byte": 240,
+          "end_byte": 350
+        },
+        "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+      },
+      "http": {
+        "source_path": "/item",
+        "framework": "express",
+        "method": "GET",
+        "path": "/item",
+        "receiver": "app"
+      },
+      "gaps": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "at": {
+            "file": "server.js",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 240,
+            "end_byte": 350
+          }
+        }
+      ]
+    }
+  ],
+  "uses": [
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "express",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "app.get('/ping',(req,res)=\u003e{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()})",
+          "span": {
+            "file": "server.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 158,
+            "end_byte": 238
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "req.query.host",
+              "span": {
+                "file": "server.js",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 204,
+                "end_byte": 218
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            },
+            "transfers": [
+              {
+                "kind": "expression",
+                "text": "'ping -c 1 '+req.query.host",
+                "span": {
+                  "file": "server.js",
+                  "start_line": 3,
+                  "end_line": 3,
+                  "start_byte": 191,
+                  "end_byte": 218
+                },
+                "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+              }
+            ]
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.command",
+          "version": "1",
+          "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+        },
+        "components": [
+          {
+            "id": "api.node-child-process-shell-v1",
+            "version": "1",
+            "digest": "df13d91fc599e1c7b96d1611288d8f8e309b0c39aa58177fcb2751503994da95"
+          },
+          {
+            "id": "claim.command",
+            "version": "1",
+            "digest": "416d838d7588522148772cf3c76e2ee83c38db1c07b729c0b8a447ac9593eb5d"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "03f0809dda0170820f7a3c8aa0d6148173f4c37a8c0c7be803177778cda166bc"
+          },
+          {
+            "id": "evidence.command",
+            "version": "1",
+            "digest": "50f6a90b0528b6a2b986cb6b9d36a93e864f681d8bb44d5cd566245a7086ea97"
+          },
+          {
+            "id": "flow.command",
+            "version": "1",
+            "digest": "1076e8d524e4bcddc9e123b58df8a4aa194fb1f49a830cccb5f6b465872490ea"
+          },
+          {
+            "id": "language.command.javascript",
+            "version": "1",
+            "digest": "b667191e308bcf13f0192424f8ceeebc349c0a3e908252b7e7eab5da0ffc0fff"
+          },
+          {
+            "id": "pack.command",
+            "version": "1",
+            "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+          },
+          {
+            "id": "source.node-input-v2",
+            "version": "1",
+            "digest": "29cc3ec0e7cc443789bd49fa387144b83b1a8cf521642f9489356d4059b912c7"
+          }
+        ],
+        "digest": "377fe05df0bd26c454cdd3cee44c4758e6570647dad0445c7e77ba907d07f8a2",
+        "required": [
+          "command_operands",
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "execution_configuration",
+          "input_source",
+          "invocation_binding",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "bounded static adapters only; POSIX is a declared assumption, not inferred from the scanner host",
+          "runtime/library version not inferred; only the verified operation and operand contract applies",
+          "supported transfers: direct assignment, string concatenation/templates, regex capture, supported helper parameters and branches; unsupported calls, spreads and *args/**kwargs stay gaps",
+          "transport-neutral source facts including URL/upload origins; bounded Node acquisition adapters; missing hooks and dynamic dispatch remain gaps",
+          "unknown relevant pre-sink helpers, mutable operands, dispatch or guards block the affected witness; unrelated response/output gaps do not",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "command": {
+        "operation": "child_process.exec",
+        "contract_id": "node-child-process-shell-v1",
+        "platform": "posix",
+        "api_shell_mode": "enabled",
+        "effective_shell_mode": "enabled",
+        "argv_shape": "none",
+        "operands": [
+          {
+            "slot": "shell_command",
+            "dependencies": [
+              0
+            ],
+            "context": [
+              5
+            ],
+            "dynamic": true
+          }
+        ],
+        "paths": [
+          {
+            "dependency": 0,
+            "operand": "shell_command",
+            "protection": "raw"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "node-child-process-shell-v1",
+        "library": "child_process",
+        "semantics": "exec and execSync run their first argument as shell command text (POSIX /bin/sh unless options.shell names another interpreter). Request text in that operand can add commands, substitutions, redirection and separators. A custom shell option selects the interpreter; a non-string or invalid shell value does not turn this into a safe argument-array API. options.cwd, env, timeout and the callback output parameters are not command text. This contract is not evidence of the deployed platform.",
+        "reference": "https://nodejs.org/api/child_process.html#child_processexeccommand-options-callback"
+      },
+      "control_edges": [
+        {
+          "from": {
+            "kind": "statement",
+            "text": "exec('ping -c 1 '+req.query.host,()=\u003e{});",
+            "span": {
+              "file": "server.js",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 186,
+              "end_byte": 227
+            },
+            "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "res.end()",
+            "span": {
+              "file": "server.js",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 227,
+              "end_byte": 236
+            },
+            "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+          },
+          "kind": "NEXT"
+        }
+      ],
+      "completeness": {
+        "model_facts": [
+          "Operand path facts: dependency 0 (req.query.host) -\u003e shell_command: raw."
+        ],
+        "claim_kind": "command_execution",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "command_operands",
+          "execution_configuration",
+          "entry_registration",
+          "dispatch_binding",
+          "invocation_binding"
+        ],
+        "evidence": {
+          "command_operands": [
+            {
+              "kind": "command_operand",
+              "text": "'ping -c 1 '+req.query.host",
+              "span": {
+                "file": "server.js",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 191,
+                "end_byte": 218
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "handler",
+              "text": "{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()}",
+              "span": {
+                "file": "server.js",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 185,
+                "end_byte": 237
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "app.get('/ping',(req,res)=\u003e{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()})",
+              "span": {
+                "file": "server.js",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 158,
+                "end_byte": 238
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "app.get('/ping',(req,res)=\u003e{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()})",
+              "span": {
+                "file": "server.js",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 158,
+                "end_byte": 238
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "execution_configuration": [
+            {
+              "kind": "execution_configuration",
+              "text": "exec('ping -c 1 '+req.query.host,()=\u003e{})",
+              "span": {
+                "file": "server.js",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 186,
+                "end_byte": 226
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "handler": [
+            {
+              "kind": "handler",
+              "text": "{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()}",
+              "span": {
+                "file": "server.js",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 185,
+                "end_byte": 237
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "req.query.host",
+              "span": {
+                "file": "server.js",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 204,
+                "end_byte": 218
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "invocation_binding": [
+            {
+              "kind": "input_binding",
+              "text": "req",
+              "span": {
+                "file": "server.js",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 175,
+                "end_byte": 178
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            },
+            {
+              "kind": "input_binding",
+              "text": "res",
+              "span": {
+                "file": "server.js",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 179,
+                "end_byte": 182
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "command_invoked_callable",
+              "text": "{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()}",
+              "span": {
+                "file": "server.js",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 185,
+                "end_byte": 237
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "registration": [
+            {
+              "kind": "registration",
+              "text": "app.get('/ping',(req,res)=\u003e{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()})",
+              "span": {
+                "file": "server.js",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 158,
+                "end_byte": 238
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "route_registration": [
+            {
+              "kind": "route_registration",
+              "text": "app.get('/ping',(req,res)=\u003e{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()})",
+              "span": {
+                "file": "server.js",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 158,
+                "end_byte": 238
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "{exec}=require('child_process')",
+              "span": {
+                "file": "server.js",
+                "start_line": 1,
+                "end_line": 1,
+                "start_byte": 39,
+                "end_byte": 70
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            },
+            {
+              "kind": "sink_binding",
+              "text": "exec",
+              "span": {
+                "file": "server.js",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 186,
+                "end_byte": 190
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [
+          {
+            "kind": "middleware_unresolved",
+            "detail": "effective middleware/guard chain is not modeled",
+            "at": {
+              "file": "server.js",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 158,
+              "end_byte": 238
+            }
+          }
+        ],
+        "scope": "command execution claim over the supplied entry invocation, verified process API contract, effective operands, execution configuration and guard/transfer context; an unsafe witness needs only its own source-to-operand path"
+      },
+      "id": "candidate:v1:a46d469838fadb26ed79290036c2532457aef2c39bff90726144bed999472356",
+      "entry_id": "entry:v1:3812b9bffdff55506ff1ff32e1a6809355a3b349b673a45bff7ef3b9b119ed9e",
+      "invocation_context_id": "invocation:v1:b50420e4bbd99b13fdcb3445a6d5c2e000c0a1035cdf3528d95ee663ed0ffdc3",
+      "kind": "command_execution_candidate",
+      "sink": {
+        "kind": "command_execution_candidate",
+        "text": "exec('ping -c 1 '+req.query.host,()=\u003e{})",
+        "span": {
+          "file": "server.js",
+          "start_line": 3,
+          "end_line": 3,
+          "start_byte": 186,
+          "end_byte": 226
+        },
+        "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "shell_command",
+          "source": {
+            "kind": "input_source",
+            "text": "req.query.host",
+            "span": {
+              "file": "server.js",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 204,
+              "end_byte": 218
+            },
+            "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+          },
+          "transfers": [
+            {
+              "kind": "expression",
+              "text": "'ping -c 1 '+req.query.host",
+              "span": {
+                "file": "server.js",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 191,
+                "end_byte": 218
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "registration",
+          "text": "app.get('/ping',(req,res)=\u003e{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()})",
+          "span": {
+            "file": "server.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 158,
+            "end_byte": 238
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        },
+        {
+          "kind": "handler",
+          "text": "{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()}",
+          "span": {
+            "file": "server.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 185,
+            "end_byte": 237
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "{exec}=require('child_process')",
+          "span": {
+            "file": "server.js",
+            "start_line": 1,
+            "end_line": 1,
+            "start_byte": 39,
+            "end_byte": 70
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "exec",
+          "span": {
+            "file": "server.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 186,
+            "end_byte": 190
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        },
+        {
+          "kind": "execution_configuration",
+          "text": "exec('ping -c 1 '+req.query.host,()=\u003e{})",
+          "span": {
+            "file": "server.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 186,
+            "end_byte": 226
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        },
+        {
+          "kind": "command_operand",
+          "text": "'ping -c 1 '+req.query.host",
+          "span": {
+            "file": "server.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 191,
+            "end_byte": 218
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        },
+        {
+          "kind": "route_registration",
+          "text": "app.get('/ping',(req,res)=\u003e{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()})",
+          "span": {
+            "file": "server.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 158,
+            "end_byte": 238
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        },
+        {
+          "kind": "command_invoked_callable",
+          "text": "{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()}",
+          "span": {
+            "file": "server.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 185,
+            "end_byte": 237
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "at": {
+            "file": "server.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 158,
+            "end_byte": 238
+          }
+        }
+      ],
+      "assessment": {
+        "request_digest": "740c03a3cc8ca583b7b5ef93a1c380545583fa8f155b648ced4dbb48b25e4bec",
+        "answer_details": {
+          "argument_control": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.9
+              }
+            ]
+          },
+          "executable_control": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.9
+              }
+            ]
+          },
+          "guard_bypass": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.9
+              }
+            ]
+          },
+          "protection_coverage": {
+            "choice": "incomplete",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "incomplete",
+                "probability": 0.9
+              }
+            ]
+          },
+          "shell_syntax_protection": {
+            "choice": "vulnerable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "vulnerable",
+                "probability": 0.9
+              }
+            ]
+          }
+        },
+        "finding_status": "confirmed_vulnerability",
+        "answers": {
+          "argument_control": "not_applicable",
+          "executable_control": "not_applicable",
+          "guard_bypass": "not_applicable",
+          "protection_coverage": "incomplete",
+          "shell_syntax_protection": "vulnerable"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "command-components-v5",
+        "protection": "insufficient",
+        "reason": "A consistent shell syntax (CWE-78) answer is supported by an independent source-to-operand path with a verified child_process.exec binding under the declared posix assumption. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation or independent Findings Review."
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "express",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "app.get('/ping',(req,res)=\u003e{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()})",
+          "span": {
+            "file": "server.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 158,
+            "end_byte": 238
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "req.query.host",
+              "span": {
+                "file": "server.js",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 204,
+                "end_byte": 218
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.validation",
+          "version": "1",
+          "digest": "aa59a2c9949683454fed99b6ca7877fde9aaa799979e377eef835282c2d88b85"
+        },
+        "components": [
+          {
+            "id": "claim.validation",
+            "version": "1",
+            "digest": "ce8a43e91a7efff1e17141aa1c1179c110558251ef09eca870c24ce96892b739"
+          },
+          {
+            "id": "evidence.validation",
+            "version": "1",
+            "digest": "115f0bb3b39b75e97d270fbb2aee1e1edc7fe4fd5b0b61b47e9e96e2e2746837"
+          },
+          {
+            "id": "flow.local",
+            "version": "1",
+            "digest": "5190a2242f7c42ec8d1cf9607167fd285661b35d94364c28b96319acca4260dc"
+          },
+          {
+            "id": "language.validation.javascript",
+            "version": "5",
+            "digest": "36e1ac2fad9e4553fb0e9a3122945717dbe8288a87cccbb45552af356a9eae8a"
+          },
+          {
+            "id": "pack.validation",
+            "version": "1",
+            "digest": "aa59a2c9949683454fed99b6ca7877fde9aaa799979e377eef835282c2d88b85"
+          },
+          {
+            "id": "source.node-input-v2",
+            "version": "1",
+            "digest": "b16cac11af41da5e3bc82b7e7191b4cb47975b674e647e61c38c8c4a890a9c6b"
+          }
+        ],
+        "digest": "40c07ff3bdd7860701db2012660a4f46a067ab8acd57d702eeced3eca4f6efca",
+        "required": [
+          "control_flow",
+          "field_policy",
+          "input_source",
+          "invoked_callable"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "transport-neutral source facts including URL/upload origins; bounded Node acquisition adapters; missing hooks and dynamic dispatch remain gaps"
+        ]
+      },
+      "id": "candidate:v1:011820482acedb8a99b00328b2804428b33c5e4c25679f27f4504d876b835598",
+      "entry_id": "entry:v1:3812b9bffdff55506ff1ff32e1a6809355a3b349b673a45bff7ef3b9b119ed9e",
+      "invocation_context_id": "invocation:v1:b50420e4bbd99b13fdcb3445a6d5c2e000c0a1035cdf3528d95ee663ed0ffdc3",
+      "kind": "input_validation_candidate",
+      "sink": {
+        "kind": "input_source",
+        "text": "req.query.host",
+        "span": {
+          "file": "server.js",
+          "start_line": 3,
+          "end_line": 3,
+          "start_byte": 204,
+          "end_byte": 218
+        },
+        "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+      },
+      "dependencies": [
+        {
+          "source": {
+            "kind": "input_source",
+            "text": "req.query.host",
+            "span": {
+              "file": "server.js",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 204,
+              "end_byte": 218
+            },
+            "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+          },
+          "transfers": []
+        }
+      ],
+      "context": [
+        {
+          "kind": "registration",
+          "text": "app.get('/ping',(req,res)=\u003e{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()})",
+          "span": {
+            "file": "server.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 158,
+            "end_byte": 238
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        },
+        {
+          "kind": "handler",
+          "text": "{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()}",
+          "span": {
+            "file": "server.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 185,
+            "end_byte": 237
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "at": {
+            "file": "server.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 158,
+            "end_byte": 238
+          }
+        },
+        {
+          "kind": "input_validation_unresolved",
+          "detail": "a call receives req.query.host before the sink, and that call is not a proven validator",
+          "at": {
+            "file": "server.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 204,
+            "end_byte": 218
+          }
+        }
+      ],
+      "assessment": {
+        "status": "not_run",
+        "reason": "input-validation analyzer not used for this run (--only-family command,sql)"
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "express",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "app.get('/item',(req,res)=\u003e{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))})",
+          "span": {
+            "file": "server.js",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 240,
+            "end_byte": 350
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "req.query.id",
+              "span": {
+                "file": "server.js",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 310,
+                "end_byte": 322
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            },
+            "transfers": [
+              {
+                "kind": "expression",
+                "text": "'SELECT * FROM item WHERE id = '+req.query.id",
+                "span": {
+                  "file": "server.js",
+                  "start_line": 4,
+                  "end_line": 4,
+                  "start_byte": 277,
+                  "end_byte": 322
+                },
+                "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+              }
+            ]
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.sql",
+          "version": "1",
+          "digest": "ee533c53ed669ad9cc0ae19e732784e9c6992d8dcc9107237f0f02e71dce4048"
+        },
+        "components": [
+          {
+            "id": "api.sql-text-v1",
+            "version": "1",
+            "digest": "cf84a626cb44a509bb407bab5b4f6c4543a81a0f7e4f7be298042cf616d3cbb9"
+          },
+          {
+            "id": "claim.sql",
+            "version": "1",
+            "digest": "fd51866e668d7ff8035fb2f884a70e2d9110f1fb20551bed084d5665b526f570"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "a183b3e75baf1e86c9fb2f9c2cc1e220eaa0486131344e42ddeaf45ce669feb2"
+          },
+          {
+            "id": "evidence.sql",
+            "version": "1",
+            "digest": "01bd2c0a5ecf255c59d245ee18febf72777708b3a579742c44454d0fe1ee2a6e"
+          },
+          {
+            "id": "flow.local",
+            "version": "1",
+            "digest": "258967dec85bb0c4459c0cb9996d7ab1caa3855ae8c145fd0dc31fb2733a3968"
+          },
+          {
+            "id": "language.javascript",
+            "version": "5",
+            "digest": "3dcbd1c1de9bac2b8b54d76284fe1fda2202a6dac124ed4c1f115b848d4e29d8"
+          },
+          {
+            "id": "pack.sql",
+            "version": "1",
+            "digest": "ee533c53ed669ad9cc0ae19e732784e9c6992d8dcc9107237f0f02e71dce4048"
+          },
+          {
+            "id": "source.node-input-v2",
+            "version": "1",
+            "digest": "b27c13f4e5b1c9dbdba32bcaa3df3316c979366712da32fb4f5c65bd975ecc59"
+          }
+        ],
+        "digest": "6fb34da42637ec9c39517d2846feab07dbe915bcc85b62fe73473f9aa173799f",
+        "required": [
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "input_source",
+          "invocation_binding",
+          "invoked_callable",
+          "sink_binding",
+          "sql_query_candidate"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "library version not inferred; only existing verified operation/operand contract applies",
+          "transport-neutral source facts including URL/upload origins; bounded Node acquisition adapters; missing hooks and dynamic dispatch remain gaps",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "api_model": {
+        "id": "sql-text-v1",
+        "library": "sql-text",
+        "semantics": "SQL statement text recognized in an argument; no driver contract.",
+        "reference": ""
+      },
+      "check": {
+        "id": "automatic-query",
+        "method": "GET",
+        "path": "/item",
+        "kind": "sql_query",
+        "fields": [
+          "id"
+        ],
+        "validation": "Assess only field requirements established by the supplied code; missing business constraints remain uncertain.",
+        "protection": "Untrusted input must remain data and must not change executable query syntax or selector operators. Evaluate actual transformations and enforcing guards separately from construction practice."
+      },
+      "completeness": {
+        "model_facts": [
+          "scope_express_direct"
+        ],
+        "resolved_gaps": [
+          {
+            "kind": "middleware_unresolved",
+            "detail": "effective middleware/guard chain is not modeled",
+            "at": {
+              "file": "server.js",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 240,
+              "end_byte": 350
+            }
+          }
+        ],
+        "claim_kind": "injection",
+        "required": [
+          "input_source",
+          "sql_query_candidate",
+          "invoked_callable",
+          "sink_binding",
+          "control_flow",
+          "entry_registration",
+          "dispatch_binding",
+          "invocation_binding"
+        ],
+        "evidence": {
+          "control_flow": [
+            {
+              "kind": "handler",
+              "text": "{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))}",
+              "span": {
+                "file": "server.js",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 267,
+                "end_byte": 349
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "app.get('/item',(req,res)=\u003e{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))})",
+              "span": {
+                "file": "server.js",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 240,
+                "end_byte": 350
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "app.get('/item',(req,res)=\u003e{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))})",
+              "span": {
+                "file": "server.js",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 240,
+                "end_byte": 350
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "handler": [
+            {
+              "kind": "handler",
+              "text": "{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))}",
+              "span": {
+                "file": "server.js",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 267,
+                "end_byte": 349
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "req.query.id",
+              "span": {
+                "file": "server.js",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 310,
+                "end_byte": 322
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "invocation_binding": [
+            {
+              "kind": "input_binding",
+              "text": "req",
+              "span": {
+                "file": "server.js",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 257,
+                "end_byte": 260
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            },
+            {
+              "kind": "input_binding",
+              "text": "res",
+              "span": {
+                "file": "server.js",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 261,
+                "end_byte": 264
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "invoked_callable",
+              "text": "{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))}",
+              "span": {
+                "file": "server.js",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 267,
+                "end_byte": 349
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "query_text": [
+            {
+              "kind": "query_text",
+              "text": "'SELECT * FROM item WHERE id = '+req.query.id",
+              "span": {
+                "file": "server.js",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 277,
+                "end_byte": 322
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "registration": [
+            {
+              "kind": "registration",
+              "text": "app.get('/item',(req,res)=\u003e{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))})",
+              "span": {
+                "file": "server.js",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 240,
+                "end_byte": 350
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "route_registration": [
+            {
+              "kind": "route_registration",
+              "text": "app.get('/item',(req,res)=\u003e{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))})",
+              "span": {
+                "file": "server.js",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 240,
+                "end_byte": 350
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "db.query",
+              "span": {
+                "file": "server.js",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 268,
+                "end_byte": 276
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "sql_query_candidate": [
+            {
+              "kind": "sql_query_candidate",
+              "text": "db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))",
+              "span": {
+                "file": "server.js",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 268,
+                "end_byte": 348
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ],
+          "statement_shape": [
+            {
+              "model_text": "{1}: outside quotes",
+              "kind": "statement_shape",
+              "text": "SELECT * FROM item WHERE id = {1}",
+              "span": {
+                "file": "server.js",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 277,
+                "end_byte": 322
+              },
+              "sha256": ""
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [
+          {
+            "kind": "query_text_interpolated",
+            "detail": "request-controlled value is built into executable query text",
+            "at": {
+              "file": "server.js",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 268,
+              "end_byte": 348
+            }
+          },
+          {
+            "kind": "input_validation_absent",
+            "detail": "req.query.id reaches a sensitive use with no validator call in the handler or applicable middleware",
+            "at": {
+              "file": "server.js",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 268,
+              "end_byte": 348
+            }
+          },
+          {
+            "kind": "unsupported_callback",
+            "detail": "callback/closure body not traversed",
+            "at": {
+              "file": "server.js",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 323,
+              "end_byte": 347
+            }
+          }
+        ],
+        "scope": "injection claim over the supplied route, relevant request values, verified operation contract and guard/transfer context"
+      },
+      "id": "candidate:v1:01ea295771f944b9e9fef2de56279f286e46e0134ced48eef0bbf520dfc14e43",
+      "entry_id": "entry:v1:d4ce6325427a8e073749831e58dda5c9757a428a055427b147c65312283dba31",
+      "invocation_context_id": "invocation:v1:11b20ea709dbe7186c2ba49f9aad006b11e23ef303fea72059eae67dc6e81992",
+      "kind": "sql_query_candidate",
+      "sink": {
+        "kind": "sql_query_candidate",
+        "text": "db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))",
+        "span": {
+          "file": "server.js",
+          "start_line": 4,
+          "end_line": 4,
+          "start_byte": 268,
+          "end_byte": 348
+        },
+        "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "sql_text",
+          "source": {
+            "kind": "input_source",
+            "text": "req.query.id",
+            "span": {
+              "file": "server.js",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 310,
+              "end_byte": 322
+            },
+            "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+          },
+          "transfers": [
+            {
+              "kind": "expression",
+              "text": "'SELECT * FROM item WHERE id = '+req.query.id",
+              "span": {
+                "file": "server.js",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 277,
+                "end_byte": 322
+              },
+              "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "route_registration",
+          "text": "app.get('/item',(req,res)=\u003e{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))})",
+          "span": {
+            "file": "server.js",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 240,
+            "end_byte": 350
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        },
+        {
+          "kind": "invoked_callable",
+          "text": "{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))}",
+          "span": {
+            "file": "server.js",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 267,
+            "end_byte": 349
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        },
+        {
+          "kind": "registration",
+          "text": "app.get('/item',(req,res)=\u003e{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))})",
+          "span": {
+            "file": "server.js",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 240,
+            "end_byte": 350
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        },
+        {
+          "kind": "handler",
+          "text": "{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))}",
+          "span": {
+            "file": "server.js",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 267,
+            "end_byte": 349
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "db.query",
+          "span": {
+            "file": "server.js",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 268,
+            "end_byte": 276
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "const express=require('express');const {exec}=require('child_process');const mysql=require('mysql');\nconst db=mysql.createConnection({});const app=express();\napp.get('/ping',(req,res)=\u003e{exec('ping -c 1 '+req.query.host,()=\u003e{});res.end()});\napp.get('/item',(req,res)=\u003e{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=\u003eres.json(rows))});\n",
+          "span": {
+            "file": "server.js",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 352
+          },
+          "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "at": {
+            "file": "server.js",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 240,
+            "end_byte": 350
+          }
+        },
+        {
+          "kind": "query_text_interpolated",
+          "detail": "request-controlled value is built into executable query text",
+          "at": {
+            "file": "server.js",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 268,
+            "end_byte": 348
+          }
+        },
+        {
+          "kind": "input_validation_absent",
+          "detail": "req.query.id reaches a sensitive use with no validator call in the handler or applicable middleware",
+          "at": {
+            "file": "server.js",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 268,
+            "end_byte": 348
+          }
+        }
+      ],
+      "assessment": {
+        "request_digest": "c5d7df9aec03cff9c1364f67bcaa864c72bd1ffa2b8be149d4fea3008e11167b",
+        "answer_details": {
+          "operation": {
+            "choice": "runs_sql",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "runs_sql",
+                "probability": 0.9
+              }
+            ]
+          },
+          "request_control": {
+            "choice": "statement_text",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "statement_text",
+                "probability": 0.9
+              }
+            ]
+          }
+        },
+        "finding_status": "confirmed_vulnerability",
+        "answers": {
+          "injection_protection": "vulnerable",
+          "operation": "runs_sql",
+          "request_control": "statement_text"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "sql-text-operation-v1",
+        "protection": "insufficient",
+        "reason": "Source-backed injection claim: request data reaches the statement text of a database call (statement_text); this is a static judgment, not runtime confirmation."
+      }
+    }
+  ],
+  "gaps": [],
+  "files": [
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "server.js",
+        "start_line": 1,
+        "end_line": 5,
+        "start_byte": 0,
+        "end_byte": 352
+      },
+      "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+    }
+  ],
+  "limitations": [
+    "ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
+    "Verified Express receiver construction and direct registrations required; chained routes, mount composition and effective middleware are not resolved",
+    "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
+    "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
+    "Analyzer family selection: skipped [], only [command,sql]. Excluded records remain unassessed; existing deterministic findings are retained. This scope choice is not an assessment.",
+    "1 validation records were not sent to the judge: their field-policy gate lacks required evidence, so no answer could change their Review outcome (validation_evidence_missing).",
+    "Judged 2 distinct candidate signatures across 2 total entry contexts (0 derived across equivalent entry contexts)."
+  ],
+  "analysis_guidelines": [
+    {
+      "id": "javascript",
+      "version": "5",
+      "languages": [
+        "javascript",
+        "typescript"
+      ]
+    }
+  ],
+  "only_families": [
+    "command",
+    "sql"
+  ],
+  "shared_code": {
+    "version": 1,
+    "places": []
+  }
+}

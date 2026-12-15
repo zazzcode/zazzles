@@ -60,7 +60,9 @@ func scopedGuidance(u analysis.CandidateUse, f analysis.Finding) Guidance {
 	if u.XSS != nil {
 		return renderingGuidance(u, at)
 	}
-	g := guidance(u)
+	g := kindGuidance(u)
+	g.Actions = answerActions(u, f, g.Actions)
+	g = withPosture(g)
 	g.Actions = append([]string{"Change the observed operation at " + at + ": " + u.Sink.Text}, g.Actions...)
 	if filepath.Ext(u.Sink.Span.File) == ".py" {
 		g.Example = ""

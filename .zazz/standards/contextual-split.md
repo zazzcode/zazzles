@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-13
+last_updated_at: 2026-12-15
 ---
 
 # Standards contextual split
@@ -45,15 +45,32 @@ Two tiers exist:
 1. **Vendored methodology standards** — stack-agnostic, adapted from
    [zazz-skills](https://github.com/zazzcode/zazz-skills) `docs/standards/`. Local divergence is
    deliberate and recorded in [README.md](README.md).
-2. **Repository stack standards** — authored for this repository with the `standard-builder` skill against
-   real code. They apply to every module; the sections written only for Code Scan are named in each
-   standard's opening scope and in its `index.yaml` purpose.
+2. **Repository standards** — written for this repository. Code and test standards are authored with the
+   `standard-builder` skill against real code. Design and preference standards record decisions that are
+   already made, with their sources. The sections written only for Code Scan are named in each standard's
+   opening scope and in its `index.yaml` purpose.
 
 The upstream stack-specific baselines (Python/Flask, SQL Server stored procedures, React/Next, AWS Lambda,
 Drizzle/Neon) are deliberately **not** vendored. This repository is a single Go module with no web
 frontend, no SQL Server, and no serverless deployment.
 
 ## Standards
+
+The [README](README.md#types) gives each file one type. The map below groups them for loading.
+
+### Design and project preferences
+
+- `scan-design.md`: rules across weakness families for how Code Scan is designed. General patterns
+  instead of sample fixes, facts from Go and judgment from the decision model, one rule for every
+  programming language, literally true facts, recall first, confidence that informs, the working rules for
+  questions, experiment method, one judge per scan, saved records as contracts, delivery through the
+  installer, and naming the database. The analysis guides under `docs/scan/analysis/` own the rules of each
+  family. Use when changing detection, records, questions, saved contracts, recommendations or strategies,
+  or when running a scanner experiment.
+- `project-preferences.md`: how work on the project is done. Work method, where decisions live,
+  specifications and review, agents, remediation, evaluation, paid calls and writing. Links the owning
+  standard or guide where one exists. Use when planning work, recording a decision, delegating, remediating
+  or evaluating.
 
 ### Structure and process
 
@@ -68,9 +85,6 @@ frontend, no SQL Server, and no serverless deployment.
 - `pr-process.md`: PR title scope labels, one logical change per PR, no transitional cruft on merge, CVE
   identifiers in titles, and the draft-first human-merge workflow. Use when opening, titling, or scoping a
   PR.
-- `pr-slices.md`: the slice table for a multi-PR deliverable, `tools/prsize` file classes, the
-  warning limit and the cap set in `.zazz/settings.yaml`, the size finding a draft review reports, size exceptions, counting stacked layers, and review areas. Use when planning,
-  counting, stacking, or assigning review of a pull request.
 
 ### Documentation
 
@@ -106,9 +120,11 @@ exists — these describe real patterns, not aspirations.
   graph export compatibility.
 - `arg-binding.md`: call-site argument annotation conventions and the local binding table.
 - `semantic-adapters.md`: Jev validation/sanitization assessments, Findings Review, evidence requirements,
-  uncertainty/routing, model/question versioning, retry and cost controls.
+  uncertainty/routing, model/question versioning, retry and cost controls. Partly covered by
+  `scan-design.md` (questions, confidence, one judge per scan); write only what it does not hold.
 - `finding-record.md`: the finding schema, fingerprint construction, previous-findings log, baseline
-  format, and gating policy.
+  format, and gating policy. Partly covered by `scan-design.md` (saved records as contracts); write only
+  what it does not hold.
 - `cli-surface.md`: flags, output formats, exit codes, and CI usage.
 - `ci-workflows.md`: GitHub Actions triggers, Go build/vet/test/race jobs, and format gates.
 - `observability.md`: structured logging and progress reporting for long scans.

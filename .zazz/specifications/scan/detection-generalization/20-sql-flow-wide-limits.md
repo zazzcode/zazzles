@@ -27,7 +27,7 @@ Confirmed or Review, never Protected.
 
 1. No scanner rule gives a verdict. The change only stops a rule from fixing one.
 2. A record with a judged limit is never Protected: Protected rests on what the scanner read
-   ([working rule 10](../../../learnings/detection-generalization/README.md#the-working-rules-what-to-send-the-judge-and-what-to-ask)).
+   ([scan design, facts](../../../standards/scan-design.md#facts-are-true-of-the-lines-they-cite)).
 3. A record with no flow-wide gap keeps its record and its request byte for byte.
 4. Limits on the operand values and on the SQL text stay blockers, as today.
 5. No list of applications, files, drivers or routes.

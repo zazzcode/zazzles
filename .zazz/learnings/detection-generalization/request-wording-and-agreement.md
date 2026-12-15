@@ -4,12 +4,16 @@
 `gemini-decision-1` with a cached bench of the lab, NodeGoat, Juice Shop and nodejs-goof: 68 true records or routes, 80 safe.
 [Results](../../evaluation/detection-generalization-results/19.md#iteration-loop-on-gemini-307-requests) own the tables.
 
+Supports [measure a change to a request or question](../../standards/decision-model-requests.md#measure-a-change-to-a-request-or-question)
+and [keep proven facts in the record](../../standards/decision-model-requests.md#keep-proven-facts-in-the-record).
+
 ## The findings
 
 1. **A deterministic judge is still text-sensitive.** Gemini returned identical answers for 128 repeated requests, and about
    13% of lab routes changed outcome with every change of wording.
 2. **A fact added to a request as text hits its target and moves unrelated answers**, on both models, even when the fact is
-   proven. Three attempts, the same result.
+   proven. Three attempts, the same result. *Newer:* other kinds of fact were kept after their own runs
+   ([facts in a request](facts-in-requests.md#every-attempt)).
 3. **Confirming only when two wordings agree does not reach the 95% bar.** It costs about as many true findings as it
    removes false ones.
 4. **The false positives that remain are stable.** The model gives the same wrong answer under every wording, so they are
@@ -41,6 +45,14 @@ Across four Gemini wordings of the lab request:
 
 One run's 93% is one draw from this set. The stable core is 48 found and 2 false. Report the core, not one run.
 
+## Ask the thing you mean
+
+"What can the request control" was answered "the name" for a request that picks one of two listed names, which is literally true. "Is
+there an input that changes the operation beyond what the code lists" cleared that whole class. Read a wrong answer as a possibly
+correct answer to a badly put question first. The gain is per model: the rewording cost gpt-6-luna five findings and cost Gemini none
+while finding two more ([the MongoDB request](document-operation-request.md#judging-what-the-experiments-showed)). A condition buried
+at the end of a "yes" description is not applied. A wording that keeps the gain on gpt-6-luna too is still open.
+
 ## Why agreement failed
 
 The second wording asked for the strongest thing a request can do on the least limited path, dropped the Yes and No prefixes
@@ -60,11 +72,13 @@ of the choices and listed the safe choices first. The evidence was byte-identica
 ## What to do with this
 
 - Do not add facts, paths or notes to a request to fix one route. Measure the whole set, both sides, every time.
-- A fact helped once: where it replaced a sentence that contradicted it ([judge requests](judge-requests.md)).
+- A fact had helped once then: where it replaced a sentence that contradicted it. *Replaced by* [facts in a
+  request](facts-in-requests.md#every-attempt), which lists four kinds that were kept.
 - A library with its own contract and facts does not gain from a generic request. Generalize the record and the
   query-language notes; keep the evidence a specific contract computes.
 - Do not spend requests on voting or agreement for these records.
-- What is left for the stable false positives is not text: a policy that checks an answer against a fact the scanner proved
+- What was left for the stable false positives was not text (observations sent later did move answers on `gpt-6-luna`,
+  [2026-12-14](facts-in-requests.md#mongodb-operand-observations-2026-12-14)): a policy that checks an answer against a fact the scanner proved
   (the series contract forbids it today, an owner decision), or a second reading of whether those four routes are safe.
 
 ## Not measured

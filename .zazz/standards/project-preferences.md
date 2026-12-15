@@ -16,6 +16,9 @@ Experiments follow [scan design §Experiments](scan-design.md#experiments-and-me
 documented rules and defaults, and report the decision afterward. Ask the owner only when a choice changes policy and
 has two or three valid answers (owner direction, 2026-12-15).
 
+Detection work prefers general patterns and the decision model over framework or database specific code
+([scan design, the goal](scan-design.md#the-goal-general-patterns-and-the-decision-model)).
+
 ### Desired ✅
 
 ```text

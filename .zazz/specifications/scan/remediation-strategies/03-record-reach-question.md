@@ -36,7 +36,7 @@ Recording more operations is separate work. This specification measures the gap 
 
 ## 2. Required reading
 
-- [Working rules for judge requests](../../../learnings/detection-generalization/README.md#the-working-rules-what-to-send-the-judge-and-what-to-ask)
+- [Requests to the decision model](../../../standards/decision-model-requests.md)
   and [experiment method](../../../learnings/detection-generalization/experiment-method.md).
 - [Series contract](../detection-generalization/contract.md), the held-out protocol and gates.
 - [Authorization](../../../../docs/scan/analysis/authorization.md).

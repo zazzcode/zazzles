@@ -8,8 +8,55 @@ This standard governs how Code Scan finds operations, records facts, asks the de
 recommends repairs. It holds the rules that apply across weakness families; the
 [analysis guides](../../docs/scan/analysis/README.md) own the judgment rules of each family. It applies to scanner
 code, the analysis guides, Code Scan specifications and the installed remediation references. Each rule states a
-decision already made and links the place that owns its evidence; it does not repeat the working rules, counts or
-catalogs it links. How work on the project is done is in [project preferences](project-preferences.md).
+decision already made and links the place that owns its evidence; it does not repeat the counts or catalogs it links.
+What is sent to the decision model and how a question is written is in
+[requests to the decision model](decision-model-requests.md). How work on the project is done is in
+[project preferences](project-preferences.md).
+
+## The goal: general patterns and the decision model
+
+Code Scan MUST detect with general patterns and the decision model, and need as little framework, library or database
+specific code as possible. Each specific adapter has to follow the methods, options and versions of its library, and that
+is an upkeep burden. A new driver, ORM or library SHOULD need no scanner change (owner direction, 2026-11-25 and
+2026-12-15;
+[what was learned](../learnings/detection-generalization/README.md);
+[technical approach](../../docs/technical-approach.md#generalize-detection-instead-of-listing-every-library)).
+
+The connectors where data enters or leaves keep specific support. What an operation does with its argument is the part
+to generalize ([boundary](../learnings/detection-generalization/README.md#boundary-owner-2026-11-25), owner, 2026-11-25).
+
+### When something is not detected
+
+First find the stage that fails: no entry, no record, a record that is not sent, or a wrong answer. A wrong answer is
+handled under [requests to the decision model](decision-model-requests.md). For a missing entry or record, use the first step
+that works:
+
+1. **What the language or a public standard defines:** a call, an assignment, an import, statement text in a query
+   language, a cookie attribute.
+2. **The project's own code and data models:** follow its helpers and modules, and read its model definitions and
+   associations.
+3. **The package a value comes from, with a closed question.** Go traces the value to the import and states that as a
+   fact. The model says what the operation does. A package costs one table line and no list of its methods.
+4. **Specific code for one framework, library or database.** The specification MUST say why steps 1 to 3 do not do it.
+   Accepted reasons are a connector, evidence that a question cannot compute, such as which argument is bound, and a
+   rule that stands only in a configuration file.
+
+[What each step has given so far](../learnings/detection-generalization/README.md#when-something-is-not-detected-how-to-decide)
+is in the learnings.
+
+### Desired ✅
+
+```text
+A call that no driver contract records is recorded when an argument is SQL statement text.
+# step 1, no driver named: .zazz/specifications/scan/detection-generalization/21-sql-text-records.md
+```
+
+### Not desired ❌
+
+```text
+A list of driver forms, 683 lines: 0 of 30 on the second batch of routes.
+# .zazz/learnings/detection-generalization/database-package-operations.md
+```
 
 ## General patterns, not sample fixes
 
@@ -36,11 +83,9 @@ Go MUST find the operation and the request value by structure and state the bind
 says what the operation does and whether the request controls it. Go keeps the inbound and outbound connectors, entry
 points, flow and the checks that evidence is sound. Before writing an extractor or a rule for one language, framework,
 driver or library, ask whether a closed question to the model would settle it, and prefer the question (owner
-direction, 2026-12-15). A new driver, ORM or library SHOULD need no scanner change, or as little as possible (owner
-direction, 2026-11-25). Extractors that derive intent from syntax kept failing review on one more unlisted shape
-([implementation plan](../project/implementation-plan.md#detection-generalization-direction);
-[technical approach](../../docs/technical-approach.md#generalize-detection-instead-of-listing-every-library);
-[working rules 1 and 2](../learnings/detection-generalization/README.md#the-working-rules-what-to-send-the-judge-and-what-to-ask);
+direction, 2026-12-15). Extractors that derive intent from syntax kept failing review on one more unlisted shape
+([extracting intent from syntax](../learnings/detection-generalization/false-confirmations.md#extracting-intent-from-syntax);
+[implementation plan](../project/implementation-plan.md#detection-generalization-direction);
 [remediation learnings](../learnings/remediation-framework/README.md)).
 
 When Go maps a saved answer to a strategy, the mapping MUST NOT add a verdict or change a status
@@ -49,6 +94,16 @@ Statuses come from the operation policies and the fixed rules the
 [analysis guides](../../docs/scan/analysis/README.md) define, such as the construction-practice finding shown as poor
 practice. This standard does not change them; whether one should still apply to a form is the owner's decision
 ([round 5](../specifications/scan/sql-nosql-judgment.md#2026-12-14--round-5-recall-first-observations-only)).
+
+## Following more code only adds records
+
+When the scanner starts to follow code that it did not follow before, the change MUST only add records. Every earlier
+record stays, with the same or more request sources, and none moves closer to Protected. A call that was followed before
+keeps its behavior, and a newly followed call keeps the value it had while it was not followed. A record may be replaced
+only by a named other record that carries the same fact. Less uncertainty about a value can hide a weakness elsewhere
+([following more code](../learnings/detection-generalization/following-calls.md), 2026-12-15). Show it with the scanner run
+with the change off and on
+([how to compare](../learnings/detection-generalization/experiment-method.md#compare-with-the-change-off-and-on)).
 
 ## One rule for every language
 
@@ -61,7 +116,7 @@ framework, driver, package, file, route or field
 ([remediation strategies, rules 1 and 3](../specifications/scan/remediation-strategies/README.md#rules-for-every-specification-here)).
 
 Query languages keep their own content, stated once per query language (SQL text, MongoDB documents) and not per
-driver, method or client form ([working rule 2 and the boundary](../learnings/detection-generalization/README.md#boundary-owner-2026-11-25),
+driver, method or client form ([boundary](../learnings/detection-generalization/README.md#boundary-owner-2026-11-25),
 owner, 2026-11-25).
 
 Language neutral is the default. A weakness class that exists in only one ecosystem is the exception, and its record or
@@ -73,17 +128,16 @@ Every fact MUST be literally true of the lines it cites. A fact about an absence
 within which bound: "not found within the bound" is a different record from "absent". When syntax cannot prove a
 fact, a saved record says unknown. A fact records. It MUST NOT give, remove or suppress a verdict, and MUST NOT lean a
 record toward safe. Protected needs evidence the scanner read: code the scanner could not follow is shown to the model
-and bars Protected ([working rules 3 and 10](../learnings/detection-generalization/README.md#the-working-rules-what-to-send-the-judge-and-what-to-ask);
+and bars Protected. A limit of the scanner is not a limit of a reader, so it SHOULD NOT by itself keep a record from
+being judged
+([package origin](../learnings/detection-generalization/database-package-operations.md#recording-what-worked);
+[SQL without a contract](../learnings/detection-generalization/sql-request-without-contract.md#what-it-shows);
 [remediation evidence, rule 2](../specifications/scan/remediation-evidence/README.md#binding-owner-direction);
 [round 5](../specifications/scan/sql-nosql-judgment.md#2026-12-14--round-5-recall-first-observations-only);
 [database injection](../../docs/scan/analysis/database-injection.md)).
 
-A request leaves out what cannot be computed, because "not established" made the judge doubt true findings (working
-rule 8). Proven facts stay out of the request as text: an added fact hits its target and moves other answers on both
-models (working rule 9a). The one measured exception is a fact that replaces a sentence it contradicts. A new saved
-fact is reported, not sent. It reaches a request only when a specification says so, with a new wire version and a
-paid re-measure. Sentences a specification already sends stay under that specification's measurement
-([remediation evidence, rule 5](../specifications/scan/remediation-evidence/README.md#binding-owner-direction)).
+A saved fact is not a sent fact. When a fact may reach a request is in
+[keep proven facts in the record](decision-model-requests.md#keep-proven-facts-in-the-record).
 
 ### Desired ✅
 
@@ -110,38 +164,17 @@ changed by this rule
 ([confidence in the packet](../../docs/agent/code-scan-evidence.md#hand-one-item-to-an-implementer);
 [round 5](../specifications/scan/sql-nosql-judgment.md#2026-12-14--round-5-recall-first-observations-only);
 [remediation strategies, rule 7](../specifications/scan/remediation-strategies/README.md#rules-for-every-specification-here);
-[working rule 19](../learnings/detection-generalization/README.md#the-working-rules-what-to-send-the-judge-and-what-to-ask)).
+[confidence](../learnings/detection-generalization/false-confirmations.md#confidence)).
 
 ## Questions to the model
 
-Every request and question MUST follow the
-[working rules](../learnings/detection-generalization/README.md#the-working-rules-what-to-send-the-judge-and-what-to-ask).
-Specifications and guides link them and do not restate them. The recorded evidence shows three broken most often:
-
-- **Send everything the answer depends on (rule 4).** 19 of 128 requests lacked a definition the handler used, and an
-  unstated library or conversion caused 6 of 30 false or arguable findings.
-- **Keep proven facts out of the request as text (rule 9a).** See the section on facts above.
-- **Ask the thing you mean, and put each negative condition in the choice that carries it (rules 14 and 15).** A choice
-  or contract sentence literally true of a safe form caused 7 of 30 false or arguable findings.
-
-(Sources: [false confirmations](../learnings/detection-generalization/false-confirmations.md#causes);
-[request wording](../learnings/detection-generalization/request-wording-and-agreement.md).)
-
-### Desired ✅
-
-```text
-Is there an input that changes the operation beyond what the code lists?
-# .zazz/learnings/detection-generalization/README.md, rule 14
-```
-
-### Not desired ❌
-
-```text
-What can the request control?
-# answered "the name" for a request that picks one of two listed names: same source, rule 14
-```
+Every request and question MUST follow [requests to the decision model](decision-model-requests.md). Specifications and
+guides link it and do not restate it.
 
 ## Experiments and measurement
+
+What applies only to requests and questions is in
+[measure a change](decision-model-requests.md#measure-a-change-to-a-request-or-question).
 
 Before the first paid request, write the pass rule and the exact request count, and do not change them. Replay saved
 answers offline first, and resend only requests whose text changed. Each probe request sent outside a scan gets one
@@ -150,12 +183,13 @@ transport retries for transient failures ([AGENTS.md](../../AGENTS.md#credential
 neutral control, the same request with one neutral sentence; a difference smaller than the control's is not a result.
 Make labels from source before any answer is seen. Record every result, passed or failed, and keep or revert the
 change by its rule ([experiment method](../learnings/detection-generalization/experiment-method.md);
-[working rule 17](../learnings/detection-generalization/README.md#the-working-rules-what-to-send-the-judge-and-what-to-ask);
 [record reach experiment](../specifications/scan/remediation-strategies/03-record-reach-question.md#5-experiment-before-any-product-change)).
 
 A result names the application, language, model and denominator; an unmeasured cell stays unmeasured. Applications
-used in development are not evidence that a change generalizes, and a result says which were read during development
-([remediation strategies, rule 6](../specifications/scan/remediation-strategies/README.md#rules-for-every-specification-here)).
+used in development are not evidence that a change generalizes, and a result says which were read during development.
+Forms that the implementer wrote show that a path works, not how accurate it is
+([what does not count](../learnings/detection-generalization/experiment-method.md#what-does-not-count-as-evidence);
+[remediation strategies, rule 6](../specifications/scan/remediation-strategies/README.md#rules-for-every-specification-here)).
 Take one full baseline first. Then, while iterating, scan one route or resolver (`--route`, or `--entry-kind` with
 `--entry-id`), not the whole application (owner direction, 2026-12-15;
 [iterative guide](../../docs/agent/scan-remediation-iterative-improvment-guide.md#repeat-the-pilot-on-each-application);

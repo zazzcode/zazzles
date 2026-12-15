@@ -44,14 +44,34 @@ standards:
         - writing or changing a judge request, question or answer choices
         - changing saved fields, schemas, the packet or another saved-record contract
         - writing recommendations, strategies or strategy cards
+        - deciding how to support a framework, library, driver or database, or what to do when something is not detected
+        - following calls, helpers or modules that the scanner did not follow before
         - designing, running or reporting a scanner experiment or paid measurement
     purpose: >-
-      Rules across weakness families for how Code Scan is designed: general patterns instead of sample
-      fixes, Go establishes facts and the decision model judges, one rule for every programming language,
-      facts literally true of the cited lines and kept out of requests unless a specification sends them,
-      recall first with confidence that informs and never decides, the working rules for questions,
-      experiment method, one judge per scan, findings.json as an additive contract for both readers,
+      Rules across weakness families for how Code Scan is designed: the goal of general patterns and the
+      decision model with as little framework or database specific code as possible, the order of
+      decisions when something is not detected, general patterns instead of sample
+      fixes, Go establishes facts and the decision model judges, following more code only adds records,
+      one rule for every programming language, facts literally true of the cited lines,
+      recall first with confidence that informs and never decides, experiment method, one judge per scan, findings.json as an additive contract for both readers,
       delivery through the installer, and naming the database. The analysis guides own per-family rules.
+
+  - file: decision-model-requests.md
+    applies_to:
+      paths:
+        - scan/internal/judge/
+        - scan/internal/analysispacks/
+        - scan/internal/analysis/
+      activities:
+        - writing or changing a judge request, question, answer choice or contract text
+        - deciding what source, facts or notes a request carries
+        - measuring a change to a request or question, or comparing decision models
+    purpose: >-
+      What Code Scan sends to the decision model and how it asks: state the binding and ask about the
+      operation, send everything the answer depends on and nothing that contradicts the question, keep
+      proven facts in the record unless a measured specification sends them, one purpose for each request,
+      closed questions and how their choices are written, and how a change to them is measured. Each rule
+      links the learning that supports it.
 
   - file: project-preferences.md
     applies_to:

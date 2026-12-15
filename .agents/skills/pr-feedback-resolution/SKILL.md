@@ -35,6 +35,12 @@ it, then decide.
   compare. Re-run a paid or live check only under the repository's standing authorization, or
   with the owner's word.
 - **Challenge with reasons, never by silence.** Every finding gets a disposition.
+- **Close the pass before the next review.** Resolve the findings of one review pass completely: fixed or challenged,
+  committed, pushed and posted. Only then may the next pass on this PR start, and it starts from the fixed head. Do not ask
+  for, or start, a second review while findings are being fixed. Other PRs are independent.
+- **Change the approach instead of chasing forms.** When three passes each found one more form of the same problem, do not
+  patch the next form. Propose a simpler rule that accepts only known safe forms, a smaller change, or splitting the part
+  off. Record the decision on the PR. If it changes the scope of the specification, the owner decides.
 - **Fix valid feedback without asking.** When a finding holds and its fix is in scope, fix it.
   Do not ask the owner for permission to fix it. Questions are for challenges.
 
@@ -91,7 +97,8 @@ done once at the end of the lane instead of in every upper branch.
 ## Workflow
 
 1. **Collect.** Read every review comment, inline comment and review summary on the PR. Number
-   each finding and note its severity, its location and the fix it proposes.
+   each finding and note its severity, its location, the fix it proposes and the review pass it came from. Compare with
+   the findings of earlier passes: a repeat of the same problem in another form counts toward the three-pass rule.
 2. **Locate.** Verify the PR's head branch, the base branch and the checkout you will edit, using
    the startup checks of `AGENTS.md`. Choose the checkout as "Where to work" describes. For a
    stack, list which branches sit above the head. Note what files they touch, so you know what a
@@ -119,7 +126,8 @@ done once at the end of the lane instead of in every upper branch.
    apart from the fixes.
 9. **Clean up.** Remove any temporary worktree you created, as described in "Where to work".
    An ordinary PR has nothing to clean up.
-10. **Hand over.** Tell the owner what is ready for review, what still needs their decision, and what an
+10. **Hand over.** Name the new head commit. Say whether another review pass is due: it is when this pass had a blocking
+   finding. Tell the owner what is ready for review, what still needs their decision, and what an
    upper stacked branch must now take in.
 
 ## Output

@@ -181,9 +181,40 @@ distinct from the excluded product capability of scanning target repositories fo
 - Do not merge locally into `stage`; the PR is the integration path.
 - Release promotion (`stage` → `main` plus a version tag) is human-operated.
 
+## Review passes run in series
+
+A pull request gets one review pass at a time (owner direction, 2026-12-15). A pass is one complete review of one head commit; the
+Standards and Spec axes of one pass may run side by side. Different pull requests may be reviewed at the same time.
+
+- **Finish a pass before the next one starts.** Its findings are posted on the pull request. Each one is fixed or challenged, the
+  fixes are committed and pushed, and the outcome is posted.
+- **The next pass starts from the fixed head.** Its reviewer reads the posted findings of all earlier passes, checks in the code that
+  each is really fixed, and then reviews what changed since the last pass and what earlier passes may have missed.
+- **A pass that found something blocking is followed by another one.** The reviews end with a pass that has no blocking finding.
+- **After three passes that each find one more form of the same problem, change the approach.** Do not fix the fourth form. Use a
+  simpler rule that accepts only known safe forms, record less, or split that part off, and post the decision. A fix that had to prove
+  what a function's result contains lost one more form in each of three passes; the version that stopped proving it lost none in the
+  forms and applications that were compared ([following more code](../learnings/detection-generalization/following-calls.md);
+  [working with agents](../learnings/remediation-framework/working-with-agents.md#reviews)).
+
+### Desired ✅
+
+```text
+Pass 1 at commit A: two blocking findings, posted. Fixes pushed as commit B, outcome posted.
+Pass 2 at commit B: checks both fixes, then reviews A..B and what pass 1 may have missed.
+```
+
+### Not desired ❌
+
+```text
+Seven had no review, and one conflict with `stage` sat under every later branch.
+# .zazz/learnings/remediation-framework/working-with-agents.md
+```
+
 ## Review before stacking
 
-- Every draft gets one independent review. Findings and fixes are posted as comments on that pull request.
+- Every draft gets at least one independent review, by someone who did not write the change. Findings and fixes are posted as
+  comments on that pull request.
 - Fix the draft before starting the next branch on top of it. Do not stack several unreviewed drafts.
 - Before starting a branch, check that the lowest open draft still merges with `stage`. A stacked pull request is compared
   with its parent and can look clean while it conflicts with `stage`.

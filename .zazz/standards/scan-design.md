@@ -41,6 +41,7 @@ that works, in this order (owner, 2026-12-15):
    Accepted reasons are a connector, evidence that a question cannot compute, such as which argument is bound, and a
    rule that stands only in a configuration file (lead default, 2026-12-15, open to the owner's revision).
 
+How a change is then made is in [analyzers](analyzers.md#decide-change-bind-add-a-form-or-create).
 [What each step has given so far](../learnings/detection-generalization/README.md#when-something-is-not-detected-how-to-decide)
 is in the learnings.
 

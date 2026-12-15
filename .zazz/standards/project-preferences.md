@@ -55,8 +55,7 @@ Questions that exist only in a chat report get lost. They belong in the log and 
 - A specification comes first: scope and acceptance are recorded in a tracked contract before implementation
   ([AGENTS.md](../../AGENTS.md#authorization-and-delivery); [spec hygiene](spec-hygiene.md)).
 - Review, stacking, drafts, merging and pushing follow [PR process](pr-process.md#review-before-stacking).
-- Review passes run one at a time. Fix and commit the findings of one pass before the next pass starts (owner
-  direction, recorded 2026-12-15).
+- [Review passes run in series](pr-process.md#review-passes-run-in-series) (owner direction, 2026-12-15).
 
 ## Agents
 

@@ -1,0 +1,261 @@
+---
+last_updated_at: 2026-12-15
+---
+
+# Analyzers
+
+This standard governs when a Code Scan analyzer is changed, extended, created, merged or removed, and what such a change
+must touch. How the analyzers work today and which ones exist is in
+[analyzers and analysis packs](../architecture/analysis-packs.md). Rules for records, facts, statuses and experiments are in
+[scan design](scan-design.md); rules for requests and questions are in
+[requests to the decision model](decision-model-requests.md). This standard links them and does not repeat them.
+
+File names below were read on `origin/stage` at `d644a960`. Where the code has moved, follow the code and correct this page.
+
+## What an analyzer is
+
+An **analyzer** is the capability to find and judge one weakness, such as mass assignment, in every supported language. It is
+not a Go package and not an engine. A language, a framework or a library is not an analyzer: its adapter supplies facts to the
+analyzers ([terms](../architecture/README.md#analyzer-terminology)). One **family** registers one analyzer, or a few weaknesses
+that share a pack and a policy; its name is what `--only-family` accepts.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| Shared engine | Finds entries, follows values, records controls and gaps. No analyzer owns it | `scan/internal/parse`, `langjs`, `langpy`, `langphp`, `pipeline` |
+| Operation record and facts | One candidate kind and one fact type for all languages | Type: `scan/internal/analysis/<weakness>.go`, field on `CandidateUse` in `analysis.go`. Producer: a file in each language package |
+| Family | Name, kinds, question names, languages, entries, component IDs | `scan/internal/analysispacks/families.go` |
+| Analysis pack | Operation contracts, guidance, required evidence, claim, questions and choices | `analysispacks/<weakness>.go`, `descriptors.go`, `select.go`; embedded guidance in `scan/internal/guidelines/` |
+| Request | Questions for the kind, the family's instruction, the facts on the wire | `scan/internal/judge/injection.go`, `client.go`, `bundle.go`, `wire_facts.go`, `validation.go` (protocol per record) |
+| Policy | Turns answers and evidence into a status | `judge/<weakness>.go`, called from `applyPolicy` in `judge/policy.go` |
+| Finding | Finding type, title and text, advice, SARIF rule and CWE | `scan/internal/report/finding_types.go`, `findings.go`, `guidance.go`, `sarif.go` |
+| Strategy and answer meanings | The repair pattern for each answer; what each answer claims | `analysispacks/strategies.go`, `answer_meaning_texts.go` |
+| Saved-report readers | Check a saved record again | `scan/internal/analysis/saved.go`, `saved_protection.go`; `agent/internal/codescan/wire_*.go` |
+| Documents | How it judges; what it covers | `docs/scan/analysis/<weakness>.md`; `docs/scan/detection-capabilities/<weakness>.md` |
+
+A family can also record without judging. `outbound` is such an observation: it has a pack and no questions.
+
+## Decide: change, bind, add a form, or create
+
+First apply the [order of decisions](scan-design.md#when-something-is-not-detected). It may end in the shared engine: a missing
+entry or a call that is not followed affects every analyzer and is fixed there. Otherwise take the first row that fits.
+
+| What you see | Do |
+| --- | --- |
+| The operation is recorded, the result is wrong | [Change the analyzer](#change-an-existing-analyzer): its facts, request or policy |
+| The operation is recorded in one language and not in another that has it | [Bind the language](#bind-another-language) |
+| Same weakness and same question, but this form gives no record | [Add the form](#add-a-form) |
+| A different question on different evidence | [Create an analyzer](#create-a-new-analyzer), the last choice |
+
+A claim joins an existing family when that family's questions already ask it. Server-side request forgery through a shell
+download command became a contract of `ssrf` and not a family
+([extend before adding](../specifications/scan/symfony-more-analyzers.md#26-extend-before-adding)). A second claim that shares the
+pack and the evidence becomes a kind of the existing family with its own questions, as `account` does with `KindQuestions`.
+
+Before a new analyzer, its specification MUST answer:
+
+- What is the claim in one sentence, and which CWE names it? Has the owner asked for this weakness?
+- Which existing family comes closest, and why can its questions not ask this?
+- What is the operation, in words that name no language, framework or library? Which form does it have in each supported
+  language, and where does the form not exist?
+- What does Go establish, and what does the model judge? What are the questions and closed choices?
+- What makes Protected possible, and which recorded evidence proves it? What keeps the record in Review?
+- Which finding type and which existing strategy fit? Why is a new one needed, if none does?
+- Which safe forms look like the weakness? How is the analyzer measured, and how many requests does it add for a typical
+  application?
+
+### Desired ✅
+
+```text
+SSRF through `curl` (branch 4) is the case: it is a new contract on `ssrf`.
+# .zazz/specifications/scan/symfony-more-analyzers.md, extend before adding
+```
+
+## Tenets
+
+### One definition, bound in each language
+
+An operation and its facts MUST have one neutral definition and one Go type. A language package binds its syntax to them. No
+question, policy, recommendation or strategy may branch on a language, framework, driver or package
+([one rule for every language](scan-design.md#one-rule-for-every-language)). A fact that the policy needs is recorded by the
+adapter.
+
+#### Not desired ❌
+
+```go
+} else if use.EntryFacts != nil && use.EntryFacts.HTTP != nil && use.EntryFacts.HTTP.Framework == "express" {
+	auth = analysis.AccessNone // an Express entry with no stored access record
+}
+// scan/internal/judge/authorization.go at d644a960: the policy fills in what the adapter did not record
+```
+
+### Adapters bind, they do not judge
+
+An adapter proves which operation a call is, which value reaches which operand and which controls are on the way. It MUST NOT
+leave out a record because a control looks sufficient. A guard is evidence for the model.
+
+### A new language leaves every other request unchanged
+
+A language gets its own components: its guidance, its contracts and its own copy of an input component. Adding it MUST NOT change
+the bytes of a request for another language or family. Widening a shared component changes its digest for every family that
+uses it.
+
+### What Protected needs
+
+Protected MUST rest on the answers and the recorded evidence together. The policy checks in this order and stops at the first
+that applies:
+
+1. The record starts in Review.
+2. The answers carry the protocol of this record.
+3. The facts exist and are valid, the claim kind matches, and every required evidence role has evidence.
+4. No answer contradicts a recorded fact.
+5. No gap that matters for the claim, and no reading limit, is left.
+6. The rule for Protected holds. A control that the answer names is recorded.
+7. The rule for a finding holds.
+8. Everything else stays in Review.
+
+This is the [policy order](../specifications/scan/symfony-more-analyzers.md#27-protocol-and-policy-pattern-for-a-new-family) that the
+operation-centered families follow. Both saved-report readers repeat the Protected rule, so a change to it is made in all three
+places.
+
+#### Desired ✅
+
+```go
+allowList := f.HasKeyGuard(analysis.KeyAllowList)
+if restriction == "adequate" && allowList {
+	a.FindingStatus, a.Protection = "protected_for_claim", "sufficient"
+}
+// shortened from scan/internal/judge/mass_assignment.go: the answer and the recorded guard, both
+```
+
+### Unknown names are never silent
+
+An unknown framework, driver or library MUST give a record where the source shows the operation, at least as Review, or a visible
+gap where it does not ([recall first](scan-design.md#recall-first-confidence-informs)). The tests use names that occur nowhere else
+in the code.
+
+### Bounded work
+
+A new walk MUST have a bound, and MUST keep the broad result and a gap when it reaches the bound. Its cost MUST NOT grow with the
+number of paths or of nested copies of a value. A precise walk over nested members once took exponential time
+([following more code](../learnings/detection-generalization/following-calls.md)).
+
+### Tests for every form and language
+
+Each form has a vulnerable, a safe and an unclear case in every language that has the form, as synthetic sources scanned
+offline. The vulnerable case gives a record with the right source and operation. The safe case records its control and is
+never Protected for a wrong reason. The unclear case stays in Review and says why. A second fixture with other names and
+another shape shows that no rule matches on vocabulary. The policy has a table test with one row for each rule.
+
+### Measured before it ships
+
+A new kind of judged record, and every change to a question, choice, contract or fact text, is measured with the model before it is
+called supported ([experiments](scan-design.md#experiments-and-measurement);
+[measure a change](decision-model-requests.md#measure-a-change-to-a-request-or-question)).
+
+## Change an existing analyzer
+
+- [ ] **Facts.** Change the type and its `Validate` in `analysis/<weakness>.go`, then every producer. A new saved field is optional, and
+  both readers accept it ([saved records](scan-design.md#saved-records-are-contracts)).
+- [ ] **Question, choice, contract or instruction text.** Take a new protocol version, chosen for each record in `protocolVersion`
+  (`judge/validation.go`). Choose the same question set in `questionsFor` (`judge/injection.go`) and in `ForUse`
+  (`analysispacks/material.go`). Register the version in `meaningSources` and write its answer texts. The old version stays
+  readable.
+- [ ] **Policy.** Add a row to the policy test. When the Protected rule changes, change `saved_protection.go` and
+  `agent/internal/codescan/wire_protection.go` with it.
+- [ ] **Strategy.** Check the selectors when an answer is added or renamed.
+- [ ] **Documents.** The analysis guide and the coverage page.
+
+## Bind another language
+
+- [ ] **Producer.** One file in the language package, on the shared kind and fact type. A wanted operation that the engine cannot
+  reach is an engine change, made first.
+- [ ] **Family.** Add the language to `Languages` in `families.go`. Set `PythonHTTPOnly` or `PHPHTTPOnly` when only HTTP entries are
+  read.
+- [ ] **Guidance.** Add the component `language.<family>.<language>` in `descriptors.go`. Without it the catalog is invalid and every
+  scan fails.
+- [ ] **Contracts.** One for the operation, not one for each library, unless the order of decisions ended at specific code.
+  `select.go` checks the `python-` and `php-` prefixes. Some policies list accepted contracts by name (`judge/exposure.go`,
+  `authorization.go`, `account.go`); add the new one there.
+- [ ] **Input component.** A copy with its own ID, chosen in `select.go`.
+- [ ] **Source language.** Extend `sourceLanguage` in `xss_selection.go` when the record can sit in a template or a configuration
+  file.
+- [ ] **Requests of the others unchanged.** `TestExistingFamilyRequestsUnchanged`, `TestFamilyDigestIsolation` and the predecessor
+  tests stay green without new goldens.
+- [ ] **Tests** in the language package, a new entry in `scan/cli/testdata/architecture-baseline.json`, and the paid check.
+- [ ] **Documents.** Analysis guide, coverage page, language support page, and the language row in
+  `docs/scan/detection-capabilities.md`.
+
+## Add a form
+
+- [ ] State the form as a pattern and find the lowest layer that can read it: engine, language package, then contract.
+- [ ] Extend the shared definition first when the form is new for every language, then bind it.
+- [ ] Keep the existing records, with the change off and on
+  ([following more code](scan-design.md#following-more-code-only-adds-records)).
+- [ ] A new recognized control also needs a row in `analysispacks/protection_forms*.go`. That catalog covers JavaScript and TypeScript,
+  and its page `docs/scan/protection-forms.md` is generated.
+- [ ] Update the coverage page: what is now read, and what still is not.
+
+## Create a new analyzer
+
+The families added in November 2026 show the work: exposure and mass assignment
+([PR #42](https://github.com/zazzcode/zazzles/pull/42)), authorization ([PR #43](https://github.com/zazzcode/zazzles/pull/43)), account
+([PR #45](https://github.com/zazzcode/zazzles/pull/45)) and configuration ([PR #46](https://github.com/zazzcode/zazzles/pull/46)). Strategies,
+answer meanings and the Agent reader came after them and are needed now as well.
+
+Start from the closest family and find every place that names it:
+
+```bash
+git grep -nE 'MassAssignment|mass[-_]assignment' -- scan agent ':!*testdata*' ':!*_test.go'
+```
+
+Each hit gets a sibling, or the pull request says why not.
+
+- [ ] **Specification** with the answers to [the questions above](#decide-change-bind-add-a-form-or-create).
+- [ ] **Record.** `analysis/<weakness>.go`: kind, facts, `Validate`. The field in `analysis.go`.
+- [ ] **Producers** in every language that has the operation, in the same deliverable or with the missing languages named.
+- [ ] **Family.** `families.go`: the entry in `Families`, `familyProtocol`, `familyContract` and `contractIDs`.
+- [ ] **Pack.** `analysispacks/<weakness>.go` with protocol, questions, choices, required roles and contracts. Its components in
+  `descriptors.go`, all with their own IDs. `select.go` when the contract is optional or the input component differs.
+- [ ] **Request.** `questionsFor` in `judge/injection.go`; the instruction in `judge/client.go`; the facts in `judge/bundle.go` and
+  `wire_facts.go`. A role that the policy reads and that is not a required role goes into `gateRoles` of `judge/budget.go`, so that a
+  large request keeps it.
+- [ ] **Policy.** `judge/<weakness>.go`, the case in `applyPolicy`, and its table test.
+- [ ] **Finding.** Type and mapping in `finding_types.go`; a describe step in `findings.go`; advice in `guidance.go`; rule and CWE in
+  `sarif.go`.
+- [ ] **Strategy.** A selector for each answer that gives a finding, in `strategies.go`, and the same rows in the
+  [strategy index](../specifications/scan/remediation-strategies/01-strategy-index.md) and its test. Prefer an existing strategy.
+- [ ] **Answer meanings.** Texts in `answer_meaning_texts.go`. Write the two files of the Agent with
+  `go test ./scan/internal/analysispacks -run 'TestStrategyCatalogFiles|TestAnswerMeaningCatalogFile' -update`.
+- [ ] **Readers.** `saved.go` (`savedClaimEndpoint`, `savedCompletenessClaim`) and `saved_protection.go`. In `agent/internal/codescan`:
+  `wire_scan.go`, `wire_evidence.go` (`validClaimEndpoint`), `wire_judgment.go` (`judgmentFamily`) and `wire_protection.go`. Test a
+  saved report of the new kind through both, as `TestDocumentProtocolAcrossReaders` does for document operations.
+- [ ] **Evaluation.** Rows in `.zazz/evaluation/recall-gap-inventory/`, the architecture baseline, and the paid check.
+- [ ] **Documents.** Analysis guide and its index, coverage page and its index, `docs/scan/running-scans.md`, the
+  [analyzer table](../architecture/analysis-packs.md#current-implementation-status) and
+  [finding types](../architecture/finding-types.md).
+
+### What a test tells you, and what it does not
+
+On 2026-12-15 an unfinished family was registered in a build overlay, with its components and nothing else, and all Scan and Agent
+tests were run.
+
+| Forgotten | What happens |
+| --- | --- |
+| A component that the registration names | The catalog is invalid: no scan runs |
+| The family in the expected list | `TestFamilyComponentSelection` fails |
+| Answer meanings | `TestAnswerMeaningsComplete`, `TestWrittenTextsReviewed` and `TestAnswerMeaningCatalogFile` fail |
+| A fixture that sends its questions | `TestAnswerMeaningsMatchRequests` fails |
+| A fixture, policy and strategy that give a finding | `TestEveryConfirmedAnswerHasOneStrategy` fails |
+| Finding type, text, advice, SARIF rule, either reader, documents | **No test failed.** Check them by hand, and write a test for each |
+
+## Merge or remove an analyzer
+
+Merge two analyzers when they ask the same question on the same evidence. Remove specific code when a general way finds the same
+records. Remove an analyzer when its weakness is covered by another one, or when the owner drops the check.
+
+- The comparison is made record by record. No record may be lost, except one that the specification names.
+- The owner decides, because the family name, the finding type and the coverage are visible to users.
+- Saved reports stay readable. Both readers keep the kind, the protocol and the answers. A published finding type or strategy ID is
+  never reused for another meaning.
+- The same change removes the old code, its components, its tests and its documents. Two ways to make the same record do not stay
+  side by side, unless one adds evidence that the other cannot.

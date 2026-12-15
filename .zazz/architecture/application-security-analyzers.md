@@ -2,11 +2,14 @@
 
 [Architecture overview](README.md#overview)
 
-This document owns the design of the application-security families added by the
-[Symfony application-security lane](../specifications/scan/symfony-more-analyzers.md): how they record
-evidence, what they leave to the decision model, and the shared facts later families read. The
-[analysis rules](../../docs/scan/analysis/README.md) own the user-facing rule tables. Branch
-specifications own the decisions and their acceptance evidence.
+This document owns the design of the five families `exposure`, `mass-assignment`, `authorization`, `account` and
+`configuration`: how they record evidence, what they leave to the decision model, and the facts they share. They were added
+for PHP in November 2026 by the [Symfony application-security lane](../specifications/scan/symfony-more-analyzers.md) (PRs 42, 43, 45 and
+46) and read Express applications since [PR #48](https://github.com/zazzcode/zazzles/pull/48). None has a Python adapter (checked
+2026-12-15). Languages, packs and protocols are in the [analyzer table](analysis-packs.md#current-implementation-status).
+
+The [analysis rules](../../docs/scan/analysis/README.md) own the user-facing rule tables. The specifications own the decisions and their
+acceptance evidence. What a new analyzer must touch is in the [analyzer standard](../standards/analyzers.md).
 
 ## Why these families are operation-centered
 
@@ -34,6 +37,9 @@ The scanner records source evidence with a cited contract. It adds no scanner-si
 | --- | --- | --- |
 | `exposure` | The diagnostic operation, what its contract says it reveals, the entry and whether it is served, every dominating condition | Whether the output is internal state and whether a recorded guard restricts the caller |
 | `mass-assignment` | That the property names come from a whole request bag, the write shape, the target class and storage, key guards, the census roles of the target's fields | Whether the names are request-chosen, whether a guard limits them adequately, whether the target has a field the request should not choose |
+| `authorization` | One protected operation, how its record is selected, guards, the access of the entry, peer entries that write the same field | Whether the request selects the record, whether a guard is enough, whether the entry's access is enough |
+| `account` | An account lookup with its two responses; a recovery secret sent by mail; a password digest and its basis | Whether the responses tell an account exists; who receives the secret and how strong it is; whether the input is a password and the digest fast |
+| `configuration` | One setting, its scope and the application facts joined to it | Whether the setting is in effect, whether it is a weakness, whether a mitigation removes it |
 
 A guard is evidence, not a filter. The scanner emits the candidate either way, because whether
 `if ($debug)` or a role check is enough is a judgment. The only "no claim" cases are a missing
@@ -41,7 +47,8 @@ entry (exposure) and a name the code fixes (mass assignment).
 
 ## Security-field census
 
-The census is the shared fact of the lane (lane contract §2.3). For each stored field of a
+The census is the fact that these families share
+([lane contract §2.3](../specifications/scan/symfony-more-analyzers.md#23-facts-a-lower-branch-exposes)). For each stored field of a
 Symfony project it records the roles that source evidence establishes, one evidence item per role
 at the establishing source. It is computed once per project, deterministically, and cached on the
 PHP source set (`langphp/security_fields.go`).
@@ -52,7 +59,7 @@ PHP source set (`langphp/security_fields.go`).
 | `login_identifier` | The entity user provider `property` in `security.yaml`, or `getUserIdentifier()`/`getUsername()` | Custom user providers are not read |
 | `role_source` | Fields `getRoles()` reads, and fields a lifecycle callback reads when it writes one | One step: a call into another method or service records `security_fields_unresolved` |
 | `name_hint` | A closed list of field names | A hint only; it never sets another role |
-| `recovery_secret` | Added by branch 3 | — |
+| `recovery_secret` | A recorded `secret_check` compares the field through its getter ([account security](#account-security-branch-3)) | Added after the other families copied their facts, so no earlier record changes |
 
 Roles come from what the framework or the code does with a field. An application can call its
 privilege flag anything, and the framework contract still finds it; the transfer fixture proves
@@ -67,7 +74,7 @@ A plain-PHP target has no table; its hints are keyed `php-object:<class>.<proper
 (`langjs/owner_reference.go`, specification 22). The owner role is the foreign key of a Sequelize
 `belongsTo` or a Mongoose `ref` to a model holding a credential attribute. Its search, `ownerKeys`,
 follows the owned-model search of `authorization_reads.go` without changing it. It reads one step,
-and non-literal options record `owner_reference_unresolved`. Specification 06 is to reuse it as its
+and non-literal options record `owner_reference_unresolved`. Specification 06, a draft, is to reuse it as its
 identity-field basis. Before the census, `handwrittenOverwrites` drops attributes that registered
 stages or the handler assign as `req.body.<name>`. It reuses `overwrittenFields`, the rule
 generated finale-rest endpoints already apply in `resources.go`. Only a record with an
@@ -95,14 +102,13 @@ enclosing conditions.
 
 Each family is wired like `deserialization` but owns every component it selects:
 `pack.<family>`, `claim.<family>`, `evidence.<family>`, `flow.<family>`,
-`language.<family>.php`, its contract (`api.php-diagnostic-output-v1` for exposure; mass
-assignment has none), and its own copies of the PHP and Symfony input components
+`language.<family>.php` and `language.<family>.javascript`, its contracts (one for PHP and one for Node.js in exposure and
+authorization; mass assignment and configuration have none), and its own copies of the PHP and Symfony input components
 (`source.php-input-<family>-v1`, `source.symfony-input-<family>-v1`). No shared component gains a
 compatibility entry, so no existing selected digest or request changes.
 
-The policy order is lane contract §2.7: protocol, claim facts, required evidence roles,
-inconsistent answers, blocking gaps, Protected, Confirmed, otherwise Review. Facts reach the
-request as `exposure` and `mass_assignment` objects whose evidence is cited by `eN` reference.
+The policy order is in the [analyzer standard](../standards/analyzers.md#what-protected-needs). Facts reach the
+request as one object for each family, such as `exposure` and `mass_assignment`, whose evidence is cited by `eN` reference.
 Finding types are listed in a report only when a record of the kind exists.
 
 ## Information exposure
@@ -122,7 +128,7 @@ terminating; changing that would change existing requests, so the exposure recor
 earlier `if` whose only branch ends in `throw`. Making the shared engine model `throw` is a
 recorded follow-up.
 
-Bounds: debug-mode and profiler configuration (branch 4), exception output, Twig `dump()`.
+Not read: exception output and Twig `dump()`. Debug mode and profiler settings belong to `configuration`.
 
 ## Mass assignment
 
@@ -135,8 +141,8 @@ field exactly as before; the claim cites the same position as its sink and chang
 Form, serializer and request-payload mapping onto an entity are recorded with a named gap: their
 field sets depend on form types, serializer groups and validation that this version does not read.
 
-Bounds: one census step, no Doctrine XML or YAML mapping, no `extract`/`parse_str`, no named-setter
-authorization (branch 2).
+Bounds in PHP: one census step, no Doctrine XML or YAML mapping, no `extract`/`parse_str`. A write through a named setter is
+a question of authorization.
 
 ## Authorization
 
@@ -144,10 +150,10 @@ Record shape (`analysis.AuthorizationFacts`): facets, subject class and provenan
 operation, census fields, guards, `method_safe`, peer access and, for an address guard,
 the ids of SSRF uses in the same report. One candidate per operation per entry. Protocol
 `authorization-components-v9` (Symfony branch 3 judges listed roles by who holds them; hardening 3 adds the `written_values` fact of an update and names an object-level read in the access question). Required roles: `subject_selection`, `protected_operation`,
-`entry_access`, `control_flow`. Contract `php-authorization-operation-v1`.
+`entry_access`, `control_flow`. Contracts `php-authorization-operation-v1` and `node-authorization-operation-v1`.
 
-Entry access is context. It is computed from `access_control`, firewalls and
-`IsGranted` before the action is walked, and it never protects another family's claim.
+Entry access is context. In PHP it is computed from `access_control`, firewalls and
+`IsGranted` before the action is walked, in Express from the middleware chain. It never protects another family's claim.
 The design is [entry access and authorization](entry-access-and-authorization.md).
 
 Bounds: one private helper, no voters or expressions beyond a gap, no trusted-proxy
@@ -170,8 +176,8 @@ records the supported storage bindings, HTTP response forms and release evidence
 
 ## Account security (branch 3)
 
-[Branch 3](../specifications/scan/symfony-more-analyzers-3.md) adds family `account` with three
-kinds and protocol `account-components-v2`. The registration gains `KindQuestions`, set by
+[Branch 3](../specifications/scan/symfony-more-analyzers-3.md) of the lane added family `account` with three
+kinds and protocol `account-components-v2`. The registration has `KindQuestions`, set by
 this family only, so each kind is asked its own questions from one claim component. The
 operation contract is optional per kind, as for `pollution`: enumeration has none.
 
@@ -227,7 +233,11 @@ fast algorithm or names such a class by `id`, or (plain PHP) when a digest of a 
 value reaches a SQL column that a `SELECT` compares. Class and configuration records belong
 to the firewall's form-login check-path entry, where Symfony verifies passwords, or to the
 project's first entry when no check path resolves: the claim needs no HTTP entry of its own.
-A variable name establishes nothing.
+A variable name establishes nothing. In JavaScript the record is made where a `crypto` digest is stored by a model setter or compared
+with a credential column (`langjs/account.go`).
+
+**JavaScript.** Enumeration reads Sequelize and Mongoose finders in Express entries without a login (`langjs/enumeration.go`). Recovery
+delivery has no JavaScript adapter: its policy accepts the two PHP mail contracts only.
 
 **Gaps.** `response_unresolved`, the entry-access gaps of branch 2 (blocking for
 enumeration), `password_digest_unmodeled` for `crypt` and `hash_pbkdf2` (blocking).
@@ -235,5 +245,7 @@ Recovery has no specific gap; an unmodeled mail client makes no record.
 
 ## Configuration (branch 4)
 
-Filled by [branch 4](../specifications/scan/symfony-more-analyzers-4.md): framework and deployment
-configuration checks and SSRF through a shell URL client.
+The design is in [configuration analysis](configuration-analysis.md): allow-listed framework and deployment files, scopes, checks and
+joined application facts. [Branch 4](../specifications/scan/symfony-more-analyzers-4.md) added it, together with SSRF through a shell URL
+client, which is a contract of the `ssrf` family. In JavaScript the family reads session-cookie options and directory-listing
+middleware (`langjs/configuration.go`).

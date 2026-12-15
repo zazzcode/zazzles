@@ -148,12 +148,15 @@ installed copies come from these assets. Keep the guidance generic.
 
 Decide eligibility from saved Scan evidence only. Triage requires
 `scan-inspect --evidence`; the agent joins each item's `use_id` to its
-`judgments` row. By owner decision on 2026-12-14 the scope is deliberately
-limited to the MongoDB document operation: the item's `kind` is
-`nosql_query_candidate` and the row's `api_model_id` is
-`mongodb-document-query-v1`. The kind alone is not enough, because the
+`judgments` row. By owner decisions on 2026-12-14 the scope is deliberately
+limited to the MongoDB document operation and the Mongoose operation
+contracts: the item's `kind` is `nosql_query_candidate` and the row's
+`api_model_id` is `mongodb-document-query-v1`, `mongoose-model-query-v1`,
+`mongoose-model-query-v2`, `mongoose-path-id-objectid-v1` or
+`mongoose-find-by-id-objectid-v1`. The kind alone is not enough, because the
 scanner also gives that kind to verified ORM filter-object calls
-(`prisma-filter-object-v1`). Those items, every other kind (including judged
+(`prisma-filter-object-v1`) and MarsDB collection calls
+(`marsdb-collection-v1`). Those items, every other kind (including judged
 SQL and XSS Review items) and rows with a null `api_model_id` keep the
 earlier rule and stay open until fresh Scan evidence supports a repair.
 
@@ -215,8 +218,9 @@ use, an ORM filter use of the same kind, an unmodeled use and an unsafe
 label, and `TestScanInspectJudgments` in `agent/cli/scan_test.go` for the
 field on saved evidence and unchanged default output. Each fails on the assets before this change. They
 pin the eligibility rule and its placement before repair selection, the
-operation list read from its bullets only, with an ORM filter of the same
-kind, an unmodeled use and judged SQL and XSS Review items excluded, the
+operation list read from its bullets only as the exact eligible set, with an
+ORM filter and a MarsDB collection of the same kind, an unmodeled use and
+judged SQL and XSS Review items excluded, the
 not-eligible-by-default rule and operator step, each disposition's proof,
 the scope question, the triage record, verification wording and the
 existing isolation rules. Existing installed-content tests stay green.
@@ -242,6 +246,20 @@ saved operation contract, exposed as `api_model_id` under `--evidence`.
 Require `--evidence` for triage, treat partial judgment as a recorded limit,
 record holds and blockers, keep every triaged item open until independent
 acceptance, and qualify Go's eligibility role in `SKILL.md`.
+
+2026-12-14 · Owner decision · Triage also covers the Mongoose operation
+contracts `mongoose-model-query-v1`, `mongoose-model-query-v2`,
+`mongoose-path-id-objectid-v1` and `mongoose-find-by-id-objectid-v1`, all
+of kind `nosql_query_candidate`. ORM filter objects
+(`prisma-filter-object-v1`), MarsDB (`marsdb-collection-v1`), every other
+kind and rows with a null `api_model_id` stay excluded. The Scan
+JavaScript analyzer assigns the first two and the last to
+`nosql_query_candidate` uses (`langjs/checks.go`,
+`langjs/mongoose_query_context.go`, `langjs/mongoose_path_id.go`). No
+current analyzer assigns `mongoose-path-id-objectid-v1`. Scan still
+defines it as a NoSQL contract (`analysispacks/nosql.go`) and its report
+and judge code handle it for that kind, so a saved report can carry it.
+`TestInstallInvestigationTriageKindScope` asserts the exact eligible set.
 
 ## Build tools and reconcile the baseline
 

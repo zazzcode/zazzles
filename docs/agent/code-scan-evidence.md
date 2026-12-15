@@ -72,20 +72,24 @@ defines this triage. The agent meets it before selecting work.
 Triage reads `scan-inspect --evidence` and joins each item's `use_id` to
 its `judgments` row. An item is eligible when all of these hold:
 
-- Its `kind` is `nosql_query_candidate` and the row's `api_model_id` is
-  `mongodb-document-query-v1`, the MongoDB document operation.
+- Its `kind` is `nosql_query_candidate` and the row's `api_model_id` names
+  one of the listed operations: `mongodb-document-query-v1`, the MongoDB
+  document operation, or a Mongoose operation contract
+  (`mongoose-model-query-v1`, `mongoose-model-query-v2`,
+  `mongoose-path-id-objectid-v1` or `mongoose-find-by-id-objectid-v1`).
 - The intake is bound and the item's `action` is `investigate`.
 - Its `status` is `needs_review`, `needs_evidence` or `supported_potential`.
 - Its `assessment_state` is `completed` and the row shows `completed`, or
   `reused` from a completed origin.
 
-By owner decision on 2026-12-14, triage covers only this operation. The
+By owner decisions on 2026-12-14, triage covers only these operations. The
 kind alone is not enough: the scanner also uses `nosql_query_candidate`
-for ORM filter objects, which carry a different `api_model_id`, such as
-`prisma-filter-object-v1`. Those items, items of other kinds such as judged
-SQL or XSS Review items, and rows with a null `api_model_id` stay open until
-fresh Scan evidence supports a repair. A later decision adds an entry to
-the single triage operation list in the source handoff.
+for other operation contracts, such as ORM filter objects
+(`prisma-filter-object-v1`) and MarsDB collections (`marsdb-collection-v1`).
+Those items, items of other kinds such as judged SQL or XSS Review items,
+and rows with a null `api_model_id` stay open until fresh Scan evidence
+supports a repair. A later decision adds an entry to the single triage
+operation list in the source handoff.
 
 A false `execution_complete` means the judgment is partial. It stays
 inconclusive for verification. For triage the agent records it as a limit

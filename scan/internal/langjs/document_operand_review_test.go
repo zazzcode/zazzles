@@ -103,7 +103,8 @@ export default async function handler(req, res) {
 
 // TestDocumentOperandFactsRecallKept: under recall-first, the weakness-exposing
 // observations stay on the forms that the earlier safe-leaning families cleared:
-// the body value beside a typeof-checked sibling is still described.
+// the body value beside siblings typeof-checked by their bindings in the same
+// const pattern is still described.
 func TestDocumentOperandFactsRecallKept(t *testing.T) {
 	handler := `export default async function handler(req, res) {
   const { name, secret, invite } = req.body || {};
@@ -121,7 +122,8 @@ func TestDocumentOperandFactsRecallKept(t *testing.T) {
 
 // TestDocumentOperandFactsNonStoppingWording: the sentence about a check that
 // does not return says only that this statement does not stop the request; a
-// later statement may still stop it.
+// later statement may still stop it. It says what the branch contains, then a
+// rule of JavaScript.
 func TestDocumentOperandFactsNonStoppingWording(t *testing.T) {
 	handler := `export default async function handler(req, res) {
   const { name } = req.body || {};
@@ -130,7 +132,7 @@ func TestDocumentOperandFactsNonStoppingWording(t *testing.T) {
   return res.json(await items.findOne({ name }));
 }`
 	joined := strings.Join(operandFactTexts(operandRecord(t, handler, nil)), "\n")
-	if !strings.Contains(joined, "so this statement does not stop the request when its test is true") {
+	if !strings.Contains(joined, "The `if` statement at line 5 tests `typeof name !== 'string'`; its branch contains no `return`, `throw`, `break` or `continue` statement. When the branch runs to its end, the statements after the `if` statement run next.") {
 		t.Errorf("the non-stopping check is not described:\n%s", joined)
 	}
 	if strings.Contains(joined, "still run") {

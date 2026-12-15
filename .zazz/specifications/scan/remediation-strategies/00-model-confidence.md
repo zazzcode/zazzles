@@ -90,6 +90,25 @@ that the code is vulnerable. The installed source handoff adds one bullet under 
 > does not make code safe and a high value does not prove a weakness. Never skip, close or rank down an item because of it.
 > When `status_from_assessment` is false, a scanner rule set the status and the answers did not.
 
+Below the bullet, a short subsection "Read the model's answers" tells an agent how to read a row, because a target
+application receives only the installed guides and not `docs/agent/`. It holds one worked example row, with one sentence
+that reads it out, and says in plain words:
+
+- `probability` against `runner_up.probability`: a small gap means a close call. `confidence` is the provider's separate
+  figure and is never compared with the runner-up.
+- null in a row's `probability`, `confidence` or `runner_up` means the provider did not report the value, not zero.
+- An empty `model_answers` means there is no model answer to show and says nothing about safety.
+- `status_from_assessment: false` means a scanner rule set the status, not the answers.
+- `model_answers_from` with `path_group`: the rows show one group of paths and the status covers every group, so the
+  agent checks the other paths in the code.
+- What a question asks: the packet names each question and answer but does not define them, and no installed file does.
+  The agent reads their meaning from the item's `finding` text and the cited code: `finding.use_protection` quotes the
+  answers, while the summary, validation and uncertainty text is partly fixed. It records an open question instead of
+  guessing. The guide holds no list of questions.
+
+The example is the only text in "Read the packet" that may state an amount. It is pinned word for word and validated
+against the packet schema's row definition, so any other amount, including a threshold beside the example, fails.
+
 Earlier work found that no cut-off separates true from false
 ([learnings, rule 19](../../../learnings/detection-generalization/README.md#the-working-rules-what-to-send-the-judge-and-what-to-ask)).
 
@@ -116,7 +135,7 @@ Earlier work found that no cut-off separates true from false
 | AC-4 | Two reports that differ only in confidence give the same items, statuses, actions, holds and order in intake and packet, and the same counts and order in HTML | `TestConfidenceChangesNothingElse` in `agent/internal/codescan` and in `scan/internal/report` |
 | AC-5 | HTML shows the line directly under the summary and for each grouped caller, says "confidence not reported", "No model answer", the path-group note and the scanner-rule note in their cases, and escapes values | `TestHTMLModelAnswers` |
 | AC-6 | The packet validates against its schema. `scan-inspect` goldens and saved reports are byte-identical | Existing goldens, schema test |
-| AC-7 | Both installed copies of the handoff hold the bullet. Removing "Never skip, close or rank down" fails a test | `TestInstallPacketReading` |
+| AC-7 | Both installed copies of the handoff hold the bullet and the reading subsection of 4.3. Removing "Never skip, close or rank down" or any reading point fails a test. Outside the pinned example the section fails on any digit, on any fraction or percent word (percent, per cent, percentage, half, quarter, third, fourth, fifth, tenth, hundredth and plurals), and on any number word from zero to twenty, the tens and hundred in a sentence or list item that names confidence, probability or score; "one answer" and "one group" stay legal. The example row validates against the packet schema's row definition | `TestInstallPacketReading`, `TestPacketReadingThresholdGuard`, `TestPacketGuideExampleMatchesSchema` |
 
 ## 8. Execution
 
@@ -152,3 +171,12 @@ No paid call. Open questions: none.
 - 2026-12-15 · Wording after the delta review. The probability is described as the probability the provider reported for
   this answer, not as a share among the choices: only one provider's adapter checks that the probabilities cover every
   choice and add up. No behavior change.
+- 2026-12-15 · At the owner's request the installed guide also tells an agent how to read a `model_answers` row: a worked
+  example, the probability gap, confidence apart, null, an empty list, the scanner-rule flag, path groups and where the
+  meaning of a question comes from. Nothing installed defines a question or an answer; the guide says so and points to
+  the finding text and the cited code. The digit guard now exempts only the pinned example. A proposed follow-up, outside
+  this slice, carries each question's and answer's meaning from the judge's own question definitions into the saved
+  assessment and the packet row.
+- 2026-12-15 · After review: the threshold guard also rejects fraction, percent and number words that state an amount,
+  as AC-7 lists; the null rule is scoped to a row's fields, since `model_answers_from.group_key` is null for a record not
+  judged in path groups; and the guide says that only `finding.use_protection` quotes the answers.

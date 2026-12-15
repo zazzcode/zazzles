@@ -57,7 +57,7 @@ Triage operation list:
 - Kind `nosql_query_candidate` with `api_model_id`
   `mongoose-model-query-v2`, a Mongoose model query for a pinned version.
 - Kind `nosql_query_candidate` with `api_model_id`
-  `mongoose-path-id-objectid-v1`, a Mongoose `findById` of a URL parameter.
+  `mongoose-path-id-objectid-v1`, a Mongoose `findById` of an Express route parameter.
 - Kind `nosql_query_candidate` with `api_model_id`
   `mongoose-find-by-id-objectid-v1`, a Mongoose `findById` on a model with
   the default ObjectId `_id`.

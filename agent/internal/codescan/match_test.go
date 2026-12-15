@@ -628,8 +628,8 @@ func documentRows(t *testing.T, side boundCapture, result Comparison) map[string
 			}
 		}
 	}
-	if len(rows) != 5 {
-		t.Fatalf("want 5 document operation rows, got %d", len(rows))
+	if len(rows) != 6 {
+		t.Fatalf("want 6 document operation rows, got %d", len(rows))
 	}
 	return rows
 }
@@ -748,6 +748,32 @@ func TestOperandRoleComparison(t *testing.T) {
 		row := rows["/count c.findOne({ k: req.body.k })"]
 		want := successor("/count", "c.countDocuments({ j: req.body.j })")
 		if row.Relation != "ambiguous" || !slices.Equal(row.CandidateIDs, []string{want}) || row.Outcome != "held" {
+			t.Errorf("%+v", row)
+		}
+	})
+	t.Run("repair of the update value only", func(t *testing.T) {
+		// Two fields of one request object, one in the filter and one in the
+		// update. Converting the update value leaves both dependencies' roles.
+		before := "c.updateOne({ _id: b.id }, { $set: { name: b.name } })"
+		repaired := successor("/rename", "c.updateOne({ _id: b.id }, { $set: { name: String(b.name) } })")
+		roles := func(side boundCapture, finding string) []descriptorOperand {
+			for _, claim := range side.manifest.Claims {
+				if claim.FindingID == finding {
+					return claim.Descriptor.Operands
+				}
+			}
+			t.Fatalf("no claim for %s", finding)
+			return nil
+		}
+		want := []descriptorOperand{{DependencyIndex: 0, Roles: []string{"filter"}}, {DependencyIndex: 1, Roles: []string{"update"}}}
+		if got := roles(with, operandFindingFor(t, with, "/rename", before)); !reflect.DeepEqual(got, want) {
+			t.Fatalf("before roles %v", got)
+		}
+		if got := roles(after, repaired); !reflect.DeepEqual(got, want) {
+			t.Fatalf("after roles %v", got)
+		}
+		row := rows["/rename "+before]
+		if !slices.Equal(row.CandidateIDs, []string{repaired}) || row.Outcome != "held" {
 			t.Errorf("%+v", row)
 		}
 	})

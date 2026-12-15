@@ -29,6 +29,13 @@ async function pair(req, res) {
   res.json({ a, b })
 }
 
+async function rename(req, res) {
+  const c = db.collection('items')
+  const b = req.body
+  await c.updateOne({ _id: b.id }, { $set: { name: b.name } })
+  res.json({})
+}
+
 function list(req, res) {
   exec('ls ' + req.query.dir)
   res.json({})
@@ -42,6 +49,7 @@ app.post('/lookup', lookup)
 app.post('/assign', assign)
 app.post('/count', count)
 app.post('/pair', pair)
+app.post('/rename', rename)
 app.get('/list', list)
 app.get('/greet', greet)
 app.listen(3000)

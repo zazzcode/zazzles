@@ -143,7 +143,7 @@ func (w operandWalk) slot(i int) string {
 func (w operandWalk) dependency(d analysis.Dependency) ([]analysis.OperandPosition, bool) {
 	var out []analysis.OperandPosition
 	for ai, arg := range w.args {
-		occurrences := w.occurrences(d, arg)
+		occurrences, truncated := w.occurrences(d, arg)
 		if len(occurrences) == 0 {
 			continue
 		}
@@ -153,6 +153,10 @@ func (w operandWalk) dependency(d analysis.Dependency) ([]analysis.OperandPositi
 		}
 		for _, o := range occurrences {
 			position, reason, path := w.position(slot, ai, arg, o)
+			if truncated {
+				// The reference search stopped at its bound in this argument.
+				position, reason, path = "unknown", "walk_limit", nil
+			}
 			e := analysis.OperandPosition{Slot: &slot, Position: position, At: o.at, Read: analysis.OperandReadLiteral, KeyPath: path}
 			if reason != "" {
 				e.Reason = &reason
@@ -163,9 +167,17 @@ func (w operandWalk) dependency(d analysis.Dependency) ([]analysis.OperandPositi
 	return out, len(out) > 0
 }
 
-// occurrences lists the innermost occurrences of d inside arg.
-func (w operandWalk) occurrences(d analysis.Dependency, arg *sitter.Node) []operandOccurrence {
+// occurrences lists the innermost occurrences of d inside arg, and whether
+// the reference search stopped at its bound.
+//
+// A name that resolves to one of d's declarations is d only where d's own
+// chain reads it: when d has a later transfer inside the call's arguments,
+// the name must lie inside the first such transfer. A name read as the object
+// of a member access is never an occurrence: the flow records the member read
+// as a transfer of the dependency for that member.
+func (w operandWalk) occurrences(d analysis.Dependency, arg *sitter.Node) ([]operandOccurrence, bool) {
 	root := w.m.tree.RootNode()
+	start, end := int(w.args[0].StartByte()), int(w.args[len(w.args)-1].EndByte())
 	var found []operandOccurrence
 	inside := func(e analysis.Evidence) *sitter.Node {
 		if e.Span.File != w.m.file || e.Span.StartByte < int(arg.StartByte()) || e.Span.EndByte > int(arg.EndByte()) {
@@ -176,10 +188,20 @@ func (w operandWalk) occurrences(d analysis.Dependency, arg *sitter.Node) []oper
 	if n := inside(d.Source); n != nil {
 		found = append(found, operandOccurrence{n, d.Source, true})
 	}
-	for _, t := range d.Transfers {
+	for k, t := range d.Transfers {
 		if n := inside(t); n != nil {
-			found = append(found, operandOccurrence{n, t, false})
+			found = append(found, operandOccurrence{n, t, valueItself(w.m, d, k)})
 		}
+	}
+	// firstRead is the span of the first transfer after j inside the
+	// arguments, if any.
+	firstRead := func(j int) (analysis.Span, bool) {
+		for _, t := range d.Transfers[j+1:] {
+			if t.Span.File == w.m.file && t.Span.StartByte >= start && t.Span.EndByte <= end {
+				return t.Span, true
+			}
+		}
+		return analysis.Span{}, false
 	}
 	visited := 0
 	var walk func(*sitter.Node)
@@ -195,10 +217,14 @@ func (w operandWalk) occurrences(d analysis.Dependency, arg *sitter.Node) []oper
 		case "arrow_function", "function_expression", "function", "generator_function", "class", "method_definition":
 			return
 		case "identifier", "shorthand_property_identifier":
+			if p := n.Parent(); p != nil && (p.Kind() == "member_expression" || p.Kind() == "subscript_expression") && sameNode(p.ChildByFieldName("object"), n) {
+				return
+			}
 			if b := resolveLexical(w.m, n); b != nil {
 				for j, t := range d.Transfers {
 					if t.Span.File == w.m.file && b.declares(t.Span) && (t.Kind == "assignment" || t.Kind == "field_projection" || t.Kind == "parameter_binding") {
-						if !b.written(w.m) {
+						read, later := firstRead(j)
+						if !b.written(w.m) && (!later || read.StartByte <= int(n.StartByte()) && int(n.EndByte()) <= read.EndByte) {
 							found = append(found, operandOccurrence{n, t, valueItself(w.m, d, j)})
 						}
 						break
@@ -212,6 +238,13 @@ func (w operandWalk) occurrences(d analysis.Dependency, arg *sitter.Node) []oper
 		}
 	}
 	walk(arg)
+	// A member read inside a longer member read of the same dependency is
+	// the path to it, not a place it lands.
+	found = slices.DeleteFunc(found, func(o operandOccurrence) bool {
+		return o.at.Kind == "property_read" && slices.ContainsFunc(found, func(x operandOccurrence) bool {
+			return x.at.Kind == "property_read" && nodeContains(x.node, o.node) && !sameNode(x.node, o.node)
+		})
+	})
 	// Keep only occurrences that contain no other occurrence.
 	var out []operandOccurrence
 	for i, o := range found {
@@ -226,7 +259,7 @@ func (w operandWalk) occurrences(d analysis.Dependency, arg *sitter.Node) []oper
 			out = append(out, o)
 		}
 	}
-	return out
+	return out, visited >= maxOperandSearchNodes
 }
 
 func nodeContains(outer, inner *sitter.Node) bool {
@@ -403,6 +436,13 @@ func (w operandWalk) relation(p, n *sitter.Node) (*operandStep, bool, bool) {
 // classifyPath reads a top-down path. It returns "" for a shape it does not
 // recognize.
 func classifyPath(slot, method string, arrayArgument bool, path []operandStep) string {
+	// A spread with further steps below it spreads a literal object: its keys
+	// join the enclosing object, so the step is dropped. Only a spread of the
+	// value itself supplies keys and values.
+	if len(path) > 0 && path[len(path)-1].kind == stepSpread {
+		return "keys_and_values"
+	}
+	path = slices.DeleteFunc(slices.Clone(path), func(s operandStep) bool { return s.kind == stepSpread })
 	queryLanguage := slot == "filter" || slot == "pipeline" || slot == "update" && arrayArgument
 	for j := len(path) - 1; j >= 0; j-- {
 		s := path[j]
@@ -411,8 +451,6 @@ func classifyPath(slot, method string, arrayArgument bool, path []operandStep) s
 			return "key"
 		case stepComputedPair:
 			return ""
-		case stepSpread:
-			return "keys_and_values"
 		case stepRegExp:
 			if queryLanguage {
 				return "pattern"
@@ -545,9 +583,11 @@ func literalKey(m *sourceModule, key *sitter.Node) (string, bool) {
 }
 
 // valueItself reports that dependency d's value at its transfer j is the
-// source value itself: every step from the source to that declaration is a
-// declaration in the sink module whose initializer, without parentheses and
-// type casts, is exactly the previous step or an unwritten name declared by it.
+// source value itself or a field read from it: every step from the source to
+// that transfer is in the sink module and reads exactly the previous step,
+// without parentheses and type casts, or an unwritten name declared by it. The
+// steps are a declaration, a shorthand or renamed destructuring, an await, a
+// member read by name, and a request parameter read by `.get('name')`.
 func valueItself(m *sourceModule, d analysis.Dependency, j int) bool {
 	if d.Source.Span.File != m.file {
 		return false
@@ -571,40 +611,77 @@ func valueItself(m *sourceModule, d analysis.Dependency, j int) bool {
 			}
 			init = n.ChildByFieldName("value")
 		case "field_projection":
+			if n.Kind() == "string_fragment" && t.Span.StartByte >= prev.StartByte && t.Span.EndByte <= prev.EndByte {
+				continue // the parameter name inside a request read already taken
+			}
 			init = projectionInitializer(n)
-		case "await":
+		case "await", "await_request_read":
 			if n.Kind() != "await_expression" || n.NamedChildCount() != 1 {
 				return false
 			}
 			init = n.NamedChild(0)
+		case "property_read":
+			if n.Kind() != "member_expression" || n.ChildByFieldName("property") == nil || n.ChildByFieldName("property").Kind() != "property_identifier" {
+				return false
+			}
+			init = n.ChildByFieldName("object")
+		case "request_read":
+			init = parameterGetReceiver(m, n)
 		default:
 			return false
 		}
-		init = unwrapTS(init)
-		if init == nil {
+		if !readsStep(m, unwrapTS(init), prev) {
 			return false
-		}
-		if !(int(init.StartByte()) == prev.StartByte && int(init.EndByte()) == prev.EndByte) {
-			if init.Kind() != "identifier" {
-				return false
-			}
-			b := resolveLexical(m, init)
-			if b == nil || b.written(m) || !b.declares(prev) {
-				return false
-			}
 		}
 		prev = t.Span
 	}
 	return true
 }
 
+// readsStep: n is exactly the previous step, or an unwritten name declared by it.
+func readsStep(m *sourceModule, n *sitter.Node, prev analysis.Span) bool {
+	if n == nil {
+		return false
+	}
+	if int(n.StartByte()) == prev.StartByte && int(n.EndByte()) == prev.EndByte {
+		return true
+	}
+	if n.Kind() != "identifier" {
+		return false
+	}
+	b := resolveLexical(m, n)
+	return b != nil && b.declares(prev) && !b.written(m)
+}
+
+// parameterGetReceiver is the receiver of `receiver.get('name')` with one
+// string argument, or nil.
+func parameterGetReceiver(m *sourceModule, n *sitter.Node) *sitter.Node {
+	if n.Kind() != "call_expression" {
+		return nil
+	}
+	fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
+	if fn == nil || args == nil || fn.Kind() != "member_expression" || memberName(m, fn) != "get" {
+		return nil
+	}
+	if list := namedArgs(args); len(list) != 1 || list[0].Kind() != "string" {
+		return nil
+	}
+	return fn.ChildByFieldName("object")
+}
+
 // projectionInitializer is the initializer of a declaration `const { name } =
 // init` (or `{ name = fallback }`) whose shorthand pattern is n, or nil.
 func projectionInitializer(n *sitter.Node) *sitter.Node {
-	if n.Kind() != "shorthand_property_identifier_pattern" {
+	p := n.Parent()
+	if n.Kind() == "property_identifier" && p != nil && p.Kind() == "pair_pattern" && sameNode(p.ChildByFieldName("key"), n) {
+		// `{ key: name }` reads key; the flow records the key's span.
+		if v := p.ChildByFieldName("value"); v == nil || v.Kind() != "identifier" {
+			return nil
+		}
+		n, p = p, p.Parent()
+	} else if n.Kind() != "shorthand_property_identifier_pattern" {
 		return nil
 	}
-	p := n.Parent()
 	if p != nil && p.Kind() == "object_assignment_pattern" && sameNode(p.ChildByFieldName("left"), n) {
 		p = p.Parent()
 	}

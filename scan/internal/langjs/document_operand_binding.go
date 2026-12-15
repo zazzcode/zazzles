@@ -130,6 +130,11 @@ func resolveLexical(m *sourceModule, ref *sitter.Node) *lexicalBinding {
 				}
 			case "required_parameter", "optional_parameter":
 				b.decl = append(b.decl, p)
+			case "pair_pattern":
+				// `{ key: name }`: the flow records the projection at the key.
+				if sameNode(p.ChildByFieldName("value"), id) && p.ChildByFieldName("key") != nil {
+					b.decl = append(b.decl, p.ChildByFieldName("key"))
+				}
 			}
 		}
 		return b

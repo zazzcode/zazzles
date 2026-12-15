@@ -181,8 +181,8 @@ func checkOperandRoleCapture(t *testing.T, name string, without bool, findings [
 			t.Fatalf("%s: judgment must be disabled in the fixture", name)
 		}
 	}
-	if documents != 5 {
-		t.Fatalf("%s: %d document operations, want 5", name, documents)
+	if documents != 6 {
+		t.Fatalf("%s: %d document operations, want 6", name, documents)
 	}
 }
 

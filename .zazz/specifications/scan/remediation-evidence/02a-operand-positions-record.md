@@ -126,7 +126,14 @@ dependency inside the call's argument list is either:
    resolves lexically (through the module's binding index, never by comparing names) to a declaration whose node span
    equals a saved transfer of that dependency of kind `assignment`, `field_projection` or `parameter_binding`.
 
-For each argument keep the innermost occurrence. A dependency with no occurrence in any argument gets one entry with
+A bound reference belongs to a dependency only where that dependency's own chain reads it. When the dependency has
+a transfer after the matched declaration inside the argument list, the reference must lie inside the first such
+transfer. A name read as the object of a member access is never an occurrence: the flow records the member read as a
+transfer of the dependency for that member, so `b.id` in the filter and `b.name` in the update give each dependency its
+own slot, and a whole-object use such as `{ ...b }` or `doc: b` belongs only to the dependency for the object itself.
+
+For each argument keep the innermost occurrence; a member read inside a longer member read of the same dependency is
+dropped in favor of the longer one. A dependency with no occurrence in any argument gets one entry with
 `slot: null`, `position: unknown`, `reason: slot_unknown`. If any occurrence of a dependency would get `slot: null`,
 the walk emits only that single null-slot entry for the dependency.
 
@@ -145,7 +152,7 @@ by the nearest enclosing construct:
 | `expression` | under `$expr`, or in an `expressionStages` stage of an `aggregate` pipeline or of an update whose argument 1 is an array |
 | `pattern` | under `$regex`, or the argument of a `RegExp` constructor whose result is placed in the argument |
 | `key` | a computed key (see the pair rule above) |
-| `keys_and_values` | a spread element, or the operand of an update operator in a non-pipeline update (`$set`, `$setOnInsert`, `$inc`, `$push`, `$addToSet`, `$unset`, `$rename`, `$min`, `$max`, `$mul`, `$pull`) |
+| `keys_and_values` | a spread element whose operand is the value itself (a spread of a literal object, also inside a choice such as `...(x && { k: x })`, adds its keys to the enclosing object: the spread step is dropped and the rest classified), or the operand of an update operator in a non-pipeline update (`$set`, `$setOnInsert`, `$inc`, `$push`, `$addToSet`, `$unset`, `$rename`, `$min`, `$max`, `$mul`, `$pull`) |
 | `operator_value` | the operand of `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$all`, `$size` |
 | `field_value` | the value of a literal key with only `$and`, `$or` or `$nor` arrays above it |
 | `field_name` | the whole `field` argument and the request value itself (as for `whole`) |
@@ -199,6 +206,7 @@ different roles (the SQL text and parameter transition stays the only one).
 | `scan/internal/analysis/analysis.go` | modified | `CandidateUse.OperandPositions`, JSON `operand_positions`, omitted when nil |
 | `scan/internal/analysis/claims.go`, `saved_evidence.go` | modified | Roles from saved entries; saved validation |
 | `scan/internal/langjs/document_operand_positions.go` | new | §4.3 |
+| `scan/internal/langjs/document_operand_binding.go` | new | Lexical resolution of a reference to its declaration, and the write check, for §4.3 |
 | `scan/internal/langjs/document_operand_facts.go` | modified | Share the literal-argument walk; fact output byte-identical |
 | `scan/internal/langjs/analysis.go`, `xss_cross_tier.go` | modified | Call site; remap |
 | `scan/cli/analysis.go` | modified | Projection and validation call sites |
@@ -250,7 +258,7 @@ other checks).
 | AC-5 | Request bytes and Use IDs equal those with `OperandPositions` cleared for every AC-1 and AC-3 record | `TestRequestIgnoresOperandPositions` |
 | AC-6 | Validation, both readers: out-of-range dependency, unknown value (`invalid_schema`), changed slot (descriptor check), `at` not a transfer or source, wrong order, edited `existing_fact` entry; a report without the field derives today's roles and validates | `TestSavedOperandPositions`, `TestDescriptorOperandPositions` |
 | AC-7 | Vocabulary parity with the schema enums in both packages | `TestOperandVocabularySchemaParity` |
-| AC-8 | Comparison on `scan/testdata/remediation/operand-roles`: (a) the same tree captured without and with `operand_positions` (receipts with distinct scanner versions): relation `matched`, basis `snapshot`, hold `scanner_changed`, outcome from `successorOutcome` (`held` for the fixture's investigate item); (b) a capture where one dependency's recorded roles differ on both sides does not match by snapshot; (c) `c.find({ k: req.body.k })` repaired to `c.find({ k: { $eq: String(req.body.k) } })`: relation `moved`, basis `logical`, outcome `held` (`review_disposition_required`); (d) the value moved from `filter` to `update`: original `missing`, candidate `new`, and a reviewed `moved` edge is rejected; (e) a removed `find` plus a new unrelated operation with a filter dependency on the same collection binding in the same handler: relation `moved` (a known property of the fingerprint, which has no method name for document operations); outcome `held` because judgment is disabled in the fixture; (f) two such operations on both sides: `ambiguous` | `TestOperandRoleComparison` |
+| AC-8 | Comparison on `scan/testdata/remediation/operand-roles`: (a) the same tree captured without and with `operand_positions` (receipts with distinct scanner versions): relation `matched`, basis `snapshot`, hold `scanner_changed`, outcome from `successorOutcome` (`held` for the fixture's investigate item); (b) a capture where one dependency's recorded roles differ on both sides does not match by snapshot; (c) `c.find({ k: req.body.k })` repaired to `c.find({ k: { $eq: String(req.body.k) } })`: relation `ambiguous` with the one repaired candidate through a `possible` edge, outcome `held` (see the note below); (d) the value moved from `filter` to `update`: original `missing`, candidate `new`, and a reviewed `moved` edge is rejected; (e) a removed `find` plus a new unrelated operation with a filter dependency on the same collection binding in the same handler: relation `ambiguous` with that one candidate through a `possible` edge (the weak edge, like the fingerprint, has no method name for document operations); outcome `held`; (f) two such operations on both sides: `ambiguous`; (g) two fields of one request object, one in the filter and one in the update: repairing only the update value leaves both dependencies' roles unchanged. Note on (c) and (e): JavaScript callables have no name in the saved report, so no JavaScript claim has a complete comparison identity: no logical edge forms, and `mappingCompatible` accepts no reviewed edge for one. An edited inline handler comes out `missing` plus `new`. This limit predates this slice | `TestOperandRoleComparison` |
 | AC-9 | Gates in the README pass | Run log |
 
 ## 9. Test strategy
@@ -371,3 +379,22 @@ the invariants:
   operand-roles fixture adds command and rendering routes for projected entries. AC-4 rows are
   `TestClaimDescriptorOperandUnrecorded`. The literal-argument walk is separate from `documentOperandFacts`, whose file
   is unchanged.
+
+2026-12-15 · Independent review r1 (BLOCKING, two findings) resolved:
+
+- **B1.** A dependency got the slot of another field read from the same variable (`b.id` in the filter, `b.name` in the
+  update gave both dependencies both slots; `{ ...b }` and `doc: b` were attributed to member dependencies). §4.3 now
+  ties a bound reference to the first transfer of its own chain inside the argument list and excludes a name read as
+  a member's object; the member read itself is the occurrence. `valueItself` accepts a member read by name.
+  `TestDocumentOperandPositions*` assert entries by dependency index (the text-labelled, compacted lines hid this),
+  with two and three members over two and three arguments, Express and Next.js, renamed copies, nested and computed
+  members, a member copied to a local, a member used twice, a destructured object, and an object passed whole beside
+  a member. The comparison fixture gains a `/rename` route: repairing only the update value leaves both roles.
+  The AC-1 row "same value in two arguments" now gives one entry per dependency: the flow records two dependencies,
+  each read in one argument.
+- **B2.** A spread of a literal object, also under `&&` or a conditional, was called `keys_and_values`; the spread step
+  is now dropped and the rest classified. `keys_and_values` needs the spread to be the innermost step.
+- **Also.** `await_request_read`, a `.get('name')` request read and its parameter-name marker are plain chain steps, so
+  Next.js body and search-parameter values get positions. A reference search stopped at its bound gives `walk_limit`.
+  A renamed destructuring `{ k: j }` is located through the key's span, which the flow records. §5 names
+  `document_operand_binding.go`. The AC-8 (c) and (e) cells state what the comparison gives and why.

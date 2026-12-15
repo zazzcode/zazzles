@@ -110,7 +110,12 @@ The agent records one disposition per eligible item:
 
 For each caller the agent also states whether an ordinary, well-typed
 request value can reach data or effects the route appears meant to
-restrict. An unclear intended scope gives `needs_owner`. The triage record
+restrict. The same question applies to repair items. The agent looks for
+the intended limit in the project's own code, such as a comparable route on
+the same collection, and applies one consistent limit with its own test.
+Missing or contradictory evidence gives `needs_owner`, with the plausible
+answers and an expected-fail test of what is still reachable. A repair item
+can also end with `no_change` under the same proof. The triage record
 keeps the original `work_id`, `status` and `action`. Triage never rewrites
 scanner evidence or turns an investigation into a repair item. A
 disposition is the agent's claim. Every triaged item stays open, with its

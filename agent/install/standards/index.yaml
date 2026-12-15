@@ -23,6 +23,13 @@ standards:
         - Changing parameter binding or database search behavior
         - Verifying query repairs across account boundaries
     purpose: Keep data separate from SQL and preserve intended results.
+  - file: document-queries.md
+    applies_to:
+      paths: []
+      activities:
+        - Changing document database filters, updates, pipelines or names
+        - Verifying document query repairs across account boundaries
+    purpose: Keep request values data in document database queries.
   - file: text-output.md
     applies_to:
       paths: []

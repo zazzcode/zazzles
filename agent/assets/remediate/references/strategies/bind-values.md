@@ -27,11 +27,11 @@ quotes or `0 OR 1=1` outside them, where more rows than an ordinary value return
 Protections that count: on every path the value reaches the statement only through the layer's parameter slot; or,
 with the request stopped otherwise and only the checked value used, the whole value is converted to a number, equals
 one of a fixed set of values, or fully matches a format chosen by where it lands: inside a quoted literal, ASCII
-letters, digits and underscore; outside quotes, the digits 0 to 9 only; or the layer's own escape function for that connection places it
-inside the quoted literal it was made for. These do not count: a type annotation, a length limit, a list of forbidden
-words or characters, a word or identifier format for a value outside quotes, a check whose failure does not stop the
-request, a check on another route, and escaping outside the quoted literal it was made for. A repair the protection
-catalog does not list can still be correct.
+letters, digits and underscore; outside quotes, the digits 0 to 9 only; or the layer's own escape function for that
+connection places it inside the quoted literal it was made for. These do not count: a type annotation, a length limit, a
+list of forbidden words or characters, a word or identifier format for a value outside quotes, a check whose failure
+does not stop the request, a check on another route, and escaping outside the quoted literal it was made for. A repair
+the protection catalog does not list can still be correct.
 
 ## Repair
 

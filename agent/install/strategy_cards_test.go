@@ -399,13 +399,15 @@ func TestHideAccountExamplesRun(t *testing.T) {
 		{"node", "check.js", example("js") + `
 const verify = (pw, stored) => stored === 'h:' + pw;
 const truthy = () => 'yes';
+const always = () => true;
 const user = { passwordHash: 'h:pässwörd' };
 (async () => {
   for (const [u, pw, v, want] of [[user, 'pässwörd', verify, true], [user, 'pässwörd', verify, false],
     [user, "' OR 1=1", verify, false], [null, 'x', verify, false], [undefined, 'x', truthy, false],
     [{ passwordHash: null }, '', truthy, false], [{}, '', truthy, false], [{ passwordHash: '' }, '', truthy, false],
     [{ passwordHash: ['h:x'] }, 'x', truthy, false], [{ passwordHash: { a: 1 } }, 'x', truthy, false],
-    [user, 'pässwörd', truthy, false]]) {
+    [null, 'x', always, false], [{ passwordHash: null }, 'x', always, false], [{}, 'x', always, false],
+    [{ passwordHash: '' }, 'x', always, false], [user, 'pässwörd', truthy, false]]) {
     console.log((await checkLogin(u, pw, v, 'h:' + Math.random())) === want ? 'ok' : 'BAD');
   }
 })();
@@ -415,10 +417,13 @@ class U:
     def __init__(self, **kw): self.__dict__.update(kw)
 verify = lambda pw, stored: stored == "h:" + pw
 truthy = lambda pw, stored: "yes"
+always = lambda pw, stored: True
 user = U(password_hash="h:pässwörd")
 for u, pw, v, want in [(user, "pässwörd", verify, True), (user, "pässwörd", verify, False),
         (user, "' OR 1=1", verify, False), (None, "x", truthy, False), (U(password_hash=None), "", truthy, False),
         (U(), "", truthy, False), (U(password_hash=""), "", truthy, False), (U(password_hash=["h:x"]), "x", truthy, False),
+        (None, "x", always, False), (U(password_hash=None), "x", always, False), (U(), "x", always, False),
+        (U(password_hash=""), "x", always, False),
         (U(password_hash={"a": 1}), "x", truthy, False), (user, "pässwörd", truthy, False)]:
     print("ok" if check_login(u, pw, v, "h:dummy") is want else "BAD")
 `},

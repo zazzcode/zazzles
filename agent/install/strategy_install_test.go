@@ -305,11 +305,11 @@ func TestStrategyCardsLifecycle(t *testing.T) {
 	assertProjectEdits(t, target)
 }
 
-// sourcesLinesBefore is the length of sources.md before the cards took its
-// topic bullets.
-const sourcesLinesBefore = 433
+// chooseLinesBefore is the length of "Choose the repair" in sources.md before
+// the cards took its topic bullets. Other sections may grow on their own.
+const chooseLinesBefore = 101
 
-// TestInstallSourceRulesStay is AC-6: sources.md is shorter, routes to the
+// TestInstallSourceRulesStay is AC-6: the repair section is shorter, routes to the
 // cards, keeps the four rules that apply to every item, and says that an item
 // with an open reach question is never repaired.
 func TestInstallSourceRulesStay(t *testing.T) {
@@ -317,8 +317,9 @@ func TestInstallSourceRulesStay(t *testing.T) {
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
 	for _, dir := range []string{skillDir, guidesDir} {
 		body := readFixture(t, target, dir+"/references/sources.md")
-		if lines := strings.Count(body, "\n"); lines >= sourcesLinesBefore {
-			t.Errorf("%s/references/sources.md has %d lines, want fewer than %d", dir, lines, sourcesLinesBefore)
+		choose, _ := cardSection(body, "Choose the repair")
+		if lines := strings.Count(choose, "\n"); lines >= chooseLinesBefore {
+			t.Errorf("%s/references/sources.md: Choose the repair has %d lines, want fewer than %d", dir, lines, chooseLinesBefore)
 		}
 		for section, want := range map[string][]string{
 			"## Choose the repair": {

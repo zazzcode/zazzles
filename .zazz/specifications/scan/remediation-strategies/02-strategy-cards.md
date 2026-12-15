@@ -308,3 +308,7 @@ None.
     scrypt in a request path; a check and a write on different identifiers; a seeded marker instead of the real
     environment; SVG and XML as page types; a used or expired recovery secret; mail sent only for a found account;
     the reach-question text of three cards shortened to a link.
+  - After the reviews: the JavaScript password example uses the asynchronous scrypt and names its trap, a missing
+    `await` that is always true; the quoted format says ASCII and the unquoted one the digits 0 to 9.
+    `TestHideAccountExamplesRun` also holds an account without a stored hash against a check that always passes. AC-6
+    measures "Choose the repair" and not the whole of `sources.md`, so that other sections can grow.

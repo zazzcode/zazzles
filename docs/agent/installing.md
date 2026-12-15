@@ -82,6 +82,12 @@ the managed installation. Review project policy separately using the
 installed under `.zazzles/docs/remediation/references/`. Keep the generated
 guides intact. Edit the project files listed there.
 
+For a known logging caller, run
+`./.zazzles/bin/remediate logging-check . REQUEST.json` from the target root.
+Review the generated check and reuse it for the baseline and candidate.
+See the [request example](../../agent/assets/remediate/references/project-settings.md#generate-the-check-before-changing-the-application).
+The helper takes field names and a fixed event format. It never filters live logs.
+
 ## Use the installed tools
 
 From the target root, open the installed setup guide. Agent hosts discover

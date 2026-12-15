@@ -32,6 +32,10 @@ func readComparisonRequest(path string, b *budget) (RequestPair, error) {
 }
 
 func readEvidenceRequest(path string) ([]byte, error) {
+	return readBoundedRequest(path, maxRequest)
+}
+
+func readBoundedRequest(path string, limit int) ([]byte, error) {
 	dir, name := filepath.Split(filepath.Clean(path))
 	if name == "" || name == "." || name == ".." {
 		return nil, errors.New("invalid_schema: comparison request filename required")
@@ -44,7 +48,7 @@ func readEvidenceRequest(path string) ([]byte, error) {
 		return nil, errors.New("unsafe_file: comparison request directory is unavailable")
 	}
 	defer root.Close()
-	f, err := readSibling(root, name, maxRequest, nil)
+	f, err := readSibling(root, name, limit, nil)
 	if err != nil {
 		return nil, err
 	}

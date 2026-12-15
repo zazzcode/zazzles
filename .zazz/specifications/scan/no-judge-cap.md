@@ -143,6 +143,10 @@ on `scan-shared-code`.
   it reaches `stage` in a pull request of its own from `scan-app-iteration` (owner). That pull request
   also removes the judge limit and the family selection block from `.env.sample` (owner).
 - 2026-12-15: Planned size exception, class `atomic`, for that pull request (lead; the owner accepts it by
-  merging). It is over the cap of 75 counted files. The document guard fails until every living guide is
-  clean, so the guides and the guard land together, and the guides describe the new scanner and reader
-  behavior, so they cannot land before the code. The slice was reviewed as a whole in two passes.
+  merging). It is over the cap of 75 counted files. The document guard fails until every living guide it
+  reads is clean, so those guides and the guard land together, and they describe the new scanner and reader
+  behavior, so they cannot land before the code. Thirteen counted files are not forced by a gate: the notices
+  on ten older specifications and three evaluation pages (behavior 6). Without them the pull request is under
+  the cap. They stay because they belong to this behavior and are already in the reviewed, merged history of
+  zazzcode/zazzles#227. (Corrected 2026-12-15 after the review of zazzcode/zazzles#228: the first version
+  said that every file was forced.)

@@ -30,8 +30,8 @@ executable.
 
 ### Local environment file
 
-The tracked [.env.sample](../../.env.sample) lists supported local environment settings with empty key
-fields. For a new setup, copy it to `.env`. If `.env` already exists, merge only the needed settings;
+The tracked [.env.sample](../../.env.sample) lists the common local environment settings with empty key
+fields. Family defaults are described in [running scans](running-scans.md#route-to-string-use-analysis). For a new setup, copy it to `.env`. If `.env` already exists, merge only the needed settings;
 do not replace your existing keys. `.env` stays Git-ignored.
 
 ```bash

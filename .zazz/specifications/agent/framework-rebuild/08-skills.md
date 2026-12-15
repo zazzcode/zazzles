@@ -16,3 +16,33 @@ No dependency receipt can substitute for Code Scan evidence.
 ## Acceptance
 
 Every listed trigger has a small reachable card and a proof obligation. A fresh fixture run follows the router while a held or missing helper stops the affected action.
+
+## Select one remediation strategy
+
+In `agent/assets/remediate/`, update `SKILL.md` to choose the objective and
+route the current task. Keep release selection in `references/strategy.md`,
+dependency evidence in `references/dependencies.md`, shared design in
+`references/migration.md` and Code Scan repairs in `references/sources.md`.
+Add `references/substitution.md` for changing libraries and
+`references/behavior.md` for the shared regression and PR evidence.
+Keep application plans private. Leave the controller, scanner, evidence
+formats, signing and publication unchanged.
+
+Run the new `TestInstallRemediationRoutes` in `agent/install/routes_test.go`
+with `go test -count=1 ./agent/install`. Both installed copies must route
+an upgrade, a substitution, a Code Scan repair, a refactor and a behavior
+check to their own instructions. Check the linked evidence requirements.
+Review mixed cases with and without the integrated handoff. Require the
+original backlog and fresh final evidence for combined work. Explicit
+source-only work cannot establish dependency readiness.
+
+## Implementation and review change log
+
+The owner requested focused instructions by change type. Share refactor
+design and test evidence across strategies so each path keeps the same
+proof requirements. Verify both installed entry points against the same cases.
+
+Independent review identified possible confusion between regression failures
+and signed observations, and between source scope and dependency actions.
+`TestInstallRemediationProofBoundaries` checks the two passing signed runs,
+the source-only limits and final capture and Audit requirements in both copies.

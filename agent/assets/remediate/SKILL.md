@@ -1,6 +1,6 @@
 ---
 name: remediate
-description: "Plan, review, verify and resume dependency and runtime remediation. Use for Zazzles Audit findings, end-of-life runtimes, unattended repairs, stacked PRs, caller migrations or separate Code Scan handoffs."
+description: "Plan, review, verify and resume Zazzles remediation. Use for Audit findings, dependency upgrades, library substitutions, runtime changes, caller refactors, Code Scan repairs or mixed work."
 ---
 
 # Lead a remediation
@@ -18,7 +18,32 @@ practice, record the exact conflict and risk, use a safe compatible alternative
 and disclose the deviation. Hold only affected work if a decision is required.
 Never expose credentials, bypass a control or weaken a test to satisfy a rule.
 
-Check Node.js, Python and PHP support on every remediation pass before package
+## Choose the objective before selecting a strategy
+
+Record the repository, commit, tree, objective, original work IDs and history
+in a private application plan. Keep the reports and independent run records.
+Choose from the requested scope, even when an input is missing.
+
+- **Dependency-only** work follows the [dependency loop](references/dependencies.md).
+  Keep source observations separate. A dependency result cannot close them.
+- **Code Scan work is combined by default**, including when both reports arrive
+  together. Pin the pre-upgrade callers, folded members, controls and exclusions.
+  Run the dependency loop first. Hold the source baseline until the integrated
+  dependency handoff is independently verified. Refresh the full Code Scan on
+  that exact commit and tree. Reconcile every original caller, including
+  missing callers, and record additions separately.
+- **Source-only** requires an explicit `source_only` objective. Use the source
+  handoff and leave dependency readiness unanswered. Missing Audit evidence
+  never selects this mode. Preserve any dependency associations separately.
+
+## Check prerequisites
+
+Check Node.js, Python and PHP support on every remediation pass. For
+`source_only`, record available support evidence and unknowns separately.
+Skip package selection and runtime upgrades. Hold affected source work if
+it needs an unauthorized dependency change.
+
+For dependency-only and combined work, check runtime support before package
 selection or resolution, including when Audit reports zero package findings.
 Use the [runtime lifecycle card](references/runtimes.md) to start from
 `audit query runtime` and Audit's runtime layer, verify target pins and make a
@@ -42,19 +67,28 @@ Use `./.zazzles/bin/remediate --help` from the target root. Go owns eligibility,
 grouping, verification and local effects. Never approximate a missing tool or a
 rejected decision with shell commands. Retain the last accepted head independently.
 
+## Load the current task
+
+Start Code Scan repairs with the source handoff, including refactors.
+Use the shared design card only for the refactor steps. Choose the upgrade
+card for package parents and branch management for draft parents. Before an implementation edit, use the
+[regression and PR checklist](references/behavior.md) for the selected strategy.
+
 | Situation | Open only the relevant card |
 |---|---|
 | New or unattended dependency objective | [Dependency loop](references/dependencies.md) |
 | Runtime inventory, support status or end-of-life upgrade | [Runtime lifecycle](references/runtimes.md) |
 | Required Audit recommendations, coverage gaps or recovery | [Recommendation evidence](references/recommendations.md) |
-| Choosing a release or a parent | [Strategies](references/strategy.md) |
-| Ordering runtime and package changes, sizing or stacking drafts, or changing parents | [Branch management](references/stack.md) |
+| Dependency upgrade, lock refresh or package parent change | [Upgrade strategy](references/strategy.md) |
+| Library substitution, removal or move to a platform API | [Replacement strategy](references/substitution.md) |
+| Code Scan remediation or source refactor | [Source handoff](references/sources.md) |
+| Regression tests or PR evidence for any repair | [Behavior and delivery](references/behavior.md) |
+| Ordering runtime and package changes, sizing or stacking drafts, or changing draft parents | [Branch management](references/stack.md) |
 | Python or PHP with Composer and Symfony | [Ecosystem trials](references/ecosystems.md) |
 | Monitoring CI, failed jobs or release checks | [CI diagnosis](references/ci.md) |
-| Callers, refactor sequence, runtime changes or missing tests | [Migration](references/migration.md) |
+| Shared refactor sequence, caller migration or contract change | [Design and migration](references/migration.md) |
 | Initial configuration or signed actions | [Control interface](references/control.md) |
 | Interrupted, rejected, incomplete or ready for delivery | [Recovery](references/recovery.md) |
-| Code Scan or mixed findings | [Source handoff](references/sources.md) |
 
 A hold affects its dependent work. Continue other eligible items. Report unresolved
 findings and runtime holds. Distinguish local results from remote publication.

@@ -1,5 +1,10 @@
 # Refactor without losing a finding
 
+Use this card when callers, runtime, ownership or a public contract change.
+For a source refactor, keep the [Code Scan handoff](sources.md) active.
+Apply the shared design and behavior checks below. Use the dependency
+sequence only if the change also requires a package or runtime migration.
+
 ## Propose the design in the target repository
 
 Reserve a separate specification for refactors. Keep routine compatible
@@ -17,8 +22,10 @@ unit plan: boundaries, parents, estimates and planned exceptions. Pin the review
 index and link each implementation draft. Repeat review if the design changes.
 The draft PR is the owner review gate. Implement and test authorized changes
 without waiting for owner approval unless explicit target rules require it.
-Treat an [end-of-life runtime](runtimes.md) as early migration work. Carry
-the design through to a tested draft even if no package advisory is open.
+For dependency work, treat an [end-of-life runtime](runtimes.md) as early
+migration work. Carry the design through to a tested draft even if no package
+advisory is open. For source-only work, record any required runtime migration
+separately. Hold only the work that depends on it until authorized and verified.
 A proposal stays a proposal until approved and merged. Record these events
 separately. Preserve signed review, dispatch and delivery requirements.
 
@@ -35,6 +42,13 @@ counted files, checks and any planned exception. Keep each layer reviewable by o
 review agent in one pass. Estimate from the caller inventory: callers, tests, manifests and
 locks per group. A unit that outgrows its estimate means re-planning the
 remaining work, not cutting up a finished branch.
+
+For a source refactor, group callers by the behavior they share. Pin the
+reviewed design and [test each affected path](behavior.md) before changing
+the shared code. Recheck the affected group after each slice and return to
+the source handoff for final verification.
+
+### Dependency and runtime migration
 
 1. Pin the reviewed design. Inventory callers, intended success and error
    behavior, controls and the rollback plan.
@@ -73,12 +87,8 @@ Inventory every caller and API, normal and error behavior, data flow, public
 contract, rollback and affected tests. Mark authentication, persistence, trust
 boundaries and public API changes consequential. Review the design independently.
 
-Map missing assertions to case IDs. Supply tests for each gap. Run baseline,
-candidate and negative controls using the same reviewed harness and runner.
-Compare actual values to explicit expectations. Preserve setup, exit, teardown,
-executed counts and original logs. A green empty suite, skipped case or control
-that still passes is insufficient. Document the reason for every changed
-expectation and flag it for the owner and any required signed approval.
+Use the [regression and PR checklist](behavior.md) for each caller group.
+Retain the reviewed design revision with the test evidence.
 
 Run suites with mutable fixtures separately from a fresh state. Keep initial
 failures and investigate any difference from CI. After the last manifest edit,

@@ -140,9 +140,9 @@ func SharedCode(r *AnalysisReport) *SharedCodeReport {
 		}
 		helpers := sharedHelpers(u)
 		holder := sharedSmallestHolder(helpers, u.Sink.Span)
-		op := add(SharedRoleOperation, u.Sink, sharedTitle(u.Sink.Text))
+		op := add(SharedRoleOperation, u.Sink, SharedTitle(u.Sink.Text))
 		if holder != nil && (op.holder == nil || sharedSmallerSpan(holder.Span, *op.holder)) {
-			op.holder, op.title = &holder.Span, sharedTitle(holder.Text)
+			op.holder, op.title = &holder.Span, SharedTitle(holder.Text)
 		}
 		op.uses[u.ID], op.entries[u.EntryID] = true, true
 		skip := excluded[u.ID]
@@ -166,7 +166,7 @@ func SharedCode(r *AnalysisReport) *SharedCodeReport {
 			if inside+outside == 0 {
 				continue
 			}
-			c := add(SharedRoleValueStep, h, sharedTitle(h.Text))
+			c := add(SharedRoleValueStep, h, SharedTitle(h.Text))
 			c.uses[u.ID], c.entries[u.EntryID] = true, true
 			n := c.inside[u.EntryID]
 			c.inside[u.EntryID] = [2]int{n[0] + inside, n[1] + outside}
@@ -178,7 +178,7 @@ func SharedCode(r *AnalysisReport) *SharedCodeReport {
 			if e.Kind != "wrapper_definition" || !sharedSourceBacked(e) || !known[reg.EntryID] {
 				continue
 			}
-			c := add(SharedRoleWrapper, e, sharedTitle(e.Text))
+			c := add(SharedRoleWrapper, e, SharedTitle(e.Text))
 			c.entries[reg.EntryID] = true
 			if !slices.Contains(cited[reg.EntryID], c.key) {
 				cited[reg.EntryID] = append(cited[reg.EntryID], c.key)
@@ -317,11 +317,11 @@ func SharedStatusGroup(status string) string {
 	return ""
 }
 
-// sharedTitle is the first line of a text as one safe line: each invalid
+// SharedTitle is the first line of a text as one safe line: each invalid
 // byte becomes U+FFFD, the text ends at the first line break of any kind, every
 // other control character becomes a space, and the cut at 120 characters
 // never splits a character. Any source text gives a title both readers accept.
-func sharedTitle(text string) string {
+func SharedTitle(text string) string {
 	// Each invalid byte becomes one U+FFFD, as JSON encoding does, so a title
 	// recomputed from a saved report equals the title saved at scan time.
 	var b strings.Builder

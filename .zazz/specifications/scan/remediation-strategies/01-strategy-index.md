@@ -314,3 +314,32 @@ None. The strategy list in 4.2 is a lead default that the owner may revise.
   AC-1 now fails on an unexplained kind-default confirmation instead of asserting "one primary", which the order already
   guarantees. Status is checked before kind. The DVWA and lab samples are fixed by a decidable rule. Card paths are
   relative to the skill directory. Row 30 is named as Review-only.
+- 2026-12-15 · Implemented AC-1 to AC-9 on `scan-strategy-index`. Readings chosen where the text left room, each
+  keeping the invariants:
+  - AC-1 runs every combination of registered choices over every record of the language and pipeline fixture
+    repositories, plus built records for the protocols chosen per record that no fixture reaches with complete
+    evidence. It lists 29 kind and protocol pairs, each with a confirming combination. Two confirmations rest on the
+    kind default and are listed with their reason: the code sandbox advisory and the redirect prefix test. The cited
+    path witness reads `path_traversal=vulnerable`, so its basis is `answer` and it needs no listing. No confirmed
+    combination fell outside 4.2.
+  - Selection reads the saved answers after policy, so the Go-written `injection_protection` of the two operation
+    protocols counts, as 4.2 intends. `interpolated_query_text` reads the use's own gaps. `PracticeRule` is true for
+    poor practice unless a completed assessment recorded that same status, the rule of `status_from_assessment` in 00.
+  - `established` follows the status alone, also without a primary. Every member of the saved object is written and
+    required. Both readers also reject a primary beside a reason, a reason that does not fit the status, a basis
+    without a primary, an `answer` basis with nothing matched, a `fact` or `kind` basis with something matched, a
+    `practice_rule` basis on another status, an `also` that repeats, and a null `also` or `matched`.
+  - Titles are written here; 4.2 gave only IDs and patterns. Patterns end with a period.
+  - `TestArchitectureBaseline` takes the report and SARIF digests without strategies and pins strategies in a new
+    `strategy_sha256`. The golden changed only by that added line per fixture, which shows AC-8.
+  - The shared-helper reference pair stays a capture of a build before strategies, so the `scan-inspect` goldens
+    that read it are unchanged. `TestSharedHelperBundle` compares the regenerated report with the pinned one after
+    removing strategies, and checks that each regenerated strategy is valid. The fixture's README still says
+    regeneration compares bytes; it is outside this scope.
+  - The Agent cannot run the scanner, so `TestStrategyCapture` pins a judged report of this build, made with a local
+    stub judge, under `scan/cli/testdata/strategy-capture/`. The Agent's reader and packet tests read it.
+  - AC-10: `--export-sarif` re-runs `Enrich` but skips grouped members. `TestStrategyTableOfSavedReport` in
+    `scan/cli` runs only with `SCAN_STRATEGY_TABLE_REPORT` and `SCAN_STRATEGY_TABLE_OUTPUT` set. It re-enriches a
+    saved report offline and writes kind, status, group, primary, also, basis, matched and reason for every finding,
+    then the established count per strategy. No product command was added.
+  - The saved findings schema gains the optional `strategy`. The HTML line also names each `also`.

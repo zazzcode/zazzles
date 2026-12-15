@@ -454,6 +454,31 @@ what to check first, never to skip, close or rank down an item. The HTML
 report shows the same rows under each finding. No cut-off separates true
 findings from false ones.
 
+`finding.strategy` names the repair pattern the scanner chose from the finding
+kind, the final status and the saved answers. It is null for a report from a
+build before strategies. Otherwise it holds the saved
+[strategy](../scan/findings-schema.md) and `cards`, the installed card of the
+primary and of each `also`:
+
+```json
+"strategy": {
+  "primary": "restrict-destination", "also": [], "established": true,
+  "basis": "answer", "matched": { "destination_control": "full_url" }, "reason": null,
+  "cards": [ { "id": "restrict-destination", "title": "Restrict where requests and redirects go",
+    "path": "references/strategies/restrict-destination.md" } ]
+}
+```
+
+- `established` is false for a Review item. The strategy is then the pattern
+  to check, not an established defect.
+- `matched` names the answers that selected the strategy. Their confidence is
+  in `model_answers` under the same question.
+- A card `path` is relative to the installed skill directory and is the same
+  in both installed copies. An ID this build does not know has a null title
+  and path.
+- The strategy is the scanner's choice. Read the code: when another strategy
+  fits, or none does, use it and record why.
+
 After an edit changes an entry ID, run [`scan-locate`](#find-an-entry-after-editing-its-registration),
 read `current_entry_id` and request a packet over the current capture with
 `entry_ids`. Work IDs in that packet belong to the current capture. The

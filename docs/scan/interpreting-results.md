@@ -10,7 +10,7 @@ Start with the [result status](#result-statuses) and its [color](#status-colors)
 input, the path it takes, the operation it reaches and the controls found on that path
 ([locations and evidence](#locations-and-evidence)). A record marked [Model-resolved](#model-resolved-records) rests on a model answer verified against the
 request, so read its cited spans. [Model's answer](#model-answers) shows how sure the model was and
-never changes the status. Finish with the [remediation workflow](#remediation-workflow) to
+never changes the status. [Repair strategy](#repair-strategy) names the pattern that repairs the finding. Finish with the [remediation workflow](#remediation-workflow) to
 decide what to do next. [Counts and categories](#counts-and-categories) explains the totals.
 
 <a id="findings-review-and-protected"></a>
@@ -123,6 +123,28 @@ operation protocols leave out `injection_protection`, which the scanner writes i
 Confidence changes no status, count or order. Use it to decide what to check first and how hard to
 look, never to skip or close a finding. The technical section keeps every option probability. The
 [Agent packet](../agent/code-scan-evidence.md#hand-one-item-to-an-implementer) carries the same rows.
+
+<a id="repair-strategy"></a>
+
+### Repair strategy
+
+Above the recommendation, the HTML report names the finding's repair strategy, for example "Repair
+strategy: Restrict where requests and redirects go `restrict-destination`". The scanner chooses it from
+the finding kind, the final status, the saved answers of a completed assessment and three closed
+scanner codes: query text built from a value, a response that returns credential fields, and an
+access record the scanner classes as data exposure. It never reads a language, a framework, a package, a file or a confidence,
+and it never changes a status, count or order. The same answers in any language give the same
+strategy.
+
+- A Review record's strategy reads "pattern to check": the pattern to look for, not an established
+  defect.
+- "also" names up to two other strategies that fit the same record.
+- A Protected or Not Applicable record, and an observation such as an outbound request, has none.
+- A strategy ID that this build does not know, from a report of another build, is shown as written.
+
+The recommendation is unchanged and stays the short version for a reader. The saved `strategy` field,
+SARIF's `scan.strategy` property and the Agent packet carry the same choice; the
+[findings schema](findings-schema.md) describes the field.
 
 ## Remediation workflow
 

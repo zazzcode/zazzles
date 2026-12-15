@@ -150,6 +150,24 @@ evidence omission describes what was withheld from a bounded request. A
 | `findings[].status` | `confirmed_vulnerability`, `poor_practice`, `needs_review`, `needs_evidence`, `protected_for_claim`, `not_applicable`, `supported_potential`. |
 | `findings[].record_type` | `finding` for vulnerability and practice outcomes, `protection` for scoped protection, and `analysis` for review and advisory outcomes. |
 
+`findings[].strategy` is optional. A report from a build before strategies has
+none. When present it names the repair pattern that the scanner chose from the
+use's kind, the final status, the answers of a completed assessment and three
+closed scanner codes. It never sets or changes a status. All six members are
+required:
+
+| Member | Values and interpretation |
+| --- | --- |
+| `primary` | Strategy ID, lowercase words joined by hyphens and at most 64 characters, or null. |
+| `also` | Up to two other strategy IDs that also fit, in order. Never the primary or a repeat. |
+| `established` | True for `confirmed_vulnerability` and `poor_practice`. Otherwise the strategy is the pattern to check. |
+| `basis` | `answer`, `fact` (a scanner code), `kind` (the kind's default) or `practice_rule` (a scanner rule set the poor-practice status). Null without a primary. |
+| `matched` | The saved answers the choice named, with their values. Each equals the use's saved answer. Empty for `fact` and `kind`. |
+| `reason` | Null with a primary. Otherwise `no_repair_for_status` for `protected_for_claim` and `not_applicable`, or `no_strategy_for_kind` for an observation kind. |
+
+Readers accept a well-formed ID they do not know, so a report from a later
+build stays readable, and reject a strategy that breaks these rules.
+
 An assessment outcome of `needs_evidence` can present as Review or as a
 source-backed `poor_practice`. Deterministic practice needs recorded support,
 such as an interpolated query construction, a credential-bearing logging

@@ -94,7 +94,9 @@ func TestScanInspectClaimCoverage(t *testing.T) {
 		{"blocker", "before", "confirmed_vulnerability", "repair", true},
 		{"unclassified", "before", "confirmed_vulnerability", "repair", true},
 		{"unresolved limit", "before", "confirmed_vulnerability", "repair", true},
-		{"resolved limit", "before", "confirmed_vulnerability", "repair", false},
+		{"resolved limit", "before", "confirmed_vulnerability", "repair", true},
+		{"unmeasured row only", "before", "confirmed_vulnerability", "repair", true},
+		{"measured control", "before", "confirmed_vulnerability", "repair", false},
 		{"protected control", "after", "protected_for_claim", "preserve", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -159,7 +161,7 @@ func TestScanInspectClaimCoverage(t *testing.T) {
 					if !slices.Equal(workHolds, want) {
 						t.Errorf("claim evidence work holds = %v, want %v", workHolds, want)
 					}
-					if strings.HasSuffix(tc.name, " limit") && (!strings.HasPrefix(rowID, "row:") || !rowHeld) {
+					if (strings.HasSuffix(tc.name, " limit") || tc.name == "unmeasured row only") && (!strings.HasPrefix(rowID, "row:") || !rowHeld) {
 						t.Errorf("missing coverage row hold for %s", rowID)
 					}
 				})
@@ -197,7 +199,7 @@ func editIntakeClaimCoverage(name string, finding, claim, report, manifest map[s
 					})
 				}
 			}
-		case "unresolved limit", "resolved limit":
+		case "unresolved limit", "resolved limit", "unmeasured row only":
 			coverage := manifest["coverage"].(map[string]any)
 			for _, value := range coverage["rows"].([]any) {
 				row := value.(map[string]any)
@@ -211,6 +213,9 @@ func editIntakeClaimCoverage(name string, finding, claim, report, manifest map[s
 					return event["state"] == "completed" && event["invocation_context_id"] == row["invocation_context_id"] &&
 						event["check_id"] == row["check_id"]
 				})
+			}
+			if name == "unmeasured row only" {
+				return
 			}
 			completeness := u["completeness"].(map[string]any)
 			completeness["judged_limits"] = []any{gap}

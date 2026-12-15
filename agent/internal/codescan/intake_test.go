@@ -136,3 +136,19 @@ func TestCarryCacheMissingOriginUsesOneSlot(t *testing.T) {
 		}
 	}
 }
+
+func TestResolvedLimitAloneDoesNotHoldClaim(t *testing.T) {
+	c := loadPortableComparisonCoverage(t, "before").capture
+	claim := c.manifest.Claims[0]
+	u := c.index.uses[claim.UseID]
+	limit := gap{Kind: "fixture_limit"}
+	u.Completeness.Judged = []gap{limit}
+	if !c.claimEvidenceIncomplete(claim, u) {
+		t.Fatal("unresolved limit lost")
+	}
+	u.Completeness.Resolved = []gap{limit}
+	claim.Resolved = []claimRef{{Ledger: "completeness_resolved_gaps", Index: 0}}
+	if c.claimEvidenceIncomplete(claim, u) {
+		t.Fatal("resolved limit still blocks claim evidence")
+	}
+}

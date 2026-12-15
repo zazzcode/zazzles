@@ -105,8 +105,9 @@ references. Preserve pending reconciliation when evidence is unavailable.
 | Separate `practice_observations` | Count separately, never mint a vulnerability ID |
 
 In both modes, flag each paired claim with an active blocker, unclassified
-gap or unresolved judged limit. Use the same claim evidence predicate as
-comparison. Report one `coverage_incomplete` hold per affected work ID
+gap or unresolved judged limit. Also flag a claim with no coverage rows or
+any directly referenced row that comparison cannot count as measured.
+Use the same measurement and claim evidence predicates as comparison. Report one `coverage_incomplete` hold per affected work ID
 (`sc-…`), alongside existing coverage-row diagnostics (`row:…`).
 A resolved judged limit alone does not trigger that hold. These diagnostics
 leave the saved classification, identities, binding and exit rules intact.
@@ -158,6 +159,7 @@ Map diagnostic results to exit 2 only for new commands, preserving existing exit
 6. **AC6 — Claim evidence diagnostics.** A regression test must fail on the
    original implementation, then pass unchanged. Exercise inspection and
    successful binding, each claim evidence trigger and resolved controls.
+   Cover an unmeasured row alone and one that remains after a limit resolves.
    Verify the original status and action and distinguish work from row holds.
 
 ## Test strategy and execution sequence
@@ -306,7 +308,7 @@ with both shared references and a genuine overflow of distinct captures.
 The remediation pilot exposed incomplete baseline claims only during later
 comparison. [The intake contract](#intake-contract) now projects the existing
 comparison predicate as a work-level diagnostic. [AC6](#acceptance-criteria)
-covers the diagnostic in both modes.
+covers both modes, including claims whose only gap is a linked row.
 
 ## Declared logging evidence
 

@@ -182,7 +182,9 @@ func Inspect(req Request) (Intake, error) {
 	} else if c.manifest.Coverage == nil {
 		result.Holds = append(result.Holds, Hold{"coverage", "profile_incomplete"})
 	} else {
+		measured := make(map[string]bool, len(c.manifest.Coverage.Rows))
 		for _, row := range c.manifest.Coverage.Rows {
+			measured[row.ID] = measuredCoverageRow(row)
 			switch {
 			case row.State == "excluded":
 				result.Holds = append(result.Holds, Hold{row.ID, "caller_excluded"})
@@ -191,7 +193,8 @@ func Inspect(req Request) (Intake, error) {
 			}
 		}
 		for _, claim := range c.manifest.Claims {
-			if c.claimEvidenceIncomplete(claim, c.index.uses[claim.UseID]) {
+			if len(claim.Rows) == 0 || slices.ContainsFunc(claim.Rows, func(id string) bool { return !measured[id] }) ||
+				c.claimEvidenceIncomplete(claim, c.index.uses[claim.UseID]) {
 				result.Holds = append(result.Holds, Hold{workID(c.findingsDigest, claim.FindingID), "coverage_incomplete"})
 			}
 		}

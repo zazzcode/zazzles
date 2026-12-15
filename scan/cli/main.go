@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -58,7 +59,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		judgeModel     = flags.String("judge-model", "", "judge model; defaults to JUDGE_DECISION_MODEL, gpt-6-luna for openai or gemini-decision-1 for gemini; required for jev")
 		discoverRoutes = flags.Bool("discover-routes", false, "opt-in model-assisted Node route proposals; unverified bindings remain provisional")
 		discoveryLimit = flags.Int("discovery-limit", 3, "maximum additional model discovery requests with --discover-routes; transient failures are retried up to 3 times")
-		judgeLimit     = flags.Int(hiddenJudgeLimitFlag, 0, "testing and debugging only: cap primary assessment requests; the run is reported as a limited test run with unjudged findings")
+		judgeLimitText = flags.String(hiddenJudgeLimitFlag, "", "testing and debugging only: cap primary assessment requests; the run is reported as a limited test run with unjudged findings")
 		asSARIF        = flags.Bool("sarif", false, "emit SARIF 2.1.0 findings for --analyze")
 		skipFamily     = flags.String("skip-family", "", "comma-separated analyzer families to exclude from judgment")
 		onlyFamily     = flags.String("only-family", "", "comma-separated analyzer families to judge exclusively")
@@ -167,7 +168,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 			modes++
 		}
 	}
-	if (*asSARIF && (*asJSON || !*analyzeMode)) || modes != 1 || flags.NArg() != 1 || explicitJudgeLimit && *judgeLimit < 1 || (!*analyzeMode && (*checksFile != "" || *entry != "" || *routeFilter != "" || *entryKind != "" || *entryID != "" || *judgeProvider != "" || *judgeModel != "")) || (*judgeProvider == "" && *judgeModel != "") {
+	judgeLimit := 0
+	if explicitJudgeLimit {
+		v, err := strconv.Atoi(strings.TrimSpace(*judgeLimitText))
+		if err != nil || v < 1 {
+			fmt.Fprintln(stderr, "scan: --judge-limit requires a positive integer")
+			return exitUsage
+		}
+		judgeLimit = v
+		if *judgeProvider == "" {
+			fmt.Fprintln(stderr, "scan: --judge-limit has no effect without --judge")
+		}
+	}
+	if (*asSARIF && (*asJSON || !*analyzeMode)) || modes != 1 || flags.NArg() != 1 || (!*analyzeMode && (*checksFile != "" || *entry != "" || *routeFilter != "" || *entryKind != "" || *entryID != "" || *judgeProvider != "" || *judgeModel != "")) || (*judgeProvider == "" && *judgeModel != "") {
 		flags.Usage()
 		return exitUsage
 	}
@@ -210,7 +223,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		var runtime judgeRuntime
 		if *judgeProvider != "" {
 			var err error
-			runtime, *judgeLimit, err = limitFlags.resolve(flags, os.Getenv)
+			runtime, judgeLimit, err = limitFlags.resolve(flags, os.Getenv)
 			if err != nil {
 				fmt.Fprintf(stderr, "scan: %v\n", err)
 				return exitUsage
@@ -219,7 +232,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 				fmt.Fprintln(stderr, ignoredJudgeLimitWarning)
 			}
 		}
-		return runAnalysisConfigured(flags.Arg(0), *entry, *checksFile, *judgeProvider, *judgeModel, *judgeLimit, *asJSON, *asSARIF, *outputDir, *traceDir, skipped, only, stdout, stderr, analysis.EntrySelection{RegistrationFile: *entry, Route: *routeFilter, Kind: *entryKind, ID: *entryID}, discoveryOptions{Enabled: *discoverRoutes, Limit: *discoveryLimit}, runInputOptions{enabled: *runManifest, repository: *repositoryID, requestedSkip: requestedSkip, requestedOnly: requestedOnly}, runtime)
+		return runAnalysisConfigured(flags.Arg(0), *entry, *checksFile, *judgeProvider, *judgeModel, judgeLimit, *asJSON, *asSARIF, *outputDir, *traceDir, skipped, only, stdout, stderr, analysis.EntrySelection{RegistrationFile: *entry, Route: *routeFilter, Kind: *entryKind, ID: *entryID}, discoveryOptions{Enabled: *discoverRoutes, Limit: *discoveryLimit}, runInputOptions{enabled: *runManifest, repository: *repositoryID, requestedSkip: requestedSkip, requestedOnly: requestedOnly}, runtime)
 	}
 	if *routes {
 		return runRoutes(flags.Arg(0), *asJSON, stdout, stderr)

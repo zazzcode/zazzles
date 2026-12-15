@@ -82,7 +82,7 @@ func (f judgeLimitFlags) resolve(fs *flag.FlagSet, getenv func(string) string) (
 	limit := noJudgeLimit
 	// --judge-limit exists for testing and debugging only.
 	if explicit["judge-limit"] {
-		v, e := strconv.Atoi(fs.Lookup("judge-limit").Value.String())
+		v, e := strconv.Atoi(strings.TrimSpace(fs.Lookup("judge-limit").Value.String()))
 		if e != nil || v < 1 {
 			return judgeRuntime{}, 0, fmt.Errorf("--judge-limit requires a positive integer")
 		}

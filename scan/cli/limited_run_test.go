@@ -184,7 +184,8 @@ func TestLimitedRunNoticeForOlderReport(t *testing.T) {
 	if err := reportpkg.HTMLStandaloneSaved(&html, &report); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(html.String(), `data-limited-run="true"`) || !strings.Contains(html.String(), want) {
+	if !strings.Contains(html.String(), `data-limited-run="true"`) || !strings.Contains(html.String(), want) ||
+		!strings.Contains(html.String(), "Limited run · this report is not complete.") || strings.Contains(html.String(), "Limited test run") {
 		t.Fatal("older report HTML lacks the notice")
 	}
 	sarif, err := json.Marshal(reportpkg.SARIF(&report))
@@ -312,4 +313,25 @@ func countLimitations(limitations []string, want string) int {
 func itoa(n int) string {
 	b, _ := json.Marshal(n)
 	return string(b)
+}
+
+// TestJudgeLimitUsage: a value that is not a positive integer names the rule,
+// and the parameter without --judge says it has no effect.
+func TestJudgeLimitUsage(t *testing.T) {
+	root, calls := limitedRunFixture(t)
+	for _, value := range []string{"0", "-1", "two", "1.5", ""} {
+		var out, stderr bytes.Buffer
+		if code := run([]string{"--analyze", "--judge", "openai", "--judge-limit=" + value, root}, &out, &stderr); code != exitUsage ||
+			stderr.String() != "scan: --judge-limit requires a positive integer\n" {
+			t.Errorf("%q: exit %d stderr %q", value, code, stderr.String())
+		}
+	}
+	var out, stderr bytes.Buffer
+	if code := run([]string{"--analyze", "--json", "--judge-limit", "3", root}, &out, &stderr); code != exitOK ||
+		!strings.Contains(stderr.String(), "scan: --judge-limit has no effect without --judge\n") || strings.Contains(stderr.String(), "test run") {
+		t.Fatalf("exit %d stderr %q", code, stderr.String())
+	}
+	if calls.Load() != 0 {
+		t.Fatalf("usage errors sent %d requests", calls.Load())
+	}
 }

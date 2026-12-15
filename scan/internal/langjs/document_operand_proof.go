@@ -28,7 +28,8 @@ type operandProof struct {
 	siteCall *sitter.Node  // the handler's call of the function that holds the call
 	prior    []*sitter.Node
 	located  bool
-	chosen   map[string]bool // values a selection rule chose (valueKey)
+	chosen   map[string]bool  // values a selection rule chose (valueKey)
+	namedIfs map[uintptr]bool // if statements another fact of the record names (node Id)
 }
 
 // allowedCall reports the database call and the handler's call of its function.
@@ -753,4 +754,158 @@ func methodRead(m *sourceModule, id *sitter.Node) bool {
 		return !strings.HasPrefix(q.Utf8Text(m.src), "delete")
 	}
 	return true
+}
+
+// alsoTests quotes the if statements in the handler lines before the call
+// whose condition tests the value: "The handler also tests `x` at line N:
+// `<if statement>`." It is a quote: it never says that the check stops the
+// request, covers the value or is enough. A reference counts when the value
+// (a name or access path in the handler's scope, not rebound below it) is an
+// operand of a comparison, in or instanceof, under a negation, a truth test
+// of the condition or of a && or || operand, the object of a property or
+// method access that is itself tested, or the argument of a call whose
+// result is compared, negated or the whole condition (if (save(x))). A
+// reference only as an index (cache[x]) or in a call inside a && or ||
+// operand (other === 1 && log(x)) does not. An if whose condition holds a
+// typeof, or that another fact of the record names, is left out. At most
+// maxListed are quoted, then the line numbers.
+func (p *operandProof) alsoTests(v operandValue, ref *sourceModule) string {
+	m := p.hm
+	if m == nil || p.body == nil || len(p.prior) == 0 && p.site == nil {
+		return ""
+	}
+	r := p.refs(v)
+	callStart := -1
+	if p.sm == m {
+		callStart = int(p.call.StartByte())
+	}
+	var out, more []string
+	seen := map[string]bool{}
+	var walk func(*sitter.Node)
+	walk = func(x *sitter.Node) {
+		if callStart >= 0 && int(x.StartByte()) >= callStart {
+			return
+		}
+		if x.Kind() == "if_statement" && (callStart < 0 || int(x.EndByte()) <= callStart) && !p.namedIfs[x.Id()] {
+			if c := x.ChildByFieldName("condition"); c != nil && !containsTypeof(m, c) {
+				if name := testedRef(m, r, unwrapParens(c)); name != "" {
+					line := lineOf(x)
+					if !seen[line] {
+						seen[line] = true
+						if len(out) < maxListed {
+							out = append(out, "The handler also tests `"+name+"` at line "+line+inFile(m, ref)+": "+codeTextNaming(m, x, name)+".")
+						} else {
+							more = append(more, line)
+						}
+					}
+				}
+			}
+		}
+		for i := uint(0); i < x.NamedChildCount(); i++ {
+			walk(x.NamedChild(i))
+		}
+	}
+	for _, st := range p.read() {
+		walk(st)
+	}
+	if len(more) > 0 {
+		out = append(out, "Lines "+strings.Join(more, ", ")+inFile(m, ref)+" also test it.")
+	}
+	return strings.Join(out, " ")
+}
+
+// containsTypeof reports a typeof expression in n.
+func containsTypeof(m *sourceModule, n *sitter.Node) bool {
+	if n.Kind() == "unary_expression" && strings.HasPrefix(n.Utf8Text(m.src), "typeof") {
+		return true
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if containsTypeof(m, n.NamedChild(i)) {
+			return true
+		}
+	}
+	return false
+}
+
+// testedRef returns the text of the first reference to the value in cond
+// that the condition tests (see alsoTests), or "".
+func testedRef(m *sourceModule, r *valueRefs, cond *sitter.Node) string {
+	found := ""
+	var walk func(*sitter.Node)
+	walk = func(x *sitter.Node) {
+		if found != "" || isFunctionNode(x) {
+			return
+		}
+		if r.strict(x) {
+			if testedIn(m, x, cond, true) {
+				found = unwrapParens(x).Utf8Text(m.src)
+			}
+			return
+		}
+		for i := uint(0); i < x.NamedChildCount(); i++ {
+			walk(x.NamedChild(i))
+		}
+	}
+	walk(cond)
+	return found
+}
+
+var comparisonOps = map[string]bool{"===": true, "!==": true, "==": true, "!=": true, "<": true, ">": true, "<=": true, ">=": true, "in": true, "instanceof": true}
+
+// testedIn reports that the condition cond tests the expression e: e is the
+// condition, an operand of a comparison, under a negation, a && or ||
+// operand (when logical is true), the object of a tested member or index
+// read, or the argument of a call that is itself tested without being a
+// && or || operand.
+func testedIn(m *sourceModule, e, cond *sitter.Node, logical bool) bool {
+	for {
+		if sameNode(e, cond) {
+			return true
+		}
+		q := e.Parent()
+		if q == nil {
+			return false
+		}
+		switch q.Kind() {
+		case "parenthesized_expression":
+			e = q
+			continue
+		case "binary_expression":
+			op := q.ChildByFieldName("operator")
+			if op == nil {
+				return false
+			}
+			switch o := op.Utf8Text(m.src); {
+			case comparisonOps[o]:
+				return true
+			case (o == "&&" || o == "||") && logical:
+				e = q
+				continue
+			}
+			return false
+		case "unary_expression":
+			return strings.HasPrefix(q.Utf8Text(m.src), "!")
+		case "member_expression", "subscript_expression":
+			if !sameNode(q.ChildByFieldName("object"), e) {
+				return false
+			}
+			e = q
+			continue
+		case "call_expression":
+			// A method call on the value (x.includes(...)): the call is tested.
+			if !sameNode(q.ChildByFieldName("function"), e) {
+				return false
+			}
+			e = q
+			continue
+		case "arguments":
+			call := q.Parent()
+			if call == nil || call.Kind() != "call_expression" {
+				return false
+			}
+			e, logical = call, false
+			continue
+		}
+		return false
+	}
 }

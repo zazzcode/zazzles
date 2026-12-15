@@ -468,6 +468,7 @@ func (p *operandProof) checkFacts(values []operandValue) []operandFact {
 						label = v.names[len(v.names)-1]
 					}
 				}
+				p.nameIf(st)
 				out = append(out, operandFact{m, st, "The `if` statement at line " + lineOf(st) + " tests " + codeTextNaming(m, unwrapParens(test), label) + "; its branch contains no `return`, `throw`, `break` or `continue` statement" + outsideFunctions(inFunctions(cons, func(f *sitter.Node) bool { return containsKind(f, exitKinds) })) + ". " + ruleBranchContinues})
 				continue
 			}
@@ -491,6 +492,7 @@ func (p *operandProof) checkFacts(values []operandValue) []operandFact {
 					if inner.Kind() == "identifier" && slices.Contains(v.names, innerText) && p.movesUnchanged(v.dep) {
 						text += " The steps the scanner traced from `" + innerText + "` to the call contain no conversion."
 					}
+					p.nameIf(st)
 					out = append(out, operandFact{m, test, text})
 				}
 			}
@@ -698,6 +700,7 @@ func (p *operandProof) catchFacts(st *sitter.Node, values []operandValue) []oper
 			}
 			var lines, tests []string
 			for _, q := range ifs {
+				p.nameIf(q)
 				lines = append(lines, lineOf(q))
 				tests = append(tests, codeTextNaming(m, unwrapParens(q.ChildByFieldName("condition")), name))
 			}
@@ -899,7 +902,7 @@ func (p *operandProof) parsedValueFacts(values []operandValue) []operandFact {
 		if !ok {
 			continue
 		}
-		out = append(out, operandFact{m, n, "`" + v.label + "` comes from " + codeText(m, n) + " (line " + lineOf(n) + "). " + tracedSteps + spaced(p.alsoAssigns(v, m)) + spaced(read) + " " + ruleParseAny})
+		out = append(out, operandFact{m, n, "`" + v.label + "` comes from " + codeText(m, n) + " (line " + lineOf(n) + "). " + tracedSteps + spaced(p.alsoAssigns(v, m)) + spaced(read) + spaced(p.alsoTests(v, m)) + " " + ruleParseAny})
 	}
 	return out
 }
@@ -1084,6 +1087,14 @@ var (
 // valueKey identifies a value of the record.
 func valueKey(v operandValue) string {
 	return v.dep.Source.Span.File + ":" + strconv.Itoa(v.dep.Source.Span.StartByte) + ":" + v.label + ":" + strconv.Itoa(len(v.dep.Transfers))
+}
+
+// nameIf records an if statement that a fact of the record names.
+func (p *operandProof) nameIf(st *sitter.Node) {
+	if p.namedIfs == nil {
+		p.namedIfs = map[uintptr]bool{}
+	}
+	p.namedIfs[st.Id()] = true
 }
 
 // choose records that a selection rule (a check, catch, converted-copy or

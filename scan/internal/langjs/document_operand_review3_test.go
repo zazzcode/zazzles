@@ -294,7 +294,7 @@ func TestDocumentOperandRealShapes(t *testing.T) {
   const result = await rows.updateOne({ name: 'x' }, { $set: patch });
   return res.json(result);
 }`, nil, []string{
-			"`patch` is read from the request body (line 4). The steps the scanner traced from there to the call contain no conversion: each is a read, an assignment, an await, an argument or return, a default (`??` or `||`), a choice between it and null or between two objects, or an object or array that holds it or its fields. A `typeof` test is at line 5: `const ok = Object.entries(patch).every(([k, v]) => ['name', 'mail'].includes(k) && typeof v === 'string');`. A field of a JSON request body can hold any JSON value, an object or an array included.",
+			"`patch` is read from the request body (line 4). The steps the scanner traced from there to the call contain no conversion: each is a read, an assignment, an await, an argument or return, a default (`??` or `||`), a choice between it and null or between two objects, or an object or array that holds it or its fields. A `typeof` test is at line 5: `const ok = Object.entries(patch).every(([k, v]) => ['name', 'mail'].includes(k) && typeof v === 'string');`. The handler also tests `patch` at line 6: `if (!ok || !Object.keys(patch).length) return res.status(400).json({ error: 'Unknown option.' });`. A field of a JSON request body can hold any JSON value, an object or an array included.",
 		}},
 		{"B values tested with Object.values", `export default async function handler(req, res) {
   const update = { ...req.body };
@@ -524,4 +524,40 @@ func TestDocumentOperandAssignmentScope(t *testing.T) {
 			wantFacts(t, strings.Join(operandFactTexts(operandRecord(t, c.handler, nil)), "\n"), c.want, c.absent)
 		})
 	}
+}
+
+// TestDocumentOperandAlsoTests: an if statement before the call whose
+// condition tests the value is quoted, never judged ("The handler also tests
+// `x` at line N: `<if statement>`."). A mention that does not test the value
+// (an index, a call inside a && operand), a check after the call, a shadowed
+// name, or an if another fact names is not quoted; at most five are quoted.
+func TestDocumentOperandAlsoTests(t *testing.T) {
+	head := "export default async function handler(req, res) {\n  const { name } = req.body || {};\n"
+	tail := "\n  return res.json(await items.findOne({ name }));\n}"
+	cases := []struct {
+		name, mid    string
+		want, absent []string
+	}{
+		{"regex test", "  if (!/^[a-z]+$/.test(name)) return res.status(400).end();", []string{"The handler also tests `name` at line 5: `if (!/^[a-z]+$/.test(name)) return res.status(400).end();`."}, nil},
+		{"length", "  if (name.length > 64) return res.status(400).end();", []string{"The handler also tests `name` at line 5: `if (name.length > 64) return res.status(400).end();`."}, nil},
+		{"equality with undefined or empty", "  if (name === undefined || name === '') return res.status(400).end();", []string{"The handler also tests `name` at line 5:"}, nil},
+		{"Array.isArray", "  if (Array.isArray(name)) return res.status(400).end();", []string{"The handler also tests `name` at line 5: `if (Array.isArray(name)) return res.status(400).end();`."}, nil},
+		{"Object.keys length", "  if (!Object.keys(name).length) return res.status(400).end();", []string{"The handler also tests `name` at line 5:"}, nil},
+		{"allowlist includes", "  if (!['a', 'b'].includes(name)) return res.status(400).end();", []string{"The handler also tests `name` at line 5:"}, nil},
+		{"check inside a loop", "  for (const k of [1]) { if (!name) return res.status(400).end(); }", []string{"The handler also tests `name` at line 5:"}, nil},
+		{"index is not a test", "  const cache = {};\n  if (cache[name]) return res.status(304).end();", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
+		{"call inside a && operand is not a test", "  const other = 1;\n  if (other === 1 && console.log(name)) res.status(200);", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
+		{"shadowed name", "  [1].forEach((name) => { if (!name) return; });", []string{"`name` is read from the request body (line 4)."}, []string{"also tests"}},
+		{"limit of five", "  if (!name) return res.status(400).end();\n  if (name === '') return res.status(400).end();\n  if (name.length > 9) return res.status(400).end();\n  if (name[0] === '$') return res.status(400).end();\n  if (/x/.test(name)) return res.status(400).end();\n  if (name in {}) return res.status(400).end();\n  if (name === 'admin') return res.status(403).end();",
+			[]string{"The handler also tests `name` at line 9:", "Lines 10, 11 also test it."}, []string{"at line 10:"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			wantFacts(t, strings.Join(operandFactTexts(operandRecord(t, head+c.mid+tail, nil)), "\n"), c.want, c.absent)
+		})
+	}
+	t.Run("check after the call", func(t *testing.T) {
+		joined := strings.Join(operandFactTexts(operandRecord(t, head+"  const r = await items.findOne({ name });\n  if (!name) return res.status(400).end();\n  return res.json(r);\n}", nil)), "\n")
+		wantFacts(t, joined, []string{"`name` is read from the request body (line 4)."}, []string{"also tests"})
+	})
 }

@@ -187,6 +187,18 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
     value, outside an `if` with no `else` whose branch has no `return` or `throw` and only calls response
     methods, withholds the fact when the handler itself holds the call (as since agent-scan-packet); a
     `typeof` by another spelling (`req.body["name"]`) or before a call in another function is quoted;
+    then, directly before the general rule, each `if` statement in the handler lines before the call whose
+    condition tests the value is quoted: "The handler also tests `x` at line N: `<if statement>`." (the
+    name as it appears in the condition; at most five, then "Lines …, … also test it."). It is a quote: it
+    never says that the check stops the request, covers the value or is enough. The value counts when it is,
+    in the handler's scope, an operand of a comparison, `in` or `instanceof`, under a negation, a truth test
+    of the condition or of a `&&` or `||` operand, the object of a property or method access that is itself
+    tested, or the argument of a call whose result is compared, negated or the whole condition (so
+    `if (save(x))` is quoted). An index (`cache[x]`) or a call inside a `&&` or `||` operand
+    (`other === 1 && log(x)`) is not. An `if` inside a loop or block counts; one in a nested function that
+    binds the name does not; an `if` with a `typeof` in its condition, or one that another fact names, is
+    left out. Known limit: a ternary, a `&&` guard statement, a `switch` or an assertion call is not
+    quoted;
   - for a value of known origin (request body, query, route parameters or `JSON.parse`) that a selection
     rule chose (a check, catch, converted-copy or position fact names it, or a prior `if` with no `else`,
     no direct exit and only response calls tests it) but whose own sentence was not stated, one sentence

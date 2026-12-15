@@ -662,3 +662,18 @@ sentence. Both now skip a write whose name is bound below the handler body (`bou
 also lists a write to the source path or a prefix of it before the value is read from it, in the same
 sentence form. No wording changed. Tests: `TestDocumentOperandAssignmentScope` (six of its seven cases fail
 on `5a2d6439`; the hoisted case guards the kept behaviour). No fixture record has fewer facts.
+
+### 2026-12-15 — Round 7, r10: quote the checks of the value
+
+The clause "Other checks there that can stop the request and test it" was removed in `11e79f1b` because it
+could be false, so the model no longer heard of checks such as a format test. The body-value and
+`JSON.parse` facts now quote them, directly before the general rule: "The handler also tests `x` at line N:
+`<if statement>`." It is a quote and never says that the check stops the request, covers the value or is
+enough. It covers `if` statements in the handler lines before the call (loops and blocks included) whose
+condition tests the value in scope: an operand of a comparison, `in` or `instanceof`, a negation, a truth
+test of the condition or of a `&&`/`||` operand, the object of a tested property or method access, or the
+argument of a call whose result is compared, negated or the whole condition. An index or a call inside a
+`&&`/`||` operand is left out, as are an `if` with a `typeof` and one that another fact names (the
+non-exiting `if`, the converted copy, a catch condition). At most five, then the line numbers. Known limit:
+ternaries, `&&` guard statements, `switch` and assertion calls. It adds text to existing facts only; no
+record gains or loses a fact. Tests: `TestDocumentOperandAlsoTests`.

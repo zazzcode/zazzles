@@ -55,7 +55,7 @@ func (p *operandProof) bodyValueFacts(values []operandValue) []operandFact {
 				srcLine = " (line " + lineOf(src) + inFile(sm, m) + ")"
 			}
 		}
-		out = append(out, operandFact{m, site, "`" + v.label + "` is read from the request body" + srcLine + ". " + tracedSteps + spaced(p.alsoAssigns(v, m)) + spaced(read) + " " + ruleBodyJSON})
+		out = append(out, operandFact{m, site, "`" + v.label + "` is read from the request body" + srcLine + ". " + tracedSteps + spaced(p.alsoAssigns(v, m)) + spaced(read) + spaced(p.alsoTests(v, m)) + " " + ruleBodyJSON})
 	}
 	return out
 }

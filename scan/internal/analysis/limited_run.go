@@ -14,9 +14,22 @@ const JudgeRequestLimitReason = "judge request limit reached"
 const LimitedTestRunPrefix = "Limited test run:"
 
 // LimitedTestRunLimitation states in plain words that a run was limited and
-// how many records the limit left unjudged.
+// how many records the limit left unjudged. A limit that left nothing
+// unjudged was never reached: the run is complete and says only that it was
+// a test run.
 func LimitedTestRunLimitation(limit, unjudged int) string {
-	return fmt.Sprintf("%s --judge-limit %d capped judged requests for testing or debugging. %d records were not judged because of it. This report is not complete; scans without the parameter judge every finding that needs it.", LimitedTestRunPrefix, limit, unjudged)
+	if unjudged == 0 {
+		return fmt.Sprintf("Test run with --judge-limit %d; the limit was not reached.", limit)
+	}
+	return fmt.Sprintf("%s --judge-limit %d capped judged requests for testing or debugging. %s not judged because of it. This report is not complete; scans without the parameter judge every finding that needs it.", LimitedTestRunPrefix, limit, RecordsWere(unjudged))
+}
+
+// RecordsWere writes "1 record was" or "N records were".
+func RecordsWere(n int) string {
+	if n == 1 {
+		return "1 record was"
+	}
+	return fmt.Sprintf("%d records were", n)
 }
 
 // CountJudgeRequestLimited counts the records a judge request limit left unjudged.
@@ -40,7 +53,7 @@ func LimitedRunNotice(r *AnalysisReport) string {
 		}
 	}
 	if n := CountJudgeRequestLimited(r); n > 0 {
-		return fmt.Sprintf("Limited run: %d records were not judged because a judge request limit was reached. This report is not complete.", n)
+		return fmt.Sprintf("Limited run: %s not judged because a judge request limit was reached. This report is not complete.", RecordsWere(n))
 	}
 	return ""
 }

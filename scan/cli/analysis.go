@@ -85,7 +85,7 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 	}
 	limited := client != nil && len(runtime) > 0 && runtime[0].limited
 	if limited {
-		fmt.Fprintf(stderr, "scan: limited test run: --judge-limit %d caps judged requests for testing or debugging; findings past the limit stay unjudged and this report is not complete\n", limit)
+		fmt.Fprintf(stderr, "scan: test run with --judge-limit %d: judged requests are capped for testing or debugging; findings past the limit stay unjudged\n", limit)
 	}
 	if client != nil {
 		opts := judge.ScheduleOptions{Limit: limit, SkippedFamilies: skipped, OnlyFamilies: only}
@@ -108,7 +108,11 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 	if limited {
 		unjudged := analysis.CountJudgeRequestLimited(report)
 		report.Limitations = append(report.Limitations, analysis.LimitedTestRunLimitation(limit, unjudged))
-		fmt.Fprintf(stderr, "scan: warning: limited test run: %d records were not judged because of --judge-limit %d; this report is not complete\n", unjudged, limit)
+		if unjudged > 0 {
+			fmt.Fprintf(stderr, "scan: warning: limited test run: %s not judged because of --judge-limit %d; this report is not complete\n", analysis.RecordsWere(unjudged), limit)
+		} else {
+			fmt.Fprintf(stderr, "scan: test run with --judge-limit %d; the limit was not reached\n", limit)
+		}
 	}
 	reportpkg.Enrich(report)
 	bundleDir := ""

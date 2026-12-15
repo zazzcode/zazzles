@@ -126,11 +126,11 @@ func TestLimitedTestRunIsUnmistakable(t *testing.T) {
 		t.Fatalf("limited run left %d records unjudged", unjudged)
 	}
 	want := analysis.LimitedTestRunLimitation(1, unjudged)
-	if !strings.Contains(want, "records were not judged because of it") || !strings.Contains(want, "This report is not complete") {
+	if !strings.Contains(want, analysis.RecordsWere(unjudged)+" not judged because of it") || !strings.Contains(want, "This report is not complete") {
 		t.Fatalf("limitation is not plain: %q", want)
 	}
-	if !strings.Contains(stderr, "scan: limited test run: --judge-limit 1") ||
-		!strings.Contains(stderr, "scan: warning: limited test run: "+itoa(unjudged)+" records were not judged because of --judge-limit 1; this report is not complete") {
+	if !strings.Contains(stderr, "scan: test run with --judge-limit 1: ") ||
+		!strings.Contains(stderr, "scan: warning: limited test run: "+analysis.RecordsWere(unjudged)+" not judged because of --judge-limit 1; this report is not complete") {
 		t.Fatalf("console: %s", stderr)
 	}
 	if n := countLimitations(report.Limitations, want); n != 1 {
@@ -176,7 +176,7 @@ func TestLimitedRunNoticeForOlderReport(t *testing.T) {
 		}
 	}
 	report.Limitations = kept
-	want := "Limited run: " + itoa(analysis.CountJudgeRequestLimited(&report)) + " records were not judged because a judge request limit was reached. This report is not complete."
+	want := "Limited run: " + analysis.RecordsWere(analysis.CountJudgeRequestLimited(&report)) + " not judged because a judge request limit was reached. This report is not complete."
 	if got := analysis.LimitedRunNotice(&report); got != want {
 		t.Fatalf("notice %q", got)
 	}
@@ -198,7 +198,7 @@ func TestJudgeLimitEnvironmentIgnored(t *testing.T) {
 	root, calls := limitedRunFixture(t)
 	t.Setenv("JUDGE_LIMIT", "424242")
 	_, stderr := limitedRunBundle(t, root)
-	if strings.Count(stderr, ignoredJudgeLimitWarning+"\n") != 1 || strings.Contains(stderr, "424242") || strings.Contains(strings.ToLower(stderr), "limited test run") {
+	if strings.Count(stderr, ignoredJudgeLimitWarning+"\n") != 1 || strings.Contains(stderr, "424242") || strings.Contains(strings.ToLower(stderr), "test run") {
 		t.Fatalf("stderr: %s", stderr)
 	}
 	if calls.Load() < 3 {
@@ -214,6 +214,61 @@ func TestJudgeLimitEnvironmentIgnored(t *testing.T) {
 	if calls.Load() < 3 || analysis.CountJudgeRequestLimited(&report) != 0 || analysis.LimitedRunNotice(&report) != "" {
 		t.Fatalf("JUDGE_LIMIT=1 limited the run: calls=%d", calls.Load())
 	}
+}
+
+// TestJudgeLimitBoundary: a limit equal to the primary requests an ordinary
+// run sends is never reached, and the run is complete; one less leaves one
+// record unjudged and the run is a limited test run.
+func TestJudgeLimitBoundary(t *testing.T) {
+	root, _ := limitedRunFixture(t)
+	dir, _ := limitedRunBundle(t, root)
+	var manifest analysis.RunManifest
+	if err := json.Unmarshal([]byte(readLimitedRunFile(t, dir, "scan-run.json")), &manifest); err != nil {
+		t.Fatal(err)
+	}
+	needed := manifest.Judgment.Counts.AssessmentRequests + manifest.Judgment.Counts.SplitRequests
+	if needed < 2 {
+		t.Fatalf("fixture needs %d primary requests", needed)
+	}
+
+	dir, stderr := limitedRunBundle(t, root, "--judge-limit", itoa(needed))
+	var report analysis.AnalysisReport
+	if err := json.Unmarshal([]byte(readLimitedRunFile(t, dir, "findings.json")), &report); err != nil {
+		t.Fatal(err)
+	}
+	reached := "Test run with --judge-limit " + itoa(needed) + "; the limit was not reached."
+	if analysis.CountJudgeRequestLimited(&report) != 0 || countLimitations(report.Limitations, reached) != 1 ||
+		analysis.LimitedRunNotice(&report) != "" || strings.Contains(strings.Join(report.Limitations, "\n"), "not complete") {
+		t.Fatalf("limit not reached: %v", report.Limitations)
+	}
+	if !strings.Contains(stderr, "scan: test run with --judge-limit "+itoa(needed)+"; the limit was not reached\n") ||
+		strings.Contains(stderr, "not judged") || strings.Contains(stderr, "not complete") {
+		t.Fatalf("console: %s", stderr)
+	}
+	if html := readLimitedRunFile(t, dir, "findings.html"); strings.Contains(html, "data-limited-run") || !strings.Contains(html, reached) {
+		t.Fatal("HTML of a complete test run")
+	}
+	var log struct {
+		Runs []struct {
+			Invocations []struct {
+				ExecutionSuccessful bool `json:"executionSuccessful"`
+			} `json:"invocations"`
+		} `json:"runs"`
+	}
+	if err := json.Unmarshal([]byte(readLimitedRunFile(t, dir, "findings.sarif")), &log); err != nil || !log.Runs[0].Invocations[0].ExecutionSuccessful {
+		t.Fatalf("SARIF of a complete test run: %v", err)
+	}
+
+	dir, stderr = limitedRunBundle(t, root, "--judge-limit", itoa(needed-1))
+	if err := json.Unmarshal([]byte(readLimitedRunFile(t, dir, "findings.json")), &report); err != nil {
+		t.Fatal(err)
+	}
+	want := analysis.LimitedTestRunLimitation(needed-1, 1)
+	if analysis.CountJudgeRequestLimited(&report) != 1 || countLimitations(report.Limitations, want) != 1 ||
+		!strings.Contains(stderr, "scan: warning: limited test run: 1 record was not judged because of --judge-limit "+itoa(needed-1)) {
+		t.Fatalf("one less: %v %s", report.Limitations, stderr)
+	}
+	assertLimitedSARIF(t, readLimitedRunFile(t, dir, "findings.sarif"), want)
 }
 
 func assertLimitedSARIF(t *testing.T, text, notice string) {

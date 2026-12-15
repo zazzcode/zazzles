@@ -32,7 +32,9 @@ on `scan-shared-code`.
    - the HTML report shows that entry as a notice at the top of the page, and also shows a notice for
      an older report whose records were not judged because a request limit was reached;
    - SARIF carries the entry as a warning notification and sets `executionSuccessful` to false.
-   The run is never shown as complete. Existing saved fields carry the facts: `limitations`,
+   A limited run is never shown as complete. A limit that left nothing unjudged was never reached:
+   the run is complete, the console and saved report say only "Test run with --judge-limit N; the
+   limit was not reached.", and HTML and SARIF show no limited-run notice. Existing saved fields carry the facts: `limitations`,
    `judgment.caps.use_limit` and the `request_cap` gate of each skipped use. No new field, enum value
    or protocol ID is added.
 3. **Installed guidance.** The remediation guides installed in target applications say: never limit
@@ -70,6 +72,7 @@ on `scan-shared-code`.
 | `--judge-limit` works and is absent from `--help` | `TestJudgeLimitConfiguration`, `TestJudgeLimitHiddenFromHelp` |
 | Console, JSON, HTML and SARIF say limited test run with the unjudged count | `TestLimitedTestRunIsUnmistakable` |
 | Older reports with request-limit records show the notice | `TestLimitedRunNoticeForOlderReport` |
+| A limit equal to the requests needed is not reached and the run is complete; one less is a limited run | `TestJudgeLimitBoundary` |
 | Ordinary runs record no limit; the scanner validates a limited run | `TestLimitedTestRunIsUnmistakable` |
 | The Agent reader accepts real output of a limited run | `TestLimitedScanRunInspects` (`agent/cli`) |
 | Installed rule in both copies | `TestInstallJudgingScopeGuidance` (`agent/install`) |
@@ -93,3 +96,7 @@ on `scan-shared-code`.
   priority order whatever their number, and comparisons treat caps as non-blocking workload.
   `TestFollowUpEveryRecord` replaces `TestFollowUpCap`; the shared-helper capture test checks the
   pinned historical 25 against the regenerated 100.
+- 2026-12-15: A limit that was never reached no longer reads as incomplete (lead). With nothing left
+  unjudged the saved limitation is "Test run with --judge-limit N; the limit was not reached.", the
+  console says the same, and HTML and SARIF show a complete run. `TestJudgeLimitBoundary` covers N
+  equal to the primary requests an ordinary run sends and one less.

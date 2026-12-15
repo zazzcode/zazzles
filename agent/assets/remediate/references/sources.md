@@ -20,10 +20,13 @@ supports a repair or makes them eligible. Preserve excluded callers and
 protected controls. A project standard guides implementation once the
 finding exists. It cannot add work to the scan.
 
-Give the implementer only the original `work_id`, status, relevant source
-span and operation, caller contracts, applicable project rules, strategy
-and ordinary behavior tests. Keep answer keys, expected findings, prior
-solutions and evaluator hints out of planning, design and implementation.
+Give the implementer the `scan-packet` output for the selected `work_id`
+values, the applicable project rules and ordinary behavior tests. The
+packet is the scanner hand-off and adds no work. A hold's `to_verify` text
+names evidence for the operator to obtain and is not proof.
+`same_operation` lists only callers the saved report has a use for. Keep
+answer keys, expected findings, prior solutions and evaluator hints out of
+planning, design and implementation.
 If an evaluation is requested, a separate evaluator may check the frozen
 run for missed findings. Route misses to scanner review. After a scanner
 change, rebuild it, repeat reporting on the original inputs and recheck

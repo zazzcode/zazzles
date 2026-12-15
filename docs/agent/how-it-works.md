@@ -305,10 +305,11 @@ behavior assertions and independent rescan evidence. A mixed remediation can
 share caller tests and the final commit while retaining separate dependency
 and Code Scan proof. The dependency controller retains signed workflow authority.
 
-Use the read-only `remediate scan-inspect`, [`scan-locate`](code-scan-evidence.md#find-an-entry-after-editing-its-registration),
+Use the read-only `remediate scan-inspect`, [`scan-packet`](code-scan-evidence.md#hand-one-item-to-an-implementer),
+[`scan-locate`](code-scan-evidence.md#find-an-entry-after-editing-its-registration),
 `scan-compare` and `scan-verify` commands to preserve contextual callers,
-retrieve entries after edits, compare saved evidence and check
-independent caller proof. Final verification uses a full execution independently
+hand selected work to an implementer, retrieve entries after edits, compare
+saved evidence and check independent caller proof. Final verification uses a full execution independently
 designated for the final tree. A combined handoff also requires accepted
 Audit evidence pinned to that execution. The owning workflow plans and authorizes
 repairs, accepts evidence and controls signed state transitions.

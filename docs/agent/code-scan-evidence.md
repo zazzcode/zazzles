@@ -2,6 +2,8 @@
 
 Use `remediate scan-inspect REQUEST.json` to inspect a saved Code Scan
 baseline or bind it to an independently retained run record. Use
+[`remediate scan-packet`](#hand-one-item-to-an-implementer) to hand selected
+work items to an implementer,
 [`remediate scan-locate`](#find-an-entry-after-editing-its-registration) to retrieve a changed entry,
 `remediate scan-compare` to compare saved runs and `remediate scan-verify`
 to check that rescans and independent caller proof meet the requested
@@ -356,6 +358,52 @@ revision. Shared tests can supply proof when their assertions distinguish each
 caller's behavior.
 [Compare two saved runs](#compare-two-saved-runs) ·
 [Verify a rescan sequence](#verify-a-rescan-sequence)
+
+## Hand one item to an implementer
+
+Use `remediate scan-packet REQUEST.json` to give an implementer one or more
+work items without joining files by hand. Nest a complete inspect or bind
+request as `capture`, without `carry_forward`, and select either `work_ids`
+or `entry_ids`. Each list holds 1 to 256 distinct values in ascending byte
+order. Entry selection includes folded members and fails when it reaches more
+than 256 items. See the [packet schema](schema/zazzles.agent.scan-packet.v1.schema.json).
+
+```json
+{
+  "schema": "zazzles.agent.scan-packet/v1",
+  "capture": { "schema": "zazzles.agent.scan-intake/v1", "mode": "inspect", "bundle_dir": "private/run" },
+  "work_ids": ["sc-…"]
+}
+```
+
+The command reads only the request and the saved pair, plus the Git objects a
+bind request checks. It keeps every work ID and leaves `scan-inspect` output
+unchanged. Each packet carries the entry, caller, operation and cited evidence
+locations with saved repository-relative paths and line spans. It also carries
+the finding's title, summary and recommendation, the claim with its operand
+roles, and the blockers. `path_base` is `repository` for a bound capture and
+`scan_root` otherwise. The packet holds scanner-authored text that can quote
+short source fragments, so keep it private like `findings.json`.
+
+Each packet hold lists its `triggers`, the saved conditions behind the intake
+hold. A trigger's `meaning` describes those saved fields. Its `to_verify` text
+quotes the [run ledger](../scan/findings-schema.md#coverage-and-judgment-evidence)
+and names evidence for the operator to obtain; it is not proof. The `judgment`
+view adds `assessed`, which is false for `skipped`, `not_run` and `failed`
+uses. A partial judgment stays assessed with `execution_complete: false`.
+`unassessed` counts the capture's unassessed judgment rows by outcome and
+reason.
+
+`group` names the representative or folded members. `linked` lists linked
+claims. `same_operation` lists the other items whose saved operation has the
+same file and byte span, so a shared helper's callers appear together. It
+lists only callers the saved report has a use for. Capped lists report how
+many entries they left out.
+
+After an edit changes an entry ID, run [`scan-locate`](#find-an-entry-after-editing-its-registration),
+read `current_entry_id` and request a packet over the current capture with
+`entry_ids`. Work IDs in that packet belong to the current capture. The
+original work ID stays with the original capture.
 
 ## Find an entry after editing its registration
 
@@ -822,11 +870,11 @@ remediate scan-verify private/change-verify.json > private/change-result.json
 
 ## Exit status and limits
 
-| Exit | `scan-inspect` | `scan-locate` | `scan-compare` | `scan-verify` |
-| --- | --- | --- | --- | --- |
-| 0 | Inspected or bound evidence in stdout | All original entries have navigation hints | Computed comparison without comparison holds, even with open work | Evidence ready for the requested review or a measured zero |
-| 1 | Diagnostic on stderr, empty stdout | Invalid input or limit, no receipt | Diagnostic on stderr, empty stdout | Invalid request or exceeded limit on stderr, empty stdout |
-| 2 | Structured binding result with holds | Held entries or diagnostic | Binding or lineage diagnostic, or computed comparison with holds | Remaining in-mode work or holds in stdout |
+| Exit | `scan-inspect` | `scan-packet` | `scan-locate` | `scan-compare` | `scan-verify` |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Inspected or bound evidence in stdout | Packets for an inspected or bound capture | All original entries have navigation hints | Computed comparison without comparison holds, even with open work | Evidence ready for the requested review or a measured zero |
+| 1 | Diagnostic on stderr, empty stdout | Invalid request, unknown selection or exceeded limit on stderr, empty stdout | Invalid input or limit, no receipt | Diagnostic on stderr, empty stdout | Invalid request or exceeded limit on stderr, empty stdout |
+| 2 | Structured binding result with holds | Packets for a held binding, with its holds | Held entries or diagnostic | Binding or lineage diagnostic, or computed comparison with holds | Remaining in-mode work or holds in stdout |
 
 For binding holds, compare independently retained pins for
 `pin_mismatch`, establish the clean immutable source for `unbound_tree`,

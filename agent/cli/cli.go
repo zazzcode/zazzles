@@ -23,6 +23,7 @@ import (
 const usage = `remediate commands
   logging-check REPOSITORY REQUEST.json
   scan-inspect [--evidence] REQUEST.json
+  scan-packet REQUEST.json
   scan-locate REQUEST.json
   scan-compare REQUEST.json
   scan-verify REQUEST.json
@@ -61,6 +62,8 @@ func Run(args []string, in io.Reader, out, diag io.Writer) int {
 				return runScanEvidence(append([]string{"scan-inspect --evidence"}, args[2:]...), out, diag, codescan.RunWithEvidence)
 			}
 			return runScanEvidence(args, out, diag, codescan.Run)
+		case "scan-packet":
+			return runScanEvidence(args, out, diag, codescan.RunPacket)
 		case "scan-locate":
 			return runScanEvidence(args, out, diag, codescan.RunLocation)
 		case "scan-compare":

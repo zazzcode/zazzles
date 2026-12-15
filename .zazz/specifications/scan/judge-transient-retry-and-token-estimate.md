@@ -1,7 +1,5 @@
 # Judge transient retry and token-based TPM estimate
 
-Scans judge every finding that needs it. Since 2026-12-15 a limit exists only as a test and debugging parameter.
-
 > **Current contract note (2026-11-18):** the §14 entry "judged scans run to the end" supersedes
 > the halt rules in §3, §5 D-1/D-4 and §7 AC2–AC3. The owner-facing summary is in
 > [judged-scan reliability](../../../docs/scan/decision-models.md#judged-scan-reliability).

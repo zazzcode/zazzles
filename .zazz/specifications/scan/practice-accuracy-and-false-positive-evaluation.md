@@ -1,7 +1,5 @@
 # Practice accuracy and false-positive evaluation
 
-Scans judge every finding that needs it. Since 2026-12-15 a limit exists only as a test and debugging parameter.
-
 **Assigned branch/worktree:** `accuracy-false-positive-eval`.
 **Baseline:** `cb40f3705949` (`stage`, merged PR #20; includes PR #19).
 **Project and Deliverable Owner:** human maintainer.

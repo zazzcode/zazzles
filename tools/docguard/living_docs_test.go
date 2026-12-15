@@ -31,7 +31,7 @@ var livingDocumentExceptions = map[string]bool{
 const allowedJudgingRule = "Never limit how many findings are judged; to scan less, scan one route, GraphQL resolver or entry."
 
 // judgeLimitPatterns are the one source of the guard's rules. They catch the
-// parameter and variable in any spelling, and cap, limit, restrict or budget
+// parameter and variable in any spelling (the first pattern), and cap, limit, restrict or budget
 // wording for judge or model requests, calls, judged findings and
 // assessments. Rate pacing, request size and discovery wording is allowed.
 var judgeLimitPatterns = func() []*regexp.Regexp {
@@ -64,20 +64,23 @@ var judgeLimitPatterns = func() []*regexp.Regexp {
 	return out
 }()
 
-// pacingSentence marks a sentence about rate pacing, concurrency or a feature
-// that is not used; such a sentence limits no judging.
-var pacingSentence = regexp.MustCompile(`(?i)per minute|at once|in flight|\brate limits?\b|\bare not used\b`)
+// pacingOrSize follows a matched phrase that is about the request rate, how many
+// requests run together or the size of one request, not about how many are
+// judged: "limits judge requests per minute", "keep model requests under 64 KiB".
+// It must follow the phrase directly, so pacing advice elsewhere in a sentence,
+// list or table never hides a limit.
+var pacingOrSize = regexp.MustCompile(`(?i)^\s*((requests?|calls?)\s+)?(run\s+)?(per\s+minute|at\s+once|in\s+flight|sizes?|bytes|[KM]i?B)\b`)
 
-// judgeLimitMatches returns every phrase of text that tells a reader to limit judging.
+// judgeLimitMatches returns every phrase of text that tells a reader to limit
+// judging. The parameter and the variable are never excused.
 func judgeLimitMatches(text string) []string {
 	text = strings.ReplaceAll(strings.Join(strings.Fields(text), " "), allowedJudgingRule, "")
 	var out []string
-	for _, sentence := range regexp.MustCompile(`[.;!?](\s|$)`).Split(text, -1) {
-		if pacingSentence.MatchString(sentence) {
-			continue
-		}
-		for _, pattern := range judgeLimitPatterns {
-			out = append(out, pattern.FindAllString(sentence, -1)...)
+	for i, pattern := range judgeLimitPatterns {
+		for _, at := range pattern.FindAllStringIndex(text, -1) {
+			if i == 0 || !pacingOrSize.MatchString(text[at[1]:]) {
+				out = append(out, text[at[0]:at[1]])
+			}
 		}
 	}
 	return out
@@ -93,6 +96,12 @@ func TestJudgeLimitPatterns(t *testing.T) {
 		"Set a budget of 20 judged findings per scan.", "Limit how many findings the judge assesses.",
 		"Restrict the decision model to 30 requests.", "Cap decision-model requests at 10.", "Limit LLM calls per run.",
 		"Limit the scan to 40 judged requests.", "Set max judge requests to 10.", "Keep model calls under 20 per scan.",
+		// Pacing words beside a limit excuse nothing.
+		"Pass --judge-limit 10 and keep JUDGE_RPM at 60 per minute.", "JUDGE_LIMIT=20 keeps requests in flight low.",
+		"Within your rate limit, cap judged findings at 50.", "Run four requests at once and cap the judge at 10 requests.",
+		"Cap model requests at 30, since the provider allows 500 per minute.",
+		"- JUDGE_RPM=60 per minute\n- Cap judged findings at 20", "| requests per minute | 60 |\n| Cap judge requests | 25 |",
+		"--judge-limit per minute",
 	} {
 		if len(judgeLimitMatches(text)) == 0 {
 			t.Errorf("not caught: %q", text)
@@ -107,9 +116,9 @@ func TestJudgeLimitPatterns(t *testing.T) {
 		"`--discovery-limit` bounds additional discovery attempts independently of security judgments.",
 		"Each record gets at most one follow-up; discovery has its own allowance.",
 		"The `Decision-model limits` line in the report counts every attempt.",
-		"The provider enforces a rate limit on model requests.", "JUDGE_RPM limits judge requests per minute.",
-		"Pacing caps model calls per minute; it never skips one.", "Concurrency limits how many judge requests run at once.",
-		"Model call budgets are not used.",
+		"JUDGE_RPM limits judge requests per minute.", "Pacing caps model calls per minute; it never skips one.",
+		"Concurrency limits how many judge requests run at once.", "Keep model requests under 64 KiB.",
+		"Maximum model request size is 64 KiB.",
 		"Missing required material, conflicting selection or size limits prevent a model request.",
 		"A record with an unresolved judged limit is never Protected.",
 		"What the request size budget shed to fit it.",

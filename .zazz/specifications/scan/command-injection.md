@@ -1,7 +1,5 @@
 # Command Injection Analyzer: request-to-process analysis
 
-Scans judge every finding that needs it. Since 2026-12-15 a limit exists only as a test and debugging parameter.
-
 ## 1. Capability and delivery boundary
 
 Implement a bounded **Command Injection Analyzer** for JavaScript, TypeScript and Python on the existing shared analysis

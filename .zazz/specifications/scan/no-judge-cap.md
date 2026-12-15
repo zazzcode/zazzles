@@ -134,19 +134,14 @@ on `scan-shared-code`.
   that are not judging: helper levels 3 and 24 expansions, 128 derived registrations per site, 16
   targets and 64 contexts per entry, 10,000 derived records per scan.
 - 2026-12-15: A path-group record's Confirmed reason counts every completed group, not only those
-  before the Confirmed one (`TestPathGroupReasonCountsEveryGroup`). The document guard reads each
-  sentence: one about rate pacing, concurrency ("per minute", "at once", "in flight", "rate limit")
-  or a feature that is "not used" is skipped, and the patterns now also catch budgets, maxima and
-  counts for judged findings, decision-model and LLM requests and calls. AGENTS.md now states the
+  before the Confirmed one (`TestPathGroupReasonCountsEveryGroup`). The document guard's patterns
+  now also catch budgets, maxima and counts for judged findings, decision-model and LLM requests and calls.
+  A match is excused only when the phrase is directly followed by a rate, concurrency or size word ("limits
+  judge requests per minute"); the parameter and the variable are never excused. AGENTS.md now states the
   scope rule positively, so it does not read as an instruction to limit.
 - 2026-12-15: This change was merged into `scan-shared-code` after that branch had gone to `stage`, so
   it reaches `stage` in a pull request of its own from `scan-app-iteration` (owner). That pull request
   also removes the judge limit and the family selection block from `.env.sample` (owner).
-- 2026-12-15: Planned size exception, class `atomic`, for that pull request (lead; the owner accepts it by
-  merging). It is over the cap of 75 counted files. The document guard fails until every living guide it
-  reads is clean, so those guides and the guard land together, and they describe the new scanner and reader
-  behavior, so they cannot land before the code. Thirteen counted files are not forced by a gate: the notices
-  on ten older specifications and three evaluation pages (behavior 6). Without them the pull request is under
-  the cap. They stay because they belong to this behavior and are already in the reviewed, merged history of
-  zazzcode/zazzles#227. (Corrected 2026-12-15 after the review of zazzcode/zazzles#228: the first version
-  said that every file was forced.)
+- 2026-12-15: No size exception (lead, after two reviews of zazzcode/zazzles#228). The notices on thirteen dated
+  records (behavior 6) move to a documentation pull request of their own, because no gate forces them to land
+  with this change. Until it lands, those older records show their original commands without the notice.

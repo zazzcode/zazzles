@@ -1,7 +1,5 @@
 # Judge scan resume from saved decisions
 
-Scans judge every finding that needs it. Since 2026-12-15 a limit exists only as a test and debugging parameter.
-
 **Status:** deferred (2026-11-18). After judged scans stopped halting on per-candidate failures,
 a scan stops early only for an account failure or an unresponsive model, so resume is not needed
 for CI reliability. A scheduler slice was built and reverted; restore it from commit `5c6cc35` if

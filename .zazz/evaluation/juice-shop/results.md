@@ -1,7 +1,5 @@
 # Two-route validation evaluation
 
-Scans judge every finding that needs it. Since 2026-12-15 a limit exists only as a test and debugging parameter.
-
 **2026-10-31; known target integration checks, not a blind accuracy benchmark.** Target: OWASP Juice
 Shop `v20.3.0`, commit `f189f521266f42c6bd05884468292000cee852ed`. Requirements:
 [validation-checks.json](validation-checks.json). No target server was started or attacked.

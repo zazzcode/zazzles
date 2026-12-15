@@ -1,7 +1,5 @@
 # Decision-model request and rate limits
 
-Scans judge every finding that needs it. Since 2026-12-15 a limit exists only as a test and debugging parameter. See [judging without a cap](no-judge-cap.md).
-
 ## Capability and authorization
 
 Provide a per-run assessment request cap and optional RPM/TPM pacing shared by assessment and route

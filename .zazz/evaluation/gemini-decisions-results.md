@@ -1,7 +1,5 @@
 # Gemini Decisions verification
 
-Scans judge every finding that needs it. Since 2026-12-15 a limit exists only as a test and debugging parameter.
-
 ## Scope and outcome
 
 On 2026-11-14, `gemini-decision-1` completed a two-request scan of `GET /api/ping` in the read-only

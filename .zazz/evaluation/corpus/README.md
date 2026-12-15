@@ -1,7 +1,5 @@
 # Original comparison corpus
 
-Scans judge every finding that needs it. Since 2026-12-15 a limit exists only as a test and debugging parameter.
-
 **2026-10-31; small development evaluation, not a blind accuracy benchmark.** These seven original
 source fixtures contrast SQL interpolation, parameter binding, custom allow-list guards, length-only
 checks, conditional required-field checks, enforced nonempty validation and unknown middleware.

@@ -1,7 +1,5 @@
 # XSS hardening: report every known XSS as confirmed
 
-Scans judge every finding that needs it. Since 2026-12-15 a limit exists only as a test and debugging parameter.
-
 ## Capability and scope
 
 Improve the XSS Analyzer so every independently documented XSS in Juice Shop,

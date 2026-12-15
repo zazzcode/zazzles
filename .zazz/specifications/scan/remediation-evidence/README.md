@@ -57,7 +57,7 @@ The order is by effect on the pilot outcomes. Release slices come first.
 | --- | --- | --- | --- | --- |
 | [01 Work-item packet](01-work-item-packet.md) | `remediate scan-packet`: everything an implementer needs for one work item from the saved pair, including hold triggers, the judgment view and same-site callers | Agent | The 06 intake command | **1.0.0 release.** Removes the manual join every hand-off needed; no scanner change |
 | [07a Judgment label](07a-judgment-incomplete-label.md) | `judgment_incomplete_both` instead of `judgment_lost` when neither capture has a complete judgment | Agent | None | **1.0.0 release.** One switch case makes a comparison reason true; no outcome changes. Implemented on `agent-judgment-incomplete-label`; awaiting review |
-| [02a Operand positions: record](02a-operand-positions-record.md) | `uses[].operand_positions`, claim roles from the saved record, Agent reader, comparison rule | Scan + Agent | None | **1.0.0 release.** Must ship as one PR so same-tree baselines keep relating across the upgrade |
+| [02a Operand positions: record](02a-operand-positions-record.md) | `uses[].operand_positions`, claim roles from the saved record, Agent reader, comparison rule | Scan + Agent | None | **1.0.0 release.** Must ship as one PR so same-tree baselines keep relating across the upgrade. Implemented on `scan-operand-positions`; awaiting review |
 | [02b Operand positions: view](02b-operand-positions-presentation.md) | HTML, SARIF, recommendation action, packet field, guidance | Scan + Agent | 01, 02a | **1.0.0 release** with 02a |
 | [03a Protection catalog](03a-protection-catalog.md) | JS/TS catalog of protection forms, catalog-driven XSS table, drift tests, no outcome change | Scan | None | **1.0.0 release.** The base 03b needs |
 | [03b Protection forms per finding](03b-protection-forms-per-finding.md) | `uses[].protection_forms`, saved catalog rows, action, SARIF, packet, guidance | Scan + Agent | 01, 03a; 02a for slots when present | **1.0.0 release.** Tells the agent before a repair which forms a rescan can record |
@@ -159,3 +159,6 @@ the lead defaults above.
 
 2026-12-14 · 07a implemented · Branch `agent-judgment-incomplete-label`, stacked on the current stack tip rather
 than `stage`. Awaiting independent review and a draft PR.
+
+2026-12-15 · 02a implemented · Branch `scan-operand-positions`, stacked on the current stack tip rather than `stage`.
+Deviations are recorded in the 02a change log. Awaiting independent review and a draft PR.

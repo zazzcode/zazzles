@@ -49,6 +49,7 @@ raw-input rules below as well as the schema assertions.
 | Evidence omission | `kind`, `span`, `bytes` |
 | Path-group result | `group`, `key`, `dependencies`, `status` |
 | Resolution | `question`, `question_version`, `answer`, `verified` |
+| Operand position | `dependency`, `position`, `at`, `read` |
 
 `uses` may be an empty array. `findings` must be an array when present and may
 be omitted only when `uses` is empty. The optional finding fields
@@ -177,6 +178,31 @@ assessments must be completed with matching request digest, use kind, question
 version, provider and model. Reject reuse chains, cycles and missing origins.
 A reused result adds no model usage. Unknown or absent evidence stays
 unqualified for comparison. See [interpreting results](interpreting-results.md).
+
+### Operand positions
+
+`uses[].operand_positions` records where each dependency lands in the
+operation. It is reported and saved, never sent to the decision model, and
+outside the Use ID. A report without the field is valid; its claim roles
+derive from the family facts alone.
+
+| Key | Interpretation |
+| --- | --- |
+| `dependency` | Index into the use's `dependencies`. Several entries can name one dependency. |
+| `read` | `literal_argument`: read from the call's own literal arguments (native MongoDB operations only). `xss_context`: the single output context of a rendering use without per-path facts. `existing_fact`: a role the family facts already record. |
+| `slot` | The argument or context the value lands in. For `literal_argument`: `filter`, `update`, `document`, `pipeline`, `field`, `options`, or null when no slot is established. For the other reads the slot is the context or role. |
+| `position` | Reported only. For `literal_argument`: `whole`, `field_value`, `operator_value`, `keys_and_values`, `key`, `expression`, `literal`, `code_text`, `pattern`, `field_name` or `unknown`. For the other reads it equals the slot. |
+| `key_path` | Literal keys from the argument to the value, with `[computed]` for a computed key and decimal array indices. Null when not read. |
+| `at` | The dependency's own saved source or transfer, byte-identical. A position is located only by span: the cited evidence lies inside the argument, or a name in the argument resolves by scope to a declaration whose span is that transfer. |
+| `reason` | Set exactly when `position` is `unknown`: `argument_not_literal` (the value sits in syntax the scanner does not read, such as a call result, a variable bound to an object, or a helper parameter), `walk_limit`, `slot_unknown` (no slot; the dependency then has only this entry) or `key_or_value_ambiguous`. |
+
+Entries are ordered by dependency, the cited span, slot and position, then
+key path and reason. Readers check each index, the closed vocabularies, that
+`at` belongs to the dependency, that a `literal_argument` entry belongs to a
+native MongoDB operation, and that the `existing_fact` and `xss_context`
+entries equal those recomputed from the use's facts. A value outside a
+vocabulary is a schema failure. A `literal_argument` or `xss_context` slot is
+also a claim role, so a changed slot fails the claim descriptor check.
 
 ## Run manifest
 
@@ -434,7 +460,9 @@ assessment for the model answer and the finding for the presented status.
 
 Each claim points to its saved finding, use and coverage rows. Its
 `claim/v1` descriptor records ingress, caller, operation, claim kind, check,
-component and ordered operand roles. `instance_sha256` hashes the bytes
+component and ordered operand roles. Roles come from the family facts and
+from the slots of saved `literal_argument` and `xss_context` operand
+positions. `instance_sha256` hashes the bytes
 `claim/v1:instance`, a zero byte and the exact saved instance identifier.
 It identifies an instance within the saved snapshot and can change during a
 refactor. Compare logical ingress, caller and operation independently across

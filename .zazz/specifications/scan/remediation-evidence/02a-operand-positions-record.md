@@ -328,3 +328,46 @@ the fingerprint property; scope 1 reader deferred.
 the value, `whole` and `field_name` only for the request value itself, new reason `key_or_value_ambiguous`; AC-1 rows
 written as full source; AC-8 outcomes stated for a judge-disabled fixture and the `candidate_resolved` clause dropped;
 §9 states how the generator produces the pair without the field and distinct producers.
+
+2026-12-15 · Implemented on `scan-operand-positions`, stacked on the current stack tip (`agent-judgment-incomplete-label`)
+rather than `stage`; awaiting independent review. Readings chosen where the code differs from the draft, each keeping
+the invariants:
+
+- **Call site.** The walk runs at the end of the JavaScript report, after check assembly, not right after
+  `linkCrossTierXSS`: check assembly gives a document operation its `mongodb-document-query-v1` contract after the
+  cross-tier links, so the earlier point sees no such use. The remap in `remapDependencies` is kept. The whole langjs
+  suite projects and validates every analysis in its test helper, so a later rewrite fails a test.
+- **Allow-list walk.** A bound reference counts only when its binding is never written in its scope (any same-named
+  assignment, update, loop target or second declaration counts as a write). Every position other than `unknown`, and
+  `key`, needs the value itself: the source, or a chain of plain declarations (`const x = <previous step>`, a shorthand
+  destructuring of it, `await` of it). A member of a bound value, a call result other than `String`, `Number`,
+  `Boolean`, `parseInt` or `parseFloat` (native, unshadowed), a nested document, an unlisted operator, a helper or
+  method parameter, the left operand of `&&`, a comparison, a sequence and a nested function are `unknown` with
+  `argument_not_literal`. A spread argument or a method outside the table gives every dependency the null-slot entry.
+  A whole pair occurrence with a literal key is `unknown`; a computed-key pair follows §4.3.
+- **Rules per slot.** `field_value` and `operator_value` apply to filters (and `$match` stages); an update takes
+  `keys_and_values` for an operator's whole operand and `field_value` only under `$set`, `$setOnInsert`, `$inc`,
+  `$push`, `$addToSet`, `$min`, `$max` and `$mul` (`$rename`, `$unset` and `$pull` stay unknown); documents and options
+  take `field_value` for a top-level key. `code_text` under `$accumulator` is limited to its code members (`init`,
+  `accumulate`, `merge`, `finalize`); its argument arrays are expressions. The nearest special key decides.
+- **Bounds.** More than 8 key-path segments, or a segment over 64 bytes, gives `walk_limit` (the key-path bound,
+  stricter than depth 12); the reference search reads at most 256 nodes per argument. `key_path` is null for an
+  `unknown` position and for a key located through a whole pair.
+- **Vocabulary.** The adapters emit nine single contexts: `html_text`, `html_attribute`, `unquoted_attribute`, `url`,
+  `script`, `style`, `html_tag`, `active_attribute`, `template_code`. `TestOperandVocabularySchemaParity` reads the
+  adapters' literal contexts from source and fails on one outside the list. The schema enums are top-level `$defs`
+  (`operandRead`, `operandDocumentSlot`, `operandOutputContext`, `operandDocumentPosition`, `operandUnknownReason`)
+  because the repository's schema checker resolves only top-level references.
+- **Validation.** Order ties break by key path, then reason. `xss_context` entries are recomputed like `existing_fact`
+  entries. A `literal_argument` entry is accepted only on a `mongodb-document-query-v1` use. Readers accept an absent
+  `slot`, `key_path` or `reason` as null; the scanner always writes them.
+- **AC-8.** (a), (b), (d) and (f) hold as stated. (c) and (e) cannot reach `moved`/`logical`: the scanner records no
+  callable name for a JavaScript handler, and the Agent derives one only from a Python definition, so no JavaScript
+  identity is comparison-complete. Both relate through the weak edge: `ambiguous` with the one expected candidate,
+  `held`. The rejection of a reviewed `moved` edge in (d) is shown with a caller supplied in memory, with an equal-role
+  control. Adding JavaScript caller identity is outside this slice.
+- **Fixtures.** The shared-helper regeneration test now writes its pairs as the scanner before operand positions,
+  through the `prepareOperandPositions` seam, so its pinned bytes and the scan-inspect goldens stay unchanged. The
+  operand-roles fixture adds command and rendering routes for projected entries. AC-4 rows are
+  `TestClaimDescriptorOperandUnrecorded`. The literal-argument walk is separate from `documentOperandFacts`, whose file
+  is unchanged.

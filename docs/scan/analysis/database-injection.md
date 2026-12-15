@@ -149,6 +149,21 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   Removed, because they lean safe: a number or JSON placed in JavaScript text, the output of a closed schema,
   `$in`/`$nin` and comparison operands, constant-table lookups, literal computed keys, recursive key filters,
   revivers that remove keys, and the comparison of type-limited and unlimited sibling values.
+- **Operand positions** (`uses[].operand_positions`, `read: literal_argument`). Reported and saved, never
+  sent: the request stays byte for byte. For each dependency the scanner records the argument slot (`filter`,
+  `update`, `document`, `pipeline`, `field`, `options`) by method and argument index, and the position inside
+  it. A dependency is located only by span: its saved source or transfer lies inside the argument, or a name
+  there resolves by scope, never by name, to an unwritten declaration whose span is one of its transfers. A
+  position is stated only when every step from the source to the argument is recognized: the source itself or
+  a chain of plain declarations of it, then object keys, array elements, `$and`/`$or`/`$nor` arrays, a
+  conversion (`String`, `Number`, `Boolean`, `parseInt`, `parseFloat`), concatenation, a template literal, a
+  choice or a type cast. The nearest of `$where`, `$function.body`, the code members of `$accumulator`,
+  `$literal`, `$expr`, `$regex` or a native `RegExp` gives `code_text`, `literal`, `expression` or `pattern`;
+  an expression stage of a pipeline gives `expression`; a computed key gives `key`; a spread gives
+  `keys_and_values`. Everything else, such as a call result, a member of a bound value, a nested document, an
+  unlisted operator, a helper parameter or a variable that is written again, is `unknown` with its reason;
+  the slot stays recorded. A spread argument or a method outside the table leaves the slot unknown. The slot
+  becomes a claim role; the position is reported only, so a repair that changes the position keeps the claim.
 - **No scanner rule decides a verdict** for these records; the facts change no policy. Value facts sent
   in spec 19's experiments changed unrelated answers; these facts are kept only by a measured run.
 - **Calibration is open.** On the lab, 93% of Confirmed routes were vulnerable with Gemini

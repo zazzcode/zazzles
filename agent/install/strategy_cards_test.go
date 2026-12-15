@@ -354,7 +354,7 @@ func TestStrategyCardFallbacks(t *testing.T) {
 	bind := readCard(t, "bind-values")
 	check, _ := cardSection(bind, "Check that it is real")
 	flat = strings.Join(strings.Fields(check), " ")
-	for _, want := range []string{"inside a quoted literal, letters, digits and underscore", "outside quotes, digits only",
+	for _, want := range []string{"inside a quoted literal, ASCII letters, digits and underscore", "outside quotes, the digits 0 to 9 only",
 		"a word or identifier format for a value outside quotes"} {
 		if !strings.Contains(flat, want) {
 			t.Errorf("bind-values protections omit %q", want)
@@ -362,6 +362,14 @@ func TestStrategyCardFallbacks(t *testing.T) {
 	}
 	if strings.Contains(flat, "such as an identifier format") {
 		t.Error("bind-values counts an identifier format as a protection")
+	}
+
+	// An async check that is not awaited is a promise, which is always true.
+	passwords := readCard(t, "store-passwords-with-a-slow-hash")
+	for _, want := range []string{"without `await` is always true, so every password signs in", "await scrypt(password"} {
+		if !strings.Contains(passwords, want) {
+			t.Errorf("store-passwords-with-a-slow-hash omits %q", want)
+		}
 	}
 	fixed, _ = cardSection(bind, "Looks fixed, is not")
 	if !strings.Contains(fixed, "`owner_id` passes") {

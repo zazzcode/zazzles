@@ -69,21 +69,21 @@ or repeated fast digest, a fast digest with a secret key, or reversible encrypti
 A rescan may still report a correct repair that the protection catalog does not list; behavior tests decide.
 
 **JavaScript and TypeScript.** Usual API: `crypto`, or a password hashing package the project already has. Safe form
-below; in a request path use the asynchronous `crypto.scrypt`, because the synchronous call blocks every other
-request. Trap: `crypto.createHash` is a fast digest, salted or not.
+below, not `scryptSync`, which blocks every other request. Traps: `crypto.createHash` is a fast digest, salted or not;
+and `if (verifyPassword(…))` without `await` is always true, so every password signs in.
 
 ```js
 const crypto = require('crypto');
-function hashPassword(password) {
+const scrypt = require('util').promisify(crypto.scrypt);
+async function hashPassword(password) {
   const [N, r, p, salt] = [2 ** 17, 8, 1, crypto.randomBytes(16)];
-  const hash = crypto.scryptSync(password, salt, 64, { N, r, p, maxmem: 2 ** 28 });
+  const hash = await scrypt(password, salt, 64, { N, r, p, maxmem: 2 ** 28 });
   return ['scrypt', N, r, p, salt.toString('hex'), hash.toString('hex')].join('$');
 }
-function verifyPassword(password, stored) {
+async function verifyPassword(password, stored) {
   const [alg, N, r, p, salt, hash] = String(stored).split('$');
   if (typeof password !== 'string' || alg !== 'scrypt' || !/^[0-9a-f]{128}$/.test(hash)) return false;
-  const opts = { N: Number(N), r: Number(r), p: Number(p), maxmem: 2 ** 28 };
-  const actual = crypto.scryptSync(password, Buffer.from(salt, 'hex'), 64, opts);
+  const actual = await scrypt(password, Buffer.from(salt, 'hex'), 64, { N: +N, r: +r, p: +p, maxmem: 2 ** 28 });
   return crypto.timingSafeEqual(actual, Buffer.from(hash, 'hex'));
 }
 ```

@@ -92,3 +92,14 @@ Never consume live values or perform runtime interpolation. Fail privately on
 unknown names, malformed files or mismatched policy. Test omission, fixed
 markers, opaque names, tax identifiers, symlinks and ambiguous configuration.
 Exercise the installed binary and both sides of the known login case.
+
+## Select a design and verify the original operation
+
+Route local contract restorations to the PR rationale and strategy. Use the
+[target design contract](target-specs.md) for complex changes. Prefer one
+recommended solution unless meaningful tradeoffs require independent sibling
+drafts. Keep the owner's merge decision separate from implementation.
+Require per-use judgment checks and a fresh eligible rerun after resolving
+a gate. Distinguish skipped uses from disappearance and keep missing evidence
+open. Include project customization examples. Check both installed copies
+with `TestInstallRemediationProofBoundaries` and replay the verification cases.

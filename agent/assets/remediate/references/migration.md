@@ -7,7 +7,7 @@ sequence only if the change also requires a package or runtime migration.
 
 ## Propose the design in the target repository
 
-Reserve a separate specification for refactors. Keep routine compatible
+Use `zazzles-spec-builder` for refactors and other design changes. Keep routine compatible
 dependency updates and CI repairs in the work record and implementation PR.
 A change to runtime behavior, callers, ownership or a public contract needs
 a design even when the dependency version change looks small.

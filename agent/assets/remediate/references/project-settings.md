@@ -1,8 +1,38 @@
-# Update project logging policy
+# Customize project policy
 
-Use this guide when asked to change what gets redacted or how a safe event
-looks. Paths start at the target repository root. The project owns the
+Use this guide to add a standard or change logging policy. Paths start at the target repository root. The project owns the
 following files. Keep shared examples synthetic and keep run evidence private.
+
+## Customize project standards
+
+Keep project behavior, structure and architecture in editable files under
+`.zazzles/standards/`. Keep the installed skills generic. Edit an existing
+standard or add a Markdown file and append an entry under `standards` in
+`.zazzles/standards/index.yaml`. Preserve existing entries. For example,
+a project that puts validation in request adapters could add this rule.
+
+```yaml
+  - file: request-adapters.md
+    applies_to:
+      paths: [src/api/]
+      activities: [Changing request schemas]
+    purpose: Parse requests in adapters before calling domain services.
+```
+
+Match a repository-relative directory prefix **or** an applicable activity.
+Use an empty list for an unused selector. Load all matching rules. Confirm
+where the control belongs, the approved tool and version policy, public
+behavior, error mapping, tests and exceptions. Resolve conflicting rules
+with the project before relying on them. Check one matching and one unrelated
+change. Link the applicable rule in the PR and commit it with the target.
+
+Fresh installs seed logging, validation, query binding and text output rules.
+Updates restore missing starter files and preserve existing files. Review new
+routes against a customized index. A file outside the index is inactive.
+To retire a starter, remove its route and preserve the project's decision.
+Installer verification covers managed files. It cannot validate local policy.
+
+## Change logging policy
 
 | Request | Edit |
 |---|---|

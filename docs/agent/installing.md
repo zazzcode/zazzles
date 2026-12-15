@@ -56,6 +56,13 @@ git ls-files --cached --others --exclude-standard -- .zazzles/specs/
 
 ## Keep refactor specifications in the target
 
+Use [zazzles-spec-builder](../../agent/assets/zazzles-spec-builder/SKILL.md)
+for shared changes, caller migrations, new dependencies or framework choices.
+Link the reviewed spec in the implementation draft. For a local repair that
+restores an agreed contract, put the rationale and test evidence in the PR.
+Use one recommended solution unless distinct tradeoffs justify separate
+mutually exclusive drafts from the same parent. The owner decides what merges.
+
 Installation creates two editable starter documents under `.zazzles/specs/`
 when missing. The [authoring guide](../../agent/install/specs/README.md)
 explains when to open a refactor specification. The
@@ -75,6 +82,15 @@ own Git ignore rules before committing.
 
 ## Customize remediation policy
 
+Start with four editable standards for sensitive logging, input validation,
+query binding and text output. Set conventions for your architecture, tools,
+directories and tests under `.zazzles/standards/`. Add a file and route it by
+path or activity in `index.yaml` following the
+[customization example](../../agent/assets/remediate/references/project-settings.md#customize-project-standards).
+When an upgrade adds standards beside an existing index, the installer asks
+you to review the routes and leaves that index intact. No package is selected
+or installed by these templates.
+
 The installer seeds missing project settings, field names and standards.
 Existing regular files survive updates, rollback and removal. Verify checks
 the managed installation. Review project policy separately using the
@@ -91,8 +107,11 @@ The helper takes field names and a fixed event format. It never filters live log
 ## Use the installed tools
 
 From the target root, open the installed setup guide. Agent hosts discover
-`.agents/skills/remediate/SKILL.md`. The same skill and reference cards are available at
-`.zazzles/docs/remediation/`.
+`.agents/skills/remediate/SKILL.md` and
+`.agents/skills/zazzles-spec-builder/SKILL.md`. Other hosts can read
+`.zazzles/docs/remediation/SKILL.md` and `.zazzles/docs/remediation/spec-builder.md`.
+Use the updated installer to verify, roll back or remove the bundle. Older
+installers cannot read the added paths in current or previous manifests.
 
 ```sh
 ./.zazzles/bin/remediate --help

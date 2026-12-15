@@ -40,6 +40,21 @@ Choose from the requested scope, even when an input is missing.
   handoff and leave dependency readiness unanswered. Missing Audit evidence
   never selects this mode. Preserve any dependency associations separately.
 
+## Choose the repair and review path
+
+- **Local repair.** When the fix restores an agreed contract with an existing
+  pattern, keep the rationale and tests in the PR body. Use the applicable
+  project standard and strategy. Skip a separate spec unless the target requires one.
+- **Design change.** For a new dependency or framework, shared behavior change,
+  caller migration, changed trust boundary or public contract, use
+  `zazzles-spec-builder` before implementation. The same guide is installed at
+  `.zazzles/docs/remediation/spec-builder.md`. Link the reviewed design in the PR.
+  Decide by impact, even for a one-line edit.
+- **Delivery.** Default to one draft for the best solution. Use separate
+  [sibling drafts](references/stack.md) only for viable, mutually exclusive
+  alternatives with meaningful tradeoffs. Keep dependent layers in order.
+  The owner decides whether to merge.
+
 ## Check prerequisites
 
 Check Node.js, Python and PHP support on every remediation pass. For

@@ -35,6 +35,15 @@ case. Preserve the original failing check even when these observations pass.
 
 ## PR body
 
+- **Decision**. Without a spec, put the rationale in the PR body. Explain
+  the cause, chosen change, applicable standard, why a local fix suffices,
+  risks and rollback. With a design, link the spec at its independently
+  reviewed revision and identify the acceptance criteria this draft covers.
+- **Alternatives**. Propose the best solution in one draft when it clearly
+  wins. Only for viable, mutually exclusive options with real tradeoffs,
+  cross-link separate drafts from the same parent. Compare the same tests,
+  compatibility, residual issues and rollback for each. Recommend one.
+  The owner decides whether to merge any draft. Keep all required review gates.
 - **Scope and intent**. Identify the finding, route or API, callers and variant.
   Explain why the behavior should change or remain stable.
 - **Regression coverage**. Link the tests. Explain the old and new assertions,

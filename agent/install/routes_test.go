@@ -64,6 +64,11 @@ func TestInstallRemediationProofBoundaries(t *testing.T) {
 			want          []string
 		}{
 			{"SKILL.md", "## Check prerequisites", []string{"source_only", "skip package selection", "dependency-only and combined"}},
+			{"SKILL.md", "## Choose the repair", []string{"local", "pr body", "zazzles-spec-builder", "one draft", "tradeoffs"}},
+			{"references/behavior.md", "## PR body", []string{"without a spec", "rationale", "link the spec", "reviewed revision", "same parent", "owner decides"}},
+			{"references/sources.md", "## Recheck the same operation", []string{"judgment.uses", "family_filter", "evidence_gate", "observation_only", "request_cap", "request_preflight", "rerun", "no candidate", "zero requests", "approved_event", "coverage_row_ids"}},
+			{"references/sources.md", "## Choose the repair", []string{"input-validation.md", "query-binding.md", "text-output.md", "zazzles-spec-builder", "source_only"}},
+			{"references/project-settings.md", "## Customize project standards", []string{"index.yaml", "paths", "activities", "architecture", "preserve", "example"}},
 			{"references/migration.md", "## Propose the design", []string{"source-only", "hold", "runtime migration"}},
 			{"references/sources.md", "## Follow a caller", []string{
 				"`batch` mode", "nonempty", "sorted", "distinct", "omit `work_ids`", "`source.state`", "`holds`", "`repairs_accepted`",

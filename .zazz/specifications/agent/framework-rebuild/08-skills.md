@@ -276,9 +276,13 @@ installed copies:
   keeps the injection repair, gives `needs_owner` with the plausible answers
   and an expected-fail test, and never reports the item as simply repaired.
   Every item ends with a triage disposition. Triage links to the rule.
-- Add "Keep ordinary input working": collect what the project sends and
-  stores before limiting it, test each ordinary form and prefer a rule that
-  blocks the weakness over a guessed allow-list.
+- Add "Keep ordinary input working": build the allowed set from what the
+  project sends, stores, documents or handles in a sibling route and test
+  each ordinary form. Operators, stages, field names and names of existing
+  things follow a list held in code, never a blocklist. A caller-invented
+  value is made harmless in code (a fixed prefix or namespace, or letters
+  and digits) without a format the project never stated. An incomplete
+  ordinary set gives the narrowest shown set and `needs_owner`.
 - Add "Prove the result": `no_change` on a bound repair item with the
   triage proof, structural plus ordinary-behavior proof when no harmless
   input shows the weakness, and how to run a negative control.
@@ -288,8 +292,10 @@ installed copies:
   example with illustrative names. Its value rules agree with the scanner's
   MongoDB recommendation in `scan/internal/report/answer_guidance.go`: a
   type check before every compared or stored value, `$eq` protects only in
-  a query filter, and inside an aggregation or update-pipeline expression
-  the value is wrapped in `$literal` even after the type check.
+  a query filter (including a `$match` stage without `$expr`), and inside
+  an aggregation or update-pipeline expression the value is wrapped in
+  `$literal` even after the type check. A checked number or boolean needs
+  no wrapper only in `$set` and `$addFields`.
 
 The installer seeds only missing starters. A refresh of an earlier
 installation adds `document-queries.md`, asks the owner to review routes and
@@ -298,8 +304,9 @@ not. No installer code changes beyond embedding the file.
 
 Acceptance: `TestInstallRepairScopeQuestion`,
 `TestInstallRepairBehaviorAndProof`, `TestInstallPacketReading`,
-`TestInstallDocumentQueryStandard` and
-`TestDocumentStandardRefreshKeepsProjectStandards` in
+`TestInstallDocumentQueryStandard`,
+`TestDocumentStandardRefreshKeepsProjectStandards` and
+`TestDocumentStandardMatchesScannerAdvice` in
 `agent/install/repair_scope_guidance_test.go` fail on the assets before this
 change and pass after it for both installed copies.
 `TestInstallInvestigationTriageDispositions` now checks the triage link to
@@ -316,6 +323,17 @@ what existing callers send. Add the rules above. Reading: the brief's
 vocabulary, so every item now ends with one of the three dispositions; the
 negative-control wording is read as "stash nothing and leave saved copies
 alone; edit the working file and restore it from a copy made just before".
+
+2026-12-15 · Independent review · A guess rule that preferred blocking the
+weakness over an allow-list invited stage blocklists and name rules that
+fail on later collections; replace it with the allow-list rules above. A
+`$match` stage without `$expr` is a query filter, where `$eq` protects and
+`$literal` is unknown. Limit the number-or-boolean exemption to `$set` and
+`$addFields`. State that limiting reach makes an item `repaired` and that
+`no_change` needs a "no" to the reach question. Limit structural proof to
+poor practice and converted values. Word `linked` as independent claims on
+the same operation. A new test ties the standard's value sentences to the
+scanner's MongoDB recommendation.
 
 ## Build tools and reconcile the baseline
 

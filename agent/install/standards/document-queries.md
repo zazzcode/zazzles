@@ -14,9 +14,10 @@ Examples use the Node.js driver and illustrative names.
 
 Every request value that ends up compared or stored MUST have the expected
 type, a primitive wherever a primitive is expected, checked before the call.
-In a query filter, `$eq` around the value has the same effect. `$eq` protects
-only in a query filter. Inside `$expr` or a pipeline it is a comparison
-operator and the value stays open.
+In a query filter, `$eq` around the value has the same effect. A filter
+passed to find, update or delete and a `$match` stage without `$expr` are
+query filters. Inside `$expr` or any other aggregation expression, `$eq`
+compares expressions and the value stays open.
 
 Desired:
 
@@ -95,10 +96,13 @@ const field = sortFields[req.query.sort];
 
 ## Keep values literal in expressions and update pipelines
 
-Inside an aggregation expression, `$expr` or an update pipeline, a string
-that begins with `$` is a field path and an object is evaluated. Wrap the
-request value in `$literal` even after the type check. Only a value checked
-to be a number or boolean needs no wrapper.
+Inside an aggregation or update-pipeline expression, including `$expr`, a
+string that begins with `$` is a field path and an object is evaluated.
+Wrap the request value in `$literal` even after the type check. A `$match`
+stage without `$expr` is a query filter: check the type there, since
+`$literal` is an unknown operator in a filter. Only in `$set` and
+`$addFields` does a value checked to be a number or boolean need no wrapper;
+in `$project` a number or boolean means include or exclude.
 
 Desired:
 
@@ -190,7 +194,7 @@ driver as a substitute.
 Desired:
 
 ```js
-await orders.insertMany([{ ownerId: "a", status: "$open" }, { ownerId: "b", status: "open" }]);
+await orders.insertMany([{ ownerId: "a", status: "$open" }, { ownerId: "b", status: "$open" }]);
 expect((await listOrders("a", { status: { $ne: null } })).status).toBe(400);
 expect((await listOrders("a", { status: "$open" })).body).toHaveLength(1);
 ```

@@ -10,13 +10,15 @@ The review also has to be bounded, and it has to happen before the next branch i
 - **Check three things before calling a pull request ready to merge:** it has a posted review, its checks or local gates
   passed, and it has no conflict. A clean merge state alone is not enough.
 - **A stacked pull request compares with its parent.** GitHub can show it as clean while it conflicts with `stage`.
-- **Prefer deletion and allow-lists.** Slices that listed dangerous shapes failed review each time on one more shape. The
-  ones that accepted only known good shapes, or asked the model, passed.
-- **Three rounds is a useful limit.** It stopped four slices whose approach was wrong, not their code.
+- **Accept known safe forms instead of listing dangerous ones, from the start.** Slices that listed dangerous shapes failed
+  review each time on one more shape. Changing two of them to allow-lists in the last round did not save them. The slice that
+  named one known safe form per row passed.
+- **Three rounds is a useful limit.** It stopped four slices, each with one or two open findings in a code shape not yet
+  listed. The owner then chose a model question over more syntax rules.
 - **Ask the reviewer to follow the advice literally** and write the code it leads to. That found advice that replaced one
   injection with another.
 - **Give reviewers a real server or runtime** when the text makes claims about one. A local MongoDB disproved a sentence
-  that three readers had accepted.
+  in the repair advice.
 
 ## Isolation
 

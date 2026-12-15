@@ -12,7 +12,7 @@ Clean Opus engineers, packets from bound scans, independent Opus verifiers. Same
 | Known vulnerable scenarios that reach an engineer | 61 of 79 | 72 of 79. The other 7 are cookie settings with no check |
 | Items verified | 14 other, 52 NoSQL | 14 other, 55 NoSQL |
 | Left unchanged and confirmed safe | 5 | 57 |
-| Repairs incomplete | 7 | 8 |
+| Repairs incomplete | 7 | 9, one of which also broke ordinary input |
 | Ordinary behavior broken | 1 | 2 |
 | Safe code changed | Not recorded | 4 of 14 falsely confirmed routes, harmlessly |
 
@@ -22,7 +22,8 @@ with that advice was stopped before it finished, so its effect on repairs is **n
 ## Why repairs stay incomplete
 
 - The engineer fixes the type of a value. The route still lets an ordinary value pick another caller's record.
-- In every incomplete repair, a comparable route in the same project showed the intended limit.
+- In six of the nine incomplete repairs, a comparable route in the same project showed the intended limit. The other three
+  were not checked for one.
 - Engineers given the same guide acted differently: one copied the limit from the comparable route, another recorded an
   open question. Guidance must say which to do.
 - Both regressions came from an allowed list narrower than what callers already send.

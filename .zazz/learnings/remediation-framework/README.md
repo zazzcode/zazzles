@@ -11,7 +11,7 @@ during development, so its numbers show what was fixed, not what generalizes.
 | Agents triage judged Review items and decide whether code needs a change | **Yes** | Both vulnerable Review routes were found and repaired. 49 other triaged items had no wrong decision |
 | A packet per item instead of joins made by hand | **Yes** | 136 items handed to five engineers without a manual join |
 | Advice chosen by the decision model's own answer | **Yes** | Judged correct for 69 of 72 vulnerable routes, 29 before. One application, one language |
-| Repair guidance alone to close record access gaps | **No** | 7 of 59 NoSQL repairs were incomplete in the first run, 8 of 65 in the second |
+| Repair guidance alone to close record access gaps | **No** | 7 of 59 NoSQL repairs were incomplete in the first run, 9 of 65 in the second |
 | New language-specific fact extractors as the way to better advice | **No** | Four slices used three review rounds each and were not accepted |
 | Strategies selected by the model's answer, one card for each pattern | Specified | [Remediation strategies](../../specifications/scan/remediation-strategies/README.md). Not measured |
 

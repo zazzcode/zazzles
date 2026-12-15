@@ -4,7 +4,8 @@
 model gave a weak answer and the policy accepted it. Outside the lab, most false or arguable findings came from the
 scanner's own fixed rules.
 
-Judge `gpt-6-luna`, scanner build `38642830`. Read from saved answers. No new model call was made.
+Judge `gpt-6-luna`, scanner build `38642830`. Read from saved answers. "The lab" is one Next.js application of near-twin
+safe and vulnerable routes. All four applications were used to develop the scanner.
 
 ## Causes
 
@@ -28,12 +29,16 @@ only the largest share.
 | vulnerable-node | JavaScript | 12 | 0 | 0 |
 | DVWA, 40 of 80 sites by a fixed rule | PHP | 27 | 5 | 8 |
 
-One reader labeled them. The causes outside the lab are inferred where no request trace was saved.
+A DVWA site is one finding type, status, file and line. The 40 were taken so that every kind is covered. One reader labeled
+them. The causes outside the lab are inferred where no request trace was saved.
 
 ## Confidence
 
-A winning probability under 0.70 marks 17 of the 19 false findings that have a model answer, and 22 of 116 true ones. Some
-families are weak on true findings too: 5 of 12 in vulnerable-node. Two false findings scored 0.90 and 0.94.
+This section measures the probability of the winning answer. The `confidence` field that the packet shows is a separate,
+usually lower number, so 0.70 here is not 0.70 there.
+
+A winning probability under 0.70 marks 17 of the 19 false findings that have a model answer, and 22 of 117 true ones. True
+findings can be weak too: 5 of 12 in vulnerable-node. Two false findings scored 0.90 and 0.94.
 
 So confidence tells an engineer what to check first. It cannot decide a status. This agrees with
 [rule 19](README.md#the-working-rules-what-to-send-the-judge-and-what-to-ask).
@@ -78,7 +83,7 @@ before any request and without the answers.
 
 ## Extracting intent from syntax
 
-Three JavaScript slices tried to derive which records a query can reach, where a value lands, and which protection fits a
+Three of the four unaccepted JavaScript slices tried to derive which records a query can reach, where a value lands, and which protection fits a
 place. Each ended with a short list of open findings after three reviews, always from a shape the rules had not listed.
 The same intent was plain to a reader. The next attempt asks the model:
 [record reach question](../../specifications/scan/remediation-strategies/03-record-reach-question.md).

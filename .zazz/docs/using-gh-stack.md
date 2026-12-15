@@ -9,6 +9,10 @@ Confirm the slice order before creating branches. A single-PR specification uses
 branch and ordinary draft PR workflow. GitHub Stacked PRs is a preview feature. If it is unavailable,
 preserve the same one-worktree dependency chain and create drafts with explicit parent PR bases.
 
+> **Open pull requests.** The rebase and `gh stack sync` steps in this guide rewrite branches. Use them only on branches that
+> were never pushed. For a branch with an open pull request, merge the lower branch into it instead and push normally. Agents
+> MUST NOT force-push it ([PR process](../standards/pr-process.md#review-before-stacking)).
+
 ## Assessment
 
 Yes: GitHub can represent the PR dependency chain regardless of local worktree layout. The methodology, however, requires one shared stack-lane worktree when using gh-stack's full local workflow.

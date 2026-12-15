@@ -40,7 +40,7 @@ applications were used to develop the scanner.
 - **Advice chosen by the answer is better advice.** An isolated evaluator judged the recommendation correct for 29 of 72
   vulnerable routes of the lab before, and for 69 of 72 after MongoDB advice followed `request_control`. One
   application and one language.
-- **Removing the injection is not enough.** Independent verification left 8 of 65 NoSQL repairs incomplete. An ordinary
+- **Removing the injection is not enough.** Independent verification left 9 of 65 NoSQL repairs incomplete. An ordinary
   value still reached another caller's record.
 - **Confirmed does not mean certain.** 14 safe controls of the lab are confirmed or poor practice. Engineers left 10
   unchanged after checking them and changed 4 harmlessly. On 13 false MongoDB findings of the lab the model's median

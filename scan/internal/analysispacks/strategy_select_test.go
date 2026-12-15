@@ -46,42 +46,12 @@ func deref(s *string) string {
 	return *s
 }
 
-// TestSelectStrategy is AC-4: every selector row of section 4.2, the selection
-// rules of 4.3, a name finding without bind-values and a contract SQL finding
-// that names both strategies.
+// TestSelectStrategy is AC-4 with TestSelectorsMatchSpecification, which
+// holds every row of section 4.2 to a literal copy: the selection rules of
+// 4.3, a name finding without bind-values and a contract SQL finding that
+// names both strategies.
 func TestSelectStrategy(t *testing.T) {
 	confirmed := "confirmed_vulnerability"
-	t.Run("every row", func(t *testing.T) {
-		rows := analysispacks.StrategySelectors()
-		for i, s := range rows {
-			in := analysispacks.StrategyInput{Kind: s.Kind, Status: confirmed, Answers: map[string]string{}}
-			matched := map[string]string{}
-			for q, values := range s.Answers {
-				in.Answers[q] = values[len(values)-1]
-				matched[q] = values[len(values)-1]
-			}
-			basis := analysis.StrategyBasisAnswer
-			if s.Code != "" {
-				in.Codes = []string{s.Code}
-				basis = analysis.StrategyBasisFact
-			}
-			got := analysispacks.SelectStrategy(in)
-			// A row with the same condition as an earlier row of its kind is
-			// listed in also; every other row is primary on its own input.
-			same := slices.ContainsFunc(rows[:i], func(e analysispacks.Selector) bool {
-				return e.Kind == s.Kind && e.Code == s.Code && slices.Equal(e.Absent, s.Absent) && maps.EqualFunc(e.Answers, s.Answers, slices.Equal)
-			})
-			if same {
-				if !slices.Contains(got.Also, s.Strategy) {
-					t.Errorf("%s order %d: %s missing from also %v", s.Kind, s.Order, s.Strategy, got.Also)
-				}
-				continue
-			}
-			if got.Primary == nil || *got.Primary != s.Strategy || *got.Basis != basis || !maps.Equal(got.Matched, matched) {
-				t.Errorf("%s order %d: got %v/%v %v, want %s/%s %v", s.Kind, s.Order, deref(got.Primary), deref(got.Basis), got.Matched, s.Strategy, basis, matched)
-			}
-		}
-	})
 	for _, tt := range []struct {
 		name string
 		in   analysispacks.StrategyInput

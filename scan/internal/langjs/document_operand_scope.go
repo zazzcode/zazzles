@@ -263,37 +263,6 @@ func pathRoot(p string) string {
 	return root
 }
 
-// lastSeg is the last segment of a normalized path.
-func lastSeg(p string) string {
-	if i := strings.LastIndex(p, "."); i >= 0 {
-		return p[i+1:]
-	}
-	return p
-}
-
-// hasNonLiteralSubscript reports a computed access in n (x[key]): it may read
-// any field.
-func hasNonLiteralSubscript(n *sitter.Node) bool {
-	found := false
-	var walk func(*sitter.Node)
-	walk = func(x *sitter.Node) {
-		if found {
-			return
-		}
-		if x.Kind() == "subscript_expression" {
-			if idx := unwrapParens(x.ChildByFieldName("index")); idx == nil || (idx.Kind() != "string" && idx.Kind() != "number") {
-				found = true
-				return
-			}
-		}
-		for i := uint(0); i < x.NamedChildCount(); i++ {
-			walk(x.NamedChild(i))
-		}
-	}
-	walk(n)
-	return found
-}
-
 // rootIdentifier is the identifier an access path starts from, or nil.
 func rootIdentifier(n *sitter.Node) *sitter.Node {
 	n = unwrapParens(n)
@@ -312,21 +281,6 @@ func rootIdentifier(n *sitter.Node) *sitter.Node {
 		}
 	}
 	return nil
-}
-
-// enclosingParameter reports that root is a parameter of a nested function
-// between it and stop.
-func enclosingParameter(m *sourceModule, root, stop *sitter.Node) bool {
-	if root == nil {
-		return false
-	}
-	name := root.Utf8Text(m.src)
-	for p := root.Parent(); p != nil && (stop == nil || p.Id() != stop.Id()); p = p.Parent() {
-		if isFunctionNode(p) && (patternDeclares(m, p.ChildByFieldName("parameters"), name) || patternDeclares(m, p.ChildByFieldName("parameter"), name)) {
-			return true
-		}
-	}
-	return false
 }
 
 // scopeOf is the block of the function that holds n (or the function itself

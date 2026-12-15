@@ -32,12 +32,12 @@ export default async function handler(req, res) {
   const { team } = req.body || {};
   if (!OPEN.includes(team)) return res.status(400).json({});
   return res.json(await items.findOne({ team }));
-}`, "Other checks there that can stop the request and test it: `(!OPEN.includes(team))`", "", nil},
+}`, "contain no `typeof` test of `team`", "Other checks", nil},
 		{"standard-library calls are not listed as unread", `export default async function handler(req, res) {
   const otp = req.body?.otp;
   if (!/^\d{6}$/.test(otp) || !Object.keys(req.body).length) return res.status(400).json({});
   return res.json(await items.findOne({ otp }));
-}`, "Other checks there that can stop the request and test it", "which was not read", nil},
+}`, "contain no `typeof` test of `otp`", "which was not read", nil},
 		{"body value passed to an unread check is listed", `import { mustString } from '../../lib/check.js';
 export default async function handler(req, res) {
   const { name } = req.body || {};
@@ -188,7 +188,7 @@ export default async function handler(req, res) {
   try { key = new ObjectId(key); } catch {}
   if (!(key instanceof ObjectId)) return res.status(400).json({});
   return res.json(await items.findOne({ _id: key }));
-}`, "still holds the request value", "can receive", nil},
+}`, "still holds the value it had before the try statement", "can receive", nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

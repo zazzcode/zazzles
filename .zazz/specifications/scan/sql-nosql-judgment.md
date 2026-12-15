@@ -280,7 +280,7 @@ O logical short-circuit, C async callbacks, Q optional chaining, R early returns
 | Catch keeps value | nested exit, call in catch, finally, two assignments, inner `let`, defaults | withheld or "value before the try" |
 | Body value / `JSON.parse` steps | computed lookup, ternary choice, defaults | step list stated; lookups and choices excluded |
 | No `typeof` test | A, S, N, L, W, T, O, C, Q, R, computed key | withheld (`TestDocumentOperandAbsenceWithheld`) |
-| Other checks that test it | S, N, member property of another object, containers | whole name/path in handler scope only |
+| Other checks that test it | S, N, member property of another object, containers | deleted in review r2 |
 | Passed to unread call | S, N (callback parameter), native conversions | callbacks skipped; conversions not listed |
 | Function holding the call; route middleware | array, fastify options | unchanged; vacuously true when absent |
 | Key filter one level; reviver `RegExp` | comment text | structural match; syntax match |
@@ -301,3 +301,37 @@ stub judge and reads it with the agent reader; a one-sided bump fails it.
 | N18 | Typeof forms the absence sentence must not deny | Met: `TestDocumentOperandAbsenceWithheld` |
 | N19 | A fresh judged document report passes both readers; a one-sided protocol change fails | Met: `TestDocumentProtocolAcrossReaders` |
 | N20 | Gates green | Met offline; paid result to be re-measured by the lead |
+
+### 2026-12-14 — Round 7, review r2: simplest literal forms
+
+The second independent review of round 7 blocked on four items; the lead chose each fix. Every input below is a
+case in `TestDocumentOperandReviewR2` that fails on `3c4b1f6a` and passes now.
+
+- **"Other checks there that can stop the request and test it" deleted**, with its walk and `emptinessTest`.
+  It leaned safe and was false for a throw caught in the branch, a throw inside an outer `try`, a check on the
+  query's own result, and a check evaluated after the call in the same statement.
+- **Absence sentence: any `typeof` withholds it**, nested functions included, except a direct
+  `req.<source>.<other>` path that neither contains nor is contained in the value's path, and a `typeof` in
+  the condition of an `if` with no `else` whose branch only calls response methods (named by line). Alias
+  tracking (`aliases`, `may`, field-name matching) deleted. Inputs: `const [n] = [name]`, `[n] = [name]`,
+  `holder.v = name`, `for (const v of [name])`, a generator yielding the value.
+- **Non-stopping check speaks of the branch only**: "its branch neither returns nor throws and only calls
+  methods of the response `res`, so when its test is true the branch stops the request only if one of those
+  calls throws". The test itself may throw (`!validator.isEmail(email)`).
+- **Catch**: withheld when the assignment is inside a loop in the `try`, or when a `finally` is not empty.
+  Always "the value it had before the try statement"; `requestRead` deleted.
+- **Converted copy**: withheld when a read statement assigns the value, or when the test has any identifier
+  outside native conversion calls (`typeofGuard` and `conversionCallAround` deleted).
+- **Plain forms checked** (`TestDocumentOperandPlainFormsExposed`): no check and `if (!name) return` keep the
+  body-value sentence on Express, Fastify, Next.js pages and the app router. The app router never had it
+  (source `req.json()`, step `await_request_read`); both are now accepted. This adds sentences on app-router
+  records.
+- **Recall cost, accepted by the lead's rule**: a `typeof` of any local (even a different value) withholds the
+  body-value sentence for every value of the record (`TestDocumentOperandFactsRecallKept` now uses direct
+  request paths for the checked siblings).
+
+| AC | Criterion | Status |
+|---|---|---|
+| N21 | Each review r2 input fails on `3c4b1f6a` and passes now | Met: `TestDocumentOperandReviewR2` |
+| N22 | Plain injectable forms keep the weakness sentence in four frameworks | Met: `TestDocumentOperandPlainFormsExposed` |
+| N23 | Gates green | Met offline; paid result to be re-measured by the lead |

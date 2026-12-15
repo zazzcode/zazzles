@@ -118,12 +118,12 @@ export default async function handler(req, res) {
   let key = req.body?.id;
   try { key = new ObjectId(key); } catch (e) { res.status(400); }
   return res.json(await items.findOne({ _id: key }));
-}`, []string{"unless one of those calls throws, after it `key` still holds the request value"}, nil, nil},
+}`, []string{"unless one of those calls throws, after it `key` still holds the value it had before the try statement"}, nil, nil},
 		{"empty catch", `export default async function handler(req, res) {
   let key = req.body?.id;
   try { key = new ObjectId(key); } catch {}
   return res.json(await items.findOne({ _id: key }));
-}`, []string{"neither stops the request nor replaces `key`, so after it `key` still holds the request value"}, nil, nil},
+}`, []string{"neither stops the request nor replaces `key`, so after it `key` still holds the value it had before the try statement"}, nil, nil},
 		// 6. A typeof test through another name of the body or a bracketed field.
 		{"typeof through a body alias", `export default async function handler(req, res) {
   const body = req.body;
@@ -159,7 +159,7 @@ export default async function handler(req, res) {
   const { name } = req.body;
   if (typeof name !== "string") res.status(400).json({});
   return res.json(await items.findOne({ name }));
-}`, []string{"neither returns nor throws: its branch only calls methods of the response `res`, so when its test is true this statement stops the request only if one of those calls throws",
+}`, []string{"its branch neither returns nor throws and only calls methods of the response `res`, so when its test is true the branch stops the request only if one of those calls throws",
 			"contain no `typeof` test of `name` outside the condition of the if statement at line 5, whose branch only calls methods of the response `res`."}, nil, nil},
 	}
 	for _, c := range cases {
@@ -257,5 +257,185 @@ fastify.listen({ port: 3000 });
 				t.Fatal("no MongoDB driver operation recorded")
 			}
 		})
+	}
+}
+
+// TestDocumentOperandReviewR2: inputs of the second review of round 7. Each
+// absent text would be false (or lean safe) on its input.
+func TestDocumentOperandReviewR2(t *testing.T) {
+	lib := "export const validator = { isEmail: (v) => true };\n"
+	cases := []struct {
+		name, handler string
+		want, absent  []string
+		extra         map[string]string
+	}{
+		// 1. The "other checks" clause is gone.
+		{"throw caught in the branch", `export default async function handler(req, res) {
+  const { name } = req.body;
+  if (name.length > 100) { try { throw new Error("long"); } catch (e) {} }
+  return res.json(await items.findOne({ name }));
+}`, []string{"can hold any JSON value"}, []string{"Other checks"}, nil},
+		{"throw inside an outer try", `export default async function handler(req, res) {
+  const { name } = req.body;
+  try { if (name.length > 100) throw new Error("long"); } catch (e) {}
+  return res.json(await items.findOne({ name }));
+}`, nil, []string{"Other checks"}, nil},
+		{"check on the query's own result", `export default async function handler(req, res) {
+  const { name } = req.body;
+  if (!(await items.findOne({ name }))) return res.status(404).end();
+  return res.json({ ok: true });
+}`, nil, []string{"Other checks"}, nil},
+		{"check after the call in the same statement", `export default async function handler(req, res) {
+  const { name } = req.body;
+  if ((await items.findOne({ name })) === null || name.length > 3) return res.status(404).end();
+  return res.json({});
+}`, nil, []string{"Other checks"}, nil},
+		// 2. Any typeof withholds the absence sentence.
+		{"array destructuring copy", `export default async function handler(req, res) {
+  const { name } = req.body;
+  const [n] = [name];
+  if (typeof n !== "string") return res.status(400).end();
+  return res.json(await items.findOne({ name }));
+}`, nil, []string{"no `typeof` test"}, nil},
+		{"array destructuring assignment", `export default async function handler(req, res) {
+  const { name } = req.body;
+  let n;
+  [n] = [name];
+  if (typeof n !== "string") return res.status(400).end();
+  return res.json(await items.findOne({ name }));
+}`, nil, []string{"no `typeof` test"}, nil},
+		{"property holder", `export default async function handler(req, res) {
+  const { name } = req.body;
+  const holder = {};
+  holder.v = name;
+  if (typeof holder.v !== "string") return res.status(400).end();
+  return res.json(await items.findOne({ name }));
+}`, nil, []string{"no `typeof` test"}, nil},
+		{"loop variable", `export default async function handler(req, res) {
+  const { name } = req.body;
+  for (const v of [name]) { if (typeof v !== "string") return res.status(400).end(); }
+  return res.json(await items.findOne({ name }));
+}`, nil, []string{"no `typeof` test"}, nil},
+		{"generator", `export default async function handler(req, res) {
+  const { name } = req.body;
+  function* g() { yield name; }
+  for (const v of g()) { if (typeof v !== "string") return res.status(400).end(); }
+  return res.json(await items.findOne({ name }));
+}`, nil, []string{"no `typeof` test"}, nil},
+		{"another request field stays named", `export default async function handler(req, res) {
+  const { name } = req.body;
+  if (typeof req.query.page !== "string") return res.status(400).end();
+  return res.json(await items.findOne({ name }));
+}`, []string{"contain no `typeof` test of `name`"}, nil, nil},
+		// 3. The test itself can throw: the sentence speaks of the branch.
+		{"test that can throw", `import { validator } from '../../lib/v.js';
+export default async function handler(req, res) {
+  const { email } = req.body;
+  if (!validator.isEmail(email)) res.status(400).json({});
+  return res.json(await items.findOne({ email }));
+}`, []string{"its branch neither returns nor throws"}, []string{"this statement"}, map[string]string{"lib/v.js": lib}},
+		// 4. Catch: loops in the try, a finally that can stop.
+		{"assignment in a loop in the try", `export default async function handler(req, res) {
+  let key = req.body?.id;
+  try { for (const _ of [1, 2]) key = new ObjectId(key); } catch {}
+  return res.json(await items.findOne({ _id: key }));
+}`, nil, []string{"still holds"}, nil},
+		{"finally that can stop", `export default async function handler(req, res) {
+  let key = req.body?.id;
+  try { key = new ObjectId(key); } catch {} finally { if (typeof key !== "object") return res.status(400).end(); }
+  return res.json(await items.findOne({ _id: key }));
+}`, nil, []string{"still holds"}, nil},
+		{"catch wording", `export default async function handler(req, res) {
+  let key = req.body?.id;
+  try { key = new ObjectId(key); } catch {}
+  return res.json(await items.findOne({ _id: key }));
+}`, []string{"still holds the value it had before the try statement"}, []string{"the request value"}, nil},
+		// 5. Converted copy: the name is assigned in a read statement.
+		{"name assigned after the copy check", `export default async function handler(req, res) {
+  let { name } = req.body;
+  if (String(name).length > 10) return res.status(400).end();
+  if (req.query.s) { name = String(name); }
+  return res.json(await items.findOne({ name }));
+}`, nil, []string{"a converted copy"}, nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			joined := strings.Join(operandFactTexts(operandRecord(t, c.handler, c.extra)), "\n")
+			for _, w := range c.want {
+				if !strings.Contains(joined, w) {
+					t.Errorf("want %q, got:\n%s", w, joined)
+				}
+			}
+			for _, a := range c.absent {
+				if strings.Contains(joined, a) {
+					t.Errorf("false observation %q:\n%s", a, joined)
+				}
+			}
+		})
+	}
+}
+
+// TestDocumentOperandPlainFormsExposed: the plain injectable forms keep the
+// weakness-exposing sentence in each framework.
+func TestDocumentOperandPlainFormsExposed(t *testing.T) {
+	for ci, check := range []string{"", "  if (!name) return res.status(400).end();\n"} {
+		for _, c := range []struct{ name, pkg, file, src string }{
+			{"express", `{"dependencies":{"express":"4.18.0","mongodb":"6.0.0"}}`, "server.js", `const express = require("express");
+const { MongoClient } = require("mongodb");
+const items = new MongoClient("mongodb://x").db("d").collection("items");
+const app = express();
+app.use(express.json());
+app.post("/x", async (req, res) => {
+  const { name } = req.body;
+` + check + `  return res.json(await items.findOne({ name }));
+});
+app.listen(3000);
+`},
+			{"fastify", `{"dependencies":{"fastify":"4.0.0","mongodb":"6.0.0"}}`, "server.js", `const fastify = require("fastify")();
+const { MongoClient } = require("mongodb");
+const items = new MongoClient("mongodb://x").db("d").collection("items");
+fastify.post("/x", async (request, res) => {
+  const { name } = request.body;
+` + check + `  return items.findOne({ name });
+});
+fastify.listen({ port: 3000 });
+`},
+			{"next pages", "", "pages/api/r.js", `import { items } from '../../lib/client.js';
+export default async function handler(req, res) {
+  const { name } = req.body;
+` + check + `  return res.json(await items.findOne({ name }));
+}
+`},
+			{"next app router", "", "app/api/r/route.js", `import { items } from '../../../lib/client.js';
+export async function POST(req, res) {
+  const { name } = await req.json();
+` + strings.ReplaceAll(check, "res.status(400).end()", "Response.json({}, { status: 400 })") + `  return Response.json(await items.findOne({ name }));
+}
+`},
+		} {
+			t.Run(c.name+"/"+[]string{"no check", "emptiness check"}[ci], func(t *testing.T) {
+				files := map[string]string{c.file: c.src, "lib/client.js": operandClient}
+				if c.pkg != "" {
+					files = map[string]string{c.file: c.src, "package.json": c.pkg}
+				}
+				r, err := Analyze(nextRepo(t, files), "")
+				if err != nil {
+					t.Fatal(err)
+				}
+				found := false
+				for _, u := range r.Uses {
+					if u.Kind != "nosql_query_candidate" || u.APIModel == nil || u.APIModel.ID != "mongodb-document-query-v1" {
+						continue
+					}
+					found = true
+					if joined := strings.Join(operandFactTexts(u), "\n"); !strings.Contains(joined, "can hold any JSON value") {
+						t.Errorf("no weakness-exposing sentence:\n%s", joined)
+					}
+				}
+				if !found {
+					t.Fatal("no MongoDB driver operation recorded")
+				}
+			})
+		}
 	}
 }

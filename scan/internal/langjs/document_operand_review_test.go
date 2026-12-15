@@ -103,11 +103,13 @@ export default async function handler(req, res) {
 
 // TestDocumentOperandFactsRecallKept: under recall-first, the weakness-exposing
 // observations stay on the forms that the earlier safe-leaning families cleared:
-// the body value beside a typeof-checked sibling is still described.
+// the body value beside a sibling typeof-checked by its direct request path is
+// still described. (A typeof of a local name withholds the sentence for every
+// value: any typeof may test the value through a copy.)
 func TestDocumentOperandFactsRecallKept(t *testing.T) {
 	handler := `export default async function handler(req, res) {
   const { name, secret, invite } = req.body || {};
-  if (typeof name !== 'string' || typeof secret !== 'string') return res.status(400).json({});
+  if (typeof req.body.name !== 'string' || typeof req.body.secret !== 'string') return res.status(400).json({});
   return res.json(await items.findOne(invite ? { name, invite } : { name, secret }));
 }`
 	joined := strings.Join(operandFactTexts(operandRecord(t, handler, nil)), "\n")
@@ -130,7 +132,7 @@ func TestDocumentOperandFactsNonStoppingWording(t *testing.T) {
   return res.json(await items.findOne({ name }));
 }`
 	joined := strings.Join(operandFactTexts(operandRecord(t, handler, nil)), "\n")
-	if !strings.Contains(joined, "so when its test is true this statement stops the request only if one of those calls throws") {
+	if !strings.Contains(joined, "so when its test is true the branch stops the request only if one of those calls throws") {
 		t.Errorf("the non-stopping check is not described:\n%s", joined)
 	}
 	if strings.Contains(joined, "still run") {

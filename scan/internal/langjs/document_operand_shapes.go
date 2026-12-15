@@ -15,7 +15,9 @@ import (
 // what the cited lines show; none leans toward data_only (owner direction,
 // 2026-12-14: recall first).
 
-var requestBody = regexp.MustCompile(`^[A-Za-z_$][\w$]*\.body\b`)
+// requestBody is a request body source: req.body, or the parsed JSON body of a
+// Web Request (await request.json()).
+var requestBody = regexp.MustCompile(`^[A-Za-z_$][\w$]*\.(body\b|json\(\)$)`)
 
 func (p *operandProof) valueShapeFacts(values []operandValue) []operandFact {
 	var out []operandFact
@@ -83,7 +85,7 @@ func operandFunction(n *sitter.Node) *sitter.Node {
 // a template or another operator may change it.
 func (s *moduleSet) unchanged(t analysis.Evidence) bool {
 	switch t.Kind {
-	case "field_projection", "parameter_binding", "await", "return_value":
+	case "field_projection", "parameter_binding", "await", "await_request_read", "return_value":
 		return true
 	case "assignment", "expression", "property_read", "conditional_value":
 	default:
@@ -177,44 +179,6 @@ func (s *moduleSet) objectChoice(t analysis.Evidence) bool {
 	}
 	a, b := unwrapParens(n.ChildByFieldName("consequence")), unwrapParens(n.ChildByFieldName("alternative"))
 	return a != nil && b != nil && a.Kind() == "object" && b.Kind() == "object"
-}
-
-// emptinessTest reports a use of a value in a test that only asks whether it
-// is empty: !x, x == null, x === undefined. Objects and arrays pass such a test.
-func emptinessTest(m *sourceModule, use, test *sitter.Node) bool {
-	if unwrapParens(test).Id() == use.Id() {
-		return true // the value itself is the condition
-	}
-	p := use.Parent()
-	for p != nil && p.Kind() == "parenthesized_expression" {
-		p = p.Parent()
-	}
-	if p == nil {
-		return false
-	}
-	switch p.Kind() {
-	case "unary_expression":
-		return strings.HasPrefix(p.Utf8Text(m.src), "!")
-	case "binary_expression":
-		op := p.ChildByFieldName("operator")
-		if op == nil {
-			return false
-		}
-		other := p.ChildByFieldName("right")
-		if other != nil && other.Id() == use.Id() {
-			other = p.ChildByFieldName("left")
-		}
-		switch op.Utf8Text(m.src) {
-		case "==", "===", "!=", "!==":
-			t := other.Utf8Text(m.src)
-			return t == "null" || t == "undefined"
-		case "||", "&&":
-			return true // the value itself used as a condition
-		}
-	case "if_statement":
-		return true
-	}
-	return p.Id() == test.Id()
 }
 
 // reassigned reports a prior statement that assigns one of names again, so the

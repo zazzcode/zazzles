@@ -50,7 +50,7 @@ or scheduled jobs. Go's `internal` package rule enforces the Code Scan boundary 
 | `agent/` | Remediation Framework CLI (`agent/cmd/remediate/`), signed workflow and evidence intake, installable skill assets and target installer |
 | `scan/cmd/scan/` | Canonical `scan` CLI executable wrapper calling `scan/cli.Run` |
 | `cmd/scan/` | Root compatibility `scan` CLI executable wrapper calling `scan/cli.Run` |
-| `scan/cli/` | CLI flag parsing, pipeline wiring, request caps, export modes, and CLI/baseline tests |
+| `scan/cli/` | CLI flag parsing, pipeline wiring, request pacing, export modes, and CLI/baseline tests |
 | `scan/internal/pipeline/` | One walk, language-runner selection, fixed-order assembly, and route inventory |
 | `scan/internal/parse/` | Language core shared by the adapters: inventory, assembly, entry finalization, shared claim and guard engines (core API index in `core_api.go`) |
 | `scan/internal/langjs/` | JavaScript/TypeScript adapter (Node, Express, Next.js, browser, GraphQL, gRPC) |
@@ -187,6 +187,16 @@ To check the transcriptions against local copies of the upstream files, set
 `AUDIT_SCHEDULE_SOURCES` to their folder and run `TestRuntimeScheduleUpstreamSources`. The
 check reads only that folder. A bundle saved before a refresh keeps replaying on its own saved
 snapshot.
+
+### Limit judging only to test the scanner
+
+Scans judge every finding that needs it. End users and their agents never limit judging; to scan
+less, they scan one route, GraphQL resolver or entry. When you test or debug scan functionality,
+`--judge-limit N` caps primary assessment requests for one run. It is typed on the command line
+only: no guide, example, installed file or workflow passes it, it is not listed in `--help`, and
+the `JUDGE_LIMIT` environment variable is ignored with one warning. The console, `findings.json`,
+the HTML report and SARIF say that the run was a limited test run and how many records were not
+judged because of it, and the run manifest records the limit in `judgment.caps.use_limit`.
 
 ## Samples and findings
 

@@ -1401,7 +1401,7 @@
             "tpm"
           ],
           "properties": {
-            "use_limit": {"type": "integer", "minimum": 0},
+            "use_limit": {"type": "integer", "minimum": 0, "description": "Primary request slots. 2147483647 means no limit: every finding that needs it is judged. A smaller value is historical or records a limited test run; its skipped uses carry a request_cap gate."},
             "follow_up_percent": {"type": "integer", "minimum": 0, "maximum": 100},
             "concurrency": {"type": "integer", "minimum": 0},
             "max_retries": {"type": "integer", "minimum": 0},

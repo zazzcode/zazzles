@@ -301,7 +301,8 @@ func TestRepositoryReads(t *testing.T) {
 			t.Errorf("%s: a test path literal resolves to the module root; read it more narrowly or add a reviewed readOverride", p.Path)
 		}
 	}
-	if got := choose(m, []string{"docs/scan/README.md", ".zazz/project/implementation-plan.md"}).selected(); len(got) != 0 {
+	// Living guides are read by tools/docguard; dated records stay unread prose.
+	if got := choose(m, []string{".zazz/evaluation/corpus/README.md", ".zazz/learnings/README.md"}).selected(); len(got) != 0 {
 		t.Errorf("unread prose selects %d packages in the ordinary selector", len(got))
 	}
 	// The docs-only lane bypasses selection. When a PR mixes these paths with

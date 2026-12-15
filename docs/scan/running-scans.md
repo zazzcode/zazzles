@@ -18,21 +18,20 @@ Build the scanner and configure a decision model. Run the security assessment wi
 ./bin/scan --analyze --judge openai --output-dir "$HOME/zazzles-findings" /path/to/app
 ```
 
-For a scoped calibration run, use `--entry` and a request cap. These examples write reports
+For a scoped calibration run, use `--entry` or `--route`; every finding in that scope is judged. These examples write reports
 outside the worktree.
 
 ```bash
 export SCAN_FINDINGS_DIR="$HOME/zazzles-findings"
 ./bin/scan --analyze --entry server.ts \
-  --judge openai --judge-model gpt-6-luna --judge-limit 10 /path/to/juice-shop
+  --judge openai --judge-model gpt-6-luna /path/to/juice-shop
 ./bin/scan --analyze --entry src/server.ts \
-  --judge openai --judge-model gpt-6-luna --judge-limit 10 /path/to/vulnerable-typescript-app
+  --judge openai --judge-model gpt-6-luna /path/to/vulnerable-typescript-app
 ./bin/scan --analyze --entry server/routes.py \
-  --judge openai --judge-model gpt-6-luna --judge-limit 10 /path/to/ThreatByte
+  --judge openai --judge-model gpt-6-luna /path/to/ThreatByte
 ```
 
-Decision-model assessment is core to security judgment. The cap limits primary assessment
-requests. Uses skipped for lack of slots leave the report incomplete. Inventory, evidence-only inspection
+Decision-model assessment is core to security judgment. Inventory, evidence-only inspection
 and saved-report rendering can run without calls, but do not complete model assessment.
 
 Each command prints a new run folder. The layout keeps repositories and successive runs separate:
@@ -240,20 +239,20 @@ concurrent Juice Shop scans measured before this existed each stopped on one 503
 157 requests. Now a scan stops early only when the account fails or the decision model stops
 responding; see [judged-scan reliability](decision-models.md#judged-scan-reliability).
 
-Set `JUDGE_RPM` and `JUDGE_TPM` just under the account's request and token limits. `JUDGE_LIMIT` is
-optional. Without it, primary assessment requests are uncapped. The local TPM estimate is one token per 3 request
+Set `JUDGE_RPM` and `JUDGE_TPM` just under the account's request and token limits. The scan judges
+every finding that needs it. The local TPM estimate is one token per 3 request
 bytes plus 512, about 7,200 for a typical Juice Shop request that the provider reports as about
 4,900 input tokens. The timings above were measured with the earlier bytes-plus-4,096 estimate and
 `JUDGE_TPM=0`.
 
 ## Judge rate and spending controls
 
-`--judge-limit` / `JUDGE_LIMIT` (optional; default no cap), `--judge-concurrency` / `JUDGE_CONCURRENCY`, and the optional
-`--judge-rpm` / `JUDGE_RPM` and `--judge-tpm` / `JUDGE_TPM` pacing settings apply to one scan.
-The cap applies to primary assessment requests. A split assessment can use several slots.
-Evidence gates can skip a use even without a cap. Discovery and follow-ups have separate allowances.
+`--judge-concurrency` / `JUDGE_CONCURRENCY` and the optional `--judge-rpm` / `JUDGE_RPM` and
+`--judge-tpm` / `JUDGE_TPM` pacing settings apply to one scan. The scan judges every finding that
+needs it; evidence gates can still settle a use without a request. To scan less, scan one route,
+GraphQL resolver or entry. Discovery and follow-ups have separate allowances.
 Discovery and assessment share the rate window, and flags override the process environment. Transient
-failures are retried up to 3 times, through the same pacing, without using a `--judge-limit` slot.
+failures are retried up to 3 times, through the same pacing.
 Only an account failure or an unresponsive decision model stops new requests. With concurrency
 above 1, requests already in flight still
 finish and are counted. See the [settings and their interaction](decision-models.md#rate-and-spending-configuration).
@@ -461,9 +460,9 @@ Use `--route /rest/user/login` to select an exact path pattern before model requ
 Offline assessment is `not_run`. For provider selection and key instructions, including personal-key
 ownership and Jev configuration, see [decision-model setup](decision-models.md).
 `--judge openai` uses the primary OpenAI Luna Decisions model and transmits bounded evidence;
-`--judge-limit` optionally caps primary assessment requests (default: no cap). Transient failures are retried up
-to 3 times without using another slot. `--judge-concurrency`
-caps how many run at once (default 4; `1` is serial). Manage spending in your API account. A failed assessment, a record whose required evidence alone is over the request limit (`evidence_too_large`) or an exhausted request cap is kept in the
+The scan judges every finding that needs it. Transient failures are retried up
+to 3 times. `--judge-concurrency`
+caps how many run at once (default 4; `1` is serial). Manage spending in your API account. A failed assessment, a record whose required evidence alone is over the request limit (`evidence_too_large`) is kept in the
 report with its reason and a stderr warning, and the scan exits 0. Only a stopped judge (account failure or unresponsive model) exits 1; see [judged-scan reliability](decision-models.md#judged-scan-reliability). Neither a successful judge call nor offline exit 0 certifies the target.
 The graph design and full CFG/interprocedural analysis exceed this first implementation slice.
 
@@ -484,10 +483,10 @@ additional usage. Report limitations show the scope and distinct/derived counts.
 
 Use a requirements file to declare the method, path, fields and separate validation/protection
 constraints. This avoids guessing business requirements from a helper's name or a missing regex.
-This capped calibration example uses two checked-in Juice Shop cases.
+This calibration example uses two checked-in Juice Shop cases.
 
 ```bash
-go run ./scan/cmd/scan --analyze --judge openai --judge-limit 2 --json --entry server.ts \
+go run ./scan/cmd/scan --analyze --judge openai --json --entry server.ts \
   --checks .zazz/evaluation/juice-shop/validation-checks.json <target-root>
 ```
 

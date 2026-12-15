@@ -180,7 +180,7 @@ The reference checkout stayed clean during this evaluation.
 
 - 174 entries, 296 analysis records: **107 Confirmed, 39 Review (30 needs-evidence, 9 stored-XSS
   practice), 150 practice, 9 Protected**.
-- 292 completed OpenAI `gpt-6-luna` assessments within the 300-request cap (2,417,921 input
+- 292 completed OpenAI `gpt-6-luna` assessments (2,417,921 input
   tokens); 4 shared-render-sink stored-XSS records exceed the 64KB request wire limit and stay
   needs_review with byte accounting retained. No provider failures.
 - Every cataloged required positive of the

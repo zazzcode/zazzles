@@ -70,10 +70,18 @@ on `scan-shared-code`.
 | `--judge-limit` works and is absent from `--help` | `TestJudgeLimitConfiguration`, `TestJudgeLimitHiddenFromHelp` |
 | Console, JSON, HTML and SARIF say limited test run with the unjudged count | `TestLimitedTestRunIsUnmistakable` |
 | Older reports with request-limit records show the notice | `TestLimitedRunNoticeForOlderReport` |
-| Ordinary runs record no limit; both readers accept a limited run | `TestLimitedTestRunIsUnmistakable` (agent reader on the real bundle) |
-| Installed rule in both copies | `TestInstallJudgingScopeGuidance` |
-| No living document passes or recommends a limit | `TestLivingDocumentsHaveNoJudgeLimit` |
+| Ordinary runs record no limit; the scanner validates a limited run | `TestLimitedTestRunIsUnmistakable` |
+| The Agent reader accepts real output of a limited run | `TestLimitedScanRunInspects` (`agent/cli`) |
+| Installed rule in both copies | `TestInstallJudgingScopeGuidance` (`agent/install`) |
+| No living document passes or recommends a limit | `TestLivingDocumentsHaveNoJudgeLimit` (`tools/docguard`) |
 
 ## Change log
 
 - 2026-12-15: Created from the owner's direction.
+- 2026-12-15: The document guard lives in its own test package, `tools/docguard`, so that only it,
+  not the scanner's CLI tests, is selected when a living guide changes. `TestRepositoryReads` now
+  names two dated records as its examples of prose no test reads, because the living guides it used
+  are read by the guard. CI's documentation-only lane runs no Go tests, so the guard runs when a
+  change also touches Go code and in full runs.
+- 2026-12-15: The Agent packet already reports a capped use as unjudged (`request_cap`) and a
+  comparison as `judgment_incomplete`; it states no run-level completeness, so its text is unchanged.

@@ -161,6 +161,14 @@ Take one full baseline first. Then, while iterating, scan one route or resolver 
 [iterative guide](../../docs/agent/scan-remediation-iterative-improvment-guide.md#repeat-the-pilot-on-each-application);
 [entry selection](../../docs/scan/running-scans.md#common-entry-selection-and-tagged-checks)).
 
+## Judge every finding
+
+A scan MUST judge every finding that needs it. End users and their agents never cap judging; to scan less, they scan
+one route, GraphQL resolver or entry. The judge-limit parameter exists only for contributors testing and debugging
+scan functionality: it is left out of `--help`, no guide, example, installed file or workflow passes it, and a run that
+uses it says it is a limited test run in every output (owner direction, 2026-12-15;
+[judging without a cap](../specifications/scan/no-judge-cap.md); [contributor guide](../../docs/contributing.md)).
+
 ## One judge per scan
 
 A scan MUST use one judge: one provider and one model, with no automatic fallback and no second model for some

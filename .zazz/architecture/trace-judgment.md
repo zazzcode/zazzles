@@ -174,7 +174,8 @@ Expected labels stay in independent evaluation files and never enter model bundl
 
 Assessment scheduling (`scan/internal/judge/schedule.go`) has three passes. The plan pass is offline and
 sequential. It groups candidates by equivalence signature, runs `Preview` and the size and TPM
-preflight, and assigns `--judge-limit` slots to group leaders in priority order. Dispatch sends
+preflight, and assigns request slots to group leaders in priority order; an ordinary scan has a slot
+for every leader, and only a limited test run has fewer. Dispatch sends
 leaders through at most `--judge-concurrency` workers, in waves. After a wave, a group whose leader
 did not complete promotes its next member into an unassigned slot. Finalization walks priority
 order alone: it replays equivalent members and applies cap and halt outcomes, then calls

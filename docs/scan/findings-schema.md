@@ -464,8 +464,8 @@ for a completed primary assessment or completed primary split group. A zero
 base or share permits zero jobs. Primary and follow-up split
 requests can dispatch groups 0–4. Later groups retain `not_run` and a null digest.
 
-A skipped use records the matching typed `gate`. A request cap records available
-and required use slots. Preflight records bytes or tokens per minute. Other
+A skipped use records the matching typed `gate`. A `request_cap` gate, written
+only by a limited test run, records available and required use slots. Preflight records bytes or tokens per minute. Other
 gates have null quantities, and other outcomes have a null gate. See the saved
 assessment for the model answer and the finding for the presented status.
 

@@ -138,8 +138,8 @@ Status values: `implemented`, `planned`, `proposed`, `rejected`.
   dispatch alternative), split by storage key only when that file alone is over the limit; whole
   groups are packed into one request while it still fits (first fit, key order). Each request is
   lossless for the paths it carries and names the withheld paths in a `path_group_omitted` coverage
-  gap. At most 5 group requests are sent per record, raw groups first; each counts against
-  `--judge-limit`, has its own digest and replays alone. Confirmed when any group is Confirmed (scoped
+  gap. At most 5 group requests are sent per record, raw groups first; each uses its own request slot,
+  has its own digest and replays alone. Confirmed when any group is Confirmed (scoped
   to that path); Protected only when every group was judged and is Protected; otherwise Review. A
   group still over the limit keeps `evidence_too_large`; groups past the cap are reported
   `path_group_cap`. Records under the limit are unchanged.
@@ -381,7 +381,8 @@ A lossy change is adopted only with evidence that answers stay correct.
    (for example `routes/order.ts:164`, the VulnPy path routes and `updateProductReviews.ts:17`).
 2. **Arms.** The current request, then the request with one change. Same model, provider and question
    version, and no fallback.
-3. **Budget.** The owner sets an explicit request cap for each run; record it.
+3. **Scope.** The owner sets the scope of each run, such as one route or entry; record it. Every
+   finding in that scope is judged.
 4. **Compare.** Choices and probabilities per question, the final finding status, and input tokens.
    A change passes when no case moves toward a wrong verdict and the confidence of correct answers does
    not drop materially. The threshold is set in the contract before running.

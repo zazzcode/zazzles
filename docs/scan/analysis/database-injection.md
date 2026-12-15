@@ -135,12 +135,17 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   - a value of the JSON request body that reaches the call by reads and assignments only, with no
     conversion and no earlier stopping check that tests more than whether it is empty: it can be any JSON
     value (not stated when the value is the operand of a comparison operator, `$in`, `$nin` or `$literal`);
-  - a value that is the whole operand of `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in` or `$nin`;
+  - a value that is the whole operand of `$in` or `$nin` (an array compared element by element). A scalar
+    comparison operand gets no sentence: the query-language notes already cover it, and restating it moved
+    safe answers away from `data_only` in a measured run;
   - a helper on the value's way that rebuilds objects without keys that begin with `$`, at the top level
     only or at every depth (it calls itself on each value); a `JSON.parse` reviver that deletes such keys,
     or that can return `new RegExp(...)`;
   - the output of a closed zod `object` schema (no `passthrough` or `catchall`) whose fields are
-    primitive types, literals, enums or unions of those, after a successful `parse` or `safeParse`;
+    primitive types, literals, enums or unions of those, after a successful `parse` or `safeParse`, when
+    the output is a filter. Not stated for update data (the operand of `$set` and other update operators,
+    or a whole update, replacement or stored document): there the keys name the fields that change, and
+    the request still chooses which listed fields it sends;
   - a lookup `Object.hasOwn(C, k) ? C[k] : fallback` in a module-level constant object of literals that
     the module never writes to, with a literal or `C.x` fallback;
   - a computed key that is a conditional of string literals.

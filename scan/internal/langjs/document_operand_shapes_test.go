@@ -105,11 +105,27 @@ export default async function handler(req, res) {
   const without = req.body?.without;
   return res.json(await items.find({ team: without }).toArray());
 }`, "it can be any JSON value", "operand of `$nin`"},
-		{"operand of $ne, safe", `export default async function handler(req, res) {
+		{"scalar comparison operand gets no sentence", `export default async function handler(req, res) {
   const { login, passcode } = req.body ?? {};
   if (!login || !passcode) return res.status(400).json({});
   return res.json(await items.findOne({ login: { $eq: login }, passcode: { $not: { $ne: passcode } } }));
-}`, "whole operand of `$ne`", "it can be any JSON value"},
+}`, "", "whole operand of"},
+		{"scalar comparison operand is not called any JSON value", `export default async function handler(req, res) {
+  const { login } = req.body ?? {};
+  return res.json(await items.findOne({ login: { $eq: login } }));
+}`, "", "it can be any JSON value"},
+		{"zod output as update data, vulnerable twin", zod + `const Settings = z.object({ name: z.string(), mail: z.string().optional() });
+export default async function handler(req, res) {
+  const parsed = Settings.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({});
+  return res.json(await items.updateOne({ owner: 'me' }, { $set: parsed.data }));
+}`, "", "zod schema"},
+		{"zod output as a whole replacement, vulnerable twin", zod + `const Settings = z.object({ name: z.string() });
+export default async function handler(req, res) {
+  const parsed = Settings.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({});
+  return res.json(await items.replaceOne({ owner: 'me' }, parsed.data));
+}`, "", "zod schema"},
 		{"unchecked sibling in a chosen selector", `export default async function handler(req, res) {
   const { name, secret, invite } = req.body || {};
   if (typeof name !== 'string' || typeof secret !== 'string') return res.status(400).json({});

@@ -17,7 +17,7 @@ shadowed conversions, safe versus unsafe sibling branches, and missing/ineffecti
 For MongoDB driver operand facts, pair each fact with its safe twin: a check that returns, a typeof check of
 the value itself, every sibling checked, `$literal` or a numeric operand in `$expr`, a non-pipeline `$set`,
 a catch that stops, a converted `JSON.parse` result, and raw or shadowed text in `$where`; a key filter at
-every depth against one at the top level; a closed schema of primitives against `passthrough` or `any`; a
+every depth against one at the top level; a closed schema of primitives against `passthrough` or `any`, and its output as a filter against update data; a
 constant lookup against a written object; a listed computed key against one built from the request.
 Preserve cases with incomplete evidence: a model or parser failure must not become a safe verdict.
 

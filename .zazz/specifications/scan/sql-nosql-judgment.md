@@ -102,4 +102,31 @@ query-language note is unchanged, so 96 of 128 requests stay byte-identical. Req
 |---|---|---|
 | N6 | Offline twins for each round-2 fact | Met: `TestDocumentOperandShapes` |
 | N7 | On the corpus, only records with a new fact change their request | Met offline: 32 of 128 requests changed against round 1, 96 byte-identical |
-| N8 | Paid check: no true finding lost, none Protected; false Confirmed not above round 1 | Pending the lead's run |
+| N8 | Paid check: no true finding lost, none Protected; false Confirmed not above round 1 | Round 2 (`722abed7`): vulnerable Confirmed 48 to 51 of 54, safe Confirmed 14 to 8 of 67; one true finding lost (update data under a zod fact) and two safe controls moved from Protected to Review (scalar `$eq` facts). Corrected in round 3 |
+
+### 2026-12-14 — Round 3: narrowed facts
+
+- **Zod output as update data.** The schema fact said the value has only listed primitive keys. For a filter that
+  settles operator control; for update data it says less than the call does, because the keys name the fields
+  that change and the request chooses which listed ones it sends. The fact is now stated only when the output is a
+  filter: not for the operand of `$set` or another update operator, nor for a whole update, replacement or stored
+  document.
+- **Scalar comparison operands.** A sentence for `$eq`, `$ne`, `$gt`, `$gte`, `$lt` or `$lte` restated the
+  query-language note and lowered `data_only` on safe records. Only the `$in` and `$nin` array operand keeps its
+  sentence. A scalar comparison operand still suppresses the "any JSON value" fact.
+- **Offline.** Six requests change against round 2, and each is byte-identical to its round-1 request; 122 are
+  unchanged. Twins: `TestDocumentOperandShapes` (scalar comparison operand, zod output in `$set` and as a whole
+  replacement).
+- **Owner decision, not changed here.** Three safe `$where` routes are reported by the separate construction-practice
+  finding ("A value is built into a NoSQL `$where` expression", `poor_practice`), while their injection answer is
+  `data_only`. The [analysis guide](../../../docs/scan/analysis/database-injection.md#outcomes) keeps that practice
+  finding by design; whether a constant chosen by an allow-list or a `Number` conversion should still raise it is
+  the owner's decision.
+- **Left in Review or Confirmed honestly.** Misses: a bracketed query-string parser that builds nested objects.
+  False confirmations: a per-character regex escape, keys forced to one literal by a mapping, a filtered collection
+  name, and `findOne(req.query)` (disputable).
+
+| AC | Criterion | Status |
+|---|---|---|
+| N9 | The narrowed facts have twins; the six changed requests equal their round-1 bytes | Met offline |
+| N10 | Gates green | Met |

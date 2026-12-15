@@ -45,7 +45,13 @@ func (s *moduleSet) valueShapeFacts(hm *sourceModule, prior []*sitter.Node, loca
 	}
 	out = append(out, s.helperKeyFacts(values)...)
 	if hm != nil {
-		out = append(out, s.schemaFacts(hm, values)...)
+		var filters []operandValue
+		for _, v := range values {
+			if !wholeData(sm, call, v) {
+				filters = append(filters, v)
+			}
+		}
+		out = append(out, s.schemaFacts(hm, filters)...)
 		out = append(out, s.lookupFacts(values)...)
 	}
 	out = append(out, literalKeyFacts(sm, call)...)
@@ -415,6 +421,12 @@ func (s *moduleSet) schemaFacts(m *sourceModule, values []operandValue) []operan
 		if found < 0 {
 			continue
 		}
+		if updateData(v) {
+			// In update data the keys name the fields that change. The request
+			// chooses which of the listed fields it sends, so a statement that the
+			// value has only listed primitive keys says less than the call does.
+			continue
+		}
 		vp := v.dep.Transfers[found]
 		if !strings.HasSuffix(v.label, ".data") && !strings.Contains(vp.Text, ".parse(") {
 			continue
@@ -494,6 +506,42 @@ func (s *moduleSet) schemaFacts(m *sourceModule, values []operandValue) []operan
 
 func parseNodeAt(m *sourceModule, start, end int) *sitter.Node {
 	return parse.NodeAt(m.tree.RootNode(), start, end)
+}
+
+var updateOperatorOperand = regexp.MustCompile(`^\$(set|setOnInsert|inc|mul|min|max|push|addToSet|pull|pullAll|unset|rename|currentDate)\s*:`)
+
+// updateData reports a value that reaches an update operator's operand, or
+// that is passed whole as the update, replacement or stored document.
+func updateData(v operandValue) bool {
+	for _, t := range v.dep.Transfers {
+		if updateOperatorOperand.MatchString(strings.TrimSpace(t.Text)) {
+			return true
+		}
+	}
+	return false
+}
+
+// wholeData reports a value passed whole as the update, replacement or stored
+// document of the call.
+func wholeData(m *sourceModule, call *sitter.Node, v operandValue) bool {
+	fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
+	if fn == nil || args == nil || fn.Kind() != "member_expression" {
+		return false
+	}
+	first := 1
+	switch memberName(m, fn) {
+	case "updateOne", "updateMany", "findOneAndUpdate", "update", "replaceOne", "findOneAndReplace":
+	case "insertOne", "insertMany", "insert":
+		first = 0
+	default:
+		return false
+	}
+	for i, a := range namedArgs(args) {
+		if i >= first && i <= 1 && (a.Utf8Text(m.src) == v.label || v.named(a.Utf8Text(m.src))) {
+			return true
+		}
+	}
+	return false
 }
 
 // topConst returns the declarator of a module-level const of name.
@@ -715,8 +763,7 @@ func comparedOperand(text string) string {
 	return ""
 }
 
-// setOperandFacts: a value used as the whole operand of $in or $nin, or of a
-// comparison operator.
+// setOperandFacts: a value used as the whole operand of $in or $nin.
 func (s *moduleSet) setOperandFacts(values []operandValue) []operandFact {
 	var out []operandFact
 	for _, v := range values {
@@ -729,7 +776,11 @@ func (s *moduleSet) setOperandFacts(values []operandValue) []operandFact {
 		}
 		for _, t := range v.dep.Transfers {
 			text := strings.TrimSpace(t.Text)
-			for _, op := range append([]string{"$in", "$nin"}, comparedOperators...) {
+			// A scalar comparison operand gets no sentence: the query-language note
+			// already says it is a compared value, and restating it moved safe
+			// answers away from data_only in a measured run. An array built in
+			// code is compared element by element, which the note does not spell out.
+			for _, op := range []string{"$in", "$nin"} {
 				rest, ok := strings.CutPrefix(text, op+":")
 				if !ok {
 					continue
@@ -739,9 +790,6 @@ func (s *moduleSet) setOperandFacts(values []operandValue) []operandFact {
 					continue
 				}
 				fact := "`" + operand + "` is the whole operand of `" + op + "`: MongoDB compares each element of the array as a value; an object element is compared as a whole document, not read as operators."
-				if op != "$in" && op != "$nin" {
-					fact = "`" + operand + "` is the whole operand of `" + op + "`: MongoDB compares it as one value; an object there is compared as a whole document, not read as operators."
-				}
 				if !reviver {
 					fact += " JSON request data cannot hold a regular expression object."
 				}

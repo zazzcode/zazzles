@@ -100,3 +100,8 @@ on `scan-shared-code`.
   unjudged the saved limitation is "Test run with --judge-limit N; the limit was not reached.", the
   console says the same, and HTML and SARIF show a complete run. `TestJudgeLimitBoundary` covers N
   equal to the primary requests an ordinary run sends and one less.
+- 2026-12-15: The documentation-only lane runs the guard (lead). `tools/testselect` writes
+  `doc_guard=true` for a verified documentation-only diff, and the check job runs
+  `go test -count=1 ./tools/docguard` on it; on the Go lane the guard is selected through the guides
+  it reads. The patterns stay in `tools/docguard` alone. `TestRunDocumentationOnly` and
+  `TestDocumentationLaneRunsGuard` hold the selection and the workflow step.

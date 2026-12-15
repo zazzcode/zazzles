@@ -100,8 +100,8 @@ On pull requests, the `size` job counts the change by file class with
 counted files with no declared exception. `result` does not wait for it, so a red `size` check
 flags the pull request without blocking the merge.
 
-A verified documentation-only diff runs Markdown lint and the result gate without Go format,
-vet, builds or tests. This covers ordinary Markdown in repository prose locations, including a
+A verified documentation-only diff runs Markdown lint, the living-documentation guard
+(`go test ./tools/docguard`) and the result gate without Go format, vet, builds or other tests. This covers ordinary Markdown in repository prose locations, including a
 top-level module README. Deleted paths and both paths of a rename count. Changes to runtime
 assets, fixtures, sample artifacts, schema mirrors, workflows, tools or file modes keep their
 usual checks.

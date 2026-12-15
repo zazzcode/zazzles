@@ -860,3 +860,35 @@ func TestScanPacketSchema(t *testing.T) {
 		})
 	}
 }
+
+// The worked example of a model_answers row in the installed source guide is
+// a valid row of the packet schema, so the guide cannot drift from the packet.
+func TestPacketGuideExampleMatchesSchema(t *testing.T) {
+	schemas := &schemaSet{t: t, dir: filepath.Join("..", "..", "docs", "agent", "schema"), files: map[string]any{}}
+	const name = "zazzles.agent.scan-packet.v1.schema.json"
+	_, rowSchema := schemas.resolve(name, "#/$defs/modelAnswer")
+	raw, err := os.ReadFile(filepath.Join("..", "assets", "remediate", "references", "sources.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, section, ok := strings.Cut(string(raw), "\n### Read the model's answers\n")
+	_, block, found := strings.Cut(section, "```json\n")
+	block, _, closed := strings.Cut(block, "\n```")
+	if !ok || !found || !closed {
+		t.Fatal("source guide lacks the model_answers example")
+	}
+	var row any
+	if err := json.Unmarshal([]byte(block), &row); err != nil {
+		t.Fatal(err)
+	}
+	if !schemas.valid(name, rowSchema, row) {
+		t.Errorf("guide example is not a packet row: %s", block)
+	}
+	for key, value := range map[string]any{"confidence": "0.23", "runner_up": map[string]any{"answer": "data_only"}} {
+		changed := maps.Clone(row.(map[string]any))
+		changed[key] = value
+		if schemas.valid(name, rowSchema, changed) {
+			t.Errorf("schema row check accepts a broken %s", key)
+		}
+	}
+}

@@ -106,10 +106,58 @@ func TestInstallRepairBehaviorAndProof(t *testing.T) {
 	}
 }
 
+// The worked example of a model_answers row and the one sentence that reads
+// it out, as normalizedGuide renders them. They are the only text in "Read the
+// packet" that may hold digits; agent/cli validates the example against the
+// packet schema's row definition.
+const (
+	modelAnswerExample = "```json { \"question\": \"request_control\", \"answer\": \"operator\", \"probability\": 0.44, " +
+		"\"confidence\": 0.23, \"runner_up\": { \"answer\": \"data_only\", \"probability\": 0.41 } } ```"
+	modelAnswerReading = "read it as: the model answered `operator`, the provider reported 0.44 for that answer and 0.41 " +
+		"for the next choice `data_only`, so it was a close call, and the provider's separate confidence figure was 0.23."
+)
+
+// packetReadingNumbers returns the text from the first digit in the packet
+// guidance outside the pinned example, or "" when there is none. A digit there
+// reads as a threshold. A missing example is reported the same way.
+func packetReadingNumbers(section string) string {
+	for _, pinned := range []string{modelAnswerExample, modelAnswerReading} {
+		before, after, ok := strings.Cut(section, pinned)
+		if !ok {
+			return "missing pinned example: " + pinned
+		}
+		section = before + after
+	}
+	if digit := strings.IndexFunc(section, unicode.IsDigit); digit >= 0 {
+		return section[digit:]
+	}
+	return ""
+}
+
+// A threshold sentence anywhere in the packet guidance fails the guard, even
+// next to the example; the unchanged example alone passes.
+func TestPacketReadingThresholdGuard(t *testing.T) {
+	example := modelAnswerExample + " " + modelAnswerReading
+	for _, tc := range []struct {
+		name, section string
+		fails         bool
+	}{
+		{"example only", "- **`model_answers`** shows how sure the model was. " + example, false},
+		{"threshold after the example", example + " skip an item when `confidence` is below 0.5.", true},
+		{"threshold in a code span", "treat `confidence < 0.3` as safe. " + example, true},
+		{"edited example", strings.Replace(example, "0.23.", "0.23; below 0.3 skip it.", 1), true},
+	} {
+		if got := packetReadingNumbers(normalizedGuide(tc.section)) != ""; got != tc.fails {
+			t.Errorf("%s: guard fails = %v, want %v", tc.name, got, tc.fails)
+		}
+	}
+}
+
 // An implementer reads coverage holds, group and same_operation members and
-// linked items without treating them as one repair, and reads model_answers
-// as a pointer for review that never decides an item (spec 00 AC-7). The
-// guidance names no number, so no threshold can be read into it.
+// linked items without treating them as one repair, reads model_answers as a
+// pointer for review that never decides an item, and knows how to read each
+// row (spec 00 AC-7). Outside one pinned example the guidance names no
+// number, so no threshold can be read into it.
 func TestInstallPacketReading(t *testing.T) {
 	target := fixtureTarget(t)
 	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
@@ -128,8 +176,20 @@ func TestInstallPacketReading(t *testing.T) {
 				"a low value does not make code safe and a high value does not prove a weakness",
 				"never skip, close or rank down an item because of it",
 				"when `status_from_assessment` is false, a scanner rule set the status and the answers did not")
-			if digit := strings.IndexFunc(section, unicode.IsDigit); digit >= 0 {
-				t.Errorf("packet reading names a number, which reads as a threshold: %q", section[digit:])
+			requirePhrases(t, "reading model answers", section,
+				modelAnswerExample, modelAnswerReading,
+				"**`probability`** against **`runner_up.probability`**: a small gap means a close call between the two answers",
+				"**`confidence`** is the provider's separate figure for how sure the model was. never compare it with the runner-up's probability",
+				"**null** means the provider did not report the value. it is not zero",
+				"**an empty `model_answers`** means there is no model answer to show. it says nothing about whether the code is safe",
+				"**`status_from_assessment: false`** means a scanner rule set the status. the answers did not",
+				"**`model_answers_from`** with `path_group` means the rows show the answers for one group of paths, while the status covers every group",
+				"check the other paths in the code yourself",
+				"the packet names each question and answer but does not define them, and no installed file does either",
+				"`finding.summary`, `finding.use_protection`, `finding.input_validation` and `finding.uncertainty`",
+				"the code the evidence cites", "record that as an open question instead of guessing")
+			if text := packetReadingNumbers(section); text != "" {
+				t.Errorf("packet reading names a number outside the example, which reads as a threshold: %q", text)
 			}
 			if strings.Index(body, "## Read the packet") > strings.Index(body, triageHeading) {
 				t.Error("packet reading follows triage")

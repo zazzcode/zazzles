@@ -133,3 +133,10 @@ on `scan-shared-code`.
   (a record over them gets no model request), the discovery limit (default 3), and analysis bounds
   that are not judging: helper levels 3 and 24 expansions, 128 derived registrations per site, 16
   targets and 64 contexts per entry, 10,000 derived records per scan.
+- 2026-12-15: This change was merged into `scan-shared-code` after that branch had gone to `stage`, so
+  it reaches `stage` in a pull request of its own from `scan-app-iteration` (owner). That pull request
+  also removes the judge limit and the family selection block from `.env.sample` (owner).
+- 2026-12-15: Planned size exception, class `atomic`, for that pull request (lead; the owner accepts it by
+  merging). It is over the cap of 75 counted files. The document guard fails until every living guide is
+  clean, so the guides and the guard land together, and the guides describe the new scanner and reader
+  behavior, so they cannot land before the code. The slice was reviewed as a whole in two passes.

@@ -169,7 +169,8 @@ called supported ([experiments](scan-design.md#experiments-and-measurement);
     (`judge/validation.go`), choose the same questions in `questionsFor` (`judge/injection.go`) and in `ForUse`
     (`analysispacks/material.go`), and register it in `meaningSources` (`analysispacks/answer_meanings.go`). Accept it
     in the policy's protocol check (`judge/<weakness>.go`) and wherever the report compares the protocol
-    (`git grep -n 'Protocol' scan/internal/report`); otherwise its records stay in Review. `exposure` and `configuration` choose in
+    (`git grep -n 'Protocol' scan/internal/report`); otherwise its records stay in Review. Check both
+    saved-report readers as well: their rule for Protected can name protocols. `exposure` and `configuration` choose in
     `ExposureProtocolFor` and `ConfigurationProtocolFor`.
 - [ ] **Policy.** Add a row to the policy test. When the Protected rule changes, change `saved_protection.go` and
   `agent/internal/codescan/wire_protection.go` with it.
@@ -182,11 +183,12 @@ called supported ([experiments](scan-design.md#experiments-and-measurement);
   A wanted operation that the engine cannot reach is an engine change, made first.
 - [ ] **Family.** Add the language to `Languages` in `families.go`. Set `PythonHTTPOnly` or `PHPHTTPOnly` when only HTTP entries are
   read.
-- [ ] **Guidance, and an input component when the record carries input facts.** See
-  [where they live](#where-guidance-and-input-components-live). Without the component `language.<family>.<language>` the catalog is
-  invalid and every scan fails.
+- [ ] **Guidance.** Add the component that `languageID` names, in the [place for the family](#where-guidance-and-input-components-live).
+  Without it the catalog is invalid and every scan fails.
+- [ ] **Input component.** Only when the [test](#where-guidance-and-input-components-live) shows that one is needed.
 - [ ] **Contracts.** One for the operation, not one for each library, unless the order of decisions ended at specific code.
-  Name it with the prefix `python-` or `php-`: `select.go` checks it for several families. Some policies list
+  Name it with the prefix `python-` or `php-`: `select.go` checks it for several families, and lists the
+  Symfony contracts by name. Some policies list
   accepted contracts by name (`judge/exposure.go`, `authorization.go`, `account.go`); add the new one there.
 - [ ] **Source language.** Extend `sourceLanguage` in `xss_selection.go` when the record can sit in a template or a configuration
   file.
@@ -206,11 +208,12 @@ called supported ([experiments](scan-design.md#experiments-and-measurement);
 | `pollution` | The text `PollutionGuidelines` in `guidelines/pollution.go`; the component in `analysispacks/pollution.go` |
 | `exposure`, `mass-assignment`, `authorization`, `account`, `configuration` | Text written in Go, in `applicationDescriptors` and `javascriptApplicationGuidance` of `descriptors.go`. There is no Python branch yet |
 | `code`, `redirect`, `upload`, `deserialization` | `interpreterDescriptors` in `code_redirect.go`, with its own list of languages |
+| `outbound` | Text written in Go, in `analysispacks/outbound.go` |
 
-**Input components.** `select.go` selects one only for a record that carries input facts (`InputFacts`). The record kinds that a
-component accepts are in its `Applicability`; a kind that is not listed there makes the selection fail. A shared component MUST NOT
-be widened for a new family. So a family whose new producer sets input facts gets its own copy, and its own case in `select.go`
-unless one exists. A producer that sets none, as the application families in JavaScript do, needs no input component.
+**Input component: find out by a test, not by reading.** Scan a fixture of the new binding under an HTTP entry and look at the saved
+record. When its `analysis_components.failure` says `component applicability conflict`, the selected component does not accept this
+kind. Then give the family its own copy and its own case in `select.go`; never widen a shared component for a new family. Without a
+failure nothing is needed.
 
 ## Add a form
 
@@ -278,7 +281,8 @@ tests were run.
 | A fixture, policy and strategy that give a finding | `TestEveryConfirmedAnswerHasOneStrategy` fails |
 | Finding type, text, advice, SARIF rule, either reader, documents | **No test failed.** Check them by hand |
 
-The owner decided on 2026-12-15 that tests are added for the last row.
+The owner decided on 2026-12-15 that tests are added for the last row, in a change of their own. Until they are merged, check these
+places by hand.
 
 ## Merge or remove an analyzer
 

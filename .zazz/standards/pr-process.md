@@ -191,7 +191,7 @@ Standards and Spec axes of one pass may run side by side. Different pull request
 - **The next pass starts from the fixed head.** Its reviewer reads the posted findings of all earlier passes, checks in the code that
   each is really fixed, and then reviews what changed since the last pass and what earlier passes may have missed.
 - **A pass that found something blocking is followed by another one.** The reviews end with a pass that has no blocking finding.
-- **The fifth pass is a checkpoint, not a maximum** (owner, 2026-12-15). If it still has a blocking finding, stop. Tell the owner why
+- **The fifth pass, and each one after it, is a checkpoint, not a maximum** (owner, 2026-12-15). If it still has a blocking finding, stop. Tell the owner why
   in a few lines and propose one of three ways: split the change, simplify it, or do one more pass. A pull request with an open
   blocking finding is never called ready, whatever the number of passes.
 - **When a third pass finds one more form of the same problem, do not fix that form: change the approach.** Use a

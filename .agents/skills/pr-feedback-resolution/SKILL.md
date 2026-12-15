@@ -127,8 +127,9 @@ done once at the end of the lane instead of in every upper branch.
 9. **Clean up.** Remove any temporary worktree you created, as described in "Where to work".
    An ordinary PR has nothing to clean up.
 10. **Hand over.** Name the new head commit. Say whether another review pass is due: it is when this pass had a blocking
-   finding. Tell the owner what is ready for review, what still needs their decision, and what an
-   upper stacked branch must now take in.
+   finding. After the fifth or a later pass with a blocking finding, do not ask for another one: tell the owner why in a few
+   lines, and propose to split the change, simplify it, or do one more pass. Tell the owner what is ready for review, what still
+   needs their decision, and what an upper stacked branch must now take in.
 
 ## Output
 

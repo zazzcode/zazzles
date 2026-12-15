@@ -153,8 +153,8 @@ evidence omission describes what was withheld from a bounded request. A
 `findings[].strategy` is optional. A report from a build before strategies has
 none. When present it names the repair pattern that the scanner chose from the
 use's kind, the final status, the answers of a completed assessment and three
-closed scanner codes. It never sets or changes a status. All six members are
-required:
+closed scanner codes. It never sets or changes a status. When present it is an object, never null,
+with exactly these six members:
 
 | Member | Values and interpretation |
 | --- | --- |

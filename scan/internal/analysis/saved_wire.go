@@ -344,7 +344,7 @@ func savedFieldRequired(ty reflect.Type, key string) bool {
 		return key == "findings"
 	case reflect.TypeFor[Finding]():
 		switch key {
-		case "grouped_into", "grouped_use_ids", "linked_use_ids", "related_findings":
+		case "grouped_into", "grouped_use_ids", "linked_use_ids", "related_findings", "strategy":
 			return true
 		}
 	case reflect.TypeFor[Assessment]():

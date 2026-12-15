@@ -45,15 +45,22 @@ type savedStrategy struct {
 	Reason      *string           `json:"reason"`
 }
 
-// UnmarshalJSON requires every member, so a missing one is never read as null.
+// UnmarshalJSON requires every member, so a missing one is never read as
+// null, and rejects a member it does not know.
 func (s *savedStrategy) UnmarshalJSON(data []byte) error {
 	var members map[string]json.RawMessage
 	if err := json.Unmarshal(data, &members); err != nil || members == nil {
 		return errors.New("invalid_schema: strategy must be an object")
 	}
-	for _, key := range []string{"also", "basis", "established", "matched", "primary", "reason"} {
+	keys := []string{"also", "basis", "established", "matched", "primary", "reason"}
+	for _, key := range keys {
 		if _, ok := members[key]; !ok {
 			return errors.New("invalid_schema: strategy member is missing")
+		}
+	}
+	for key := range members {
+		if !slices.Contains(keys, key) {
+			return errors.New("invalid_schema: unknown strategy member")
 		}
 	}
 	type plain savedStrategy

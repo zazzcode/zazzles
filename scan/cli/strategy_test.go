@@ -180,6 +180,7 @@ var savedStrategyMalformed = []savedStrategyCase{
 	{"a primary beside a reason", func(s map[string]any) { s["reason"] = "no_strategy_for_kind" }},
 	{"missing member", func(s map[string]any) { delete(s, "matched") }},
 	{"null also", func(s map[string]any) { s["also"] = nil }},
+	{"unknown member", func(s map[string]any) { s["note"] = "x" }},
 }
 
 // TestSavedStrategy is the scanner half of AC-6: the saved-report reader
@@ -223,6 +224,10 @@ func TestSavedStrategy(t *testing.T) {
 		if _, err := analysis.ReadSaved(input); err == nil {
 			t.Errorf("%s accepted", tc.name)
 		}
+	}
+	null := edit(func(report map[string]any) { report["findings"].([]any)[index].(map[string]any)["strategy"] = nil })
+	if _, err := analysis.ReadSaved(null); err == nil {
+		t.Error("null strategy accepted")
 	}
 }
 

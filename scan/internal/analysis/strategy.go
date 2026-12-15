@@ -39,7 +39,8 @@ const StrategyMaxAlso = 2
 
 var strategyKeys = []string{"also", "basis", "established", "matched", "primary", "reason"}
 
-// UnmarshalJSON requires every member, so a missing one is never read as null.
+// UnmarshalJSON requires every member, so a missing one is never read as
+// null, and rejects a member it does not know.
 func (s *StrategyChoice) UnmarshalJSON(data []byte) error {
 	var members map[string]json.RawMessage
 	if err := json.Unmarshal(data, &members); err != nil || members == nil {
@@ -48,6 +49,11 @@ func (s *StrategyChoice) UnmarshalJSON(data []byte) error {
 	for _, key := range strategyKeys {
 		if _, ok := members[key]; !ok {
 			return errors.New("strategy." + key + ": required member is missing")
+		}
+	}
+	for key := range members {
+		if !slices.Contains(strategyKeys, key) {
+			return errors.New("strategy: unknown member")
 		}
 	}
 	type plain StrategyChoice

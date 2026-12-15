@@ -609,6 +609,7 @@
     "strategy": {
       "description": "The repair strategy chosen from the finding kind, the final status, the saved answers and three closed scanner codes. Absent in a report from a build before strategies. A well-formed ID that a reader does not know is valid.",
       "type": "object",
+      "additionalProperties": false,
       "required": ["primary", "also", "established", "basis", "matched", "reason"],
       "properties": {
         "primary": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/strategyID"}]},

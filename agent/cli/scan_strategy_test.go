@@ -85,12 +85,23 @@ func TestSavedStrategy(t *testing.T) {
 		{"a primary beside a reason", func(s map[string]any) { s["reason"] = "no_strategy_for_kind" }},
 		{"missing member", func(s map[string]any) { delete(s, "matched") }},
 		{"null also", func(s map[string]any) { s["also"] = nil }},
+		{"unknown member", func(s map[string]any) { s["note"] = "x" }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			input := editStrategyCapture(t, raw, func(report map[string]any) { tc.edit(capturedStrategy(report, command)) })
 			runScanInspect(t, intakeRequest(writeScanPair(t, input, nil)), 1)
 		})
 	}
+	t.Run("null strategy", func(t *testing.T) {
+		input := editStrategyCapture(t, raw, func(report map[string]any) {
+			for i, u := range report["uses"].([]any) {
+				if u.(map[string]any)["kind"] == command {
+					report["findings"].([]any)[i].(map[string]any)["strategy"] = nil
+				}
+			}
+		})
+		runScanInspect(t, intakeRequest(writeScanPair(t, input, nil)), 1)
+	})
 }
 
 // TestScanPacketStrategy is AC-9: the packet carries the saved strategy and

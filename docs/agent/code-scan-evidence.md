@@ -522,6 +522,13 @@ reason `cited_source_unchanged`. It is not a hold and does not change the
 outcome; it tells a reviewer that no cited code moved, so the change came from
 judgment or from code the scanner did not cite.
 
+Two judgment hold reasons name which side lacks a complete judgment.
+`judgment_incomplete_both`: neither capture has a complete judgment for this
+use. Read each side's `judgments` row from `scan-inspect --evidence` for the
+outcome and reason. `judgment_lost`: the original capture has a complete
+judgment for this use and the candidate does not, or the candidate lacks the
+original's follow-up.
+
 | Observation | Recovery |
 | --- | --- |
 | Binding or lineage failed | Recover the trusted job records, exact saved pair and immutable source. Verify the candidate history includes the original revision. |

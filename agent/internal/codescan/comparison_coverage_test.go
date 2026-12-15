@@ -85,10 +85,16 @@ func TestComparisonCoveragePortable(t *testing.T) {
 }
 
 func TestComparisonCoverageLocal(t *testing.T) {
+	skipOne := func(c *boundCapture) {
+		j := oneJudgment(t, c)
+		j.Outcome = "skipped"
+		j.Reason = nonempty("use_limit")
+	}
 	for _, tc := range []struct {
-		name   string
-		change func(*boundCapture)
-		want   string
+		name         string
+		changeBefore func(*boundCapture)
+		change       func(*boundCapture)
+		want, absent string
 	}{
 		{name: "missing source path", change: func(c *boundCapture) {
 			c.manifest.Target.Inputs = nil
@@ -97,6 +103,12 @@ func TestComparisonCoverageLocal(t *testing.T) {
 			c.manifest.Judgment.Uses[0].Outcome = "skipped"
 			c.manifest.Judgment.Uses[0].Reason = nonempty("use_limit")
 		}, want: "judgment_lost"},
+		{name: "judgment incomplete on both sides", changeBefore: skipOne, change: skipOne,
+			want: "judgment_incomplete_both", absent: "judgment_lost"},
+		{name: "original partial, candidate complete", changeBefore: func(c *boundCapture) {
+			j := oneJudgment(t, c)
+			j.PrimaryGroups = append(j.PrimaryGroups, judgmentPathGroup{Group: len(j.PrimaryGroups), Status: "failed"})
+		}, want: "judgment_unrecorded", absent: "judgment_incomplete_both"},
 		{name: "actual question version changed", change: func(c *boundCapture) {
 			c.manifest.Judgment.Uses[0].QuestionVersion = nonempty("different-question")
 		}, want: "judgment_policy_changed"},
@@ -112,7 +124,12 @@ func TestComparisonCoverageLocal(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			before, after := loadPortableComparisonCoverage(t, "before"), loadPortableComparisonCoverage(t, "after")
-			tc.change(&after)
+			if tc.changeBefore != nil {
+				tc.changeBefore(&before)
+			}
+			if tc.change != nil {
+				tc.change(&after)
+			}
 			candidate := after.items[0]
 			one := slices.IndexFunc(before.items, func(i Item) bool { return before.index.entries[i.EntryID].HTTP.Path == "/one" })
 			if one < 0 {
@@ -122,8 +139,27 @@ func TestComparisonCoverageLocal(t *testing.T) {
 			if tc.want == "" && len(holds) != 0 || tc.want != "" && !hasComparisonCoverageHold(holds, tc.want) {
 				t.Fatalf("want %q in %v", tc.want, holds)
 			}
+			if tc.absent != "" && hasComparisonCoverageHold(holds, tc.absent) {
+				t.Fatalf("unexpected %q in %v", tc.absent, holds)
+			}
 		})
 	}
+}
+
+// oneJudgment returns the judgment row of the /one item's use in a capture.
+func oneJudgment(t *testing.T, c *boundCapture) *judgmentUse {
+	t.Helper()
+	one := slices.IndexFunc(c.items, func(i Item) bool { return c.index.entries[i.EntryID].HTTP.Path == "/one" })
+	if one < 0 {
+		t.Fatal("missing /one in fixture")
+	}
+	for i := range c.manifest.Judgment.Uses {
+		if c.manifest.Judgment.Uses[i].UseID == c.items[one].UseID {
+			return &c.manifest.Judgment.Uses[i]
+		}
+	}
+	t.Fatalf("missing judgment row for %s", c.items[one].UseID)
+	return nil
 }
 
 func loadPortableComparisonCoverage(t *testing.T, side string) boundCapture {

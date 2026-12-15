@@ -56,7 +56,7 @@ The order is by effect on the pilot outcomes. Release slices come first.
 | Slice | Delivers | Module | Depends on | Recommendation |
 | --- | --- | --- | --- | --- |
 | [01 Work-item packet](01-work-item-packet.md) | `remediate scan-packet`: everything an implementer needs for one work item from the saved pair, including hold triggers, the judgment view and same-site callers | Agent | The 06 intake command | **1.0.0 release.** Removes the manual join every hand-off needed; no scanner change |
-| [07a Judgment label](07a-judgment-incomplete-label.md) | `judgment_incomplete_both` instead of `judgment_lost` when neither capture has a complete judgment | Agent | None | **1.0.0 release.** One switch case makes a comparison reason true; no outcome changes |
+| [07a Judgment label](07a-judgment-incomplete-label.md) | `judgment_incomplete_both` instead of `judgment_lost` when neither capture has a complete judgment | Agent | None | **1.0.0 release.** One switch case makes a comparison reason true; no outcome changes. Implemented on `agent-judgment-incomplete-label`; awaiting review |
 | [02a Operand positions: record](02a-operand-positions-record.md) | `uses[].operand_positions`, claim roles from the saved record, Agent reader, comparison rule | Scan + Agent | None | **1.0.0 release.** Must ship as one PR so same-tree baselines keep relating across the upgrade |
 | [02b Operand positions: view](02b-operand-positions-presentation.md) | HTML, SARIF, recommendation action, packet field, guidance | Scan + Agent | 01, 02a | **1.0.0 release** with 02a |
 | [03a Protection catalog](03a-protection-catalog.md) | JS/TS catalog of protection forms, catalog-driven XSS table, drift tests, no outcome change | Scan | None | **1.0.0 release.** The base 03b needs |
@@ -156,3 +156,6 @@ in reports from a build with the catalog (03a, 03b); test locations opt-in (06).
 label fix and the 07b scanner follow-up; moved the packet's hold and judgment views into 01. Corrected the rendering
 statement (older saved reports render HTML without `Enrich`), the dependencies on 01, and the 07a rationale. Recorded
 the lead defaults above.
+
+2026-12-14 · 07a implemented · Branch `agent-judgment-incomplete-label`, stacked on the current stack tip rather
+than `stage`. Awaiting independent review and a draft PR.

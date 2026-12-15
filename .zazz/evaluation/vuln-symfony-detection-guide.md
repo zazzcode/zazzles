@@ -201,3 +201,26 @@ line; the other two lines are joined evidence, so `each_anchor` is not set.
 
 **Not covered by any analyzer.** Committed secrets in `.env` stay outside the lane. Voters, custom
 authenticators, and Form and serializer mass assignment stay outside the claims this lane makes.
+
+## Corrections, 2026-12-15
+
+The rows above are frozen and keep their text. A second source review at the same pin found these points. Each was checked against
+the source by a reviewer who did not write the review.
+
+| Row | The guide says | The source shows |
+|---|---|---|
+| `SYM-HASH-01` | `config/packages/security.yaml:5` selects `Md5Hasher` | Line 4 registers it under the name `app_hasher`. Nothing selects that name for `User`, so the class does not hash user passwords. The defect is the four direct `md5` writes, and the comparison at `src/Repository/UserRepository.php:73` |
+| README entry 8 | Missing right control on `/user/delete/{user}` | No such route exists. The only user delete is `/admin/delete/{user}` under `ROLE_ADMIN`, control `SYM-AUTHZ-N03`. The row is right; the sample's README is not |
+| README entry 20 | Named mass assignment in the sample's README | One request parameter that is a list sends one token to several recipients (`PasswordResetController.php:28`, `:34`, `:40`). No property is mass assigned |
+| `SYM-AUTHZ-N07` | No file write | `resizeAvatar` runs `convert` with the avatar as its output file (`UserController.php:193`, `:195`). It is safe for authorization because of the ownership check at `:180` |
+| `SYM-CONF-N02` | No scheduled command executes a file under `var/` | The root cron job runs `php bin/console` (`Dockerfile:50`, `bin/script:3`), which loads the compiled container from `var/cache/prod`. `www-data` owns `var/` (`Dockerfile:43`). This is a second path to the defect of `SYM-CONF-02`, not a safe control |
+| `SYM-CMD-01`, `SYM-SSRF-02` | Positive | Real in the code, and switched off in both shipped environment files: `TRACKING_ENABLED=false` (`.env:54`, `docker/.env.local:38`) |
+
+**Weaknesses the guide did not list:**
+
+| ID | Where | Defect | Code Scan, 2026-12-15 |
+|---|---|---|---|
+| `SYM-PATH-04` | `UserController.php:81`–`82` | `unlink` of a path built from the stored avatar name, which `/user/edit/` sets to any text | Confirmed |
+| `SYM-RESET-02` | `src/Services/Mail.php:24`–`27` | The reset link takes its host from the request. Neither `trusted_hosts` nor `default_uri` is set | No record |
+| `SYM-SECRET-01` | `.env:19`, `docker/.env.local:3`, `:34`–`35` | Secrets are tracked and copied into the image (`Dockerfile:33`–`34`) | No record; secrets are outside the analyzers |
+| `SYM-CRED-01` | `src/Command/BlogInitCommand.php:86`–`94` | The image build creates an administrator with a fixed password | No record |

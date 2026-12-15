@@ -261,9 +261,11 @@ type report struct {
 		Kind  string `json:"kind"`
 		ID    string `json:"id"`
 	} `json:"selected_scope"`
-	Only      []string `json:"only_families"`
-	Skipped   []string `json:"skipped_families"`
-	Discovery []struct {
+	Only    []string `json:"only_families"`
+	Skipped []string `json:"skipped_families"`
+	// SharedCode is absent in a report from a build before shared code.
+	SharedCode *savedSharedCode `json:"shared_code"`
+	Discovery  []struct {
 		Provider      string `json:"provider"`
 		Protocol      string `json:"protocol"`
 		RequestDigest string `json:"request_digest"`

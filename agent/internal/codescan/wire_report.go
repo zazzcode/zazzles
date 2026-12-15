@@ -110,7 +110,10 @@ func index(r report) (i reportIndex, err error) {
 			return i, referenceError("check match count is inconsistent")
 		}
 	}
-	return i, validateFolds(r, i)
+	if err := validateFolds(r, i); err != nil {
+		return i, err
+	}
+	return i, validateSharedCode(r.SharedCode, i)
 }
 
 func oneOf(v string, options ...string) bool { return slices.Contains(options, v) }

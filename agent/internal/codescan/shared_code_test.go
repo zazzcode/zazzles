@@ -1,7 +1,10 @@
 package codescan
 
 import (
+	"bytes"
+	"compress/gzip"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -13,9 +16,23 @@ import (
 // scanner's TestSharedCodeCapture, so this reader reads real output.
 func sharedCodeCapture(t *testing.T, name string) []byte {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "scan", "cli", "testdata", "shared-code-capture", name, "findings.json"))
+	file := "findings.json"
+	if name == "hostile" {
+		// Stored compressed: its strings hold control characters on purpose.
+		file += ".gz"
+	}
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "scan", "cli", "testdata", "shared-code-capture", name, file))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if strings.HasSuffix(file, ".gz") {
+		r, err := gzip.NewReader(bytes.NewReader(raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if raw, err = io.ReadAll(r); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return raw
 }

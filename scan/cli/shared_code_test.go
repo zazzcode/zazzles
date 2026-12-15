@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -352,7 +353,7 @@ var sharedCodeCaptures = []struct {
 }{
 	{"testdata/shared-code-capture/js/findings.json", "js", "sql,xss", nil},
 	{"testdata/shared-code-capture/next/findings.json", "next", "command", nil},
-	{"testdata/shared-code-capture/hostile/findings.json", "", "sql,xss", sharedHostileApp},
+	{"testdata/shared-code-capture/hostile/findings.json.gz", "", "sql,xss", sharedHostileApp},
 }
 
 // TestSharedCodeCapture holds the pinned captures equal to the scanner's
@@ -385,16 +386,51 @@ func TestSharedCodeCapture(t *testing.T) {
 			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 				t.Fatal(err)
 			}
-			if err := os.WriteFile(path, raw, 0o644); err != nil {
+			if err := os.WriteFile(path, sharedCaptureEncode(t, path, raw), 0o644); err != nil {
 				t.Fatal(err)
 			}
 			continue
 		}
 		want, err := os.ReadFile(path)
+		if err == nil && strings.HasSuffix(path, ".gz") {
+			want, err = sharedCaptureDecode(want)
+		}
 		if err != nil || !bytes.Equal(want, raw) {
 			t.Fatalf("%s differs from the scanner's output; run go test ./scan/cli -run TestSharedCodeCapture -update-shared-code-capture", file)
 		}
 	}
+}
+
+// sharedCaptureEncode stores a capture as written, or gzip-compressed when its
+// name ends in .gz. The hostile-text capture holds control characters on
+// purpose, which the documentation lint refuses in a plain file. The gzip
+// header carries no time and no name, so an update is reproducible.
+func sharedCaptureEncode(t *testing.T, path string, raw []byte) []byte {
+	t.Helper()
+	if !strings.HasSuffix(path, ".gz") {
+		return raw
+	}
+	var out bytes.Buffer
+	w, err := gzip.NewWriterLevel(&out, gzip.BestCompression)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Write(raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return out.Bytes()
+}
+
+func sharedCaptureDecode(data []byte) ([]byte, error) {
+	r, err := gzip.NewReader(bytes.NewReader(data))
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	return io.ReadAll(r)
 }
 
 // TestSharedCodePlaceIDs scans one tree twice and then after an edit to the

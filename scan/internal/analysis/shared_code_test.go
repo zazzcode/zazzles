@@ -1,7 +1,10 @@
 package analysis_test
 
 import (
+	"bytes"
+	"compress/gzip"
 	"encoding/json"
+	"io"
 	"os"
 	"reflect"
 	"slices"
@@ -16,9 +19,23 @@ import (
 // TestSharedCodeCapture in scan/cli.
 func sharedCodeCapture(t *testing.T, name string) []byte {
 	t.Helper()
-	raw, err := os.ReadFile("../../cli/testdata/shared-code-capture/" + name + "/findings.json")
+	path := "../../cli/testdata/shared-code-capture/" + name + "/findings.json"
+	if name == "hostile" {
+		// Stored compressed: its strings hold control characters on purpose.
+		path += ".gz"
+	}
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if strings.HasSuffix(path, ".gz") {
+		r, err := gzip.NewReader(bytes.NewReader(raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if raw, err = io.ReadAll(r); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return raw
 }

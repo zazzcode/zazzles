@@ -62,7 +62,7 @@ Sources: `scan/cli/main.go` (`exitOK`, `exitError`, `exitUsage`), `docs/scan/dec
 - One run per ref at a time: a concurrency group keyed on the ref, cancelling the older run.
 - **A change check** against the last reviewed base with `remediate scan-verify` exists
   (`docs/scan/ci.md#retain-inputs-for-change-verification`). It needs retained job records and a full clone (section 9),
-  so the page calls it an advanced option.
+  so the page does not show it and leaves it to `docs/scan/ci.md`.
 
 ## 7. Scheduled full runs
 

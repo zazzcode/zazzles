@@ -1,6 +1,7 @@
 package analysispacks
 
 import (
+	"fmt"
 	"maps"
 	"regexp"
 	"slices"
@@ -185,5 +186,43 @@ func TestUnknownMeaningIsNull(t *testing.T) {
 		if text, ok := AnswerMeaning(key[0], key[1], key[2]); ok || text != "" {
 			t.Errorf("%v: got %q", key, text)
 		}
+	}
+}
+
+// TestWrittenTextsReviewed: each question's display text was read against
+// the definition the scanner sends. reviewedDefinitions pins a digest of
+// that definition by hand; a changed instruction or choice, or a new
+// version, fails here until a person rereads the question's asks text and
+// written meanings and pins the new digest. No -update flag writes it.
+func TestWrittenTextsReviewed(t *testing.T) {
+	defs, err := QuestionDefinitions()
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := defs[SQLProtocol]["injection_protection"]
+	edited := QuestionDefinition{Instructions: base.Instructions + " ", Choices: base.Choices}
+	redefined := QuestionDefinition{Instructions: base.Instructions, Choices: slices.Clone(base.Choices)}
+	redefined.Choices[0] = map[string]string{"value": base.Choices[0]["value"], "description": "changed"}
+	if definitionDigest(edited) == definitionDigest(base) || definitionDigest(redefined) == definitionDigest(base) {
+		t.Fatal("the digest misses a changed instruction or choice description")
+	}
+	var stale []string
+	seen := map[string]bool{}
+	for _, version := range slices.Sorted(maps.Keys(defs)) {
+		for _, question := range slices.Sorted(maps.Keys(defs[version])) {
+			key := version + " " + question
+			seen[key] = true
+			if got := definitionDigest(defs[version][question]); reviewedDefinitions[key] != got {
+				stale = append(stale, fmt.Sprintf("%q: %q,", key, got))
+			}
+		}
+	}
+	for key := range reviewedDefinitions {
+		if !seen[key] {
+			t.Errorf("reviewedDefinitions pins %q, which the scanner no longer sends", key)
+		}
+	}
+	if len(stale) > 0 {
+		t.Errorf("these definitions changed or are new. Reread each question's asks text and written meanings in answer_meaning_texts.go against the definition, then pin:\n%s", strings.Join(stale, "\n"))
 	}
 }

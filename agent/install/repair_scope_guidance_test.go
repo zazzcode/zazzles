@@ -218,8 +218,9 @@ func TestInstallPacketReading(t *testing.T) {
 				"check the other paths in the code yourself",
 				"a row's `meaning` says what the model claimed by its answer, and `runner_up.meaning` what the next choice would have claimed",
 				"`answer_meanings.questions`, under the item's `question_version` and the row's `question`, gives the question in one short sentence",
-				"`general_form: true` means the request added text for this record, so the sentence is the general form of the question",
+				"`general_form: true` means the scanner can add record-specific text to this question, such as a declared requirement; `asks` is its general form",
 				"**a meaning is a claim, not proof.** it is the model's reading of the evidence it was sent and it never closes an item",
+				"each item repeats this in `model_answers_note`, so it holds when you read one item on its own",
 				"\"no: on every path\" is what the model answered, not a finding about the code",
 				"**a null `meaning`**, or a question missing from `answer_meanings`, means this tool has no text for that version or answer",
 				"read the answer from `finding.use_protection` and the cited code", "record an open question instead of guessing")

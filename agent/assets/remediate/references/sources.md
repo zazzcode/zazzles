@@ -87,10 +87,12 @@ call, and the provider's separate confidence figure was 0.23.
   by its answer, and `runner_up.meaning` what the next choice would have
   claimed. `answer_meanings.questions`, under the item's
   `question_version` and the row's `question`, gives the question in one
-  short sentence. `general_form: true` means the request added text for
-  this record, so the sentence is the general form of the question.
+  short sentence. `general_form: true` means the scanner can add
+  record-specific text to this question, such as a declared requirement;
+  `asks` is its general form.
 - **A meaning is a claim, not proof.** It is the model's reading of the
-  evidence it was sent and it never closes an item. "No: on every path"
+  evidence it was sent and it never closes an item. Each item repeats this
+  in `model_answers_note`, so it holds when you read one item on its own. "No: on every path"
   is what the model answered, not a finding about the code. Check it
   against the code the evidence cites.
 - **A null `meaning`**, or a question missing from `answer_meanings`, means

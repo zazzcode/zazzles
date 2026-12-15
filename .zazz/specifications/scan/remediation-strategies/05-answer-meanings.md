@@ -40,7 +40,7 @@ definitions. It is display text: it is never sent to the model and never saved i
 ```go
 type QuestionMeaning struct {
 	Asks        string            `json:"asks"`         // the question, one short sentence ending in "?"
-	GeneralForm bool              `json:"general_form"` // the request can add record-specific text
+	GeneralForm bool              `json:"general_form"` // the scanner can add record-specific text
 	Answers     map[string]string `json:"answers"`      // answer -> what the model claimed
 }
 
@@ -64,8 +64,9 @@ upload answers repeat their names today. They get written meanings.
 **Question text.** `Asks` is written display text, keyed like the answers. The full question text is up to 1.6 KB, tells
 a judge how to decide and does not explain a result, so it is not used.
 
-**General form.** A question whose request text the scanner extends per record is marked `general_form`, and `Asks`
-states its general form. Today that is every question of the SQL, NoSQL and standalone validation protocols, where a
+**General form.** A question to which the scanner can add record-specific text is marked `general_form`, and `Asks`
+states its general form. The mark belongs to the question, not to a record: it never says that a given record got such
+text. Today that is every question of the SQL, NoSQL and standalone validation protocols, where a
 record with a declared requirement adds that requirement and its fields, and `guard_bypass` of the command protocol,
 which adds the recognised guard's accepted values.
 
@@ -87,7 +88,9 @@ in `remediate`. `go test ./scan/internal/analysispacks -run TestAnswerMeaningCat
 
 - Each `model_answers` row gains `meaning`, and its `runner_up` gains `meaning`. Each is the catalog text, or null when
   the catalog has no entry for the item's version, the row's question or that answer.
-- Each packet item gains `question_version`, the saved question version of a completed assessment, otherwise null.
+- Each packet item gains `question_version`, the saved question version of a completed assessment, otherwise null,
+  and `model_answers_note`, the fixed line "The answers and their meanings are the model's claims, not proof; they
+  never close an item.", so an item read on its own keeps the rule.
 - The response gains `answer_meanings`: `note`, the fixed sentence "A meaning says what the decision model claimed when
   it chose an answer. It is a reading of the evidence the model was sent, not proof, and it never closes an item.", and
   `questions`, keyed by version and question, with `asks` and `general_form` for each question that has a row in the
@@ -194,3 +197,12 @@ None.
   exited 0. All three items printed `question_version`; the two judged items printed a meaning on every row, for
   example `shell_syntax_protection = vulnerable` under `command-components-v5`; `answer_meanings` carried the note and
   the questions of both versions, with `guard_bypass` as a general form.
+- 2026-12-15 · Fix round 1, after review. `general_form` was shown as "the request added text for this record", which
+  is false for most records: all 487 standalone validation requests of the fixtures were sent with the catalog text.
+  Guide, HTML, schema and docs now say that the scanner can add record-specific text to the question, such as a
+  declared requirement, and that `asks` is its general form. A changed instruction or choice, or a new version, used to
+  keep an old written text silently: `reviewedDefinitions` in the hand-written text file now pins a digest of each of the
+  91 definitions, and `TestWrittenTextsReviewed` fails until a person rereads the texts and pins the new digest; no
+  `-update` writes it. `deserialization_exposure not_applicable` no longer reads "no request-controlled bytes reach";
+  it says that the model answered that the question does not apply to this data operand. Each packet item carries
+  `model_answers_note`, so the claim-not-proof rule survives when one item is extracted.

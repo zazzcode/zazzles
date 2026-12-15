@@ -326,7 +326,7 @@
         "asks": "Do request-controlled bytes reach the verified deserializer's data operand?",
         "general_form": false,
         "answers": {
-          "not_applicable": "The question does not apply: no request-controlled bytes reach this data operand.",
+          "not_applicable": "The model answered that the question does not apply to this data operand.",
           "protected": "A control protects the deserializer's data operand from request-controlled bytes.",
           "unknown": "The supplied evidence does not establish whether request-controlled bytes reach the data operand.",
           "vulnerable": "Request-controlled bytes reach the verified deserializer's data operand."

@@ -207,6 +207,7 @@ func TestScanPacketFields(t *testing.T) {
 		answers, details := a["answers"].(map[string]any), a["answer_details"].(map[string]any)
 		version := a["question_version"].(string)
 		requireField(t, "question_version", p["question_version"], version)
+		requireField(t, "model_answers_note", p["model_answers_note"], "The answers and their meanings are the model's claims, not proof; they never close an item.")
 		var want []any
 		for _, q := range slices.Sorted(maps.Keys(answers)) {
 			detail := details[q].(map[string]any)
@@ -864,6 +865,7 @@ func TestScanPacketSchema(t *testing.T) {
 				"empty meaning":              func() { row["meaning"] = "" },
 				"runner_up without meaning":  func() { row["runner_up"] = map[string]any{"answer": "other", "probability": 0.37} },
 				"missing question_version":   func() { delete(packet, "question_version") },
+				"changed model_answers_note": func() { packet["model_answers_note"] = "Low confidence means it can wait." },
 				"missing answer_meanings":    func() { delete(response, "answer_meanings") },
 				"question without asks": func() {
 					response["answer_meanings"] = map[string]any{"note": "n", "questions": map[string]any{"v": map[string]any{"q": map[string]any{"general_form": false}}}}

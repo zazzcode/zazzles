@@ -427,6 +427,7 @@ empty otherwise, even when a `failed` assessment holds answers.
 ```json
 "status_from_assessment": true,
 "question_version": "document-operation-v3",
+"model_answers_note": "The answers and their meanings are the model's claims, not proof; ...",
 "model_answers_from": { "source": "record", "group_key": null },
 "model_answers": [
   { "question": "request_control", "answer": "operator",
@@ -461,14 +462,16 @@ empty otherwise, even when a `failed` assessment holds answers.
   scanner. It never borrows the text of a similar entry.
 - `question_version` is the saved question version of a `completed`
   assessment, otherwise null.
+- `model_answers_note` is the same fixed line on every item: "The answers and their meanings are the model's claims, not proof; they never close an item." It keeps
+  the rule with an item that is read on its own.
 
 The response also carries `answer_meanings`: a fixed `note`, that a meaning
 is a claim of the model and not proof and never closes an item, and
 `questions`, keyed by question version and then question. Each holds `asks`,
 the question in one short sentence, and `general_form`, true when the
-scanner adds record-specific text to the question, such as a declared
-requirement, so `asks` is its general form. Only questions that have a row in
-the response appear.
+scanner can add record-specific text to the question, such as a declared
+requirement; `asks` is its general form. It does not say that a given record
+got such text. Only questions that have a row in the response appear.
 
 Confidence and meanings change no item, status, action, hold or order. Use
 confidence to decide what to check first, never to skip, close or rank down

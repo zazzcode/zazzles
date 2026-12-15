@@ -1,6 +1,8 @@
 package analysispacks
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"sort"
@@ -15,8 +17,9 @@ import (
 type QuestionMeaning struct {
 	// Asks is the question in one short sentence.
 	Asks string `json:"asks"`
-	// GeneralForm is true when the request fills record-specific text into
-	// this question, so Asks is the general form of every record's question.
+	// GeneralForm is true when the scanner can add record-specific text to
+	// this question, such as a declared requirement; Asks is its general form.
+	// It never says that one record got such text.
 	GeneralForm bool `json:"general_form"`
 	// Answers maps each closed answer to what the model claimed by choosing it.
 	Answers map[string]string `json:"answers"`
@@ -205,4 +208,16 @@ func onlyRepeatsName(answer, text string) bool {
 		rest = strings.ReplaceAll(rest, strings.ToLower(form), " ")
 	}
 	return !strings.ContainsFunc(rest, unicode.IsLetter)
+}
+
+// definitionDigest identifies the definition a person read when writing or
+// checking the display text of one question: its instructions and its
+// choices with their descriptions, in request order.
+func definitionDigest(def QuestionDefinition) string {
+	raw, _ := json.Marshal(struct {
+		Instructions string              `json:"instructions"`
+		Choices      []map[string]string `json:"choices"`
+	}{def.Instructions, def.Choices})
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:8])
 }

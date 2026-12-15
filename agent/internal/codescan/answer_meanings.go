@@ -47,6 +47,10 @@ func answerMeaning(version, question, answer string) *string {
 	return &text
 }
 
+// modelAnswersNote is the fixed line on every packet item, so an item read on
+// its own still says how to read its answers.
+const modelAnswersNote = "The answers and their meanings are the model's claims, not proof; they never close an item."
+
 // packetQuestion is one question as a response names it once.
 type packetQuestion struct {
 	Asks        string `json:"asks"`

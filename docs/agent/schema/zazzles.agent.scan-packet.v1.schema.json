@@ -573,11 +573,14 @@
             "Several entries reach these places in the code. A repair here can affect all of them. Sharing is a fact; it does not show that one repair is enough. An item can meet several places, and a repair at one place covers only the values that pass through it. Check every entry listed, also those without a finding.",
             "Middleware is not listed in this report. That no middleware is listed proves nothing about an entry.",
             "Only entries with a recorded use are listed, and a wrapper lists the entries that record it, so this is not a complete list of callers. Search the code for other callers before changing a shared place.",
-            "Places of a newer rule version are not shown.",
+            "These places were recorded by a newer rule version than this build knows. Places of a role this build does not know are not shown.",
+            "This run analyzed only selected entries. Places are counted only within those entries; shared use by entries outside the selection is not shown.",
+            "This run judged only some analyzer families, named in only_families of findings.json. Records of other families keep the status they have without judgment, and the counts include them with that status.",
+            "This run did not judge some analyzer families, named in skipped_families of findings.json. Their records keep the status they have without judgment, and the counts include them with that status.",
             "Shared code is not recorded by the build that wrote this report."
           ]},
           "minItems": 1,
-          "description": "Fixed sentences: the limits of the list for its rule version, or that the report records none."
+          "description": "Fixed sentences: the limits of the list for its rule version and the scope of the run, or that the report records none. An empty shared_places is not proof of no other caller when a note limits the list."
         },
         "shared_places": {
           "description": "Every saved place of a known role that a selected item's use is listed at, once, in saved order. Null when shared_code_recorded is false.",
@@ -587,8 +590,8 @@
       "allOf": [
         {
           "if": {"properties": {"shared_code_recorded": {"const": false}}},
-          "then": {"properties": {"shared_places": {"type": "null"}}},
-          "else": {"properties": {"shared_places": {"type": "array"}}}
+          "then": {"properties": {"shared_places": {"type": "null"}, "packets": {"items": {"properties": {"shared_places": {"type": "null"}}}}}},
+          "else": {"properties": {"shared_places": {"type": "array"}, "packets": {"items": {"properties": {"shared_places": {"type": "array"}}}}}}
         },
         {
           "if": {"properties": {"judgment_ledger": {"const": "absent"}}},

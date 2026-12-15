@@ -20,8 +20,15 @@ const (
 	sharedMiddlewareNote = "Middleware is not listed in this report. That no middleware is listed proves nothing about an entry."
 	sharedListedNote     = "Only entries with a recorded use are listed, and a wrapper lists the entries that record it, " +
 		"so this is not a complete list of callers. Search the code for other callers before changing a shared place."
-	sharedNewerNote  = "Places of a newer rule version are not shown."
-	sharedAbsentNote = "Shared code is not recorded by the build that wrote this report."
+	sharedNewerNote = "These places were recorded by a newer rule version than this build knows. " +
+		"Places of a role this build does not know are not shown."
+	sharedAbsentNote     = "Shared code is not recorded by the build that wrote this report."
+	sharedEntryScopeNote = "This run analyzed only selected entries. Places are counted only within those entries; " +
+		"shared use by entries outside the selection is not shown."
+	sharedOnlyFamiliesNote = "This run judged only some analyzer families, named in only_families of findings.json. " +
+		"Records of other families keep the status they have without judgment, and the counts include them with that status."
+	sharedSkippedFamiliesNote = "This run did not judge some analyzer families, named in skipped_families of findings.json. " +
+		"Their records keep the status they have without judgment, and the counts include them with that status."
 )
 
 // sharedCodeCaptureBytes reads a judged report of the scanner, pinned by the
@@ -199,7 +206,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 			raw := sharedCodeCaptureBytes(t, name)
 			report := decodeSaved(t, raw)
 			result, ids := sharedPacket(t, raw, nil)
-			if !slices.Equal(notesOf(result), []string{sharedIntroNote, sharedMiddlewareNote, sharedListedNote}) {
+			if !slices.Equal(notesOf(result), []string{sharedIntroNote, sharedMiddlewareNote, sharedListedNote, sharedOnlyFamiliesNote}) {
 				t.Errorf("notes = %q", notesOf(result))
 			}
 			if len(result["shared_places"].([]any)) == 0 {
@@ -334,12 +341,75 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 		}
 	})
 
+	t.Run("scoped scans", func(t *testing.T) {
+		scoped := []string{sharedIntroNote, sharedMiddlewareNote, sharedListedNote, sharedEntryScopeNote, sharedOnlyFamiliesNote}
+		// A run of all HTTP entries is scoped and still lists places.
+		raw := sharedCodeCaptureBytes(t, "js-kind")
+		result, ids := sharedPacket(t, raw, nil)
+		if !slices.Equal(notesOf(result), scoped) {
+			t.Errorf("entry kind notes = %q", notesOf(result))
+		}
+		checkSharedResponse(t, decodeSaved(t, raw), result, ids, known)
+		if len(result["shared_places"].([]any)) == 0 {
+			t.Error("a scoped run of every entry lists no place")
+		}
+		// A run of one route lists no place: callers outside the scan are
+		// not shown, and the notes say so, so [] is not "no other caller".
+		raw = sharedCodeCaptureBytes(t, "js-route")
+		result, ids = sharedPacket(t, raw, nil)
+		if !slices.Equal(notesOf(result), scoped) {
+			t.Errorf("route notes = %q", notesOf(result))
+		}
+		checkSharedResponse(t, decodeSaved(t, raw), result, ids, known)
+		if len(result["shared_places"].([]any)) != 0 || len(result["packets"].([]any)) == 0 {
+			t.Errorf("one route: %d places, %d packets", len(result["shared_places"].([]any)), len(result["packets"].([]any)))
+		}
+		// Skipped families have their own sentence.
+		report := decodeSaved(t, sharedCodeCaptureBytes(t, "js"))
+		delete(report, "only_families")
+		report["skipped_families"] = []any{"command"}
+		result, _ = sharedPacket(t, scanJSON(t, report), nil)
+		if !slices.Equal(notesOf(result), []string{sharedIntroNote, sharedMiddlewareNote, sharedListedNote, sharedSkippedFamiliesNote}) {
+			t.Errorf("skipped families notes = %q", notesOf(result))
+		}
+		delete(report, "skipped_families")
+		result, _ = sharedPacket(t, scanJSON(t, report), nil)
+		if !slices.Equal(notesOf(result), []string{sharedIntroNote, sharedMiddlewareNote, sharedListedNote}) {
+			t.Errorf("unscoped notes = %q", notesOf(result))
+		}
+	})
+
+	t.Run("schema ties packet places to the response", func(t *testing.T) {
+		schemas := &schemaSet{t: t, dir: filepath.Join("..", "..", "docs", "agent", "schema"), files: map[string]any{}}
+		const name = "zazzles.agent.scan-packet.v1.schema.json"
+		recorded, _ := sharedPacket(t, sharedCodeCaptureBytes(t, "js"), nil)
+		report := decodeSaved(t, sharedCodeCaptureBytes(t, "js"))
+		delete(report, "shared_code")
+		older, _ := sharedPacket(t, scanJSON(t, report), nil)
+		for label, tc := range map[string]struct {
+			response map[string]any
+			value    any
+		}{
+			"null in a recorded response": {recorded, nil},
+			"a list in an older response": {older, []any{}},
+		} {
+			var doc map[string]any
+			if err := json.Unmarshal(scanJSON(t, tc.response), &doc); err != nil {
+				t.Fatal(err)
+			}
+			doc["packets"].([]any)[0].(map[string]any)["shared_places"] = tc.value
+			if schemas.valid(name, schemas.file(name), doc) {
+				t.Errorf("schema accepts %s", label)
+			}
+		}
+	})
+
 	t.Run("newer rule version", func(t *testing.T) {
 		report := decodeSaved(t, sharedCodeCaptureBytes(t, "js"))
 		shared := report["shared_code"].(map[string]any)
 		shared["version"] = 2
 		result, ids := sharedPacket(t, scanJSON(t, report), nil)
-		if !slices.Equal(notesOf(result), []string{sharedIntroNote, sharedListedNote}) {
+		if !slices.Equal(notesOf(result), []string{sharedIntroNote, sharedNewerNote, sharedListedNote, sharedOnlyFamiliesNote}) {
 			t.Errorf("newer version notes = %q", notesOf(result))
 		}
 		checkSharedResponse(t, report, result, ids, known)
@@ -354,7 +424,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 		middleware["role"], middleware["evidence_kind"] = "middleware", "middleware_definition"
 		shared["places"] = append([]any{middleware}, places...)
 		result, ids = sharedPacket(t, scanJSON(t, report), nil)
-		if !slices.Equal(notesOf(result), []string{sharedIntroNote, sharedListedNote, sharedNewerNote}) {
+		if !slices.Equal(notesOf(result), []string{sharedIntroNote, sharedNewerNote, sharedListedNote, sharedOnlyFamiliesNote}) {
 			t.Errorf("newer version with an unknown role notes = %q", notesOf(result))
 		}
 		checkSharedResponse(t, report, result, ids, known)

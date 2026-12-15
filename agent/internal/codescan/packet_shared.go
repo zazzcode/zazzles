@@ -16,6 +16,14 @@ const (
 	sharedListedNote     = "Only entries with a recorded use are listed, and a wrapper lists the entries that record it, " +
 		"so this is not a complete list of callers. Search the code for other callers before changing a shared place."
 	sharedAbsentNote = "Shared code is not recorded by the build that wrote this report."
+	// The scope of the run, as the HTML report and the console state it. The
+	// family sentences name the saved field, not its values.
+	sharedEntryScopeNote = "This run analyzed only selected entries. Places are counted only within those entries; " +
+		"shared use by entries outside the selection is not shown."
+	sharedOnlyFamiliesNote = "This run judged only some analyzer families, named in only_families of findings.json. " +
+		"Records of other families keep the status they have without judgment, and the counts include them with that status."
+	sharedSkippedFamiliesNote = "This run did not judge some analyzer families, named in skipped_families of findings.json. " +
+		"Their records keep the status they have without judgment, and the counts include them with that status."
 )
 
 // packetSharedRef names one place the packet's own use is listed at.
@@ -55,18 +63,27 @@ type packetSharedUse struct {
 }
 
 // sharedNotes returns the fixed sentences for a saved list, or for its
-// absence.
-func sharedNotes(s *savedSharedCode, skipped bool) []string {
+// absence: the limits of the rule version and the scope of the run.
+func sharedNotes(r report) []string {
+	s := r.SharedCode
 	if s == nil {
 		return []string{sharedAbsentNote}
 	}
 	notes := []string{sharedIntroNote}
-	if s.Version == 1 {
+	if s.Version > sharedCodeReaderVersion {
+		notes = append(notes, sharedNewerVersionNote)
+	} else {
 		notes = append(notes, sharedMiddlewareNote)
 	}
 	notes = append(notes, sharedListedNote)
-	if skipped {
-		notes = append(notes, sharedNewerVersionNote)
+	if q := r.SelectedScope; r.SelectedRoute != "" || q != nil && (q.File != "" || q.Route != "" || q.Kind != "" || q.ID != "") {
+		notes = append(notes, sharedEntryScopeNote)
+	}
+	if len(r.Only) > 0 {
+		notes = append(notes, sharedOnlyFamiliesNote)
+	}
+	if len(r.Skipped) > 0 {
+		notes = append(notes, sharedSkippedFamiliesNote)
 	}
 	return notes
 }
@@ -76,8 +93,8 @@ func sharedNotes(s *savedSharedCode, skipped bool) []string {
 // is listed at, in saved order. Without a saved list both stay null.
 func addSharedPlaces(result *packetResponse, c capture, b *budget) error {
 	saved := c.report.SharedCode
-	places, skipped := knownSharedPlaces(saved)
-	result.SharedCodeNotes = sharedNotes(saved, skipped)
+	places, _ := knownSharedPlaces(saved)
+	result.SharedCodeNotes = sharedNotes(c.report)
 	result.SharedCodeRecorded = saved != nil
 	if saved == nil {
 		return nil

@@ -3,6 +3,7 @@ package report
 import (
 	"fmt"
 	"io"
+	"path"
 	"slices"
 	"strings"
 
@@ -94,8 +95,25 @@ func SharedCodeConsoleLine(w io.Writer, r *analysis.AnalysisReport) {
 			}
 		}
 	}
-	fmt.Fprintf(w, "scan: shared code: %s and %s reached by 2+ entries hold %s; %s; middleware not listed; see Shared code in findings.html\n",
-		plural(operations, "operation"), plural(steps, "value step"), plural(len(findings), "finding"), plural(wrappers, "wrapper"))
+	functions := fmt.Sprintf("%d functions the input passes through", steps)
+	if steps == 1 {
+		functions = "1 function the input passes through"
+	}
+	scope := ""
+	if sharedEntryScoped(r) {
+		scope = "; counted within the selected entries only, shared use outside them is not shown"
+	}
+	if len(r.SkippedFamilies)+len(r.OnlyFamilies) > 0 {
+		scope += "; analyzer families selected, unjudged records counted with their unjudged status"
+	}
+	fmt.Fprintf(w, "scan: shared code: %s and %s, reached by 2+ entries, hold %s; %s%s; middleware not listed; see Shared code in findings.html\n",
+		plural(operations, "operation"), functions, plural(len(findings), "finding"), plural(wrappers, "wrapper"), scope)
+}
+
+// sharedEntryScoped reports whether the run analyzed only selected entries.
+func sharedEntryScoped(r *analysis.AnalysisReport) bool {
+	s := r.SelectedScope
+	return r.SelectedRoute != "" || s != nil && (s.RegistrationFile != "" || s.Route != "" || s.Kind != "" || s.ID != "")
 }
 
 func plural(n int, noun string) string {
@@ -115,6 +133,7 @@ const (
 
 type htmlSharedCode struct {
 	OtherVersion bool
+	EntryScoped  bool
 	Places, More []htmlPlace
 	Skipped      []string
 	Only         []string
@@ -125,10 +144,17 @@ type htmlPlace struct {
 	Line                      int
 	Entries, Findings, Review int
 	ValueStep, Wrapper        bool
-	WithFinding, Without      htmlPlaceList
-	Siblings                  []string
-	SiblingsMore              []string
-	SiblingCount              int
+	// InFunction marks an operation whose title is the first line of the
+	// function that holds it, not the operation's own text.
+	InFunction           bool
+	WithFinding, Without htmlPlaceList
+	Siblings             []string
+	SiblingsMore         []string
+	SiblingCount         int
+	// Others are entries in the same folders that record a different listed
+	// wrapper, computed for the view from the saved places.
+	Others, OthersMore []string
+	OtherCount         int
 }
 
 type htmlPlaceList struct {
@@ -197,11 +223,34 @@ func buildSharedCodeView(r *analysis.AnalysisReport) (*htmlSharedCode, map[strin
 	if s == nil {
 		return nil, nil, nil
 	}
-	v := &htmlSharedCode{OtherVersion: s.Version != analysis.SharedCodeRuleVersion, Skipped: r.SkippedFamilies, Only: r.OnlyFamilies}
-	labels := map[string]string{}
+	v := &htmlSharedCode{OtherVersion: s.Version != analysis.SharedCodeRuleVersion, EntryScoped: sharedEntryScoped(r),
+		Skipped: r.SkippedFamilies, Only: r.OnlyFamilies}
+	labels, folders := map[string]string{}, map[string]string{}
 	for _, e := range r.Entries {
 		if _, ok := labels[e.ID]; !ok {
-			labels[e.ID] = EntryLabel(e)
+			labels[e.ID], folders[e.ID] = EntryLabel(e), path.Dir(e.Location.Span.File)
+		}
+	}
+	label := func(id string) string {
+		if labels[id] != "" {
+			return labels[id]
+		}
+		return id
+	}
+	sinkText := map[string]string{}
+	for _, u := range r.Uses {
+		if _, ok := sinkText[u.ID]; !ok {
+			sinkText[u.ID] = analysis.SharedTitle(u.Sink.Text)
+		}
+	}
+	wrapperEntries := map[string]map[string]bool{}
+	for _, p := range s.Places {
+		if p.Role == analysis.SharedRoleWrapper {
+			set := map[string]bool{}
+			for _, e := range p.Entries {
+				set[e.EntryID] = true
+			}
+			wrapperEntries[p.ID] = set
 		}
 	}
 	status := map[string]string{}
@@ -222,6 +271,25 @@ func buildSharedCodeView(r *analysis.AnalysisReport) (*htmlSharedCode, map[strin
 		hp := htmlPlace{Anchor: sharedPlaceAnchor(p.ID), Role: words, File: p.Location.File, Line: p.Location.StartLine, Title: p.Title,
 			Entries: p.Counts.Entries, Findings: p.Counts.Findings, Review: p.Counts.Review,
 			ValueStep: p.Role == analysis.SharedRoleValueStep, Wrapper: p.Role == analysis.SharedRoleWrapper, SiblingCount: len(p.SiblingsWithout)}
+		if p.Role == analysis.SharedRoleOperation {
+			// The saved title is the holding function's first line unless it
+			// equals the operation's own text.
+			hp.InFunction = true
+			for _, e := range p.Entries {
+				for _, id := range e.UseIDs {
+					if sinkText[id] == p.Title {
+						hp.InFunction = false
+					}
+				}
+			}
+		}
+		if hp.Wrapper {
+			hp.Others = sharedOtherWrapperEntries(p, wrapperEntries, folders, label)
+			hp.OtherCount = len(hp.Others)
+			if len(hp.Others) > sharedHTMLEntries {
+				hp.Others, hp.OthersMore = hp.Others[:sharedHTMLEntries], hp.Others[sharedHTMLEntries:]
+			}
+		}
 		var with, without []htmlPlaceEntry
 		for _, e := range p.Entries {
 			line := htmlPlaceEntry{Label: labels[e.EntryID], Input: sharedInputWords(e.InputSourceHere), Anchor: reviewAnchor("entry", e.EntryID)}
@@ -270,14 +338,10 @@ func buildSharedCodeView(r *analysis.AnalysisReport) (*htmlSharedCode, map[strin
 		slices.SortStableFunc(without, byLabel)
 		hp.WithFinding, hp.Without = splitPlaceList(with), splitPlaceList(without)
 		for j, id := range p.SiblingsWithout {
-			label := labels[id]
-			if label == "" {
-				label = id
-			}
 			if j < sharedHTMLEntries {
-				hp.Siblings = append(hp.Siblings, label)
+				hp.Siblings = append(hp.Siblings, label(id))
 			} else {
-				hp.SiblingsMore = append(hp.SiblingsMore, label)
+				hp.SiblingsMore = append(hp.SiblingsMore, label(id))
 			}
 		}
 		places = append(places, hp)
@@ -287,4 +351,31 @@ func buildSharedCodeView(r *analysis.AnalysisReport) (*htmlSharedCode, map[strin
 		v.Places, v.More = places[:sharedHTMLPlaces], places[sharedHTMLPlaces:]
 	}
 	return v, links, more
+}
+
+// sharedOtherWrapperEntries lists, by label, the entries in the folders of a
+// wrapper place's entries that record a different listed wrapper place. The
+// saved siblings leave these out.
+func sharedOtherWrapperEntries(p *analysis.SharedPlace, wrapperEntries map[string]map[string]bool, folders map[string]string, label func(string) string) []string {
+	own, dirs := wrapperEntries[p.ID], map[string]bool{}
+	for id := range own {
+		if dir, ok := folders[id]; ok {
+			dirs[dir] = true
+		}
+	}
+	seen := map[string]bool{}
+	var out []string
+	for place, entries := range wrapperEntries {
+		if place == p.ID {
+			continue
+		}
+		for id := range entries {
+			if dir, ok := folders[id]; ok && dirs[dir] && !own[id] && !seen[id] {
+				seen[id] = true
+				out = append(out, label(id))
+			}
+		}
+	}
+	slices.Sort(out)
+	return out
 }

@@ -103,6 +103,9 @@ func TestHTMLSharedCode(t *testing.T) {
 		"This run did not judge these analyzer families: <code>xss</code>.",
 		"<summary>18 more places</summary>",
 		"Entries with a finding (30)", "<summary>Show the other 5</summary>", "Entries without a finding (2)",
+		"Only entries with a recorded use are listed, and a wrapper lists the entries that record it, so this is not a complete list of callers. Search the code for other callers before changing a shared place.",
+		`<span class="role">Operation</span> at <code>lib/db.js:2</code>: <code>db.query(text)</code>`,
+		`<span class="role">Function the input passes through</span> at <code>lib/steps.js:10</code>: <code>function step0(value) {</code>`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("missing %q", want)
@@ -143,6 +146,21 @@ func TestHTMLSharedCode(t *testing.T) {
 	if strings.Count(links, "<a ") != 5 || !strings.Contains(links, " and 3 more") || !strings.Contains(links, sharedPlaceAnchor(places[0].ID)) {
 		t.Fatalf("finding back links: %s", links)
 	}
+
+	if strings.Contains(html, `data-shared-code="entry-scope"`) {
+		t.Error("an unscoped run says it is scoped")
+	}
+	r.SelectedScope = &analysis.EntrySelection{Route: "/page/00"}
+	if scoped := renderSharedHTML(t, r); !strings.Contains(scoped, "This run analyzed only selected entries. Places are counted only within those entries; shared use by entries outside the selection is not shown.") {
+		t.Error("a scoped run does not say so")
+	}
+	empty := *r
+	empty.SharedCode = &analysis.SharedCodeReport{Version: 1, Places: []analysis.SharedPlace{}}
+	if scoped := renderSharedHTML(t, &empty); !strings.Contains(scoped, "No shared place is recorded among the selected entries. Places shared with entries outside the selection are not shown.") ||
+		strings.Contains(scoped, "No shared place is recorded in this report.") {
+		t.Error("a scoped run without places reads as if there were none")
+	}
+	r.SelectedScope = nil
 
 	r.SharedCode = nil
 	older := renderSharedHTML(t, r)
@@ -215,5 +233,41 @@ func TestSharedCodeChangesNothingElse(t *testing.T) {
 	b, _ := json.Marshal(without)
 	if !bytes.Equal(a, b) {
 		t.Fatal("the shared code rule changed another part of the report")
+	}
+}
+
+// TestHTMLSharedCodeWrapperSiblings renders the wrapper capture. Each wrapper
+// row names the entries in its folders with no listed wrapper, from the saved
+// field, and apart from them those with a different listed wrapper; an
+// operation inside a function names that function.
+func TestHTMLSharedCodeWrapperSiblings(t *testing.T) {
+	for _, tc := range []struct {
+		capture string
+		want    []string
+	}{
+		{"next", []string{
+			`<span class="role">Wrapper</span> at <code>lib/endpoint.js:1</code>: <code>function endpoint(handler) {</code>`,
+			`<p data-shared-siblings="1">Entries in the same folder with no listed wrapper (1): <code>POST /api/items</code></p><p data-shared-other-wrappers="1">Entries in the same folder with a different listed wrapper (1): <code>PUT /api/items</code></p>`,
+			`<p data-shared-siblings="2">Entries in the same folder with no listed wrapper (2): <code>POST /api/items</code>, <code>POST /api/status</code></p><p data-shared-other-wrappers="1">Entries in the same folder with a different listed wrapper (1): <code>GET /api/items</code></p>`,
+		}},
+		{"js", []string{`<span class="role">Operation</span> at <code>lib/store.js:9</code>, in <code>function findByName(name) {</code>`}},
+	} {
+		raw, err := os.ReadFile("../../cli/testdata/shared-code-capture/" + tc.capture + "/findings.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		saved, err := analysis.ReadSaved(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		html := renderSharedHTML(t, saved)
+		for _, want := range tc.want {
+			if !strings.Contains(html, want) {
+				t.Errorf("%s: missing %s", tc.capture, want)
+			}
+		}
+		if strings.Contains(html, "without this wrapper recorded") {
+			t.Errorf("%s: the old sibling wording is still shown", tc.capture)
+		}
 	}
 }

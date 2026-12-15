@@ -592,11 +592,18 @@ func TestSARIFSharedCode(t *testing.T) {
 // line for a fixture with places and for one without.
 func TestScanConsoleSharedCode(t *testing.T) {
 	_, stderr := scanSharedCodeFixture(t, "js", "sql,xss", "--run-manifest")
-	const want = "scan: shared code: 2 operations and 1 value step reached by 2+ entries hold 2 findings; 0 wrappers; middleware not listed; see Shared code in findings.html\n"
+	const want = "scan: shared code: 2 operations and 1 function the input passes through, reached by 2+ entries, hold 2 findings; 0 wrappers; " +
+		"analyzer families selected, unjudged records counted with their unjudged status; middleware not listed; see Shared code in findings.html\n"
 	judgment := strings.Index(stderr, "scan: judgment ")
 	line := strings.Index(stderr, want)
 	if judgment < 0 || line < judgment {
 		t.Fatalf("stderr:\n%s", stderr)
+	}
+	// A run of one route counts places within that route only and says so.
+	_, scoped := scanSharedCodeFixture(t, "js", "sql,xss", "--route", "/one")
+	if !strings.Contains(scoped, "; counted within the selected entries only, shared use outside them is not shown;") ||
+		strings.Contains(scoped, "value step") {
+		t.Fatalf("stderr of a scoped run:\n%s", scoped)
 	}
 	raw, stderr := scanSharedCodeFiles(t, map[string]string{"server.js": `const express=require('express');const app=express();
 app.get('/ok',(req,res)=>{res.end('ok')});`}, "sql", "--run-manifest")
@@ -604,7 +611,8 @@ app.get('/ok',(req,res)=>{res.end('ok')});`}, "sql", "--run-manifest")
 	if err != nil || len(saved.SharedCode.Places) != 0 {
 		t.Fatalf("zero-place fixture: %v", err)
 	}
-	if !strings.Contains(stderr, "scan: shared code: 0 operations and 0 value steps reached by 2+ entries hold 0 findings; 0 wrappers; middleware not listed; see Shared code in findings.html\n") {
+	if !strings.Contains(stderr, "scan: shared code: 0 operations and 0 functions the input passes through, reached by 2+ entries, hold 0 findings; 0 wrappers; "+
+		"analyzer families selected, unjudged records counted with their unjudged status; middleware not listed; see Shared code in findings.html\n") {
 		t.Fatalf("stderr without places:\n%s", stderr)
 	}
 }

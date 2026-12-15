@@ -32,6 +32,8 @@ one-line description of what each delivers. The entries below describe each one.
 
 - [CI selective tests](ci-selective-tests.md) covers pull-request test selection and area jobs in CI.
 
+- [PR slices and file-count limits](pr-size-limits.md) covers the file-class counter, the configurable cap on counted files checked in draft review and CI, and slice rules for Zazzles pull requests.
+
 - [Remediation Framework](agent/README.md) covers strategy, workflow verification and installation.
 
 - [Dependency Audit](audit/README.md) — series of five specifications for the `audit` command under `audit/`, which runs the target's own package-manager audit and writes the `zazzles.audit/v1` findings file Remediation Skills read and an HTML report. [01 npm and pnpm](audit/01-node.md), [02 advisory enrichment](audit/02-enrichment.md) (OSV, NIST NVD, CISA KEV, EPSS), [03 Python](audit/03-python.md) and [04 PHP](audit/04-php.md) are drafted; 05 documentation follows. A separate first-release specification then publishes `scan` and `audit` binaries and promotes to `main`.

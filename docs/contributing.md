@@ -95,6 +95,11 @@ See the [Markdown lint guide](markdown-linting.md) for the local command and the
    packages. `scan/internal/judge` has a job of its own because it is the slowest package.
 4. `result` checks that every expected job passed and verifies any intentional skips.
 
+On pull requests, the `size` job counts the change by file class with
+[`tools/prsize`](../tools/prsize/main.go). It fails for a pull request at or over the cap of
+counted files with no declared exception. `result` does not wait for it, so a red `size` check
+flags the pull request without blocking the merge.
+
 A verified documentation-only diff runs Markdown lint and the result gate without Go format,
 vet, builds or tests. This covers ordinary Markdown in repository prose locations, including a
 top-level module README. Deleted paths and both paths of a rename count. Changes to runtime
@@ -200,6 +205,20 @@ copies. Model agreement and finding totals do not define the expected source-lev
 `stage` integrates reviewed changes. `main` is reserved for human-operated releases. Submit a focused
 draft pull request targeting `stage`, with the problem, resulting behavior, and verification evidence.
 Follow the [PR process](../.zazz/standards/pr-process.md); humans approve and merge.
+
+Keep each pull request small enough to review in one pass. Plan the slices of larger work before
+writing code, and count a committed draft against the point where it branched:
+
+```bash
+go run ./tools/prsize -base "$(git merge-base origin/stage HEAD)"
+```
+
+The report puts every changed file in one class: counted files, fixtures, declared generated
+output, mirrors, exact renames and excluded files. Its `settings:` line
+shows the limits, which are set once in [`.zazz/settings.yaml`](../.zazz/settings.yaml). At the
+warning limit, plan a split. At the cap, split the pull request or declare an exception in its
+description; until then its review reports a blocking finding and the `size` check in CI is red. [PR slices and file counts](../.zazz/standards/pr-slices.md) explains the slice
+plan, the limits, the `pr-size` block for exceptions and how stacked pull requests are counted.
 
 The maintained workspace uses `.bare/` with direct sibling worktrees, and contributors are encouraged
 to follow it for consistency. Reuse the assigned checkout. Nested tool worktrees and external fallback

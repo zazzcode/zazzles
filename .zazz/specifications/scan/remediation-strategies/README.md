@@ -111,4 +111,6 @@ refresh of an older installation with edited standards, verify, rollback and rem
   explicit, and the use check became the paired design test.
 - 2026-12-15 · Second independent check of the rewritten series. Rule 7 now names the existing probability floor of two
   policies, which it had denied.
-- 2026-12-15 · The 03 experiment failed and 03 does not ship. The build order and the design test do not depend on it.
+- 2026-12-15 · The 03 experiment failed and 03 does not ship. The build order and the design test do not depend on it. The
+  table above said to revisit document scopes 2 and 3 if 03 failed. Changed to stay stopped (lead default, open to the
+  owner's revision), because three reviews of that approach failed on their own grounds.

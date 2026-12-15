@@ -309,3 +309,115 @@ func TestModuleMemberPollution(t *testing.T) {
 		})
 	}
 }
+
+// TestHelperQueryResultOutput covers a followed helper that returns a query's
+// result: the scanner does not model that result, so the response that writes
+// it keeps what the helper's argument may carry, as for a call it does not
+// follow, and keeps its record.
+func TestHelperQueryResultOutput(t *testing.T) {
+	const pg = "const { Pool } = require('pg');\nconst pool = new Pool();\n"
+	const helper = "function itemById(id) { return pool.query('SELECT * FROM items WHERE id = $1', [id]); }\n"
+	forms := []struct{ name, store, imports, callee string }{
+		{"module member", pg + helper + "module.exports = { itemById };\n", "const store = require('./store');\n", "store.itemById"},
+		{"destructured", pg + helper + "module.exports = { itemById };\n", "const { itemById } = require('./store');\n", "itemById"},
+		{"same file", "", pg + helper, "itemById"},
+	}
+	reads := []struct{ name, decl, value string }{
+		{"rows", "const { rows } = await CALL;", "rows"},
+		{"first row", "const { rows } = await CALL;", "rows[0]"},
+		{"result rows", "const result = await CALL;", "result.rows"},
+	}
+	outputs := []struct{ name, kind, write string }{
+		{"render", "xss_candidate", "res.render('page', { item: VALUE });"},
+		{"send", "xss_candidate", "res.send('<div>' + VALUE.body + '</div>');"},
+		{"json", "xss_data_candidate", "res.json({ items: VALUE });"},
+	}
+	for _, form := range forms {
+		for _, read := range reads {
+			for _, out := range outputs {
+				t.Run(form.name+"/"+read.name+"/"+out.name, func(t *testing.T) {
+					body := strings.ReplaceAll(read.decl, "CALL", form.callee+"(req.params.id)") + "\n  " + strings.ReplaceAll(out.write, "VALUE", read.value)
+					files := map[string]string{
+						"views/page.ejs": "<div><%- item %></div>\n",
+						"app.js": "const express = require('express');\n" + form.imports + "const app = express();\napp.set('view engine', 'ejs');\n" +
+							"app.get('/items/:id', async (req, res) => {\n  " + body + "\n});\napp.listen(3000);\n",
+					}
+					if form.store != "" {
+						files["store.js"] = form.store
+					}
+					r := analyzeMemberFiles(t, files)
+					var got []analysis.CandidateUse
+					for _, u := range r.Uses {
+						if u.Kind == out.kind {
+							got = append(got, u)
+						}
+					}
+					if len(got) != 1 {
+						t.Fatalf("%s records = %d, want 1", out.kind, len(got))
+					}
+					carried := false
+					for _, d := range got[0].Dependencies {
+						carried = carried || strings.Contains(d.Source.Text, "req.params.id")
+					}
+					unknown := false
+					for _, g := range got[0].Gaps {
+						unknown = unknown || g.Kind == "unknown_transfer"
+					}
+					if !carried || !unknown {
+						t.Fatalf("record lacks the argument it may carry: deps %+v gaps %+v", got[0].Dependencies, got[0].Gaps)
+					}
+				})
+			}
+		}
+	}
+}
+
+// TestModuleMemberValidationFolds covers a request field that now reaches a
+// query through a module call: its validation is a gap on the query's record,
+// not a separate validation record.
+func TestModuleMemberValidationFolds(t *testing.T) {
+	op := memberOperations["sql"]
+	r := analyzeMemberFiles(t, map[string]string{
+		"store.js": op.imports + declared(op) + "module.exports = { find };\n",
+		"app.js":   requireStore,
+	})
+	var named bool
+	for _, u := range r.Uses {
+		if u.Kind == "input_validation_candidate" {
+			t.Fatalf("separate validation record for a field that reaches the query: %+v", u.Gaps)
+		}
+		if u.Kind == op.kind {
+			for _, g := range u.Gaps {
+				named = named || (strings.HasPrefix(g.Kind, "input_validation") || strings.HasPrefix(g.Kind, "validation_") || strings.HasPrefix(g.Kind, "sink_must_bind")) && strings.Contains(g.Detail, "req.query.name")
+			}
+		}
+	}
+	if !named {
+		t.Fatal("query record does not name the field's validation")
+	}
+}
+
+// TestModuleMemberKeepsEarlierTargets covers destructured and default-import
+// callers where the shared lookup refuses: they keep the first property, the
+// target they had before it.
+func TestModuleMemberKeepsEarlierTargets(t *testing.T) {
+	op := memberOperations["sql"]
+	store := op.imports + declared(op) + "async function other(name) { return name; }\nconst extra = {};\n"
+	destructured := memberRoute("const { find } = require('./store');\n", "find(req.query.name)")
+	defaultImport := memberRoute("import store from './store.js';\n", "store.find(req.query.name)")
+	for _, c := range []struct{ name, export, app string }{
+		{"destructured spread after", "module.exports = { find, ...extra };\n", destructured},
+		{"destructured duplicate key", "module.exports = { find, find: other };\n", destructured},
+		{"destructured member assigned", "module.exports = { find };\nfunction swap(f) { module.exports.find = f; }\n", destructured},
+		{"default import spread after", "module.exports = { find, ...extra };\n", defaultImport},
+		{"default import member written by the caller", "module.exports = { find };\n",
+			memberRoute("import store from './store.js';\nstore.find = store.find;\n", "store.find(req.query.name)")},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			r := analyzeMemberFiles(t, map[string]string{"store.js": store + c.export, "app.js": c.app})
+			if got := memberSignature(r, op.kind); len(got) != 1 {
+				t.Fatalf("records %v, want one", got)
+			}
+		})
+	}
+}

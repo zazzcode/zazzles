@@ -155,7 +155,7 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 			f.gaps = append(f.gaps, g)
 		}
 	}
-	precise = len(child.returns) > 0 && !unbound
+	precise = returnsModeled(child.returns) && !unbound
 	for _, g := range child.gaps[before:] {
 		switch g.Kind {
 		case "unsupported_control_flow":
@@ -194,6 +194,21 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		summaryShadow(f, call, hm, helper, args, ret, true, child.uses)
 	}
 	return ret, true, true
+}
+
+// returnsModeled reports helper returns that state the call's value. A return
+// that ends in a call the scanner does not model, such as a query's result
+// rows, is not a known harmless value: the caller keeps what the arguments may
+// carry into it, as for a call it does not follow.
+func returnsModeled(returns []value) bool {
+	for _, r := range returns {
+		for _, g := range r.gaps {
+			if g.Kind == "unknown_call_result" {
+				return false
+			}
+		}
+	}
+	return len(returns) > 0
 }
 
 // summaryShadow, when set by a test, observes every inline expansion so the

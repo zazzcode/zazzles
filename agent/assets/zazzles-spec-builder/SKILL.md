@@ -12,7 +12,7 @@ Keep private evidence and credentials out of specifications and drafts.
 ## Decide how much design is needed
 
 If a local fix restores an agreed contract with an existing pattern, use the
-work plan and PR body. Explain the defect, rationale, preserved behavior,
+work record and PR body. Explain the defect, rationale, preserved behavior,
 risk, rollback and proof. For example, use the existing driver's binding API
 for one query while retaining the intended search results.
 

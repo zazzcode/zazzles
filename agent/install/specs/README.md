@@ -11,7 +11,8 @@ Use `zazzles-spec-builder` for a new framework or dependency, shared behavior
 changes, caller migrations, runtime changes, data ownership, trust boundaries
 or a changed public contract. For a local fix that restores agreed behavior
 using an existing pattern, explain the rationale and tests in the PR body.
-A routine compatible update or CI repair can also use the plan and PR body.
+A routine compatible update or CI repair that preserves those contracts can use
+the agent's work record, its plan for the run, and the PR body.
 Link any spec at the independently reviewed revision in each implementation PR.
 The repository's own review and authorization rules still apply.
 
@@ -25,8 +26,8 @@ The repository's own review and authorization rules still apply.
    Include acceptance tests for normal and error cases, a failing control,
    rollout and rollback. Identify decisions that require an owner.
    Plan the implementation as review units before writing code. List each
-   draft's branch, parent, prerequisites, review areas, estimated counted files
-   and checks. Keep each draft reviewable by one independent review agent in
+   draft's branch, parent, prerequisites, review areas, estimated counted
+   files, checks and any planned exception. Keep each draft reviewable by one independent review agent in
    one pass, with one review area where the prerequisites allow.
    Estimate from the caller inventory. Aim for under 70 counted files per
    draft where the prerequisites allow, without splits that overcomplicate

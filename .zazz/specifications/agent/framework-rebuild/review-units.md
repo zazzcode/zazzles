@@ -57,19 +57,25 @@ Owner decisions (2026-12-13):
    depth, any other class for size). An exception never changes `state`, readback or other checks.
 4. The installed guidance makes planning come first:
    - The skill entry, dependency loop, `stack` and `migration` cards and `.zazzles/SETUP.md` require
-     a unit table (branch, parent, prerequisites, estimated counted files, checks, planned
-     exception) before implementation. A refactor keeps it in its target specification, which
-     the design review checks. Routine work keeps it in the work record. Each draft PR body
+     a unit table (branch, parent, prerequisites, review areas, estimated counted files,
+     checks, planned exception) before implementation. A refactor keeps it in its target
+     specification, which the design review checks. Routine work keeps it in the work record,
+     which the `stack` card defines as the lead's plan for the run. Each draft PR body
      repeats its row with the planned estimate and the actual count.
    - A green checkpoint is a commit where the clean install and focused tests pass. When a unit
      passes its estimate or nears 70 counted files, the agent re-plans the remaining work. The
      70 signal starts consideration and is not a hard rule.
    - The stack plan file is built from the unit table as layers get commits.
-   - Before independent review, a draft with 100 or more counted files triggers a slicing
-     reflection. Slicing an oversized layer is a last-resort section of the `stack` card, linked
-     from the recovery table. It records the planning miss, rebuilds slices on new branches,
-     leaves the original branch untouched and requires that the top slice's tree matches.
-   - The refactor sequence and worked example keep caller groups in their own layers.
+   - Before a draft is opened, and again before independent review when its head changed, a
+     head with 100 or more counted files triggers a slicing reflection. Slicing an oversized
+     layer is a last-resort section of the `stack` card, linked from the recovery table. It
+     applies at 100 or more counted files, never at the 70 signal. It records the planning
+     miss, rebuilds slices on new branches, leaves the original branch untouched, requires
+     that the top slice's tree matches and marks an already published original as superseded
+     without closing it. A coherent larger layer whose split would only overcomplicate the
+     change records an `atomic` exception.
+   - The refactor sequence and worked example keep caller groups in their own layers unless
+     the groups and the adapter together fit one review pass.
    - The target specification template and index ask for and pin the review-unit plan.
 5. User documentation: a `docs/agent` page explains planning, checkpoints, advisory limits,
    counting, exceptions, the pre-review reflection, last-resort slicing and a worked example. The
@@ -82,7 +88,8 @@ field. Offline Go fixtures cover 69/70 and 99/100 counted files, a declared gene
 moves a layer below 70, a lockfile that stays counted, a four-layer plan, a sibling at depth one,
 a matching and a mismatched exception, and each rejected declaration. An installed-guidance test
 checks the plan-first, checkpoint, pre-review and last-resort phrases in the skill, cards,
-`.zazzles/SETUP.md` and the specification template, and that no card states a hard 70-file rule. Run `gofmt`, `go vet` and `go test -race` for `./agent/...`, Markdown lint
+`.zazzles/SETUP.md` and the specification template, that the linked `stack` headings exist
+and that none of these files states a hard 70-file rule. Run `gofmt`, `go vet` and `go test -race` for `./agent/...`, Markdown lint
 on the changed files and `go run ./tools/mdlint -all agent/assets`.
 
 Leave Audit, Code Scan and CI configuration unchanged.

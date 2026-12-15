@@ -2,9 +2,12 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"flag"
+	"io"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"slices"
@@ -342,5 +345,112 @@ func TestInstallSourceRulesStay(t *testing.T) {
 				t.Errorf("%s/references/sources.md still holds the topic bullet %s", dir, moved)
 			}
 		}
+	}
+}
+
+// TestInstalledPacketCards is AC-8: with a real build, the installed remediate
+// runs --help and scan-packet on a saved pair from each of the three
+// languages, and every card path in the packets exists in both installed
+// copies.
+func TestInstalledPacketCards(t *testing.T) {
+	target := emptyApplication(t, emptyApplications[0].manifest, emptyApplications[0].body)
+	if err := run([]string{"install", "--detected"}, filepath.Join("..", ".."), target, build, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	if out := installedTool(t, target, "--help"); !strings.Contains(out, "scan-packet") {
+		t.Fatalf("installed --help does not name scan-packet:\n%s", out)
+	}
+	captures := filepath.Join("..", "..", "scan", "cli", "testdata", "strategy-capture")
+	for language, file := range map[string]string{
+		"javascript": filepath.Join(captures, "findings.json"),
+		"python":     filepath.Join(captures, "python", "findings.json"),
+		"php":        filepath.Join(captures, "php", "findings.json"),
+	} {
+		t.Run(language, func(t *testing.T) {
+			bundle := t.TempDir()
+			writeFixture(t, bundle, "findings.json", readFixture(t, ".", file), 0o600)
+			capture := map[string]any{"schema": "zazzles.agent.scan-intake/v1", "mode": "inspect", "bundle_dir": bundle}
+			var intake struct {
+				Items []struct {
+					WorkID string `json:"work_id"`
+				} `json:"items"`
+			}
+			decodeTool(t, installedTool(t, target, "scan-inspect", requestFile(t, capture)), &intake)
+			var ids []string
+			for _, item := range intake.Items {
+				ids = append(ids, item.WorkID)
+			}
+			slices.Sort(ids)
+			var result struct {
+				Packets []struct {
+					Finding struct {
+						Strategy *struct {
+							Cards []struct {
+								ID   string  `json:"id"`
+								Path *string `json:"path"`
+							} `json:"cards"`
+						} `json:"strategy"`
+					} `json:"finding"`
+				} `json:"packets"`
+			}
+			request := map[string]any{"schema": "zazzles.agent.scan-packet/v1", "capture": capture, "work_ids": ids}
+			decodeTool(t, installedTool(t, target, "scan-packet", requestFile(t, request)), &result)
+			cards := map[string]bool{}
+			for _, p := range result.Packets {
+				if p.Finding.Strategy == nil {
+					continue
+				}
+				for _, card := range p.Finding.Strategy.Cards {
+					if card.Path == nil {
+						t.Errorf("card %s has no path in this build", card.ID)
+						continue
+					}
+					cards[*card.Path] = true
+					for _, dir := range []string{skillDir, guidesDir} {
+						if _, err := os.Stat(filepath.Join(target, dir, filepath.FromSlash(*card.Path))); err != nil {
+							t.Errorf("%s/%s: %v", dir, *card.Path, err)
+						}
+					}
+				}
+			}
+			for _, want := range []string{"references/strategies/constrain-the-process-call.md", "references/strategies/bind-values.md"} {
+				if !cards[want] {
+					t.Errorf("no packet names %s; cards %v", want, cards)
+				}
+			}
+		})
+	}
+}
+
+func installedTool(t *testing.T, target string, args ...string) string {
+	t.Helper()
+	cmd := exec.Command(filepath.Join(target, binDir, "remediate"), args...)
+	cmd.Dir = target
+	cmd.Env = []string{"PATH=/usr/bin:/bin"}
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("remediate %v: %v\n%s", args, err, stderr.String())
+	}
+	return stdout.String()
+}
+
+func requestFile(t *testing.T, request any) string {
+	t.Helper()
+	body, err := json.Marshal(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := filepath.Join(t.TempDir(), "request.json")
+	if err := os.WriteFile(name, body, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return name
+}
+
+func decodeTool(t *testing.T, out string, value any) {
+	t.Helper()
+	if err := json.Unmarshal([]byte(out), value); err != nil {
+		t.Fatalf("decode tool output: %v\n%s", err, out)
 	}
 }

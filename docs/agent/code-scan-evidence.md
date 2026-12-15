@@ -65,7 +65,12 @@ and preserves all 772 contextual records across the corpus.
 ### Triage investigation items
 
 Code Scan surfaces potential vulnerabilities. The remediation agent reads
-the code and decides whether each one needs a change. The installed
+the code and decides whether each one needs a change. A Review item is not
+"probably safe": the scan could not settle it, and its `blockers` and
+`finding.use_protection` say why. A probability limit exists only between
+Review and Protected
+([how a result is decided](../scan/interpreting-results.md#how-a-result-is-decided)).
+The installed
 [source handoff](../../agent/assets/remediate/references/sources.md#triage-investigation-items)
 defines this triage. The agent meets it before selecting work.
 
@@ -416,11 +421,12 @@ same file and byte span, so a shared helper's callers appear together. It
 lists only callers the saved report has a use for. Capped lists report how
 many entries they left out.
 
-`model_answers` shows how sure the decision model was of each answer. Each
-row has two separate figures. `probability` is the probability the provider
-reported for this answer. `confidence` is the provider's separate figure for
-how sure the model was. Neither is the probability that the code is
-vulnerable. The array has one row for
+`model_answers` shows what the decision model answered and how sure it was
+of each answer; [How Code Scan decides a result](../scan/interpreting-results.md#how-a-result-is-decided)
+says what that means for the status. Each row has two separate figures.
+`probability` is the probability the provider reported for this answer.
+`confidence` is the provider's separate figure for how sure the model was.
+Neither is the probability that the code is vulnerable. The array has one row for
 each saved answer of a `completed` assessment, sorted by question, and is
 empty otherwise, even when a `failed` assessment holds answers.
 

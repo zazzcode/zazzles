@@ -95,6 +95,22 @@ func TestDocumentOperationPolicy(t *testing.T) {
 		{"cannot tell", "database_query", "cannot_tell", 0, nil, nil, "needs_evidence", "unknown"},
 		{"not a database operation", "not_database_operation", "operator", 0, nil, nil, "not_applicable", "not_applicable"},
 		{"stored data", "stores_document", "data_only", 0.99, nil, nil, "not_applicable", "not_applicable"},
+		// A stored document is a finding for written_fields. A data_only answer
+		// with no reading limit is Not Applicable, strong or weak; every other
+		// answer is Review: the scanner did not follow the code that a reading
+		// limit marks, and an operator, expression, pattern or name answer
+		// does not fit the answer that the call only stores a document.
+		{"stored, weak data only", "stores_document", "data_only", 0.5, nil, nil, "not_applicable", "not_applicable"},
+		{"stored, cannot tell", "stores_document", "cannot_tell", 0, nil, nil, "needs_evidence", "unknown"},
+		{"stored, operator", "stores_document", "operator", 0, nil, nil, "needs_evidence", "unknown"},
+		{"stored, expression text", "stores_document", "expression_text", 0, nil, nil, "needs_evidence", "unknown"},
+		{"stored, pattern", "stores_document", "pattern", 0, nil, nil, "needs_evidence", "unknown"},
+		{"stored, name", "stores_document", "name", 0, nil, nil, "needs_evidence", "unknown"},
+		{"stored, data only with a reading limit", "stores_document", "data_only", 0.99, limit, nil, "needs_evidence", "unknown"},
+		{"stored, weak data only with a reading limit", "stores_document", "data_only", 0.5, limit, nil, "needs_evidence", "unknown"},
+		{"stored, operator with a reading limit", "stores_document", "operator", 0, limit, nil, "needs_evidence", "unknown"},
+		{"written fields with a reading limit", "stores_document", "written_fields", 0.1, limit, nil, "confirmed_vulnerability", "vulnerable"},
+		{"stored, evidence missing", "stores_document", "written_fields", 0, nil, []analysis.Gap{{Kind: "unresolved_wrapper"}}, "needs_evidence", "unknown"},
 		{"entry not established", "database_query", "operator", 0, nil, []analysis.Gap{{Kind: "unresolved_wrapper"}}, "needs_evidence", "unknown"},
 	} {
 		use := documentUse()
@@ -104,6 +120,18 @@ func TestDocumentOperationPolicy(t *testing.T) {
 		applyPolicy(use, &a)
 		if a.FindingStatus != tt.want || a.Answers["injection_protection"] != tt.injection {
 			t.Errorf("%s: %s, injection %s; want %s, %s", tt.name, a.FindingStatus, a.Answers["injection_protection"], tt.want, tt.injection)
+		}
+		if tt.operation == "stores_document" && tt.want == "needs_evidence" && tt.blockers == nil && tt.control != "cannot_tell" {
+			want := "did not follow"
+			if tt.control != "data_only" {
+				want = "do not fit together"
+			}
+			if !strings.Contains(a.Reason, want) {
+				t.Errorf("%s: reason %q does not say %q", tt.name, a.Reason, want)
+			}
+		}
+		if strings.Contains(a.Reason, "as data") || strings.Contains(a.Reason, "stays data") {
+			t.Errorf("%s: reason %q", tt.name, a.Reason)
 		}
 	}
 }

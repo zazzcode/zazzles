@@ -323,7 +323,6 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 	if u.Configuration != nil {
 		describeConfiguration(u, &f)
 	}
-	f.Recommendations = scopedGuidance(u, f)
 	if u.Code != nil || u.Redirect != nil {
 		describeInterpreter(u, &f)
 	}
@@ -333,6 +332,9 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 	if u.Kind == analysis.PollutionKind {
 		describePollution(&f)
 	}
+	// The advice is built last, from the final record type and status: a
+	// family step above can still raise a record to a finding.
+	f.Recommendations = scopedGuidance(u, f)
 	return f
 }
 

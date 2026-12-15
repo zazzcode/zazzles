@@ -95,9 +95,14 @@ func boundBelow(m *sourceModule, n *sitter.Node, name string, stop *sitter.Node)
 	return false
 }
 
-// responseName is the name of the handler's second parameter (res), or "".
+// webMethods name Web Request route handlers (export async function POST):
+// their second parameter is a context, not a response.
+var webMethods = map[string]bool{"GET": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true, "HEAD": true, "OPTIONS": true}
+
+// responseName is the name of the handler's second parameter (res), or "" for
+// a Web Request route handler or a handler with no second parameter.
 func responseName(m *sourceModule, body *sitter.Node) string {
-	if body == nil || body.Parent() == nil {
+	if body == nil || body.Parent() == nil || webMethods[functionName(m, body.Parent())] {
 		return ""
 	}
 	params := body.Parent().ChildByFieldName("parameters")

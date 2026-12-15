@@ -335,3 +335,32 @@ case in `TestDocumentOperandReviewR2` that fails on `3c4b1f6a` and passes now.
 | N21 | Each review r2 input fails on `3c4b1f6a` and passes now | Met: `TestDocumentOperandReviewR2` |
 | N22 | Plain injectable forms keep the weakness sentence in four frameworks | Met: `TestDocumentOperandPlainFormsExposed` |
 | N23 | Gates green | Met offline; paid result to be re-measured by the lead |
+
+### 2026-12-14 — Round 7, review r3: one guarded rule for a different field
+
+- **False:** `Object.assign(req.query, req.body)` or `req.query.name = name` before `typeof req.query.name` made
+  the direct-path exception deny a test of the same value. The guard for request paths (writes, calls,
+  aliases of `req` and its sub-objects) was not simple, so shape (a) is dropped as the lead allowed: a
+  `typeof` of any request path withholds the absence sentence.
+- **Needlessly withheld:** `const { a, b } = req.body; if (typeof a ...) return; find({ b })` lost the sentence
+  about `b`. Shape (b) is kept: the operand is a bare identifier that resolves (not rebound below the handler
+  body) to another plain property of the same `const` object pattern that binds the value; the pattern is a
+  single-declarator handler statement with no rest element, computed key, nested pattern or repeated
+  property and no default on either binding. Guard, limited to the pattern's source: the source is a static
+  path or `x.json()` (awaited, optionally `|| {}` or `?? {}`), and no earlier handler statement names the
+  source's root object at all. After the pattern the two fields are constants, so later code cannot join them.
+  Accessors are not considered: plain JSON bodies and parsed queries have none. Middleware that writes the
+  body before the handler is not covered by this statement (the middleware clause names it when evidence
+  shows it).
+- **Response parameter:** a handler named for an HTTP method (`export async function POST(request, ctx)`) is a
+  Web Request route handler; its second parameter is not treated as the response.
+- **Tests:** `TestDocumentOperandSiblingField` (two stated forms; twins for each pattern and guard condition:
+  the value's own `typeof`, `let`, rest, computed key, nested pattern, either default, shadowed sibling,
+  repeated property, source written, passed to a call, or aliased before, pattern of a call result, and the
+  two reviewer inputs), `TestDocumentOperandWebRequestNoResponse`. `TestDocumentOperandFactsRecallKept` and
+  the "sibling not checked" twin are back to their round-6 form.
+
+| AC | Criterion | Status |
+|---|---|---|
+| N24 | The reviewer's false and withheld inputs fail on `11e79f1b` and pass now; every guard has a twin | Met |
+| N25 | Gates green | Met offline; paid result to be re-measured by the lead |

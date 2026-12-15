@@ -121,34 +121,148 @@ func (r *valueRefs) takesSource(n *sitter.Node) bool {
 	return normPath(r.m, n) == r.source
 }
 
-// otherField reports a typeof operand that plainly reads a different request
-// field: a direct path req.<source>.<field> from the request object, where the
-// value is a request field and neither path is a prefix of the other.
-func (r *valueRefs) otherField(n *sitter.Node) bool {
-	n = unwrapParens(n)
-	np := normPath(r.m, n)
-	root := rootIdentifier(n)
-	if np == "" || root == nil || pathRoot(np) != r.sourceRoot || strings.Count(np, ".") != 2 || boundBelow(r.m, root, r.sourceRoot, r.body) {
+// siblingField reports a typeof operand that is a different field of the
+// request: a bare identifier that resolves to a binding of the same const
+// object pattern that binds the value, both plain properties of a flat pattern
+// (no rest element, computed key, nested pattern or default on either). The
+// pattern is a handler statement whose source is a static path or a parsed
+// request body (x.json()), possibly with an empty-object default, and no
+// earlier handler statement names the source's root object at all: nothing
+// can have written, passed or aliased it before the pattern copies the two
+// fields into constants.
+func (p *operandProof) siblingField(v operandValue, r *valueRefs, op *sitter.Node) bool {
+	m := p.hm
+	op = unwrapParens(op)
+	if op == nil || op.Kind() != "identifier" {
 		return false
 	}
-	field := false
-	for v := range r.paths {
-		if pathRoot(v) != r.sourceRoot {
-			continue
+	name := op.Utf8Text(m.src)
+	if r.plain[name] || boundBelow(m, op, name, p.body) {
+		return false
+	}
+	decl := p.valuePattern(v)
+	if decl == nil {
+		return false
+	}
+	d := decl.NamedChild(0)
+	pat, src := d.ChildByFieldName("name"), unwrapParens(d.ChildByFieldName("value"))
+	plain := map[string]string{} // binding -> property key
+	keys := map[string]int{}
+	for i := uint(0); i < pat.NamedChildCount(); i++ {
+		c := pat.NamedChild(i)
+		switch c.Kind() {
+		case "shorthand_property_identifier_pattern":
+			plain[c.Utf8Text(m.src)] = c.Utf8Text(m.src)
+			keys[c.Utf8Text(m.src)]++
+		case "pair_pattern":
+			k, val := c.ChildByFieldName("key"), c.ChildByFieldName("value")
+			if k == nil || val == nil || k.Kind() == "computed_property_name" || val.Kind() != "identifier" {
+				return false
+			}
+			key := strings.Trim(k.Utf8Text(m.src), "'\"")
+			plain[val.Utf8Text(m.src)] = key
+			keys[key]++
+		case "comment":
+		case "object_assignment_pattern":
+			// A default: that binding is neither the value nor the tested field.
+			if l := c.ChildByFieldName("left"); l != nil {
+				keys[l.Utf8Text(m.src)]++
+			}
+		default:
+			return false // rest element or anything else
 		}
-		if v == np || strings.HasPrefix(v, np+".") || strings.HasPrefix(np, v+".") || !strings.Contains(v, ".") {
+	}
+	// Both are plain bindings of different properties, each named once.
+	key, ok := plain[name]
+	if !ok || keys[key] != 1 {
+		return false
+	}
+	valueBound := false
+	for n := range r.plain {
+		if vk, ok := plain[n]; ok && vk != key && keys[vk] == 1 {
+			valueBound = true
+		}
+	}
+	if !valueBound {
+		return false
+	}
+	// The source: a static path or x.json(), awaited, with an optional {} default.
+	if src != nil && src.Kind() == "binary_expression" {
+		if right := unwrapParens(src.ChildByFieldName("right")); right != nil && right.Kind() == "object" && right.NamedChildCount() == 0 {
+			if op := src.ChildByFieldName("operator"); op != nil && (op.Utf8Text(m.src) == "||" || op.Utf8Text(m.src) == "??") {
+				src = unwrapParens(src.ChildByFieldName("left"))
+			}
+		}
+	}
+	if src != nil && src.Kind() == "await_expression" && src.NamedChildCount() == 1 {
+		src = unwrapParens(src.NamedChild(0))
+	}
+	if src != nil && src.Kind() == "call_expression" {
+		fn, args := src.ChildByFieldName("function"), src.ChildByFieldName("arguments")
+		if fn == nil || fn.Kind() != "member_expression" || memberName(m, fn) != "json" || args == nil || args.NamedChildCount() != 0 {
 			return false
 		}
-		field = true
+		src = fn.ChildByFieldName("object")
 	}
-	return field
+	root := rootIdentifier(src)
+	if src == nil || normPath(m, src) == "" || root == nil {
+		return false
+	}
+	for i := uint(0); i < p.body.NamedChildCount(); i++ {
+		st := p.body.NamedChild(i)
+		if sameNode(st, decl) {
+			return true
+		}
+		if namesIdentifier(m, st, root.Utf8Text(m.src)) {
+			return false
+		}
+	}
+	return false
+}
+
+// valuePattern is the const declaration, a statement of the handler body,
+// whose object pattern binds the value by a field projection, or nil.
+func (p *operandProof) valuePattern(v operandValue) *sitter.Node {
+	m := p.hm
+	for _, t := range v.dep.Transfers {
+		if t.Kind != "field_projection" || t.Span.File != m.file {
+			continue
+		}
+		n := parseNodeAt(m, t.Span.StartByte, t.Span.EndByte)
+		for n != nil && n.Kind() != "variable_declarator" && !isFunctionNode(n) {
+			n = n.Parent()
+		}
+		if n == nil || n.Kind() != "variable_declarator" {
+			continue
+		}
+		decl := n.Parent()
+		if pat := n.ChildByFieldName("name"); pat == nil || pat.Kind() != "object_pattern" || decl == nil || decl.Kind() != "lexical_declaration" ||
+			decl.NamedChildCount() != 1 || !strings.HasPrefix(decl.Utf8Text(m.src), "const") || decl.Parent() == nil || !sameNode(decl.Parent(), p.body) {
+			continue
+		}
+		return decl
+	}
+	return nil
+}
+
+// namesIdentifier reports any identifier named name in n, nested functions included.
+func namesIdentifier(m *sourceModule, n *sitter.Node, name string) bool {
+	if (n.Kind() == "identifier" || n.Kind() == "shorthand_property_identifier") && n.Utf8Text(m.src) == name {
+		return true
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if namesIdentifier(m, n.NamedChild(i), name) {
+			return true
+		}
+	}
+	return false
 }
 
 // readObservation describes, for a value, what the read statements contain.
 // ok is false when they contain any typeof test, at any depth, other than one
-// that plainly reads a different request field or one in the condition of an
-// if statement whose branch only calls methods of the response: then the
-// sentence is not stated. Nested functions are not read for calls.
+// of a sibling field of the value's own const pattern (siblingField) or one in
+// the condition of an if statement whose branch only calls methods of the
+// response: then the sentence is not stated. Nested functions are not read for calls.
 func (p *operandProof) readObservation(v operandValue) (string, bool) {
 	stmts := p.read()
 	if len(stmts) == 0 || p.hm == nil {
@@ -197,7 +311,7 @@ func (p *operandProof) readObservation(v operandValue) (string, bool) {
 		if blocked {
 			return
 		}
-		if x.Kind() == "unary_expression" && strings.HasPrefix(x.Utf8Text(m.src), "typeof") && x.NamedChildCount() == 1 && !r.otherField(x.NamedChild(0)) {
+		if x.Kind() == "unary_expression" && strings.HasPrefix(x.Utf8Text(m.src), "typeof") && x.NamedChildCount() == 1 && !p.siblingField(v, r, x.NamedChild(0)) {
 			if q := nonStoppingIf(m, x, p.res); q != nil {
 				exempt = append(exempt, lineOf(q))
 			} else {

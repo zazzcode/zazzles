@@ -103,13 +103,12 @@ export default async function handler(req, res) {
 
 // TestDocumentOperandFactsRecallKept: under recall-first, the weakness-exposing
 // observations stay on the forms that the earlier safe-leaning families cleared:
-// the body value beside a sibling typeof-checked by its direct request path is
-// still described. (A typeof of a local name withholds the sentence for every
-// value: any typeof may test the value through a copy.)
+// the body value beside siblings typeof-checked by their bindings in the same
+// const pattern is still described.
 func TestDocumentOperandFactsRecallKept(t *testing.T) {
 	handler := `export default async function handler(req, res) {
   const { name, secret, invite } = req.body || {};
-  if (typeof req.body.name !== 'string' || typeof req.body.secret !== 'string') return res.status(400).json({});
+  if (typeof name !== 'string' || typeof secret !== 'string') return res.status(400).json({});
   return res.json(await items.findOne(invite ? { name, invite } : { name, secret }));
 }`
 	joined := strings.Join(operandFactTexts(operandRecord(t, handler, nil)), "\n")

@@ -72,7 +72,7 @@ func TestDocumentOperandFacts(t *testing.T) {
 		// states what was read about it (the sibling comparison was removed).
 		{"sibling not checked", `export default async function handler(req, res) {
   const { name, secret, invite } = req.body || {};
-  if (typeof req.body.name !== 'string' || typeof req.body.secret !== 'string') return res.status(400).json({});
+  if (typeof name !== 'string' || typeof secret !== 'string') return res.status(400).json({});
   return res.json(await items.findOne(invite ? { name, invite } : { name, secret }));
 }`, "`invite` is read from the request body"},
 		{"sibling not checked, safe twin", `export default async function handler(req, res) {

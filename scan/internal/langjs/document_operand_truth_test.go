@@ -26,7 +26,7 @@ func TestDocumentOperandFactsLiterallyTrue(t *testing.T) {
   const { name } = req.body;
   if (typeof req.query.name !== "string") return res.status(400).end();
   return res.json(await items.find({ name }).toArray());
-}`, []string{"can hold any JSON value"}, []string{"Other checks"}, nil},
+}`, nil, []string{"Other checks", "no `typeof` test"}, nil},
 		// 2a. A check inside a callback does not stop the request.
 		{"check inside a callback", `export default async function handler(req, res) {
   const { name } = req.body;
@@ -322,11 +322,11 @@ func TestDocumentOperandReviewR2(t *testing.T) {
   for (const v of g()) { if (typeof v !== "string") return res.status(400).end(); }
   return res.json(await items.findOne({ name }));
 }`, nil, []string{"no `typeof` test"}, nil},
-		{"another request field stays named", `export default async function handler(req, res) {
+		{"another request path is not trusted", `export default async function handler(req, res) {
   const { name } = req.body;
   if (typeof req.query.page !== "string") return res.status(400).end();
   return res.json(await items.findOne({ name }));
-}`, []string{"contain no `typeof` test of `name`"}, nil, nil},
+}`, nil, []string{"no `typeof` test"}, nil},
 		// 3. The test itself can throw: the sentence speaks of the branch.
 		{"test that can throw", `import { validator } from '../../lib/v.js';
 export default async function handler(req, res) {
@@ -437,5 +437,73 @@ export async function POST(req, res) {
 				}
 			})
 		}
+	}
+}
+
+// TestDocumentOperandSiblingField: a typeof of a different plain property of
+// the same const object pattern does not withhold the absence sentence; every
+// guard condition has a twin where it is withheld.
+func TestDocumentOperandSiblingField(t *testing.T) {
+	const tail = "\n  return res.json(await items.findOne({ b }));\n}"
+	head := "export default async function handler(req, res) {\n"
+	cases := []struct {
+		name, body string
+		stated     bool
+	}{
+		{"sibling of the same pattern", "  const { a, b } = req.body;\n  if (typeof a !== 'string') return res.status(400).end();", true},
+		{"sibling with an empty-object default source", "  const { a, b } = req.body || {};\n  if (typeof a !== 'string') return res.status(400).end();", true},
+		{"query merged into by a call", "  Object.assign(req.query, req.body);\n  const { b } = req.body;\n  if (typeof req.query.b !== 'string') return res.status(400).end();", false},
+		{"query field written", "  const { b } = req.body;\n  req.query.b = b;\n  if (typeof req.query.b !== 'string') return res.status(400).end();", false},
+		{"typeof of the value itself", "  const { a, b } = req.body;\n  if (typeof b !== 'string') return res.status(400).end();", false},
+		{"let pattern", "  let { a, b } = req.body;\n  if (typeof a !== 'string') return res.status(400).end();", false},
+		{"rest element", "  const { a, b, ...rest } = req.body;\n  if (typeof a !== 'string') return res.status(400).end();", false},
+		{"computed key", "  const k = 'a';\n  const { [k]: a, b } = req.body;\n  if (typeof a !== 'string') return res.status(400).end();", false},
+		{"nested pattern", "  const { a: { x }, b } = req.body;\n  if (typeof x !== 'string') return res.status(400).end();", false},
+		{"default on the tested binding", "  const { a = '', b } = req.body;\n  if (typeof a !== 'string') return res.status(400).end();", false},
+		{"default on the value", "  const { a, b = '' } = req.body;\n  if (typeof a !== 'string') return res.status(400).end();", false},
+		{"shadowed sibling", "  const { a, b } = req.body;\n  if (req.query.x) { const a = req.query.x; if (typeof a !== 'string') return res.status(400).end(); }", false},
+		{"source written before", "  req.body.a = req.body.b;\n  const { a, b } = req.body;\n  if (typeof a !== 'string') return res.status(400).end();", false},
+		{"source passed to a call before", "  normalize(req.body);\n  const { a, b } = req.body;\n  if (typeof a !== 'string') return res.status(400).end();", false},
+		{"source aliased before", "  const body = req.body;\n  body.a = body.b;\n  const { a, b } = req.body;\n  if (typeof a !== 'string') return res.status(400).end();", false},
+		{"same property bound twice", "  const { b: a, b } = req.body;\n  if (typeof a !== 'string') return res.status(400).end();", false},
+		{"pattern of a call result", "  const { a, b } = pick(req.body);\n  if (typeof a !== 'string') return res.status(400).end();", false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			joined := strings.Join(operandFactTexts(operandRecord(t, head+c.body+tail, nil)), "\n")
+			if got := strings.Contains(joined, "contain no `typeof` test of `b`"); got != c.stated {
+				t.Errorf("absence sentence stated = %v, want %v:\n%s", got, c.stated, joined)
+			}
+		})
+	}
+}
+
+// TestDocumentOperandWebRequestNoResponse: in a Web Request route handler the
+// second parameter is a context, not a response.
+func TestDocumentOperandWebRequestNoResponse(t *testing.T) {
+	src := `import { items } from '../../../lib/client.js';
+export async function POST(request, ctx) {
+  const { name } = await request.json();
+  if (typeof name !== "string") ctx.json({ e: 1 });
+  return Response.json(await items.findOne({ name }));
+}
+`
+	r, err := Analyze(nextRepo(t, map[string]string{"lib/client.js": operandClient, "app/api/r/route.js": src}), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, u := range r.Uses {
+		if u.APIModel == nil || u.APIModel.ID != "mongodb-document-query-v1" {
+			continue
+		}
+		found = true
+		joined := strings.Join(operandFactTexts(u), "\n")
+		if strings.Contains(joined, "response") || strings.Contains(joined, "no `typeof` test") {
+			t.Errorf("the context parameter is called the response:\n%s", joined)
+		}
+	}
+	if !found {
+		t.Fatal("no MongoDB driver operation recorded")
 	}
 }

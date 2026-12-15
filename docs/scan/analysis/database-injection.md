@@ -153,10 +153,16 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   block, loop, catch or callback below the handler. Nested functions are not read for calls. The handler
   statement that reaches the call is the one holding the call itself, a callback passed in it, or the
   resolved helper call the scanner followed; otherwise no such sentence is sent. The absence sentence is
-  withheld when the lines read contain any `typeof`, nested functions included, except one that plainly reads
-  a different request field by a direct path (`typeof req.query.page`) or one in the condition of an `if`
-  with no `else` whose branch only calls methods of the response, which is named instead ("outside the
-  condition of the if statement at line N"). The scanner does not list other checks: whether a check stops
+  withheld when the lines read contain any `typeof`, nested functions included, except two. One tests a
+  sibling: a bare identifier that resolves to another plain property of the same `const` object pattern that
+  binds the value (`const { a, b } = req.body; typeof a`), where the pattern is a handler statement with no
+  rest element, computed key, nested pattern, repeated property or default on either binding, its source
+  is a static path or a parsed request body (`await request.json()`), and no earlier handler statement names
+  the source's root object. The other is in the condition of an `if` with no `else` whose branch only calls
+  methods of the response, which is named instead ("outside the condition of the if statement at line N").
+  A `typeof` of another request path (`req.query.page`) is not trusted: a merge or write can make it the
+  same value. A Web Request route handler (`export async function POST(request, ctx)`) has no response
+  parameter, so its branches are never described as response calls. The scanner does not list other checks: whether a check stops
   the request for every harmful value is left to the model with the source.
   - a helper whose every return is `Object.fromEntries(Object.entries(p).filter(([k]) => !k.startsWith('$')))`
     on its parameter, without a self-call on the remaining values: it removes such keys only at that level;

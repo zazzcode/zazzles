@@ -3,9 +3,11 @@ package analysispacks_test
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -135,22 +137,122 @@ func TestSelectStrategy(t *testing.T) {
 	})
 }
 
-// TestStrategyCatalogFiles is AC-7: the Agent's embedded strategies.json equals
-// the Go catalog. -update rewrites it.
+// TestStrategyCatalogFiles is AC-7 of the strategy index and AC-1 of the
+// strategy cards: the Agent's embedded strategies.json and the installed card
+// index equal the Go catalog, and every catalog ID has exactly one card under
+// its title. -update rewrites both generated files.
 func TestStrategyCatalogFiles(t *testing.T) {
 	want, err := json.MarshalIndent(analysispacks.Strategies(), "", "  ")
 	if err != nil {
 		t.Fatal(err)
 	}
 	want = append(want, '\n')
-	if *updateDocs {
-		if err := os.WriteFile(strategyCatalogFile, want, 0o644); err != nil {
-			t.Fatal(err)
+	files := map[string][]byte{strategyCatalogFile: want, strategyCardDir + "index.md": strategyIndex()}
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		if *updateDocs {
+			if err := os.WriteFile(name, files[name], 0o644); err != nil {
+				t.Fatal(err)
+			}
+			continue
 		}
-		return
+		got, err := os.ReadFile(name)
+		if err != nil || !bytes.Equal(got, files[name]) {
+			t.Errorf("%s differs from the Go catalog; run go test ./scan/internal/analysispacks -run TestStrategyCatalogFiles -update", name)
+		}
 	}
-	got, err := os.ReadFile(strategyCatalogFile)
-	if err != nil || !bytes.Equal(got, want) {
-		t.Fatalf("%s differs from the Go catalog; run go test ./scan/internal/analysispacks -run TestStrategyCatalogFiles -update", strategyCatalogFile)
+	entries, err := os.ReadDir(strategyCardDir)
+	if err != nil {
+		t.Fatal(err)
 	}
+	cards := map[string]bool{}
+	for _, e := range entries {
+		id, ok := strings.CutSuffix(e.Name(), ".md")
+		if !ok || e.Name() == "index.md" || strings.HasPrefix(e.Name(), "data-layers-") {
+			continue
+		}
+		cards[id] = true
+		s, known := analysispacks.StrategyByID(id)
+		if !known {
+			t.Errorf("card %s has no catalog entry", e.Name())
+			continue
+		}
+		body, err := os.ReadFile(strategyCardDir + e.Name())
+		if err != nil || !bytes.HasPrefix(body, []byte("# "+s.Title+"\n")) {
+			t.Errorf("card %s does not open with the catalog title %q", e.Name(), s.Title)
+		}
+	}
+	for _, s := range analysispacks.Strategies() {
+		if !cards[s.ID] && !slices.Contains(pendingStrategyCards, s.ID) {
+			t.Errorf("strategy %s has no card", s.ID)
+		}
+		if cards[s.ID] && slices.Contains(pendingStrategyCards, s.ID) {
+			t.Errorf("strategy %s has a card; remove it from pendingStrategyCards", s.ID)
+		}
+	}
+}
+
+const strategyCardDir = "../../../agent/assets/remediate/references/strategies/"
+
+// pendingStrategyCards are catalog IDs whose card is not written yet. The
+// list shrinks with each group of the cards specification, section 4.5.
+var pendingStrategyCards = []string{
+	"encode-for-the-output", "constrain-the-process-call", "contain-file-paths", "restrict-destination",
+	"remove-dynamic-code", "escape-or-compare-patterns", "restrict-stored-files", "keep-secrets-out-of-output",
+	"parse-plain-data", "guard-object-keys", "hide-account-existence", "protect-account-recovery",
+	"store-passwords-with-a-slow-hash", "secure-the-setting", "enforce-the-field-policy",
+}
+
+// strategyIndex renders the installed card index from the catalog: each
+// strategy's ID, title and pattern, and the kinds and answers that select it.
+func strategyIndex() []byte {
+	var b strings.Builder
+	b.WriteString(`# Strategy cards
+
+[Code Scan handoff](../sources.md) · [Shared code](../shared-code.md)
+
+A Code Scan packet names the card of each item in ` + "`finding.strategy.cards`" + `: open the card of the primary
+strategy, and an ` + "`also`" + ` card only when the item needs it. An item without a strategy or card path: read what the
+request controls in the code and match it to a pattern below. When none fits, record that and the reason. A strategy is
+the pattern to check, not proof of a weakness. This page is generated from the scanner's catalog.
+
+Data layers, for the cards that touch a store: [JavaScript and TypeScript](data-layers-javascript.md),
+[Python](data-layers-python.md), [PHP](data-layers-php.md).
+`)
+	byStrategy := map[string][]string{}
+	for _, sel := range analysispacks.StrategySelectors() {
+		byStrategy[sel.Strategy] = append(byStrategy[sel.Strategy], "`"+sel.Kind+"`: "+selectorCondition(sel))
+	}
+	kinds := map[string]bool{}
+	for _, sel := range analysispacks.StrategySelectors() {
+		kinds[sel.Kind] = true
+	}
+	for _, kind := range slices.Sorted(maps.Keys(kinds)) {
+		id := analysispacks.KindDefaultStrategy(kind)
+		byStrategy[id] = append(byStrategy[id], "`"+kind+"`: when no other row of the kind matches")
+	}
+	for _, s := range analysispacks.Strategies() {
+		fmt.Fprintf(&b, "\n## %s\n\n[`%s`](%s.md). %s\n\nSelected by:\n\n", s.Title, s.ID, s.ID, s.Pattern)
+		for _, row := range byStrategy[s.ID] {
+			b.WriteString("- " + row + "\n")
+		}
+	}
+	return []byte(b.String())
+}
+
+func selectorCondition(sel analysispacks.Selector) string {
+	var parts []string
+	for _, q := range slices.Sorted(maps.Keys(sel.Answers)) {
+		values := make([]string, len(sel.Answers[q]))
+		for i, v := range sel.Answers[q] {
+			values[i] = "`" + v + "`"
+		}
+		parts = append(parts, "`"+q+"` is "+strings.Join(values, " or "))
+	}
+	for _, q := range sel.Absent {
+		parts = append(parts, "no `"+q+"` answer")
+	}
+	if sel.Code != "" {
+		parts = append(parts, "code `"+sel.Code+"`")
+	}
+	return strings.Join(parts, ", ")
 }

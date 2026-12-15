@@ -1,7 +1,6 @@
 package main
 
 import (
-	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -73,14 +72,7 @@ func TestInstallRuntimeLifecycleGuidance(t *testing.T) {
 		}
 		// Package selection on the moved runtime applies to dependent actions only; independent
 		// actions are planned on the base. No sentence selects or trials packages there unqualified.
-		entries, err := os.ReadDir(filepath.Join(target, filepath.FromSlash(dir), "references"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		paths := []string{dir + "/SKILL.md"}
-		for _, entry := range entries {
-			paths = append(paths, dir+"/references/"+entry.Name())
-		}
+		paths := append([]string{dir + "/SKILL.md"}, referenceFiles(t, target, dir)...)
 		for _, path := range paths {
 			body := strings.Join(strings.Fields(strings.ToLower(readFixture(t, target, path))), " ")
 			for sentence := range strings.SplitSeq(body, ". ") {

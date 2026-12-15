@@ -1,0 +1,307 @@
+package main
+
+import (
+	"bytes"
+	"flag"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+var updateFileList = flag.Bool("update-file-list", false, "rewrite testdata/installed-files.txt from a fresh install")
+
+const installedFilesGolden = "testdata/installed-files.txt"
+
+// installedFiles lists the regular files of a target, without Git, the
+// rollback archive and the application's own manifest.
+func installedFiles(t *testing.T, target, manifest string) []string {
+	t.Helper()
+	var files []string
+	err := filepath.WalkDir(target, func(name string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(target, name)
+		rel = filepath.ToSlash(rel)
+		if d.IsDir() && (rel == ".git" || rel == stateDir) {
+			return filepath.SkipDir
+		}
+		if !d.IsDir() && rel != manifest {
+			files = append(files, rel)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	slices.Sort(files)
+	return files
+}
+
+// referenceFiles lists the installed reference guides of one copy, the
+// strategy cards and notes included, as target-relative paths.
+func referenceFiles(t *testing.T, target, dir string) []string {
+	t.Helper()
+	var paths []string
+	root := filepath.Join(target, filepath.FromSlash(dir))
+	err := filepath.WalkDir(filepath.Join(root, "references"), func(name string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			rel, _ := filepath.Rel(root, name)
+			paths = append(paths, dir+"/"+filepath.ToSlash(rel))
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return paths
+}
+
+// strategyGuideFiles are the guide files below references/strategies/ in the
+// source, and the shared-code guide they link.
+func strategyGuideFiles(t *testing.T, source string) []string {
+	t.Helper()
+	entries, err := os.ReadDir(filepath.Join(source, "agent/assets/remediate/references/strategies"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := []string{"references/shared-code.md"}
+	for _, e := range entries {
+		files = append(files, "references/strategies/"+e.Name())
+	}
+	return files
+}
+
+// guideLinksResolve checks that every relative link of every installed guide
+// names an installed file, and an existing heading when it has an anchor.
+// Links to other sites are not links between guides. A link to a card that is
+// not written yet is skipped while the card is pending.
+func guideLinksResolve(t *testing.T, target string) {
+	t.Helper()
+	for _, dir := range []string{skillDir, guidesDir} {
+		err := filepath.WalkDir(filepath.Join(target, dir), func(name string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !strings.HasSuffix(name, ".md") {
+				return err
+			}
+			rel, _ := filepath.Rel(target, name)
+			rel = filepath.ToSlash(rel)
+			for _, link := range markdownLink.FindAllStringSubmatch(readFixture(t, target, rel), -1) {
+				ref := link[1]
+				if strings.Contains(ref, "://") {
+					continue
+				}
+				file, anchor, _ := strings.Cut(ref, "#")
+				dest := rel
+				if file != "" {
+					dest = path.Join(path.Dir(rel), file)
+				}
+				if slices.Contains(pendingStrategyCards, strings.TrimSuffix(path.Base(dest), ".md")) {
+					continue
+				}
+				if !strings.HasPrefix(dest, dir+"/") {
+					t.Errorf("%s links outside its guides: %s", rel, ref)
+					continue
+				}
+				if _, err := os.Stat(filepath.Join(target, dest)); err != nil {
+					t.Errorf("%s link %s does not resolve", rel, ref)
+					continue
+				}
+				if anchor != "" && !hasAnchor(readFixture(t, target, dest), anchor) {
+					t.Errorf("%s link %s names a missing heading", rel, ref)
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// TestInstallFileList is AC-7: a fresh install into an empty JavaScript,
+// Python and PHP application adds the same files, equal to a golden list that
+// names every managed file and starter and holds every card, note and index
+// in both copies, and every installed link between guides resolves.
+func TestInstallFileList(t *testing.T) {
+	source := filepath.Join("..", "..")
+	var first []string
+	for _, app := range emptyApplications {
+		t.Run(app.kind, func(t *testing.T) {
+			target := emptyApplication(t, app.manifest, app.body)
+			invoke(t, source, target, "install", "--detected")
+			files := installedFiles(t, target, app.manifest)
+			if first == nil {
+				first = files
+			} else if !slices.Equal(files, first) {
+				t.Fatalf("%s installs other files than %s:\n%v\n%v", app.kind, emptyApplications[0].kind, files, first)
+			}
+			for _, guide := range strategyGuideFiles(t, source) {
+				for _, dir := range []string{skillDir, guidesDir} {
+					if !slices.Contains(files, path.Join(dir, guide)) {
+						t.Errorf("missing %s/%s", dir, guide)
+					}
+				}
+			}
+			guideLinksResolve(t, target)
+		})
+	}
+	want := []byte(strings.Join(first, "\n") + "\n")
+	if *updateFileList {
+		if err := os.WriteFile(installedFilesGolden, want, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	got, err := os.ReadFile(installedFilesGolden)
+	if err != nil || !bytes.Equal(got, want) {
+		t.Fatalf("installed files differ from %s; run go test ./agent/install -run TestInstallFileList -update-file-list and review the diff", installedFilesGolden)
+	}
+}
+
+const olderSkill = "# Remediation guide of the build before the strategy cards\n"
+
+// olderSource is this checkout's guides without the cards, the notes, their
+// index and the shared-code guide, as the build before the series installed
+// them, with a distinct entry guide so that a rollback can be seen.
+func olderSource(t *testing.T) string {
+	t.Helper()
+	source := t.TempDir()
+	assets := filepath.Join("..", "assets")
+	err := filepath.WalkDir(assets, func(name string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(assets, name)
+		rel = filepath.ToSlash(rel)
+		if rel == "remediate/references/strategies" || rel == "remediate/references/shared-code.md" {
+			if d.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if d.IsDir() {
+			return nil
+		}
+		body, err := os.ReadFile(name)
+		if err != nil {
+			return err
+		}
+		if rel == "remediate/SKILL.md" {
+			body = []byte(olderSkill)
+		}
+		writeFixture(t, source, "agent/assets/"+rel, string(body), 0o644)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return source
+}
+
+// projectEdits are the files a team owns after an older installation.
+var projectEdits = map[string]string{
+	queryStandard:                    "# Query binding\n\nThis team binds through its own repository layer.\n",
+	standardsIndex:                   "standards:\n  - file: query-binding.md\n    applies_to:\n      paths: [src/db/]\n      activities: [Changing queries]\n    purpose: Team rule.\n",
+	runsDir + "/run-1/events.jsonl":  "{\"event\":\"start\"}\n",
+	specsDir + "/shared-filter.md":   "# Shared filter\n\nReviewed design.\n",
+	specsDir + "/specs-index.md":     "# Specifications\n\n- shared-filter.md\n",
+	".zazzles/standards/new-rule.md": "# A team rule\n",
+}
+
+func olderInstallation(t *testing.T) (target string) {
+	t.Helper()
+	target = emptyApplication(t, emptyApplications[0].manifest, emptyApplications[0].body)
+	invoke(t, olderSource(t), target, "install", "--detected")
+	for _, guide := range strategyGuideFiles(t, filepath.Join("..", "..")) {
+		assertAbsent(t, target, skillDir+"/"+guide)
+	}
+	for name, body := range projectEdits {
+		writeFixture(t, target, name, body, 0o644)
+	}
+	return target
+}
+
+func assertStrategyGuides(t *testing.T, target string, present bool) {
+	t.Helper()
+	source := filepath.Join("..", "..")
+	for _, guide := range strategyGuideFiles(t, source) {
+		for _, dir := range []string{skillDir, guidesDir} {
+			if !present {
+				assertAbsent(t, target, dir+"/"+guide)
+				continue
+			}
+			assertContents(t, target, dir+"/"+guide, readFixture(t, source, "agent/assets/remediate/"+guide))
+		}
+	}
+}
+
+func assertProjectEdits(t *testing.T, target string) {
+	t.Helper()
+	for name, body := range projectEdits {
+		assertContents(t, target, name, body)
+	}
+}
+
+// TestStrategyCardsRefresh is AC-9: an installation from the build before the
+// series gains the cards, notes and index in both copies, and keeps an edited
+// standard, an edited standards index, runs/ and specifications byte for byte.
+func TestStrategyCardsRefresh(t *testing.T) {
+	target := olderInstallation(t)
+	out := invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
+	if !strings.Contains(out, "add "+skillDir+"/references/strategies/index.md") {
+		t.Errorf("refresh did not name the added index:\n%s", out)
+	}
+	assertStrategyGuides(t, target, true)
+	assertProjectEdits(t, target)
+	invoke(t, filepath.Join("..", ".."), target, "verify", "--detected")
+}
+
+// TestStrategyCardsLifecycle is AC-10: verify passes after install and refresh
+// and fails when a card changes in either copy; rollback removes the cards and
+// restores the older guides, and a second rollback restores the cards; remove
+// deletes unchanged cards, keeps an edited one and names it.
+func TestStrategyCardsLifecycle(t *testing.T) {
+	source := filepath.Join("..", "..")
+	target := olderInstallation(t)
+	invoke(t, source, target, "verify", "--detected")
+	invoke(t, source, target, "install", "--detected")
+	invoke(t, source, target, "verify", "--detected")
+	const card = "/references/strategies/bind-values.md"
+	for _, dir := range []string{skillDir, guidesDir} {
+		original := readFixture(t, target, dir+card)
+		writeFixture(t, target, dir+card, original+"\nA local edit.\n", 0o644)
+		invokeFailure(t, source, target, dir+card, "verify", "--detected")
+		writeFixture(t, target, dir+card, original, 0o644)
+	}
+	invoke(t, source, target, "verify", "--detected")
+
+	invoke(t, source, target, "rollback", "--detected")
+	invoke(t, source, target, "verify", "--detected")
+	assertStrategyGuides(t, target, false)
+	assertContents(t, target, skillDir+"/SKILL.md", olderSkill)
+	assertContents(t, target, guidesDir+"/SKILL.md", olderSkill)
+	invoke(t, source, target, "rollback", "--detected")
+	invoke(t, source, target, "verify", "--detected")
+	assertStrategyGuides(t, target, true)
+	assertProjectEdits(t, target)
+
+	edited := readFixture(t, target, skillDir+card) + "\nA local edit.\n"
+	writeFixture(t, target, skillDir+card, edited, 0o644)
+	out := invoke(t, source, target, "remove", "--detected")
+	if !strings.Contains(out, "preserve "+skillDir+card) {
+		t.Errorf("remove does not name the edited card:\n%s", out)
+	}
+	assertContents(t, target, skillDir+card, edited)
+	assertAbsent(t, target, guidesDir+card)
+	for _, guide := range strategyGuideFiles(t, source) {
+		if "/"+guide != card {
+			assertAbsent(t, target, skillDir+"/"+guide)
+			assertAbsent(t, target, guidesDir+"/"+guide)
+		}
+	}
+	assertProjectEdits(t, target)
+}

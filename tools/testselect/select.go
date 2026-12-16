@@ -123,8 +123,11 @@ type selection struct {
 	fallback string              // set when every package is tested without a package graph
 	all      bool                // every package and every check: no diff narrows anything
 	docsOnly bool                // verified prose-only diff; no Go graph was loaded
-	affected map[string]bool     // packages to vet, with or without tests
-	changed  []string            // the changed files, when the selection came from a diff
+	// docTests and docTestsRun are the documentation tests a prose-only diff
+	// still runs: the pages they read changed (see docLaneTests).
+	docTests, docTestsRun string
+	affected              map[string]bool // packages to vet, with or without tests
+	changed               []string        // the changed files, when the selection came from a diff
 }
 
 func (s *selection) add(p *pkg, reason string) {
@@ -369,6 +372,10 @@ func compactStrings(in []string) []string {
 
 func (s selection) print(w io.Writer) {
 	if s.docsOnly {
+		if s.docTests != "" {
+			fmt.Fprintf(w, "documentation-only diff: documentation tests %s -run %s\n", s.docTests, s.docTestsRun)
+			return
+		}
 		fmt.Fprintln(w, "documentation-only diff: no Go checks selected")
 		return
 	}
@@ -408,11 +415,14 @@ type checks struct {
 	// which loads no package graph. On the Go lane the guard is selected
 	// through the living guides it reads.
 	DocGuard bool
+	// DocTests and DocTestsRun name the documentation tests that the
+	// documentation-only lane runs because a page they read changed.
+	DocTests, DocTestsRun string
 }
 
 func (s selection) checks(dir string) checks {
 	if s.docsOnly {
-		return checks{DocGuard: true}
+		return checks{DocGuard: true, DocTests: s.docTests, DocTestsRun: s.docTestsRun}
 	}
 	if s.all || s.fallback != "" {
 		return checks{GoFiles: ".", Vet: "./...", LintAssets: true, Installer: true}

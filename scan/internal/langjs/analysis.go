@@ -45,6 +45,9 @@ func openJavaScriptSet(inv parse.Inventory) (*moduleSet, []string, error) {
 		}
 	}
 	set := &moduleSet{root: inv.Root, inputs: inv.Inputs, parsers: ps, modules: map[string]*sourceModule{}, allowed: map[string]bool{}}
+	if newModuleSetHook != nil {
+		newModuleSetHook(set)
+	}
 	var selected []string
 	for _, f := range inv.Files {
 		if f.Language == lang.JavaScript || f.Language == lang.TypeScript {

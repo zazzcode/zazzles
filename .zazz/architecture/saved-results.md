@@ -1,0 +1,224 @@
+# Saved results
+
+[Architecture overview](README.md#overview) · [How a status is decided](decisions.md) · [Common entries](common-entry-dispatch.md)
+
+This page explains what a scan writes, how a saved report is checked when it is read, and what the run manifest proves. It is for
+whoever adds a saved field, changes a view or works on one of the two readers.
+
+The exact fields, values and diagnostic codes are the contract in [saved findings](../../docs/scan/findings-schema.md) and in the
+two schemas in `docs/scan/schema/`. The rules for changing them are in
+[saved records are contracts](../standards/scan-design.md#saved-records-are-contracts). Commands and folders are in
+[running scans](../../docs/scan/running-scans.md#save-and-verify-a-run-bundle).
+
+<a id="canonical-report"></a>
+
+## One report and its views
+
+| File | What it is | Code in `scan/internal/report` |
+| --- | --- | --- |
+| `findings.json` | The report: all evidence, answers, assessments and findings. Everything else is made from it | `WriteBundle` in `bundle.go`; type `AnalysisReport` in `analysis/analysis.go` |
+| `findings.html` | A view for people | `html.go`, `review.go`, `report.html`, `report-sort.js` |
+| `findings.sarif` | A view in SARIF 2.1.0 for other tools | `sarif.go`, `flows.go` |
+| `scan-run.json` | Proof of what was read and judged; only with `--run-manifest` | `run*.go` |
+| Console text | A view without files | `text.go` |
+
+Decision traces (`--trace-dir`) are separate files with the exact requests and responses. They are never part of a report.
+
+`Enrich` (`findings.go`) builds the readable part of the report from the uses and assessments, in this order: one finding for each
+use (`describe`), links between SSRF and authorization, groups (`groupSinks`), reasons and claim links (`explainOutcomes`), and
+last the shared code list. All views use the same findings. **No view runs a detector, changes a status or turns uncertainty into
+protection.** A new view is added to the list of outputs in `writeBundle` (`bundle.go`).
+
+`WriteBundle` writes into a new private folder `run-*`, with mode 0600 and without replacing anything. Reports contain source text
+of the target and need the same access control as that source.
+
+## Versions
+
+| What | Version | Where it is set |
+| --- | --- | --- |
+| Analysis report | `schema_version` 4 | `ReportSchemaVersion` in `analysis/analysis.go` |
+| Findings in it | `presentation_version` 7 | `enrichFindings` |
+| Route inventory of `--routes` | 1 | `analysis/routes.go`. It is another document, not a report |
+| Run manifest | `zazzles.scan.run/v1` | `RunSchemaV1` in `analysis/run.go` |
+| Shared code rule | 1 | `SharedCodeRuleVersion` in `analysis/shared_code.go` |
+| Questions of a record | `assessment.question_version` | [Analyzer table](analysis-packs.md#current-implementation-status) |
+
+A new field of `findings.json` is optional, so the schema version stays. Reports of schema 1 to 3 stay readable for the scanner's
+views. `AnalysisReport.UnmarshalJSON` (`analysis/json.go`) converts them once, keeps the old answers, statuses, spans and
+candidate IDs, and records the original version in `source_schema_version`. Facts that the old report never had become gaps; they
+are not guessed.
+
+IDs belong to one snapshot of the source. They contain hashes and positions, so an edit can change them. There is no ID that
+survives edits, and no baseline built on one.
+
+## Reading a saved report
+
+`analysis.ReadSaved` (`analysis/saved_wire.go`) reads the original bytes before anything is converted:
+
+1. **Which kind of report.** Schema 4 with presentation 7 and no older origin is native. Anything else goes through the
+   compatibility decoder.
+2. **The bytes** of a native report (`validateSavedWire`): one JSON value, valid Unicode, no duplicate or differently cased keys,
+   required fields present, at most 80 levels and 1,000,000 indexed records and references.
+3. **The relations** (`ValidateSaved`, `analysis/saved.go`): unique IDs, one finding for each use, the same entry and invocation
+   on both, groups and claim links that point both ways, control indexes in range, spans and file hashes that fit, reuse of an
+   answer only from an equal request, and the strategy and shared code rules.
+4. **The meaning of statuses** (`validateSavedResult` in `saved.go`, with `saved_protection.go`): a Confirmed result needs a matching completed
+   assessment without blockers. A Protected result needs its answers, its recorded controls and its roles.
+5. **The groups** (`ValidateSavedGroups`, `report/saved.go`): each member fits its group, and a fresh presentation would not show
+   a Protected that the evidence does not support.
+
+**Steps 2 to 5 run only for a native report.** An older report, and a schema 4 report with another presentation version or with
+`source_schema_version`, is converted without these checks, and its views run `Enrich` again from the saved uses and assessments.
+So a Protected in an old report was not checked again.
+
+A file over 512 MiB is refused. A problem is reported with the field and the reason, never with source text.
+
+**A view of an old report can differ from the old view.** HTML of a native report shows the saved findings as they are. SARIF runs
+`Enrich` again, so its text and advice follow the current rules. HTML of an older report is regenerated too, and says so.
+
+## The two readers
+
+| | Scanner | Agent |
+| --- | --- | --- |
+| Code | `analysis/saved*.go`, `report/saved.go`, `report/run*.go` | `agent/internal/codescan/wire*.go`, `pair.go` |
+| Used by | `--export-html`, `--export-sarif`, `--validate-run` | `remediate` commands that take a scan bundle |
+| Accepts | Native reports, and older ones through the compatibility decoder | Native reports only |
+| Run manifest | Needed for `--validate-run` and `--run-manifest-file` | Optional; without it, or without coverage, the import records a hold |
+| Shared code | Recomputes a list of its own rule version and compares | Checks the shape |
+
+The Agent reader shares no Go type with the scanner, because the installed tools must read a bundle without the scanner. So each
+rule exists twice, and nothing in the compiler keeps the copies equal:
+
+- A new saved field is validated in both readers in the same change. Until then it passes unseen: both ignore most unknown fields
+  of `findings.json`. It touches the type in `analysis/analysis.go`, `savedFieldRequired` in `saved_wire.go` when it is required, the
+  schema `docs/scan/schema/zazzles.scan.findings.v4.schema.json` with `saved_schema_test.go`, the Agent's types in `wire_scan.go`
+  with `wire_shape_test.go`, and `docs/scan/findings-schema.md`. Both reject an unknown key in `scan-run.json`.
+- The rule for Protected is in `saved.go` with `saved_protection.go`, and in `wire_protection.go`, besides the policy and the scanner's rules
+  ([what must not break](decisions.md#what-must-not-break)).
+- Both accept a well-formed strategy ID that they do not know, and reject a strategy that breaks its rules.
+- Neither checks the [probability floor](decisions.md#probability-and-confidence) of the two database protocols.
+- `strategies.json` and `answer_meanings.json` of the Agent are written by tests from the scanner's catalogs
+  ([command](../standards/analyzers.md#create-a-new-analyzer)).
+
+## Run manifest
+
+`findings.json` says what was found. It does not prove which source was read, what was left out or whether the file was changed
+later. `--run-manifest` adds `scan-run.json` for that.
+
+| Part | What it records | Code |
+| --- | --- | --- |
+| `producer` | Version, build revision and hash of the scanner binary | `NewReportRunManifest` in `report/run_publication.go` |
+| `artifact` | Size and SHA-256 of the exact `findings.json` | `prepare` in the same file |
+| `target` | Repository identity before and after the scan, and every file that was read | `scan/cli/target.go`, `analysis/inputs.go` |
+| `scope` | The requested and the applied selection, the runners, the entries and every exclusion with its reason | `buildInputsRunManifest` in `scan/cli/analysis.go` |
+| `coverage` | One row for each surface, caller, check and component, and whether it is complete | `BuildCoverage` in `analysis/coverage.go` |
+| `judgment` | Judge settings, the outcome of every use, and each attempt to send | `judge/accounting.go`, `analysis/judgment.go` |
+| `claims` | For each finding: entry, caller, operation, operands, and its blockers | `DescribeClaims` in `analysis/claims.go` |
+| `limits` | What could not be established, as fixed codes | All of the above |
+
+New runs use the profile `coverage`. The profiles `report` and `inputs` hold less and stay readable.
+
+**The manifest is closed.** An unknown key, a missing key or bytes that are not in canonical form make it invalid. New facts go
+into `findings.json`.
+
+**Publication order.** The scanner writes `findings.json` first, reads it back, validates it as a pair with the new manifest, then
+writes the views and checks that the file did not change. `scan-run.json` comes last, through a rename that never replaces a file.
+So a folder with a manifest is complete, and a folder without one is not proof. This needs file operations that exist on macOS and
+Linux only; other systems refuse.
+
+**Repository identity.** `observeTarget` reads `HEAD`, the commit and the index from the `.git` folder without running the
+target's hooks or opening its configuration. It runs before and after the scan. The worktree is `clean` only when the index equals
+the commit, every tracked file was read and has the content and mode of the index, the scan met no untracked file, and nothing
+changed in between. To reach that, `recordTrackedFiles` also reads tracked files that the analysis did not need. When something
+cannot be observed, the state is `unknown` with a limit. `repository_id` is only a label that the operator declares.
+
+**What it does not prove.** A valid pair is consistent in itself. Someone who can write both files can write a consistent pair.
+Whoever relies on a run keeps its hashes and the job that made it apart from the bundle.
+
+The values, limits and codes are in [run manifest](../../docs/scan/findings-schema.md#run-manifest).
+
+## Shared code
+
+`shared_code` lists the places that two or more entries reach: the same operation, a function that a request value passes through,
+or a wrapper that the framework analysis recorded. `analysis.SharedCode` computes it last, only from saved fields, so any reader
+can compute it again.
+
+- It is a fact about the code, not advice. It does not say that one repair is enough, or that an entry without a finding is safe.
+- It changes no status, count, ID or request.
+- It is not a list of all callers. Only entries with a recorded use are in it, and a scan of selected entries sees only those.
+- Every change to the rule raises `SharedCodeRuleVersion`, because the scanner's reader rejects a list of its own version that it
+  computes differently.
+- A report without the field was written before it existed. HTML says so instead of showing an empty list.
+
+The members and the rule are in [shared code](../../docs/scan/findings-schema.md#shared-code), the decision in
+[its specification](../specifications/scan/remediation-strategies/06-shared-code.md).
+
+## Finding types and groups
+
+A **finding type** names the risk that is looked at, such as SQL Injection. It is not a verdict: a Protected record has a type
+too. The registry is `finding_types.go`, with account and configuration types in their own files. Each type has an ID, a label, a
+description, an interpretation, a repair approach and its coverage.
+
+- `findingTypeIDs` maps from the kind, the claim and its facts, never from file names or names of a sample. A record can have
+  several types, such as SQL Injection and Input Validation, so counts by type overlap and must not be added.
+- Types of the newer families are listed in a report only when a record has one. This keeps the bytes of other reports.
+- A published ID keeps its meaning. A label says what is looked at, so it is "Input Validation", not "Poor Input Validation".
+
+**Groups.** Records of one kind at one operation with one status are shown as one row. `groupSinks` marks the members with
+`grouped_into`; JSON keeps every record with its own evidence and assessment. Records with different statuses are never grouped,
+so a finding cannot hide behind a Review row. Outbound observations also need the same proof of their destination
+(`outbound_grouping.go`).
+
+Labels for users are in the [glossary](../../docs/scan/glossary.md) and in
+[counts and categories](../../docs/scan/interpreting-results.md#counts-and-categories).
+
+## HTML
+
+- **Untrusted text.** Source and report text goes through `html/template` and is never marked as trusted. The page is one file
+  with no outside resources. Its content security policy allows exactly the built-in script, by hash.
+- **Works without the script.** Rows, details and the glossary are native elements, findings come first, and the script only
+  sorts, filters and opens links. The sort controls stay disabled when it cannot run.
+- **One row for each entry**, grouped by entry ID and not by path. Entries without findings stay visible with their gaps and get
+  no safety badge. The row shows where the entry is declared; the place of the operation is inside.
+- **Colors.** Red is only for `confirmed_vulnerability`, orange for poor practice, blue for Review, green only for a final
+  `protected_for_claim`. The label is always there as well. One green claim never colors another claim of the same record.
+- **Only results of Code Scan.** Comparisons with other tools belong to `.zazz/evaluation/`.
+
+The entry labels of all views come from `report/entries.go` ([presentation of entries](common-entry-dispatch.md#presentation)).
+
+## SARIF
+
+| In the report | In SARIF |
+| --- | --- |
+| Finding | `fail`, level `warning`, also for poor practice |
+| Review | `review`, level `note` |
+| Protected | `pass`, level `none`. It holds for the named claim only |
+| Not Applicable | `notApplicable`, level `none` |
+| Kind or check | A rule with ID, CWE and help (`ruleIdentity`) |
+| Operation | The primary location; registration, handler, schema and up to five shared places are related locations |
+| Traced values | `codeFlows`, only from recorded dependencies |
+| Evidence, assessment, gaps, strategy, entry | Properties that start with `scan.` |
+| Gaps, unverified route proposals | Notifications of the invocation, not results |
+| Unjudged record | A result with kind `review`, and a notification |
+
+`executionSuccessful` is false when an assessment failed, when the report has gaps of its own, when a route proposal is unverified
+or when findings were left unjudged by a test run. Grouped results carry a partial fingerprint from kind and operation. It is
+stable while the entries change, not when the file is edited.
+
+SARIF `fixes` is never used, because no recommendation is a tested patch. Import into a particular product has not been tested.
+
+## Exit status
+
+Exit 0 says that the scan ran, not that the target is safe. A judge that stops, for example because the key is rejected, exits
+with 1 and keeps what is done, and so does a scan that cannot read the target or write its files. Single assessments that fail are
+counted on stderr, each record gives its reason, and the scan still exits with 0 (`judgedExit` in `scan/cli/analysis.go`). Wrong arguments exit
+with 2. There is no gate on findings or severity.
+
+## What must not break
+
+- Saved reports are never rewritten. Older ones stay readable, and a converted report never gives its answers to a changed
+  request.
+- The order in `Enrich`, with the shared code list last.
+- Output is the same for the same report: no map order, no time, no local path beyond the recorded root.
+- `scan-run.json` gets no new key.
+- Both readers accept what the writer writes. Test a saved report of a new kind through both.

@@ -7,6 +7,9 @@ scanner's own fixed rules.
 Judge `gpt-6-luna`, scanner build `38642830`. Read from saved answers. "The lab" is one Next.js application of near-twin
 safe and vulnerable routes. All four applications were used to develop the scanner.
 
+Supports [write the question and its choices](../../standards/decision-model-requests.md#write-the-question-and-its-choices) and
+[confidence informs](../../standards/scan-design.md#recall-first-confidence-informs).
+
 ## Causes
 
 | Cause | Lab, 14 safe routes | Other applications, 16 false or arguable |
@@ -17,6 +20,9 @@ safe and vulnerable routes. All four applications were used to develop the scann
 | A fixed rule or policy | 1 | 10 |
 | Wrong scanner evidence | 0 | 1 |
 | Label arguable | 1 | Included above |
+
+Over both columns, a choice or contract sentence that is literally true of a safe form caused 7 of 30, and an unstated library or
+conversion 6 of 30.
 
 In 13 of the 14 lab cases the winning answer held 0.47 to 0.68 of the probability. Protected needs 0.95. Confirmed needs
 only the largest share.
@@ -41,7 +47,7 @@ A winning probability under 0.70 marks 17 of the 19 false findings that have a m
 findings can be weak too: 5 of 12 in vulnerable-node. Two false findings scored 0.90 and 0.94.
 
 So confidence tells an engineer what to check first. It cannot decide a status. This agrees with
-[rule 19](README.md#the-working-rules-what-to-send-the-judge-and-what-to-ask).
+[the rule that no cut-off decides](../../standards/scan-design.md#recall-first-confidence-informs).
 
 ## Leads, in order
 

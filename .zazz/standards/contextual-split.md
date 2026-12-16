@@ -60,13 +60,19 @@ The [README](README.md#types) gives each file one type. The map below groups the
 
 ### Design and project preferences
 
-- `scan-design.md`: rules across weakness families for how Code Scan is designed. General patterns
-  instead of sample fixes, facts from Go and judgment from the decision model, one rule for every
-  programming language, literally true facts, recall first, confidence that informs, the working rules for
-  questions, experiment method, one judge per scan, saved records as contracts, delivery through the
-  installer, and naming the database. The analysis guides under `docs/scan/analysis/` own the rules of each
-  family. Use when changing detection, records, questions, saved contracts, recommendations or strategies,
-  or when running a scanner experiment.
+- `scan-design.md`: rules across weakness families for how Code Scan is designed. The goal of general
+  patterns and the decision model, the order of decisions when something is not detected, general patterns
+  instead of sample fixes, facts from Go and judgment from the decision model, following more code only adds
+  records, one rule for every programming language, literally true facts, recall first, confidence that
+  informs, experiment method, judging every finding, one judge per scan, saved records as contracts,
+  delivery through the installer, and naming the database. The analysis guides under `docs/scan/analysis/`
+  own the rules of each family. Use when changing detection, records, saved contracts, recommendations or
+  strategies, or when running a scanner experiment.
+- `analyzers.md`: what an analyzer is, when to change, bind, extend or create one, and what each case must touch.
+  Use when changing a weakness family, adding a language or a form to it, or proposing a new one.
+- `decision-model-requests.md`: what is sent to the decision model, how a question and its choices are
+  written, and how a change to them is measured. Use when changing a request, a question, its choices or
+  the text beside them.
 - `project-preferences.md`: how work on the project is done. Work method, where decisions live,
   specifications and review, agents, remediation, evaluation, paid calls and writing. Links the owning
   standard or guide where one exists. Use when planning work, recording a decision, delegating, remediating

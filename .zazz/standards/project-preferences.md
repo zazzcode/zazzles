@@ -16,6 +16,9 @@ Experiments follow [scan design §Experiments](scan-design.md#experiments-and-me
 documented rules and defaults, and report the decision afterward. Ask the owner only when a choice changes policy and
 has two or three valid answers (owner direction, 2026-12-15).
 
+Detection work prefers general patterns and the decision model over framework or database specific code
+([scan design, the goal](scan-design.md#the-goal-general-patterns-and-the-decision-model)).
+
 ### Desired ✅
 
 ```text
@@ -43,13 +46,18 @@ Questions that exist only in a chat report get lost. They belong in the log and 
 # .zazz/learnings/remediation-framework/working-with-agents.md, unattended runs
 ```
 
+### The design of a measured detection change
+
+The design of a Code Scan detection change that passes its measurement MUST be written in `.zazz/architecture/`, in the
+document that owns the topic, with the tested benefit: what changed, why, the measured result per family and the limits.
+Write it with the change that passes, not before (owner direction, 2026-11-25).
+
 ## Specifications and review
 
 - A specification comes first: scope and acceptance are recorded in a tracked contract before implementation
   ([AGENTS.md](../../AGENTS.md#authorization-and-delivery); [spec hygiene](spec-hygiene.md)).
 - Review, stacking, drafts, merging and pushing follow [PR process](pr-process.md#review-before-stacking).
-- Review passes run one at a time. Fix and commit the findings of one pass before the next pass starts (owner
-  direction, recorded 2026-12-15).
+- [Review passes run in series](pr-process.md#review-passes-run-in-series) (owner direction, 2026-12-15).
 
 ## Agents
 

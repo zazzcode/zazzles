@@ -8,6 +8,8 @@ the branch on its result and the responses on each side. It compares the two res
 lists with each other and never with expected wording. The decision model judges
 whether the difference tells a caller that an account exists. Select the family with
 `--only-family account`.
+The family reads JavaScript, TypeScript and PHP. Python has no adapter for it, so a Python
+application gets no account record.
 
 A confirmed record is `account-enumeration`.
 

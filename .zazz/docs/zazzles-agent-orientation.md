@@ -108,7 +108,7 @@ For general startup, worktree, spec, and PR tasks, see the
 | Task | Start here | Expand only for |
 | --- | --- | --- |
 | Configure/run a judge | [Credentials](../../docs/scan/decision-models.md#credentials-and-local-environment), [live scope](../../docs/scan/decision-models.md#scope-a-live-run) | API-specific diagnosis; never print secrets |
-| Add an analyzer | Assigned contract, [component ownership](../architecture/analysis-packs.md#boundary-and-ownership), matching [analysis guide](../../docs/scan/analysis/README.md) | Exact operand/flow/parser models required by its tests |
+| Change, extend or add an analyzer, or bind a language | [Analyzer standard](../standards/analyzers.md), assigned contract, [analyzer table](../architecture/analysis-packs.md#current-implementation-status), matching [analysis guide](../../docs/scan/analysis/README.md) | [Component ownership](../architecture/analysis-packs.md#boundary-and-ownership); exact operand/flow/parser models required by its tests |
 | Change evidence or gates | [Claim completeness](../architecture/evidence-and-claims.md#claim-specific-completeness-and-outcomes), [calibration pairs](../../docs/scan/analysis/calibration.md#regression-pairs) | Relevant graph/trace/API sections |
 | Change entries/dispatch | [Entry model](../project/common-entry-dispatch.md), [graph design](../architecture/repository-graph.md) | Specific HTTP/browser/GraphQL/gRPC contract |
 
@@ -118,6 +118,7 @@ For general startup, worktree, spec, and PR tasks, see the
 | --- | --- |
 | Product goals, status, and roadmap | [Implementation plan](../project/implementation-plan.md), [detection capabilities](../../docs/scan/detection-capabilities.md) |
 | Architecture & package map | [Architecture README](../architecture/README.md), [request size and relevance](../architecture/request-size-and-evidence-relevance.md) |
+| Analyzers: which exist, when and how to change or add one | [Analyzer table](../architecture/analysis-packs.md#current-implementation-status), [analyzer standard](../standards/analyzers.md) |
 | Product analysis rules | [Analysis rules index](../../docs/scan/analysis/README.md) |
 | Symfony analysis | [User guide](../../docs/scan/symfony-support.md), [implementation contract](../specifications/scan/php-symfony-support.md), [application-security lane](../specifications/scan/symfony-more-analyzers.md), [configuration design](../architecture/configuration-analysis.md), [evaluation results](../evaluation/symfony-results.md) |
 | User workflow and module guides | [User docs index](../../docs/README.md) · [Dependency Audit](../../docs/audit/README.md) · [Remediation Framework](../../docs/agent/README.md) · [Code Scan](../../docs/scan/README.md) · [Recurring maintenance](../../docs/README.md#recurring-security-maintenance) |

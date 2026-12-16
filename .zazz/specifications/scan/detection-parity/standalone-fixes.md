@@ -4,7 +4,7 @@ Small fixes that stand alone and are not part of the design of the packages. "S"
 one draft pull request, follows the [shared contract](contract.md), and is checked offline on all saved applications before and after.
 Paths are under `scan/internal/`.
 
-The session that wrote this plan may still do S2, S3, S5, S6, S7 and S8. **Each of them may be done before a package starts; check
+The session that wrote this plan may still do S2, S3, S5, S7 and S8. **Each of them may be done before a package starts; check
 `stage`** and the open pull requests, and mark it here. Whatever is open when a package starts and is needed by it is wave 0 of that
 package.
 
@@ -14,7 +14,7 @@ package.
 | S2 | Password record protected against its own facts | 20 | 0, replay only | May be done before a package starts; check stage |
 | S3 | Chained route registration | 13a | 30 | May be done before a package starts; check stage |
 | S5 | PHP fields at a branch join | 05 | 20 | May be done before a package starts; check stage |
-| S6 | WSGI: fixed registry name and a crash | 13a | 30 | May be done before a package starts; check stage |
+| S6 | WSGI: fixed registry name and a crash | 13a | 30 | Done on branch `scan-wsgi-path-registry`, [specification](../wsgi-path-registry.md) |
 | S7 | Compiling code is not running it | none | 0 | May be done before a package starts; check stage |
 | S8 | Run manifest over its size limit | 90 | 0 | May be done before a package starts; check stage |
 | S9 | A web project without entries says so | none | 0 | Open |
@@ -61,8 +61,9 @@ in one branch disappears when the other branch writes the same element.
 
 ## S6 WSGI: fixed registry name and a crash
 
-The reader finds paths only through a registry with one fixed name from a sample (`langpy/entry_adapters.go:348,389`). Evidence built
-with a node of another module can crash the whole scan (`langpy/dynamic_factories.go:155`).
+Done on branch `scan-wsgi-path-registry`; the [specification](../wsgi-path-registry.md) owns the behavior. Before it, the reader found
+paths only through a registry with one fixed name from a sample, and evidence built with a node of another module could crash the whole
+scan.
 
 - The registry is found by its use: a mapping that the server callback, or a function it calls, reads with a value from the request
   path. Its name does not matter.

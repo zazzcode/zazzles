@@ -39,7 +39,8 @@ item read by subscript loses the fact that the request path selected it.
 
 ## Behavior
 
-1. **The callback** is recognized as today: a function of two parameters that calls the second one.
+1. **The callback** is a module-level function of two parameters that calls the second one, as today, or that passes the second one on
+   and reads a WSGI name from the first. The example above needs the second form: it only hands `start_response` to its handler.
 2. **The table is found by its use.** It is a mapping that the callback, or a function that it calls, reads with a value that comes from
    `PATH_INFO` of the first parameter. The value may pass through local names, string methods, a split and its elements, parameters and
    returns. Reads are `TABLE[key]`, `TABLE.get(key)`, `key in TABLE` and a comparison with its keys. The table may have any name, stand
@@ -47,26 +48,34 @@ item read by subscript loses the fact that the request path selected it.
 3. **Two shapes.** One level: each value is a function. Two levels: each value is a mapping or list whose items are functions or select
    one, through a selecting function as today or by a second read. The selecting function may be imported or local.
 4. **Entries.** One for each item, as today. A key that starts with `/` is the path. Other keys are joined with `/` after the literal
-   prefix that the callback compares. A callback that reads two tables gives the entries of both.
+   prefix that the callback, or a function that it calls, compares with the first part of the path. A callback that reads two tables
+   gives the entries of both. The same path in both gives two entries, each with its own function.
 5. **The selected function is followed.** The item that the path selects is the item of this entry, whether it comes from a subscript,
-   `get` or the selecting function. Calling it runs that function with the arguments of the call, so a handler that receives `environ`
-   reads its query string. `environ.get(name)` counts like `environ[name]` for the names that are read today.
+   `get`, `items`, `values` or the selecting function. Calling it runs that function with the arguments of the call, so a handler that
+   receives `environ` reads its query string. `environ.get(name)` counts like `environ[name]` for the names that are read today.
 6. **Nothing silent.** A callback whose first parameter is read with a name that the WSGI standard defines, such as `PATH_INFO` or
    `QUERY_STRING`, and that gives no entry, leaves the report gap `python_wsgi_paths_unresolved` at the function. A table that can be
-   listed only in part gives its entries and that gap.
+   listed only in part gives its entries and that gap. A function that an entry runs is no application of its own and leaves no gap. An
+   entry of a table of functions whose selected function is never run gets the gap `python_dispatch_unresolved`.
 7. **Evidence belongs to the module that owns the node.** No evaluation step names another module than the one its node comes from.
 8. **One failure does not end the scan.** A panic while one Python module is read for entries, or while one entry is followed, is
    caught. The module or entry keeps what was complete before, and gets the gap `python_analysis_failed` with its position. Nothing that
-   was half written for that entry stays in the report. The gap names the kind of failure and no source text.
-9. **Nothing else changes.** Entries, records and requests that exist today stay byte for byte, also for the fixed name.
+   was half written for that entry stays in the report: records of the statement that failed are dropped. The gap names the kind of
+   failure and no source text. The gap of an entry also stands in the report gaps, so a declared check of that file is not complete.
+9. **Nothing else changes.** Entries, records and requests that exist today stay byte for byte, also for the fixed name. The exceptions
+   are WSGI entries in which rule 5 now follows a function or reads `environ.get`. No record of them is lost, but a record that now
+   has its request input gets new inputs, context, gaps and completeness, so its ID and its request change. The prefix of rule 4 no longer comes from an
+   unrelated comparison elsewhere in the module.
 
 No question, choice, protocol, saved field or status rule changes.
 
 ## Out of scope
 
-A callback that has no table (`if path == "/x"`), class based callbacks, ASGI, request bodies from `wsgi.input`, and tables of regular
-expressions. [Handler registration](detection-parity/package-1-following-code/13-handler-registration.md#46-server-callbacks) owns
-them; until then rule 6 makes them visible.
+A callback that has no table (`if path == "/x"`), a callback inside another function, class based callbacks, handlers that are classes,
+lambdas or decorated functions, a table that is a local variable of the callback, a fixed second key (`TABLE[path]["run"]`), items that
+are added after the definition of the table, ASGI, request bodies from `wsgi.input`, and tables of regular expressions. [Handler registration](detection-parity/package-1-following-code/13-handler-registration.md#46-server-callbacks) owns
+them. Until then rule 6 makes a module-level function with one of these forms visible. An application class and a callback inside
+another function stay silent.
 
 ## Tests
 
@@ -80,6 +89,8 @@ In `scan/internal/langpy`, small sources with invented names. No name from a sav
 | Key through a helper's parameter and return | As read directly |
 | A mapping read with a query value, a header or a constant | Not a path table, no entry |
 | A two-parameter function that calls its second parameter and reads no WSGI name | No entry, no gap |
+| Two tables that hold the same path | Two entries, each with its own function |
+| The path tests a table, a query value reads it; a selected function in an unknown wrapper | The entries with `python_dispatch_unresolved` |
 | A callback with `if path == ...` only; a table filled in a loop from unknown data | No entry, the gap of rule 6 |
 | Item A is safe, item B runs a command | The record is on B's entry only |
 | Callback module longer than the module of the selecting function, and the reverse | No panic; evidence text equals the source at its span |

@@ -123,8 +123,8 @@ module. Pass: all entries come out, with no other code than the line.
   and a list of headers. An ASGI callable: three parameters, and the third is awaited with a message of type `http.response.start`.
   Such a callable is an entry `* <any path>` wherever it is defined; no name is needed. `environ`, its query string and body, and
   `scope` are sources. A callable that another such callable wraps (a middleware around the application) is followed from the outer one
-  and is no entry of its own. The registry expansion of today stays for callables that pick a function by path, without its fixed name
-  (standalone fix S6).
+  and is no entry of its own. The [registry expansion](../../wsgi-path-registry.md) of today stays for callables that pick a function by path
+  (standalone fix S6, done).
 - `http.createServer(f)`, `https.createServer(f)` and `server.on('request', f)` of Node give an entry with the request and response
   parameters of today's Node adapter.
 
@@ -283,7 +283,7 @@ stops saying that Django needs the view in the URL module, and lists Bottle deco
 
 The framework lines of 4.5: what the request object is, the names of its parts, converters and a default verb. Nothing in the project
 shows them, and they decide what a request value can be. The connectors of JavaScript frameworks and of Symfony, which also say which
-middleware ran. No new connector is added. The fixed registry name in WSGI goes (S6).
+middleware ran. No new connector is added. The fixed registry name in WSGI is gone (S6).
 
 ## 13. Size
 

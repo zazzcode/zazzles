@@ -73,7 +73,28 @@ entries come only from `web.get(path, handler)` and `web.post(path, handler)`, n
 `config.add_route` with `config.add_view(view, route_name=...)`, the view as the first positional
 argument, on a variable set by `config = Configurator()`, not from `with Configurator() as config:` or `@view_config`.
 
-A request value is read only under the names in the Sources row. Not read are Bottle's
+A WSGI application gives entries when it picks its handler from a table by the request path:
+
+```python
+PAGES = {"/show": show, "/list": list_all}
+
+def application(environ, start_response):
+    page = PAGES.get(environ["PATH_INFO"])
+    return page(environ, start_response)
+```
+
+Each item of the table is one entry, and the handler of that item is followed. The application is a function at module level with two
+parameters that calls the second one or passes it on. The table may have any name. It stands in the same or an imported module, and is
+a dictionary of functions, or a dictionary whose values are dictionaries or lists of functions, or of names that a function of the
+project turns into a function. The path may be split, stripped or passed to a function of the project first. `environ["QUERY_STRING"]`,
+`environ["PATH_INFO"]` and the same names with `environ.get` are request values.
+
+Other WSGI applications give no entry but the report gap `python_wsgi_paths_unresolved`: for example one that only tests the path with
+`if`, or whose table is filled at run time. A table with a key or a value that cannot be read gives its other items and the same gap.
+Items that are added after the table's definition, and handlers that are decorated, lambdas or classes, are not read. An application
+class or a function inside another function gives neither an entry nor a gap.
+
+A request value is read only under the names in the Sources row, and in a WSGI application under the two names above. Not read are Bottle's
 `request.query`, `request.forms` and `request.params`, Pyramid's `request.params`, `json_body` and
 `matchdict`, aiohttp's `request.query`, `match_info`, `await request.post()` and
 `await request.json()`, Django's `request.COOKIES`, `request.FILES` and `request.body`, Falcon's
@@ -81,6 +102,12 @@ A request value is read only under the names in the Sources row. Not read are Bo
 
 `--routes` lists Flask, Quart, FastAPI and RESTX routes only; the other adapters'
 entries appear in `--analyze`.
+
+### When the analysis of a file fails
+
+A failure of the scanner in one module or one entry does not end the scan. The report keeps what was complete and holds the gap
+`python_analysis_failed` with the position and the kind of failure. Other entries are complete. Treat the named module or entry as not
+fully analyzed.
 
 ### Families without Python support
 

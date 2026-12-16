@@ -9,10 +9,12 @@ import (
 )
 
 func pyCombine(a, b pythonValue) pythonValue {
-	if pyEmpty(a) {
-		return b
-	}
-	if pyEmpty(b) {
+	choice := wsgiCombine(&a, &b)
+	if pyEmpty(a) || pyEmpty(b) {
+		if pyEmpty(a) {
+			a = b
+		}
+		a.others, a.replaced = choice.others, choice.replaced
 		return a
 	}
 	a.configuration = parse.JoinConfiguration(a.configuration, b.configuration)
@@ -43,6 +45,10 @@ func pyCombine(a, b pythonValue) pythonValue {
 	if a.fields == nil {
 		a.fields = b.fields
 	}
+	if choice.binding != "" {
+		a.binding, a.callable = choice.binding, choice.callable
+	}
+	a.others, a.replaced = choice.others, choice.replaced
 	return a
 }
 func pyEmpty(v pythonValue) bool {
@@ -91,6 +97,9 @@ func (f *pythonFlow) evalChildren(n *sitter.Node) pythonValue {
 }
 func (f *pythonFlow) eval(n *sitter.Node) pythonValue {
 	v := f.evalNative(n)
+	if f.route.dispatch != nil {
+		v = f.wsgiFunction(v, n)
+	}
 	v.finite = nil
 	if proof := f.proveFinite(n); proof != nil {
 		v.finite = &pythonFiniteValue{proof, f.invocation.ID}
@@ -134,7 +143,7 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		if f.qualified(pyText(m, n)) == "flask.session" {
 			return f.source(n, "session", "")
 		}
-		return pythonValue{unknown: true, gaps: []analysis.Gap{f.gap("python_value_unresolved", "Value definition is not resolved: "+pyText(m, n), n)}}
+		return pythonValue{unknown: true, binding: f.wsgiTableName(n), gaps: []analysis.Gap{f.gap("python_value_unresolved", "Value definition is not resolved: "+pyText(m, n), n)}}
 	case "integer", "float", "true", "false", "none":
 		return pythonValue{literal: pyText(m, n), constant: true}
 	case "string":
@@ -165,6 +174,13 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 				}
 			}
 		}
+		return v
+	case "named_expression":
+		if f.route.dispatch == nil {
+			return f.evalChildren(n)
+		}
+		v := f.eval(n.ChildByFieldName("value"))
+		f.env[pyText(m, n.ChildByFieldName("name"))] = v
 		return v
 	case "attribute", "subscript":
 		return f.project(n)
@@ -257,6 +273,10 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 			return f.source(n, "json", "")
 		}
 		v := f.eval(obj)
+		if table := f.wsgiTableName(n); table != "" {
+			v.binding = table
+			return v
+		}
 		if v.binding == "configuration_url" && (key == "hostname" || key == "port" || key == "scheme") {
 			e := m.evidence("configuration_projection", n)
 			return pythonValue{configuration: v.configuration.Transfer(e, analysis.ConfiguredURLMetadata)}
@@ -274,13 +294,18 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 		return f.pythonConfigurationRead(n)
 	}
 	v := f.eval(obj)
-	if f.route.route.Framework == "wsgi" && f.qualified(pyText(m, obj)) == "flask.request" && (key == "QUERY_STRING" || key == "PATH_INFO") {
+	if f.route.route.Framework == "wsgi" && f.qualified(pyText(m, obj)) == "flask.request" && wsgiInput(key) {
 		return f.source(n, "environ", key)
 	}
 	if f.qualified(pyText(m, obj)) == "flask.session" {
 		return f.source(n, "session", key)
 	}
 	_ = text
+	if v.binding == wsgiTableBinding || v.binding == wsgiGroupBinding {
+		if selected, ok := f.wsgiSelect(v, f.eval(index), n); ok {
+			return selected
+		}
+	}
 	return f.projectValue(v, key, n)
 }
 func (f *pythonFlow) projectValue(v pythonValue, key string, n *sitter.Node) pythonValue {

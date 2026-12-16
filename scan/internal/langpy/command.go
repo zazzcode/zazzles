@@ -142,6 +142,7 @@ func (f *pythonFlow) quiet(n *sitter.Node) pythonValue {
 	uses, gaps, context, work := len(f.report.Uses), len(f.gaps), len(f.context), *f.work
 	v := f.eval(n)
 	f.report.Uses, f.gaps, f.context, *f.work = f.report.Uses[:uses], f.gaps[:gaps], f.context[:context], work
+	f.set.completeUses = min(f.set.completeUses, uses)
 	return v
 }
 

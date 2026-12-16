@@ -21,9 +21,14 @@ type pythonBoundCallable struct {
 }
 
 type pythonValue struct {
-	configuration   parse.ConfigurationPaths
-	finite          *pythonFiniteValue
-	callable        *pythonBoundCallable
+	configuration parse.ConfigurationPaths
+	finite        *pythonFiniteValue
+	callable      *pythonBoundCallable
+	// others are functions that this value can be instead of callable; replaced: it
+	// can also be one that is not known. Only an entry of a path table sets them.
+	others   []*pythonBoundCallable
+	replaced bool
+
 	deps            []pythonDep
 	gaps            []analysis.Gap
 	fields          map[string]pythonValue
@@ -73,6 +78,7 @@ type pythonFlow struct {
 	gaps            []analysis.Gap
 	depth           int
 	work            *int
+	followed        *wsgiFollowed
 	stack           map[string]bool
 	returns         pythonValue
 	imports         map[string]pythonImport
@@ -125,7 +131,8 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 		out.Registrations[len(out.Registrations)-1].DerivedFrom = r.provenance
 	}
 	work := 0
-	f := &pythonFlow{set: s, module: m, route: r, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append([]analysis.Evidence{handler, m.evidence("route_registration", r.decorator)}, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, stack: map[string]bool{}}
+	followed := wsgiFollowed{}
+	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append([]analysis.Evidence{handler, m.evidence("route_registration", r.decorator)}, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, stack: map[string]bool{}}
 	f.configuredLogs = &parse.ConfiguredLogging{}
 	f.guards = map[string][]analysis.Gap{}
 	f.inputs = map[string]pythonValue{}
@@ -147,6 +154,10 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	f.block(r.fn.ChildByFieldName("body"))
 	out.Uses = append(out.Uses, f.configuredLogs.Uses()...)
 	f.finishValidation()
+	f.gaps = append(f.gaps, followed.gaps...)
+	if r.dispatch != nil && !followed.run {
+		f.gaps = append(f.gaps, analysis.Gap{Kind: "python_dispatch_unresolved", Detail: "The call of the function that the request path selects is not followed", At: r.route.Registration})
+	}
 	for i := range out.Entries {
 		if out.Entries[i].ID == entry.ID {
 			out.Entries[i].Gaps = pythonMergeGaps(out.Entries[i].Gaps, f.gaps)

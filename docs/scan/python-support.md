@@ -30,7 +30,7 @@ An entry that has none of these forms is not found, and code that only it reache
 | Bottle | `app.route(path, [methods], callback)` | Route parameters, `request.GET`, `POST`, `json`, `files`, `cookies`, `headers` |
 | Pyramid | `config.add_route` with `config.add_view(view, route_name=...)`, on `config = Configurator()` | `request.GET`, `POST`, `cookies`, `headers` |
 | aiohttp | `web.get(path, handler)` and `web.post(path, handler)` | `request.rel_url.query`, `cookies`, `headers` |
-| WSGI | Only an application that picks its handler from a registry in a variable named `TRIGGER_MAP` | Query string values read with `parse_qs` |
+| WSGI | An application that picks its handler from a table by the request path, see [WSGI applications](#wsgi-applications) | `environ["QUERY_STRING"]` and `environ["PATH_INFO"]`, also with `environ.get`; query string values read with `parse_qs` |
 
 **Entries that are not found:**
 
@@ -45,7 +45,7 @@ An entry that has none of these forms is not found, and code that only it reache
 - aiohttp: `app.router.add_get`, `add_route` and route-table decorators.
 - Pyramid: `with Configurator() as config:`, `@view_config`, and a view that is not the first positional
   argument.
-- Any other WSGI application.
+- WSGI: an application that picks its handler in another way than from a table, see [WSGI applications](#wsgi-applications).
 
 **Values that are not read:**
 
@@ -57,6 +57,68 @@ An entry that has none of these forms is not found, and code that only it reache
 - aiohttp: `request.query`, `match_info`, `await request.post()` and `await request.json()`.
 
 `--routes` lists Flask, Quart, FastAPI and RESTX routes only. The others appear with `--analyze`.
+
+### WSGI applications
+
+A WSGI application gives entries when it picks its handler from a table by the request path:
+
+```python
+PAGES = {"/show": show, "/list": list_all}
+
+def application(environ, start_response):
+    page = PAGES.get(environ["PATH_INFO"])
+    return page(environ, start_response)
+```
+
+Each item of the table is one entry, and the handler of that item is followed. The application is a function at module level that can
+be called with two arguments: further parameters have a default. It calls the second parameter, under this or another name, or hands it
+to a handler, also as a keyword argument. The table may have any name. It stands in the same or an imported module, and is
+a dictionary of functions, or a dictionary whose values are dictionaries or lists of functions, or of names that a function of the
+project turns into a function. The path may be split, stripped or passed to a function of the project first. `environ["QUERY_STRING"]`,
+`environ["PATH_INFO"]` and the same names with `environ.get` are request values. When another function can run instead, as in
+`PAGES.get(path, missing)`, it is followed in each entry too. If it cannot be followed, for example an object of a class, a lambda or a
+function of a library, the entry has the gap `python_dispatch_unresolved`. It has the same gap when the application also calls a
+function that the path does not select, as in `PAGES[desk]["audit"](environ, start_response)`.
+
+**The start of a path can be missing.** The path of an entry is the key of the table. A start such as `/api` is added only when the
+application compares it as a text in a condition around the read, or in an earlier `if` that returns: `path.startswith("/api/")`,
+`parts[0] == "api"`, `parts[0] != "api"` or `case "api"`. A start that the code treats in any other way is missing, and no gap says so.
+For example:
+
+- a web server or another application adds it;
+- a function checks or removes it and returns the rest;
+- the code compares it with a value that is not a plain text;
+- it has two parts that are compared one after the other: only the first one is added.
+
+The report gap `python_wsgi_paths_unresolved` at the application says that paths have no entry:
+
+- No path is found: the application only tests the path with `if`, its table is filled at run time, is a list of pairs or a local
+  variable, it reads the path with a library, as in `Request(environ)`, or it is too long to be read. Its handlers have no gap of their
+  own.
+- Only a part is listed: a key or a value of the table cannot be read, other code handles a path beside the table, such as
+  `if path == "/admin"`, a function that gets the path is more than four calls away, or one table is read under two starts. A library
+  that gets both parameters beside the table counts too, as in `return NotFound()(environ, start_response)`, also when it only answers
+  that a page is missing. Each entry then has the gap `python_dispatch_unresolved` too.
+- The table can change after its definition, as with `PAGES["/show"] = other`. The change is not read, so a listed path can have another
+  function. The entries of this table have the same gap.
+
+Decorated functions, lambdas and classes as handlers are not read.
+
+A function counts as a WSGI application only when it uses both parameters and something shows the WSGI standard: the second parameter has
+the name `start_response`, the first one is read with a key of the standard such as `PATH_INFO`, or the second one is called with a status
+such as `"200 OK"` or a list of headers such as `[("Content-Type", "text/html")]`. Another list, an empty one and a request header
+(`HTTP_...`) show nothing. An application without such a sign gives neither an entry nor a gap. For example:
+
+- an application class, or an application inside another function;
+- a function that takes both parameters as `*args`;
+- `def app(env, reply)` that only gives `env` and `reply` to a library;
+- an application in a project where no file names `start_response` or an environment key.
+
+### When the analysis of a file fails
+
+A failure of the scanner in one module or one entry does not end the scan. The report keeps what was complete and holds the gap
+`python_analysis_failed` with the position and the kind of failure. Other entries are complete. Treat the named module or entry as not
+fully analyzed.
 
 ## What is checked
 

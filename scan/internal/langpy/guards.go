@@ -42,6 +42,6 @@ func (f *pythonFlow) guardGaps(v pythonValue) []analysis.Gap {
 }
 func (f *pythonFlow) mergeGuards(b *pythonFlow) {
 	for key, gaps := range b.guards {
-		f.guards[key] = append(f.guards[key], gaps...)
+		f.guards[key] = pythonMergeGaps(f.guards[key], gaps)
 	}
 }

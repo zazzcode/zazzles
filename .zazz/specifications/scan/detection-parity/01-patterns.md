@@ -310,8 +310,9 @@ leaves an entry without a body.
 
 ### 14. A server callback without a framework
 
-A WSGI function that reads `environ` itself has no entry. The reader wants a registry under one fixed name
-(`langpy/entry_adapters.go:348`; S6 removes the name and a crash). A callback of Node's `http.createServer` gave none in the probe.
+A WSGI function that reads `environ` itself and picks no function from a table has no entry; since S6 it leaves the gap
+`python_wsgi_paths_unresolved`, and a table has entries under any name (`langpy/wsgi_entries.go`).
+A callback of Node's `http.createServer` gave none in the probe.
 
 ### 15. An operation under another name
 

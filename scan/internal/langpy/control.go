@@ -17,6 +17,12 @@ func (f *pythonFlow) block(n *sitter.Node) bool {
 	return false
 }
 func (f *pythonFlow) stmt(n *sitter.Node) bool {
+	if f.report != nil {
+		f.set.completeUses = len(f.report.Uses)
+	}
+	if pythonStatementHook != nil {
+		pythonStatementHook(f.module, n)
+	}
 	switch n.Kind() {
 	case "expression_statement":
 		for i := uint(0); i < n.NamedChildCount(); i++ {
@@ -55,6 +61,7 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 	case "for_statement", "while_statement":
 		b := f.clone()
 		b.gaps = append(b.gaps, f.gap("python_loop_unresolved", "loop execution and mutation are not fully modeled", n))
+		b.wsgiLoop(n)
 		b.block(n.ChildByFieldName("body"))
 		f.merge(f.clone(), b)
 	case "import_statement", "import_from_statement":

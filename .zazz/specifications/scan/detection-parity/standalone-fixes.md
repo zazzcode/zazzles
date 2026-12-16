@@ -4,19 +4,19 @@ Small fixes that stand alone and are not part of the design of the packages. "S"
 one draft pull request, follows the [shared contract](contract.md), and is checked offline on all saved applications before and after.
 Paths are under `scan/internal/`.
 
-The session that wrote this plan may still do S2, S5, S6, S7 and S8. **Each of them may be done before a package starts; check
-`stage`** and the open pull requests, and mark it here. Whatever is open when a package starts and is needed by it is wave 0 of that
+The session that wrote this plan did S2, S3, S6 and S8, and looked at S5 and S7. **A fix that is done may still be in an open pull
+request; check `stage`** and the open pull requests, and mark it here. Whatever is open when a package starts and is needed by it is wave 0 of that
 package.
 
-| # | Fix | Needed before | Paid, at most | State, 2026-12-15 |
+| # | Fix | Needed before | Paid, at most | State, 2026-12-16 |
 | --- | --- | --- | ---: | --- |
 | S1 | A function called through its module | | | Merged, pull request 231. Its follow-ups: 1b is [09](package-1-following-code/09-helper-results.md), 1c is [03](package-1-following-code/03-work-budget.md) |
-| S2 | Password record protected against its own facts | 20 | 0, replay only | May be done before a package starts; check stage |
-| S3 | Chained route registration | 13a | 30 | Done on branch scan-express-route-chains |
-| S5 | PHP fields at a branch join | 05 | 20 | May be done before a package starts; check stage |
-| S6 | WSGI: fixed registry name and a crash | 13a | 30 | May be done before a package starts; check stage |
-| S7 | Compiling code is not running it | none | 0 | May be done before a package starts; check stage |
-| S8 | Run manifest over its size limit | 90 | 0 | May be done before a package starts; check stage |
+| S2 | Password record protected against its own facts | 20 | 0, replay only | Done on branch scan-password-record-basis |
+| S3 | Chained route registration | 13a | 30 | Merged, pull request 251 |
+| S5 | PHP fields at a branch join | 05 | 20 | Open, not small |
+| S6 | WSGI: fixed registry name and a crash | 13a | 30 | Done on branch scan-wsgi-path-registry |
+| S7 | Compiling code is not running it | none | 0 | Open, not small |
+| S8 | Run manifest over its size limit | 90 | 0 | Done on branch scan-manifest-limit |
 | S9 | A web project without entries says so | none | 0 | Open |
 | S10 | URL fetches by functions of PHP in every project | none | 30 | Open |
 | S11 | Deployment files read in every project | 22 | 20 | Open |
@@ -66,8 +66,9 @@ in one branch disappears when the other branch writes the same element.
 
 ## S6 WSGI: fixed registry name and a crash
 
-The reader finds paths only through a registry with one fixed name from a sample (`langpy/entry_adapters.go:348,389`). Evidence built
-with a node of another module can crash the whole scan (`langpy/dynamic_factories.go:155`).
+Done on branch `scan-wsgi-path-registry`; the [specification](../wsgi-path-registry.md) owns the behavior. Before it, the reader found
+paths only through a registry with one fixed name from a sample, and evidence built with a node of another module could crash the whole
+scan.
 
 - The registry is found by its use: a mapping that the server callback, or a function it calls, reads with a value from the request
   path. Its name does not matter.

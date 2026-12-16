@@ -38,6 +38,8 @@ type pythonModule struct {
 	// see mountCalls.
 	mounts      []*sitter.Node
 	mountsReady bool
+	// fills is the lazily built index of fillings.
+	fills map[string][]string
 	// bindings is the lazily built write index; see python_binding_index.go.
 	bindings *pythonBindingIndex
 }
@@ -60,6 +62,9 @@ type pythonSet struct {
 	tampered map[string]bool
 	// dynamicMembers records setattr(module, name, value) registrations.
 	dynamicMembers map[string]map[string]*pythonStaticValue
+	// completeUses counts the records of the report that no statement still
+	// changes; see analyzeEntry.
+	completeUses int
 }
 
 // Run analyzes the inventory's Python files. A full scan of an inventory
@@ -407,7 +412,7 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 			s.acquisition.RecordPathExclusion(r.module.file, "registration", "entry_not_selected")
 			continue
 		}
-		s.analyze(out, r)
+		s.analyzeEntry(out, r)
 	}
 	if err := s.browserTemplates(out); err != nil {
 		return nil, err

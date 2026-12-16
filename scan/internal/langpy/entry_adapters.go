@@ -173,7 +173,7 @@ func (f *pythonStatic) registerAdapter(r *staticRoute) {
 	recv := pythonReceiver{kind: r.kind, evidence: []analysis.Evidence{r.module.evidence("receiver_binding", r.call)}}
 	for _, verb := range r.verbs {
 		if len(*f.routes) >= 3333 {
-			f.gap(r.call, "Derived record scan limit reached; remainder unexpanded")
+			f.gapIn(r.module, r.call, "Derived record scan limit reached; remainder unexpanded")
 			return
 		}
 		reg := pythonRegistration{r.module, r.fn.fn, r.call, r.call, fnNode, recv, "", path, ""}
@@ -240,7 +240,7 @@ func (s *pythonSet) adapterEntries(out *[]pythonRoute, sites map[string]int) {
 				f.registerAdapter(&rt)
 			}
 		}
-		pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
+		s.walkModule("route registration discovery", m, func(n *sitter.Node) {
 			switch n.Kind() {
 			case "assignment":
 				left := n.ChildByFieldName("left")
@@ -310,108 +310,6 @@ func (s *pythonSet) pyramidInclude(m *pythonModule, call *sitter.Node, f *python
 	h.module = m
 	h.provenance = []analysis.Evidence{m.evidence("route_consumer", call)}
 	h.invoke(call, fnValue, []*pythonStaticValue{config})
-}
-
-// wsgiEntries registers WSGI callables whose request path selects a callable
-// from a finite registry. Each registry item is a separate context with that
-// item's callable bound for the path-selected call; the registry, the path
-// prefix literal and the selecting function come from source, never from names.
-func (s *pythonSet) wsgiEntries(out *[]pythonRoute, sites map[string]int) {
-	for _, file := range s.files {
-		m := s.modules[file]
-		if m == nil || m.tree.RootNode().HasError() || testHarnessFile(file) {
-			continue
-		}
-		for name, fn := range m.funcs {
-			params := fn.ChildByFieldName("parameters")
-			if params == nil || params.NamedChildCount() != 2 {
-				continue
-			}
-			start := pyText(m, params.NamedChild(1))
-			calls := false
-			pyWalk(fn.ChildByFieldName("body"), func(n *sitter.Node) {
-				if n.Kind() == "call" && pyText(m, n.ChildByFieldName("function")) == start {
-					calls = true
-				}
-			})
-			if !calls {
-				continue
-			}
-			s.wsgiRegistry(m, name, fn, out, sites)
-		}
-	}
-}
-
-func (s *pythonSet) wsgiRegistry(m *pythonModule, name string, fn *sitter.Node, out *[]pythonRoute, sites map[string]int) {
-	count := 0
-	f := &pythonStatic{set: s, module: m, env: map[string]*pythonStaticValue{}, stack: map[string]bool{}, work: &count, routes: out, sites: sites}
-	registry := f.lookup("TRIGGER_MAP")
-	if registry.fields == nil {
-		return
-	}
-	// The selecting function: an imported two-parameter function that returns a
-	// callable when invoked with a registry item.
-	var selectors []*pythonStaticValue
-	for imported := range m.imports {
-		if v := f.lookup(imported); v.fn != nil && v.fn.ChildByFieldName("parameters") != nil && v.fn.ChildByFieldName("parameters").NamedChildCount() == 2 {
-			selectors = append(selectors, v)
-		}
-	}
-	// A literal first-segment comparison such as parts[0] != "app" is the path prefix.
-	prefix := ""
-	pyWalk(fn.Parent(), func(n *sitter.Node) {
-		if prefix != "" || n.Kind() != "comparison_operator" || n.NamedChildCount() != 2 {
-			return
-		}
-		a, b := n.NamedChild(0), n.NamedChild(1)
-		if a.Kind() == "subscript" && pyText(m, a.ChildByFieldName("subscript")) == "0" {
-			if lit, ok := pyLiteral(m, b); ok {
-				prefix = lit
-			}
-		}
-	})
-	keys, _ := staticItems(registry)
-	frozenRegistry := cloneFiniteRegistry(registry)
-	registration := m.evidence("entry_registration", fn)
-	for _, k := range keys {
-		triggers, ok := staticItems(registry.fields[k.text])
-		if !ok {
-			continue
-		}
-		for _, t := range triggers {
-			var bound *pythonBoundCallable
-			var selection *pythonSelectorBinding
-			for _, sel := range selectors {
-				h := *f
-				h.module = sel.module
-				if v := h.invoke(fn, sel, []*pythonStaticValue{staticText(k.text), staticText(t.text)}); v.fn != nil && v.module != nil {
-					bound = &pythonBoundCallable{module: v.module, fn: v.fn, evidence: []analysis.Evidence{sel.module.evidence("registry_selector", sel.fn), m.evidence("registry_item", fn)}}
-					regModule, regName := s.resolve(m, "TRIGGER_MAP", 0)
-					if frozenRegistry != nil && k.proofString && t.proofString {
-						selection = &pythonSelectorBinding{selector: &pythonBoundCallable{module: sel.module, fn: sel.fn}, arguments: []string{k.text, t.text}, target: bound, registry: frozenRegistry, registryModule: regModule, registryName: regName}
-					}
-
-					break
-				}
-			}
-			if bound == nil {
-				continue
-			}
-			path := "/" + strings.Trim(prefix+"/"+k.text+"/"+t.text, "/")
-			recv := pythonReceiver{kind: "wsgi", evidence: []analysis.Evidence{m.evidence("receiver_binding", fn)}}
-			reg := pythonRegistration{m, fn, fn, fn, fn.ChildByFieldName("name"), recv, "", path, ""}
-			route := s.routeFromRegistration(reg, fn, "GET")
-			route.generated = true
-			route.dispatch = bound
-			route.selector = selection
-			route.provenance = append([]analysis.Evidence{registration}, k.evidence...)
-			route.instance = m.file + ":" + m.hash + ":wsgi"
-			route.route.ID += ":" + k.text + ":" + t.text
-			if len(*out) < 3333 {
-				*out = append(*out, route)
-			}
-		}
-	}
 }
 
 // testHarnessFile reports a test module: its application constructions are

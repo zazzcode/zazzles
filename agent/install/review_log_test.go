@@ -37,7 +37,7 @@ var reviewRules = map[string]string{
 	"never first_log":    "Never start a new one as `first_log` then.",
 	"answer per item":    "A question needs an answer per item, or one sentence that names several",
 	"verifier records":   "The verifier records each result with `review record` and `verified`",
-	"verifier compares":  "compares the files the branch changed with the files the log's `start` lines name.",
+	"verifier compares":  "compares the files the branch changed since its base with the files the log's `start` lines name.",
 	"settle matches":     "Settle every possible match before `review report`.",
 }
 
@@ -49,7 +49,9 @@ var reviewCardRules = []string{
 	"`.env`, key and certificate files are never copied", "It keeps the operation's lines", "`scope: \"log\"`",
 	"\"result\": \"failed\"", "\"outcome\": {\"outcome\": \"repaired\"", "`corrects`", "\"outcome_seq\": 41", "\"unlisted_files\"",
 	"\"failing_tests\": [", "Settle every `possible` before `report`.", "Start one repair at a shared place for all its items together.",
-	"`review move DIR REQUEST.json`", "`leave` only that scan's results", "A later answer replaces it.", "Never merge their lines.",
+	"`review move DIR REQUEST.json`", "\"reason\": \"first_log\"", "\"files\": [\"src/files.js\"]",
+	"The verifier uses the engineer's packet, because a rescan after the repair gives new IDs.",
+	"compares the branch with the base it started from", "the other directory is a copy", "`leave` only that scan's results", "A later answer replaces it.", "Never merge their lines.",
 }
 
 func reviewGuidanceProblems(sources string) []string {

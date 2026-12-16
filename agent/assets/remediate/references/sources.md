@@ -328,8 +328,8 @@ creates it once per application and gives every agent the same directory.
   sentence that names several; only the lost-log question can be answered
   once for the whole log.
 - The verifier records each result with `review record` and `verified`, and
-  compares the files the branch changed with the files the log's `start`
-  lines name. A changed file that no attempt names is reported.
+  compares the files the branch changed since its base with the files the
+  log's `start` lines name. A changed file that no attempt names is reported.
 - Settle every possible match before `review report`.
 - At the end of every unattended run the lead writes `review report`, also
   when nothing is waiting.

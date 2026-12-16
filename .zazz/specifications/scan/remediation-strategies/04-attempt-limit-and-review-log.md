@@ -231,13 +231,16 @@ The packets only add to the report; nothing the log knows disappears because a p
   again, is "rejected, claimed again, not yet verified" until a verifier accepts it, never under done.
 - The place check compares resolved paths. A log used from another place is refused with its own message, not as
   damage. `review move` records old and new place, who and why; the report shows it. A copy beside the original stays
-  refused and visible by its log ID.
+  refused and visible by its log ID. `move` is refused while the recorded place still holds a log with the same ID;
+  it is accepted when that place is gone or holds another log. Two copies whose recorded place is gone cannot see each
+  other; the report's log ID and move lines show both.
 - U+200C and U+200D are allowed in prose; direction overrides and controls stay refused, and the error names the
   character and the field.
 - Two findings of one scan at the same operation (file and lines) stay `possible`. Every decision the tool makes by
   the first-entry rule is logged and listed.
-- A log-wide `leave` covers only the results of the scan it was asked about (the request names its packet); a later
-  log-wide answer replaces an earlier one. When the old log turns up, both are kept, the owner is asked, and the older
+- Log-wide answers are kept per scan (the request names its packet). `leave` covers that scan's results;
+  `more_attempts` covers its own scan and later findings, never a scan the owner said to leave. A new answer for the
+  same scan replaces the old one. The report names each answer's scan. When the old log turns up, both are kept, the owner is asked, and the older
   log continues with a note; lines are never merged.
 - Bytes without a line end after the last complete line are removed and logged at once, also after a head one line
   behind: the complete line counts, and the removed bytes were never counted or reported.
@@ -298,6 +301,7 @@ automatic matching of moved code.
 | AC-27 | Joiners allowed in the owner's words; overrides refused with field and character | `TestReviewJoiners` |
 | AC-28 | One row for a continued item with different finding IDs in two packets | `TestReviewOneRowForAContinuedItem` |
 | AC-29 | Same operation stays possible; automatic decisions are logged; a log-wide leave covers one scan and can be replaced; unfinished bytes are removed, logged and reported, also after a double crash; credential names are matched whole; the guide is at most 120 lines | `TestReviewMatchRule`, `TestReviewAutoDecisionLogged`, `TestReviewLostLogScope`, `TestReviewUnfinishedWrite`, `TestReviewCredentialNames`, `TestInstallReviewGuidance` |
+| AC-30 | A copy beside the original cannot be moved into a second log, back and forth; log-wide answers per scan in both orders; a stale verification leaves the log usable; opening lines without zero counts | `TestReviewMove`, `TestReviewLogAnswersPerScan`, `TestReviewStaleVerification`, `TestReviewLogIsTheSource`, golden file |
 | AC-11 | In the design test, no item has more than three attempts, every code change has a logged attempt, and no safe item is changed | [02 §5.3](02-strategy-cards.md#53-pass-rule-fixed-now) |
 | AC-12 | `init` refuses a request without a `reason`. The report states when and why the log began. With `previous_log_lost` the report says at the top that earlier attempts are unknown, and each item says so | `TestReviewLogStart` |
 | AC-13 | A `start` that names several items reserves one attempt for all of them. Its failure counts for each named item, and `finish` must name the same items | `TestReviewSharedAttempt` |
@@ -372,3 +376,7 @@ None.
   the same-operation rule, logged automatic decisions, the narrower log-wide leave, the logged removal of unfinished
   bytes including the double crash, whole-name credential matching, verifier file lists and a guide of at most 120
   lines.
+- 2026-12-15 · Third review, two blocking findings, decided by the lead: `move` is refused while the recorded place
+  holds the same log, and log-wide answers are kept per scan. The opening lines leave out zero counts, and the guide adds
+  an `init` and `start` example, the lead's role in `init`, the engineer's packet for the verifier and the comparison
+  with the branch's base.

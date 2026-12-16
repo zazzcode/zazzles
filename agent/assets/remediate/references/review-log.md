@@ -38,10 +38,19 @@ An `outcome` has `outcome` and `reachable`, what an attacker can still do or "no
 `recommendation`. The tool checks what it is told; the verifier compares it with the code.
 
 `change` and `more_attempts` are accepted only while the item waits for the owner. A later attempt, a rejection or a
-failing pinning test supersedes an outcome and its verification. A claim recorded again after a rejection, without a
-new attempt, stays "claimed again" until a verifier accepts it.
+failing pinning test supersedes an outcome; a claim recorded again after a rejection stays open until accepted.
 
 ## Examples
+
+The lead creates the log once with `init` (role `engineer`, or `owner`); an engineer then starts an attempt:
+
+```json
+{"schema": "zazzles.agent.review/v1", "reason": "first_log",
+ "by": {"role": "engineer", "name": "lead", "branch": "fix/file-names", "commit": "4e1c0a8d2b7f9e6a5c3d1b0f8e7a6d5c4b3a2f1e"}}
+{"schema": "zazzles.agent.review/v1", "packet": "/work/run-4/packet.json", "work_ids": ["sc-0f3a"],
+ "application": "/work/app", "files": ["src/files.js"], "approach": "Resolve the name inside the upload folder",
+ "by": {"role": "engineer", "name": "engineer 2", "branch": "fix/file-names", "commit": "4e1c0a8d2b7f9e6a5c3d1b0f8e7a6d5c4b3a2f1e"}}
+```
 
 ```json
 {"schema": "zazzles.agent.review/v1", "packet": "/work/run-4/packet.json", "work_ids": ["sc-0f3a"],
@@ -59,8 +68,9 @@ new attempt, stays "claimed again" until a verifier accepts it.
  "by": {"role": "engineer", "name": "engineer 2", "branch": "fix/file-names", "commit": "4e1c0a8d2b7f9e6a5c3d1b0f8e7a6d5c4b3a2f1e"}}
 ```
 
-The verifier runs `check`, then records the result for the `outcome_seq` it returned and names any changed file that
-no entry of `attempt_files` holds:
+The verifier uses the engineer's packet, because a rescan after the repair gives new IDs. It runs `check`, compares
+the branch with the base it started from, and records the result for the returned `outcome_seq`, naming any changed
+file that `attempt_files` does not hold:
 
 ```json
 {"schema": "zazzles.agent.review/v1", "packet": "/work/run-4/packet.json", "work_ids": ["sc-0f3a"],
@@ -93,7 +103,6 @@ A pinning test that fails is logged by `check`, which reopens the outcome:
   `excluded`, says so in `decided_by`, and the next write logs it. Two findings of one scan at the same operation stay
   `possible` (`same_operation`): they may be one weakness in shared code. Start one repair at a shared place for all
   its items together.
-- `next` is `work`, `skip` or `recheck`, with the reasons.
 
 ## Rare cases
 
@@ -102,7 +111,8 @@ A pinning test that fails is logged by `check`, which reopens the outcome:
   removed by the next command, which says so and logs it.
 - **Wrong `continues`.** Undo it with `corrects`, `different` and a reason; the new item keeps the failed attempts.
 - **Moved or restored log.** A log used from another directory is refused until `review move DIR REQUEST.json` with
-  `reason` and `by` records the old and new place. A copy beside the original is refused; use the original.
+  `reason` and `by` records the old and new place. While the recorded place still holds the log, the other directory
+  is a copy: commands and `move` are refused there; use the original.
 - **Lost log.** The owner may answer the lost-log question once with `scope: "log"` and the `packet` of the scan
   asked about: `more_attempts` covers every item, `leave` only that scan's results. A later answer replaces it. Any
   other question needs an answer per item, or one sentence that names several.

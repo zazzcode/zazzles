@@ -324,7 +324,12 @@ creates it once per application and gives every agent the same directory.
 - One failed attempt for several items counts for each. The lead decides
   again, for the group and for each item, before a second one.
 - Only the owner answers a question. Enter an answer only with the owner's
-  own words for that item.
+  own words for that item. A question needs an answer per item, or one
+  sentence that names several; only the lost-log question can be answered
+  once for the whole log.
+- The verifier records each result with `review record` and `verified`, and
+  compares the files the branch changed with the files the log's `start`
+  lines name. A changed file that no attempt names is reported.
 - At the end of every unattended run the lead writes `review report`, also
   when nothing is waiting.
 - When a log existed and is missing, stop and ask the owner. Never start a

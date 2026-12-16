@@ -78,7 +78,7 @@ func (s *pythonSet) dynamicRouteEntries() []pythonRoute {
 		})
 	}
 	s.adapterEntries(&out, sites)
-	s.wsgiEntries(&out, sites)
+	s.wsgiEntries(&out)
 	return out
 }
 func (f *pythonStatic) evidence(kind string, n *sitter.Node) analysis.Evidence {

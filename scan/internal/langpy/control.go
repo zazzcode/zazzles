@@ -61,6 +61,7 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 	case "for_statement", "while_statement":
 		b := f.clone()
 		b.gaps = append(b.gaps, f.gap("python_loop_unresolved", "loop execution and mutation are not fully modeled", n))
+		b.wsgiLoop(n)
 		b.block(n.ChildByFieldName("body"))
 		f.merge(f.clone(), b)
 	case "import_statement", "import_from_statement":

@@ -15,6 +15,7 @@ func pyCombine(a, b pythonValue) pythonValue {
 	if pyEmpty(b) {
 		return a
 	}
+	selected, callable := wsgiSelected(&a, &b)
 	a.configuration = parse.JoinConfiguration(a.configuration, b.configuration)
 	a.finite = nil
 	if !a.constant || !b.constant || a.literal != b.literal {
@@ -42,6 +43,9 @@ func pyCombine(a, b pythonValue) pythonValue {
 	a.evidence = append(append([]analysis.Evidence{}, a.evidence...), b.evidence...)
 	if a.fields == nil {
 		a.fields = b.fields
+	}
+	if selected != "" {
+		a.binding, a.callable = selected, callable
 	}
 	return a
 }
@@ -134,7 +138,7 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		if f.qualified(pyText(m, n)) == "flask.session" {
 			return f.source(n, "session", "")
 		}
-		return pythonValue{unknown: true, gaps: []analysis.Gap{f.gap("python_value_unresolved", "Value definition is not resolved: "+pyText(m, n), n)}}
+		return pythonValue{unknown: true, binding: f.wsgiTableName(n), gaps: []analysis.Gap{f.gap("python_value_unresolved", "Value definition is not resolved: "+pyText(m, n), n)}}
 	case "integer", "float", "true", "false", "none":
 		return pythonValue{literal: pyText(m, n), constant: true}
 	case "string":
@@ -257,6 +261,10 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 			return f.source(n, "json", "")
 		}
 		v := f.eval(obj)
+		if table := f.wsgiTableName(n); table != "" {
+			v.binding = table
+			return v
+		}
 		if v.binding == "configuration_url" && (key == "hostname" || key == "port" || key == "scheme") {
 			e := m.evidence("configuration_projection", n)
 			return pythonValue{configuration: v.configuration.Transfer(e, analysis.ConfiguredURLMetadata)}
@@ -274,13 +282,18 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 		return f.pythonConfigurationRead(n)
 	}
 	v := f.eval(obj)
-	if f.route.route.Framework == "wsgi" && f.qualified(pyText(m, obj)) == "flask.request" && (key == "QUERY_STRING" || key == "PATH_INFO") {
+	if f.route.route.Framework == "wsgi" && f.qualified(pyText(m, obj)) == "flask.request" && wsgiInput(key) {
 		return f.source(n, "environ", key)
 	}
 	if f.qualified(pyText(m, obj)) == "flask.session" {
 		return f.source(n, "session", key)
 	}
 	_ = text
+	if v.binding == wsgiTableBinding || v.binding == wsgiGroupBinding {
+		if selected, ok := f.wsgiSelect(v, f.eval(index), n); ok {
+			return selected
+		}
+	}
 	return f.projectValue(v, key, n)
 }
 func (f *pythonFlow) projectValue(v pythonValue, key string, n *sitter.Node) pythonValue {

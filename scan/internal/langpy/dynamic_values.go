@@ -532,8 +532,8 @@ func (f *pythonStatic) libraryCall(n *sitter.Node, q string, args []*pythonStati
 			h.env = map[string]*pythonStaticValue{}
 			var v *pythonStaticValue
 			if m.imports[name].node != nil && m.funcs[name] == nil {
-				// An imported variable is not evaluated per enumeration (a registry such as
-				// TRIGGER_MAP is costly); imported functions and modules still resolve.
+				// An imported variable is not evaluated per enumeration (a registry that
+				// a function builds is costly); imported functions and modules still resolve.
 				target, key := f.set.resolve(m, name, 0)
 				if target != nil && (key == "" || target.funcs[key] != nil) {
 					v = h.lookup(name)

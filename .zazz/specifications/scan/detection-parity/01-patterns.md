@@ -474,7 +474,7 @@ it changes judged PHP records and needs its own measurement.
 ### 35, 36, 37. Three small ones
 
 - `compile()` builds a code object and runs nothing (`langpy/code_redirect.go:22`). S7.
-- "Not a password" gives Protected, also for a setting whose only purpose is to hash passwords (`judge/account.go:193-196`). S2.
+- "Not a password" gave Protected, also for a setting whose only purpose is to hash passwords. Done in S2.
 - Every loop in a PHP handler blocks a deserialization claim, also one that never touches the value
   (`langphp/deserialization.go:123`). Other families weigh such a limit. Cut from this plan: a fix would move records toward Protected,
   and the record stays visible in Review.

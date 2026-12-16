@@ -95,9 +95,9 @@ func savedJudgedControls(u CandidateUse) bool {
 		return u.Recovery != nil && a["validation_coverage"] == "complete" && a["secret_quality"] == "adequate" &&
 			(!u.Recovery.SecretBits.Known || u.Recovery.SecretBits.Bits >= 64) &&
 			!(a["recipient_control"] == "account_bound" && u.Recovery.RecipientOrigin == RecipientRequestValue)
-	case PasswordHashKind:
-		return u.PasswordHash != nil && a["password_input"] == "not_password"
 	default:
+		// Also PasswordHashKind: no answer protects a password hash, see
+		// passwordHashPolicy in the judge package.
 		return false
 	}
 }

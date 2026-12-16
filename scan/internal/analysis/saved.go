@@ -356,7 +356,7 @@ func validateSavedResult(u CandidateUse, f Finding) error {
 	if !supported && (f.Status == protected ||
 		a.FindingStatus == protected && (f.Status != "needs_evidence" || !savedExplicitProtectionDowngrade(u)) ||
 		savedWouldPresentDeterministicProtection(u) && !savedExplicitProtectionDowngrade(u)) {
-		return errors.New("status: protection needs supported control evidence without unresolved blockers")
+		return errors.New("status: protection needs supported control evidence without unresolved blockers; if an earlier version wrote this report, scan the project again")
 	}
 	switch f.Status {
 	case "confirmed_vulnerability", "supported_potential":

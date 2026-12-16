@@ -80,7 +80,10 @@ func describeAccount(u analysis.CandidateUse, f *analysis.Finding) {
 		x := u.PasswordHash
 		review, title = "Password digest needs review", "Weak password hash supported by source analysis"
 		summary = "A password is stored as one " + x.Algorithm + " digest (CWE-916)."
-		protected = "The assessment supports that the digest input is not a password."
+		if f.Status == "protected_for_claim" {
+			// No answer protects a password hash, see passwordHashPolicy.
+			f.RecordType, f.Status = "analysis", "needs_evidence"
+		}
 		answers = "Password-hash assessment: input " + displayLabel(a.Answers["password_input"]) + ", strength " + displayLabel(a.Answers["hash_strength"])
 	}
 	if f.Status != "protected_for_claim" {

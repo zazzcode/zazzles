@@ -51,6 +51,13 @@ func TestAccountPolicy(t *testing.T) {
 		u.Enumeration.NotFound = append([]analysis.BranchResponse{}, u.Enumeration.Found...)
 		return u
 	}
+	notPassword := map[string]string{"password_input": "not_password", "hash_strength": "fast_digest"}
+	basis := func(name string) func(analysis.CandidateUse) analysis.CandidateUse {
+		return func(u analysis.CandidateUse) analysis.CandidateUse {
+			u.PasswordHash.Basis = name
+			return u
+		}
+	}
 	for _, tt := range []struct {
 		rule, kind, version string
 		answers             map[string]string
@@ -127,7 +134,14 @@ func TestAccountPolicy(t *testing.T) {
 			u.PasswordHash.Algorithm = "crypt"
 			return u
 		}, []string{analysis.PasswordDigestUnmodeled}, "needs_evidence", analysis.PasswordDigestUnmodeled},
-		{"hash protected not_password", hash, "", map[string]string{"password_input": "not_password", "hash_strength": "fast_digest"}, nil, nil, "protected_for_claim", ""},
+		{"hash not_password, credential field", hash, "", notPassword, basis(analysis.BasisCredentialField), nil, "needs_evidence", "account_answers_inconsistent"},
+		{"hash not_password, SQL credential column", hash, "", notPassword, basis(analysis.BasisSQLCredentialColumn), nil, "needs_evidence", "account_answers_inconsistent"},
+		{"hash not_password, hasher class", hash, "", notPassword, basis(analysis.BasisHasherClass), nil, "needs_evidence", "account_answers_inconsistent"},
+		{"hash not_password, configuration", hash, "", notPassword, basis(analysis.BasisConfiguration), nil, "needs_evidence", "account_answers_inconsistent"},
+		{"hash not_password, unmodeled digest", hash, "", notPassword, func(u analysis.CandidateUse) analysis.CandidateUse {
+			u.PasswordHash.Algorithm = "crypt"
+			return u
+		}, []string{analysis.PasswordDigestUnmodeled}, "needs_evidence", "account_answers_inconsistent"},
 		{"hash confirmed", hash, "", map[string]string{"password_input": "password", "hash_strength": "fast_digest"}, nil, nil, "confirmed_vulnerability", ""},
 		{"hash confirmed salted", hash, "", map[string]string{"password_input": "password", "hash_strength": "fast_digest"}, func(u analysis.CandidateUse) analysis.CandidateUse {
 			u.PasswordHash.Salted = "yes"

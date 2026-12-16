@@ -88,7 +88,7 @@ starts in Review. It stays there unless a rule for another status holds, and the
 | Logging | `applyLogPolicy`, `logging.go` | Confirmed, Protected, Not Applicable |
 | Exposure | `applyExposurePolicy`, `exposure.go` | Confirmed, Protected; Not Applicable for a benign rendered document |
 | Authorization | `applyAuthorizationPolicy`, `authorization.go` | Confirmed, Protected; Not Applicable for a participant's own update |
-| Mass assignment, account, configuration | `mass_assignment.go`, `account.go`, `configuration.go` | Confirmed, Protected |
+| Mass assignment, account, configuration | `mass_assignment.go`, `account.go`, `configuration.go` | Confirmed, Protected; a password hash only Confirmed |
 | Field validation | `applyValidationPolicy`, `validation.go` | Poor practice, Protected |
 
 What a policy compares:

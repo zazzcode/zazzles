@@ -31,15 +31,10 @@ S4 is not used: the helper depth in Python is owned by [04](package-1-following-
 
 ## S2 Password record protected against its own facts
 
-`judge/account.go:193-196` makes a password record Protected whenever the model answers "not a password", with any probability, also
-when the record rests on a hasher setting or a hasher class. A weak hasher that is in use could be cleared. It happened: in
-the first scan round the `md5` hasher of a sample application (basis `configuration`) was Protected. The
-same rule stands in both saved-report readers (`analysis/saved_protection.go:99`, `agent/internal/codescan/wire_protection.go:277`).
-
-- For the bases `configuration` and `hasher_class`, the answer `not_password` is a contradiction and the record stays in Review.
-- For the other bases it gives Protected only when nothing in the recorded basis says that the value is a credential; otherwise Review.
-- Tests with stubbed answers for each basis. No request changes. The status changes on saved answers are listed by a replay without new
-  requests. Pass: no record moves toward Protected.
+Done on branch scan-password-record-basis, with its own [specification](../password-record-basis.md). Before it, the answer "not a
+password" made every password record Protected. In the first scan round that cleared the `md5` hasher of a sample application.
+Now no answer clears such a record: it stays in Review, for every basis. The SQL column and the JavaScript setter are weak evidence
+that the value is a password; [20](package-3-check-families/20-credential-storage.md) tightens them.
 
 ## S3 Chained route registration
 
@@ -54,15 +49,27 @@ Before it, `app.route("/x").get(f).put(g)` gave no entry, so whole handlers were
 
 ## S5 PHP fields at a branch join
 
-`phpCombine` keeps the fields of the first branch only (`langphp/values.go:254-256`). A request value that is written to an array element
-in one branch disappears when the other branch writes the same element.
+Looked at on 2026-12-15 and left open: it is not a small fix. A request value that is written to an array element in one branch
+disappears when the other branch writes the same element. In 15 small pages, 7 lost a value. There are two causes:
 
+- Branches share one field map with the code before them (`clone` in `langphp/control.go`), so a write in one branch changes the array
+  of the other, and the last one wins.
+- `phpCombine` keeps the fields of the first array only (`langphp/values.go`). `phpJoin` uses it.
+
+The shared map also carries PHP references today: `$b = &$a`, a `&$parameter`, `global` and `use (&$a)`. Copying on every write would
+lose those records.
+
+- Each branch gets its own copy of the arrays. Two names for one array still share the copy, and the joined result goes back into the
+  array of before. A called function may have written it, so the names that a branch assigned are not enough.
 - `phpJoin` joins fields one by one, as `phpJoinProps` does for objects. A field that only one branch has keeps its dependencies and is
-  marked unknown. Depth at most 8.
-- Combining two values in one expression keeps today's rule.
-- Cases: assign in both branches, append in one, `switch`, nested arrays, `elseif`, two request sources.
-- Equal gaps and evidence are kept once at this join, so the fix does not make [pattern 11](01-patterns.md#11-work-that-doubles) worse.
-  A test counts the size of the lists after 20 joins. Pass: linear growth.
+  marked unknown. A branch value that is no known array, such as `$_GET`, keeps its own sources. Depth at most 8.
+- Combining two values in one expression keeps today's rule. An array that is the same in both branches stays as it is.
+- Cases: assign in both branches, two array literals, append in one, `switch`, `try`, nested arrays, `elseif`, two request sources, a
+  write in a function called from one branch, and each reference form above as a record that must stay.
+- Equal gaps, evidence and SQL writes are kept once at this join, so the fix does not make [pattern 11](01-patterns.md#11-work-that-doubles)
+  worse. A test counts the size of the lists after 20 joins. Pass: linear growth.
+
+Two neighbors: `$o["x"] = …` without an earlier `$o` is not followed at all, and `$b = $a` shares the array although PHP copies it.
 
 ## S6 WSGI: fixed registry name and a crash
 
@@ -77,6 +84,9 @@ scan.
 - The general case, a callback without a registry, is [13](package-1-following-code/13-handler-registration.md).
 
 ## S7 Compiling code is not running it
+
+Looked at on 2026-12-15 and left open: it removes records, so it needs the fact "compiled code" to follow a value through a variable, a
+helper and a field first.
 
 Python `compile(text, ...)` is recorded as code execution (`langpy/code_redirect.go:22`). It builds an object.
 

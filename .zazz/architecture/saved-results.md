@@ -217,7 +217,7 @@ with 2. There is no gate on findings or severity.
 ## What must not break
 
 - Saved reports are never rewritten. Older ones stay readable, and a converted report never gives its answers to a changed
-  request.
+  request. One exception: a Protected result that a later rule no longer supports is refused, and the project is scanned again.
 - The order in `Enrich`, with the shared code list last.
 - Output is the same for the same report: no map order, no time, no local path beyond the recorded root.
 - `scan-run.json` gets no new key.

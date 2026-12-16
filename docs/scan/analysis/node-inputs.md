@@ -64,11 +64,16 @@ as an `unsupported_binding` gap.
   validators. Hapi default/route validation source is supplied; GET/HEAD do not invent parsed
   payload inputs; advanced extensions remain gaps.
 
-In Fastify and Hapi, dynamic factories, route objects/spreads, conditional/deferred registrations, plugin encapsulation,
-late hook applicability, custom parser/compiler overrides, missing validator/helper bodies, advanced
-Hapi extensions and unverified third-party validator semantics stay explicit gaps. Source fixtures
-verify these subsets; this is not comprehensive certification of either framework or all their
-versions.
+Fastify and Hapi routes are found when they are registered at the top level of a file, on a server that is created there. Other forms:
+
+| Form | Entry | In the report |
+| --- | --- | --- |
+| A registration inside an `if`, a route object with a spread, a Hapi list of routes | no | gap `node_route_unresolved` |
+| A hook or validator that cannot be read, such as a custom compiler or a missing file | yes | gap `http_hook_unresolved` on the entry |
+| Routes inside a plugin: `app.register(async (f) => { f.get(...) })` | no | **nothing** |
+| A server created inside a function, as in Hapi's usual `const init = async () => { const server = Hapi.server() ... }` | no | **nothing** |
+
+These are examples. Any other form can also give no entry and no gap. Review such handlers by hand.
 
 ## Type facts and semantic judgment
 

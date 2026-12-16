@@ -119,7 +119,8 @@ the list of entries of a scan:
   text that does not start with `/` gives neither. A handler from another file gives an `unresolved_handler`
   gap. A file that cannot be parsed gives `parse_error`.
 - It does not check that the object is an Express application, so it can list a route that
-  [`--analyze`](analysis/node-inputs.md#supported-http-boundary) does not analyze.
+  [`--analyze`](analysis/node-inputs.md#supported-http-boundary) does not analyze. For the same reason it leaves out `app.head(...)`
+  and `app.options(...)`, which `--analyze` reads.
 
 The JSON has `schema_version` 1 with `root`, `routes` and `gaps`. A route has `id`, `method`,
 `path_pattern`, `framework`, `registration`, `handler` and `steps`. Positions are the file, lines from

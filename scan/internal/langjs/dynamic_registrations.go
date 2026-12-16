@@ -49,7 +49,7 @@ func (s *moduleSet) finiteRoutesAt(out *analysis.AnalysisReport, m, owner *sourc
 	_, literalPath := pathLiteral(reg.path, m.src)
 	dynamicPath := !literalPath
 	gap := func(detail string) {
-		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "dynamic_registration_unresolved", Detail: detail, At: reg.span(m.file)})
+		addGap(out, analysis.Gap{Kind: "dynamic_registration_unresolved", Detail: detail, At: reg.span(m.file)})
 	}
 	unresolved := func(detail string) bool {
 		// The unread path of a chain is reported once, at its route() call.

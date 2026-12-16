@@ -1,10 +1,14 @@
-# Express: no route is dropped without a word
+# Express: no route is dropped without a word, and a guard counts only where it runs
 
 ## Capability and authorization
 
-Fix S13 of the [standalone fixes](detection-parity/standalone-fixes.md#s13-express-routes-that-are-dropped-without-a-word), ordered by
-the owner on 2026-12-16, under the [shared contract](detection-parity/contract.md). Branch `scan-express-dropped-routes`, one draft
-pull request to `stage`. It follows the [route chains](express-route-chains.md) and uses their one reader of a registration.
+Fixes S13 and S14 of the [standalone fixes](detection-parity/standalone-fixes.md#s13-express-routes-that-are-dropped-without-a-word),
+ordered by the owner on 2026-12-16, under the [shared contract](detection-parity/contract.md). Branch
+`scan-express-dropped-routes`, one draft pull request to `stage`. It follows the [route chains](express-route-chains.md) and uses
+their one reader of a registration.
+
+Both fixes are one change because S13 alone makes S14 worse: it reads more `use` calls, and before S14 each of them is credited to the
+routes of every router in the file.
 
 ## Required reading
 
@@ -23,37 +27,65 @@ app.get(PATH, h); app.get(/^\/x/, h)
 ROUTES.forEach(r => app.get(r.path, r.handler))
 ```
 
-A guard was also credited where it does not run: the path of `` app.use(`/admin`, login) `` was not read, so `login` counted for every route.
+In these forms `login` was credited to the handler `h`, although it does not run before it. That hides a missing check:
 
-## Behavior
+```js
+app.post('/x', h, login, done)
+office.use(login); app.get('/x', h)           // office is another router
+app.use(`/admin`, login); app.get('/x', h)
+```
 
-1. **Read as the ordinary form.** The verbs `options` and `head`; a template string without a value; the path `'*'`; a handler in
-   parentheses or under a TypeScript assertion. A comment is never a path or a handler.
-2. **A registration behind others.** `app.use(a).get('/x', h)` has the receiver `app`, because a registration returns it.
-   `app.get('name')` with one argument reads a setting and returns something else. What stands before the registration in the
-   statement runs before it, and what stands after it never counts as a guard. Its evidence and its place start at the name of the verb.
+## Behavior: routes
+
+1. **Read as the ordinary form.** The verbs `options` and `head`; a template string without a value; the path `'*'`, also in a list; a
+   handler or receiver in parentheses or under a TypeScript assertion. A comment is never a path or a handler.
+2. **A registration behind others.** `app.use(a).get('/x', h)` has the receiver `app`, because a registration returns it, and
+   `const r = express.Router().use(a)` is the router. `app.get('name')` with one argument reads a setting and returns something else. The
+   evidence and the place of such a registration start at the name of its verb. Mounted routers, request logging, cookie settings and
+   directory listings are read there too.
 3. **A handler that is not read** (`on ? a : b`, `...handlers`, `handlers[0]`) gives the entry with the gap `unresolved_handler`.
-4. **One gap for each other form,** at its call, also when its file is selected and mounted: `dynamic_path`, or
-   `dynamic_registration_unresolved` in a loop, in the function of `forEach` and `map`, and for a computed verb `app[verb](path, h)`.
-5. **Silent as before:** a setting, plain middleware outside a loop, and each object that is not a verified receiver.
-6. **Nothing else changes.** Records, requests and IDs of the ordinary form stay equal. No question, protocol, saved field or status
-   rule changes.
+4. **One gap for each other form,** at its call, also when its file is selected and mounted. `dynamic_path` when the path is not read, also
+   for `use` with a path. `dynamic_registration_unresolved` in a loop, in the function of `forEach` and `map`, for a computed verb
+   `app[verb](path, h)`, and when the calls in front of it start at the application but are not all registrations, such as
+   `app.disable(name).get('/x', h)`. There is no list of such calls.
+5. **Silent as before:** a setting, plain middleware outside a loop, and each object that is not a verified receiver. `use` with a path
+   from an object or another file, `app.use(config.base, h)`, looks like middleware and stays silent.
+6. **`--routes`** checks no receiver, so it does not list `head` and `options`: such calls belong more often to a client.
 
-A new `dynamic_path` gap keeps a logging check of the same file from being called complete, as that gap does everywhere.
+## Behavior: guards
+
+7. **A handler is credited only with what runs before it:** the earlier handlers of its own registration, also in the direct form, and the
+   `use` calls of rule 8. The same holds for the middleware that a request to the model shows.
+8. **A `use` call counts when it is on the receiver of the route and runs before the route, or on a receiver that mounts this router in
+   the same file and runs before the mount.** With two mounts it has to run before both. A parameter stands for the receiver that the calls of
+   its function pass, at the place of that call.
+9. **The path of the `use` call has to be absent or read.** Through a mount with a path, only a `use` call without a path counts.
+10. **A generated endpoint** has the guards of the application that `initialize({ app })` names.
+11. **Records move only away from Protected.** A guard that was not credited before is not credited now, although it can be right: the
+    guards in a mount call, `app.use('/v1', login, router)` in the same file, and a `use` call that stands after the route and before the mount.
+
+No question, choice, protocol, saved field or status rule changes. A new `dynamic_path` gap keeps a logging check of the same file from
+being called complete, as that gap does everywhere.
 
 ## Out of scope
 
 Reading the loops and tables, and an application that is created in a function: [handler
-registration](detection-parity/package-1-following-code/13-handler-registration.md). The right order of guards in the direct form: S14.
+registration](detection-parity/package-1-following-code/13-handler-registration.md).
 
 ## Tests
 
-`express_dropped_routes_test.go` in `scan/internal/langjs`: each form with its records and gaps, handlers that are not read, guards
-before and after a registration in one statement, a file that is selected and mounted twice.
+`express_dropped_routes_test.go` in `scan/internal/langjs`: each form with its records and gaps; handlers that are not read; the order of
+guards for one statement, paths, other routers, mounts and functions; a handler before the last one; generated endpoints; the evidence of one
+registration; a file that is selected and mounted twice.
 
 ## Results
 
-- 13 saved applications against `stage`: no record lost, new or changed. One new entry, `OPTIONS *` with `cors()`.
-- Paid check, 4 requests with `gpt-6-luna` on one synthetic file: both injections behind new forms are Confirmed; the query with a
-  parameter and the program call without a shell are not. The pass rule stood before the first request. No other request was needed,
-  because the request of a record keeps its form.
+- 13 saved applications against `stage`: no record lost, none new. One new entry, `OPTIONS *` with `cors()`.
+- 8 records changed, all for the same reason: the record is about code in a middleware, and that middleware was credited as its own
+  earlier check. Six are in the token check of vulnerable-node (`GET /me`, `/orders`, `/products`), two in the first of two handlers of Juice
+  Shop's `POST /api/BasketItems`. The access of those three vulnerable-node entries changed from `unresolved` to none.
+- Scan time of Juice Shop, the largest: 30 s before, 17 s after, because the `use` calls of a file are now read once.
+- Paid, 12 requests with `gpt-6-luna` on synthetic files. The pass rule stood before the first request. Behind the new forms both judged
+  injections are Confirmed, the query with a parameter and the program call without a shell are not. A command call on the application and
+  one on a router whose check does stand before it are Confirmed before and after the change. The changed records of the saved applications
+  are not sent to the model, so they needed no request.

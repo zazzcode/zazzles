@@ -20,14 +20,15 @@ func (s *moduleSet) httpPredecessors(m *sourceModule, entry analysis.EntryPoint,
 	collectFuncs(m.tree.RootNode(), m.src, locals)
 	count := 0
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-		// The calls of one chain start at the same byte, so this leaves out the
-		// chain of the current registration; its stages are read from the chain.
-		if call.StartByte() >= current.call.StartByte() {
+		if !runsBefore(call, current.call) {
 			return
 		}
 		reg, ok := readRegistration(m.src, call)
-		if !ok || reg.receiver.Utf8Text(m.src) != entry.HTTP.Receiver || shadowed(call, entry.HTTP.Receiver, m.src) {
+		if !ok || reg.receiver.Utf8Text(m.src) != entry.HTTP.Receiver {
 			return
+		}
+		if current.route != nil && reg.route != nil && sameNode(reg.route, current.route) {
+			return // the stages of one chain are read from the chain
 		}
 		// A direct registration keeps the record it had before chains were read.
 		if reg.route != nil && current.route == nil {
@@ -42,7 +43,7 @@ func (s *moduleSet) httpPredecessors(m *sourceModule, entry analysis.EntryPoint,
 		for _, r := range routes {
 			matches = matches || ((r.Method == entry.HTTP.Method || r.Method == "ALL") && r.PathPattern == path)
 		}
-		if !matches {
+		if !matches || shadowed(call, entry.HTTP.Receiver, m.src) {
 			return
 		}
 		count++
@@ -53,7 +54,7 @@ func (s *moduleSet) httpPredecessors(m *sourceModule, entry analysis.EntryPoint,
 			return
 		}
 		statement := call
-		for reg.route != nil && statement.Parent().Kind() == "member_expression" && statement.Parent().Parent().Kind() == "call_expression" {
+		for reg.chained && statement.Parent().Kind() == "member_expression" && statement.Parent().Parent().Kind() == "call_expression" {
 			statement = statement.Parent().Parent()
 		}
 		parent := statement.Parent()

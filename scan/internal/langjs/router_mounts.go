@@ -84,19 +84,21 @@ func (s *moduleSet) scanMounts(out *analysis.AnalysisReport, m, owner *sourceMod
 	stack[m.file] = true
 	defer delete(stack, m.file)
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-		fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
-		if fn == nil || fn.Kind() != "member_expression" || args == nil || args.NamedChildCount() < 2 {
+		reg, ok := readRegistration(m.src, call)
+		if !ok || reg.verb.Utf8Text(m.src) != "use" {
 			return
 		}
-		obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-		if obj == nil || prop == nil || prop.Utf8Text(m.src) != "use" || !m.receivers[obj.Utf8Text(m.src)] || shadowed(call, obj.Utf8Text(m.src), m.src) {
+		args := reg.arguments()
+		receiver := reg.receiver.Utf8Text(m.src)
+		if len(args) < 2 || !m.receivers[receiver] || shadowed(call, receiver, m.src) {
 			return
 		}
-		path, ok := stringLiteral(args.NamedChild(0), m.src)
+		path, ok := pathLiteral(args[0], m.src)
 		if !ok || !strings.HasPrefix(path, "/") {
 			return
 		}
-		mount := args.NamedChild(args.NamedChildCount() - 1)
+		mount := args[len(args)-1]
+		at := reg.span(m.file)
 		imp, imported := m.imports[mount.Utf8Text(m.src)]
 		if !imported || !strings.HasPrefix(imp.module, ".") || (imp.name != "*" && imp.name != "default") || bindingReassigned(m, mount.Utf8Text(m.src)) {
 			return
@@ -105,13 +107,13 @@ func (s *moduleSet) scanMounts(out *analysis.AnalysisReport, m, owner *sourceMod
 		if target == nil {
 			return
 		}
-		receiver := exportedReceiver(target)
-		if receiver == "" {
+		exported := exportedReceiver(target)
+		if exported == "" {
 			return
 		}
 		for i := range out.Entries {
 			entry := &out.Entries[i]
-			if entry.HTTPRoute().Method == "USE" && entry.HTTPRoute().Registration.File == m.file && entry.HTTPRoute().Registration.StartByte == int(call.StartByte()) {
+			if entry.HTTPRoute().Method == "USE" && entry.HTTPRoute().Registration.File == m.file && entry.HTTPRoute().Registration.StartByte == at.StartByte {
 				var gaps []analysis.Gap
 				for _, gap := range entry.Gaps {
 					if gap.Kind != "unresolved_handler" {
@@ -122,16 +124,16 @@ func (s *moduleSet) scanMounts(out *analysis.AnalysisReport, m, owner *sourceMod
 			}
 		}
 		fullPrefix := strings.TrimRight(prefix, "/") + path
-		context := []analysis.Evidence{m.evidence("router_mount", call), m.evidence("router_import", imp.declaration)}
+		context := []analysis.Evidence{m.registrationEvidence("router_mount", reg), m.evidence("router_import", imp.declaration)}
 		locals := map[string]*sitter.Node{}
 		collectFuncs(target.tree.RootNode(), target.src, locals)
 		expanded := map[uintptr]bool{}
 		walkCalls(target.tree.RootNode(), func(child *sitter.Node) {
 			reg, ok := readRegistration(target.src, child)
-			if !ok || reg.receiver.Utf8Text(target.src) != receiver {
+			if !ok || reg.receiver.Utf8Text(target.src) != exported {
 				return
 			}
-			if s.finiteRoutesAt(out, target, owner, reg, receiver, fullPrefix, context) {
+			if s.finiteRoutesAt(out, target, owner, reg, exported, fullPrefix, context) {
 				if reg.route != nil {
 					expanded[reg.route.Id()] = true
 				}
@@ -143,14 +145,14 @@ func (s *moduleSet) scanMounts(out *analysis.AnalysisReport, m, owner *sourceMod
 			}
 			for _, route := range routes {
 				rawPath := route.PathPattern
-				s.mountedOrigins[parse.HTTPEntry(route, target.registrationEvidence("entry_registration", reg), target.file+":"+target.hash+":"+receiver).ID] = true
+				s.mountedOrigins[parse.HTTPEntry(route, target.registrationEvidence("entry_registration", reg), target.file+":"+target.hash+":"+exported).ID] = true
 				route.PathPattern = strings.TrimRight(fullPrefix, "/") + "/" + strings.TrimLeft(route.PathPattern, "/")
 				route.PathPattern = strings.TrimRight(route.PathPattern, "/")
 				if route.PathPattern == "" {
 					route.PathPattern = "/"
 				}
-				route.ID = fmt.Sprintf("%s:mount:%s:%d:%s", route.ID, m.file, call.StartByte(), fullPrefix)
-				s.analyzeRoute(out, target, owner, route, reg, receiver, context, rawPath, fullPrefix)
+				route.ID = fmt.Sprintf("%s:mount:%s:%d:%s", route.ID, m.file, at.StartByte, fullPrefix)
+				s.analyzeRoute(out, target, owner, route, reg, exported, context, rawPath, fullPrefix)
 			}
 		})
 		s.routeObjectGaps(out, target, expanded)

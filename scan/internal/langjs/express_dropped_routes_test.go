@@ -16,6 +16,10 @@ func TestExpressRegistrationForms(t *testing.T) {
 		{"head", "app.head('/a', readFirst);", "HEAD /a", ""},
 		{"both in a chain", "app.route('/a').options(readFirst).head(readFirst);", "HEAD /a, OPTIONS /a", ""},
 		{"template string without a value", "app.get(`/a`, readFirst);", "GET /a", ""},
+		{"use with a template path", "app.use(`/a`, readFirst);", "USE /a", ""},
+		{"every path in a list", "app.get(['/a', '*'], readFirst);", "GET *, GET /a", ""},
+		{"router made with middleware", "const r = express.Router().use(mark); r.get('/a', readFirst);", "GET /a", ""},
+		{"TypeScript: asserted receiver", "(app as any).get('/a', readFirst); app!.post('/b', readSecond);", "GET /a, POST /b", ""},
 		{"every path", "app.get('*', readFirst);", "GET *", ""},
 		{"comments around the arguments", "app.get(/* path */ '/a', readFirst /* note */);", "GET /a", ""},
 		{"handler in parentheses", "app.get('/a', (readFirst));", "GET /a", ""},
@@ -29,12 +33,24 @@ func TestExpressRegistrationForms(t *testing.T) {
 		{"template string with a value", "app.get(`/a/${NAME}`, readFirst);", "", path},
 		{"path without a slash", "app.get('a', readFirst);", "", path},
 		{"path from a name behind use", "app.use(mark).get(PATH, readFirst);", "", path},
+		{"use with a path from a name", "const BASE = '/a'; app.use(BASE, readFirst);", "", path},
+		{"use with a regular expression", "app.use(/^\\/a/, readFirst);", "", path},
+		{"use with a template value", "app.use(`${BASE}/a`, readFirst);", "", path},
+		{"spread arguments", "app.get(...ROUTE);", "", path},
+		{"verb from a value, spread", "app[verb](...ROUTE);", "", loop},
+		{"behind a call that is not read", "app.disable('etag').use(mark).get('/a', readFirst);", "", loop},
+		{"router without a name", "express.Router().get('/a', readFirst);", "", loop},
+		{"loop over a call", "for (const r of load()) app.get(r.path, r.handler);", "", loop},
+		{"loop with a composed path", "for (const p of ['/a', '/b']) app.get(`/api${p}`, readFirst);", "", loop},
 		{"forEach", "ROUTES.forEach((r) => app.get(r.path, r.handler));", "", loop},
 		{"verb from a value", "ROUTES.forEach((r) => app[r.method](r.path, r.handler));", "", loop},
 		{"counting loop", "for (let i = 0; i < 2; i++) { app.get(PATHS[i], HANDLERS[i]); }", "", loop},
 		{"middleware from a loop", "for (const m of LIST) app.use(m);", "", loop},
 
 		{"a setting", "const title = app.get('title');", "", ""},
+		{"a list of middleware", "app.use([mark, mark]);", "", ""},
+		{"an object of the application", "app.locals.db.get(KEY, readFirst); app.locals.db().get(KEY, readFirst);", "", ""},
+		{"a client with the name of the application", "function f(app) { app.post('/a', { a: 1 }); }", "", ""},
 		{"a call on a setting", "app.get('cache').get('a', readFirst);", "", ""},
 		{"middleware", "app.use(mark);", "", ""},
 		{"middleware in a callback", "connect().then(() => app.use(mark));", "", ""},
@@ -74,29 +90,167 @@ func TestExpressHandlerThatIsNotRead(t *testing.T) {
 	}
 }
 
-// TestExpressGuardsOfAChainedRegistration credits what runs before the
-// registration in the same statement, and nothing after it.
-func TestExpressGuardsOfAChainedRegistration(t *testing.T) {
+// TestExpressGuardOrder holds which login a route gets. A login that is credited
+// where it does not run hides a missing check.
+func TestExpressGuardOrder(t *testing.T) {
+	const routers = "const a = express.Router(); const b = express.Router(); "
 	for source, required := range map[string]bool{
+		// in one statement
 		"app.use(signedIn).get('/a', readFirst);":                      true,
 		"app.use(mark).use(signedIn).get('/a', readFirst);":            true,
 		"app.use(mark).use(signedIn); app.get('/a', readFirst);":       true,
 		"app.use(signedIn).route('/a').get(readFirst);":                true,
 		"app.get('/a', readFirst).use(signedIn);":                      false,
 		"app.use(mark).get('/a', readFirst).use(signedIn);":            false,
-		"app.use(`/a`, signedIn); app.get('/a', readFirst);":           true,
-		"app.use(`/admin`, signedIn); app.get('/a', readFirst);":       false,
 		"app.use('/b', () => app.use(signedIn)).get('/a', readFirst);": false,
+
+		// the path of the login
+		"app.use(`/a`, signedIn); app.get('/a', readFirst);":                        true,
+		"app.use(`/admin`, signedIn); app.get('/a', readFirst);":                    false,
+		"app.use(/* staff */ '/admin', signedIn); app.get('/a', readFirst);":        false,
+		"app.use(`${BASE}/admin`, signedIn); app.get('/a', readFirst);":             false,
+		"app.use(/^\\/admin/, signedIn); app.get('/a', readFirst);":                 false,
+		"const BASE = '/admin'; app.use(BASE, signedIn); app.get('/a', readFirst);": false,
+
+		// another receiver of the file
+		routers + "a.use(signedIn); b.get('/a', readFirst); app.use('/1', a); app.use('/2', b);":   false,
+		routers + "a.use(signedIn); app.get('/a', readFirst); app.use('/1', a);":                   false,
+		routers + "a.use(mark).use(signedIn); app.get('/a', readFirst);":                           false,
+		"const other = express(); other.use(signedIn); app.get('/a', readFirst);":                  false,
+		routers + "app.use(signedIn); a.get('/a', readFirst);":                                     false,
+		routers + "app.use(signedIn); a.get('/a', readFirst); app.use('/1', a);":                   true,
+		routers + "app.use('/1', a); app.use(signedIn); a.get('/a', readFirst);":                   false,
+		routers + "app.use(signedIn); a.use('/in', b); app.use('/1', a); b.get('/a', readFirst);":  true,
+		routers + "a.use(signedIn); a.use('/in', b); app.use('/1', a); b.get('/a', readFirst);":    true,
+		routers + "app.use('/2', a); app.use(signedIn); app.use('/1', a); a.get('/a', readFirst);": false,
+		routers + "app.use(signedIn); app.use('/2', a); app.use('/1', a); a.get('/a', readFirst);": true,
+		routers + "app.use('/a', signedIn); app.use('/1', a); a.get('/a', readFirst);":             false,
+		routers + "app.use('/a', signedIn); app.use(a); a.get('/a', readFirst);":                   true,
+		routers + "a.use(b); b.use(a); app.use(signedIn); a.get('/a', readFirst);":                 false,
+
+		// a function that gets the receiver
+		"function setup(app) { app.use(signedIn); app.get('/a', readFirst); } setup(app);":                     true,
+		"app.use(signedIn); function setup(app) { app.get('/a', readFirst); } setup(app);":                     true,
+		"function setup(app) { app.use(signedIn); } setup(app); app.get('/a', readFirst);":                     true,
+		"function setup(app) { app.use(signedIn); } app.get('/a', readFirst); setup(app);":                     false,
+		routers + "function setup(a) { a.use(signedIn); } setup(b); app.use('/1', a); a.get('/a', readFirst);": false,
 	} {
 		report := scanSources(t, map[string]string{"server.js": chainHeader + source + "\n"})
+		found := false
 		for _, e := range report.Entries {
 			if e.Name != "GET /a" {
 				continue
 			}
+			found = true
 			if got := e.Access != nil && e.Access.Authentication == analysis.AccessRequired; got != required {
 				t.Errorf("%s: login required %t, want %t", source, got, required)
 			}
 		}
+		if !found {
+			t.Errorf("%s: no entry GET /a", source)
+		}
+	}
+}
+
+// TestExpressStageOrder checks a handler that is not the last one: what runs after
+// it does not guard it.
+func TestExpressStageOrder(t *testing.T) {
+	for source, want := range map[string]string{
+		"app.post('/a', mark, signedIn, readSecond);": "none, required",
+		"app.post('/a', signedIn, mark, readSecond);": "required, required",
+	} {
+		report := scanSources(t, map[string]string{"server.js": chainHeader + source + "\n"})
+		access := map[string]string{}
+		for _, e := range report.Entries {
+			access[e.ID] = analysis.AccessNone
+			if e.Access != nil {
+				access[e.ID] = e.Access.Authentication
+			}
+		}
+		got := map[string]string{}
+		for _, u := range report.Uses {
+			if u.Kind == "command_execution_candidate" {
+				got[u.Sink.Text[:9]] = access[u.EntryID]
+			}
+		}
+		if have := got["exec('tou"] + ", " + got["exec('cat"]; have != want {
+			t.Errorf("%s: access %q, want %q", source, have, want)
+		}
+	}
+}
+
+// TestExpressGuardEvidenceIsItsOwnCall keeps the handler of one route out of the
+// evidence of another route of the same statement.
+func TestExpressGuardEvidenceIsItsOwnCall(t *testing.T) {
+	report := scanSources(t, map[string]string{"server.js": chainHeader +
+		"app.get('/secret', (req, res) => exec('cat ' + req.query.hidden)).use(signedIn).get('/a', readFirst);\n"})
+	seen := false
+	for _, e := range report.Entries {
+		if e.Name != "GET /a" {
+			continue
+		}
+		for _, ev := range e.Access.Sources {
+			seen = seen || ev.Kind == "access_registration" && ev.Text == "use(signedIn)"
+		}
+		for _, u := range report.Uses {
+			for _, ev := range u.Context {
+				if u.EntryID == e.ID && strings.Contains(ev.Text, "hidden") {
+					t.Errorf("%s of /a shows the handler of /secret: %s", ev.Kind, ev.Text)
+				}
+			}
+		}
+	}
+	if !seen {
+		t.Error("the login of /a is not shown as its own call")
+	}
+}
+
+// TestExpressGeneratedEndpointGuards: a generated endpoint of the application has
+// the login of the application, not that of a router with the same path.
+func TestExpressGeneratedEndpointGuards(t *testing.T) {
+	for registration, required := range map[string]bool{
+		"app.delete('/parcels/:id', signedIn);":                                              true,
+		"const office = express.Router(); office.delete('/parcels/:id', signedIn);":          false,
+		"const office = express.Router(); office.use(signedIn); app.use('/office', office);": false,
+		"app.use(signedIn);": true,
+	} {
+		report := scanSources(t, map[string]string{"server.js": chainHeader + `import finale from 'finale-rest';
+import { Model, DataTypes } from 'sequelize';
+class Parcel extends Model {}
+Parcel.init({ label: DataTypes.STRING }, { sequelize });
+` + registration + `
+finale.initialize({ app, sequelize });
+finale.resource({ model: Parcel, endpoints: ['/parcels', '/parcels/:id'] });
+`})
+		found := false
+		for _, e := range report.Entries {
+			if e.Name != "DELETE /parcels/:id" || !strings.HasPrefix(e.Location.Text, "finale.") {
+				continue
+			}
+			found = true
+			if got := e.Access != nil && e.Access.Authentication == analysis.AccessRequired; got != required {
+				t.Errorf("%s: login required %t, want %t", registration, got, required)
+			}
+		}
+		if !found {
+			t.Errorf("%s: no generated entry, have %q", registration, entryNames(report))
+		}
+	}
+}
+
+// TestExpressReadersBehindARegistration: a mounted router, request logging and
+// cookie settings are read behind another registration as well.
+func TestExpressReadersBehindARegistration(t *testing.T) {
+	module := strings.Replace(chainHeader, "const app = express();\n", "", 1)
+	report := scanSources(t, map[string]string{
+		"server.js":  "import express from 'express';\nimport session from 'express-session';\nimport parcels from './parcels.js';\nconst app = express();\napp.use(express.json()).use(session({ secret: 'k', cookie: { secure: false } })).use(`/v1`, parcels);\n",
+		"parcels.js": module + "const r = express.Router();\nr.get('/a', readFirst);\nexport default r;\n",
+	})
+	if got := commandRecords(report); got != "GET /v1/a" {
+		t.Errorf("records %q, want GET /v1/a", got)
+	}
+	if !strings.Contains(entryNames(report), "USE /") {
+		t.Errorf("no entry for the cookie setting: %q", entryNames(report))
 	}
 }
 

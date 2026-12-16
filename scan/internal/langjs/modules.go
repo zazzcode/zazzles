@@ -49,6 +49,12 @@ type sourceModule struct {
 	imports    map[string]importBinding
 	express    map[string]bool
 	receivers  map[string]bool
+	// uses caches the use calls on verified receivers; see guard_order.go.
+	uses     []receiverCall
+	usesRead bool
+	// generatedOn names the application that generated endpoints are registered
+	// on, empty when it is not known; see resources.go.
+	generatedOn string
 	// bindings is the lazily built write index; see binding_index.go.
 	bindings *bindingIndex
 	// calls caches call-site resolutions by node; see call_index.go.
@@ -260,7 +266,8 @@ func (s *moduleSet) load(file string) (*sourceModule, error) {
 					}
 				}
 				if v.Kind() == "call_expression" {
-					fn := v.ChildByFieldName("function")
+					// const r = express.Router().use(mark) is the router too.
+					fn := registrationReceiver(src, v).ChildByFieldName("function")
 					if fn != nil && expressConstructor(m, fn) && !bindingReassigned(m, key) {
 						m.receivers[key] = true
 					}

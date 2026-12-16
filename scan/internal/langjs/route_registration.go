@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"slices"
+	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 
@@ -54,7 +55,7 @@ func readRegistration(src []byte, call *sitter.Node) (routeRegistration, bool) {
 	}
 	object := fn.ChildByFieldName("object")
 	r := routeRegistration{call: call, verb: verb, receiver: registrationReceiver(src, object), first: 1}
-	r.chained = !sameNode(r.receiver, object)
+	r.chained = !sameNode(r.receiver, unwrapTS(object))
 	if args := r.arguments(); len(args) > 0 {
 		r.path = args[0]
 	}
@@ -66,6 +67,7 @@ func readRegistration(src []byte, call *sitter.Node) (routeRegistration, bool) {
 // setting and is no registration.
 func registrationReceiver(src []byte, n *sitter.Node) *sitter.Node {
 	for {
+		n = unwrapTS(n)
 		fn, name := memberCall(n)
 		if name == nil || methods[name.Utf8Text(src)] == "" {
 			return n
@@ -75,6 +77,23 @@ func registrationReceiver(src []byte, n *sitter.Node) *sitter.Node {
 		}
 		n = fn.ChildByFieldName("object")
 	}
+}
+
+// callEvidence is the source of a registration without the calls before it in
+// its statement, or the source of any other call.
+func (m *sourceModule) callEvidence(kind string, call *sitter.Node) analysis.Evidence {
+	if reg, ok := readRegistration(m.src, call); ok {
+		return m.registrationEvidence(kind, reg)
+	}
+	return m.evidence(kind, call)
+}
+
+// callSpan is the place of callEvidence.
+func (m *sourceModule) callSpan(call *sitter.Node) analysis.Span {
+	if reg, ok := readRegistration(m.src, call); ok {
+		return reg.span(m.file)
+	}
+	return parse.Span(m.file, call)
 }
 
 // runsBefore reports whether call runs before the registration or call at reg.
@@ -246,9 +265,10 @@ func (s *moduleSet) routeObjectGaps(out *analysis.AnalysisReport, m *sourceModul
 	s.routeObjects[m.file] = true
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
 		if fn := call.ChildByFieldName("function"); fn != nil && fn.Kind() == "subscript_expression" {
-			object := fn.ChildByFieldName("object")
-			if object.Kind() == "identifier" && receiverUsable(m, call, object.Utf8Text(m.src)) && len(namedArgs(call.ChildByFieldName("arguments"))) > 1 {
-				out.Gaps = append(out.Gaps, analysis.Gap{Kind: "dynamic_registration_unresolved", Detail: "the verb of the registration is not a name in the code", At: parse.Span(m.file, call)})
+			if len(namedArgs(call.ChildByFieldName("arguments"))) > 1 || callHasSpread(call) {
+				if m.behindReceiver(call, fn.ChildByFieldName("object")) {
+					addGap(out, analysis.Gap{Kind: "dynamic_registration_unresolved", Detail: "the verb of the registration is not a name in the code", At: parse.Span(m.file, call)})
+				}
 			}
 			return
 		}
@@ -285,22 +305,93 @@ func (s *moduleSet) routeObjectGaps(out *analysis.AnalysisReport, m *sourceModul
 }
 
 // registrationGap reports a registration on an Express receiver that gives no
-// route: its path is not read, or a loop makes it. A call is reported once, also
-// when its file is selected and mounted.
+// route: its path is not read, a loop makes it, or it stands behind a call that
+// is no registration. A call is reported once, also when its file is selected and
+// mounted.
 func (s *moduleSet) registrationGap(out *analysis.AnalysisReport, m *sourceModule, reg routeRegistration) {
 	use := reg.verb.Utf8Text(m.src) == "use"
-	if reg.route != nil || !use && len(reg.arguments()) < 2 || !receiverUsable(m, reg.call, reg.receiver.Utf8Text(m.src)) {
+	spread := callHasSpread(reg.call)
+	if reg.route != nil || !use && len(reg.arguments()) < 2 && !spread {
+		return
+	}
+	loop := inLoop(reg.call, m.src)
+	if _, path := usePath(m, reg.arguments()); use && !loop && !spread && (path == noPath || len(reg.arguments()) < 2) {
+		return // middleware for every path
+	}
+	if !m.behindReceiver(reg.call, reg.receiver) {
 		return
 	}
 	gap := analysis.Gap{Kind: "dynamic_path", Detail: "path is not a string literal starting with /", At: reg.span(m.file)}
-	if inLoop(reg.call, m.src) {
+	switch {
+	case loop:
 		gap.Kind, gap.Detail = "dynamic_registration_unresolved", "Only finite for-of registration is modeled"
-	} else if use {
-		return // middleware for every path
+	case reg.receiver.Kind() != "identifier":
+		gap.Kind, gap.Detail = "dynamic_registration_unresolved", "the registration stands behind a call that is not read"
 	}
+	addGap(out, gap)
+}
+
+func addGap(out *analysis.AnalysisReport, gap analysis.Gap) {
 	if !slices.ContainsFunc(out.Gaps, func(g analysis.Gap) bool { return g.Kind == gap.Kind && g.At == gap.At }) {
 		out.Gaps = append(out.Gaps, gap)
 	}
+}
+
+// behindReceiver reports that the calls in front of a registration start at a
+// verified receiver or at the call that makes one: app.disable(name).get(path, h).
+// What app.get(name) returns is a setting.
+func (m *sourceModule) behindReceiver(call, n *sitter.Node) bool {
+	for {
+		n = registrationReceiver(m.src, n)
+		fn, name := memberCall(n)
+		switch {
+		case n.Kind() == "identifier":
+			return receiverUsable(m, call, n.Utf8Text(m.src))
+		case n.Kind() == "call_expression" && expressConstructor(m, n.ChildByFieldName("function")):
+			return true
+		case name == nil || name.Utf8Text(m.src) == "get":
+			return false
+		}
+		n = fn.ChildByFieldName("object")
+	}
+}
+
+type usePathKind int
+
+const (
+	noPath     usePathKind = iota // the arguments are middleware
+	readPath                      // a literal path, or a list of them
+	unreadPath                    // a path whose text is not read
+)
+
+// usePath reads the path of a use call. A name counts as a path only when its
+// value in this file is one; any other name is taken for middleware.
+func usePath(m *sourceModule, args []*sitter.Node) (string, usePathKind) {
+	if len(args) == 0 {
+		return "", noPath
+	}
+	first := unwrapTS(args[0])
+	if text, ok := pathLiteral(first, m.src); ok {
+		if strings.HasPrefix(text, "/") || text == "*" {
+			return text, readPath
+		}
+		return "", unreadPath
+	}
+	if len(args) > 1 && first.Kind() == "identifier" && !shadowed(first, first.Utf8Text(m.src), m.src) {
+		if v := unwrapTS(topVariable(m, first.Utf8Text(m.src))); v != nil {
+			first = v
+		}
+	}
+	switch first.Kind() {
+	case "string", "template_string", "regex", "binary_expression":
+		return "", unreadPath
+	case "array":
+		if paths, dynamic, _ := pathArgs(first, m.src); len(paths) > 0 && !dynamic {
+			return "", readPath
+		}
+		return "", unreadPath // also a list of middleware
+	}
+	return "", noPath
 }
 
 // inLoop reports a statement of a loop, or of the function that forEach or map gets.

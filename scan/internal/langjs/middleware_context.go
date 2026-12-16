@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -8,48 +9,34 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// middlewareContext preserves applicable earlier USE registrations. Built-in
+// middlewareContext preserves the earlier USE registrations that guard the route. Built-in
 // transport/parser adapters are declared assumptions, not custom validator guidelines.
 func (s *moduleSet) middlewareContext(m *sourceModule, route analysis.Route, reg routeRegistration) ([]analysis.Evidence, []analysis.Gap) {
 	out := []analysis.Evidence{}
 	gaps := []analysis.Gap{}
 	seen := map[string]bool{}
-	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-		if !runsBefore(call, reg.call) {
-			return
-		}
-		fn := call.ChildByFieldName("function")
-		if fn == nil || fn.Kind() != "member_expression" {
-			return
-		}
-		obj := registrationReceiver(m.src, fn.ChildByFieldName("object"))
-		prop := fn.ChildByFieldName("property")
-		if obj == nil || prop == nil || prop.Utf8Text(m.src) != "use" || !m.receivers[obj.Utf8Text(m.src)] {
-			return
-		}
-		args := call.ChildByFieldName("arguments")
-		if args == nil || args.NamedChildCount() == 0 {
-			return
-		}
-		first := uint(0)
-		if args.NamedChild(0).Kind() == "array" {
-			paths, dynamic, _ := pathArgs(args.NamedChild(0), m.src)
-			if dynamic {
-				gaps = append(gaps, analysis.Gap{Kind: "middleware_mount_unresolved", Detail: "dynamic middleware path array", At: parse.Span(m.file, call)})
-				return
-			}
-			applies := false
-			for _, path := range paths {
-				if path == "/" || route.PathPattern == path || strings.HasPrefix(route.PathPattern, path+"/") {
-					applies = true
-				}
-			}
-			if !applies {
-				return
+	receiver := m.generatedOn // a generated endpoint names no receiver in its call
+	if reg.receiver != nil {
+		receiver = reg.receiver.Utf8Text(m.src)
+	}
+	for _, use := range m.usesBefore(reg.call, receiver) {
+		call := use.call
+		args := namedArgs(call.ChildByFieldName("arguments"))
+		path, read := usePath(m, args)
+		first := 0
+		switch {
+		case read == unreadPath:
+			gaps = append(gaps, analysis.Gap{Kind: "middleware_mount_unresolved", Detail: "the path of the middleware is not read", At: m.callSpan(call)})
+			continue
+		case read == readPath && path == "":
+			paths, _, _ := pathArgs(unwrapTS(args[0]), m.src)
+			if !slices.ContainsFunc(paths, func(path string) bool {
+				return path == "/" || path == "*" || route.PathPattern == path || strings.HasPrefix(route.PathPattern, path+"/")
+			}) {
+				continue
 			}
 			first = 1
-		}
-		if path, ok := pathLiteral(args.NamedChild(0), m.src); ok {
+		case read == readPath:
 			if strings.ContainsAny(path, "*:?()+[]") {
 				prefix := path
 				for i, c := range path {
@@ -59,17 +46,16 @@ func (s *moduleSet) middlewareContext(m *sourceModule, route analysis.Route, reg
 					}
 				}
 				if prefix != "" && !strings.HasPrefix(route.PathPattern, prefix) && route.PathPattern != strings.TrimSuffix(prefix, "/") {
-					return
+					continue
 				}
-				gaps = append(gaps, analysis.Gap{Kind: "middleware_mount_unresolved", Detail: "pattern middleware applicability requires a framework path model", At: parse.Span(m.file, call)})
+				gaps = append(gaps, analysis.Gap{Kind: "middleware_mount_unresolved", Detail: "pattern middleware applicability requires a framework path model", At: m.callSpan(call)})
 			} else if path != "/" && route.PathPattern != path && !strings.HasPrefix(route.PathPattern, path+"/") {
-				return
+				continue
 			}
 			first = 1
 		}
-		out = append(out, m.evidence("middleware_registration", call))
-		for i := first; i < args.NamedChildCount(); i++ {
-			arg := args.NamedChild(i)
+		out = append(out, m.callEvidence("middleware_registration", call))
+		for _, arg := range args[first:] {
 			if adapter := middlewareAdapterEvidence(m, arg); len(adapter) > 0 {
 				out = append(out, adapter...)
 				continue
@@ -105,7 +91,7 @@ func (s *moduleSet) middlewareContext(m *sourceModule, route analysis.Route, reg
 			out = append(out, evidence)
 			s.includeHelpers(hm, body, &out, seen, 0)
 		}
-	})
+	}
 	return out, gaps
 }
 

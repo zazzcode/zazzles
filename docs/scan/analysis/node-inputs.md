@@ -42,14 +42,18 @@ as an `unsupported_binding` gap.
   stored, passed or returned gives `route_object_unresolved`: handlers added to it later are not read.
   A chain that stands before a direct registration of the same path is not shown as an earlier stage of
   that registration.
-  A registration can also stand behind others: `app.use(check).get('/x', a).post('/y', b)`. Only what stands before
-  it counts as a guard. Parentheses and TypeScript assertions around a handler are read through. A handler that is not a
+  A registration can also stand behind others: `app.use(check).get('/x', a).post('/y', b)`. A guard counts for a handler only when
+  it runs before it: an earlier handler of the same registration, or an earlier `use` call on the same application or router, or on one
+  that mounts this router in the same file. The path of that `use` call has to be absent or read. Guards that stand in the mount call of
+  the same file, `app.use('/v1', login, router)`, are not credited. Parentheses and TypeScript assertions around a handler are read through. A handler that is not a
   function, a name or a call, such as `on ? a : b`, gives the entry with the gap `unresolved_handler`.
   On an application or router of Express, a registration that is not read leaves a gap in the report:
   `dynamic_path` for a path from a constant, an expression or a regular expression, or one without `/` at its start;
   `dynamic_registration_unresolved` for a loop that is not a `for...of` loop over a literal list, for `forEach` and `map`, and
-  for a computed verb such as `app[method](path, a)`. Register the route with `app.get('/path', handler)`, or review such handlers
-  by hand. An application that is created inside a function gives no entry and no gap. On a route registration, a verified `multer` middleware call without
+  for a computed verb such as `app[method](path, a)`. A registration behind another call of the application, such as
+  `app.disable('etag').get('/x', a)`, and one on a router without a name, `express.Router().get('/x', a)`, get the same gap. Register the route with `app.get('/path', handler)`, or review such handlers
+  by hand. An application that is created inside a function gives no entry and no gap, and neither does
+  `app.use(config.base, a)`, whose path comes from an object or another file. On a route registration, a verified `multer` middleware call without
   a custom `fileFilter` and a call of a listed authentication middleware are middleware with known
   behavior and record no `unresolved_factory` gap; any other call with arguments does. A function a
   scanned module exports, called through its module object, is a known callee: the helper flow

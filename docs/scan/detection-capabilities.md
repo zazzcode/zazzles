@@ -85,7 +85,7 @@ that is a text starting with `/`, `'*'`, or a list of such texts, also as a chai
 behind another registration, `app.use(check).get('/path', handler)`. All of them except `use` are also found in a
 `for...of` loop over a literal list in the same file. **A route with a path from a constant or a regular expression, or registered with
 `forEach`, is not read.** The report then has the gap `dynamic_path` or `dynamic_registration_unresolved` at that line. Routes of an
-application that is created inside a function are missing without a gap. Compare the entries of a report with the routes of your application
+application that is created inside a function, and `app.use(config.base, handler)`, are missing without a gap. Compare the entries of a report with the routes of your application
 ([details](analysis/node-inputs.md#supported-http-boundary)).
 
 **Access of an entry.** An Express entry records the authentication middleware in its chain, and a

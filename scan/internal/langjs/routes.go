@@ -229,15 +229,18 @@ func routesFromCall(file string, src []byte, call *sitter.Node, locals map[strin
 	first := args[0]
 	// app.use(compression()) is middleware, not a route and not a missing path.
 	// app.use(prefix, router) still reports dynamic_path because prefix is a name.
-	if method == "USE" && first.Kind() != "string" && first.Kind() != "array" && first.Kind() != "identifier" {
+	if _, literal := pathLiteral(first, src); method == "USE" && !literal && first.Kind() != "array" && first.Kind() != "identifier" {
 		return nil, nil
 	}
 	paths, dynamic, matched := pathArgs(reg.path, src)
 	if reg.route == nil && !matched || reg.route != nil && first.Kind() == "string" {
 		return nil, nil
 	}
-	if method != "USE" && reg.route == nil && reg.receiver.Kind() != "call_expression" && (len(args) < 2 || !verified && !handlerShaped(args[len(args)-1])) {
+	if method != "USE" && reg.route == nil && !reg.chained && reg.receiver.Kind() != "call_expression" && (len(args) < 2 || !verified && !handlerShaped(args[len(args)-1])) {
 		return nil, nil // app.get("setting") reads a setting
+	}
+	if !verified && (method == "HEAD" || method == "OPTIONS") {
+		return nil, nil // more often a call of a client or a builder
 	}
 	if dynamic || !matched {
 		return nil, []analysis.Gap{{
@@ -314,7 +317,7 @@ func pathArgs(node *sitter.Node, src []byte) (paths []string, dynamic, matched b
 		var out []string
 		for i := uint(0); i < node.NamedChildCount(); i++ {
 			text, ok := pathLiteral(node.NamedChild(i), src)
-			if !ok || !strings.HasPrefix(text, "/") {
+			if !ok || !strings.HasPrefix(text, "/") && text != "*" {
 				return nil, true, true
 			}
 			out = append(out, text)

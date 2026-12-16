@@ -130,6 +130,8 @@ libraries. Asking the decision model "is this object a logger?" would find more.
 - **The price: more lines in Review**, also harmless ones. Examples: `uuid.uuid4()`, `time.time()`, `response.status_code`, a request field, a parameter
   of a helper that logs, the result of a project function, a dictionary that is built before the line, a counter of `while`, each variable
   in PHP. The decision model gets a question for these lines in the next change; without the model they stay in Review.
+- **A second use of a trusted name in the file can lead to Review**, when the check does not know it as a plain read: a destructured parameter
+  or a parameter name in a type (`run(log: pino.Logger): void`), a `match` pattern, JSX, the same `from` import twice. No form is added for these.
 - A configured value that is logged in a call of its own and sent in a way that Code Scan does not see gives no record. Rule 2 covers only
   project code that is not followed.
 
@@ -186,4 +188,4 @@ statement about a form is checked with a small scan first.
   JavaScript file was read there, and each review found one more way in which that file can give another logger than the one that was read.
 - 2026-12-16, after review 6: in Python only the module `logging` makes a harmless logger. The name of a trusted function or logger has
   only its own import or no binding in the file.
-- 2026-12-16, after review 7: a name in a type is no binding, except the name of a class. `print` is trusted only as the builtin.
+- 2026-12-16, after review 7: the name of a type is no binding, except that of a class; a parameter name in a type still counts. `print` is trusted only as the builtin.

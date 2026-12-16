@@ -1,0 +1,1425 @@
+{
+  "finding_types": [
+    {
+      "id": "dom-xss",
+      "label": "Client-side XSS",
+      "description": "Browser or API data reaches a DOM or framework rendering operation in an active output context.",
+      "interpretation": "Client entries identify browser sources and verified sinks. Raw flows are construction findings; unknown origin, trust-to-template linkage or API response mapping remains Review. Framework defaults can protect a specific output.",
+      "remediation": "Prefer text APIs and default framework escaping/sanitization. Sanitize rich HTML before rendering, remove unnecessary trust bypasses and verify API origins.",
+      "coverage": "bounded browser DOM and Angular/React/Vue analysis"
+    },
+    {
+      "id": "rendering-flow-review",
+      "label": "Rendering Flow Review",
+      "description": "Data returned by an API needs its browser consumer linked before a rendering claim can be assessed.",
+      "interpretation": "JSON output alone is not an XSS sink or a vulnerability. This record is incomplete flow context for further analysis.",
+      "remediation": "Locate the browser consumer, establish its output context and protections, and assess that rendering flow before changing API data handling.",
+      "coverage": "bounded API response evidence"
+    },
+    {
+      "id": "sql-injection",
+      "label": "SQL Injection",
+      "description": "Input changes executable SQL structure instead of remaining a data value, potentially changing what the database reads or writes.",
+      "interpretation": "An SQL Injection pill identifies the risk family being reviewed. String-built executable SQL is poor practice to remediate even without a proven exploit; a library-managed search value may remain unresolved. The finding status and evidence determine the actual claim. The pill alone does not confirm injection.",
+      "remediation": "Use the verified driver's parameter-binding API for values. Review dynamic identifiers separately. Keep business-field validation independent of query-structure protection.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "nosql-injection",
+      "label": "NoSQL Injection",
+      "description": "Untrusted input changes a NoSQL query's operators, selector structure, or executable expression rather than remaining an allowed data value.",
+      "interpretation": "Executable $where string construction is poor practice to refactor even without a proven exploit. An unmodeled document constraint alone is Review, not an established defect. Inspect actual value types, keys, transformations, library behavior, and the named status.",
+      "remediation": "Prefer data-only query APIs, constrain scalar slots and permitted keys/operators, and avoid building executable $where strings from input.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "command-injection",
+      "label": "Command Injection",
+      "description": "Request-controlled values reach an operating-system process: shell command text, the executable, a separate argument or process shell configuration.",
+      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A confirmed record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
+      "remediation": "Prefer eliminating process execution. Otherwise use a fixed trusted absolute executable, pass values as separate arguments with the shell disabled, and enforce utility-specific constraints such as a finite set of permitted values. Do not rely on stripping punctuation or on `--` as a universal option terminator.",
+      "coverage": "bounded Node child_process and Python os/subprocess analysis"
+    },
+    {
+      "id": "path-traversal",
+      "label": "Path Traversal",
+      "description": "A request-controlled value selects the file a read or write operation opens, so '..' segments, an absolute path or an unconstrained name can reach files outside the intended directory.",
+      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A confirmed record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
+      "remediation": "Select files by a trusted identifier or a finite allow-list. Otherwise resolve the final path and enforce a path-component-boundary containment check against the trusted directory before the operation, and decide deliberately how symbolic links are treated.",
+      "coverage": "bounded Node fs and Python open/io.open/pathlib read and write analysis"
+    },
+    {
+      "id": "input-validation",
+      "label": "Input Validation",
+      "description": "Server-side checks enforce the business requirements for a field, such as required presence, runtime type, permitted format, range, or length.",
+      "interpretation": "Poor input validation means an applicable requirement is not adequately enforced. This neutral family label also covers unresolved checks and supported protection: no validator identified in an analyzed slice is not proof that every execution path lacks validation. Free-text punctuation is not itself a defect.",
+      "remediation": "Define field-specific requirements and enforce them before use on all applicable paths. Verify guard behavior and middleware. Apply destination-specific protection separately.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "account-creation-validation",
+      "label": "Account Creation Validation",
+      "description": "Required account fields and enforcing guards must be checked before an account is persisted.",
+      "interpretation": "Review field requirements, conditional bypasses, and generated persistence behavior. A modeled create operation alone does not prove a registration bypass.",
+      "remediation": "Enforce required fields before persistence, terminate rejected paths, add appropriate database constraints, and test the persisted result.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "server-side-request-forgery",
+      "label": "Server-Side Request Forgery",
+      "description": "A request-controlled value chooses the destination of an outbound HTTP request the server makes, so it can reach hosts the requester cannot reach directly.",
+      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A confirmed record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
+      "remediation": "Select destinations from a fixed table of trusted URLs. Otherwise parse the URL, allow-list scheme and host before the request, and disable or re-check redirects.",
+      "coverage": "bounded global fetch, axios and Python requests/httpx/urllib destination analysis"
+    },
+    {
+      "id": "outbound-request-safety",
+      "label": "Outbound Request Safety",
+      "description": "Input used in an outbound request may affect its destination, headers, or other request values. Unrestricted destination control can lead to server-side request forgery (SSRF).",
+      "interpretation": "The current scanner records bounded outbound-use evidence. A pill does not establish SSRF, destination reachability, or complete response-flow analysis.",
+      "remediation": "Verify allowed destinations and protocols, redirect handling, network boundaries, and sensitive request values for the specific HTTP client.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "reflected-xss",
+      "label": "Reflected XSS",
+      "description": "Request-controlled content is reflected into a browser response in a context that allows it to execute as script.",
+      "interpretation": "Request input reaches an HTML response or template output. Raw output is a construction finding; unknown context or sanitizers remain Review. Escaping protects only its modeled output context. Runtime exploitation is not implied.",
+      "remediation": "Use context-appropriate output encoding and safe template or DOM APIs. Input validation alone does not replace correct output handling.",
+      "coverage": "bounded server response and template analysis"
+    },
+    {
+      "id": "stored-xss",
+      "label": "Stored XSS",
+      "description": "Untrusted data is persisted and later rendered in an active browser context.",
+      "interpretation": "A matching model and field link source writes to rendering reads. Unresolved write origins remain Review; a verified raw path is a construction finding. A dependency version alone does not establish a reachable XSS flow.",
+      "remediation": "Preserve the intended stored data; apply context-appropriate escaping or maintained sanitization at every rendering sink, and review existing stored content.",
+      "coverage": "bounded model-field write/read and server template analysis"
+    },
+    {
+      "id": "sensitive-data-logging",
+      "label": "Sensitive Data Logging",
+      "description": "Logs expose credentials, tokens, personal information, or other sensitive values to readers or storage that should not receive them.",
+      "interpretation": "Covers verified console and winston calls in analyzed route handlers that receive request values with credential or personal-data evidence. A field name is a hint for review, not proof; Authorization and Cookie headers are credentials by HTTP semantics. Morgan request logging that records URLs is checked against credentials read from the query string. Constant messages are not leaks. Non-request secrets and logger redaction configuration are not yet analyzed.",
+      "remediation": "Avoid logging secrets; minimize sensitive fields and apply verified redaction before emission. Review log access and retention.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "sensitive-operation-review",
+      "label": "Sensitive Operation Review",
+      "description": "A possible sensitive use was recorded but does not yet map to a more specific supported risk family.",
+      "interpretation": "This is an analysis category. Inspect the evidence and missing operation semantics before making a security claim.",
+      "remediation": "Resolve the source, operation, API behavior, and required protection before selecting a fix.",
+      "coverage": "bounded analysis"
+    }
+  ],
+  "presentation_version": 7,
+  "findings": [
+    {
+      "type_ids": [
+        "command-injection"
+      ],
+      "id": "finding:candidate:v1:9bb1a7da1a4da94465f66073599ee5eb7e31d722b209ac7f6e46f2399011a8fc",
+      "use_id": "candidate:v1:9bb1a7da1a4da94465f66073599ee5eb7e31d722b209ac7f6e46f2399011a8fc",
+      "entry_id": "entry:v1:efe4d1b2219468c0c477b0610ac33c26fe3b7bcc6c0884b7c5ae008ead7a6f1d",
+      "invocation_context_id": "invocation:v1:808ad3cea8c3963f03b7355b150d309cb8fe930d44c545349d95f2587630e521",
+      "record_type": "finding",
+      "status": "confirmed_vulnerability",
+      "title": "Command injection supported by source analysis",
+      "summary": "A request-derived value reaches shell command text of system with no established constraint. This is a static source judgment under the declared posix assumption, not runtime exploitation or independent Findings Review. Remediate the process operand named by the evidence; shell syntax, executable and arguments are separate facets.",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Command assessment: shell syntax vulnerable, executable Not applicable to this claim, arguments Not applicable to this claim, guard bypass Not applicable to this claim, coverage incomplete. Scanner policy: A consistent shell syntax (CWE-78) answer is supported by an independent source-to-operand path with a verified system binding under the declared posix assumption. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation or independent Findings Review.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The execution assumption is posix; unresolved sibling paths, if any, remain separate blocking or coverage records.",
+      "recommendations": {
+        "title": "Repair this process invocation",
+        "actions": [
+          "At item.php:2, change operand shell_command of system('ping -c 1 ' . $_GET['host']). Do not strip arbitrary punctuation, label an argument array safe by itself, or rely on quoting without an enforced constraint.",
+          "Prefer eliminating process execution by using a library API for the task.",
+          "Otherwise use a fixed trusted absolute executable, disable the shell, and pass each value as a separate argument.",
+          "Constrain each value with a utility-specific, enforced rule such as a finite set of permitted literals that cannot be option syntax, rejecting before the call. `--` is not a universal option terminator."
+        ],
+        "example_status": "no automatic patch; no verified fix is exported"
+      },
+      "strategy": {
+        "primary": "constrain-the-process-call",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "shell_syntax_protection": "vulnerable"
+        },
+        "reason": null
+      },
+      "assessment_state": "completed"
+    },
+    {
+      "type_ids": [
+        "sql-injection",
+        "input-validation"
+      ],
+      "id": "finding:candidate:v1:baff45371a85822c3b922bd80a49bf747da2a67a4d5cafe8f14213480668f25a",
+      "use_id": "candidate:v1:baff45371a85822c3b922bd80a49bf747da2a67a4d5cafe8f14213480668f25a",
+      "entry_id": "entry:v1:efe4d1b2219468c0c477b0610ac33c26fe3b7bcc6c0884b7c5ae008ead7a6f1d",
+      "invocation_context_id": "invocation:v1:808ad3cea8c3963f03b7355b150d309cb8fe930d44c545349d95f2587630e521",
+      "record_type": "finding",
+      "status": "confirmed_vulnerability",
+      "title": "SQL injection supported by source analysis",
+      "summary": "The supplied source and injection-specific assessment establish that request input can affect query syntax or selector structure in the stated analysis scope. Remediate the injection using the verified database API; the underlying construction-practice concern is included in this one finding.",
+      "input_validation": "Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: No complete business-policy enforcement established for GET.id Model validation answer: Inconclusive. This operation-level answer is not an independent field-policy finding.",
+      "use_protection": "Assessed injection/use protection: insufficient. Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Separate input data from SQL structure",
+        "actions": [
+          "Change the observed operation at item.php:4: mysqli_query($db, 'SELECT * FROM item WHERE id = ' . $_GET['id'])",
+          "Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.",
+          "Pass untrusted values through the verified driver's parameter-binding API. Keep SQL query, update, and insert structure separate from data. Review NoSQL APIs separately.",
+          "Restrict each field as far as its business requirement allows. A string or length check is not injection protection. A comment or other free-text field may contain any character, so the sink construction is the injection control.",
+          "Add regression cases for normal input, rejected malformed input and query-structure preservation; resolve inconclusive guard and binding evidence before applying a fix."
+        ],
+        "example_status": "not_generated; driver-specific adaptation and tests required"
+      },
+      "strategy": {
+        "primary": "bind-values",
+        "also": [
+          "map-names-to-a-list"
+        ],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "injection_protection": "vulnerable"
+        },
+        "reason": null
+      },
+      "assessment_state": "completed"
+    }
+  ],
+  "selected_scope": {},
+  "schema_version": 4,
+  "root": "app",
+  "registrations": [
+    {
+      "id": "registration:v1:84717b60a3e01844ea8e6d3f3571c97381d631c54e6b48dff2ed9655021d8689",
+      "entry_id": "entry:v1:efe4d1b2219468c0c477b0610ac33c26fe3b7bcc6c0884b7c5ae008ead7a6f1d",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "",
+        "span": {
+          "file": "item.php",
+          "start_line": 1,
+          "end_line": 5,
+          "start_byte": 0,
+          "end_byte": 172
+        },
+        "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+      },
+      "framework": "php"
+    }
+  ],
+  "dispatch_bindings": [
+    {
+      "id": "dispatch:v1:ab17910590d3e7cf2152e28e7e0c738d6f0331591d6c92d98d1f12644d05b5f5",
+      "entry_id": "entry:v1:efe4d1b2219468c0c477b0610ac33c26fe3b7bcc6c0884b7c5ae008ead7a6f1d",
+      "registration_id": "registration:v1:84717b60a3e01844ea8e6d3f3571c97381d631c54e6b48dff2ed9655021d8689",
+      "callable_id": "callable:v1:1024cf63c7cb8788f59b199476644d063482d5fae06cd390c135acd36476affd",
+      "mechanism": "server_file_mapping",
+      "resolution": "resolved",
+      "stage": 0
+    }
+  ],
+  "callables": [
+    {
+      "id": "callable:v1:1024cf63c7cb8788f59b199476644d063482d5fae06cd390c135acd36476affd",
+      "language": "php",
+      "definition": {
+        "kind": "invoked_callable",
+        "text": "\u003c?php\nsystem('ping -c 1 ' . $_GET['host']);\n$db = mysqli_connect('localhost', 'app', '', 'app');\n$rows = mysqli_query($db, 'SELECT * FROM item WHERE id = ' . $_GET['id']);\n",
+        "span": {
+          "file": "item.php",
+          "start_line": 1,
+          "end_line": 5,
+          "start_byte": 0,
+          "end_byte": 172
+        },
+        "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+      }
+    }
+  ],
+  "invocation_contexts": [
+    {
+      "id": "invocation:v1:808ad3cea8c3963f03b7355b150d309cb8fe930d44c545349d95f2587630e521",
+      "entry_id": "entry:v1:efe4d1b2219468c0c477b0610ac33c26fe3b7bcc6c0884b7c5ae008ead7a6f1d",
+      "dispatch_binding_id": "dispatch:v1:ab17910590d3e7cf2152e28e7e0c738d6f0331591d6c92d98d1f12644d05b5f5",
+      "controls": [
+        {
+          "invocation_context_id": "invocation:v1:808ad3cea8c3963f03b7355b150d309cb8fe930d44c545349d95f2587630e521",
+          "dispatch_binding_id": "dispatch:v1:ab17910590d3e7cf2152e28e7e0c738d6f0331591d6c92d98d1f12644d05b5f5",
+          "evidence": {
+            "kind": "invoked_callable",
+            "text": "\u003c?php\nsystem('ping -c 1 ' . $_GET['host']);\n$db = mysqli_connect('localhost', 'app', '', 'app');\n$rows = mysqli_query($db, 'SELECT * FROM item WHERE id = ' . $_GET['id']);\n",
+            "span": {
+              "file": "item.php",
+              "start_line": 1,
+              "end_line": 5,
+              "start_byte": 0,
+              "end_byte": 172
+            },
+            "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+          }
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "entry:v1:efe4d1b2219468c0c477b0610ac33c26fe3b7bcc6c0884b7c5ae008ead7a6f1d",
+      "kind": "http",
+      "name": "FILE /item.php",
+      "instance_id": "php:item.php:07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f",
+      "location": {
+        "kind": "entry_registration",
+        "text": "",
+        "span": {
+          "file": "item.php",
+          "start_line": 1,
+          "end_line": 5,
+          "start_byte": 0,
+          "end_byte": 172
+        },
+        "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+      },
+      "http": {
+        "source_path": "item.php",
+        "framework": "php",
+        "path": "/item.php"
+      }
+    }
+  ],
+  "uses": [
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "php",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "",
+          "span": {
+            "file": "item.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 172
+          },
+          "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "$_GET['host']",
+              "span": {
+                "file": "item.php",
+                "start_line": 2,
+                "end_line": 2,
+                "start_byte": 28,
+                "end_byte": 41
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            },
+            "transfers": [
+              {
+                "kind": "string_construction",
+                "text": "'ping -c 1 ' . $_GET['host']",
+                "span": {
+                  "file": "item.php",
+                  "start_line": 2,
+                  "end_line": 2,
+                  "start_byte": 13,
+                  "end_byte": 41
+                },
+                "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+              }
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "kind": "invoked_callable",
+            "text": "\u003c?php\nsystem('ping -c 1 ' . $_GET['host']);\n$db = mysqli_connect('localhost', 'app', '', 'app');\n$rows = mysqli_query($db, 'SELECT * FROM item WHERE id = ' . $_GET['id']);\n",
+            "span": {
+              "file": "item.php",
+              "start_line": 1,
+              "end_line": 5,
+              "start_byte": 0,
+              "end_byte": 172
+            },
+            "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+          },
+          {
+            "kind": "entry_registration",
+            "text": "",
+            "span": {
+              "file": "item.php",
+              "start_line": 1,
+              "end_line": 5,
+              "start_byte": 0,
+              "end_byte": 172
+            },
+            "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+          },
+          {
+            "kind": "command_operand",
+            "text": "'ping -c 1 ' . $_GET['host']",
+            "span": {
+              "file": "item.php",
+              "start_line": 2,
+              "end_line": 2,
+              "start_byte": 13,
+              "end_byte": 41
+            },
+            "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "system",
+            "span": {
+              "file": "item.php",
+              "start_line": 2,
+              "end_line": 2,
+              "start_byte": 6,
+              "end_byte": 12
+            },
+            "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.command",
+          "version": "1",
+          "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+        },
+        "components": [
+          {
+            "id": "api.php-program-execution-v1",
+            "version": "1",
+            "digest": "9d8501e03ce707916812462313859efd4e32d1fd4eaa6b7197f51504aca4b9f6"
+          },
+          {
+            "id": "claim.command",
+            "version": "1",
+            "digest": "416d838d7588522148772cf3c76e2ee83c38db1c07b729c0b8a447ac9593eb5d"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "03f0809dda0170820f7a3c8aa0d6148173f4c37a8c0c7be803177778cda166bc"
+          },
+          {
+            "id": "evidence.command",
+            "version": "1",
+            "digest": "50f6a90b0528b6a2b986cb6b9d36a93e864f681d8bb44d5cd566245a7086ea97"
+          },
+          {
+            "id": "flow.command",
+            "version": "1",
+            "digest": "1076e8d524e4bcddc9e123b58df8a4aa194fb1f49a830cccb5f6b465872490ea"
+          },
+          {
+            "id": "language.command.php",
+            "version": "1",
+            "digest": "f21b6b81af29b4a0eee4ee0138d23a009e91d1a95ffe3dbb0f4f14cd11f2bd02"
+          },
+          {
+            "id": "pack.command",
+            "version": "1",
+            "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+          },
+          {
+            "id": "source.php-input-v1",
+            "version": "1",
+            "digest": "aa199b876a144142a9b400c01c1c3a7cb26537386ce60090455a9ea4307aca58"
+          }
+        ],
+        "digest": "0e738aed8cd7f85a6395ba21fd31b92d419fca3be240121dd28b728a2abc2851",
+        "required": [
+          "command_operands",
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "execution_configuration",
+          "input_source",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "bounded static adapters only; POSIX is a declared assumption, not inferred from the scanner host",
+          "existing bounded PHP adapters; runtime types remain unknown; unresolved helper bodies, loops and dynamic includes retain existing gaps",
+          "runtime/library version not inferred; only the verified operation and operand contract applies",
+          "supported transfers: direct assignment, string concatenation/templates, regex capture, supported helper parameters and branches; unsupported calls, spreads and *args/**kwargs stay gaps",
+          "unknown relevant pre-sink helpers, mutable operands, dispatch or guards block the affected witness; unrelated response/output gaps do not",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "command": {
+        "operation": "system",
+        "contract_id": "php-program-execution-v1",
+        "platform": "posix",
+        "api_shell_mode": "enabled",
+        "effective_shell_mode": "enabled",
+        "argv_shape": "none",
+        "operands": [
+          {
+            "slot": "shell_command",
+            "dependencies": [
+              0
+            ],
+            "context": [
+              0
+            ],
+            "dynamic": true
+          }
+        ],
+        "paths": [
+          {
+            "dependency": 0,
+            "operand": "shell_command",
+            "protection": "raw"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "php-program-execution-v1",
+        "library": "php",
+        "semantics": "system, exec, shell_exec, passthru, popen and proc_open pass their command-string argument to the platform shell (/bin/sh -c on POSIX); the backtick operator is shell_exec. Request text in that operand can add commands, substitutions, redirection and separators. exec's second (output array) and third (status) arguments are results, not command text; popen's mode and proc_open's descriptor-specification arrays are configuration, not command text. escapeshellarg quotes one argument and escapeshellcmd escapes shell metacharacters: they are argument-quoting controls on the value they wrap, never evidence that an already-constructed command string is safe. This contract is not evidence of the deployed platform.",
+        "reference": "https://www.php.net/manual/en/function.system.php"
+      },
+      "completeness": {
+        "claim_kind": "command_execution",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "command_operands",
+          "execution_configuration",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "command_operands": [
+            {
+              "kind": "command_operand",
+              "text": "'ping -c 1 ' . $_GET['host']",
+              "span": {
+                "file": "item.php",
+                "start_line": 2,
+                "end_line": 2,
+                "start_byte": 13,
+                "end_byte": 41
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "operation",
+              "text": "system('ping -c 1 ' . $_GET['host'])",
+              "span": {
+                "file": "item.php",
+                "start_line": 2,
+                "end_line": 2,
+                "start_byte": 6,
+                "end_byte": 42
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            },
+            {
+              "kind": "invoked_callable",
+              "text": "\u003c?php\nsystem('ping -c 1 ' . $_GET['host']);\n$db = mysqli_connect('localhost', 'app', '', 'app');\n$rows = mysqli_query($db, 'SELECT * FROM item WHERE id = ' . $_GET['id']);\n",
+              "span": {
+                "file": "item.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 172
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            },
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "item.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 172
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "item.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 172
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "item.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 172
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            }
+          ],
+          "execution_configuration": [
+            {
+              "kind": "operation",
+              "text": "system('ping -c 1 ' . $_GET['host'])",
+              "span": {
+                "file": "item.php",
+                "start_line": 2,
+                "end_line": 2,
+                "start_byte": 6,
+                "end_byte": 42
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "$_GET['host']",
+              "span": {
+                "file": "item.php",
+                "start_line": 2,
+                "end_line": 2,
+                "start_byte": 28,
+                "end_byte": 41
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "invoked_callable",
+              "text": "\u003c?php\nsystem('ping -c 1 ' . $_GET['host']);\n$db = mysqli_connect('localhost', 'app', '', 'app');\n$rows = mysqli_query($db, 'SELECT * FROM item WHERE id = ' . $_GET['id']);\n",
+              "span": {
+                "file": "item.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 172
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "system",
+              "span": {
+                "file": "item.php",
+                "start_line": 2,
+                "end_line": 2,
+                "start_byte": 6,
+                "end_byte": 12
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "Bounded PHP source-to-process flow; every listed operation passes its command string to a shell."
+      },
+      "id": "candidate:v1:9bb1a7da1a4da94465f66073599ee5eb7e31d722b209ac7f6e46f2399011a8fc",
+      "entry_id": "entry:v1:efe4d1b2219468c0c477b0610ac33c26fe3b7bcc6c0884b7c5ae008ead7a6f1d",
+      "invocation_context_id": "invocation:v1:808ad3cea8c3963f03b7355b150d309cb8fe930d44c545349d95f2587630e521",
+      "kind": "command_execution_candidate",
+      "sink": {
+        "kind": "command_execution_candidate",
+        "text": "system('ping -c 1 ' . $_GET['host'])",
+        "span": {
+          "file": "item.php",
+          "start_line": 2,
+          "end_line": 2,
+          "start_byte": 6,
+          "end_byte": 42
+        },
+        "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "shell_command",
+          "source": {
+            "kind": "input_source",
+            "text": "$_GET['host']",
+            "span": {
+              "file": "item.php",
+              "start_line": 2,
+              "end_line": 2,
+              "start_byte": 28,
+              "end_byte": 41
+            },
+            "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+          },
+          "transfers": [
+            {
+              "kind": "string_construction",
+              "text": "'ping -c 1 ' . $_GET['host']",
+              "span": {
+                "file": "item.php",
+                "start_line": 2,
+                "end_line": 2,
+                "start_byte": 13,
+                "end_byte": 41
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "invoked_callable",
+          "text": "\u003c?php\nsystem('ping -c 1 ' . $_GET['host']);\n$db = mysqli_connect('localhost', 'app', '', 'app');\n$rows = mysqli_query($db, 'SELECT * FROM item WHERE id = ' . $_GET['id']);\n",
+          "span": {
+            "file": "item.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 172
+          },
+          "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+        },
+        {
+          "kind": "entry_registration",
+          "text": "",
+          "span": {
+            "file": "item.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 172
+          },
+          "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+        },
+        {
+          "kind": "command_operand",
+          "text": "'ping -c 1 ' . $_GET['host']",
+          "span": {
+            "file": "item.php",
+            "start_line": 2,
+            "end_line": 2,
+            "start_byte": 13,
+            "end_byte": 41
+          },
+          "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "system",
+          "span": {
+            "file": "item.php",
+            "start_line": 2,
+            "end_line": 2,
+            "start_byte": 6,
+            "end_byte": 12
+          },
+          "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+        }
+      ],
+      "gaps": [],
+      "assessment": {
+        "request_digest": "5af3a245ab7927cdf06a2514d9909da966791378ba1a7d15d01510d7080f85ae",
+        "answer_details": {
+          "argument_control": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.9
+              }
+            ]
+          },
+          "executable_control": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.9
+              }
+            ]
+          },
+          "guard_bypass": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.9
+              }
+            ]
+          },
+          "protection_coverage": {
+            "choice": "incomplete",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "incomplete",
+                "probability": 0.9
+              }
+            ]
+          },
+          "shell_syntax_protection": {
+            "choice": "vulnerable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "vulnerable",
+                "probability": 0.9
+              }
+            ]
+          }
+        },
+        "finding_status": "confirmed_vulnerability",
+        "answers": {
+          "argument_control": "not_applicable",
+          "executable_control": "not_applicable",
+          "guard_bypass": "not_applicable",
+          "protection_coverage": "incomplete",
+          "shell_syntax_protection": "vulnerable"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "command-components-v5",
+        "protection": "insufficient",
+        "reason": "A consistent shell syntax (CWE-78) answer is supported by an independent source-to-operand path with a verified system binding under the declared posix assumption. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation or independent Findings Review."
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "php",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "",
+          "span": {
+            "file": "item.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 172
+          },
+          "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "$_GET['id']",
+              "span": {
+                "file": "item.php",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 158,
+                "end_byte": 169
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            },
+            "transfers": [
+              {
+                "kind": "string_construction",
+                "text": "'SELECT * FROM item WHERE id = ' . $_GET['id']",
+                "span": {
+                  "file": "item.php",
+                  "start_line": 4,
+                  "end_line": 4,
+                  "start_byte": 123,
+                  "end_byte": 169
+                },
+                "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+              }
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "kind": "invoked_callable",
+            "text": "\u003c?php\nsystem('ping -c 1 ' . $_GET['host']);\n$db = mysqli_connect('localhost', 'app', '', 'app');\n$rows = mysqli_query($db, 'SELECT * FROM item WHERE id = ' . $_GET['id']);\n",
+            "span": {
+              "file": "item.php",
+              "start_line": 1,
+              "end_line": 5,
+              "start_byte": 0,
+              "end_byte": 172
+            },
+            "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+          },
+          {
+            "kind": "entry_registration",
+            "text": "",
+            "span": {
+              "file": "item.php",
+              "start_line": 1,
+              "end_line": 5,
+              "start_byte": 0,
+              "end_byte": 172
+            },
+            "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "mysqli_connect('localhost', 'app', '', 'app')",
+            "span": {
+              "file": "item.php",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 50,
+              "end_byte": 95
+            },
+            "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "mysqli_query",
+            "span": {
+              "file": "item.php",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 105,
+              "end_byte": 117
+            },
+            "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "query_text_interpolated",
+            "detail": "PHP string interpolation constructs executable SQL text",
+            "at": {
+              "file": "item.php",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 105,
+              "end_byte": 170
+            }
+          },
+          {
+            "kind": "input_validation_absent",
+            "detail": "No complete business-policy enforcement established for GET.id",
+            "at": {
+              "file": "item.php",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 105,
+              "end_byte": 170
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.sql",
+          "version": "1",
+          "digest": "ee533c53ed669ad9cc0ae19e732784e9c6992d8dcc9107237f0f02e71dce4048"
+        },
+        "components": [
+          {
+            "id": "api.php-mysqli-v1",
+            "version": "1",
+            "digest": "24b8cd235ff333298e1da0f5e0264d12f1867f3225fb586b609346632a0b8abf"
+          },
+          {
+            "id": "claim.sql",
+            "version": "1",
+            "digest": "fd51866e668d7ff8035fb2f884a70e2d9110f1fb20551bed084d5665b526f570"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "a183b3e75baf1e86c9fb2f9c2cc1e220eaa0486131344e42ddeaf45ce669feb2"
+          },
+          {
+            "id": "evidence.sql",
+            "version": "1",
+            "digest": "01bd2c0a5ecf255c59d245ee18febf72777708b3a579742c44454d0fe1ee2a6e"
+          },
+          {
+            "id": "flow.local",
+            "version": "1",
+            "digest": "258967dec85bb0c4459c0cb9996d7ab1caa3855ae8c145fd0dc31fb2733a3968"
+          },
+          {
+            "id": "language.php",
+            "version": "2",
+            "digest": "29b5dcc2892c5a180c32922fe1489b10bb70f8d09a517042b853f1aaa86e2249"
+          },
+          {
+            "id": "pack.sql",
+            "version": "1",
+            "digest": "ee533c53ed669ad9cc0ae19e732784e9c6992d8dcc9107237f0f02e71dce4048"
+          },
+          {
+            "id": "source.php-input-v1",
+            "version": "1",
+            "digest": "b11deabd768d7a78ee0bfdd157b1765f53d8b1201a02245b67334afbc4d7af3b"
+          }
+        ],
+        "digest": "a2276ded2376db69571f6307e30ae312e72012e2d91def5870db08b22794f346",
+        "required": [
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "input_source",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "existing bounded PHP adapters; runtime types remain unknown; unresolved helper bodies, loops and dynamic includes retain existing gaps",
+          "library version not inferred; only existing verified operation/operand contract applies",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "api_model": {
+        "id": "php-mysqli-v1",
+        "library": "mysqli",
+        "semantics": "mysqli_query and mysqli::query execute every statement in their SQL text argument (argument 1 in the procedural form; the connection provenance is supplied separately). mysqli_multi_query runs multiple semicolon-separated statements. mysqli_prepare compiles one statement with ? placeholders; mysqli_stmt_bind_param/execute supply separate values for those placeholders and cannot protect SQL already interpolated into the prepared text. mysqli_real_escape_string escapes SQL syntax for the current connection charset; it is a value transform recorded as evidence, never a binding or a protection verdict, and it does not escape identifiers. Connection/cursor provenance is supplied separately; this contract is not evidence that the caller uses it correctly.",
+        "reference": "https://www.php.net/manual/en/mysqli.query.php"
+      },
+      "check": {
+        "id": "automatic-php-query",
+        "path": "/item.php",
+        "kind": "sql_query",
+        "fields": [
+          "id"
+        ],
+        "validation": "Assess only requirements established by supplied server code and source-backed form-field policy. A browser form can declare a requirement but does not enforce it on direct HTTP requests. Missing business requirements remain uncertain.",
+        "protection": "Request values must remain data and must not change SQL syntax. Bound values and dynamic identifiers are separate slots."
+      },
+      "completeness": {
+        "claim_kind": "injection",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "control_flow": [
+            {
+              "kind": "operation",
+              "text": "mysqli_query($db, 'SELECT * FROM item WHERE id = ' . $_GET['id'])",
+              "span": {
+                "file": "item.php",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 105,
+                "end_byte": 170
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            },
+            {
+              "kind": "invoked_callable",
+              "text": "\u003c?php\nsystem('ping -c 1 ' . $_GET['host']);\n$db = mysqli_connect('localhost', 'app', '', 'app');\n$rows = mysqli_query($db, 'SELECT * FROM item WHERE id = ' . $_GET['id']);\n",
+              "span": {
+                "file": "item.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 172
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            },
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "item.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 172
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "item.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 172
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "item.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 172
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "$_GET['id']",
+              "span": {
+                "file": "item.php",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 158,
+                "end_byte": 169
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "invoked_callable",
+              "text": "\u003c?php\nsystem('ping -c 1 ' . $_GET['host']);\n$db = mysqli_connect('localhost', 'app', '', 'app');\n$rows = mysqli_query($db, 'SELECT * FROM item WHERE id = ' . $_GET['id']);\n",
+              "span": {
+                "file": "item.php",
+                "start_line": 1,
+                "end_line": 5,
+                "start_byte": 0,
+                "end_byte": 172
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            }
+          ],
+          "query_text": [
+            {
+              "kind": "query_text",
+              "text": "'SELECT * FROM item WHERE id = ' . $_GET['id']",
+              "span": {
+                "file": "item.php",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 123,
+                "end_byte": 169
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "mysqli_connect('localhost', 'app', '', 'app')",
+              "span": {
+                "file": "item.php",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 50,
+                "end_byte": 95
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            },
+            {
+              "kind": "sink_binding",
+              "text": "mysqli_query",
+              "span": {
+                "file": "item.php",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 105,
+                "end_byte": 117
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [
+          {
+            "kind": "query_text_interpolated",
+            "detail": "PHP string interpolation constructs executable SQL text",
+            "at": {
+              "file": "item.php",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 105,
+              "end_byte": 170
+            }
+          },
+          {
+            "kind": "input_validation_absent",
+            "detail": "No complete business-policy enforcement established for GET.id",
+            "at": {
+              "file": "item.php",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 105,
+              "end_byte": 170
+            }
+          }
+        ],
+        "scope": "Bounded PHP source-to-operation flow; SQL text and bound parameters have separate roles."
+      },
+      "id": "candidate:v1:baff45371a85822c3b922bd80a49bf747da2a67a4d5cafe8f14213480668f25a",
+      "entry_id": "entry:v1:efe4d1b2219468c0c477b0610ac33c26fe3b7bcc6c0884b7c5ae008ead7a6f1d",
+      "invocation_context_id": "invocation:v1:808ad3cea8c3963f03b7355b150d309cb8fe930d44c545349d95f2587630e521",
+      "kind": "sql_query_candidate",
+      "sink": {
+        "kind": "sql_query_candidate",
+        "text": "mysqli_query($db, 'SELECT * FROM item WHERE id = ' . $_GET['id'])",
+        "span": {
+          "file": "item.php",
+          "start_line": 4,
+          "end_line": 4,
+          "start_byte": 105,
+          "end_byte": 170
+        },
+        "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "sql_text",
+          "source": {
+            "kind": "input_source",
+            "text": "$_GET['id']",
+            "span": {
+              "file": "item.php",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 158,
+              "end_byte": 169
+            },
+            "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+          },
+          "transfers": [
+            {
+              "kind": "string_construction",
+              "text": "'SELECT * FROM item WHERE id = ' . $_GET['id']",
+              "span": {
+                "file": "item.php",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 123,
+                "end_byte": 169
+              },
+              "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "invoked_callable",
+          "text": "\u003c?php\nsystem('ping -c 1 ' . $_GET['host']);\n$db = mysqli_connect('localhost', 'app', '', 'app');\n$rows = mysqli_query($db, 'SELECT * FROM item WHERE id = ' . $_GET['id']);\n",
+          "span": {
+            "file": "item.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 172
+          },
+          "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+        },
+        {
+          "kind": "entry_registration",
+          "text": "",
+          "span": {
+            "file": "item.php",
+            "start_line": 1,
+            "end_line": 5,
+            "start_byte": 0,
+            "end_byte": 172
+          },
+          "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "mysqli_connect('localhost', 'app', '', 'app')",
+          "span": {
+            "file": "item.php",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 50,
+            "end_byte": 95
+          },
+          "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "mysqli_query",
+          "span": {
+            "file": "item.php",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 105,
+            "end_byte": 117
+          },
+          "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "query_text_interpolated",
+          "detail": "PHP string interpolation constructs executable SQL text",
+          "at": {
+            "file": "item.php",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 105,
+            "end_byte": 170
+          }
+        },
+        {
+          "kind": "input_validation_absent",
+          "detail": "No complete business-policy enforcement established for GET.id",
+          "at": {
+            "file": "item.php",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 105,
+            "end_byte": 170
+          }
+        }
+      ],
+      "assessment": {
+        "request_digest": "230de7a83483cf3e96350314e9cfa8d02d646644cbf247669b73c140f38618c1",
+        "answer_details": {
+          "injection_protection": {
+            "choice": "vulnerable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "vulnerable",
+                "probability": 0.9
+              }
+            ]
+          },
+          "protection": {
+            "choice": "insufficient",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "insufficient",
+                "probability": 0.9
+              }
+            ]
+          },
+          "validation": {
+            "choice": "uncertain",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "uncertain",
+                "probability": 0.9
+              }
+            ]
+          }
+        },
+        "finding_status": "confirmed_vulnerability",
+        "answers": {
+          "injection_protection": "vulnerable",
+          "protection": "insufficient",
+          "validation": "uncertain"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "sql-components-v4",
+        "protection": "insufficient",
+        "reason": "Source-backed injection claim has required source, binding and path evidence, no declared blockers, and an independent injection-specific insufficient-protection assessment; this is a static judgment, not runtime confirmation."
+      }
+    }
+  ],
+  "gaps": [],
+  "files": [
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "item.php",
+        "start_line": 1,
+        "end_line": 5,
+        "start_byte": 0,
+        "end_byte": 172
+      },
+      "sha256": "07fa56c472e36320806dbf29d1794cda258b16691e5a4449e851942dbac0358f"
+    }
+  ],
+  "limitations": [
+    "ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
+    "Verified Express receiver construction and direct registrations required; chained routes, mount composition and effective middleware are not resolved",
+    "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
+    "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
+    "PHP supports server-mapped file entries with literal and finite-alternative include composition; unresolvable dynamic includes, loops, mutation and whole-program class hierarchies remain gaps",
+    "PHP helper expansion is bounded to depth 4 and 256 calls per entry; framework adapters and template engines are not modeled",
+    "PHP SQL text, command strings, output rendering and file operands are candidate findings, not confirmed vulnerabilities",
+    "Analyzer family selection: skipped [], only [command,sql]. Excluded records remain unassessed; existing deterministic findings are retained. This scope choice is not an assessment.",
+    "Judged 2 distinct candidate signatures across 2 total entry contexts (0 derived across equivalent entry contexts)."
+  ],
+  "analysis_guidelines": [
+    {
+      "id": "php",
+      "version": "2",
+      "languages": [
+        "php"
+      ]
+    }
+  ],
+  "only_families": [
+    "command",
+    "sql"
+  ],
+  "shared_code": {
+    "version": 1,
+    "places": []
+  }
+}

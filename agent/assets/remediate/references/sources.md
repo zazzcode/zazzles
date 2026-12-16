@@ -212,25 +212,20 @@ before editing. Every item, repair or triage, ends with one of the
 [triage dispositions](#triage-investigation-items): `repaired`, `no_change`
 or `needs_owner`.
 
-- **Logging**. Follow `.zazzles/standards/sensitive-data-logging.md` via the
-  project index and [settings guide](project-settings.md). Keep the event useful with a fixed message or approved fields.
-  Use benign fixtures to check every argument and the event count on success
-  and rejection. Keep sensitive values out of evidence. Check the downstream
-  call and response against the contract.
-- **Validation**. Establish the requirement first. Follow the target's
-  indexed rule for the boundary and error behavior. The starter is
-  `input-validation.md`. For a new framework, use `zazzles-spec-builder`
-  and record the choice in the project standard. In `source_only`, hold
-  work requiring a new dependency until authorized and verified.
-- **Query parameters**. Follow the indexed database rule: starter
-  `query-binding.md` for SQL and `document-queries.md` for document
-  databases. Check the same query, user boundaries, intended results
-  and rendered form. Record whether the original finding remains.
-- **Text output**. Follow the indexed renderer rule (starter `text-output.md`).
-  Check literal text, normal interaction and every variant sharing the renderer.
+Open the card the packet names in `finding.strategy.cards`, or match the
+pattern in the [strategy index](strategies/index.md). With more than one
+caller, read the [shared-code guide](shared-code.md) first. For every item:
 
-Keep independent proof for other operations. A test for one route cannot
-establish the behavior of a sibling.
+- Load the indexed project standard via the [settings guide](project-settings.md);
+  starters: `.zazzles/standards/sensitive-data-logging.md`, `input-validation.md`,
+  `query-binding.md`, `document-queries.md`, `text-output.md`. Where it would
+  leave the weakness open, repair the weakness and record the conflict.
+- For a new framework, use `zazzles-spec-builder` and record the choice in the
+  project standard. In `source_only`, hold work requiring a new dependency
+  until authorized and verified.
+- Keep sensitive values out of evidence. Use benign fixtures.
+- Keep independent proof for other operations. A test for one route cannot
+  establish the behavior of a sibling.
 
 ### Check what a plain value reaches
 
@@ -299,6 +294,10 @@ with a test for each distinct ordinary form.
   harmless input shows the weakness, a structural test that the dangerous
   construct is gone plus a behavior test of the ordinary result is enough.
   A confirmed vulnerability needs a behavior test that fails before.
+- Before the disposition, reread your notes on the item. If the reach
+  question is open or answered yes for any caller, or a note names a doubt
+  you did not resolve, it is never `repaired`: repair further, or set
+  `needs_owner` with the question.
 - For a negative control, stash nothing and leave saved copies alone. Copy
   the working file just before, remove the protection, see the named test
   fail, restore the working file from that copy and record the result.

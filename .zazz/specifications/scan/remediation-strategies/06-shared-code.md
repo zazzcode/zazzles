@@ -290,7 +290,10 @@ experiment. Neither is a condition of these drafts.
 ### 6.2 Installed guide `references/shared-code.md`
 
 At most 120 lines, language neutral, examples only in a short language-notes part. It holds section 8 and the fixed
-middleware sentence until 06c. Links to it:
+middleware sentence until 06c. The guide lands first, with the cards of [02](02-strategy-cards.md) on
+`remediate-strategy-cards`, so that their links resolve. Until the packet field of 6.1 lands, it names what an engineer
+can use today: the saved report's shared code list and the packet's `group`, `same_operation` and `linked`. 06b then
+adds the packet field to the guide and to `sources.md`. Links to it:
 
 - `SKILL.md`, one row: "An item with `shared_places`, or a fix in shared code" opens it.
 - `sources.md`, "Read the packet": `group`, `same_operation` and `shared_places` share code, not a repair; open the guide.
@@ -589,4 +592,7 @@ files, 06b about 15, 06c about 12.
     to this pull request.
 - Known limits of rule version 1. Re-exports through `module.exports = require(...)`, Python class methods and
   Express handler factories produce no recorded uses today, so they show no shared place.
-
+- 2026-12-15 · The installed guide of 6.2 and section 8 lands first with 02 (`remediate-strategy-cards`), with the card
+  links, the `SKILL.md` row and a `sources.md` link in "Choose the repair". It promises no packet field; the packet field,
+  its schema, the "Read the packet" sentence and the packet tests stay in 06b. 8.5 uses "another listed wrapper", as the
+  06a entry above asks.

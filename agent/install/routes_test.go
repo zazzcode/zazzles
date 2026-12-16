@@ -43,6 +43,22 @@ func TestInstallRemediationRoutes(t *testing.T) {
 				}
 			})
 		}
+		t.Run(dir+"/strategy cards", func(t *testing.T) {
+			// An item with a strategy opens its card; one without opens the index.
+			var rows []string
+			for row := range strings.SplitSeq(entry, "\n") {
+				if fields := strings.Split(row, "|"); len(fields) == 4 && strings.Contains(fields[1], "code scan item") {
+					rows = append(rows, fields[2])
+				}
+			}
+			if len(rows) != 1 || !strings.Contains(rows[0], "`finding.strategy.cards`") ||
+				strings.Count(rows[0], "](") != 1 || !strings.Contains(rows[0], "](references/strategies/index.md)") {
+				t.Fatalf("want one strategy row to the card and the index, got %v", rows)
+			}
+			if !strings.Contains(entry, "](references/shared-code.md)") || !strings.Contains(entry, "[dependency upgrade strategy](references/strategy.md)") {
+				t.Error("missing the shared-code route or the renamed dependency upgrade route")
+			}
+		})
 		t.Run(dir+"/objective", func(t *testing.T) {
 			body := strings.Join(strings.Fields(entry), " ")
 			for _, want := range []string{"dependency-only", "combined by default", "pre-upgrade", "integrated dependency", "explicit", "source_only", "dependency readiness"} {

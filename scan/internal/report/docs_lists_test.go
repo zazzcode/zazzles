@@ -129,7 +129,7 @@ func TestGeneratedLists(t *testing.T) {
 		{resultsDocPage, "repair-strategies", renderStrategies(t)},
 	} {
 		if err := docblock.Sync(block.page, block.name, docListsCommand, block.body, *updateDocLists); err != nil {
-			t.Error(err)
+			t.Errorf("%v\nNames, pages, links and the languages of a single class are in weaknessClasses in scan/internal/report/docs_lists_test.go.", err)
 		}
 	}
 }
@@ -337,6 +337,10 @@ func renderStrategies(t *testing.T) string {
 	families := map[string][]string{}
 	add := func(strategy, kind string) {
 		name := analysispacks.FamilySlugForKind(kind)
+		if name == "" {
+			t.Errorf("strategy %s is chosen for the kind %s, which no family registers; see strategies.go", strategy, kind)
+			return
+		}
 		if !slices.Contains(families[strategy], name) {
 			families[strategy] = append(families[strategy], name)
 		}

@@ -24,8 +24,8 @@ lines that name the command that rewrites it, for example:
 ```
 
 Text outside the markers stays hand-written. `scan/internal/docblock` replaces and compares a
-block. `tools/mdlint` accepts exactly these two marker forms and still rejects every other HTML
-comment.
+block. `tools/mdlint` accepts the markers of these five blocks, letter for letter, and rejects every
+other HTML comment: a free name could hide an instruction. A new block is added to its list.
 
 | Block | Page | Generated from |
 |---|---|---|
@@ -59,7 +59,7 @@ The scanner, its reports and its help output are unchanged.
 - `-update` rewrites the blocks. `scan/internal/docblock` has its own tests.
 - The documentation-only lane runs both tests when one of their pages changes
   (`tools/testselect`, `docLaneTests`).
-- `tools/mdlint` tests accept the marker lines and reject prose in a marker.
+- `tools/mdlint` tests accept the marker lines and reject prose in a marker and an instruction as a block name or path.
 
 ## Not covered
 

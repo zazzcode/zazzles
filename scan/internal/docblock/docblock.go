@@ -6,7 +6,8 @@
 //	<!-- end generated NAME -->
 //
 // COMMAND is the go test command that rewrites the block. Text outside the
-// markers stays hand-written. tools/mdlint accepts exactly these two forms.
+// markers stays hand-written. tools/mdlint accepts the markers of the blocks it
+// lists, so a new block is added there too.
 package docblock
 
 import (
@@ -33,10 +34,16 @@ func Sync(page, name, command, body string, update bool) error {
 	if err != nil {
 		return err
 	}
-	shown := strings.TrimLeft(page, "./")
+	shown := page
+	for strings.HasPrefix(shown, "../") {
+		shown = strings.TrimPrefix(shown, "../")
+	}
+	if strings.Contains(string(data), "\r\n") {
+		return fmt.Errorf("%s: line ends must be LF", shown)
+	}
 	got, err := Replace(string(data), name, command, body)
 	if err != nil {
-		return fmt.Errorf("%s: %w; add the marker lines, then run %s", shown, err, command)
+		return fmt.Errorf("%s: %w; correct the marker lines, then run %s", shown, err, command)
 	}
 	if got == string(data) {
 		return nil
@@ -44,7 +51,18 @@ func Sync(page, name, command, body string, update bool) error {
 	if update {
 		return os.WriteFile(page, []byte(got), 0o644)
 	}
-	return fmt.Errorf("%s: the generated block %s differs from the code; run %s", shown, name, command)
+	return fmt.Errorf("%s: the generated block %s differs from the code; run %s\n%s", shown, name, command, firstDifference(string(data), got))
+}
+
+// firstDifference shows the first line that differs, as it is and as it should be.
+func firstDifference(page, want string) string {
+	is, should := strings.Split(page, "\n"), strings.Split(want, "\n")
+	for i := range min(len(is), len(should)) {
+		if is[i] != should[i] {
+			return fmt.Sprintf("line %d is:        %s\nline %d should be: %s", i+1, is[i], i+1, should[i])
+		}
+	}
+	return fmt.Sprintf("the page has %d lines, it should have %d", len(is), len(should))
 }
 
 // Replace returns text with the block name set to body.

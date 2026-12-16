@@ -12,13 +12,9 @@ import (
 )
 
 var (
-	commentMarker = regexp.MustCompile(`<!--|-->`)
-	// generatedMarker is the one comment allowed: a whole line that opens or
-	// closes a block a test generates (scan/internal/docblock). Its grammar
-	// holds a block name and a go test command, never prose.
-	generatedMarker = regexp.MustCompile(`^<!-- (?:begin generated [a-z0-9-]+: go test \./[A-Za-z0-9_./-]+ -run \^?[A-Za-z0-9_]+\$? -update|end generated [a-z0-9-]+) -->$`)
-	conflictMarker  = regexp.MustCompile(`^(?:<{7}|\|{7}|>{7})(?:[ \t]|$)`)
-	promptRules     = []struct {
+	commentMarker  = regexp.MustCompile(`<!--|-->`)
+	conflictMarker = regexp.MustCompile(`^(?:<{7}|\|{7}|>{7})(?:[ \t]|$)`)
+	promptRules    = []struct {
 		pattern *regexp.Regexp
 		message string
 	}{
@@ -38,6 +34,25 @@ type sourceLine struct {
 	changed    bool
 }
 
+// generatedMarkers are the only comments allowed: the lines around the blocks
+// that tests generate (scan/internal/docblock). The list is closed, because a
+// free name or path could carry hidden instructions. A new block is added here.
+var generatedMarkers = func() map[string]bool {
+	lists := "go test ./scan/internal/report -run TestGeneratedLists -update"
+	lines := map[string]bool{}
+	for name, command := range map[string]string{
+		"weakness-classes":  lists,
+		"analyzer-families": lists,
+		"finding-statuses":  lists,
+		"repair-strategies": lists,
+		"scan-flags":        "go test ./scan/cli -run TestGeneratedFlags -update",
+	} {
+		lines["<!-- begin generated "+name+": "+command+" -->"] = true
+		lines["<!-- end generated "+name+" -->"] = true
+	}
+	return lines
+}()
+
 // A nil span list means the entire file was added. Unchanged lines supply
 // comment and paragraph context without generating findings on their own.
 func lintProse(kind inputKind, blob []byte, spans []lineSpan, advisory bool, report fileReport) {
@@ -46,7 +61,7 @@ func lintProse(kind inputKind, blob []byte, spans []lineSpan, advisory bool, rep
 	inComment := false
 	for i, line := range lines {
 		commented := inComment
-		if kind == markdown && (inComment || !generatedMarker.Match(line.raw)) {
+		if kind == markdown && (inComment || !generatedMarkers[string(line.raw)]) {
 			for _, marker := range commentMarker.FindAll(line.raw, -1) {
 				inComment = marker[0] == '<'
 				commented = commented || inComment

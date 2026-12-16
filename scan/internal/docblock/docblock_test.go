@@ -32,7 +32,8 @@ func TestSyncNamesTheCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	err := Sync(page, "list", command, "new", false)
-	if err == nil || !strings.Contains(err.Error(), "run "+command) || !strings.Contains(err.Error(), "block list") {
+	if err == nil || !strings.Contains(err.Error(), "run "+command) || !strings.Contains(err.Error(), "block list") ||
+		!strings.Contains(err.Error(), "line 3 is:        old") || !strings.Contains(err.Error(), "line 3 should be: new") {
 		t.Fatalf("stale block: %v", err)
 	}
 	if err := Sync(page, "list", command, "new", true); err != nil {
@@ -43,6 +44,16 @@ func TestSyncNamesTheCommand(t *testing.T) {
 	}
 	if err := Sync(page, "other", command, "new", false); err == nil || !strings.Contains(err.Error(), "run "+command) {
 		t.Fatalf("missing block: %v", err)
+	}
+}
+
+func TestSyncRejectsWindowsLineEnds(t *testing.T) {
+	page := filepath.Join(t.TempDir(), "page.md")
+	if err := os.WriteFile(page, []byte(strings.ReplaceAll(Begin("list", command)+"\n\nnew\n\n"+End("list")+"\n", "\n", "\r\n")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := Sync(page, "list", command, "new", true); err == nil || !strings.Contains(err.Error(), "must be LF") {
+		t.Fatalf("CRLF page: %v", err)
 	}
 }
 

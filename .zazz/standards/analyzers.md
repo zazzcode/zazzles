@@ -196,8 +196,9 @@ called supported ([experiments](scan-design.md#experiments-and-measurement);
   tests stay green without new goldens.
 - [ ] **Tests** in the language package, a new entry in `scan/cli/testdata/architecture-baseline.json`
   (`go test ./scan/cli -run TestArchitectureBaseline -update-architecture-baseline`), and the paid check.
-- [ ] **Documents.** Analysis guide, coverage page, language support page, and the language row in
-  `docs/scan/detection-capabilities.md`. The `Coverage` text of the finding type in `scan/internal/report/finding_types.go`.
+- [ ] **Documents.** Analysis guide, coverage page and language support page. The class table in `docs/scan/detection-capabilities.md` is
+  generated: put the languages of the class into `weaknessClasses` in `scan/internal/report/docs_lists_test.go`, then run
+  `go test ./scan/internal/report -run TestGeneratedLists -update`. The `Coverage` text of the finding type in `scan/internal/report/finding_types.go`.
 
 ### Where guidance and input components live
 
@@ -264,14 +265,15 @@ Each hit gets a sibling, or the pull request says why not.
   `wire_scan.go`, `wire_evidence.go` (`validClaimEndpoint`), `wire_judgment.go` (`judgmentFamily`) and `wire_protection.go`. Test a
   saved report of the new kind through both, as `TestDocumentProtocolAcrossReaders` does for document operations.
 - [ ] **Evaluation.** Rows in `.zazz/evaluation/recall-gap-inventory/`, the architecture baseline, and the paid check.
-- [ ] **Documents.** Analysis guide and its index, coverage page and its index, `docs/scan/running-scans.md`, the
+- [ ] **Documents.** Analysis guide and its index, coverage page, a row in `weaknessClasses` (`scan/internal/report/docs_lists_test.go`) for
+  the generated lists, the
   [analyzer table](../architecture/analysis-packs.md#current-implementation-status) and
   [finding types](../architecture/finding-types.md).
 
 ### What a test tells you, and what it does not
 
 On 2026-12-15 an unfinished family was registered in a build overlay, with its components and nothing else, and all Scan and Agent
-tests were run.
+tests were run. The tests for findings, readers and the class table were added after that.
 
 | Forgotten | What happens |
 | --- | --- |
@@ -280,10 +282,10 @@ tests were run.
 | Answer meanings | `TestAnswerMeaningsComplete`, `TestWrittenTextsReviewed` and `TestAnswerMeaningCatalogFile` fail |
 | A fixture that sends its questions | `TestAnswerMeaningsMatchRequests` fails |
 | A fixture, policy and strategy that give a finding | `TestEveryConfirmedAnswerHasOneStrategy` fails |
-| Finding type, text, advice, SARIF rule, either reader, documents | **No test failed.** Check them by hand |
-
-The owner decided on 2026-12-15 that tests are added for the last row, in a change of their own. Until they are merged, check these
-places by hand.
+| Finding type, text, advice, SARIF rule | `TestRegisteredKindsHaveTheirOwnFinding` fails |
+| Either saved-report reader | `TestSavedReaderKnowsEveryRegisteredKind` or `TestReaderKnowsEveryRegisteredKind` fails |
+| A row in the class table | `TestGeneratedLists` and `TestCoveragePageNamesEveryFamily` fail |
+| The rule for Protected in either reader, the claim that a producer writes, the text of the guides | **No test fails.** Check them by hand |
 
 ## Merge or remove an analyzer
 

@@ -390,14 +390,16 @@ func (s *moduleSet) generatedAccess(m *sourceModule, call *sitter.Node, ep gener
 			return
 		}
 		r, ok := readRegistration(m.src, reg)
-		if !ok || r.receiver.Kind() != "identifier" || !receiverUsable(m, reg, r.receiver.Utf8Text(m.src)) {
+		if !ok || r.receiver.Kind() != "identifier" {
 			return
 		}
 		method := methods[r.verb.Utf8Text(m.src)]
 		if method != ep.method && method != "ALL" {
 			return
 		}
-		if path, ok := stringLiteral(r.path, m.src); ok && path == ep.path {
+		// The receiver comes last: reading it can walk the whole file.
+		path, ok := stringLiteral(r.path, m.src)
+		if ok && path == ep.path && receiverUsable(m, reg, r.receiver.Utf8Text(m.src)) {
 			extra = append(extra, r.handlers()...)
 		}
 	})

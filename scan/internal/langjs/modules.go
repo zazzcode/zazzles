@@ -56,6 +56,10 @@ type sourceModule struct {
 	usesRead bool
 	// mounts lists the use calls that get a router, by router.
 	mounts map[string][]receiverCall
+	// unreadUses names the receivers that have a use which is not read.
+	unreadUses map[string]bool
+	// identNodes lists the identifiers of the module by their text.
+	identNodes map[string][]*sitter.Node
 	// callsByName lists the calls of a plain name.
 	callsByName map[string][]*sitter.Node
 	// parameterPlaces caches parameterReceivers by function and position.

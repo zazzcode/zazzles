@@ -1,6 +1,10 @@
 package langjs
 
-import sitter "github.com/tree-sitter/go-tree-sitter"
+import (
+	"fmt"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
+)
 
 // An Express application passed to a function of another module.
 //
@@ -50,7 +54,11 @@ func (s *moduleSet) passReceivers(selected []string) {
 				if tm.passedReceivers[target.Id()] == nil {
 					tm.passedReceivers[target.Id()] = map[string][]receiverPlace{}
 				}
-				tm.passedReceivers[target.Id()][name] = append(tm.passedReceivers[target.Id()][name], placeOf(m, arg.Utf8Text(m.src), call, target))
+				place := placeOf(m, fmt.Sprintf("argument:%d", call.StartByte()), call, target)
+				if passed := receiverPlaces(m, arg, arg.Utf8Text(m.src)); oneObject(passed) {
+					place.object = passed[0].object
+				}
+				tm.passedReceivers[target.Id()][name] = append(tm.passedReceivers[target.Id()][name], place)
 				tm.receivers[name] = true
 			}
 		})

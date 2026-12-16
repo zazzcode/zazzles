@@ -27,6 +27,22 @@ Actor boundary:
 
 This skill does not approve, merge, mark a PR ready, or replace human judgment.
 
+## One Pass At A Time
+
+One run of this skill is one review pass over one head commit. Its two axes run side by side and belong to the same pass.
+When the repo's PR process standard has rules for review passes, follow them. Otherwise:
+
+- Do not start a pass on a PR while an earlier pass is open. An earlier pass is open until its findings are posted, fixed or
+  challenged, committed, pushed, and the outcome is posted. If one is open, stop and say what is missing.
+- Passes on different PRs may run at the same time.
+- On a later pass, first read the findings and outcomes posted on the PR. Check in the code that each earlier finding is
+  really fixed; a reply that says so is not evidence. Then review what changed since the last reviewed commit, and what
+  earlier passes may have missed.
+- A pass with a `[boulder]` or `[rock]` is followed by another pass after the fixes. When this is the fifth or a later pass and it has one,
+  recommend that the author stops and asks the owner: split the change, simplify it, or do one more pass.
+- When this is the third pass that finds one more form of the same problem, say so in the summary. Do not ask for a fix of that
+  form: recommend another approach.
+
 ## Startup Sequence
 
 ### 1. Read Repo Context And Discover Standards
@@ -65,6 +81,10 @@ Determine what is being reviewed:
 - another author's branch against the integration branch
 - a stack branch or dependent PR
 - a local diff before a PR exists
+
+For a PR, record the head commit under review and the number of this pass. Read the earlier review comments and their
+outcomes, and confirm that no earlier pass is open. Give the earlier findings and the last reviewed commit to both
+sub-agents.
 
 ### 3. Pin The Comparison Base
 
@@ -152,6 +172,7 @@ single confirmation, not a multi-step interview:
 **Review preamble — please confirm or correct:**
 
 - **Target**: <branch/PR> against `<integration-branch>` (merge base: `<short-sha>`)
+- **Pass**: <N> at head `<short-sha>`; earlier findings: <none, or N to check>
 - **Standards**: <N standards matched from `<docs-root>/standards/index.yaml`> [or "none found — running with general judgment"]
 - **Spec**: <tier> — <spec source description> [or "none found — Spec axis will be skipped"]
 - **Changed files**: <N files> across <services/areas>
@@ -182,6 +203,7 @@ Read the following files from this skill's directory:
 
 - The pinned merge base, diff command, commit list, and changed-files list from step 3
 - The changed-file groups from step 4
+- On a later pass, the earlier findings with their outcomes and the last reviewed commit
 - The list of matched standards files and their contents from step 5
 - The full text of `shared-rules.md`
 - The full text of `standards-axis.md`
@@ -194,6 +216,7 @@ Read the following files from this skill's directory:
 
 - The pinned merge base, diff command, commit list, and changed-files list from step 3
 - The changed-file groups from step 4
+- On a later pass, the earlier findings with their outcomes and the last reviewed commit
 - The spec contents or path from step 5, with the tier classification from step 6
 - The full text of `shared-rules.md`
 - The full text of `spec-axis.md`
@@ -230,6 +253,10 @@ Do not deduplicate across axes. Do not merge findings from different axes into o
 [Spec sub-agent findings, verbatim or lightly cleaned]
 [Or: "Skipped — no spec, PRD, or linked issue available. Residual risk: ..." ]
 
+## Earlier Findings
+
+[From pass 2 on: each earlier finding with "fixed", "not fixed" or "challenge accepted", and the evidence in the code]
+
 ## Cross-Axis Overlap
 
 [Any file:line locations flagged by both axes, if applicable]
@@ -237,6 +264,7 @@ Do not deduplicate across axes. Do not merge findings from different axes into o
 
 ## Summary
 
+- **Reviewed**: pass N at head `<short-sha>`
 - **Standards axis**: N findings (X boulders, Y rocks, Z pebbles, W sand)
 - **Spec axis**: N findings (X boulders, Y rocks, Z pebbles, W sand) [or "skipped — no spec"]
 - **Verdict**: [Approvable | Not approvable — N blocking findings remain]

@@ -95,10 +95,20 @@ func (m *sourceModule) readCommonJSExport(n *sitter.Node) {
 	delete(m.exports, key)
 	if key == "default" {
 		m.exports = map[string]*sitter.Node{}
+		m.requireExport, m.exportHolder = "", nil
+		// module.exports = require('./x') exposes that module's exports.
+		if path, member, ok := requireBinding(m, right); ok && member == "*" {
+			m.requireExport = path
+		}
 	}
 	if isFunction(right) || right.Kind() == "object" {
 		m.exports[key] = right
 	} else if right.Kind() == "identifier" {
+		// module.exports = store, where store is a top-level object literal. Only
+		// the shared module lookup reads it; the exports table stays as before.
+		if v := topVariable(m, right.Utf8Text(m.src)); key == "default" && v != nil && v.Kind() == "object" && !bindingReassigned(m, right.Utf8Text(m.src)) {
+			m.exportHolder = v
+		}
 		root := m.tree.RootNode()
 		for i := uint(0); i < root.NamedChildCount(); i++ {
 			candidate := root.NamedChild(i)
@@ -160,28 +170,4 @@ func (m *sourceModule) readDefaultDestructuring(pattern, v, declaration *sitter.
 			m.imports[local] = importBinding{imp.module, "default." + name, declaration}
 		}
 	}
-}
-
-// exportedMember resolves a property of a module's exported object literal
-// (`module.exports = { endpoint }` or `export default { endpoint }`) to its
-// function: an inline function, or a top-level function or const function the
-// shorthand or identifier names.
-func exportedMember(target *sourceModule, key string) *sitter.Node {
-	obj := target.exports["default"]
-	if obj == nil || obj.Kind() != "object" {
-		return nil
-	}
-	v := property(obj, key, target.src)
-	if v == nil {
-		return nil
-	}
-	if isFunction(v) {
-		return v
-	}
-	if v.Kind() == "shorthand_property_identifier" || v.Kind() == "identifier" {
-		if fn := target.funcs[v.Utf8Text(target.src)]; fn != nil {
-			return fn
-		}
-	}
-	return nil
 }

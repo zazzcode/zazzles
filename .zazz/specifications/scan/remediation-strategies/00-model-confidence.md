@@ -110,7 +110,7 @@ The example is the only text in "Read the packet" that may state an amount. It i
 against the packet schema's row definition, so any other amount, including a threshold beside the example, fails.
 
 Earlier work found that no cut-off separates true from false
-([learnings, rule 19](../../../learnings/detection-generalization/README.md#the-working-rules-what-to-send-the-judge-and-what-to-ask)).
+([scan design, confidence informs](../../../standards/scan-design.md#recall-first-confidence-informs)).
 
 ## 5. Scope
 

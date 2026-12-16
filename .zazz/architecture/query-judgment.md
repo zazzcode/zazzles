@@ -1,28 +1,36 @@
-# SQL/NoSQL judgment design
+# SQL and NoSQL judgment
 
-[Architecture overview](README.md#overview)
+[Architecture overview](README.md#overview) · [How a status is decided](decisions.md)
 
-Product-facing [analysis rules](../../docs/scan/analysis/README.md) own the interpretation and refinement
-guidelines. This internal document owns data flow and implementation boundaries. The implementation
-contract is [SQL/NoSQL judgment](../specifications/scan/sql-nosql-judgment.md).
+This page owns how database calls become records, which evidence goes into their requests, and where the code stands. The questions, the outcomes
+and the rules for observations are in [database injection](../../docs/scan/analysis/database-injection.md). The contract is
+[SQL/NoSQL judgment](../specifications/scan/sql-nosql-judgment.md). Name the database in every record and text: "MongoDB, through Mongoose",
+not "NoSQL" alone ([rule](../standards/scan-design.md#name-the-database)).
 
 ## Data flow
 
-`parse.Strings` discovers sensitive uses, then automatically assembles query checks using the
-claim-scoped checked-mode machinery. Route/field requirements derive from source, never benchmark
-answers. Existing use IDs remain stable. Verified import/constructor/operation evidence identifies
-the library contract in `api_model`, independently of source snippets.
+There are three ways to a database record. Each has its own request, and the contract on the record chooses it.
 
-A completeness record carries required evidence roles, actual evidence, blockers, remaining coverage
-limits, resolved discovery gaps, and explicit model facts. Raw discovery gaps remain in the use
-record. Source and comments are untrusted data; scanner-authored adapter contracts are separate.
-Question bundles deduplicate source spans and retain role/transfer/control references.
+| Way | Recognized by | Contract |
+| --- | --- | --- |
+| Driver contract | A verified binding of driver, object or model | One for each driver or API, in `analysispacks/contracts.go` and `nosql.go` |
+| [Native MongoDB calls](#database-package-operations-native-mongodb-driver) | The package that the receiver comes from | `mongodb-document-query-v1` |
+| [SQL statement text](#sql-statement-text-records) | An argument that is SQL text | `sql-text-v1` |
 
-`query_evidence.go` assembles supported transformations, middleware, wrappers, and conditional helper
-context. Unsupported relevant definitions remain blockers. `query_constraints.go` records each
-conditional output alternative and proves numeric output only for supported numeric literals and
-unshadowed native Number calls, with bounded nested ternaries. A sibling conversion is never a
-global guarantee. This produces type facts for semantic assessment, not a hardcoded verdict.
+The protocol of each way is in the [analyzer table](analysis-packs.md#current-implementation-status).
+
+For records with a driver contract:
+
+- **Contract.** The verified import, constructor and operation choose the library contract. It is sent as `api_model`, apart from the source. An
+  unknown driver never borrows the contract of another one.
+- **Completeness.** The language adapter records which roles the claim needs, which evidence exists, which gaps block and which only limit the
+  coverage. In JavaScript `langjs/checks.go` and `automatic_queries.go` assemble this from the source, without a requirements file.
+- **Wrappers and conditions.** `langjs/query_evidence.go` decides which gaps the supplied source already answers, such as a native string operation or
+  a conditional value. An unresolved wrapper and a missing definition that matters stay blockers.
+- **Types.** `langjs/query_constraints.go` records each alternative of a conditional value. It calls an alternative numeric only for number literals and
+  for a native `Number` call that nothing shadows. A conversion in one branch says nothing about the other one.
+
+Raw gaps stay on the record. Source and comments are untrusted data; only the contract and the notes are written by the scanner.
 
 ### Facts about constructed PHP SQL operands
 
@@ -71,11 +79,7 @@ by text put together at run time, or a trigger of the database. The `escaped_in_
 these conditions. The statement is taken to run on MySQL or MariaDB. Methods (`$db->query`), PDO, SQLite3, PostgreSQL, floats and
 bound parameters have no fact.
 
-**Tested benefit** (2026-11-25, outcomes by policy replay; [results and
-limits](../evaluation/detection-generalization-results/17.md)): of 14 known false SQL findings 5 are no longer Confirmed, each 3 of 3,
-0 of 25 true findings are lost, none becomes Protected, and no safe record moves. Nine requests of 403 differ from those before the
-feature, and each has three paid answers for its exact text. All of it is measured on DVWA and on forms its author wrote. No held-out PHP
-application has been used.
+What the facts gained and what was not tested is in the [results](../evaluation/detection-generalization-results/17.md).
 
 ### Database package operations (native MongoDB driver)
 
@@ -89,22 +93,41 @@ its query language; `mongodb` is the one entry. The result is a may-fact (one de
 - **Additive.** The flow treats the call as before. Class methods, loop iterables, renamed destructured properties and closure
   arguments are walked on a copy of the flow that keeps only these records. Nothing runs unless a file names a table package.
 - **Limits left to the model.** For these records the scanner's reading limits move from blockers to coverage and are listed in
-  `completeness.judged_limits`; such a record is never Protected.
-- **Its own request** (`judge/document_operation.go`, protocol `document-operation-v2`, selected by contract
-  `mongodb-document-query-v1` only): the query-language notes, an entry note, the call, the receiver path, the request values,
-  and the source with the module-level definitions it uses (`referenced_definition`). Two questions: what the call is, and
-  whether an input exists that changes the operation beyond what the code lists. Protected needs `data_only` at 0.95 or above.
+  `completeness.judged_limits` (`judgeStoreLimits`); such a record is never Protected. An entry chain that is not established and a walk that was cut
+  stay blockers.
+- **Its own request** (`judge/document_operation.go`, selected by contract
+  `mongodb-document-query-v1` only). It asks two questions: what the call is, and whether an input exists that changes the operation beyond
+  what the code lists. How the answers become a status is in [stored documents](decisions.md#native-mongodb-calls-and-stored-documents).
 - **Entries** it relies on: a Next.js route helper that passes its parameter on; an Express app passed to another module;
   handlers that are methods of constructed objects.
 
-**Tested benefit** (2026-11-25; [results](../evaluation/detection-generalization-results/19.md),
-[learnings](../learnings/detection-generalization/database-package-operations.md)): on the `vuln-nextjs` MongoDB module, 0 of 57 vulnerable routes
-were reported before; 52 are Confirmed, none is Protected and 4 of 71 controls are Confirmed with Gemini `gemini-decision-1`
-(46 and 17 with `gpt-6-luna` on the earlier question). NodeGoat: 0 records to 7. Nine samples: no record missing, added or
-changed. Measured on a lab used for development; no held-out keyed application.
+What a native MongoDB request contains:
 
-**Limits.** JavaScript and TypeScript only. One package. A sanitizer the model misreads is still reported. A wording is
-measured per model.
+| Part | Content | Sent |
+| --- | --- | --- |
+| `query_language` | What MongoDB does with objects, operators, pipelines, patterns and names | Always |
+| `entry` | What a request value can be when the handler reads it | For Express and Next.js |
+| `call`, `receiver_path` | The call, and how its receiver is defined, from the package import on | Always |
+| `request_values` | The request values that reach the call | Always |
+| `source` | The handler and the functions that the values pass through, and the module-level definitions that they use. At most ten definitions and 3,000 bytes of them (`langjs/referenced_definitions.go`) | Always; definitions when there are any |
+| `scanner_facts` | Observations about lines of the source, at most six | Only when the scanner could state one |
+
+**Scanner facts.** `langjs/document_operand_facts.go` and the files next to it look for code that a model easily misreads: a check that tests another
+value or does not leave the function, a converted copy, a `catch` without an exit, a value inside an aggregation expression, a value that comes
+unconverted from the request body or `JSON.parse`. Each fact cites its line and says what stands there, where the value comes from, what the sentence
+does not cover, or a fixed rule of JavaScript, JSON or MongoDB. It never says that the call is safe, and no policy reads it. When the scanner cannot
+prove a sentence for exactly this code, it states none. A record without a fact keeps its request byte for byte. The forms and the rule for their
+wording are in [database injection](../../docs/scan/analysis/database-injection.md#native-mongodb-driver-operations). The facts are saved as role
+`document_operand_facts`.
+
+MarsDB records are different: `langjs/document_operand_types.go` proves fixed equality keys with scalar values and sends that as a fact of the NoSQL
+family. A vulnerable answer against it stays in Review.
+
+The results are in [the evaluation](../evaluation/detection-generalization-results/19.md) and
+[the learnings](../learnings/detection-generalization/database-package-operations.md). A wording is measured for each model.
+
+**Limits.** JavaScript and TypeScript only. One package. A sanitizer the model misreads is still reported. PyMongo and the PHP
+MongoDB library are not read.
 
 <a id="sql-statement-text-records"></a>
 
@@ -124,46 +147,31 @@ No driver, package or method is named in scanner code or in the request, so a ne
   statement text.
 - **Record.** Kind `sql_query_candidate`, contract `sql-text-v1` (`analysispacks/sql_text.go`), slots `sql_text` and
   `sql_parameters`. The recorder attaches the source excerpts; the judge reads no file.
-- **Its own request** (`judge/sql_text_operation.go`, protocol `sql-text-operation-v1`, selected only by that contract):
+- **Its own request** (`judge/sql_text_operation.go`, selected only by that contract):
   SQL notes, an entry note, the call, the values, the statement reading and the source. Two closed questions,
-  `operation` and `request_control`. Protected needs a value in `sql_parameters`, `data_only` at 0.95 or above and no
-  judged limit (specification 20); `bound_parameters_only` and stored-only records stay in Review.
+  `operation` and `request_control`. Values read back from a session or a database are sent apart, as `stored_values`. The policy is in
+  [how a status is decided](decisions.md#native-mongodb-calls-and-stored-documents).
 
-**Tested benefit** (2026-11-26; [learnings](../learnings/detection-generalization/sql-driver-independence.md)): 18 of 18
-injectable driver forms written for the specification Confirmed on Gemini `gemini-decision-1` and `gpt-6-luna`, no bound
-twin Confirmed. The development samples change by at most one record. The held-out control `oss-oopssec-store` has no
-uncontracted driver, so accuracy on code in the wild is not measured.
+The results are in [the learnings](../learnings/detection-generalization/sql-driver-independence.md).
 
 **Limits.** A helper called by a helper, comprehension or `map`-built lists, a statement prepared and run in one chained
 expression and a variable assigned in an included PHP file are not followed. A JavaScript tagged template needs its tag
 function in the scanned source for a finding.
 
-## Semantic questions and policy
+## Questions and policy with a driver contract
 
-Protocol `candidate-use-v9` retains validation and construction-practice questions, plus a distinct
-injection_protection question. SQL/NoSQL use vulnerable/protected/unknown/not_applicable choices for
-injection. NoSQL additionally assesses source/library/guard/path coverage and all_paths_protected.
-Strict response decoding rejects missing, duplicate, unexpected, or invalid answers.
+SQL asks `validation`, `protection` and `injection_protection`. NoSQL also asks `all_paths_protected` and four coverage questions: for the source, the
+library, the guards and the path. A missing, repeated or unlisted answer makes the assessment fail.
 
-Policy requires a verified API model and source, binding, route-handler and control evidence.
-Declared blockers prevent a definitive result. NoSQL diagnostic coverage must be yes; vulnerable
-requires all_paths_protected=no and protected requires yes. Contradictions remain needs_evidence.
-These gates cannot make a consistently wrong model answer correct; calibration controls are required.
+- **Only `injection_protection` decides injection.** The answer about construction practice stays in `assessment.answers` and cannot replace it.
+- **Required:** a verified contract, and evidence for the source, the binding, the callable and the control flow. A declared blocker keeps the record
+  in Review.
+- **NoSQL:** every coverage answer must be `yes`. Confirmed needs `all_paths_protected: no`, Protected needs `yes`.
+- **A vulnerable answer against proven facts stays in Review:** when all SQL inputs are hexadecimal hashes, when a selector is type-checked or scalar, when
+  every request value is a bound parameter, and for a Sequelize finder without raw SQL in the call.
+- **These checks do not make a wrong answer right.** They only stop an answer that the evidence contradicts. Questions still need safe and vulnerable
+  pairs ([calibration](../../docs/scan/analysis/calibration.md), [first measured pairs](../evaluation/juice-shop/query-judgment-calibration.md)).
 
-Raw provider answers remain auditable. Normalized protection follows the injection-specific answer,
-while the original practice answer stays in `assessment.answers`. Missing/inconclusive injection
-judgment cannot be replaced with the practice answer. Human labels use Inconclusive without changing
-raw protocol values. Independent Findings Review and runtime confirmation remain separate.
-
-## Reporting and verification
-
-JSON is canonical; Enrich derives one presentation record per use, and HTML/SARIF share it. A supported
-injection finding upgrades the construction record. Field validation remains a separate facet and
-category; definitive injection does not turn incomplete validation evidence into a finding.
-A protected injection facet can coexist with an orange construction-practice record.
-
-Calibration caught both incorrect protection borrowed from a numeric sibling and a false positive on
-a numeric/constant conditional. Per-alternative facts and balanced question wording corrected the
-focused live controls. See [evaluation](../evaluation/juice-shop/query-judgment-calibration.md).
-This bounded evidence is not held-out accuracy measurement. Full final target runs, scalar-selector
-controls on the latest protocol, and independent review remain follow-up work.
+A value built into SQL text or into `$where` is a poor practice by a scanner rule. A Confirmed injection replaces it in the same finding; a Protected
+injection answer does not remove it. Field validation is a separate question on its own record
+([from the assessment to the finding](decisions.md#from-the-assessment-to-the-finding)).

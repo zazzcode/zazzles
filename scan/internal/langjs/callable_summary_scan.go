@@ -237,7 +237,7 @@ func (w summaryWalker) call(n *sitter.Node) {
 		w.walk(n.ChildByFieldName("arguments"))
 		return
 	}
-	if hm, def := w.set.resolveCall(m, n); def != nil {
+	if hm, def := w.set.resolveCallBase(m, n); def != nil {
 		if supportedCallee(def) {
 			c.sites = append(c.sites, summarySite{call: n, module: hm, fn: def})
 		} else {

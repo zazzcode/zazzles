@@ -46,7 +46,10 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		}
 	}
 	hm, helper := f.set.resolveCall(f.module, call)
-	if hm == nil || helper == nil || !supportedCallee(helper) {
+	// An object method is entered only when the shared module lookup alone finds
+	// it; its result is then not used (lookupOnlyCall).
+	method := helper != nil && helper.Kind() == "method_definition" && f.set.lookupOnlyCall(f.module, call)
+	if hm == nil || helper == nil || !supportedCallee(helper) && !method {
 		return value{}, false, false
 	}
 	params, ok := functionParameters(helper, hm.src)
@@ -93,13 +96,14 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		module:         hm,
 		set:            f.set,
 		entry:          f.entry, invocation: f.invocation,
-		env:     map[string]value{},
-		context: append(append([]analysis.Evidence{}, f.context...), f.module.evidence("helper_call", call)),
-		gaps:    append([]analysis.Gap{}, f.gaps...),
-		depth:   f.depth + 1,
-		helpers: f.helpers,
-		facts:   f.facts,
-		web:     f.web,
+		env:        map[string]value{},
+		context:    append(append([]analysis.Evidence{}, f.context...), f.module.evidence("helper_call", call)),
+		gaps:       append([]analysis.Gap{}, f.gaps...),
+		depth:      f.depth + 1,
+		helpers:    f.helpers,
+		methodThis: method,
+		facts:      f.facts,
+		web:        f.web,
 	}
 	var conditions []modeledCondition
 	child.conditions = &conditions
@@ -366,6 +370,6 @@ func (f *flow) namespaceCallee(call, fn *sitter.Node) bool {
 	if imp, ok := f.module.imports[name]; !ok || imp.name != "*" {
 		return false
 	}
-	hm, helper := f.set.resolveCall(f.module, call)
+	hm, helper := f.set.resolveCallBase(f.module, call)
 	return hm != nil && hm != f.module && helper != nil && supportedCallee(helper)
 }

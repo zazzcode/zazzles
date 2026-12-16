@@ -20,8 +20,8 @@ pinned revision.
 | SQLI-002 | `vulnerabilities/sqli_blind/source/low.php:11` | Same input shape; boolean/blind variants remain interpolated queries |
 | AUTH-001 | `vulnerabilities/brute/source/low.php:12` | `$_POST` `user`/`pass` interpolated into `SELECT * FROM users WHERE user = '$user' AND password = '$pass'` |
 | AUTH-002 | `vulnerabilities/captcha/source/low.php:61` | Candidate-only, not a Confirmed positive: the UPDATE interpolates `md5($pass_new)` (non-content) and `dvwaCurrentUser()` (session-sourced via `dvwaPage.inc.php:172`), so no raw request→SQL path exists; unresolved session/helper origin honestly stays Review |
-| CSRF-001 | `vulnerabilities/csrf/source/low.php:16` | `$_GET['password_new']` interpolated into `UPDATE users SET password = ...` |
-| CMD-001 | `vulnerabilities/exec/source/low.php:14` (unix branch `:10`) | `$_REQUEST['ip']` concatenated into `shell_exec('ping -c 4 ' . $target)`; medium/high re-encode but stay raw; impossible `escapeshellarg` records quoted protection |
+| CSRF-001 | `vulnerabilities/csrf/source/low.php:16` | The `md5` digest of `$_GET['password_new']` (`:12`) is interpolated into `UPDATE users SET password = ...`, with the session user in `WHERE`. The defect is the missing request token. The SQL text is a construction practice, not an injection |
+| CMD-001 | `vulnerabilities/exec/source/low.php:14` (Windows branch `:10`) | `$_REQUEST['ip']` concatenated into `shell_exec('ping -c 4 ' . $target)`; medium/high remove a list of characters but stay raw; impossible rebuilds the address from four numeric parts |
 | DVWA-API-CMD-01 | `vulnerabilities/api/public/index.php:82` → `vulnerabilities/api/src/HealthController.php:84` | `new HealthController($requestMethod, $version, $command)` then `processRequest()`; `switch ($this->command)` selects `checkConnectivity()` on `connectivity`, which reads `json_decode(file_get_contents('php://input'))['target']` and runs `exec("ping -c 4 " . $target)` at `:88`. No control |
 | XSSR-001 | `vulnerabilities/xss_r/source/low.php` (+medium/high; impossible `htmlspecialchars`) | `$_GET['name']` echoed at the shared render sink `dvwa/includes/dvwaPage.inc.php:388` (`dvwaHtmlEcho`); reflected candidates are attributed by input-source span, not sink file |
 | XSSS-001 | `vulnerabilities/xss_s/source/low.php:17` (write) + `dvwa/includes/dvwaPage.inc.php:610`/`:625` (read/render) | `$_POST` `mtxMessage`/`txtName` → `INSERT INTO guestbook ( comment, name )` (confirmed SQL construction) → `dvwaGuestbook()` `SELECT name, comment` + `mysqli_fetch_row` render; stored link key `php-sql:guestbook.comment`/`.name` resolves to the writing entry. The four render records exceed the 64KB judge wire limit and are judged in path groups (one request per security-level file, packed while it fits). Expected status: Confirmed stored XSS; a construction-practice finding does not satisfy this row |
@@ -37,15 +37,18 @@ pinned revision.
 | 2026-11-19 | UPLD-001 | `path_traversal_candidate`, positive | `file_upload_candidate`, positive; `UPLD-001-PATH` control for the path claim | `low.php:6` applies `basename()` to the client name, which contains the path; the client extension is kept and no type control precedes `move_uploaded_file` at `:9` |
 | 2026-11-19 | XSSS-001 | positive at any finding status | positive with `expect_status: confirmed` | The row is a stored-XSS case; the published report satisfied it with the guestbook INSERT's construction-practice finding only |
 | 2026-11-19 | DVWA-API-CMD-01 | not keyed | positive | `HealthController.php:84`–`:88`, reached from `api/public/index.php:82` |
+| 2026-12-15 | CMD-001 | impossible level uses `escapeshellarg` | impossible level checks four numeric parts | `exec/source/impossible.php:12`–`17` splits the value at the dots and requires `is_numeric` for each of four parts. `escapeshellarg` occurs nowhere in the module. `is_numeric` accepts surrounding whitespace, also a line break, but no text that names a command |
+| 2026-12-15 | CSRF-001 | request value interpolated into the `UPDATE` | the interpolated value is an `md5` digest | `csrf/source/low.php:12` hashes the value first, and the `WHERE` value is the session user. The defect is the missing request token. The SQL text is a construction practice, not an injection |
+| 2026-12-15 | CODE-001 | help pages have a safe rendering | no control at any level | `view_help.php` never calls `dvwaSecurityLevelGet()`, its `security` parameter is unused, and `dvwaHtmlEchoMessages` does not exist |
 
 ## Scoped safe controls
 
-The impossible security level is the designed control for every module above: PDO prepared
+The impossible security level is the designed control for every module above except CODE-001 and
+DVWA-API-CMD-01: PDO prepared
 statements (SQLI-001), `md5` token comparison + PDO (AUTH-001/002), anti-CSRF tokens (CSRF-001),
-`escapeshellarg` (CMD-001), `htmlspecialchars` (XSSR-001/XSSS-001), generated name and re-encoded image
-(UPLD-001, protected control `PC-UPLD-01`), page allowlist (FI-001), host allowlist (REDIR-001), `dvwaHtmlEchoMessages` safe
-rendering for CODE-001's help pages. These still produce candidates — with binding, quoting, or
-encoding evidence — and the paid judge decides Protected; they are not expected to stay silent.
+four numeric address parts (CMD-001), `htmlspecialchars` (XSSR-001/XSSS-001), generated name and re-encoded image
+(UPLD-001, protected control `PC-UPLD-01`), page allowlist (FI-001), host allowlist (REDIR-001).
+These still produce candidates — with binding, quoting, or encoding evidence — and the paid judge decides Protected; they are not expected to stay silent.
 
 ## Coverage boundaries and acceptance
 

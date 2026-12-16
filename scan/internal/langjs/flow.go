@@ -82,6 +82,9 @@ type flow struct {
 	// conditions, when set, collects the modeled conditionals of a helper body so
 	// the helper keeps its precision policy for tests that may guard content.
 	conditions *[]modeledCondition
+	// methodThis marks the flow of an entered object method, where this is the
+	// object it was called on and is not modeled.
+	methodThis bool
 }
 
 // modeledCondition is one conditional the flow modeled precisely: its test and
@@ -564,6 +567,11 @@ func (f *flow) eval(n *sitter.Node) value {
 		}
 	}
 	switch n.Kind() {
+	case "this":
+		if f.methodThis {
+			return value{gaps: []analysis.Gap{f.gap("unknown_value", "unresolved local value: this", n)}}
+		}
+		return value{}
 	case "identifier", "shorthand_property_identifier":
 		if v, ok := f.env[n.Utf8Text(src)]; ok {
 			return v
@@ -1272,17 +1280,22 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		return value{} // a verified database client; its setup is not request flow
 	}
 	ret, entered, precise := f.enterHelper(n, name, values)
-	if !entered {
+	// A call that only the shared module lookup follows is entered so that the
+	// operations in its helper are recorded; its value stays the one a call that
+	// is not followed gets, plus the dependencies the followed result adds.
+	lookupOnly := entered && f.set != nil && f.set.lookupOnlyCall(f.module, n)
+	unfollowed := !entered || lookupOnly
+	if unfollowed {
 		f.sqlTextRecord(n, fn, args, values)
 	}
-	if v, ok := f.ownAPIHelperCall(n, values, ret, entered && precise); ok {
+	if v, ok := f.ownAPIHelperCall(n, values, ret, entered && precise && !lookupOnly); ok {
 		return v
 	}
-	if entered && precise {
+	if entered && precise && !lookupOnly {
 		return ret
 	}
 	// A helper that contains the sink is not a validator of its arguments.
-	if !entered {
+	if unfollowed {
 		if f.entry.Kind == "graphql" || f.entry.Kind == "grpc" {
 			for _, v := range values {
 				if len(v.deps) > 0 && !nativeStringOperation(f.module, n) {
@@ -1305,7 +1318,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	// An in-repository callee that inline expansion did not resolve: a closed
 	// summary with inert arguments gives the empty result (spec §8b D-14).
 	if f.set != nil && f.helpers != nil {
-		if hm, helper := f.set.resolveCall(f.module, n); helper != nil && f.closedSummaryCall(n, hm, helper, values) {
+		if hm, helper := f.set.resolveCallBase(f.module, n); helper != nil && f.closedSummaryCall(n, hm, helper, values) {
 			return value{}
 		}
 	}
@@ -1329,7 +1342,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		v.gaps = append(v.gaps, f.gap("unknown_transfer", "call may transform or discard its arguments: "+name, n))
 		// enterHelper already recorded the definition when the body was analyzed.
 		if !entered {
-			if hm, helper := f.set.resolve(f.module, name); hm != nil && helper != nil && !shadowed(n, name, f.module.src) {
+			if hm, helper := f.set.resolveBase(f.module, name); hm != nil && helper != nil && !shadowed(n, name, f.module.src) {
 				f.context = append(f.context, hm.evidence("helper_definition", helper))
 			}
 		}
@@ -1347,7 +1360,27 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		v.configuration = v.configuration.Transfer(f.module.evidence("configuration_transform", n), analysis.ConfiguredUnknownContent)
 	}
 	v.configuration = parse.JoinConfiguration(v.configuration, f.configurationRead(f.module, n, 0))
+	if lookupOnly && precise {
+		v.deps = addNewSources(v.deps, ret.deps)
+	}
 	return v
+}
+
+// addNewSources appends the dependencies of more whose source deps does not
+// already have.
+func addNewSources(deps, more []analysis.Dependency) []analysis.Dependency {
+	have := map[analysis.Span]bool{}
+	for _, d := range deps {
+		have[d.Source.Span] = true
+	}
+	out := deps
+	for _, d := range more {
+		if !have[d.Source.Span] {
+			have[d.Source.Span] = true
+			out = append(append([]analysis.Dependency{}, out...), d)
+		}
+	}
+	return out
 }
 
 // tagBranch appends a branch condition to the selected dependencies of a value

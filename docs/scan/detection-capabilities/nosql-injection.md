@@ -49,18 +49,14 @@ native driver answers and the probability Protected needs.
 
 ## Measured accuracy of the native driver support
 
-Measured 2026-11-25 and 2026-11-26 on the MongoDB module of the `vuln-nextjs` lab at `aeae20a`: 57 vulnerable routes and 71 safe controls
-built as near twins. Before this support none of the 57 was reported.
-
-| Decision model | Vulnerable routes Confirmed | Vulnerable routes Protected | Safe controls Confirmed |
-| --- | ---: | ---: | ---: |
-| Gemini `gemini-decision-1` | 52 of 57 | 0 | 4 of 71 |
-| OpenAI `gpt-6-luna` | 46 of 57 | 0 | 15 of 71 |
-
-The lab was used to develop this support, so these are not held-out numbers. Neither model marked a
-vulnerable route Protected. With `gpt-6-luna` about one Confirmed route in four was a safe control. Limits: Python and PHP
-drivers are not covered, and a safe sanitizer the model misreads can still be reported
-(a complete string literal built with `JSON.stringify`, a `JSON.parse` reviver that drops operator keys, a character filter).
+The measured results, by decision model, are in the
+[evaluation record](../../../.zazz/evaluation/detection-generalization-results/19.md). On the development lab (57 vulnerable
+routes and 71 safe controls, not held out) neither model marked a vulnerable route Protected. Gemini
+`gemini-decision-1` confirmed 4 safe controls and OpenAI `gpt-6-luna` 15. A safe
+sanitizer the model misreads can still be reported: a complete string literal built with
+`JSON.stringify`, a `JSON.parse` reviver that drops operator keys, or a character filter. Python
+and PHP drivers are not covered (`NOSQL-N02`): a PyMongo `find_one` or a PHP `MongoDB\Client`
+query gives no NoSQL record.
 
 A verified MarsDB insert with one stored-document operand appears as Not Applicable for
 NoSQL injection at the insert. Later uses of the stored values in selectors or executable

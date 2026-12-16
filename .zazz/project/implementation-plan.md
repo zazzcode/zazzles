@@ -1,6 +1,6 @@
 # Implementation plan
 
-**Reconciled: 2026-12-15**, with `stage` at `fd230cc5`.
+**Reconciled: 2026-12-16**, with `stage` at `632dd960`.
 
 This page owns the roadmap: what exists, what comes next and what is planned. **Implemented** means that code and tests exist on
 `stage` within stated limits. It does not mean complete coverage, and there is no release yet. Contracts are in the
@@ -13,7 +13,7 @@ model requests.
 |---|---|---|
 | [Code Scan](../../scan/README.md) (`scan/`) | Finds weaknesses, poor practices, open questions and protections in source | Implemented for JavaScript, TypeScript, Python and PHP, [not equally in each](../../docs/scan/detection-capabilities.md#vulnerability-families) |
 | [Dependency Audit](../../audit/README.md) (`audit/`) | Runs the package manager's audit, adds advisory data, and recommends and compares updates | Implemented for npm, pnpm, Python and Composer. [Design](../architecture/sca-design.md) |
-| [Remediation Framework](../../docs/agent/README.md) (`agent/`) | Gives the user's coding agent a skill and the `remediate` tool | Signed workflow for qualified locked npm and pnpm projects. For Code Scan findings, read-only commands that inspect, compare and verify saved runs |
+| [Remediation Framework](../../docs/agent/README.md) (`agent/`) | Gives the user's coding agent a skill and the `remediate` tool | Signed workflow for qualified locked npm and pnpm projects. For Code Scan findings, repair guides, commands that inspect, compare and verify saved runs, and a review log |
 
 Each tool keeps its own findings. The [boundaries](../architecture/README.md#products-and-their-boundaries) are in the architecture, the
 paid edition in the [editions overview](../../README.md#editions).
@@ -37,18 +37,18 @@ Each item starts when the owner assigns it.
 
 | Order | Work | State |
 |---|---|---|
-| 1 | **Detection plan:** one level of detection in JavaScript, TypeScript, Python and PHP | **Planned.** Specifications only, in pull request [#244](https://github.com/zazzcode/zazzles/pull/244), not merged. See [below](#detection-plan) |
+| 1 | **Detection plan:** one level of detection in JavaScript, TypeScript, Python and PHP | **Planned.** The [specifications](../specifications/scan/detection-parity/README.md) are merged ([#244](https://github.com/zazzcode/zazzles/pull/244)), no package is built. See [below](#detection-plan) |
 | 2 | **Dependency Audit** | Yarn and Bun, services and base images. [Series](../specifications/audit/README.md) |
 | 2, at the same time | **First release** of `scan` and `audit` for macOS and Linux | No specification yet. The owner merges to `main` and tags |
 | 3 | **Remediation Framework** | [Contracts](../specifications/agent/README.md): Python, PHP and the qualifications that the signed workflow still lacks |
 | 4 | **npm library scanning** | [Waypoints](#before-library-scanning) |
 
-### Open pull requests for Code Scan
+### Repairing Code Scan findings
 
-| Work | Pull requests | Still to do |
-|---|---|---|
-| Lists of weaknesses, families, flags, statuses and strategies generated from the code | [#246](https://github.com/zazzcode/zazzles/pull/246) | Review and merge |
-| Repairing findings: the [strategy series](../specifications/scan/remediation-strategies/README.md) and the [source workflow](../specifications/agent/source-remediation-workflow/README.md) | Team preferences [#233](https://github.com/zazzcode/zazzles/pull/233), strategy cards [#235](https://github.com/zazzcode/zazzles/pull/235), shared code in the work packet [#242](https://github.com/zazzcode/zazzles/pull/242) | Review and merge. Not started: the attempt limit, middleware definitions and the design test |
+| Work | Not started |
+|---|---|
+| [Strategy series](../specifications/scan/remediation-strategies/README.md#where-things-stand) | Middleware definitions and the design test |
+| [Source workflow](../specifications/agent/source-remediation-workflow/README.md#slices) | The installed workflow guide, after the design test, and the page for owners |
 
 <a id="detection-plan"></a>
 
@@ -65,8 +65,8 @@ are forms, languages or kinds without a check. The plan has three packages, and 
 3. **Check families.** Most of the [families without Python support](../../docs/scan/python-support.md#families-without-python-support),
    and the same rule in all languages.
 
-Small fixes outside the packages come first where a package needs them. The decisions that the plan asks of the owner are in the pull
-request.
+Small fixes outside the packages come first where a package needs them. The decisions that the plan asks of the owner are in
+[its README](../specifications/scan/detection-parity/README.md#decisions-for-the-owner-that-span-packages) and in the README of each package.
 
 <a id="before-library-scanning"></a>
 
@@ -109,7 +109,10 @@ Every row is an implemented subset on `stage`. What is read in which language an
 | Model confidence | The answer, its probability and the confidence stand beside each finding and decide no finding | [#225](https://github.com/zazzcode/zazzles/pull/225) | [Probability and confidence](../architecture/decisions.md#probability-and-confidence) |
 | Repair strategies | Each finding names the pattern that repairs it | [#225](https://github.com/zazzcode/zazzles/pull/225) | [Repair strategies](../architecture/decisions.md#repair-strategies) |
 | Answer meanings | Each model answer carries a sentence that says what it claims | [#225](https://github.com/zazzcode/zazzles/pull/225) | [Answer meanings](../architecture/decisions.md#answer-meanings) |
-| Shared code | The report lists operations, functions and wrappers that several entries reach | [#225](https://github.com/zazzcode/zazzles/pull/225) | [Shared code](../architecture/saved-results.md#shared-code) |
+| Shared code | The report lists operations, functions and wrappers that several entries reach, and the work packet carries them | [#225](https://github.com/zazzcode/zazzles/pull/225), [#242](https://github.com/zazzcode/zazzles/pull/242) | [Shared code](../architecture/saved-results.md#shared-code) |
+| Team preferences | The installer adds a file where a team says how its code is written, and every repair reads it first | [#233](https://github.com/zazzcode/zazzles/pull/233) | [Contract](../specifications/agent/target-preferences.md) |
+| Strategy cards | One installed repair card for each strategy, with notes for JavaScript, Python and PHP data layers | [#235](https://github.com/zazzcode/zazzles/pull/235) | [Contract](../specifications/scan/remediation-strategies/02-strategy-cards.md) |
+| Attempt limit and review log | `remediate review` stops an item after three failed attempts and writes one report for the owner | [#248](https://github.com/zazzcode/zazzles/pull/248) | [Contract](../specifications/scan/remediation-strategies/04-attempt-limit-and-review-log.md) |
 | Judging every finding | A scan judges every finding that needs it | [#227](https://github.com/zazzcode/zazzles/pull/227), [#228](https://github.com/zazzcode/zazzles/pull/228) | [Contract](../specifications/scan/no-judge-cap.md) |
 | How a result is decided | The user page explains Review and where a probability counts | [#229](https://github.com/zazzcode/zazzles/pull/229) | [Interpreting results](../../docs/scan/interpreting-results.md#how-a-result-is-decided) |
 | Stored MongoDB documents | An unsure answer about a stored document stays in Review | [#230](https://github.com/zazzcode/zazzles/pull/230) | [Native MongoDB calls](../architecture/decisions.md#native-mongodb-calls-and-stored-documents) |
@@ -118,6 +121,8 @@ Every row is an implemented subset on `stage`. What is read in which language an
 | Standards of 2026-12-15 | [Scan design](../standards/scan-design.md), [model requests](../standards/decision-model-requests.md), [analyzers](../standards/analyzers.md) | [#225](https://github.com/zazzcode/zazzles/pull/225), [#234](https://github.com/zazzcode/zazzles/pull/234), [#236](https://github.com/zazzcode/zazzles/pull/236) | [Standards](../standards/README.md) |
 | Architecture of 2026-12-15 | How a status is decided, what is saved, and a shorter overview | [#245](https://github.com/zazzcode/zazzles/pull/245) | [Architecture](../architecture/README.md#which-page-explains-what) |
 | Coverage pages of 2026-12-15 | Languages, frameworks and limits corrected against the code | [#241](https://github.com/zazzcode/zazzles/pull/241) | [Detection capabilities](../../docs/scan/detection-capabilities.md) |
+| Generated lists | The user pages take weakness classes, families, flags, statuses and strategies from the code, and a test compares them | [#246](https://github.com/zazzcode/zazzles/pull/246) | [Contract](../specifications/scan/generated-document-lists.md) |
+| Entry pages of 2026-12-16 | README, orientation, scope and this plan brought up to date | [#247](https://github.com/zazzcode/zazzles/pull/247) | [Orientation](../docs/zazzles-agent-orientation.md) |
 | Tests for new analyzers | A test fails when a new analyzer leaves one of its places empty | [#243](https://github.com/zazzcode/zazzles/pull/243) | [Analyzer standard](../standards/analyzers.md#create-a-new-analyzer) |
 
 Pull request 225 also carries the commits of 213 to 222, which were closed and not merged on their own.

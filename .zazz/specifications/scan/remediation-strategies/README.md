@@ -1,6 +1,6 @@
 # Remediation strategies selected by the model's answer
 
-Series index. It connects three things that exist separately today: the typed answer the decision model gives about a
+Series index. It connects three things: the typed answer the decision model gives about a
 finding, the strategy an agent needs to repair that kind of weakness, and the project's own rules.
 
 **Owner direction, 2026-12-15.** Solve findings in a general way that applies across languages and takes advantage of
@@ -11,15 +11,18 @@ whole design before any wider remediation.
 
 ## Where things stand
 
-| Part | Today | Gap |
+Checked on `stage` at `632dd960`.
+
+| Part | What exists | What is missing |
 | --- | --- | --- |
 | Dependency work | `SKILL.md` routes by situation to focused cards: upgrade, substitution, runtimes, ecosystems, migration | None for this series |
-| Code Scan repairs | Every weakness goes to one card, `references/sources.md`, with a short bullet for logging, validation, query parameters and text output | No card for paths, destinations, commands, dynamic code, uploads, record access and others |
-| Standards | Five starters, indexed by prose activities | The agent guesses which one fits |
-| Model answers | Each judged use saves closed answers per question | Only MongoDB and SQL text findings use them to choose advice |
-| Model confidence | Saved with each answer. The HTML report has it inside a closed technical section | The packet drops it, and the finding does not show it |
-| Attempts | No count and no log for source repairs | An agent can circle on protected code, and open questions get lost |
-| Installer | Copies the guides and builds the tools in each application | It refuses a directory of cards |
+| Code Scan repairs | One installed card for each strategy in `references/strategies/`, with notes for the JavaScript, Python and PHP data layers ([PR #235](https://github.com/zazzcode/zazzles/pull/235)). `references/sources.md` leads from a finding to its card | The [design test](02-strategy-cards.md#5-the-design-test) has no recorded result |
+| Standards | Five topic starters, a README and the team preferences that every repair reads first ([PR #233](https://github.com/zazzcode/zazzles/pull/233)) | The topic starters are still indexed by prose activities |
+| Model answers | The saved answers choose the strategy of a finding, and the packet and the HTML report say what each answer claims ([PR #225](https://github.com/zazzcode/zazzles/pull/225)) | None for this series |
+| Model confidence | Shown in the packet and on the finding in the HTML report ([PR #225](https://github.com/zazzcode/zazzles/pull/225)) | None for this series |
+| Attempts | `remediate review` counts failed attempts, stops an item after three and writes one report for the owner ([PR #248](https://github.com/zazzcode/zazzles/pull/248)) | Use in a real repair run, which the design test covers |
+| Shared code | The report lists the places that several entries reach ([PR #225](https://github.com/zazzcode/zazzles/pull/225)), and the packet carries them with a guide ([PR #242](https://github.com/zazzcode/zazzles/pull/242)) | Middleware definitions, [06c](06-shared-code.md#7-semantics-middleware-definitions-06c) |
+| Installer | Copies the guides and the cards and builds the tools in each application | None for this series |
 | Record access | An `authorization_candidate` needs a store, framework or association the scanner knows | Most operations that read or change a chosen record have no such record |
 
 ## Evidence
@@ -99,7 +102,7 @@ refresh of an older installation with edited standards, verify, rollback and rem
 
 | Work | Decision (lead default, 2026-12-15, open to the owner's revision) |
 | --- | --- |
-| Operand observations in the MongoDB request, six known false statements | Finish first. The fix branch `scan-operand-observation-truth` needs one wording change and a review. False text in a request is not left in place |
+| Operand observations in the MongoDB request, six known false statements | Done, merged in [PR #226](https://github.com/zazzcode/zazzles/pull/226). False text in a request is not left in place |
 | `scan-document-filter-scope` and document scopes 2 and 3 | Stop. 03 asked the model the same question for every language and failed its experiment. This stays stopped: its own reviews failed three times. A new attempt at either needs a new proposal |
 | `scan-operand-positions` and its presentation slice | Park. One tested fix is known. It helps comparison of repaired operations, not strategy selection |
 | `scan-protection-forms` | Absorb. 02 cards name the recognized forms from the accepted catalog. A per-finding list is not needed to choose a strategy |

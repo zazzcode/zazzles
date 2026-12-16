@@ -80,13 +80,13 @@ Details in [02](02-the-loop.md).
 | 3 | `remediate-workflow-guide` | `references/workflow.md`; `SKILL.md` row; seeded `remediation-workflow.md` and its route; `project-settings.md`; `installing.md` starter list | 8 to 10 files | Design test passed; 04 with the additions below; 06b; target-preferences slice | `TestInstallWorkflowGuidance` (02 §8 rules in both copies; removing one fails); `TestWorkflowStarterLifecycle` (fresh install in empty JavaScript, Python and PHP applications, refresh, verify, rollback, remove; an edited file byte-identical after each; an older index kept and the route asked for) |
 | 4 | `docs-source-remediation-flow` | `docs/source-remediation-flow.md`; the remediation section of `docs/automation.md` (05 §11); links in `docs/README.md`, `docs/agent/README.md`, `dependency-remediation-flow.md`, the iterative guide | 6 files, docs only | Slice 3 merged | `tools/mdlint`; link check; `TestDocsWorkflowCommands` (every `remediate` subcommand named is in `remediate --help`); one reviewer follows the owner's part on a fresh synthetic application |
 
-**State on 2026-12-15.** In `stage` (`6b8e4726`): 00, 01, 05 and 06a of the strategy series, and the removal of the
-judge limit ([no hard caps](../../scan/no-judge-cap.md)). Slice 1 is on branch `docs-automation-guide`. Not in `stage`:
-02, 04, 06b, 06c, and slices 3 and 4.
+**State on 2026-12-16.** In `stage` (`632dd960`): slice 1 ([PR #232](https://github.com/zazzcode/zazzles/pull/232)), the target-preferences slice ([PR #233](https://github.com/zazzcode/zazzles/pull/233)),
+00, 01, 02, 04, 05, 06a and 06b of the [strategy series](../../scan/remediation-strategies/README.md#where-things-stand), and the
+removal of the judge limit ([no hard caps](../../scan/no-judge-cap.md)). Not in `stage`: 06c, and slices 3 and 4.
 
 ## What spec 04 must add
 
-From the review of this series. 04 is not yet implemented, so these go into its specification before its branch starts.
+From the review of this series. 04 is merged. Compare it with these points before slice 3 starts.
 
 1. **Repository identity (B4).** `review init` records the repository identity in the log, and every command refuses a
    log of another repository.

@@ -8,7 +8,7 @@ roadmap and functionality status.
 **How the order was set.** Delivered work is ordered by the pull request that merged it into
 `stage`, as the implementation plan records, and by the date each specification was first
 committed where no pull request number is recorded. Planned work follows the plan's "Next up"
-order. **Reconciled 2026-11-28** against `stage` at `6cfb9b2`.
+order. **Reconciled 2026-12-16** against `stage` at `632dd960` for the rows that name a pull request.
 
 "State" is the state the implementation plan or the specification header gives. A specification
 with no merge recorded there reads "See specification".
@@ -43,10 +43,10 @@ Specifications live in [`scan/`](scan/).
 | 15 | [Node.js input and acquisition refactor](scan/node-http-input-refactor.md) | Transport-neutral request facts for Express, Fastify and Hapi | 2026-11-07 | Implemented |
 | 16 | [Command injection analyzer](scan/command-injection.md) | Command injection for JS, TS and Python process and shell calls | 2026-11-07 | Implemented |
 | 17 | [Shared Gemini Decisions provider](scan/gemini-decisions.md) | Google Gemini as a second decision-model provider | 2026-11-14 | Implemented |
-| 18 | [Decision-model limits](scan/decision-model-limits.md) | A per-run request cap and RPM/TPM pacing | 2026-11-14 | Implemented |
+| 18 | [Decision-model limits](scan/decision-model-limits.md) | RPM and TPM pacing of model requests | 2026-11-14 | Implemented. Its request cap was removed by 70 |
 | 19 | [Path traversal analyzer](scan/path-traversal.md) | Path traversal and Zip Slip for JS, TS and Python file operations | 2026-11-14 | Implemented |
 | 20 | [Path traversal tier-1 hardening](scan/path-traversal-hardening.md) | Fixes for path-traversal false positives, false protection and nondeterminism | 2026-11-14 | Implemented |
-| 21 | [Cross-analyzer engine hardening (E1)](scan/analyzer-engine-hardening.md) | Family selection flags, judge-limit priority and context deduplication | 2026-11-14 | Implemented |
+| 21 | [Cross-analyzer engine hardening (E1)](scan/analyzer-engine-hardening.md) | Family selection flags, the order in which records are judged, and context deduplication | 2026-11-14 | Implemented |
 | 22 | [Shared guard and workspace manifest engine (E2)](scan/shared-guard-and-manifest-engine.md) | One guard engine for command and path, and workspace-aware package versions | 2026-11-14 | Implemented |
 | 23 | [Analyzer assessment coverage](scan/analyzer-assessment-coverage.md) | Fewer unjudged records, each with an honest reason, and the first SSRF family | 2026-11-15 | Merged (PR #14) |
 | 24 | [Wire bundle v7 (E3)](scan/wire-bundle-v7.md) | A compact evidence format for decision requests | 2026-11-15 | Merged (PR #14) |
@@ -80,31 +80,43 @@ Specifications live in [`scan/`](scan/).
 | 53 | [Unsafe deserialization analyzer](scan/unsafe-deserialization.md) | The `deserialization` family for Python, JS, TS and PHP | 2026-11-19 | Merged (PR #38). Lab scenarios and live evaluation open |
 | 54 | [Phase 6: Symfony registration resolver](scan/architecture-phase-6-symfony.md) | Symfony routes as PHP entries | 2026-11-17 | Superseded by PHP Symfony support |
 | 55 | [PHP Symfony support](scan/php-symfony-support.md) | Symfony websites across every supported analyzer family | 2026-11-19 | Merged (PR #39) |
-| 56 | [Symfony application-security analyzers: lane contract](scan/symfony-more-analyzers.md) | Five stacked branches of application-security analyzers for PHP | 2026-11-23 | Branches 1 to 4 merged. Branch 5 in review (PR #47) |
+| 56 | [Symfony application-security analyzers: lane contract](scan/symfony-more-analyzers.md) | Five stacked branches of application-security analyzers for PHP | 2026-11-23 | Branches 1 to 5 merged (PRs #42, #43, #45, #46, #47) |
 | 56.1 | [Branch 1: information exposure, mass assignment, security-field census](scan/symfony-more-analyzers-1.md) | `exposure` and `mass-assignment` families | 2026-11-22 | Merged (PR #42) |
 | 56.2 | [Branch 2: entry access rules and authorization](scan/symfony-more-analyzers-2.md) | Entry access requirements and the `authorization` family | 2026-11-22 | Merged (PR #43) |
 | 56.3 | [Branch 3: account enumeration, recovery-secret delivery, weak password hashing](scan/symfony-more-analyzers-3.md) | The `account` family | 2026-11-22 | Merged (PR #45) |
 | 56.4 | [Branch 4: configuration, SSRF through a shell URL client, lane closure](scan/symfony-more-analyzers-4.md) | The `configuration` family and `curl`/`wget` SSRF | 2026-11-22 | Merged (PR #46) |
-| 56.5 | [Branch 5: plain-PHP recall on the PHP sample](scan/symfony-more-analyzers-5.md) | Two DVWA misses closed and two more configuration settings | 2026-11-23 | In review (PR #47) |
-| 57.1 | [Juice Shop and Next.js hardening, branch 1: existing analyzers on JavaScript and TypeScript](scan/juiceshop-nextjs-hardening-1.md) | Application-security families on Express apps, and the upload gap closed | 2026-11-24 | Specified. Branch 1 of a two-branch stack |
-| 57.2 | [Branch 2: scanner comparison on four samples](scan/juiceshop-nextjs-hardening-2.md) | Semgrep CE and Bearer rerun on four samples, with one comparison summary | 2026-11-24 | Implemented on its branch; curated sample copies open |
-| 57.3 | [Branch 3: misses, blocked records, reads and false positives](scan/juiceshop-nextjs-hardening-3.md) | The comparison's Juice Shop misses and false positives | 2026-11-24 | Implemented; judged acceptance not met, six rows open ([results](../evaluation/juiceshop-hardening-results.md#open-rows)) |
+| 56.5 | [Branch 5: plain-PHP recall on the PHP sample](scan/symfony-more-analyzers-5.md) | Two DVWA misses closed and two more configuration settings | 2026-11-23 | Merged (PR #47) |
+| 57.1 | [Juice Shop and Next.js hardening, branch 1: existing analyzers on JavaScript and TypeScript](scan/juiceshop-nextjs-hardening-1.md) | Application-security families on Express apps, and the upload gap closed | 2026-11-24 | Merged (PR #48) |
+| 57.2 | [Branch 2: scanner comparison on four samples](scan/juiceshop-nextjs-hardening-2.md) | Semgrep CE and Bearer rerun on four samples, with one comparison summary | 2026-11-24 | Merged (PR #49) |
+| 57.3 | [Branch 3: misses, blocked records, reads and false positives](scan/juiceshop-nextjs-hardening-3.md) | The comparison's Juice Shop misses and false positives | 2026-11-24 | Merged (PR #50); judged acceptance not met, six rows open ([results](../evaluation/juiceshop-hardening-results.md#open-rows)) |
 | 59 | [Detection generalization: series index](scan/detection-generalization/README.md), with its [delivery plan](scan/detection-generalization/delivery-plan.md) and specifications 00 to 23 | Detection by what an operation does, judged by the model, instead of per-library rules | 2026-11-25 | 17, 19, 21, 22 and 23 merged (PRs #52, #54, #56, #57); 20 closed unmerged; the rest draft |
-| 70 | [No hard caps on the decision-model judge](scan/no-judge-cap.md) | Every finding that needs it is judged; `--judge-limit` remains a test and debugging parameter only | 2026-12-15 | See specification |
-| 71 | [Follow a function called through its module](scan/js-module-member-calls.md) | JavaScript and TypeScript functions called as `module.name(...)` are followed into their file, so the operations inside them are recorded | 2026-12-15 | See specification |
+| 70 | [No hard caps on the decision-model judge](scan/no-judge-cap.md) | Every finding that needs it is judged; `--judge-limit` remains a test and debugging parameter only | 2026-12-15 | Merged (PR #228) |
+| 71 | [Follow a function called through its module](scan/js-module-member-calls.md) | JavaScript and TypeScript functions called as `module.name(...)` are followed into their file, so the operations inside them are recorded | 2026-12-15 | Merged (PR #231) |
+| 66 | [Code Scan gaps surfaced by Daybreak](scan/fix-juiceshop-gaps/README.md) | Configured-secret logging, outbound destination provenance and reporting, and eager-loaded response disclosure | 2026-12-03 | Merged (PR #65). [Results](../evaluation/fix-juiceshop-gaps-results.md) |
+| 69 | [Remediation evidence: series index](scan/remediation-evidence/README.md), specifications 01, 02a, 02b, 03a, 03b, 04 to 06, 07a, 07b, 08 | Work-item packet, operand positions, protection-form catalog, callers, route usage, repair inventory and judgment labelling for repair agents | 2026-12-14 | 01 merged (PR #211); 03a, 07a and 08 merged (PR #225); the rest not implemented |
+| 74 | [Code Scan reporting for remediation](scan/remediation-reporting/README.md), specifications 01 to 08, with [evidence guide](scan/remediation-reporting/evidence-guide.md), [scoped verification](scan/remediation-reporting/scoped-verification.md), [entry retrieval](scan/remediation-reporting/entry-retrieval.md) and [declared logging checks](scan/remediation-reporting/logging-privacy-checks.md) | Validated saved reports, the run manifest, coverage and claims, every caller in the HTML report, and Agent intake, comparison and verification | 2026-12-13 | 01 to 08 merged (PRs #167, #169, #171, #177, #178, #179, #181, #183); the four additions merged (PRs #184, #185, #186, #190, #191) |
+| 75 | [Remediation strategies: series index](scan/remediation-strategies/README.md) | A repair strategy for each finding, chosen by the model's answer, with the guides that an agent needs to apply it | 2026-12-15 | Merged except 03, 06c and the design test |
+| 75.0 | [00 Model confidence](scan/remediation-strategies/00-model-confidence.md) | The model's answers with their confidence in the packet and on the finding in the HTML report | 2026-12-15 | Merged (PR #225) |
+| 75.1 | [01 Strategy index](scan/remediation-strategies/01-strategy-index.md) | The repair strategy that fits each finding, in the report and in the packet | 2026-12-15 | Merged (PR #225) |
+| 75.2 | [02 Strategy cards](scan/remediation-strategies/02-strategy-cards.md) | One installed repair card for each strategy | 2026-12-15 | Merged (PR #235). No recorded result of the design test |
+| 75.3 | [03 Record reach question](scan/remediation-strategies/03-record-reach-question.md) | One model question about which records an ordinary request can reach | 2026-12-15 | Experiment failed; not implemented |
+| 75.4 | [04 Attempt limit and review log](scan/remediation-strategies/04-attempt-limit-and-review-log.md) | At most three failed attempts for an item, and one report for the owner | 2026-12-15 | Merged (PR #248) |
+| 75.5 | [05 Answer meanings](scan/remediation-strategies/05-answer-meanings.md) | What each model question asks and what each answer claims | 2026-12-15 | Merged (PR #225) |
+| 75.6 | [06 Shared code](scan/remediation-strategies/06-shared-code.md) | Places in the code that several entries reach, in the report and in the packet | 2026-12-15 | 06a merged (PR #225), 06b merged (PR #242); 06c not implemented |
+| 77 | [Tests for the places a new analyzer must fill](scan/registered-kinds-tests.md) | A test fails while a new analyzer leaves one of its places empty | 2026-12-15 | Merged (PR #243) |
+| 78 | [Generated lists in the user pages](scan/generated-document-lists.md) | Lists of classes, families, flags, statuses and strategies generated from the code | 2026-12-15 | Merged (PR #246) |
 
 ### Planned
 
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
+| 76 | [Detection parity](scan/detection-parity/README.md), with its [contract](scan/detection-parity/contract.md) and three packages of specifications | One level of detection in JavaScript, TypeScript, Python and PHP | 2026-12-15 | Plan order 1. Specifications merged (PR #244); no package implemented |
 | 63 | [Phase 7: npm corpus and direct-model baseline](scan/architecture-phase-7-npm-corpus.md) | A pinned npm library corpus, answer keys and a direct-model baseline | 2026-11-17 | Plan order 4 (waypoint W2) |
 | 64 | [Phase 8: npm library mode](scan/architecture-phase-8-npm-library-mode.md) | Library-mode scanning on the existing analyzers | 2026-11-17 | Starts after phase 7 (waypoint W4) |
 | 65 | [Phase 9: Drupal](scan/architecture-phase-9-drupal.md) | Drupal module routes as PHP entries | 2026-11-17 | Planned |
-| 66 | [Code Scan gaps surfaced by Daybreak](scan/fix-juiceshop-gaps/README.md) | Configured-secret logging, outbound destination provenance and reporting, and eager-loaded response disclosure | [Juice Shop results](../evaluation/fix-juiceshop-gaps-results.md) | Implemented and evaluated in `fix-juiceshop-gaps` |
-| 68.1 | [Document scope 1: filter-scope facts](scan/document-scope-1-filter-facts.md) | Where a MongoDB filter's keys come from, and a scope action in NoSQL recommendations | 2026-12-14 | Specified. Branch 1 of a three-branch stack |
-| 68.2 | [Document scope 2: authorization candidates](scan/document-scope-2-authorization.md) | Authorization records for native MongoDB operations | 2026-12-14 | Specified. Branch 2, stacked on 68.1 |
-| 68.3 | [Document scope 3: filter peers](scan/document-scope-3-filter-peers.md) | Sibling filter-key comparison for those records | 2026-12-14 | Specified. Branch 3, stacked on 68.2 |
-| 69 | [Remediation evidence: series index](scan/remediation-evidence/README.md), specifications 01, 02a, 02b, 03a, 03b, 04 to 06, 07a, 07b | Work-item packet, operand positions, protection-form catalog, callers, route usage, repair inventory and judgment labelling for repair agents | 2026-12-14 | Draft. 01, 07a, 02a, 02b, 03a and 03b proposed for 1.0.0 |
+| 80.1 | [Document scope 1: filter-scope facts](scan/document-scope-1-filter-facts.md) | Where a MongoDB filter's keys come from, and a scope action in NoSQL recommendations | 2026-12-14 | Specified. Branch 1 of a three-branch stack |
+| 80.2 | [Document scope 2: authorization candidates](scan/document-scope-2-authorization.md) | Authorization records for native MongoDB operations | 2026-12-14 | Specified. Branch 2, stacked on 80.1 |
+| 80.3 | [Document scope 3: filter peers](scan/document-scope-3-filter-peers.md) | Sibling filter-key comparison for those records | 2026-12-14 | Specified. Branch 3, stacked on 80.2 |
 
 ## 2. Dependency Audit (`audit/`)
 
@@ -112,7 +124,7 @@ Specifications live in [`audit/`](audit/README.md).
 
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
-| 60 | [Dependency Audit series](audit/README.md) | Package-manager audit with advisory detail, versioned findings JSON and reporting. The [improvement plan](audit/08-remediation-facts.md) covers remediation facts in 08 and service, driver, image and OS evidence in 07. The [service, image and base OS draft](audit/05-services-images-os.md) adds lifecycle upgrade recommendations. | 2026-11-28 | Plan order 2. 01–04 merged into `stage`. 05 and 06 planned, 07 and 08 draft. |
+| 60 | [Dependency Audit series](audit/README.md) | Package-manager audit with advisory detail, versioned findings JSON and reporting. The [improvement plan](audit/08-remediation-facts.md) covers remediation facts in 08 and service, driver, image and OS evidence in 07. The [service, image and base OS draft](audit/05-services-images-os.md) adds lifecycle upgrade recommendations. | 2026-11-28 | Plan order 2. 01 to 04 and 07 to 19 merged. 05 and 06 not written; the services, images and base OS draft not implemented |
 
 <a id="3-remediation-skills-agent"></a>
 
@@ -123,8 +135,8 @@ Specifications live in [`audit/`](audit/README.md).
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
 | 62 | [Dependency remediation](agent/README.md) | Agent-led strategy, Go verification, signed evidence and independent review | 2026-12-12 | Core workflow implemented for qualified locked npm and pnpm projects |
-| 71 | [Source remediation workflow and automation](agent/source-remediation-workflow/README.md), specifications 01 to 05 | One repeatable loop for Code Scan findings, team settings, and a guide to running Audit and Code Scan in CI or on a schedule | 2026-12-15 | Draft. Slice 1, the automation guide, on its branch |
-| 72 | [Target application standards and team preferences](agent/target-preferences.md) | Installed README for project standards and a team preferences starter read before every repair | 2026-12-15 | Draft. Implementation on its branch |
+| 72 | [Target application standards and team preferences](agent/target-preferences.md) | Installed README for project standards and a team preferences starter read before every repair | 2026-12-15 | Merged (PR #233) |
+| 73 | [Source remediation workflow and automation](agent/source-remediation-workflow/README.md), specifications 01 to 05 | One repeatable loop for Code Scan findings, team settings, and a guide to running Audit and Code Scan in CI or on a schedule | 2026-12-15 | Slice 1, the automation guide, merged (PR #232); slices 3 and 4 not implemented |
 
 <a id="5-repository-and-release"></a>
 
@@ -137,8 +149,9 @@ Layout, tooling and release work that spans modules. These specifications stay i
 | 52 | [Historical repository layout contract](repository-layout.md) | Original top-level module directories and per-module user docs | 2026-11-21 | Merged (PR #37) |
 | 58 | [Markdown diff linting](markdown-diff-linting.md) | CI lint of added Markdown for prompt injection and hidden text | 2026-11-25 | Merged (PR #53) |
 | 61 | First release of `scan` and `audit` (`first-release.md`) | Release workflow, macOS and Linux binaries, a GitHub Action, promotion to `main` | Not written | After Dependency Audit 05. Own worktree; the owner merges to `main` and tags |
-| 67 | [CI selective tests](ci-selective-tests.md) | Pull-request CI tests only affected packages, split by area | 2026-12-08 | Draft PR #95 |
-| 68 | [PR slices and file-count limits](pr-size-limits.md) | A file-class counter, a configurable cap on counted files checked in draft review and CI, and slice rules for Zazzles pull requests | 2026-12-13 | See specification |
+| 67 | [CI selective tests](ci-selective-tests.md) | Pull-request CI tests only affected packages, split by area | 2026-12-08 | Merged (PR #95) |
+| 68 | [PR slices and file-count limits](pr-size-limits.md) | A file-class counter, a configurable cap on counted files checked in draft review and CI, and slice rules for Zazzles pull requests | 2026-12-13 | Merged (PR #180) |
+| 79 | [Documentation improvement](docs-improvement.md) | User guides, module landing pages and architecture references reorganized; kept as history | 2026-12-01 | Merged (PR #64) |
 
 ## Maintaining this index
 

@@ -263,8 +263,8 @@ size, payload and total work have declared limits. A bound reached is reported a
 | 7 | Minimal reconstructable source-to-use evidence with completeness markers |
 | 8 | Provider-neutral judgment and separate review; no graph mutation by the model |
 
-The [near-term plan](../project/implementation-plan.md#structural-analysis-and-semantic-judgment)
-selects a thin vertical slice across these phases. Tests need safe/vulnerable/unknown pairs, HTTP-client
+The [acceptance targets](../project/implementation-plan.md#acceptance-targets) name the samples and the kinds of cases
+that checks use. Tests need safe/vulnerable/unknown pairs, HTTP-client
 route negatives, shadowing, reassignment, ignored guard results, bypass, mismatched calls/returns,
 cycles/limits and request/response separation. Every graph edge must survive source inspection.
 Evaluate graph/candidate recall separately from judge accuracy; a missed candidate never reaches the judge.

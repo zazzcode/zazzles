@@ -91,6 +91,7 @@ type moduleSet struct {
 	nextConfigs     map[string]*nextConfigFacts
 	nextMiddlewares map[string]*nextMiddleware
 	nodeHTTP        map[string]*nodeHTTPContext
+	servers         *nodeServers
 	graphqlRecords  int
 	grpcRecords     int
 	grpcProtos      map[string]grpcProtoResult

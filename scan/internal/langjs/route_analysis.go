@@ -37,7 +37,7 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 	e.HTTP.SourcePath = sourcePath
 	e.HTTP.Mount = mount
 	e.Gaps = []analysis.Gap{}
-	if shadowed(reg.call, receiver, m.src) && !parameterReceiver(m, reg.call, receiver) {
+	if reg.server == nil && shadowed(reg.call, receiver, m.src) && !parameterReceiver(m, reg.call, receiver) {
 		e.Gaps = append(e.Gaps, analysis.Gap{Kind: "ambiguous_receiver", Detail: "receiver is shadowed in enclosing scope", At: r.Registration})
 		parse.RegisterInvocation(out, e, nil, "direct_registration", nil, e.Gaps)
 		noteHTTPDeclaration(out, r, context)

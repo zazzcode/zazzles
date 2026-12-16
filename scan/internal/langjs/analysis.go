@@ -91,6 +91,7 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 	out.Gaps = append(out.Gaps, out0.Gaps...)
 	s.findStorePackages()
 	s.passReceivers(selected)
+	s.servers = s.findNodeServers(selected)
 	for _, file := range selected {
 		m, err := s.load(file)
 		if err != nil {
@@ -135,6 +136,7 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 		})
 		s.routeObjectGaps(out, m, expanded)
 	}
+	s.remainingNodeEntries(out, selected)
 	s.mountedRoutes(out, selected)
 	s.pathConfiguredMounts(out, selected)
 	s.exposureCandidates(out, selected)

@@ -1,0 +1,174 @@
+package langjs
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+const (
+	fastifyHeader = `import Fastify from 'fastify';
+import fp from 'fastify-plugin';
+import { exec } from 'node:child_process';
+const read = (request, reply) => exec('cat ' + request.query.f, () => reply.send('ok'));
+const check = async (request, reply) => { if (!request.headers.token) return reply.code(401).send(); };
+`
+	hapiHeader = `const Hapi = require('@hapi/hapi');
+const { exec } = require('node:child_process');
+const read = (request, h) => exec('cat ' + request.query.f);
+const list = { method: 'GET', path: '/x', handler: read };
+`
+	pluginHeader = `const { exec } = require('node:child_process');
+const read = (request, reply) => exec('cat ' + request.query.f);
+`
+)
+
+// TestNodeServers holds where a server is found and what reads its routes. A
+// registration that is not read leaves one gap.
+func TestNodeServers(t *testing.T) {
+	const pair = "app.register(routes, { prefix: '/a' });"
+	for _, tt := range []struct {
+		name, source, records string
+		gaps                  int
+	}{
+		{"plugin", "const app = Fastify(); async function routes(f) { f.get('/x', read); } app.register(routes);", "GET /x", 0},
+		{"plugin with a callback", "const app = Fastify(); app.register(function (f, o, done) { f.get('/x', read); done(); });", "GET /x", 0},
+		{"prefix", "const app = Fastify(); app.register(async (f) => { f.get('/x', read); f.get('/', read); }, { prefix: '/v1' });", "GET /v1, GET /v1/x", 0},
+		{"plugin in a plugin", "const app = Fastify(); app.register(async (f) => { f.register(async (g) => { g.get('/x', read); }, { prefix: '/in/' }); }, { prefix: '/v1' });", "GET /v1/in/x", 0},
+		{"plugin registered twice", "const app = Fastify(); async function routes(f) { f.get('/x', read); } " + pair + strings.Replace(pair, "/a", "/b", 1), "GET /a/x, GET /b/x", 0},
+		{"plugin registered twice, one path", "const app = Fastify(); async function routes(f) { f.get('/x', read); } app.register(routes); app.register(routes);", "GET /x, GET /x", 0},
+		{"plugin behind a package function", "const app = Fastify(); app.register(fp(async (f) => { f.get('/x', read); }, { name: 'r' }));", "GET /x", 0},
+		{"plugin that registers itself", "const app = Fastify(); async function r(f) { f.get('/x', read); f.register(r, { prefix: '/a' }); } app.register(r);", "GET /x", 0},
+		{"route object", "const app = Fastify(); app.register(async (f) => { f.route({ method: ['GET', 'POST'], url: '/x', handler: read }); });", "GET /x, POST /x", 0},
+		{"server of a function", "export function build() { const app = Fastify(); app.get('/x', read); return app; }", "GET /x", 0},
+		{"server of two functions", "function a() { const app = Fastify(); app.get('/x', read); } function b() { const app = Fastify(); app.get('/x', read); }", "GET /x, GET /x", 0},
+		{"server as an argument", "function routes(db, app) { app.get('/x', read); } const app = Fastify(); routes(1, app);", "GET /x", 0},
+		{"server that a package gets", "import { setup } from 'p'; const app = Fastify(); setup(app); app.get('/x', read);", "GET /x", 0},
+
+		{"plugin of a package", "import load from '@fastify/autoload'; const app = Fastify(); app.register(load, { dir: 'routes' });", "", 1},
+		{"plugin from a loop", "const app = Fastify(); for (const r of ROUTES) app.register(r);", "", 1},
+		{"route under a condition", "const app = Fastify(); app.register(async (f) => { if (DEV) f.get('/x', read); });", "", 1},
+		{"route behind a call", "const app = Fastify(); app.get('/y', read).get('/x', read);", "GET /y", 1},
+		{"server taken apart", "const app = Fastify(); app.register(async ({ get }) => { get('/x', read); });", "", 1},
+
+		{"another object", "const app = Fastify(); function f(client) { client.get('/x', read); } f(axios);", "", 0},
+		{"replaced method", "const app = Fastify(); app.get = other; app.get('/x', read);", "", 0},
+
+		{"Hapi: server of a function", "const init = async () => { const server = Hapi.server({ port: 1 }); server.route(list2); server.route({ method: 'GET', path: '/x', handler: read }); }; init();", "GET /x", 1},
+		{"Hapi: plugin object", "const p = { name: 'p', register: async function (server, o) { server.route({ method: 'GET', path: '/x', handler: read }); } }; const server = Hapi.server(); server.register({ plugin: p, options: {}, routes: { prefix: '/v1' } });", "GET /v1/x", 0},
+		{"Hapi: list of plugins", "const server = Hapi.server(); server.register([{ name: 'p', async register(server, o) { server.route({ method: 'GET', path: '/x', handler: read }); } }, require('@hapi/inert')]);", "GET /x", 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			src := fastifyHeader + tt.source + "\n"
+			if strings.HasPrefix(tt.name, "Hapi") {
+				src = hapiHeader + tt.source + "\n"
+			}
+			report := scanSources(t, map[string]string{"server.js": src})
+			checkNodeServers(t, report, tt.records, tt.gaps)
+		})
+	}
+}
+
+func checkNodeServers(t *testing.T, report *analysis.AnalysisReport, records string, gaps int) {
+	t.Helper()
+	if got := commandRecords(report); got != records {
+		t.Errorf("records %q, want %q", got, records)
+	}
+	count, ids := 0, map[string]bool{}
+	for _, g := range report.Gaps {
+		if g.Kind == "node_route_unresolved" {
+			count++
+		}
+	}
+	if count != gaps {
+		t.Errorf("%d gaps, want %d: %+v", count, gaps, report.Gaps)
+	}
+	for _, e := range report.Entries {
+		if ids[e.ID] {
+			t.Errorf("entry ID %s is used twice", e.ID)
+		}
+		ids[e.ID] = true
+	}
+}
+
+// TestNodeServersAcrossFiles reads plugins and servers of other files.
+func TestNodeServersAcrossFiles(t *testing.T) {
+	const esm, cjs = "import Fastify from 'fastify'; const app = Fastify(); ", "const app = require('fastify')(); "
+	for _, tt := range []struct{ name, server, other, records string }{
+		{"require", cjs + "app.register(require('./other'), { prefix: '/v1' });", "module.exports = async function (fastify, o) { fastify.get('/x', read); };", "GET /v1/x"},
+		{"default import", esm + "import routes from './other.js'; app.register(routes);", "export default async function (fastify, o) { fastify.get('/x', read); }", "GET /x"},
+		{"named import", esm + "import { routes } from './other.js'; app.register(routes);", "export const routes = async (fastify) => { fastify.get('/x', read); };", "GET /x"},
+		{"import()", esm + "app.register(import('./other.js'));", "export default async (fastify) => { fastify.get('/x', read); };", "GET /x"},
+		{"behind a package function", cjs + "app.register(require('./other'));", "const fp = require('fastify-plugin'); async function routes(fastify) { fastify.get('/x', read); } module.exports = fp(routes);", "GET /x"},
+		{"imported server", "import Fastify from 'fastify'; export const app = Fastify();", "import { app } from './server.js'; app.get('/x', read);", "GET /x"},
+		{"Hapi: exports.plugin", "const Hapi = require('@hapi/hapi'); const server = Hapi.server(); server.register(require('./other'), { routes: { prefix: '/v1' } });", "exports.plugin = { name: 'p', register: async (server) => { server.route({ method: 'GET', path: '/x', handler: read }); } };", "GET /v1/x"},
+		{"missing file", esm + "import routes from './gone.js'; app.register(routes);", "", ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			report := scanSources(t, map[string]string{"server.js": tt.server + "\n", "other.js": pluginHeader + tt.other + "\n"})
+			gaps := 0
+			if tt.records == "" {
+				gaps = 1
+			}
+			checkNodeServers(t, report, tt.records, gaps)
+		})
+	}
+}
+
+func TestFastifyTypeProvider(t *testing.T) {
+	report := scanSources(t, map[string]string{"server.ts": fastifyHeader + `const app = Fastify().withTypeProvider<Zod>();
+app.register(async (f: FastifyInstance) => {
+  const typed = f.withTypeProvider<Zod>();
+  typed.get('/a', read);
+  f.withTypeProvider<Zod>().get('/b', read);
+});
+`})
+	checkNodeServers(t, report, "GET /a, GET /b", 0)
+}
+
+// TestNodeServerHooks: a plugin has its own hooks and those of the servers above it.
+// Hooks of a sibling do not reach it, unless a package function wraps the sibling;
+// then the record says that it is not known.
+func TestNodeServerHooks(t *testing.T) {
+	const routes = "app.register(async (f) => { f.get('/x', read); });"
+	for _, tt := range []struct {
+		name, source string
+		hook, gap    bool
+	}{
+		{"own", "const app = Fastify(); app.register(async (f) => { f.addHook('onRequest', check); f.get('/x', read); });", true, false},
+		{"of the server above", "const app = Fastify(); app.addHook('onRequest', check); " + routes, true, false},
+		{"of a function that gets the server", "function guard(app) { app.addHook('onRequest', check); } const app = Fastify(); guard(app); app.get('/x', read);", true, false},
+		{"of a sibling", "const app = Fastify(); app.register(async (f) => { f.addHook('onRequest', check); }); " + routes, false, false},
+		{"of a shared sibling", "const app = Fastify(); app.register(fp(async (f) => { f.addHook('onRequest', check); })); " + routes, false, true},
+		{"of a package", "import cors from '@fastify/cors'; const app = Fastify(); app.register(cors); " + routes, false, true},
+		{"after the routes", "const app = Fastify(); " + routes + " app.addHook('onRequest', check);", true, true},
+		{"of a package that gets the server", "import { setup } from 'p'; const app = Fastify(); setup(app); app.get('/x', read);", false, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			report := scanSources(t, map[string]string{"server.js": fastifyHeader + tt.source + "\n"})
+			hook, gap, seen := false, false, false
+			for _, u := range report.Uses {
+				if u.Kind != "command_execution_candidate" {
+					continue
+				}
+				seen = true
+				for _, e := range u.Context {
+					hook = hook || e.Kind == "http_hook"
+				}
+				gap = gap || gapKind(u.Gaps, "http_hook_unresolved")
+			}
+			if !seen || hook != tt.hook || gap != tt.gap {
+				t.Errorf("record %t, hook %t, gap %t; want hook %t, gap %t", seen, hook, gap, tt.hook, tt.gap)
+			}
+		})
+	}
+}
+
+// TestNodePrefixThatIsNotRead keeps the entry and says that its path is incomplete.
+func TestNodePrefixThatIsNotRead(t *testing.T) {
+	report := scanSources(t, map[string]string{"server.js": fastifyHeader + "const app = Fastify(); app.register(async (f) => { f.get('/x', read); }, { prefix: BASE });\n"})
+	if len(report.Entries) != 1 || report.Entries[0].Name != "GET /x" || !gapKind(report.Entries[0].Gaps, "dynamic_path") {
+		t.Errorf("entries %q %+v", entryNames(report), report.Entries)
+	}
+}

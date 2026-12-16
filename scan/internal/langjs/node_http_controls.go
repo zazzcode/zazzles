@@ -9,11 +9,16 @@ import (
 
 // nodeHTTPControls supplies application code/configuration to the judge. It
 // never reimplements schema validation or assumes a schema is protective.
-func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, receiver, framework string) ([]analysis.Evidence, []analysis.Gap, []analysis.InputStage) {
+//
+// site is the call that registers the route in module m, on server. The hooks of
+// the servers above it count as well: a plugin gets the hooks of the server that
+// registers it.
+func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, server *nodeServer) ([]analysis.Evidence, []analysis.Gap, []analysis.InputStage) {
 	out := []analysis.Evidence{}
 	stages := []analysis.InputStage{}
 	currentStage, currentScope := "unknown", "route"
 	gaps := []analysis.Gap{}
+	route := m // m is the module of the code that is read now
 	addGap := func(n *sitter.Node, detail string) {
 		gaps = append(gaps, analysis.Gap{Kind: "http_hook_unresolved", Detail: detail, At: parse.Span(m.file, n)})
 	}
@@ -91,19 +96,21 @@ func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, receive
 		}
 	}
 	// Capture instance defaults as well as route-local configuration.
-	if instance := topVariable(m, receiver); instance != nil {
-		if args := instance.ChildByFieldName("arguments"); args != nil && args.NamedChildCount() > 0 {
-			currentScope = "instance"
-			config(args.NamedChild(0))
-			currentScope = "route"
-		}
+	root := server
+	for root.parent != nil {
+		root = root.parent
+	}
+	if args := root.anchor.ChildByFieldName("arguments"); args != nil && args.NamedChildCount() > 0 {
+		currentScope, m = "instance", root.m
+		config(args.NamedChild(0))
+		currentScope, m = "route", route
 	}
 	fn := site.ChildByFieldName("function")
 	prop := fn.ChildByFieldName("property")
 	args := site.ChildByFieldName("arguments")
 	if prop.Utf8Text(m.src) == "route" {
 		opts := args.NamedChild(0)
-		if framework == "hapi" {
+		if server.framework == "hapi" {
 			if v := property(opts, "options", m.src); v != nil {
 				config(v)
 			}
@@ -113,33 +120,21 @@ func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, receive
 	} else if args.NamedChildCount() > 2 {
 		config(args.NamedChild(1))
 	}
-	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-		fn := call.ChildByFieldName("function")
-		if fn == nil || fn.Kind() != "member_expression" {
-			return
-		}
-		obj, p := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-		if obj == nil || p == nil || obj.Utf8Text(m.src) != receiver {
-			return
-		}
-		a := call.ChildByFieldName("arguments")
-		if a == nil {
-			return
-		}
-		switch p.Utf8Text(m.src) {
-		case "addHook", "ext", "register", "plugin", "setValidatorCompiler", "setSchemaController", "addContentTypeParser", "decorateRequest":
-		default:
-			return
-		}
-		if call.StartByte() > site.StartByte() {
+	control := func(n *nodeServer, call *sitter.Node, late bool) {
+		if late {
 			addGap(call, "late lifecycle registration applicability is not modeled")
 		}
-		if !directNodeRegistration(call) {
+		if !n.runsWith(m, call) {
 			addGap(call, "conditional/deferred lifecycle applicability is not modeled")
 			return
 		}
 		currentScope = "instance"
-		switch p.Utf8Text(m.src) {
+		a := call.ChildByFieldName("arguments")
+		method := ""
+		if _, name := memberCall(call); name != nil {
+			method = name.Utf8Text(m.src)
+		}
+		switch method {
 		case "addHook":
 			out = append(out, m.evidence("http_hook_registration", call))
 			if a.NamedChildCount() != 2 {
@@ -161,8 +156,32 @@ func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, receive
 		case "ext", "register", "plugin", "setValidatorCompiler", "setSchemaController", "addContentTypeParser", "decorateRequest":
 			out = append(out, m.evidence("http_configuration", call))
 			addGap(call, "plugin, extension, parser or custom validation scope is not modeled")
+		default:
+			out = append(out, m.evidence("http_configuration", call))
+			addGap(call, "a function that gets the server is not read")
 		}
-	})
+	}
+	// own reads the hooks of one server. A function that got the same server as an
+	// argument adds its hooks at the place of that call.
+	var own func(n, from *nodeServer, late func(*sourceModule, *sitter.Node) bool)
+	own = func(n, from *nodeServer, late func(*sourceModule, *sitter.Node) bool) {
+		for _, c := range n.controls {
+			if from == nil || !c.single || !sameNode(c.call, from.site) {
+				m = c.m
+				control(n, c.call, late(c.m, c.call))
+			}
+		}
+		for _, child := range n.children {
+			if !child.plugin && child != from {
+				after := late(child.siteIn, child.site)
+				own(child, nil, func(*sourceModule, *sitter.Node) bool { return after })
+			}
+		}
+	}
+	for n, from, in, at := server, (*nodeServer)(nil), route, site; n != nil; from, in, at, n = n, n.siteIn, n.site, n.parent {
+		own(n, from, func(m *sourceModule, call *sitter.Node) bool { return m == in && call.StartByte() > at.StartByte() })
+	}
+	m = route
 	sort.SliceStable(stages, func(i, j int) bool {
 		a, b := stages[i], stages[j]
 		if a.Order != b.Order {
@@ -184,7 +203,7 @@ func (s *moduleSet) nativeHTTPChain(c *nodeHTTPContext) ([]analysis.Evidence, []
 		// The file-system path is the registration; no framework instance exists.
 		context = append(context, s.nextChainEvidence(c)...)
 	} else {
-		context = append(context, c.registration.evidence("framework_binding", topVariable(c.registration, c.receiver)))
+		context = append(context, c.route.server.framing()...)
 	}
 	context = append(context, c.controls...)
 	gaps := append([]analysis.Gap{}, c.gaps...)

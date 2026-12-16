@@ -251,8 +251,13 @@ func TestRunPublicationFailure(t *testing.T) {
 		p := newRunPublication(m)
 		p.manifestLimit = len(expected) - 1
 		dir, err := writeBundle(base, newRunTestReport(), p)
-		if err == nil || !strings.HasPrefix(err.Error(), "size_limit:") || !strings.Contains(err.Error(), "findings.json is complete") {
+		if err == nil || !strings.HasPrefix(err.Error(), "size_limit:") {
 			t.Fatalf("err = %v", err)
+		}
+		for _, want := range []string{"findings.json is complete", "--export-html", "--export-sarif", "with --entry or --route"} {
+			if !strings.Contains(err.Error(), want) {
+				t.Errorf("the message lacks %q: %v", want, err)
+			}
 		}
 		var saved analysis.AnalysisReport
 		if err := json.Unmarshal(readRunTestFile(t, dir, analysis.RunFindingsName), &saved); err != nil {

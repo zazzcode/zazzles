@@ -412,7 +412,8 @@ func targetMetadataChanged(before, after targetObservation) bool {
 // unrecorded. Each read adds one observation to the receipt, so a very large
 // analyzed tree can still reach the manifest size ceiling.
 const (
-	// targetFileMaxBytes is the most that is read of one file or Git object.
+	// targetFileMaxBytes is the most that is read of one file, one Git object or
+	// the output of one Git command.
 	targetFileMaxBytes     = 16 << 20
 	targetIdentityMaxFiles = 20_000
 	targetIdentityMaxBytes = 512 << 20

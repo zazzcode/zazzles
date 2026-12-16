@@ -3,6 +3,8 @@ package codescan
 import (
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -10,7 +12,19 @@ import (
 // TestManifestByteLimit checks that the Agent reads a manifest up to the limit
 // with which the scanner writes it (RunManifestMaxBytes).
 func TestManifestByteLimit(t *testing.T) {
-	const scannerLimit = 128 << 20
+	source, err := os.ReadFile("../../../scan/internal/analysis/run.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	match := regexp.MustCompile(`RunManifestMaxBytes = (\d+) << 20`).FindSubmatch(source)
+	if match == nil {
+		t.Fatal("the scanner's limit is not in its source")
+	}
+	mebibytes, err := strconv.ParseInt(string(match[1]), 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	scannerLimit := mebibytes << 20
 	dir := t.TempDir()
 	root, err := os.OpenRoot(dir)
 	if err != nil {

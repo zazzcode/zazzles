@@ -4,7 +4,7 @@ Small fixes that stand alone and are not part of the design of the packages. "S"
 one draft pull request, follows the [shared contract](contract.md), and is checked offline on all saved applications before and after.
 Paths are under `scan/internal/`.
 
-The session that wrote this plan may still do S2, S3, S5, S6, S7 and S8. **Each of them may be done before a package starts; check
+The session that wrote this plan may still do S2, S3, S5, S6 and S7. **Each of them may be done before a package starts; check
 `stage`** and the open pull requests, and mark it here. Whatever is open when a package starts and is needed by it is wave 0 of that
 package.
 
@@ -21,7 +21,7 @@ package.
 | S10 | URL fetches by functions of PHP in every project | none | 30 | Open |
 | S11 | Deployment files read in every project | 22 | 20 | Open |
 | S12 | JavaScript: a member of `module.exports` that is replaced later | none | 20 | Open |
-| S17 | The Agent's limit of references | 90 | 0 | Open |
+| S17 | The limit of references | 90 | 0 | Open |
 
 S4 is not used: the helper depth in Python is owned by [04](package-1-following-code/04-visible-stops.md). Paid total, if all are open:
 150.
@@ -158,9 +158,9 @@ Recorded so that they are not lost. No work is proposed here.
 - A saved report of an older format, or one whose `presentation_version` was lowered, is exported without the checks of a current
   report, so its Protected results are shown unchecked (review of pull request 245, 2026-12-15).
 
-## S17 The Agent's limit of references
+## S17 The limit of references
 
-Found with S8. The Agent reads at most 1,000,000 references in one request (`agent/internal/codescan/wire.go`). One scan of the largest
-saved application has more than half of that, a comparison reads two scans, and a project with 5,000 entries and three records each is
-over it. The scanner counts for each file, the Agent for the whole request. Measure the time and memory of a higher limit, then set it.
-No paid requests.
+Found with S8. The scanner reads at most 1,000,000 references in one file (`analysis/saved_wire.go`), the Agent as many in one request
+(`agent/internal/codescan/wire.go`). A scan of about 6,700 generated pages with three records each ends at the first limit, after its
+findings are written. The Agent refuses 5,000 of them, and a comparison reads two scans in one request. Measure the time and memory of a
+higher limit, then set it in both, with a message that says what to do. No paid requests.

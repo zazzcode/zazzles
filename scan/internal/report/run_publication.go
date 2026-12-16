@@ -147,8 +147,8 @@ func (p *runPublication) prepare(dir string) (preparedRun, error) {
 	}
 	if len(manifest) > p.manifestLimit {
 		return preparedRun{}, runFormat("size_limit", fmt.Sprintf("the run manifest needs %d bytes and the limit is %d; "+
-			"%s is complete, but without a manifest the run has no HTML or SARIF report and cannot be used for remediation; "+
-			"scan a part of the project with --entry or --only-family", len(manifest), p.manifestLimit, analysis.RunFindingsName))
+			"%s is complete and can be read with --export-html or --export-sarif, but without a manifest the run cannot be validated or bound for remediation; "+
+			"to get one, scan a part of the project with --entry or --route", len(manifest), p.manifestLimit, analysis.RunFindingsName))
 	}
 	files, err := openRunFiles(dir)
 	if err != nil {

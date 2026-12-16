@@ -28,8 +28,9 @@ So the work is divided:
 2. **A decision model answers closed questions** about that evidence. It chooses from a fixed list of answers, and text in the
    scanned source is data for it, not an instruction.
 3. **The scanner checks the answers** against the evidence and sets the result. For some open questions the
-   model may name a chain of evidence that is already in the request. The scanner verifies it, and such a fact never
-   makes a record Protected, unless the scanner itself knows that every place that stores the value is closed
+   model may cite evidence that is already in the request. The scanner verifies the citation, and a verified answer can
+   remove a blocker, which can lead from Review to a finding. An answer leads to Protected only when the scanner itself
+   knows that every place that stores the value is closed
    ([model-resolved records](scan/interpreting-results.md#model-resolved-records)).
 
 The model takes part in the judgment. It does not only describe an alert that a rule already raised. A few results need

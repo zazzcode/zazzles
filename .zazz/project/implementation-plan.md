@@ -59,7 +59,7 @@ from source: of 446 known weaknesses 218 were found, 21 stayed in Review and 17 
 are forms, languages or kinds without a check. The plan has three packages, and work can stop after any of them:
 
 1. **Following code.** Records that vanish because the scanner stops reading: choice statements, callbacks, loops, helpers, and entries
-   registered in another module. Scan time comes first: 26 optional filters in one handler take a minute or more today
+   registered in another module. Scan time comes first: 26 optional filters in one handler (one file in PHP) take a minute or more today
    ([Python](../../docs/scan/python-support.md), [PHP](../../docs/scan/php-support.md)).
 2. **Records and access.** Who may act on a record that the request chooses.
 3. **Check families.** Most of the [families without Python support](../../docs/scan/python-support.md#families-without-python-support),
@@ -103,8 +103,8 @@ Every row is an implemented subset on `stage`. What is read in which language an
 | Checks of saved reports | A saved report is validated before it is used, and old reports can be exported again | [#167](https://github.com/zazzcode/zazzles/pull/167) | [Reading a saved report](../architecture/saved-results.md#reading-a-saved-report) |
 | Run manifest | `--run-manifest` records what was read, selected, judged and not covered | [#169](https://github.com/zazzcode/zazzles/pull/169), [#171](https://github.com/zazzcode/zazzles/pull/171), [#177](https://github.com/zazzcode/zazzles/pull/177), [#185](https://github.com/zazzcode/zazzles/pull/185), [#205](https://github.com/zazzcode/zazzles/pull/205) | [Run manifest](../architecture/saved-results.md#run-manifest) |
 | Work with saved evidence | `remediate` inspects, compares and verifies runs and hands one item to an implementer | [#179](https://github.com/zazzcode/zazzles/pull/179), [#181](https://github.com/zazzcode/zazzles/pull/181), [#183](https://github.com/zazzcode/zazzles/pull/183), [#206](https://github.com/zazzcode/zazzles/pull/206), [#208](https://github.com/zazzcode/zazzles/pull/208), [#211](https://github.com/zazzcode/zazzles/pull/211) | [Saved evidence](../../docs/agent/code-scan-evidence.md) |
-| Every caller in offline reports | A report names each entry that reaches an operation | [#178](https://github.com/zazzcode/zazzles/pull/178) | [Saved results](../architecture/saved-results.md) |
-| Declared logging privacy | A project declares which logging operations protect private data, for one caller | [#190](https://github.com/zazzcode/zazzles/pull/190) to [#193](https://github.com/zazzcode/zazzles/pull/193) | [Logging](../architecture/sensitive-data-logging.md) |
+| Callers in offline reports | The HTML of a saved run, exported with its manifest, leads from each scanned caller to its shared group and recorded evidence | [#178](https://github.com/zazzcode/zazzles/pull/178) | [Open a saved run in HTML](../../docs/scan/running-scans.md#open-a-saved-run-in-html) |
+| Declared logging checks | A project names one logging call at one caller, the request fields that it must not log and an approved fixed message. The scan records which of them it sees. The Agent generates such a check from the project's privacy settings | [#190](https://github.com/zazzcode/zazzles/pull/190) to [#193](https://github.com/zazzcode/zazzles/pull/193) | [Declared logging regression](../../docs/scan/running-scans.md#record-a-declared-logging-regression) |
 | MongoDB observations | The scanner states what the lines show about a value that reaches a MongoDB call, and sends it with the question | [#209](https://github.com/zazzcode/zazzles/pull/209), [#226](https://github.com/zazzcode/zazzles/pull/226) | [Query judgment](../architecture/query-judgment.md) |
 | Model confidence | The answer, its probability and the confidence stand beside each finding and decide no finding | [#225](https://github.com/zazzcode/zazzles/pull/225) | [Probability and confidence](../architecture/decisions.md#probability-and-confidence) |
 | Repair strategies | Each finding names the pattern that repairs it | [#225](https://github.com/zazzcode/zazzles/pull/225) | [Repair strategies](../architecture/decisions.md#repair-strategies) |
@@ -165,7 +165,7 @@ These are goals, not approved work. Where the detection plan covers one, that pl
 | Drupal | Routes and render arrays ([phase 9](../specifications/scan/architecture-phase-9-drupal.md)) |
 | Authorization and mass assignment | Symfony voters, custom authenticators, forms and the serializer; ownership in plain PHP |
 | Upload adapters | `express-fileupload` and Starlette |
-| Databases | Other NoSQL databases and MongoDB in Python, each with its own measured run |
+| Databases | Other NoSQL databases and MongoDB in Python and PHP, each with its own measured run |
 | Python | Links from an API to the browser for XSS |
 | Cookies, sessions, headers, weak randomness | Requirements that the source establishes, with safe controls |
 | Secret scanning | Committed secrets, apart from public keys, placeholders and test data |

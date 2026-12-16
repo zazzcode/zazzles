@@ -10,7 +10,8 @@ Owner direction, 2026-12-15: the first of the small scanner fixes. It is fix S2 
 
 ```yaml
 password_hashers:
-    App\Entity\Member: "App\\Security\\Md5Hasher"   # the model answered "not a password": Protected
+    App\Entity\Member:
+        id: 'App\Security\Md5Hasher'   # the model answered "not a password": Protected
 ```
 
 `passwordHashPolicy` (`scan/internal/judge/account.go`) made a record Protected when the model answered `not_password`, with any

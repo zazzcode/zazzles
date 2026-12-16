@@ -188,7 +188,7 @@ lane contract §2.7. Each kind has its own claim kind, evidence roles, questions
 |---|---|
 | Inconsistent | `adaptive` when the algorithm is on the D-8 digest list and `iterated` is `no` |
 | Blocking gap | `password_digest_unmodeled` |
-| Protected | No answer. `not_password` contradicts the basis and stays in Review ([changed later](password-record-basis.md)) |
+| Protected | No answer. `not_password` does not fit the basis and stays in Review ([changed later](password-record-basis.md)) |
 | Confirmed | `password` and `fast_digest`. A salt does not change this |
 
 ### Account enumeration

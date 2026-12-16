@@ -4,7 +4,7 @@ Small fixes that stand alone and are not part of the design of the packages. "S"
 one draft pull request, follows the [shared contract](contract.md), and is checked offline on all saved applications before and after.
 Paths are under `scan/internal/`.
 
-The session that wrote this plan may still do S3, S5, S6, S7 and S8. **Each of them may be done before a package starts; check
+The session that wrote this plan may still do S3, S6 and S8. **Each of them may be done before a package starts; check
 `stage`** and the open pull requests, and mark it here. Whatever is open when a package starts and is needed by it is wave 0 of that
 package.
 
@@ -13,9 +13,9 @@ package.
 | S1 | A function called through its module | | | Merged, pull request 231. Its follow-ups: 1b is [09](package-1-following-code/09-helper-results.md), 1c is [03](package-1-following-code/03-work-budget.md) |
 | S2 | Password record protected against its own facts | 20 | 0, replay only | Done on branch scan-password-record-basis |
 | S3 | Chained route registration | 13a | 30 | May be done before a package starts; check stage |
-| S5 | PHP fields at a branch join | 05 | 20 | May be done before a package starts; check stage |
+| S5 | PHP fields at a branch join | 05 | 20 | Open, not small |
 | S6 | WSGI: fixed registry name and a crash | 13a | 30 | May be done before a package starts; check stage |
-| S7 | Compiling code is not running it | none | 0 | May be done before a package starts; check stage |
+| S7 | Compiling code is not running it | none | 0 | Open, not small |
 | S8 | Run manifest over its size limit | 90 | 0 | May be done before a package starts; check stage |
 | S9 | A web project without entries says so | none | 0 | Open |
 | S10 | URL fetches by functions of PHP in every project | none | 30 | Open |
@@ -44,15 +44,27 @@ that the value is a password; [20](package-3-check-families/20-credential-storag
 
 ## S5 PHP fields at a branch join
 
-`phpCombine` keeps the fields of the first branch only (`langphp/values.go:254-256`). A request value that is written to an array element
-in one branch disappears when the other branch writes the same element.
+Looked at on 2026-12-15 and left open: it is not a small fix. A request value that is written to an array element in one branch
+disappears when the other branch writes the same element. In 15 small pages, 7 lost a value. There are two causes:
 
+- Branches share one field map with the code before them (`clone` in `langphp/control.go`), so a write in one branch changes the array
+  of the other, and the last one wins.
+- `phpCombine` keeps the fields of the first array only (`langphp/values.go`). `phpJoin` uses it.
+
+The shared map also carries PHP references today: `$b = &$a`, a `&$parameter`, `global` and `use (&$a)`. Copying on every write would
+lose those records.
+
+- Each branch gets its own copy of the arrays. Two names for one array still share the copy, and the joined result goes back into the
+  array of before. A called function may have written it, so the names that a branch assigned are not enough.
 - `phpJoin` joins fields one by one, as `phpJoinProps` does for objects. A field that only one branch has keeps its dependencies and is
-  marked unknown. Depth at most 8.
-- Combining two values in one expression keeps today's rule.
-- Cases: assign in both branches, append in one, `switch`, nested arrays, `elseif`, two request sources.
-- Equal gaps and evidence are kept once at this join, so the fix does not make [pattern 11](01-patterns.md#11-work-that-doubles) worse.
-  A test counts the size of the lists after 20 joins. Pass: linear growth.
+  marked unknown. A branch value that is no known array, such as `$_GET`, keeps its own sources. Depth at most 8.
+- Combining two values in one expression keeps today's rule. An array that is the same in both branches stays as it is.
+- Cases: assign in both branches, two array literals, append in one, `switch`, `try`, nested arrays, `elseif`, two request sources, a
+  write in a function called from one branch, and each reference form above as a record that must stay.
+- Equal gaps, evidence and SQL writes are kept once at this join, so the fix does not make [pattern 11](01-patterns.md#11-work-that-doubles)
+  worse. A test counts the size of the lists after 20 joins. Pass: linear growth.
+
+Two neighbors: `$o["x"] = …` without an earlier `$o` is not followed at all, and `$b = $a` shares the array although PHP copies it.
 
 ## S6 WSGI: fixed registry name and a crash
 
@@ -66,6 +78,9 @@ with a node of another module can crash the whole scan (`langpy/dynamic_factorie
 - The general case, a callback without a registry, is [13](package-1-following-code/13-handler-registration.md).
 
 ## S7 Compiling code is not running it
+
+Looked at on 2026-12-15 and left open: it removes records, so it needs the fact "compiled code" to follow a value through a variable, a
+helper and a field first.
 
 Python `compile(text, ...)` is recorded as code execution (`langpy/code_redirect.go:22`). It builds an object.
 

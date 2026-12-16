@@ -35,7 +35,7 @@ The existing `--strings` alias follows the same analysis path.
 Validate original JSON before rendering. Reject duplicate object keys, trailing
 values, wrong types, unknown core versions, inconsistent references or totals and
 oversize input. Use the owner-approved initial ceilings of 512 MiB for findings and 16 MiB for
-the manifest. Retain the native reader ceilings of depth 80 and 1,000,000
+the manifest ([raised later](../run-manifest-limit.md) to 128 MiB). Retain the native reader ceilings of depth 80 and 1,000,000
 indexed records or references per file. Measure actual size and peak memory
 against these defaults. Reject excess atomically and retain all required rows
 on success. On success emit one JSON object with

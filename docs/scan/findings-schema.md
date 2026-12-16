@@ -289,7 +289,7 @@ The directory must contain the two fixed sibling files `scan-run.json` and
 `findings.json`. Both names must match exactly, including case on volumes with
 case-insensitive lookup. The files must be regular, each with a single
 directory entry, and stable during reading. The reader refuses symbolic and
-hard links at the pair files. The manifest ceiling is 16 MiB and the findings
+hard links at the pair files. The manifest ceiling is 128 MiB and the findings
 ceiling is 512 MiB. The wire checks cap JSON depth at 80 and indexed
 records or references at 1,000,000 per file. A successful summary contains
 `schema`, `profile`, `limits`, `manifest_sha256` and `findings_sha256`. Digests

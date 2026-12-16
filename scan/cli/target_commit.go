@@ -39,8 +39,8 @@ func readLooseTargetCommit(metadata *os.Root, revision, format string) ([]byte, 
 		return nil, false
 	}
 	defer reader.Close()
-	data, err := io.ReadAll(io.LimitReader(reader, analysis.RunManifestMaxBytes+1))
-	if err != nil || len(data) > analysis.RunManifestMaxBytes {
+	data, err := io.ReadAll(io.LimitReader(reader, targetFileMaxBytes+1))
+	if err != nil || len(data) > targetFileMaxBytes {
 		return nil, false
 	}
 	header, body, framed := bytes.Cut(data, []byte{0})
@@ -210,7 +210,7 @@ func readTargetPackCommit(metadata *os.Root, name string, offset int64) ([]byte,
 		}
 		length |= uint64(current&0x7f) << shift
 	}
-	if length > analysis.RunManifestMaxBytes {
+	if length > targetFileMaxBytes {
 		return nil, false
 	}
 	inflated, err := zlib.NewReader(reader)

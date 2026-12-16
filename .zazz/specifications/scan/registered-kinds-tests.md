@@ -1,6 +1,6 @@
 # Tests for the places a new analyzer must fill
 
-**Status:** implemented 2026-12-15, in review. **Owner's request, 2026-12-15:** "add tests for the places no test covers today".
+**Status:** implemented 2026-12-15, merged ([PR #243](https://github.com/zazzcode/zazzles/pull/243)). **Owner's request, 2026-12-15:** "add tests for the places no test covers today".
 
 ## Problem
 

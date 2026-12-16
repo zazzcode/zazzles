@@ -1,6 +1,6 @@
 # Analyzer protection and flow coverage
 
-**Status:** In progress. Assigned 2026-11-16 by explicit owner implementation request.
+**Status:** Merged ([PR #20](https://github.com/zazzcode/zazzles/pull/20)). Assigned 2026-11-16 by explicit owner implementation request.
 **Delivery:** Existing `nextjs-analyzer-protection-flow` branch/worktree, one draft PR into `stage`.
 **Baseline:** `stage` at `8d4013d` (merged [PR #19](https://github.com/zazzcode/zazzles/pull/19)).
 

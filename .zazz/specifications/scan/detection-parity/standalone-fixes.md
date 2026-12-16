@@ -25,6 +25,7 @@ package.
 | S14 | Express: a guard that does not run before the handler is credited | none | 10 | Open |
 | S15 | Fastify and Hapi: routes in a plugin or on a server made in a function | 13a | 30 | Open |
 | S16 | Next.js: a page that is a class | none | 20 | Open |
+| S17 | The limit of references | 90 | 0 | Open |
 | S18 | Python: missed log calls, and a log record that is Protected beside a raw secret | none | 0 | In work on branch scan-python-log-calls, [specification](../python-log-calls.md) |
 
 S4 is not used: the helper depth in Python is owned by [04](package-1-following-code/04-visible-stops.md). Paid total, if all are open:
@@ -99,13 +100,7 @@ Python `compile(text, ...)` is recorded as code execution (`langpy/code_redirect
 
 ## S8 Run manifest over its size limit
 
-The run manifest is limited to 16 MiB. A scan of a large project writes its findings and then fails on the manifest, so remediation
-cannot use it.
-
-- A report with 5,000 entries gets a valid manifest, or the same information in a split form that both readers accept, or the limit is
-  raised with a measured reason.
-- A failed manifest says what was too large and does not hide that the findings were written.
-- The choice is written down. The manifest schema stays closed: a new form is a new version.
+Done on branch scan-manifest-limit, with its own [specification](../run-manifest-limit.md): the limit is now 128 MiB.
 
 ## S9 A web project without entries says so
 
@@ -252,3 +247,10 @@ Recorded so that they are not lost. No work is proposed here.
 - A member of `module.exports` replaced from another module (S12 covers the same module).
 - A saved report of an older format, or one whose `presentation_version` was lowered, is exported without the checks of a current
   report, so its Protected results are shown unchecked (review of pull request 245, 2026-12-15).
+
+## S17 The limit of references
+
+Found with S8. The scanner reads at most 1,000,000 references in one file (`analysis/saved_wire.go`), the Agent as many in one request
+(`agent/internal/codescan/wire.go`). A scan of about 6,700 generated pages with three records each ends at the first limit, after its
+findings are written. The Agent refuses 5,000 of them, and a comparison reads two scans in one request. Measure the time and memory of a
+higher limit, then set it in both, with a message that says what to do. No paid requests.

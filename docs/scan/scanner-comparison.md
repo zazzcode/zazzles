@@ -32,8 +32,10 @@ False positives that a review of the source confirmed, counted by place in the c
 
 - **Known** is the number of vulnerabilities in an answer key that was written from the source of the
   application. It is not a complete list of what is wrong in the application.
-- **Found** means the same file, the same kind of weakness and at most three lines away. For Code Scan
-  it also means a finding: a vulnerability or a poor practice. A record in Review counts as missed.
+- **Found** means the same file, the same kind of weakness and at most three lines away. Where the key
+  gives no line, the file and the kind are enough. Four results of Semgrep and Bearer were counted as found by
+  hand. For Code Scan it also means a finding: a vulnerability or a poor practice. A record in Review
+  counts as missed.
 - **A false positive** is a result at a place where the weakness cannot occur. Results that a reader
   could not decide from the source are not counted, so every count is a lower bound. Bearer's results
   are the least completely read.
@@ -59,6 +61,10 @@ found it. So this says nothing about misses in the other three applications.
 
 - **How Code Scan does on your code.** It was developed against these four applications. The rules of
   Semgrep and Bearer were not.
+- **One full scan of Juice Shop.** Reviews of earlier runs found false positives. Code Scan was then
+  changed, the kinds of weakness concerned were judged again, and the saved judgments of the others were
+  reused. The numbers in the tables are those after the last change
+  ([runs](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#directory-and-document-reruns)).
 - **A fair total for the four keys.** They were written to evaluate Code Scan, so they favor the kinds
   of weakness that it checks. Only the Juice Shop key was extended from other sources.
 - **The paid products.** Semgrep CE ran with 23 public rule packs and follows values inside one

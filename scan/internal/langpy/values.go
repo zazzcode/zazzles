@@ -15,7 +15,7 @@ func pyCombine(a, b pythonValue) pythonValue {
 	if pyEmpty(b) {
 		return a
 	}
-	selected, callable := wsgiSelected(&a, &b)
+	choice := wsgiCombine(&a, &b)
 	a.configuration = parse.JoinConfiguration(a.configuration, b.configuration)
 	a.finite = nil
 	if !a.constant || !b.constant || a.literal != b.literal {
@@ -44,9 +44,10 @@ func pyCombine(a, b pythonValue) pythonValue {
 	if a.fields == nil {
 		a.fields = b.fields
 	}
-	if selected != "" {
-		a.binding, a.callable = selected, callable
+	if choice.binding != "" {
+		a.binding, a.callable = choice.binding, choice.callable
 	}
+	a.others, a.replaced = choice.others, choice.replaced
 	return a
 }
 func pyEmpty(v pythonValue) bool {
@@ -95,6 +96,9 @@ func (f *pythonFlow) evalChildren(n *sitter.Node) pythonValue {
 }
 func (f *pythonFlow) eval(n *sitter.Node) pythonValue {
 	v := f.evalNative(n)
+	if f.route.dispatch != nil {
+		v = f.wsgiFunction(v, n)
+	}
 	v.finite = nil
 	if proof := f.proveFinite(n); proof != nil {
 		v.finite = &pythonFiniteValue{proof, f.invocation.ID}
@@ -169,6 +173,13 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 				}
 			}
 		}
+		return v
+	case "named_expression":
+		if f.route.dispatch == nil {
+			return f.evalChildren(n)
+		}
+		v := f.eval(n.ChildByFieldName("value"))
+		f.env[pyText(m, n.ChildByFieldName("name"))] = v
 		return v
 	case "attribute", "subscript":
 		return f.project(n)

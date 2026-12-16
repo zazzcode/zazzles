@@ -14,7 +14,7 @@ func pyJoin(a, b pythonValue, depth int) pythonValue {
 	if a.binding != b.binding || a.driver != b.driver {
 		result.driver = ""
 		result.unknown = true
-		result.binding, _ = wsgiSelected(&a, &b)
+		result.binding = wsgiCombine(&a, &b).binding
 	}
 	if a.templateEscape != b.templateEscape {
 		result.templateEscape = "unknown"

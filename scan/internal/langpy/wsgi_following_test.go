@@ -5,6 +5,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 const (
@@ -85,6 +87,53 @@ func TestWSGIPathStart(t *testing.T) {
 		{"one table under two starts", wsgiImports + wsgiNames + wsgiApp + wsgiPath + "    if path.startswith(\"/api/\"):\n        return PAGES[path[5:]]" + wsgiGive + "    if path.startswith(\"/web/\"):\n        return PAGES[path[5:]]" + wsgiGive + "    return []\n", api, 1},
 		{"a function called under two starts", wsgiImports + "API = {\"files\": files}\nWEB = {\"quiet\": quiet}\ndef find(table, name):\n    return table[name]\n" + wsgiApp + wsgiParts + "    if parts[0] == \"api\":\n        return find(API, parts[1])" + wsgiGive + "    if parts[0] == \"web\":\n        return find(WEB, parts[1])" + wsgiGive + "    return []\n",
 			[]string{"GET /api/files command", "GET /web/quiet"}, 0},
+	})
+}
+
+// A function that can replace the selected one is followed too. One that cannot be
+// followed leaves a gap on the entry.
+func TestWSGIOtherFunction(t *testing.T) {
+	const run = "import os\nimport other\ndef run(environ, start_response):\n    os.system(\"run \" + environ[\"QUERY_STRING\"])\n    start_response(\"200 OK\", [])\n    return []\n" + wsgiImports + `PAGES = {"/quiet": quiet}` + "\n" + wsgiApp + wsgiPath
+	const call = "    return page" + wsgiGive
+	replaced := func(r *analysis.AnalysisReport) int {
+		n := 0
+		for _, g := range r.Entries[0].Gaps {
+			if g.Kind == "python_dispatch_unresolved" && strings.HasPrefix(g.Detail, "Another function can replace") {
+				n++
+			}
+		}
+		return n
+	}
+	for _, tt := range []struct {
+		name, body, want string
+		gaps             int
+	}{
+		{"a branch", "    page = PAGES[path]\n    if environ[\"REQUEST_METHOD\"] == \"POST\":\n        page = run\n" + call, "GET /quiet command", 0},
+		{"the default of get", "    page = PAGES.get(path, run)\n" + call, "GET /quiet command", 0},
+		{"or", "    page = PAGES.get(path) or run\n" + call, "GET /quiet command", 0},
+		{"or, called in place", "    return (PAGES.get(path) or run)" + wsgiGive, "GET /quiet command", 0},
+		{"a conditional value", "    page = run if path == \"/\" else PAGES[path]\n" + call, "GET /quiet command", 0},
+		{"no other function", "    page = PAGES.get(path, None)\n    if page is None:\n" + wsgiRefuse + call, "GET /quiet", 0},
+		{"a function that is not known", "    page = PAGES.get(path) or other.page\n" + call, "GET /quiet", 1},
+		{"a lambda", "    page = PAGES.get(path, lambda e, s: [])\n" + call, "GET /quiet", 1},
+		{"a named expression", "    if (page := PAGES.get(path, run)):\n        return page" + wsgiGive + "    return []\n", "GET /quiet command", 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			r := wsgiReport(t, map[string]string{"jobs.py": wsgiJobs, "app.py": run + tt.body})
+			if got := wsgiSummary(r); len(got) != 1 || got[0] != tt.want {
+				t.Fatalf("entries: %v want %s", got, tt.want)
+			}
+			if got := replaced(r); got != tt.gaps {
+				t.Errorf("gaps=%d want %d: %+v", got, tt.gaps, r.Entries[0].Gaps)
+			}
+		})
+	}
+	t.Run("a selecting function", func(t *testing.T) {
+		r := wsgiReport(t, map[string]string{"jobs.py": wsgiJobs, "app.py": "import os\nfrom importlib import import_module\nDESKS = {\"jobs\": [\"quiet\"]}\ndef pick(desk, name):\n    return getattr(import_module(desk), name)\n" +
+			"def run(environ, start_response):\n    os.system(\"run \" + environ[\"QUERY_STRING\"])\n    return []\n" + wsgiApp + wsgiParts + "    page = run\n    if parts[0] in DESKS:\n        page = pick(parts[0], parts[1])\n" + call})
+		if got := wsgiSummary(r); len(got) != 1 || got[0] != "GET /jobs/quiet command" {
+			t.Errorf("entries: %v", got)
+		}
 	})
 }
 

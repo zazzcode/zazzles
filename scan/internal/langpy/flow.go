@@ -21,9 +21,14 @@ type pythonBoundCallable struct {
 }
 
 type pythonValue struct {
-	configuration   parse.ConfigurationPaths
-	finite          *pythonFiniteValue
-	callable        *pythonBoundCallable
+	configuration parse.ConfigurationPaths
+	finite        *pythonFiniteValue
+	callable      *pythonBoundCallable
+	// others are functions that this value can be instead of callable; replaced: it
+	// can also be one that is not known. Only an entry of a path table sets them.
+	others   []*pythonBoundCallable
+	replaced bool
+
 	deps            []pythonDep
 	gaps            []analysis.Gap
 	fields          map[string]pythonValue

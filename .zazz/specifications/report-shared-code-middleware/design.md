@@ -199,10 +199,12 @@ handler use IDs under every registration as proposed in 06c. That product grows 
 
 Use proven application roots even in the absence of settings, following [06](06-middleware.md#4-decisions).
 Neighbors require the same recorded framework and use the same directory of `entry.location.span.file` within a compatible known application boundary. Compare only entries with recorded chains covering the same supported registration family.
-For 07 limit comparisons to definite, fully ordered or explicitly empty chains. Never
-compare a partial phase against a complete chain. Exclude
-uncertain chains from negative lists. Distinguish “No middleware recorded” from “Other middleware recorded”. For 07 use “Registered · prepare” with phase. For 06 use “Runs prepare” only for a resolved registration and
-“prepare is not recorded for these routes” for the comparison. Include “What it checks is not established”. Give no status. When the application is unknown, show
+Limit comparisons to definite, fully ordered or explicitly empty chains. Never
+compare a partial phase against a complete chain. Exclude uncertain chains from negative
+lists. Distinguish “No middleware recorded” from “Other middleware recorded”. For request
+and controller phases use “Registered · prepare” with the phase. Use “Runs prepare” only
+for a resolved handler-chain registration. Say “prepare is not recorded for these routes”
+for the comparison. Include “What it checks is not established”. Give no status. When the application is unknown, show
 the folder roster without a comparison. Index directory rosters once and refer to them from summaries. Show at most ten examples per comparison with an exact
 remainder and a link to the complete folder roster, where each entry lists its own chain. No per-entry `sibling_of` fan-out. Use a stable
 `review-folder-` fragment followed by lowercase SHA-256 of compact Go JSON

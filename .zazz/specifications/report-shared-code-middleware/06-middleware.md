@@ -169,7 +169,7 @@ change log before a material change. A cost signal alone calls for investigation
 | --- | --- | --- |
 | 06.1 · M1 | Exact sites, resolutions, order, two factory variants, external import and inline isolation for the fixture matrix. | `TestMiddlewareDefinitions` |
 | 06.2 · M2 | Identical original IDs, status, request bytes, access, gaps, stages, evidence and rule 2 card links on the same inputs. | `TestMiddlewareChangesNoID` |
-| 06.3 · M3 | At least two known entries share a registration. Only eligible neighbors compared. Flask and plain PHP supply no chains. Repeats, no-work entries, unknown application and distinct roots handled. | `TestSharedCodeMiddleware` |
+| 06.3 · M3 | At least two known entries share a registration. Only eligible neighbors compared. An unsupported Flask registration form and plain PHP supply no chains. Repeats, no-work entries, unknown application and distinct roots handled. | `TestSharedCodeMiddleware` |
 | 06.4 · M4 | Earlier and future rules have correct notices. Compatible reader skips unsupported membership. Current readers reject corrupt rule 3. HTML, text and installed guidance distinguish every state. | `TestHTMLSharedCodeMiddleware`, `TestMiddlewareText`, existing `TestReadSharedCode` and `TestInstallSharedCodeGuidance` |
 | 06.5 | Example 5 · `requireApiToken` lines 26 and 27 stay one ordinary card for three routes. Separately `GET /orders` and `GET /orders/:id` name `requireLogin` and its definition. Where proven comparable, both checkout entries show “requireLogin is not recorded for these routes”. No inferred protection. | `TestMiddlewareTwoViews` and Folder audit |
 | 06.6 | Selected item and no-work route retain registration, variant, definition and correct uncertainty in v2. Valid under the frozen 05 schema. No raw arguments, invented finding or change to SARIF entry properties or counts. | `TestPacketV2Middleware` and `TestMiddlewareOutputs` |
@@ -183,7 +183,9 @@ change log before a material change. A cost signal alone calls for investigation
 app before and after, dynamic mount, two argument variants, repeated registrations, imported
 local and external functions, conditional app use, nested and loop sites, literal array,
 spread and inline. Include Next.js literal, grouped regular expression and conditional matcher,
-Flask and PHP controls. In `TestMiddlewareDefinitions` require two routers in one module,
+Flask factory with ambiguous ownership and plain PHP controls. Keep these controls
+unchanged after 07a. A supported Flask entry with no registered hooks is a separate
+empty-array case in 07a. In `TestMiddlewareDefinitions` require two routers in one module,
 an intermediate handler and a dynamic `/items/:id` against literal `/items/x`. Check that
 the latter remains uncertain without changing any existing stage or access result. Mutate ID, digest, stray field, gap, nullability, reference, duplicate
 definition, order and unsupported role separately. Pin v1 and v2 predecessors. Run a prior

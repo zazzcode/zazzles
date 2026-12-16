@@ -84,6 +84,9 @@ explicitly scoped fixtures. M means modify and N means new.
   declaration in that project. No broad search by method name. Exclude unused YAML
   fragments, imports without established loading, environment overrides and competing
   definitions from positive attribution. Missing service evidence leaves the chain absent.
+- Require the default application dispatcher. Exclude a tag targeting a different
+  dispatcher even when the event and method names agree. Withhold a chain when an
+  applicable tag's dispatcher cannot be resolved. Apply this to subscribers as well.
 - Accept an explicit `kernel.event_listener` tag with literal event and method. Also accept
   an explicit `kernel.event_subscriber` service implementing the event subscriber contract
   whose `getSubscribedEvents` returns a single literal map of event to method or
@@ -146,7 +149,8 @@ change log before a material change. A cost signal alone calls for investigation
 
 Start with two routes and explicit service tags. Include the same class in two projects,
 two listeners on one line, one with a multibyte prefix, a repeated callback in two phases,
-one subscriber with computed events and a conditional alias. Verify method containment and
+one subscriber with computed events and a conditional alias. In `TestSymfonyListenerLimits`
+exercise the default, an alternative dispatcher and an unresolved dispatcher separately. Verify method containment and
 source digest. Preserve `TestSymfonyConfig` and `TestSymfonyAccessChecks`. Use the pinned
 Symfony example as an absence-of-explicit-tags control and reserve a positive project
 with explicit event registrations. Check that a selected controller retains its phase

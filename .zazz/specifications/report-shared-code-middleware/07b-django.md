@@ -87,6 +87,11 @@ explicitly scoped fixtures. M means modify and N means new.
   For competing settings, a conditional launcher, a possible override, unresolved imports
   or two projects using the same URL module without a unique owner, leave the chain absent.
   File and route selection can remove evidence but cannot break a tie in favor of a profile.
+- Match the exact `route_consumer` evidence from `adapterEntries` to the effective
+  top-level `urlpatterns` assignment. The current reader registers each assignment
+  separately. If there are replacements, mutations or competing consumers and the
+  effective assignment is uncertain, omit the chains for that module. Never remove
+  the earlier route or attach middleware to a superseded registration.
 - Use the final, unconditional literal list or tuple of dotted component names with no
   later mutation or unproved imports. The occurrence site is the individual string span
   in the settings expression. An explicit empty list is recorded empty. An absent list,
@@ -100,8 +105,11 @@ explicitly scoped fixtures. M means modify and N means new.
   construction site or the view as the middleware definition. No factory argument text
   is present in this settings form, so `arguments_sha256` is null.
 - A known external component keeps only its bounded import label and registration.
-  A missing local module or ambiguous callable is unresolved with `binding_unknown`,
-  clearing all orders. Example fragment · `{"phase":"request","resolution":"external","import_name":"library.component.Trace","order":1}`.
+  Restrict this case to a documented built-in Django middleware path with no local
+  package shadowing, such as [CommonMiddleware](https://docs.djangoproject.com/en/5.2/ref/middleware/#django.middleware.common.CommonMiddleware).
+  `importModule` returning nil cannot prove external ownership. An unrecognized dotted
+  path, missing local module, shadowed package or ambiguous callable is unresolved with `binding_unknown`,
+  clearing all orders. Example fragment · `{"phase":"request","resolution":"external","import_name":"django.middleware.common.CommonMiddleware","order":1}`.
   Do not invent a second occurrence for `process_view` or decorators on the view.
 
 ## 5. Agent implementation rules
@@ -144,7 +152,10 @@ Use same-file views and simple patterns accepted by the current Python adapter. 
 one settings module linked from a launcher, one direct configuration, two ambiguous
 launchers, an unrelated module containing a literal list, and a method without work.
 Add separate negative cases for a local class lacking a direct callable and a factory with
-multiple return targets. Verify `TestDynamicPythonVulnPyTraces` on its normal prerequisites.
+multiple return targets. In `TestDjangoMiddlewareOwnership` use successive assignments
+to the same URL list. Assert all prior entries remain and no superseded one gains a link.
+In `TestDjangoMiddlewareOrder` compare a documented external class, a missing local
+module and a shadowed package on separate profiles. Verify `TestDynamicPythonVulnPyTraces` on its normal prerequisites.
 
 The mixed-framework VulnPy launchers are an uncertainty control. Before real-sample
 acceptance pin the owner-provided Django project, count existing entries, active profile

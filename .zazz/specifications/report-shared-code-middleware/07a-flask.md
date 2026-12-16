@@ -16,7 +16,7 @@ or a familiar function name cannot tell the reader which object registered it.
 
 Show the registration and definition for supported request hooks. For example,
 `GET /catalog` and `GET /catalog/item` list `choose_locale` from their blueprint.
-`GET /checkout` lists only the application hook `start_request`. The catalog card
+`GET /checkout` lists only the application hook `start_request`. The shared registration summary
 links to its two recorded callers. The Agent sees the same lists and phases.
 
 ### Review model

@@ -30,6 +30,10 @@ Implementation requires a later assignment. Only the owner merges.
 
 ## Delivery order
 
+Large scans already repeat evidence. Measure the current cost before changing how any
+records are saved. Then add the facts that let the report and the Agent agree on scope
+and caller membership.
+
 | Step | Why we need this | Part A · Scan data and repair Agent | Part B · What people see |
 | --- | --- | --- | --- |
 | [00 · Performance](00-performance.md) | A smaller file can still take longer to open. Measure both. | Establish cost before 01 and 02, repeat for every change and compare the integrated build with the original. | Measure opening and navigating the page and reading the exports. No product change. |
@@ -53,6 +57,10 @@ in any order after 06. This lets Django wait for a representative project withou
 delaying Flask or Symfony. Only 08 remains an outline.
 
 ## Pull requests
+
+A reviewer needs to see the result of each change on its own, especially when a change
+adds data that older reports lack. Keep each writer and both readers together. Separate
+adapters can ship independently once the shared format has landed.
 
 The first row is the entire current deliverable. [PR slices](../../standards/pr-slices.md#plan-the-slices-before-implementation)
 and [size settings](../../settings.yaml) apply per base. Estimates exclude fixtures. 00 is recurring verification and 08 is an outline.
@@ -123,6 +131,9 @@ sequenceDiagram
 | 9 | The chosen examples guide structure. The shipped page must work without JavaScript. |
 | 10 | A directly openable file reached through one other page belongs with that page, with a direct-access note. |
 | 11 | A setting specific to one route stays there. |
+
+The owner included Flask, Django and Symfony in the work package and kept the missing
+header proposal as an outline. Every slice begins with the problem it solves.
 
 The owner asked for a separate measurement contract and for improvements where possible.
 **5% is an investigation signal.** There is no percentage veto. Preserve the independent
@@ -235,6 +246,11 @@ All used GPT-6.3 Astra with high reasoning. The detailed working record stays lo
 | Maintainability | Kept framework names inside adapters, separated old fold prose from new messages and bounded setting rosters. Covered the review log reader and version-specific notices. Retained the closed v1 format to keep existing clients working. |
 | Memory and speed | Found three preparations per fresh bundle, repeated page walks and a legacy wrapper list that can exceed the reader budget. Specified one fresh preparation, indexed rosters, visible jumps without full filtering and separate stress lanes. Kept the wrapper wire format for compatibility and require explicit evidence of its limits. |
 | Repeat correctness | Added function context for local items without cards and reserved bounded middleware comparison rows in v2. Explicit pre-middleware entry projections keep registration chains out of SARIF results and invocation data. |
+
+The independent follow-up review of step 07 found that two assignments to a Django
+URL list can both produce entries. Require the effective registration before attaching
+middleware. It also tightened external package evidence and excluded Symfony tags
+directed to other dispatchers. The sample audit is still future implementation evidence.
 
 All material findings have been addressed in the contracts. These reviews cover the
 documentation. Runtime checks and before-and-after results belong to implementation.

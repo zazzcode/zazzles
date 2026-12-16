@@ -126,5 +126,5 @@ the source that builds the application is applied by that application.
 | Session cookie readable by script, session cookie on insecure transport (CWE-1004, CWE-614) | The `cookie` option of `express-session`, or the options of `cookie-session`, set `httpOnly: false` or `secure: false`, as a literal or through a constant |
 
 An absent option and a `true` are not recorded, and a `res.cookie` call is not recorded because
-its name does not establish that it carries the session. The deployment-file readers do not yet
-run for a JavaScript project.
+its name does not establish that it carries the session. The deployment-file readers do not
+run for a JavaScript project without PHP files.

@@ -29,7 +29,8 @@ S4 is not used: the helper depth in Python is owned by [04](package-1-following-
 
 Done on branch scan-password-record-basis, with its own [specification](../password-record-basis.md). Before it, the answer "not a
 password" made every password record Protected. In the first scan round that cleared the `md5` hasher of a sample application.
-Every basis of a password record names a credential, so the answer is now a contradiction for all of them.
+Now no answer clears such a record: it stays in Review, for every basis. The SQL column and the JavaScript setter are weak evidence
+that the value is a password; [20](package-3-check-families/20-credential-storage.md) tightens them.
 
 ## S3 Chained route registration
 

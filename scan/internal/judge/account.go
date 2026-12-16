@@ -188,9 +188,10 @@ func passwordHashPolicy(use analysis.CandidateUse, a *analysis.Assessment, gap f
 		return
 	}
 	if input == "not_password" {
-		// A record exists only with evidence that the input is a password, so this
-		// answer never clears it.
-		gap("answers_inconsistent", "not_password contradicts password_basis "+f.Basis+", the evidence that the digest input is a password.")
+		// The record rests on a credential field, column, hasher class or setting.
+		// A field or column can hold something else, so a person decides: a missed
+		// weak hash is worse than one more record in Review.
+		gap("answers_inconsistent", "not_password does not fit password_basis "+f.Basis+", on which this record rests. Check whether the digest input is a password.")
 		return
 	}
 	if accountBlocking(use, a, func(kind string) bool { return kind == analysis.PasswordDigestUnmodeled }) {

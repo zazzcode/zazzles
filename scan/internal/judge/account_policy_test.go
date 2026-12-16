@@ -138,6 +138,10 @@ func TestAccountPolicy(t *testing.T) {
 		{"hash not_password, SQL credential column", hash, "", notPassword, basis(analysis.BasisSQLCredentialColumn), nil, "needs_evidence", "account_answers_inconsistent"},
 		{"hash not_password, hasher class", hash, "", notPassword, basis(analysis.BasisHasherClass), nil, "needs_evidence", "account_answers_inconsistent"},
 		{"hash not_password, configuration", hash, "", notPassword, basis(analysis.BasisConfiguration), nil, "needs_evidence", "account_answers_inconsistent"},
+		{"hash not_password, unmodeled digest", hash, "", notPassword, func(u analysis.CandidateUse) analysis.CandidateUse {
+			u.PasswordHash.Algorithm = "crypt"
+			return u
+		}, []string{analysis.PasswordDigestUnmodeled}, "needs_evidence", "account_answers_inconsistent"},
 		{"hash confirmed", hash, "", map[string]string{"password_input": "password", "hash_strength": "fast_digest"}, nil, nil, "confirmed_vulnerability", ""},
 		{"hash confirmed salted", hash, "", map[string]string{"password_input": "password", "hash_strength": "fast_digest"}, func(u analysis.CandidateUse) analysis.CandidateUse {
 			u.PasswordHash.Salted = "yes"

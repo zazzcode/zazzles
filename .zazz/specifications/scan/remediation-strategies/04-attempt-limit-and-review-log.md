@@ -380,3 +380,7 @@ None.
   holds the same log, and log-wide answers are kept per scan. The opening lines leave out zero counts, and the guide adds
   an `init` and `start` example, the lead's role in `init`, the engineer's packet for the verifier and the comparison
   with the branch's base.
+- 2026-12-15 · Final check of the review fixes. An agent's unverified `repaired` or `no_change` counts under "Still open"
+  in the opening lines; "Done" holds only what a verifier accepted or the owner decided to leave
+  (`TestReviewOpeningUnverified`). `move` beside an unreadable original and a `start` on a scan the owner left have tests.
+  Accepted limit, stated in the guide: two moved copies, or an original that returns after a move, count apart.

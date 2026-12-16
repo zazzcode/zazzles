@@ -118,6 +118,17 @@ func TestReviewMove(t *testing.T) {
 	why := map[string]any{"reason": "the checkout moved to a new disk", "by": engineer}
 
 	copied := copyLog(t, f.dir)
+	// An original that cannot be read still counts as the original.
+	original := readFixtureFile(t, filepath.Join(f.dir, "log.jsonl"))
+	if err := os.WriteFile(filepath.Join(f.dir, "log.jsonl"), []byte("not a log\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, msg := runReview(t, 1, "move", copied, why); !strings.Contains(msg, "is a copy") {
+		t.Fatalf("move beside an unreadable original: %s", msg)
+	}
+	if err := os.WriteFile(filepath.Join(f.dir, "log.jsonl"), []byte(original), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if _, msg := runReview(t, 1, "check", copied, f.at("sc-a")); strings.Contains(msg, "damaged") || strings.Contains(msg, "move") || !strings.Contains(msg, f.dir) {
 		t.Fatalf("a copy: %s", msg)
 	}
@@ -242,6 +253,7 @@ func TestReviewLogAnswersPerScan(t *testing.T) {
 			if next, _, _ := checkNext(t, f.dir, f.packet, f.app, "sc-a"); next != "skip" {
 				t.Errorf("the left scan is open: %s", next)
 			}
+			runReview(t, 1, "start", f.dir, startRequest(f.packet, f.app, "sc-a"))
 			for _, p := range []string{scanB, later} {
 				work := map[string]string{scanB: "sc-b", later: "sc-c"}[p]
 				if next, _, _ := checkNext(t, f.dir, p, f.app, work); next != "work" {
@@ -277,4 +289,21 @@ func TestReviewStaleVerification(t *testing.T) {
 	}
 	runReview(t, 0, "finish", f.dir, finishRequest(f.packet, "failed", "sc-a"))
 	checkNext(t, f.dir, f.packet, f.app, "sc-a")
+}
+
+// TestReviewOpeningUnverified: an agent's own claim is open in the opening
+// lines; only a verifier's acceptance makes it done.
+func TestReviewOpeningUnverified(t *testing.T) {
+	f := newFixture(t, "first_log", cmdItem("a", "/a"))
+	f.repair(t, "sc-a")
+	head, _, _ := strings.Cut(reportText(t, f.dir, f.packet), "## 1.")
+	if !strings.Contains(head, "- **Still open:** 1 repaired by an agent, waiting for an independent verifier.\n- **Done:** Nothing is done yet.") {
+		t.Fatalf("an unverified repair is not open:\n%s", head)
+	}
+	runReview(t, 0, "record", f.dir, f.at("sc-a", "verified",
+		map[string]any{"agrees": true, "reason": "ok", "outcome_seq": standingOutcome(t, f.dir, f.at("sc-a"))}, "by", namedVerifier))
+	head, _, _ = strings.Cut(reportText(t, f.dir, f.packet), "## 1.")
+	if !strings.Contains(head, "Nothing else is open.\n- **Done:** 1 repaired, accepted by an independent verifier.") {
+		t.Fatalf("an accepted repair is not done:\n%s", head)
+	}
 }

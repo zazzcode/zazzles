@@ -1,8 +1,8 @@
 # Security repair report
 
 - **Needs you:** 2 items wait for your answer (sections 2 and 3).
-- **Still open:** 1 item was rejected by the verifier and is to be done again; 2 items have no result yet.
-- **Done:** 2 repaired and 1 found safe; 1 accepted by an independent verifier, 2 not yet checked by one; 1 item left as it is by your decision.
+- **Still open:** 1 item was rejected by the verifier and is to be done again; 2 items have no result yet; 1 repaired and 1 found safe by an agent, waiting for an independent verifier.
+- **Done:** 1 repaired, accepted by an independent verifier; 1 item left as it is by your decision.
 - **How to answer:** reply to the person or agent who runs the repairs, with the item number and your decision: change it, leave it as it is, or allow three more attempts.
 
 The scanner keeps reporting every item until an independent verifier accepts it.

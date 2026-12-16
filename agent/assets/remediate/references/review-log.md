@@ -45,8 +45,10 @@ failing pinning test supersedes an outcome; a claim recorded again after a rejec
 The lead creates the log once with `init` (role `engineer`, or `owner`); an engineer then starts an attempt:
 
 ```json
-{"schema": "zazzles.agent.review/v1", "reason": "first_log",
- "by": {"role": "engineer", "name": "lead", "branch": "fix/file-names", "commit": "4e1c0a8d2b7f9e6a5c3d1b0f8e7a6d5c4b3a2f1e"}}
+{"schema": "zazzles.agent.review/v1", "reason": "first_log", "by": {"role": "engineer", "name": "lead", "branch": "fix/file-names", "commit": "4e1c0a8d2b7f9e6a5c3d1b0f8e7a6d5c4b3a2f1e"}}
+```
+
+```json
 {"schema": "zazzles.agent.review/v1", "packet": "/work/run-4/packet.json", "work_ids": ["sc-0f3a"],
  "application": "/work/app", "files": ["src/files.js"], "approach": "Resolve the name inside the upload folder",
  "by": {"role": "engineer", "name": "engineer 2", "branch": "fix/file-names", "commit": "4e1c0a8d2b7f9e6a5c3d1b0f8e7a6d5c4b3a2f1e"}}
@@ -54,8 +56,7 @@ The lead creates the log once with `init` (role `engineer`, or `owner`); an engi
 
 ```json
 {"schema": "zazzles.agent.review/v1", "packet": "/work/run-4/packet.json", "work_ids": ["sc-0f3a"],
- "result": "failed", "attempt": {"changed": "src/files.js", "approach": "Resolve the name inside the upload folder",
- "test": "refuses a name with two dots"},
+ "result": "failed", "attempt": {"changed": "src/files.js", "approach": "Stay inside the folder", "test": "refuses two dots"},
  "by": {"role": "engineer", "name": "engineer 2", "branch": "fix/file-names", "commit": "4e1c0a8d2b7f9e6a5c3d1b0f8e7a6d5c4b3a2f1e"}}
 ```
 
@@ -89,9 +90,8 @@ A pinning test that fails is logged by `check`, which reopens the outcome:
 
 ## Undo a failed attempt
 
-- Undo only this item's own changes. A neighbor's change in the same file stays.
-- Compare each file with the copy that the start of the failed attempt took. After the third failure, compare with
-  the copy of the item's first start and keep what is proven.
+- Undo only this item's own changes; a neighbor's change in the same file stays. Compare each file with the copy that
+  the failed attempt's start took, after the third failure with the item's first one, and keep what is proven.
 - Removing a protection for a negative control needs no `start` when it is restored in the same step.
 
 ## Matches and next
@@ -107,14 +107,14 @@ A pinning test that fails is logged by `check`, which reopens the outcome:
 ## Rare cases
 
 - **Abandoned attempt.** An attempt without `finish` blocks every agent. The lead ends it with `finish` and `failed`.
-- **Crash.** "Written but the head is not" means the line counts. An unfinished last line that no command reported is
-  removed by the next command, which says so and logs it.
+- **Crash.** "Written but the head is not" means the line counts. The next command removes an unfinished last line.
 - **Wrong `continues`.** Undo it with `corrects`, `different` and a reason; the new item keeps the failed attempts.
 - **Moved or restored log.** A log used from another directory is refused until `review move DIR REQUEST.json` with
   `reason` and `by` records the old and new place. While the recorded place still holds the log, the other directory
-  is a copy: commands and `move` are refused there; use the original.
+  is a copy: commands and `move` are refused there; use the original, or move a damaged one away after asking the
+  owner. Restore one copy only and delete the others: two moved copies, or an original that returns, count apart.
 - **Lost log.** The owner may answer the lost-log question once with `scope: "log"` and the `packet` of the scan
-  asked about: `more_attempts` covers every item, `leave` only that scan's results. A later answer replaces it. Any
-  other question needs an answer per item, or one sentence that names several.
-- **The old log turns up.** Keep both directories and ask the owner. Continue with the older log, record `review move`
-  there if its place changed, and note the newer log's ID in the reason. Never merge their lines.
+  asked about: `leave` covers that scan's results, `more_attempts` also later findings, never a scan to be left. A
+  new answer for that scan replaces it. Other questions need an answer per item, or one sentence naming several.
+- **The old log turns up.** Keep both, ask the owner and continue the older one, with `review move` if its place
+  changed and the newer log's ID in the reason. Never merge their lines.

@@ -430,6 +430,27 @@ func joinParts(parts []string) string {
 	return strings.Join(parts[:len(parts)-1], ", ") + " and " + parts[len(parts)-1]
 }
 
+// resultText counts the repaired and the safe rows that keep holds for, such
+// as "2 repaired and 1 found safe", or "" when there are none.
+func resultText(repaired, safe []selected, keep func(selected) bool) string {
+	n := func(rows []selected) (n int) {
+		for _, x := range rows {
+			if keep(x) {
+				n++
+			}
+		}
+		return n
+	}
+	var parts []string
+	if c := n(repaired); c > 0 {
+		parts = append(parts, fmt.Sprintf("%d repaired", c))
+	}
+	if c := n(safe); c > 0 {
+		parts = append(parts, fmt.Sprintf("%d found safe", c))
+	}
+	return joinParts(parts)
+}
+
 // renderOpening writes the four plain lines for an owner who reads nothing
 // else: what needs them, what is open, what is done and how to answer.
 func (st *state) renderOpening(w *writer, sel []selected) {
@@ -463,45 +484,29 @@ func (st *state) renderOpening(w *writer, sel []selected) {
 	if n := count(sel, catPossible); n > 0 {
 		open = append(open, many(n, "scan result is still to be matched to an earlier item", "scan results are still to be matched to earlier items"))
 	}
+	// Only a verifier's acceptance or the owner's decision ends an item, so an
+	// agent's own claim is open and never done.
+	claimed := func(x selected) bool { return !x.it.accepted() }
+	if text := resultText(filter(sel, catRepaired), filter(sel, catUnchanged), claimed); text != "" {
+		open = append(open, text+" by an agent, waiting for an independent verifier")
+	}
 	if len(open) == 0 {
 		w.line("- **Still open:** Nothing else is open.")
 	} else {
 		w.line("- **Still open:** %s.", strings.Join(open, "; "))
 	}
-	repaired, safe, left := count(sel, catRepaired), count(sel, catUnchanged), count(sel, catLeft)
-	accepted := 0
-	for _, x := range filter(sel, catRepaired, catUnchanged) {
-		if x.it.accepted() {
-			accepted++
-		}
-	}
 	var done []string
-	if repaired > 0 {
-		done = append(done, fmt.Sprintf("%d repaired", repaired))
+	accepted := func(x selected) bool { return x.it.accepted() }
+	if text := resultText(filter(sel, catRepaired), filter(sel, catUnchanged), accepted); text != "" {
+		done = append(done, text+", accepted by an independent verifier")
 	}
-	if safe > 0 {
-		done = append(done, fmt.Sprintf("%d found safe", safe))
+	if n := count(sel, catLeft); n > 0 {
+		done = append(done, many(n, "item left as it is by your decision", "items left as they are by your decision"))
 	}
-	text := joinParts(done)
-	switch checked := repaired + safe; {
-	case checked == 0:
-	case accepted == checked:
-		text += ", accepted by an independent verifier"
-	case accepted == 0:
-		text += ", not yet checked by an independent verifier"
-	default:
-		text += fmt.Sprintf("; %d accepted by an independent verifier, %d not yet checked by one", accepted, checked-accepted)
-	}
-	if left > 0 {
-		if text != "" {
-			text += "; "
-		}
-		text += many(left, "item left as it is by your decision", "items left as they are by your decision")
-	}
-	if text == "" {
+	if len(done) == 0 {
 		w.line("- **Done:** Nothing is done yet.")
 	} else {
-		w.line("- **Done:** %s.", text)
+		w.line("- **Done:** %s.", strings.Join(done, "; "))
 	}
 	if asked+gaveUp > 0 {
 		w.line("- **How to answer:** reply to the person or agent who runs the repairs, with the item number and your decision: change it, leave it as it is, or allow three more attempts.")

@@ -42,6 +42,9 @@ import (
 // although one call makes them. A hook under another name is therefore not credited;
 // the record says that one can be missing (otherHooks).
 //
+// The same holds for other Node frameworks in which a route is a call; see
+// .zazz/learnings/detection-generalization/finding-routes-of-node-servers.md.
+//
 // The rules stand in .zazz/specifications/scan/fastify-hapi-plugins.md, the forms in
 // docs/scan/analysis/node-inputs.md. Open forms: GitHub issues 264 and 265.
 

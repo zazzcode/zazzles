@@ -22,8 +22,16 @@ is an upkeep burden. A new driver, ORM or library SHOULD need no scanner change 
 [what was learned](../learnings/detection-generalization/README.md);
 [technical approach](../../docs/technical-approach.md#generalize-detection-instead-of-listing-every-library)).
 
-The connectors where data enters or leaves keep specific support. What an operation does with its argument is the part
-to generalize ([boundary](../learnings/detection-generalization/README.md#boundary-owner-2026-11-25), owner, 2026-11-25).
+**Always build the general solution for a pattern.** Support for one library after the other is a maintenance spiral without an end (owner,
+2026-12-16). So before code names a framework or library, the specification MUST answer two questions:
+
+- **Which pattern is this, and which rule finds it without the name?** Build and test that rule first, on at least three libraries that
+  share the pattern.
+- **What does the name add?** Specific code MAY add precision, such as the order in which hooks run. It MUST NOT be needed to find an entry
+  or a dangerous call: without it the result stands in Review.
+
+This holds for connectors too, where data enters or leaves. Those that exist keep their support
+([boundary](../learnings/detection-generalization/README.md#boundary-owner-2026-11-25), owner, 2026-11-25); a new one needs the two answers.
 
 ### When something is not detected
 
@@ -38,8 +46,9 @@ that works, in this order (owner, 2026-12-15):
 3. **The package a value comes from, with a closed question.** Go traces the value to the import and states that as a
    fact. The model says what the operation does. A package costs one table line and no list of its methods.
 4. **Specific code for one framework, library or database.** The specification MUST say why steps 1 to 3 do not do it.
-   Accepted reasons are a connector, evidence that a question cannot compute, such as which argument is bound, and a
-   rule that stands only in a configuration file (lead default, 2026-12-15, open to the owner's revision).
+   Accepted reasons are evidence that a question cannot compute, such as which argument is bound or which hook surely runs, and a
+   rule that stands only in a configuration file (lead default, 2026-12-15, open to the owner's revision). "It is a connector" is no longer
+   a reason (owner, 2026-12-16).
 
 How a change is then made is in [analyzers](analyzers.md#decide-change-bind-add-a-form-or-create).
 [What each step has given so far](../learnings/detection-generalization/README.md#when-something-is-not-detected-how-to-decide)
@@ -57,6 +66,9 @@ A call that no driver contract records is recorded when an argument is SQL state
 ```text
 A list of driver forms, 683 lines: 0 of 30 on the second batch of routes.
 # .zazz/learnings/detection-generalization/database-package-operations.md
+
+A route reader for Fastify and Hapi alone. Koa, Hono and Restify write the same call and stayed unread.
+# .zazz/learnings/detection-generalization/finding-routes-of-node-servers.md
 ```
 
 ## General patterns, not sample fixes

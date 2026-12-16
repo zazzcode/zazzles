@@ -40,6 +40,7 @@ the general ways before specific code. This is what each has given so far:
 | Find out why a library is not recognized, or support a new one | [Package knowledge](package-knowledge.md#what-is-known-by-area) |
 | Add a database or query language | [NoSQL databases](package-knowledge.md#nosql-databases) |
 | Follow a call, helper or module that is not followed today | [Following calls](following-calls.md#what-happened) |
+| Find routes of a Node framework, or support a new one | [Routes of Node servers](finding-routes-of-node-servers.md#must-each-framework-have-its-own-code) |
 | Find out why safe code is confirmed | [False confirmations](false-confirmations.md#causes) |
 | Correct a wrong answer of the model | [The order that worked](judge-model-comparison.md#how-to-use-this), then [what the errors were](document-operation-request.md#judging-what-the-experiments-showed) |
 | Decide what to send, or make a request smaller | [Judge requests](judge-requests.md#size) |
@@ -86,6 +87,7 @@ these pages were used for development unless a page says otherwise.
 | [SQL without a contract](sql-request-without-contract.md) | The same records judged with and without the driver contract; the Protected floor | One run and one wording for each round, Gemini | 2026-11-26 | Placement evidence settled the escaped, unquoted value |
 | [Package knowledge](package-knowledge.md) | What generalizes by area, the databases asked for next, what lists cost | Package question: forms by the implementer only. Lists: twelve applications, one count ([record](../../evaluation/application-scans-20261215.md)) | 2026-11-25, 2026-12-15 | SQL text records replace the package question for SQL; the native MongoDB driver is supported |
 | [Following calls](following-calls.md) | Why following more code may only add records | One change in one language, five review passes, the last one passed, twelve applications offline | 2026-12-15 | |
+| [Routes of Node servers](finding-routes-of-node-servers.md) | Why a call that looks like a route leaves a gap when its server is not known, and which Node frameworks this fits | Two review passes on written examples; no application with Fastify or Hapi | 2026-12-16 | |
 | [Judge requests](judge-requests.md) | Size, content, certainty, stability, comments in code | `gpt-6-luna`, several rounds; comments: ten records, one run | 2026-11-25, 2026-12-15 | PHP facts are sent since PR 52 |
 | [Facts in a request](facts-in-requests.md) | Every fact tried in a request, kept or not | Seven attempts, each one run or a few; both models | 2026-11-25 to 2026-12-15 | It replaces "a fact helped once" |
 | [Request wording and agreement](request-wording-and-agreement.md) | What a change of text does to other answers; why asking twice does not help | Gemini, four variants, four applications | 2026-11-26 | Other facts were kept later |

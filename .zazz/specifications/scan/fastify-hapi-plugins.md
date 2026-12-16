@@ -35,7 +35,8 @@ the routes vanished without a word. Such a list never ends. So there are two hal
    does not matter how the server came there.
 
 A way that is missing in the first half costs the route, but it is visible. Add one there only when it is common in real code. Do not add
-lists of harmless uses or of packages. The same explanation stands at the top of `scan/internal/langjs/node_servers.go`.
+lists of harmless uses or of packages. What was tried, and what fits other Node
+frameworks: [routes of Node servers](../../learnings/detection-generalization/finding-routes-of-node-servers.md).
 
 ## Behavior
 

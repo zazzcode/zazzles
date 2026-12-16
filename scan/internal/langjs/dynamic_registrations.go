@@ -46,7 +46,7 @@ func (s *moduleSet) finiteRoutesAt(out *analysis.AnalysisReport, m, owner *sourc
 	if loop == nil {
 		return false
 	}
-	_, literalPath := stringLiteral(reg.path, m.src)
+	_, literalPath := pathLiteral(reg.path, m.src)
 	dynamicPath := !literalPath
 	gap := func(detail string) {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "dynamic_registration_unresolved", Detail: detail, At: reg.span(m.file)})
@@ -142,7 +142,7 @@ func (s *moduleSet) finiteRoutesAt(out *analysis.AnalysisReport, m, owner *sourc
 			gap("Express receiver or registration method is mutated")
 			return true
 		}
-		path, ok := stringLiteral(pathNode, m.src)
+		path, ok := pathLiteral(pathNode, m.src)
 		if !ok || !strings.HasPrefix(path, "/") {
 			gap("Finite path does not resolve to a literal URL")
 			continue

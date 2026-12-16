@@ -31,8 +31,8 @@ as an `unsupported_binding` gap.
   query: { page } })` binds one level further. The read keeps the origin of the member it names. A
   rest element, a computed key, a default value or deeper nesting keeps the
   `request_projection_unresolved` blocker. Routes are found for
-  `get`, `post`, `put`, `patch`, `delete`, `all` and `use` with a literal path that starts with `/`, or
-  a list of such paths. All of them except `use` are also found in a `for...of` loop over a literal list
+  `get`, `post`, `put`, `patch`, `delete`, `head`, `options`, `all` and `use` with a literal path that starts with `/`, `'*'`, or
+  a list of such paths. A template string without a value is a literal path. All of them except `use` are also found in a `for...of` loop over a literal list
   in the same file.
   A chain such as `app.route('/x').get(a).put(b)` gives the same entries and records as `app.get('/x', a)` and
   `app.put('/x', b)`. Before a handler of one verb run the applicable `use` calls, then the earlier `all`
@@ -42,11 +42,14 @@ as an `unsupported_binding` gap.
   stored, passed or returned gives `route_object_unresolved`: handlers added to it later are not read.
   A chain that stands before a direct registration of the same path is not shown as an earlier stage of
   that registration.
-  Any other form can
-  give no entry and no gap, so its handler is not analyzed and nothing in the report says so. Examples are
-  `app.options`, `app.head`, also in a chain, a chain behind another call such as `app.use(a).route('/x').get(b)`,
-  `app.get` with a path from a constant or a regular expression, and routes registered with `forEach` or in a
-  loop with an index. Register the route with `app.get('/path', handler)`, or review such handlers by hand. On a route registration, a verified `multer` middleware call without
+  A registration can also stand behind others: `app.use(check).get('/x', a).post('/y', b)`. Only what stands before
+  it counts as a guard. Parentheses and TypeScript assertions around a handler are read through. A handler that is not a
+  function, a name or a call, such as `on ? a : b`, gives the entry with the gap `unresolved_handler`.
+  On an application or router of Express, a registration that is not read leaves a gap in the report:
+  `dynamic_path` for a path from a constant, an expression or a regular expression, or one without `/` at its start;
+  `dynamic_registration_unresolved` for a loop that is not a `for...of` loop over a literal list, for `forEach` and `map`, and
+  for a computed verb such as `app[method](path, a)`. Register the route with `app.get('/path', handler)`, or review such handlers
+  by hand. An application that is created inside a function gives no entry and no gap. On a route registration, a verified `multer` middleware call without
   a custom `fileFilter` and a call of a listed authentication middleware are middleware with known
   behavior and record no `unresolved_factory` gap; any other call with arguments does. A function a
   scanned module exports, called through its module object, is a known callee: the helper flow

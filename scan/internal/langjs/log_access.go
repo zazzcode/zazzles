@@ -266,7 +266,7 @@ func (s *moduleSet) requestLogger(m *sourceModule, route *sitter.Node, receiver,
 	var notes []analysis.Gap
 	scope := enclosingFunction(route)
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-		if found != nil || call.StartByte() >= route.StartByte() || !sameNode(enclosingFunction(call), scope) {
+		if found != nil || !runsBefore(call, route) || !sameNode(enclosingFunction(call), scope) {
 			return
 		}
 		fn := call.ChildByFieldName("function")
@@ -274,7 +274,7 @@ func (s *moduleSet) requestLogger(m *sourceModule, route *sitter.Node, receiver,
 		if fn == nil || args == nil || fn.Kind() != "member_expression" {
 			return
 		}
-		obj := fn.ChildByFieldName("object")
+		obj := registrationReceiver(m.src, fn.ChildByFieldName("object"))
 		prop := fn.ChildByFieldName("property")
 		if obj == nil || prop == nil || obj.Utf8Text(m.src) != receiver || prop.Utf8Text(m.src) != "use" {
 			return

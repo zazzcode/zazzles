@@ -86,14 +86,14 @@ func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, re
 		}
 	}
 	walkCalls(m.tree.RootNode(), func(use *sitter.Node) {
-		if use.StartByte() >= call.StartByte() {
+		if !runsBefore(use, call) {
 			return
 		}
 		fn := use.ChildByFieldName("function")
 		if fn == nil || fn.Kind() != "member_expression" {
 			return
 		}
-		obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
+		obj, prop := registrationReceiver(m.src, fn.ChildByFieldName("object")), fn.ChildByFieldName("property")
 		if obj == nil || prop == nil || prop.Utf8Text(m.src) != "use" || !receiverUsable(m, use, obj.Utf8Text(m.src)) {
 			return
 		}
@@ -155,7 +155,7 @@ func (s *moduleSet) useChain(m *sourceModule, use *sitter.Node, rel string, unco
 	}
 	first := uint(0)
 	kind := chainAuth // the kind a covering mount keeps; pattern mounts downgrade it
-	if path, ok := stringLiteral(args.NamedChild(0), m.src); ok {
+	if path, ok := pathLiteral(args.NamedChild(0), m.src); ok {
 		first = 1
 		if !unconditional {
 			switch {

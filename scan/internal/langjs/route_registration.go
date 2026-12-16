@@ -12,6 +12,8 @@ import (
 // routeRegistration is one call that registers handlers: the direct form
 // receiver.verb(path, ...handlers), or one verb of the chain
 // receiver.route(path).verb(...handlers).verb(...handlers).
+// A registration returns its receiver, so each form can stand behind others:
+// receiver.use(gate).verb(path, ...handlers).
 //
 // In a chain the call node of a verb starts at the receiver and contains the
 // handlers of every verb before it. So a reader takes the span, the evidence and
@@ -23,6 +25,7 @@ type routeRegistration struct {
 	receiver *sitter.Node // the object that the route is registered on
 	path     *sitter.Node // the path argument, nil when there is none
 	route    *sitter.Node // the route(path) call of a chain, nil in the direct form
+	chained  bool         // whether the call node contains other registrations
 	first    uint         // index of the first handler argument of call
 }
 
@@ -40,7 +43,7 @@ func readRegistration(src []byte, call *sitter.Node) (routeRegistration, bool) {
 				break
 			}
 			if name.Utf8Text(src) == "route" {
-				r := routeRegistration{call: call, verb: verb, receiver: member.ChildByFieldName("object"), route: link}
+				r := routeRegistration{call: call, verb: verb, receiver: registrationReceiver(src, member.ChildByFieldName("object")), route: link, chained: true}
 				if args := namedArgs(link.ChildByFieldName("arguments")); len(args) > 0 {
 					r.path = args[0]
 				}
@@ -49,16 +52,51 @@ func readRegistration(src []byte, call *sitter.Node) (routeRegistration, bool) {
 			link = member.ChildByFieldName("object")
 		}
 	}
-	r := routeRegistration{call: call, verb: verb, receiver: fn.ChildByFieldName("object"), first: 1}
-	r.path = call.ChildByFieldName("arguments").NamedChild(0)
+	object := fn.ChildByFieldName("object")
+	r := routeRegistration{call: call, verb: verb, receiver: registrationReceiver(src, object), first: 1}
+	r.chained = !sameNode(r.receiver, object)
+	if args := r.arguments(); len(args) > 0 {
+		r.path = args[0]
+	}
 	return r, true
+}
+
+// registrationReceiver returns the object behind the direct registrations that
+// stand before it: app in app.use(gate).get(path, handler). app.get(name) reads a
+// setting and is no registration.
+func registrationReceiver(src []byte, n *sitter.Node) *sitter.Node {
+	for {
+		fn, name := memberCall(n)
+		if name == nil || methods[name.Utf8Text(src)] == "" {
+			return n
+		}
+		if name.Utf8Text(src) != "use" && len(namedArgs(n.ChildByFieldName("arguments"))) < 2 {
+			return n
+		}
+		n = fn.ChildByFieldName("object")
+	}
+}
+
+// runsBefore reports whether call runs before the registration or call at reg.
+// Calls of one chain start at the same byte, so their names are compared.
+func runsBefore(call, reg *sitter.Node) bool {
+	if call.StartByte() != reg.StartByte() {
+		return call.StartByte() < reg.StartByte()
+	}
+	_, a := memberCall(call)
+	_, b := memberCall(reg)
+	return a != nil && b != nil && a.StartByte() < b.StartByte()
 }
 
 // startsWithPath reports a call whose first argument is a literal path. It names
 // its own path, also behind a route() call: in Hono, route(path, router) mounts
 // a router and returns the application.
 func startsWithPath(src []byte, call *sitter.Node) bool {
-	paths, dynamic, _ := pathArgs(call.ChildByFieldName("arguments").NamedChild(0), src)
+	args := namedArgs(call.ChildByFieldName("arguments"))
+	if len(args) == 0 {
+		return false
+	}
+	paths, dynamic, _ := pathArgs(args[0], src)
 	return len(paths) > 0 && !dynamic
 }
 
@@ -92,14 +130,14 @@ func (m *sourceModule) registrationAt(span analysis.Span) (routeRegistration, bo
 		return routeRegistration{}, false
 	}
 	r, ok := readRegistration(m.src, verb.Parent().Parent())
-	return r, ok && r.route != nil && r.span(m.file) == span
+	return r, ok && r.chained && r.span(m.file) == span
 }
 
 // span is the place of the registration: the call, or in a chain the name of
 // the verb with its arguments.
 func (r routeRegistration) span(file string) analysis.Span {
 	span := parse.Span(file, r.call)
-	if r.route != nil {
+	if r.chained {
 		at := parse.Span(file, r.verb)
 		span.StartLine, span.StartByte = at.StartLine, at.StartByte
 	}
@@ -110,7 +148,7 @@ func (r routeRegistration) span(file string) analysis.Span {
 // verbs of its chain. routeCallEvidence adds the path of a chain.
 func (m *sourceModule) registrationEvidence(kind string, r routeRegistration) analysis.Evidence {
 	e := m.evidence(kind, r.call)
-	if r.route != nil {
+	if r.chained {
 		e.Span = r.span(m.file)
 		e.Text = string(m.src[e.Span.StartByte:e.Span.EndByte])
 		e.ModelText = parse.ModelSource(m.src, uint(e.Span.StartByte), uint(e.Span.EndByte), m.comments)
@@ -127,18 +165,16 @@ func (m *sourceModule) routeCallEvidence(r routeRegistration) []analysis.Evidenc
 	return []analysis.Evidence{m.evidence("route_registration", r.route)}
 }
 
-// arguments returns the arguments of the call. A comment is none in a chain; the
-// direct form keeps it.
+// arguments returns the arguments of the call, without comments and without the
+// parentheses and type assertions around them.
 func (r routeRegistration) arguments() []*sitter.Node {
 	args := r.call.ChildByFieldName("arguments")
 	if args == nil {
 		return nil
 	}
-	var out []*sitter.Node
-	for i := uint(0); i < args.NamedChildCount(); i++ {
-		if arg := args.NamedChild(i); r.route == nil || arg.Kind() != "comment" {
-			out = append(out, arg)
-		}
+	out := namedArgs(args)
+	for i, arg := range out {
+		out[i] = unwrapTS(arg)
 	}
 	return out
 }
@@ -201,18 +237,26 @@ func (r routeRegistration) earlier(src []byte) []routeRegistration {
 // handlers are not all read: its path is not literal, or the route object is kept
 // for later use instead of being chained to the end. expanded holds the calls
 // whose path a literal table gave. A file is reported once, also when it is
-// selected and mounted.
+// selected and mounted. It also reports a call app[verb](path, handler), whose verb
+// is not read.
 func (s *moduleSet) routeObjectGaps(out *analysis.AnalysisReport, m *sourceModule, expanded map[uintptr]bool) {
 	if s.routeObjects[m.file] {
 		return
 	}
 	s.routeObjects[m.file] = true
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
+		if fn := call.ChildByFieldName("function"); fn != nil && fn.Kind() == "subscript_expression" {
+			object := fn.ChildByFieldName("object")
+			if object.Kind() == "identifier" && receiverUsable(m, call, object.Utf8Text(m.src)) && len(namedArgs(call.ChildByFieldName("arguments"))) > 1 {
+				out.Gaps = append(out.Gaps, analysis.Gap{Kind: "dynamic_registration_unresolved", Detail: "the verb of the registration is not a name in the code", At: parse.Span(m.file, call)})
+			}
+			return
+		}
 		fn, name := memberCall(call)
 		if name == nil || name.Utf8Text(m.src) != "route" {
 			return
 		}
-		receiver := fn.ChildByFieldName("object")
+		receiver := registrationReceiver(m.src, fn.ChildByFieldName("object"))
 		if receiver.Kind() != "identifier" || !receiverUsable(m, call, receiver.Utf8Text(m.src)) {
 			return
 		}
@@ -238,6 +282,42 @@ func (s *moduleSet) routeObjectGaps(out *analysis.AnalysisReport, m *sourceModul
 			out.Gaps = append(out.Gaps, analysis.Gap{Kind: "route_object_unresolved", Detail: "the route object is stored, passed or returned; handlers added to it later are not read", At: parse.Span(m.file, call)})
 		}
 	})
+}
+
+// registrationGap reports a registration on an Express receiver that gives no
+// route: its path is not read, or a loop makes it. A call is reported once, also
+// when its file is selected and mounted.
+func (s *moduleSet) registrationGap(out *analysis.AnalysisReport, m *sourceModule, reg routeRegistration) {
+	use := reg.verb.Utf8Text(m.src) == "use"
+	if reg.route != nil || !use && len(reg.arguments()) < 2 || !receiverUsable(m, reg.call, reg.receiver.Utf8Text(m.src)) {
+		return
+	}
+	gap := analysis.Gap{Kind: "dynamic_path", Detail: "path is not a string literal starting with /", At: reg.span(m.file)}
+	if inLoop(reg.call, m.src) {
+		gap.Kind, gap.Detail = "dynamic_registration_unresolved", "Only finite for-of registration is modeled"
+	} else if use {
+		return // middleware for every path
+	}
+	if !slices.ContainsFunc(out.Gaps, func(g analysis.Gap) bool { return g.Kind == gap.Kind && g.At == gap.At }) {
+		out.Gaps = append(out.Gaps, gap)
+	}
+}
+
+// inLoop reports a statement of a loop, or of the function that forEach or map gets.
+func inLoop(n *sitter.Node, src []byte) bool {
+	for p := n.Parent(); p != nil; p = p.Parent() {
+		switch p.Kind() {
+		case "for_statement", "for_in_statement", "while_statement", "do_statement":
+			return true
+		case "function_declaration", "method_definition":
+			return false
+		}
+		if isFunction(p) {
+			_, name := memberCall(p.Parent().Parent())
+			return name != nil && (name.Utf8Text(src) == "forEach" || name.Utf8Text(src) == "map")
+		}
+	}
+	return false
 }
 
 // valueUnused reports an expression whose value no other code receives.

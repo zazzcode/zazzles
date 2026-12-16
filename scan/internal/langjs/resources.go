@@ -367,7 +367,7 @@ func (s *moduleSet) generatedAccess(m *sourceModule, call *sitter.Node, ep gener
 			return
 		}
 		// The receiver comes last: reading it can walk the whole file.
-		path, ok := stringLiteral(r.path, m.src)
+		path, ok := pathLiteral(r.path, m.src)
 		if ok && path == ep.path && receiverUsable(m, reg, r.receiver.Utf8Text(m.src)) {
 			extra = append(extra, r.handlers()...)
 		}

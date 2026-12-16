@@ -119,7 +119,7 @@ func (s *moduleSet) pathConfiguredMounts(out *analysis.AnalysisReport, files []s
 				if !ok || reg.receiver.Utf8Text(target.src) != receiver {
 					return
 				}
-				routes, _ := routesFromCall(target.file, target.src, child, locals)
+				routes, _ := routesFromCall(target.file, target.src, child, locals, true)
 				for _, r := range routes {
 					raw := r.PathPattern
 					r.PathPattern = strings.TrimRight(prefix, "/") + "/" + strings.TrimLeft(raw, "/")

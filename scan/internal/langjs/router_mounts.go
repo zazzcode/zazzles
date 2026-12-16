@@ -137,7 +137,10 @@ func (s *moduleSet) scanMounts(out *analysis.AnalysisReport, m, owner *sourceMod
 				}
 				return
 			}
-			routes, _ := routesFromCall(target.file, target.src, child, locals)
+			routes, _ := routesFromCall(target.file, target.src, child, locals, true)
+			if len(routes) == 0 {
+				s.registrationGap(out, target, reg)
+			}
 			for _, route := range routes {
 				rawPath := route.PathPattern
 				s.mountedOrigins[parse.HTTPEntry(route, target.registrationEvidence("entry_registration", reg), target.file+":"+target.hash+":"+receiver).ID] = true

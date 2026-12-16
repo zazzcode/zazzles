@@ -15,14 +15,14 @@ func (s *moduleSet) middlewareContext(m *sourceModule, route analysis.Route, reg
 	gaps := []analysis.Gap{}
 	seen := map[string]bool{}
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-		if call.StartByte() >= reg.call.StartByte() {
+		if !runsBefore(call, reg.call) {
 			return
 		}
 		fn := call.ChildByFieldName("function")
 		if fn == nil || fn.Kind() != "member_expression" {
 			return
 		}
-		obj := fn.ChildByFieldName("object")
+		obj := registrationReceiver(m.src, fn.ChildByFieldName("object"))
 		prop := fn.ChildByFieldName("property")
 		if obj == nil || prop == nil || prop.Utf8Text(m.src) != "use" || !m.receivers[obj.Utf8Text(m.src)] {
 			return
@@ -49,7 +49,7 @@ func (s *moduleSet) middlewareContext(m *sourceModule, route analysis.Route, reg
 			}
 			first = 1
 		}
-		if path, ok := stringLiteral(args.NamedChild(0), m.src); ok {
+		if path, ok := pathLiteral(args.NamedChild(0), m.src); ok {
 			if strings.ContainsAny(path, "*:?()+[]") {
 				prefix := path
 				for i, c := range path {

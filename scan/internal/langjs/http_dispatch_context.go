@@ -33,7 +33,7 @@ func (s *moduleSet) httpPredecessors(m *sourceModule, entry analysis.EntryPoint,
 		if reg.route != nil && current.route == nil {
 			return
 		}
-		routes, _ := routesFromCall(m.file, m.src, call, locals)
+		routes, _ := routesFromCall(m.file, m.src, call, locals, true)
 		path := entry.HTTP.SourcePath
 		if path == "" {
 			path = entry.HTTP.Path

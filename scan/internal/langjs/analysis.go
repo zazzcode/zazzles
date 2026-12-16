@@ -128,9 +128,12 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 				}
 				return
 			}
-			routes, _ := routesFromCall(file, m.src, call, locals)
+			routes, _ := routesFromCall(file, m.src, call, locals, true)
 			for _, r := range routes {
 				s.analyzeRoute(out, m, m, r, reg, receiver, nil, r.PathPattern, "")
+			}
+			if len(routes) == 0 {
+				s.registrationGap(out, m, reg)
 			}
 		})
 		s.routeObjectGaps(out, m, expanded)

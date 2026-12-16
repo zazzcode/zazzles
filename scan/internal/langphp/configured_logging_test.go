@@ -38,3 +38,48 @@ func TestConfiguredSecretLogging(t *testing.T) {
 		})
 	}
 }
+
+// A log call that also writes a configured value whose use is not known is never
+// recorded as a log of derived facts only.
+func TestLogOfAConfiguredValueWithoutAKnownUse(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		onlyFact   bool
+	}{
+		{"method", `$client->send($url); error_log($url . strlen($key));`, false},
+		{"unknown client", `some_client_post($url); error_log("$url " . strlen($key));`, false},
+		{"unknown call before the log", `some_client_post($url); error_log(json_encode($url) . strlen($key));`, false},
+		{"length alone", `some_client_post($url); error_log(strlen($key));`, true},
+		{"two lengths", `some_client_post($url); error_log(strlen($url) . strlen($key));`, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := phpFixture(t, map[string]string{"index.php": `<?php
+class Client { function send($u) { curl_init($u); } }
+$client = load('client');
+$url = getenv('HOOK_URL');
+$key = getenv('API_KEY');
+hash_hmac('sha256', 'body', $key);
+` + tc.body})
+			report, err := Analyze(root, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			found, fact := 0, true
+			for _, u := range report.Uses {
+				if !analysis.ConfiguredLog(u) {
+					continue
+				}
+				found++
+				for _, d := range u.Dependencies {
+					fact = fact && d.SinkSlot != analysis.ConfiguredContent && d.SinkSlot != analysis.ConfiguredUnknownContent
+				}
+			}
+			if found != 1 {
+				t.Fatalf("expected one log record, got %d", found)
+			}
+			if fact != tc.onlyFact {
+				t.Errorf("only a derived fact = %v, want %v", fact, tc.onlyFact)
+			}
+		})
+	}
+}

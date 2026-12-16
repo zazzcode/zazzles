@@ -146,6 +146,14 @@ func sameAcquisition(a, b configurationPath) bool {
 	return a.dependency.Source == b.dependency.Source && slices.Equal(a.acquisition, b.acquisition)
 }
 
+// HasContent reports whether the value can still hold the configured content, and
+// not only a fact such as its length.
+func (p ConfigurationPaths) HasContent() bool {
+	return slices.ContainsFunc(p, func(path configurationPath) bool {
+		return path.dependency.SinkSlot != analysis.ConfiguredNonContent
+	})
+}
+
 // ConfiguredLogging joins external roles and emissions in one invocation.
 // Adapters give it verified operations and operands in either encounter order.
 type ConfiguredLogging struct {
@@ -237,22 +245,43 @@ func (l *ConfiguredLogging) Emission(use analysis.CandidateUse, paths Configurat
 	}
 }
 
+// rolesOf returns the recorded uses of a logged path that can run with the log call.
+func (l *ConfiguredLogging) rolesOf(log configuredEmission, path configurationPath) []configuredRole {
+	conditions := configurationConditions(log.use.Context, path)
+	var out []configuredRole
+	for _, role := range l.roles[path.dependency.Source.Span] {
+		if sameAcquisition(path, role.path) && !oppositeConfigurationConditions(conditions, role.conditions) {
+			out = append(out, role)
+		}
+	}
+	return out
+}
+
 func (l *ConfiguredLogging) Uses() []analysis.CandidateUse {
 	if l == nil {
 		return nil
+	}
+	// unused holds the log calls that can also write the content of a configured
+	// value whose use is not known. That value can be a credential too, so their
+	// record never claims that only a derived fact is logged.
+	unused := make(map[string]bool)
+	for _, log := range l.logs {
+		for _, path := range log.paths {
+			slot := path.dependency.SinkSlot
+			if (slot == analysis.ConfiguredContent || slot == analysis.ConfiguredUnknownContent) && len(l.rolesOf(log, path)) == 0 {
+				unused[log.use.ID] = true
+			}
+		}
 	}
 	var out []analysis.CandidateUse
 	index := make(map[string]int)
 	for _, log := range l.logs {
 		for _, path := range log.paths {
-			if slot := &path.dependency.SinkSlot; len(l.gaps) > 0 && *slot != analysis.ConfiguredContent {
-				*slot = analysis.ConfiguredUnknownContent
+			derived := path.dependency.SinkSlot != analysis.ConfiguredContent
+			if derived && (len(l.gaps) > 0 || unused[log.use.ID]) {
+				path.dependency.SinkSlot = analysis.ConfiguredUnknownContent
 			}
-			conditions := configurationConditions(log.use.Context, path)
-			for _, role := range l.roles[path.dependency.Source.Span] {
-				if !sameAcquisition(path, role.path) || oppositeConfigurationConditions(conditions, role.conditions) {
-					continue
-				}
+			for _, role := range l.rolesOf(log, path) {
 				i, exists := index[log.use.ID]
 				if !exists {
 					i = len(out)
@@ -261,6 +290,9 @@ func (l *ConfiguredLogging) Uses() []analysis.CandidateUse {
 					out[i].Gaps = append(slices.Clone(log.use.Gaps), analysis.Gap{Kind: analysis.ConfiguredLoggingEvidence, Detail: "Configured value reaches both a verified credential-relevant operand and the logger", At: log.use.Sink.Span})
 				}
 				u := &out[i]
+				if note := (analysis.Gap{Kind: analysis.ConfiguredLoggingEvidence, Detail: "The same call also writes a configured value without a known use, which can be a credential too", At: log.use.Sink.Span}); derived && unused[log.use.ID] && !slices.Contains(u.Gaps, note) {
+					u.Gaps = append(u.Gaps, note)
+				}
 				addConfiguredDependency(u, path.dependency)
 				d := role.path.dependency
 				d.SinkSlot = role.slot

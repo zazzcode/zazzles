@@ -98,3 +98,48 @@ func TestConfiguredSecretLoggingControls(t *testing.T) {
 		})
 	}
 }
+
+// A log call that also writes a configured value whose use is not known is never
+// recorded as a log of derived facts only.
+func TestLogOfAConfiguredValueWithoutAKnownUse(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		onlyFact   bool
+	}{
+		{"method", "new Client().send(url); console.info(url, key.length)", false},
+		{"unknown client", "client.post(url); console.info(`${url} ${key.length}`)", false},
+		{"unknown call before the log", "client.post(url); console.info(mask(url), key.length)", false},
+		{"two calls of one log line", "note(key.length); note(url)", false},
+		{"length alone", "client.post(url); console.info(key.length)", true},
+		{"two lengths", "client.post(url); console.info(url.length, key.length)", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			writeSource(t, root, "server.js", `import express from 'express'; import client from 'some-client';
+class Client { send(u) { return fetch(u) } }
+function note(x) { console.info(x) }
+const app = express();
+app.post('/event', (req, res) => {
+  const url = process.env.HOOK_URL, key = process.env.API_KEY;
+  fetch('https://api.example', { headers: { Authorization: key } });
+  `+tc.body+`;
+  res.end();
+})`)
+			report, err := Analyze(root, "server.js")
+			if err != nil {
+				t.Fatal(err)
+			}
+			uses := logUses(report)
+			if len(uses) != 1 {
+				t.Fatalf("expected one log record, got %d", len(uses))
+			}
+			fact := true
+			for _, d := range uses[0].Dependencies {
+				fact = fact && d.SinkSlot != analysis.ConfiguredContent && d.SinkSlot != analysis.ConfiguredUnknownContent
+			}
+			if fact != tc.onlyFact {
+				t.Errorf("only a derived fact = %v, want %v", fact, tc.onlyFact)
+			}
+		})
+	}
+}

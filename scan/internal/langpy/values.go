@@ -186,7 +186,11 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		if f.qualified(pyText(m, n)) == "flask.session" {
 			return f.source(n, "session", "")
 		}
-		return pythonValue{unknown: true, binding: f.wsgiTableName(n), gaps: []analysis.Gap{f.gap("python_value_unresolved", "Value definition is not resolved: "+pyText(m, n), n)}}
+		binding := f.wsgiTableName(n)
+		if binding == "" && f.packageLogger(n, 0) {
+			binding = pyPackageLogger
+		}
+		return pythonValue{unknown: true, binding: binding, gaps: []analysis.Gap{f.gap("python_value_unresolved", "Value definition is not resolved: "+pyText(m, n), n)}}
 	case "integer", "float", "true", "false", "none":
 		return pythonValue{literal: pyText(m, n), constant: true}
 	case "string":
@@ -318,6 +322,10 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 		v := f.eval(obj)
 		if table := f.wsgiTableName(n); table != "" {
 			v.binding = table
+			return v
+		}
+		if f.packageLogger(n, 0) {
+			v.binding = pyPackageLogger
 			return v
 		}
 		if v.binding == "configuration_url" && (key == "hostname" || key == "port" || key == "scheme") {

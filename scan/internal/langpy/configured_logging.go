@@ -18,18 +18,22 @@ func (f *pythonFlow) pythonConfigurationRead(n *sitter.Node) pythonValue {
 	return pythonValue{configuration: parse.ConfigurationRead(f.module.evidence("environment_read", n), f.readConditions())}
 }
 
-func (f *pythonFlow) configuredLogEmission(n *sitter.Node, levelArgument bool, nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) {
+func (f *pythonFlow) configuredLogEmission(n *sitter.Node, levelArgument bool, logger pythonValue, nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) {
 	if f.configuredLogs == nil {
 		return
 	}
 	m := f.module
-	var paths parse.ConfigurationPaths
+	paths := logger.configuration
 	for i, v := range values {
 		if len(v.configuration) > 0 && !(i == 0 && levelArgument) {
 			paths = parse.JoinConfiguration(paths, v.configuration.Transfer(m.evidence("log_argument", nodes[i]), ""))
 		}
 	}
-	if node, v := pythonKeywordValue(m, n, kwNodes, kwValues, "msg"); node != nil {
+	if logger.binding == pyPackageLogger {
+		for i, v := range pyLogFields(m, kwNodes, kwValues) {
+			paths = parse.JoinConfiguration(paths, v.configuration.Transfer(m.evidence("log_argument", kwNodes[i]), ""))
+		}
+	} else if node, v := pythonKeywordValue(m, n, kwNodes, kwValues, "msg"); node != nil {
 		paths = parse.JoinConfiguration(paths, v.configuration.Transfer(m.evidence("log_argument", node), ""))
 	}
 	if len(paths) == 0 {
@@ -84,6 +88,14 @@ func pythonKeywordValue(m *pythonModule, call *sitter.Node, nodes []*sitter.Node
 func (f *pythonFlow) configuredLimit(paths parse.ConfigurationPaths, at analysis.Span) {
 	if paths.Limited() {
 		f.configuredLogs.Incomplete(analysis.Gap{Kind: "work_limit", Detail: "A configured value can be set in more than 32 ways or 48 steps; a log record of it can be missing", At: at})
+	}
+}
+
+// configuredUnfollowed tells the entry that a configured value goes into a
+// project function that is not read. A use of the value, or a log call, can be there.
+func (f *pythonFlow) configuredUnfollowed(call *sitter.Node, values, named []pythonValue) {
+	if slices.ContainsFunc(slices.Concat(values, named), func(v pythonValue) bool { return v.configuration.HasContent() }) {
+		f.configuredLogs.Incomplete(analysis.Gap{Kind: "work_limit", Detail: "A configured value goes into a project function that is not followed; a log record of it can be missing", At: parse.Span(f.module.file, call)})
 	}
 }
 

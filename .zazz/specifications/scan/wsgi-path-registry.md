@@ -114,6 +114,13 @@ These gaps can stand where nothing is missing: a branch that only refuses a lite
 library beside the table, as in `NotFound()(environ, start_response)`; and `ready() and PAGES.get(path)`, where the first value is taken
 for one that can replace the function.
 
+Two more limits:
+
+- A table that is a variable of the callback gives no entries. When the callback has a listed table too, the functions of the local
+  table are followed in each entry of the listed one, so their records stand on a path that may not run them.
+- With the key in a constant (`PLACE = "PATH_INFO"`, then `environ[PLACE]`), the entries are listed, but their handlers are not followed.
+  They have the gap `python_dispatch_unresolved`.
+
 ## Tests
 
 In `scan/internal/langpy`, small sources with invented names. No name from a saved application.

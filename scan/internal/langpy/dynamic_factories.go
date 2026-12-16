@@ -122,8 +122,12 @@ func (f *pythonStatic) stmt(n *sitter.Node) bool {
 		return f.block(n.ChildByFieldName("body"))
 	case "if_statement":
 		elifs, last := pyAlternatives(n)
-		for _, clause := range append([]*sitter.Node{n}, elifs...) {
+		for i, clause := range append([]*sitter.Node{n}, elifs...) {
 			v := f.eval(clause.ChildByFieldName("condition"))
+			if !v.known && i > 0 {
+				// The earlier branches do not run, so this one may register routes.
+				return f.block(clause.ChildByFieldName("consequence"))
+			}
 			if !v.known {
 				return false
 			}

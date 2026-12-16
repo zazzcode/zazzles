@@ -30,23 +30,36 @@ returns was read as if the code after it still ran.
 
 ## Behavior
 
-1. Every `elif` and the `else` are followed. A branch keeps the conditions that lead to it: the earlier ones failed, its own holds.
+1. Every `elif` and the `else` are followed. A branch keeps the conditions that lead to it: the earlier ones failed, its own holds. Only
+   the condition is recorded, not the clause with its body. Before, the body of the first `elif` counted as a check of each value that it
+   uses, and its path was `guarded` without reason. So the evidence of records in a first `elif` changes.
 2. A later condition is evaluated like the first, so a call inside it is recorded.
-3. The code after the chain runs with the state of every branch that does not end. If all branches end, it is not read.
+3. The code after the chain runs with the state of every branch that does not end. If all branches end, it is not read. It keeps the
+   conditions that all open branches share, as in `if not valid: return` followed by two open branches.
 4. A condition that is always true ends the chain, and one that is always false is skipped, as for `if`.
-5. The same holds in the two other places that read an `if`: route registration in a factory, and the check that a guard always exits.
-6. Equal gaps of a guard are kept once when branches join. Before, the list grew with every join, and a long chain became slow.
-
-Records of the first two branches, requests to the decision model and saved reports keep their form.
+5. **Nothing is taken from code that was read before.** The branches after the first `elif` have their own limit of 96 helper calls for
+   each entry. The 24 calls of the other code stay as they are. At the new limit the entry gets the gap `work_limit`.
+6. The gaps of an `elif` branch that ends, and of an `else` after an `elif`, stay on the entry.
+7. Two other places read an `if`. Route registration in a factory takes the branch whose condition holds; an `elif` whose condition is not
+   known may register its routes. The check that a guard always exits reads every branch.
+8. **Long code stays fast.** Equal gaps of a guard are kept once. The gaps and the evidence of one value are kept once when there are more
+   than 64, as JavaScript does. Before, they doubled with each branch that changed the value.
+9. A record has at most 32 failed conditions of one chain, because every record of the chain repeats them.
 
 ## Limits
 
-A guard whose own condition stands in an `elif` is still not named as a guard of the code in that branch. The condition is in the
-context of the record.
+- Path records read checks from the syntax tree. They do not name the condition of an `elif` as a check, so such a path is `raw`. The
+  condition is in the context of the record.
+- A chain with about 1,500 branches that each have an operation gives findings over the limit of 512 MiB, and the report is
+  refused. A plain handler with as many operations in a row does not finish in a minute, before and after this change.
+- The bodies of `for … else`, `while … else` and `except*` are not read.
 
 ## Tests and acceptance
 
-- `langpy/elif_test.go`: 13 forms of a chain, the conditions of a late branch, and a chain of 300 branches. `guard_climb_test.go`: two
-  forms of a guard with a chain. Those that describe lost branches fail on the code before.
+- `langpy/elif_test.go`: forms of a chain, the recorded conditions, what counts as a check, the limit of calls, branches that exclude each
+  other, gaps of ended branches, factory routes, long chains and chains in a row. `guard_climb_test.go`: two forms of a guard with a chain.
+  Tests for lost branches and wrong checks fail on the code before.
 - All 13 saved applications before and after: no record lost, new or changed. None of them has a vulnerability in a late branch.
+- 300 random programs, written once with `elif` and once with nested `if` and `else`: both forms give the same operations. The old code
+  had more records only in code that cannot run.
 - No paid requests. The change adds records of kinds that the model already gets.

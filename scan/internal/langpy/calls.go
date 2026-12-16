@@ -226,7 +226,8 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 	m, fn := callable.module, callable.fn
 	f.context = append(f.context, callable.evidence...)
 	key := fmt.Sprintf("%s:%d", m.file, fn.StartByte())
-	if f.depth >= 3 || *f.work >= 24 || f.stack[key] {
+	calls, limit := f.calls()
+	if f.depth >= 3 || *calls >= limit || f.stack[key] {
 
 		if f.closedSummaryCall(call, callable, values) {
 			return pythonValue{}
@@ -240,10 +241,14 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 			v = pyCombine(v, a)
 		}
 		v = pyProtect(v, "unknown")
-		v.gaps = append(v.gaps, f.gap("work_limit", "Python helper expansion depth/cycle/work limit", call))
+		limited := f.gap("work_limit", "Python helper expansion depth/cycle/work limit", call)
+		v.gaps = append(v.gaps, limited)
+		if f.late && *calls >= limit {
+			f.keepGaps([]analysis.Gap{limited})
+		}
 		return v
 	}
-	*f.work++
+	*calls++
 	f.stack[key] = true
 	defer delete(f.stack, key)
 	return f.helperFrame(call, callable, values, nil)

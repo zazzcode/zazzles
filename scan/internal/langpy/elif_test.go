@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
 const elifHead = "import os\nfrom flask import Flask, request\napp = Flask(__name__)\n@app.get('/')\ndef entry():\n    q = request.args.get('q')\n    k = request.args.get('k')\n"
@@ -122,5 +124,156 @@ func TestPythonLongElifChainIsFast(t *testing.T) {
 	}
 	if d := time.Since(start); d > 20*time.Second {
 		t.Errorf("a chain of 300 branches took %s", d)
+	}
+}
+
+func elifReport(t *testing.T, body string) *analysis.AnalysisReport {
+	t.Helper()
+	r, err := Analyze(pythonFixture(t, map[string]string{"main.py": elifHead + body}), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+// The branches after the first elif have their own limit of helper calls. They
+// take none from the code after the chain, and reaching the limit leaves a gap.
+func TestPythonLateBranchesHaveTheirOwnCallLimit(t *testing.T) {
+	chain := func(n int) string {
+		var b strings.Builder
+		b.WriteString("    if k == '0':\n        step(q)\n")
+		for i := 1; i < n; i++ {
+			fmt.Fprintf(&b, "    elif k == '%d':\n        step(q)\n", i)
+		}
+		return b.String() + "    finish(q)\ndef one(v):\n    if v:\n        print(v)\n        os.system('one ' + v)\ndef step(v):\n    one(v)\n    one(v)\n    one(v)\ndef finish(v):\n    w = v.strip()\n    os.system('end ' + w)\n"
+	}
+	for _, tt := range []struct {
+		branches int
+		limited  bool
+	}{{6, false}, {60, true}} {
+		r := elifReport(t, chain(tt.branches))
+		commands, limited := 0, false
+		for _, u := range r.Uses {
+			if u.Kind == "command_execution_candidate" && strings.Contains(u.Sink.Text, "end ") {
+				commands++
+			}
+		}
+		for _, g := range r.Entries[0].Gaps {
+			limited = limited || g.Kind == "work_limit"
+		}
+		if commands != 1 || limited != tt.limited {
+			t.Errorf("%d branches: commands %d, limit gap %v, want 1 and %v", tt.branches, commands, limited, tt.limited)
+		}
+	}
+}
+
+// Only the condition of a clause is a control. The body of the clause uses the
+// value, which does not check it.
+func TestPythonElifBodyIsNoGuard(t *testing.T) {
+	for name, tt := range map[string]struct{ body, want string }{
+		"first elif":        {"    if k == 'a':\n        pass\n    elif k == 'b':\n        os.system('b' + q)\n", "raw"},
+		"late elif":         {"    if k == 'a':\n        pass\n    elif k == 'b':\n        pass\n    elif k == 'c':\n        os.system('c' + q)\n", "raw"},
+		"a checking elif":   {"    if k == 'a':\n        pass\n    elif k == 'b':\n        pass\n    elif q.isalnum():\n        os.system('c' + q)\n", "guarded"},
+		"a check before":    {"    with open('lock'):\n        if not q.isalnum():\n            return 'bad'\n        elif k == 'b':\n            k = 'c'\n    os.system('c' + q)\n", "guarded"},
+		"check, two after":  {"    with open('lock'):\n        if k == 'a':\n            return 'a'\n        elif not q.isalnum():\n            return 'bad'\n        elif k == 'b':\n            k = 'c'\n        else:\n            k = 'd'\n    os.system('c' + q)\n", "guarded"},
+		"check in one only": {"    with open('lock'):\n        if k == 'a':\n            k = 'c'\n        elif not q.isalnum():\n            return 'bad'\n        else:\n            k = 'd'\n    os.system('c' + q)\n", "raw"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var got []string
+			for _, u := range elifReport(t, tt.body).Uses {
+				if u.Command != nil {
+					for _, p := range u.Command.Paths {
+						got = append(got, p.Protection)
+					}
+				}
+			}
+			if !slices.Equal(got, []string{tt.want}) {
+				t.Errorf("protection = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// Two branches of one chain never run together, so a secret that one sends and
+// a log call of another are not one record.
+func TestPythonElifBranchesExcludeEachOther(t *testing.T) {
+	r, err := Analyze(pythonFixture(t, map[string]string{"main.py": "import os, logging, requests\nfrom flask import Flask, request\napp = Flask(__name__)\n@app.get('/')\ndef entry():\n    k = request.args.get('k')\n    url = os.environ['HOOK_URL']\n    if k == 'a':\n        pass\n    elif k == 'b':\n        requests.post(url, json={})\n    elif k == 'c':\n        logging.warning(url)\n    else:\n        logging.error(url)\n"}), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range r.Uses {
+		if u.Kind == "log_sink_candidate" {
+			t.Errorf("a log record joins two branches: line %d", u.Sink.Span.StartLine)
+		}
+	}
+}
+
+// The gaps of a late branch that returns stay on the entry.
+func TestPythonGapsOfAnEndedElifStayOnTheEntry(t *testing.T) {
+	r := elifReport(t, "    if k == 'a':\n        pass\n    elif k == 'b':\n        pass\n    elif k == 'c':\n        for i in range(3):\n            print(i)\n        return 'c'\n    return 'x'\n")
+	if !slices.ContainsFunc(r.Entries[0].Gaps, func(g analysis.Gap) bool { return g.Kind == "python_loop_unresolved" }) {
+		t.Errorf("gaps = %v", r.Entries[0].Gaps)
+	}
+}
+
+// Chains in a row that extend one value do not multiply its gaps and evidence.
+func TestPythonElifChainsInARowStayFast(t *testing.T) {
+	body := "    c = q\n" + strings.Repeat("    if k == 'a':\n        c = c + 'a'\n    elif k == 'b':\n        c = c + 'b'\n    elif k == 'c':\n        c = c + 'c'\n    elif k == 'd':\n        c = c + 'd'\n", 14) + "    os.system(c)\n"
+	start := time.Now()
+	if got := elifCommands(t, body); len(got) != 1 {
+		t.Errorf("commands = %q", got)
+	}
+	if d := time.Since(start); d > 20*time.Second {
+		t.Errorf("14 chains took %s", d)
+	}
+}
+
+// A record repeats at most 32 failed conditions of one chain.
+func TestPythonLateBranchRecordsFewConditions(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("    if k == '0':\n        pass\n")
+	for i := 1; i < 80; i++ {
+		fmt.Fprintf(&b, "    elif k == '%d':\n        pass\n", i)
+	}
+	b.WriteString("    else:\n        os.system(q)\n")
+	for _, u := range elifReport(t, b.String()).Uses {
+		n := 0
+		for _, e := range u.Context {
+			if e.Kind == "branch_false_precondition" {
+				n++
+			}
+		}
+		if u.Kind == "command_execution_candidate" && n != 32 {
+			t.Errorf("failed conditions = %d, want 32", n)
+		}
+	}
+}
+
+// Routes that a factory registers in an elif chain: the branch that holds, not
+// the first elif.
+func TestPythonFactoryRoutesOfAnElifChain(t *testing.T) {
+	for name, tt := range map[string]struct {
+		chain string
+		want  []string
+	}{
+		"second elif holds":          {"    if mode == 'a':\n        add('/first-' + mode)\n    elif mode == 'b':\n        add('/second-' + mode)\n    elif mode == 'c':\n        add('/third-' + mode)\n    else:\n        add('/rest-' + mode)\n", []string{"/first-a", "/rest-z", "/third-c"}},
+		"an unknown elif may hold":   {"    if mode == 'a':\n        add('/first-' + mode)\n    elif os.environ.get('DEBUG'):\n        add('/debug-' + mode)\n", []string{"/debug-c", "/debug-z", "/first-a"}},
+		"nothing holds without else": {"    if mode == 'a':\n        add('/first-' + mode)\n    elif mode == 'b':\n        add('/second-' + mode)\n", []string{"/first-a"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			chain := strings.NewReplacer("        add(", "        @app.get(", ")\n", ")\n        def page():\n            os.system(request.args.get('q'))\n").Replace(tt.chain)
+			r, err := Analyze(pythonFixture(t, map[string]string{"main.py": "import os\nfrom flask import Flask, request\napp = Flask(__name__)\ndef register(mode):\n" + chain + "for m in ['a', 'c', 'z']:\n    register(m)\n"}), "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, e := range r.Entries {
+				got = append(got, strings.TrimPrefix(e.Name, "GET "))
+			}
+			slices.Sort(got)
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("routes = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }

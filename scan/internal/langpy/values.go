@@ -8,6 +8,10 @@ import (
 	"strings"
 )
 
+// pyKeepOnceAbove is the length from which the joined lists of a value keep equal
+// items once. Without it they double with each branch that changes the value.
+const pyKeepOnceAbove = 64
+
 func pyCombine(a, b pythonValue) pythonValue {
 	if pyEmpty(a) {
 		return b
@@ -34,12 +38,18 @@ func pyCombine(a, b pythonValue) pythonValue {
 	}
 
 	a.gaps = append(append([]analysis.Gap{}, a.gaps...), b.gaps...)
+	if len(a.gaps) > pyKeepOnceAbove {
+		a.gaps = pythonMergeGaps(a.gaps, nil)
+	}
 	a.built = a.built || b.built
 
 	if a.table == "" {
 		a.table = b.table
 	}
 	a.evidence = append(append([]analysis.Evidence{}, a.evidence...), b.evidence...)
+	if len(a.evidence) > pyKeepOnceAbove {
+		a.evidence = pythonMergeEvidence(a.evidence, nil)
+	}
 	if a.fields == nil {
 		a.fields = b.fields
 	}

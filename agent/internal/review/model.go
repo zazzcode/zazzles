@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -295,7 +296,7 @@ func (o *outcome) valid() error {
 
 // valid checks one line: the members its event needs and no others.
 func (l line) valid() error {
-	if l.Seq < 1 || !hexDigest.MatchString(l.Prev) || l.Time == "" || len(l.Time) > 40 {
+	if _, err := time.Parse(time.RFC3339, l.Time); err != nil || l.Seq < 1 || !hexDigest.MatchString(l.Prev) || len(l.Time) > 40 {
 		return errors.New("sequence, digest or time missing")
 	}
 	has := map[string]bool{"reason": l.Reason != "", "items": len(l.Items) > 0, "attempt_id": l.AttemptID != 0,

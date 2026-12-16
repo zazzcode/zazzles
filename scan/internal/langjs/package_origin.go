@@ -736,7 +736,11 @@ func patternPath(p *sitter.Node, name string, src []byte) ([]string, bool) {
 // nameDefs lists the definitions of the name an identifier reads: the binding
 // of the nearest enclosing scope, and every assignment to it in that scope.
 func (s *moduleSet) nameDefs(m *sourceModule, id *sitter.Node) []originDef {
-	name := id.Utf8Text(m.src)
+	return defsOf(m, id, id.Utf8Text(m.src))
+}
+
+// defsOf is nameDefs for a name that stands at id.
+func defsOf(m *sourceModule, id *sitter.Node, name string) []originDef {
 	var defs []originDef
 	declarators := func(decl *sitter.Node) {
 		if decl == nil || (decl.Kind() != "lexical_declaration" && decl.Kind() != "variable_declaration") {

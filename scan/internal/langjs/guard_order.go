@@ -29,42 +29,37 @@ func placeOf(m *sourceModule, name string, at, fn *sitter.Node) receiverPlace {
 // receiverPlaces lists what the receiver name means at call. It is empty when the
 // name is no verified receiver there.
 func receiverPlaces(m *sourceModule, call *sitter.Node, name string) []receiverPlace {
-	switch {
-	case !m.receivers[name]:
+	if !m.receivers[name] {
 		return nil
-	case !shadowed(call, name, m.src):
-		if fn := takenApart(m, call, name); fn != nil {
-			name = fmt.Sprintf("%s:%d", name, fn.StartByte())
-		}
-		return []receiverPlace{placeOf(m, name, call, nil)}
-	default:
-		return parameterReceivers(m, call, name)
 	}
-}
-
-// takenApart returns the function that takes the name out of a parameter, as in
-// function setup({ app }). Which receiver it is, is not read; it is the same one
-// in the whole function.
-func takenApart(m *sourceModule, at *sitter.Node, name string) *sitter.Node {
-	for p := at.Parent(); p != nil; p = p.Parent() {
-		if !scopeFunction(p) {
-			continue
-		}
-		for _, param := range parameterPatterns(p) {
-			if param != nil && param.Kind() != "identifier" {
-				if _, ok := patternPath(param, name, m.src); ok {
-					return p
-				}
+	for _, d := range defsOf(m, call, name) {
+		at := d.at
+		if d.param != nil {
+			if at = d.param; parameterPatterns(d.param)[d.index].Kind() == "identifier" {
+				return parameterReceivers(m, call, name)
 			}
 		}
+		if at != nil && d.imp == nil && (d.param != nil || enclosingFunction(at) != nil || at.Parent().Kind() == "for_in_statement") {
+			// A variable of a function, or a name taken out of something, as in
+			// function setup({ app }). Which receiver it is, is not read; it is the same
+			// one wherever this name is meant.
+			return []receiverPlace{placeOf(m, fmt.Sprintf("%s:%d", name, at.StartByte()), call, nil)}
+		}
 	}
-	return nil
+	return []receiverPlace{placeOf(m, name, call, nil)}
 }
 
 // receiverCall is one use call on a verified receiver.
 type receiverCall struct {
 	call   *sitter.Node
 	places []receiverPlace
+}
+
+func (c receiverCall) start() uint {
+	if c.call == nil {
+		return 0
+	}
+	return c.call.StartByte()
 }
 
 // useCalls lists the use calls of the module, in the order of the walk.
@@ -96,30 +91,126 @@ func (m *sourceModule) useCalls() []receiverCall {
 	return m.uses
 }
 
-// mountsOf lists the use calls that get the named router, in any argument.
-func (m *sourceModule) mountsOf(router string) []receiverCall {
+// mountsOf lists the use calls that get the named router, in any argument. read is
+// false when the router has a use that is not read here: it can be one more mount.
+func (s *moduleSet) mountsOf(m *sourceModule, router string) (mounts []receiverCall, read bool) {
 	if m.mounts == nil {
-		m.mounts = map[string][]receiverCall{}
+		m.mounts, m.unreadUses = map[string][]receiverCall{}, map[string]bool{}
+		uses := map[uintptr]receiverCall{}
 		for _, use := range m.useCalls() {
-			seen := map[string]bool{}
-			var walk func(*sitter.Node)
-			walk = func(n *sitter.Node) {
-				if n.Kind() == "identifier" {
-					for _, p := range receiverPlaces(m, n, n.Utf8Text(m.src)) {
-						if !seen[p.object] {
-							seen[p.object] = true
-							m.mounts[p.object] = append(m.mounts[p.object], use)
-						}
+			uses[use.call.Id()] = use
+		}
+		seen := map[string]bool{}
+		for name := range m.receivers {
+			for _, id := range m.identifiers(name) {
+				use, mounted := mountAround(id, uses)
+				for _, p := range receiverPlaces(m, id, name) {
+					if key := fmt.Sprintf("%s in %d", p.object, use.start()); mounted && !seen[key] {
+						seen[key] = true
+						m.mounts[p.object] = append(m.mounts[p.object], use)
+					}
+					if !mounted && !s.plainUse(m, id) {
+						m.unreadUses[p.object] = true
 					}
 				}
-				for i := uint(0); i < n.NamedChildCount(); i++ {
-					walk(n.NamedChild(i))
-				}
 			}
-			walk(use.call.ChildByFieldName("arguments"))
 		}
 	}
-	return m.mounts[router]
+	return m.mounts[router], !m.unreadUses[router]
+}
+
+// identifiers lists the identifiers with a text, in the order of the source.
+func (m *sourceModule) identifiers(text string) []*sitter.Node {
+	if m.identNodes == nil {
+		m.identNodes = map[string][]*sitter.Node{}
+		walkNodes(m.tree.RootNode(), func(n *sitter.Node) {
+			if n.Kind() == "identifier" || n.Kind() == "shorthand_property_identifier" {
+				m.identNodes[n.Utf8Text(m.src)] = append(m.identNodes[n.Utf8Text(m.src)], n)
+			}
+		})
+	}
+	return m.identNodes[text]
+}
+
+// mountAround returns the use call that has the identifier in its arguments.
+func mountAround(id *sitter.Node, uses map[uintptr]receiverCall) (receiverCall, bool) {
+	for p := id.Parent(); p != nil; p = p.Parent() {
+		if p.Kind() == "arguments" {
+			if use, ok := uses[p.Parent().Id()]; ok {
+				return use, true
+			}
+		}
+	}
+	return receiverCall{}, false
+}
+
+// plainUse reports a use of a receiver by name that mounts it nowhere in this file:
+// what is called on it, its declaration and its export, and a call that passes it to
+// a function which this file or another one reads as working on that receiver.
+func (s *moduleSet) plainUse(m *sourceModule, id *sitter.Node) bool {
+	if exported(m, id) {
+		return true
+	}
+	p := id.Parent()
+	switch p.Kind() {
+	case "member_expression":
+		return true
+	case "variable_declarator":
+		return sameNode(p.ChildByFieldName("name"), id)
+	case "assignment_expression":
+		return sameNode(p.ChildByFieldName("left"), id)
+	case "identifier", "formal_parameters", "required_parameter", "optional_parameter", "arrow_function", "import_specifier", "import_clause", "expression_statement":
+		return p.Kind() != "arrow_function" || sameNode(p.ChildByFieldName("parameter"), id)
+	case "arguments":
+		call := p.Parent()
+		fn := call.ChildByFieldName("function")
+		if fn == nil || fn.Kind() != "identifier" || callHasSpread(call) {
+			return false
+		}
+		targets := s.functionsOf(m, fn)
+		if len(targets) != 1 {
+			return false
+		}
+		params := parameterPatterns(targets[0].n)
+		for i, arg := range namedArgs(p) {
+			if sameNode(arg, id) && i < len(params) && params[i] != nil && params[i].Kind() == "identifier" {
+				tm, name := targets[0].m, params[i].Utf8Text(targets[0].m.src)
+				if !tm.receivers[name] {
+					return false
+				}
+				if tm == m {
+					return true // its uses of the parameter are read as those of the receiver
+				}
+				for _, use := range tm.identifiers(name) {
+					if encloses(targets[0].n, use) && !s.plainUse(tm, use) {
+						return false
+					}
+				}
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// exported reports a name in an export, in module.exports or in exports.
+func exported(m *sourceModule, id *sitter.Node) bool {
+	for n, p := id, id.Parent(); p != nil; n, p = p, p.Parent() {
+		switch p.Kind() {
+		case "export_statement", "export_specifier":
+			return true
+		case "object", "array", "pair", "parenthesized_expression", "as_expression", "satisfies_expression":
+		case "assignment_expression":
+			left := p.ChildByFieldName("left")
+			text := textNode(left, m.src)
+			if !sameNode(left, n) && (strings.HasPrefix(text, "module.exports") || strings.HasPrefix(text, "exports")) {
+				return true
+			}
+		default:
+			return false
+		}
+	}
+	return false
 }
 
 // maxMountDepth bounds routers that are mounted on routers.
@@ -131,7 +222,7 @@ func (s *moduleSet) usesBefore(m *sourceModule, target *sitter.Node, receiver st
 	var out []receiverCall
 	places := receiverPlaces(m, target, receiver)
 	for _, c := range m.useCalls() {
-		if runsBefore(c.call, target) && s.guardsPlaces(m, c, target, places, maxMountDepth) {
+		if runsBefore(c.call, target) && s.guardsPlaces(m, c, target, places, maxMountDepth, true) {
 			out = append(out, c)
 		}
 	}
@@ -140,12 +231,14 @@ func (s *moduleSet) usesBefore(m *sourceModule, target *sitter.Node, receiver st
 
 // usesPerhapsBefore lists the use calls on the named receiver that stand before
 // the registration but do not surely run before it: in a condition, in a callback,
-// or in a function whose call is later or not known.
+// or in a function whose call is later or not known. So does one before each mount
+// that is read, when the router has another use that can be a mount.
 func (s *moduleSet) usesPerhapsBefore(m *sourceModule, target *sitter.Node, receiver string) []receiverCall {
 	var out []receiverCall
 	places := receiverPlaces(m, target, receiver)
 	for _, c := range m.useCalls() {
-		if runsBefore(c.call, target) && c.sharesObject(places) && !s.guardsPlaces(m, c, target, places, maxMountDepth) {
+		if runsBefore(c.call, target) && !s.guardsPlaces(m, c, target, places, maxMountDepth, true) &&
+			(c.sharesObject(places) || s.guardsPlaces(m, c, target, places, maxMountDepth, false)) {
 			out = append(out, c)
 		}
 	}
@@ -163,9 +256,9 @@ func (c receiverCall) sharesObject(places []receiverPlace) bool {
 	return false
 }
 
-func (s *moduleSet) guardsPlaces(m *sourceModule, c receiverCall, target *sitter.Node, places []receiverPlace, depth int) bool {
+func (s *moduleSet) guardsPlaces(m *sourceModule, c receiverCall, target *sitter.Node, places []receiverPlace, depth int, sure bool) bool {
 	for _, p := range places {
-		if !s.before(m, c, target, p) && !s.guardsMounts(m, c, p.object, depth) {
+		if !s.before(m, c, target, p) && !s.guardsMounts(m, c, p.object, depth, sure) {
 			return false
 		}
 	}
@@ -194,14 +287,17 @@ func (s *moduleSet) before(m *sourceModule, c receiverCall, target *sitter.Node,
 
 // guardsMounts reports that c runs before every mount of the router in this file.
 // Below a mount path the paths of both receivers differ, so a use call that has a
-// path of its own is not taken over.
-func (s *moduleSet) guardsMounts(m *sourceModule, c receiverCall, router string, depth int) bool {
+// path of its own is not taken over. With sure, the router has no use that is not read.
+func (s *moduleSet) guardsMounts(m *sourceModule, c receiverCall, router string, depth int, sure bool) bool {
 	if depth == 0 {
 		return false
 	}
-	mounts := m.mountsOf(router)
+	mounts, read := s.mountsOf(m, router)
+	if sure && !read {
+		return false
+	}
 	for _, mount := range mounts {
-		if s.limitedToPath(m, c) && s.limitedToPath(m, mount) || !s.guardsPlaces(m, c, mount.call, mount.places, depth-1) {
+		if s.limitedToPath(m, c) && s.limitedToPath(m, mount) || !s.guardsPlaces(m, c, mount.call, mount.places, depth-1, sure) {
 			return false
 		}
 	}
@@ -242,10 +338,8 @@ func (s *moduleSet) surelyFirst(m *sourceModule, a, b *sitter.Node) bool {
 			around = p
 		}
 	}
-	sites, known := s.callSites(m, around)
-	if !known {
-		return false
-	}
+	sites, others := s.callSites(m, around)
+	sites = append(sites, others...)
 	if len(sites) > 0 && !slices.ContainsFunc(sites, func(site *sitter.Node) bool { return !s.runsFirst(m, a, site) }) {
 		return true
 	}
@@ -290,11 +384,11 @@ func plainStatement(call *sitter.Node) (list, statement *sitter.Node) {
 }
 
 // leaves returns the function that surely reaches the call when it is called: the
-// call is a plain statement of it, and nothing before it can end the function.
-// waits says that an await stands before the call or around it, so that only a
-// caller that waits too has the call behind it.
+// call is a plain statement of it, and no return stands before it. An exception
+// before it also stops a caller that calls the function in a plain statement.
+// waits says that this holds only for a caller that waits: the function is async.
 func (m *sourceModule) leaves(call *sitter.Node) (fn *sitter.Node, waits bool) {
-	list, statement := plainStatement(call)
+	list, _ := plainStatement(call)
 	if list == nil {
 		return nil, false
 	}
@@ -308,17 +402,10 @@ func (m *sourceModule) leaves(call *sitter.Node) (fn *sitter.Node, waits bool) {
 	ends := false
 	var read func(*sitter.Node)
 	read = func(n *sitter.Node) {
-		if scopeFunction(n) || n.StartByte() >= call.EndByte() {
+		if scopeFunction(n) || n.StartByte() >= call.StartByte() {
 			return
 		}
-		switch n.Kind() {
-		case "return_statement", "throw_statement":
-			ends = ends || !encloses(n, call)
-		case "await_expression":
-			waits = true
-		case "for_in_statement":
-			waits = waits || strings.Contains(n.Utf8Text(m.src), "await")
-		}
+		ends = ends || n.Kind() == "return_statement" && !encloses(n, call)
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			read(n.NamedChild(i))
 		}
@@ -326,14 +413,10 @@ func (m *sourceModule) leaves(call *sitter.Node) (fn *sitter.Node, waits bool) {
 	for i := uint(0); list.Kind() == "statement_block" && i < list.NamedChildCount(); i++ {
 		read(list.NamedChild(i))
 	}
-	if !sameNode(list, fn) {
-		if ends {
-			return nil, false
-		}
-		return fn, waits
+	if ends {
+		return nil, false
 	}
-	read(statement)
-	return fn, waits
+	return fn, asyncFunction(fn)
 }
 
 func awaited(call *sitter.Node) bool {
@@ -342,35 +425,40 @@ func awaited(call *sitter.Node) bool {
 }
 
 // callSites lists the calls of a function by its own name, and the call of a
-// function that is called where it is written. known is false when a call can mean
-// this function or another one.
-func (s *moduleSet) callSites(m *sourceModule, fn *sitter.Node) (sites []*sitter.Node, known bool) {
+// function that is called where it is written. others are the other places that use
+// its name, such as run(add) or new Routes(): the function can run from there on. Its
+// export is none of them.
+func (s *moduleSet) callSites(m *sourceModule, fn *sitter.Node) (calls, others []*sitter.Node) {
 	if fn == nil {
-		return nil, true
+		return nil, nil
 	}
 	outer := fn
 	for outer.Parent() != nil && outer.Parent().Kind() == "parenthesized_expression" {
 		outer = outer.Parent()
 	}
 	if p := outer.Parent(); p != nil && p.Kind() == "call_expression" && sameNode(p.ChildByFieldName("function"), outer) {
-		return []*sitter.Node{p}, true
+		return []*sitter.Node{p}, nil
 	}
 	name := fn.ChildByFieldName("name")
 	if p := outer.Parent(); p != nil && p.Kind() == "variable_declarator" {
 		name = p.ChildByFieldName("name")
 	}
 	if name == nil || fn.Kind() == "method_definition" {
-		return nil, true
+		return nil, nil
 	}
-	for _, call := range m.callsNamed(name.Utf8Text(m.src)) {
-		defs := s.nameDefs(m, call.ChildByFieldName("function"))
-		means := slices.ContainsFunc(defs, func(d originDef) bool { return d.ref.n != nil && sameNode(unwrapTS(d.ref.n), fn) })
-		if means && len(defs) > 1 {
-			return nil, false
+	for _, id := range m.identifiers(name.Utf8Text(m.src)) {
+		if sameNode(id, name) || exported(m, id) {
+			continue
 		}
-		if means {
-			sites = append(sites, call)
+		defs := s.nameDefs(m, id)
+		if !slices.ContainsFunc(defs, func(d originDef) bool { return d.ref.n != nil && sameNode(unwrapTS(d.ref.n), fn) }) {
+			continue
+		}
+		if p := id.Parent(); len(defs) == 1 && p.Kind() == "call_expression" && sameNode(p.ChildByFieldName("function"), id) {
+			calls = append(calls, p)
+		} else {
+			others = append(others, id)
 		}
 	}
-	return sites, true
+	return calls, others
 }

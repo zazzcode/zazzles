@@ -144,6 +144,16 @@ func TestExpressGuardOrder(t *testing.T) {
 		"function add(app) { app.get('/a', readFirst); } function first(app) { add(app); } first(app); app.use(signedIn); add(app);":                                           false,
 		"const other = express(); function secure({ app }) { app.use(signedIn); } secure({ app: other }); app.get('/a', readFirst);":                                           false,
 
+		// the name means another receiver
+		"const other = express(); const secure = app => { app.use(signedIn); }; secure(other); app.get('/a', readFirst);":        false,
+		"function secure(app = other) { app.use(signedIn); } secure(); app.get('/a', readFirst);":                                false,
+		"function secure(ctx) { const { app } = ctx; app.use(signedIn); } secure(ctx); app.get('/a', readFirst);":                false,
+		"function all({ app }) { secure(app); } function secure(app) { app.use(signedIn); } all(ctx); app.get('/a', readFirst);": false,
+		"for (const app of apps) { app.use(signedIn); } app.get('/a', readFirst);":                                               false,
+
+		// an exception before the login also stops what calls the function
+		"function secure(app) { if (!process.env.KEY) throw new Error('no key'); app.use(signedIn); } secure(app); app.get('/a', readFirst);": true,
+
 		// in the declaration of the receiver
 		"const c = express.Router().use(signedIn); c.get('/a', readFirst); app.use('/1', c);": true,
 
@@ -204,6 +214,13 @@ func TestExpressGuardThatPerhapsRuns(t *testing.T) {
 		"try { const key = load(); app.use(signedIn); } catch (e) { warn(e); } app.get('/a', readFirst);",
 		"switch (mode) { case 'a': app.use(signedIn); break; case 'b': app.get('/a', readFirst); }",
 		"for (const x of list) { app.use(signedIn); } app.get('/a', readFirst);",
+
+		// the function with the route can run from each place that uses its name
+		"new Routes(); app.use(signedIn); function Routes() { app.get('/a', readFirst); }",
+		"run(add); app.use(signedIn); function add() { app.get('/a', readFirst); }",
+		"const all = { add }; all.add(); app.use(signedIn); function add() { app.get('/a', readFirst); }",
+		// an async function that fails before the login
+		"async function secure() { const key = load(); app.use(signedIn); } secure().catch(warn); app.get('/a', readFirst);",
 		"function a() { function init() { app.use(signedIn); } } function init() {} init(); app.get('/a', readFirst);",
 	} {
 		report := scanSources(t, map[string]string{"server.js": chainHeader + source + "\n"})
@@ -214,6 +231,25 @@ func TestExpressGuardThatPerhapsRuns(t *testing.T) {
 		}
 		if len(report.Entries) == 0 {
 			t.Errorf("%s: no entry", source)
+		}
+	}
+	// Each other use of a router can be one more mount.
+	for _, mount := range []string{
+		"const open = (app) => { app.use('/open', r); }; open(app);",
+		"const server = make(); server.use('/open', r);",
+		"http.createServer(r).listen(1);",
+		"app.all('/open', r);",
+		"app.route('/open').all(r);",
+		"const alias = r; app.use('/open', alias);",
+	} {
+		for other, want := range map[string]string{mount: analysis.AccessUnresolved, "add(r); function add(r) { r.get('/b', readFirst); } export { r };": analysis.AccessRequired} {
+			source := "const r = express.Router(); " + other + " app.use(signedIn); app.use('/in', r); r.get('/a', readFirst);"
+			report := scanSources(t, map[string]string{"server.js": chainHeader + source + "\n"})
+			for _, e := range report.Entries {
+				if e.Name == "GET /a" && (e.Access == nil || e.Access.Authentication != want) {
+					t.Errorf("%s: %s has access %+v, want %s", source, e.Name, e.Access, want)
+				}
+			}
 		}
 	}
 	same := scanSources(t, map[string]string{"server.js": chainHeader + "if (on) { app.use(signedIn); app.get('/a', readFirst); }\n"})

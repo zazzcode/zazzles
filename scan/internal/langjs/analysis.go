@@ -482,16 +482,24 @@ func parameterReceivers(m *sourceModule, call *sitter.Node, receiver string) []r
 			// A call that passes something that is not read still runs the function.
 			place := placeOf(m, fmt.Sprintf("argument:%d", site.StartByte()), site, p)
 			if arg := args.NamedChild(uint(pos)); arg.Kind() == "identifier" && m.receivers[arg.Utf8Text(m.src)] {
-				if text := arg.Utf8Text(m.src); !shadowed(site, text, m.src) {
-					place, verified = placeOf(m, text, site, p), true
-				} else if outer := parameterReceivers(m, site, text); oneObject(outer) { // it passes its own parameter on
-					place.object, verified = outer[0].object, true
+				// The receiver itself, or the parameter of a function that passes it on.
+				if text := arg.Utf8Text(m.src); receiverUsable(m, site, text) {
+					verified = true
+					if outer := receiverPlaces(m, arg, text); oneObject(outer) {
+						place.object = outer[0].object
+					}
 				}
 			}
 			found = append(found, place)
 		}
 		if !verified {
 			return nil
+		}
+		// run(add): what the function gets there is not read.
+		for _, id := range m.identifiers(name.Utf8Text(m.src)) {
+			if q := id.Parent(); !sameNode(id, name) && !exported(m, id) && q.Kind() != "call_expression" {
+				found = append(found, placeOf(m, fmt.Sprintf("argument:%d", id.StartByte()), id, p))
+			}
 		}
 		m.parameterPlaces[key] = found
 		return found

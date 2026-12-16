@@ -56,16 +56,19 @@ app.use(`/admin`, login); app.get('/x', h)
 7. **A handler is credited only with what runs before it:** the earlier handlers of its own registration, also in the direct form, and the
    `use` calls of rule 8. The same holds for the middleware that a request to the model shows.
 8. **A `use` call counts when it is on the receiver of the route and runs before the route, or on a receiver that mounts this router in
-   the same file and runs before the mount.** With two mounts it has to run before both. A parameter stands for the receiver that the calls of
-   its function pass, at the place of that call, also from another module. A mount counts in each form: `(router)`, `[router]`, and a function
-   that calls the router. The `use` calls in the declaration of a router, `const r = express.Router().use(login)`, are its own.
+   the same file and runs before the mount.** With two mounts it has to run before both. A mount counts in each form: `(router)`,
+   `[router]`, and a function that calls the router. Any other use of the router by name, such as `http.createServer(router)` or
+   `server.use('/open', router)` on a server that is not read, can be one more mount, so the guard is then not sure. What is read are calls on the
+   router, its declaration, its export, and a function that gets it and works on it. A name means the receiver that its nearest definition
+   gives. A parameter stands for the receiver that the calls of its function pass, at the place of that call, also from another module. The `use` calls in the declaration of a router, `const r = express.Router().use(login)`, are its own.
 9. **The path of the `use` call has to be absent or read.** In front of other arguments, the first one is a path, unless it is known to be
    middleware: a function of the project, what a call of one returns, or middleware of a package that the scanner knows. So
    `app.use(config.adminPath, login)` is credited to no route and leaves the gap `dynamic_path`. There is no list of the ways to write a
    path. Through a mount with a path, only a `use` call without a path counts.
    **A `use` call is credited only when it surely runs.** There is one accepted shape, and no list of the ways to skip a call: the call is a
    plain statement, and a later statement of the same block holds the route or the mount. A function that a plain statement calls by its name
-   stands for that call, when no `return` or `throw` stands before the `use` call in it; after an `await` the caller has to wait too.
+   stands for that call, when no `return` stands before the `use` call in it. An async function counts only for a caller that waits for it. A
+   function with the route can run from each place that uses its name, such as `run(add)`.
    Everything else on the same application or router, such as `if (on) app.use(login)`, gives the access `unresolved` with the gap
    `access_guard_uncertain`. An account lookup behind such a login keeps its enumeration record. Behind a login of the project that surely
    runs there is none, as before.
@@ -82,8 +85,7 @@ being called complete, as that gap does everywhere.
 Reading the loops and tables, and an application that is created in a function: [handler
 registration](detection-parity/package-1-following-code/13-handler-registration.md). So is a receiver that a function takes under a name that
 no receiver of the file has: `function add(x) { x.get('/a', h) } add(app)` gives no entry. A router that is mounted behind a login in its own file, and
-exported and mounted without one in another file, shows the login for both. So does one that has another name in its open mount,
-`const alias = router; app.use('/open', alias)`.
+exported and mounted without one in another file, shows the login for both.
 
 ## Tests
 
@@ -99,7 +101,8 @@ registration; a file that is selected and mounted twice.
   earlier check. Six are in the token check of vulnerable-node (`GET /me`, `/orders`, `/products`), two in the first of two handlers of Juice
   Shop's `POST /api/BasketItems`. The access of those three vulnerable-node entries changed from `unresolved` to none.
 - 3,000 random programs with conditions, functions, parameters, mounts and early returns were compared with their real order in Node. Two
-  routes were credited wrongly; both programs mount an application on itself.
+  routes were credited wrongly; both programs mount an application on itself. After the last review 1,339 more, also with arrow functions,
+  `async`, `try` and names taken out of objects: no route was credited wrongly.
 - Scan time of Juice Shop, the largest: 30 s before, 17 s after, because the `use` calls of a file are now read once.
 - Paid, 12 requests with `gpt-6-luna` on synthetic files. The pass rule stood before the first request. Behind the new forms both judged
   injections are Confirmed, the query with a parameter and the program call without a shell are not. A command call on the application and

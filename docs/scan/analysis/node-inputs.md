@@ -47,7 +47,8 @@ as an `unsupported_binding` gap.
   that mounts this router in the same file. The path of that `use` call has to be absent or read: in `app.use(config.adminPath, login)` the
   path is not read, so no route is credited with `login`. The `use` call also has to run for sure: it is a plain statement before the route, or
   before the mount, in the same block or in a function that such a statement calls. In a condition, a loop, a `try` block or a callback, or behind an
-  early `return`, it perhaps does not run; the access is then `unresolved` and the gap `access_guard_uncertain` says why. Guards that stand in the mount call of
+  early `return`, it perhaps does not run; the access is then `unresolved` and the gap `access_guard_uncertain` says why. The same holds when the
+  router has a use that is not read and can be one more mount, such as `http.createServer(router)`. Guards that stand in the mount call of
   the same file, `app.use('/v1', login, router)`, are not credited. Parentheses and TypeScript assertions around a handler are read through. A handler that is not a
   function, a name or a call, such as `on ? a : b`, gives the entry with the gap `unresolved_handler`.
   On an application or router of Express, a registration that is not read leaves a gap in the report:

@@ -47,15 +47,16 @@ native driver answers and the probability Protected needs.
 | `NOSQL-N01` | Other database engines | A DynamoDB document client receives request-derived filter data | Add the package and its query language: one table entry and one language note |
 | `NOSQL-N02` | Python and PHP database adapters | A Python MongoDB driver receives a request selector | Implement and test the language and driver bindings |
 
-## Measured accuracy of the native driver support
+<a id="measured-accuracy-of-the-native-driver-support"></a>
 
-The measured results, by decision model, are in the
-[evaluation record](../../../.zazz/evaluation/detection-generalization-results/19.md). On the development lab (57 vulnerable
-routes and 71 safe controls, not held out) neither model marked a vulnerable route Protected. Gemini
-`gemini-decision-1` confirmed 4 safe controls and OpenAI `gpt-6-luna` 15. A safe
-sanitizer the model misreads can still be reported: a complete string literal built with
-`JSON.stringify`, a `JSON.parse` reviver that drops operator keys, or a character filter. Python
-and PHP drivers are not covered (`NOSQL-N02`): a PyMongo `find_one` or a PHP `MongoDB\Client`
+## Limits of the native driver support
+
+A finding can be wrong. The model can misread a safe sanitizer: a complete string literal built with
+`JSON.stringify`, a `JSON.parse` reviver that drops operator keys, or a character filter. Read the code
+before you repair. How often this happened, by decision model, is in the
+[evaluation record](../../../.zazz/evaluation/detection-generalization-results/19.md).
+
+Python and PHP drivers are not covered (`NOSQL-N02`): a PyMongo `find_one` or a PHP `MongoDB\Client`
 query gives no NoSQL record.
 
 A verified MarsDB insert with one stored-document operand appears as Not Applicable for

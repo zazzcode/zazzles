@@ -89,7 +89,7 @@ Requests of one full scan, measured on 2026-12-15 with `gpt-6-luna`:
 | Python (Flask) | 61 |
 | JavaScript (Express) | 18 |
 
-Yours will differ. Each run prints its own count as `transport_attempts` on stderr.
+Yours will differ. A run with `--run-manifest` prints its own count as `transport_attempts` on stderr.
 
 - The scanner has no money budget. Set a spending limit in the provider account.
 - `--judge-rpm`, `--judge-tpm` and `--judge-concurrency` change how long a scan takes, not what it

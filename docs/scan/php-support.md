@@ -1,90 +1,91 @@
 # PHP analysis
 
-[Documentation](../README.md) · [Analysis rules](analysis/README.md) · [PHP evaluation](../../.zazz/evaluation/php-support-results.md)
+[Code Scan documentation](README.md) · [Detection capabilities](detection-capabilities.md) · [Symfony](symfony-support.md) · [Twig](detection-capabilities/twig.md)
 
-Zazzles analyzes a bounded plain-PHP subset through the same evidence, decision and reporting
-pipeline as JavaScript/TypeScript and Python. It reads source; it does not execute the
-application, install its dependencies, open its database, or make the outbound requests found in
-the code. The acceptance corpus is DVWA at revision `a1978a2`; framework-specific entry discovery for Drupal is planned. The [Symfony guide](symfony-support.md) covers route, controller, Doctrine, and Twig support. Verified Twig template-source
-operations are covered by the [template injection analyzer](detection-capabilities/template-injection.md).
+This page lists which entries and request values Code Scan reads in plain PHP, how it follows
+values, what is checked there, and the limits. Routes, services and Doctrine are in
+[Symfony](symfony-support.md). No other framework has its own support: Laravel or Drupal routes, for
+example, are not found, and their files count only as files that the server can serve. The scan
+reads source only. It does not run PHP, install packages or open a database.
 
-[Build the scanner](getting-started.md#compile) and configure a decision-model provider before running
-the security assessment. [Provider setup](decision-models.md#credentials-and-local-environment)
+[Build the scanner](getting-started.md#compile) and
+[set the key of a provider](decision-models.md#credentials-and-local-environment). Then
+[run a scan](running-scans.md#run):
 
 ```sh
-./bin/scan --routes --json /path/to/php-app
-./bin/scan --analyze --judge openai --entry vulnerabilities/sqli/index.php --output-dir /path/to/findings /path/to/php-app
+./bin/scan --routes /path/to/php-app
+./bin/scan --analyze --judge openai --entry admin/search.php --output-dir /path/to/findings /path/to/php-app
 ```
 
-Omit `--entry` to discover all server-mapped `.php`/`.phtml` files, including mixed
-JS/TS/Python/PHP repositories. The output directory receives `<app>/run-<id>/findings.json`,
-`findings.html` and `findings.sarif`. The judge assesses supported claims from bounded source evidence. For local development
-and troubleshooting, use [offline evidence inspection](running-scans.md#offline-development-and-troubleshooting).
+Without `--entry` every `.php` and `.phtml` file that a web server can serve is an entry.
 
-| Area | Implemented subset |
+## Entries and request values
+
+| What | What is read |
 | --- | --- |
-| Entries | Server-mapped `.php`/`.phtml` file entries with deterministic identity and normalized path metadata |
-| Sources | `$_GET`/`$_POST`/`$_REQUEST`/`$_COOKIE`/`$_SERVER`/`$_FILES` superglobals (keyed and whole, e.g. `reset($_GET)`, `foreach ($_POST …)`), `php://input` body origin (and `json_decode` of that raw body, whose fields stay request values), `$_SESSION` as storage linked to writes from every entry, `$GLOBALS` idiom |
-| Flow | Assignments (including `=&`), string interpolation and concatenation with raw templates, `if`/`elseif`/`else` (braced, braceless and colon forms), `switch`, loops and `foreach` bindings, `die`/`exit` termination, helper expansion with global propagation, flow-scoped `define()` constants, `require`/`include` dispatch over finite switch alternatives with the selector narrowed per alternative, `__DIR__`/`dirname(__FILE__)` paths |
-| Classes | Every class, interface, trait and enum is indexed by the fully qualified name its file declares; a name resolves through the module's namespace, `use` clauses (aliases and group use) and leading-backslash form, and only when exactly one declaration exists (otherwise `php_class_unresolved` names the reason). `new C(...)` binds the object to its class across files and expands `__construct`; an anonymous class (`new class(...) {...}`) is an unnamed class with the same constructor, method, trait and parent resolution, and a class chosen at run time (`new $name`, `new (expr)`) stays unresolved; `$obj->m()`, `$this->m()`, `self::`, `static::` and `parent::` resolve through the class, its used traits and its in-repository `extends` chain to depth 4, regardless of visibility. Objects carry a property map written by `$this->p = v` and promoted constructor parameters and read by `$this->p`/`$obj->p`; a dynamic property name or an unexpanded method marks the map unknown. A `switch` on a finite literal set (for example a property set from a constant) enters only the matching cases |
-| SQL | mysqli (OO and procedural, including the `$GLOBALS["___mysqli_ston"]` converter idiom), PDO and SQLite3 prepare/bind/execute with binding controls, interpolated-statement claims with storage attribution |
-| Command | `shell_exec`/`exec`/`system`/`passthru`/`popen`/`proc_open`/backticks with shell-operand facts; `escapeshellarg` is a control; a literal `str_replace` deny-list that leaves a shell metacharacter stays raw; `is_numeric` on `explode` elements constrains them; a `preg_match` capture group records a `regex_capture` transform ([command rules](analysis/command-injection.md#facets-and-outcomes)) |
-| XSS | `echo`/`print`/`<?= ?>` render values with the output context taken from the surrounding inline HTML (text, attribute, URL, script, style), reflected and stored claims, `php-sql:<table>.<column>` storage links from INSERT and UPDATE column attribution across branch joins (string and numeric `fetch_row` access), `htmlspecialchars`/`htmlentities` transforms, `urlencode` as a markup/URL-scoped control |
-| Path | `include`/`require` dynamic targets, `move_uploaded_file` upload moves, filesystem read/write calls; `basename`/allowlist restrictions are controls, not sink removals |
-| Upload | `move_uploaded_file` also yields a `file_upload_candidate` with stored-name, type-control and served-destination facts ([file upload rules](analysis/file-upload.md)) |
-| Code and templates | `eval`, string `assert` and `create_function` as interpreter operands. A `file_get_contents` return retains its path's dependencies. Verified Twig `createTemplate` and `template_from_string` take a template-source operand |
-| Deserialization | Global `unserialize` and Symfony `Yaml::parse` with source-backed options, request byte paths, and object-injection outcomes ([analysis rules](analysis/deserialization.md#php)) |
-| Information exposure | `phpinfo()`, `debug_print_backtrace()`, dumps of `$_SERVER`/`$_ENV`/`$GLOBALS`, and output of `getenv()`, `php_uname()` or `phpversion()` in served files ([analysis rules](analysis/information-exposure.md)) |
-| Mass assignment | `foreach ($_POST as $k => $v) { $obj->$k = $v; }` and the `set…` forms on a project class; field roles are name hints only ([analysis rules](analysis/mass-assignment.md)) |
-| Authorization | A plain PHP file whose only guard is an address check on a modeled SQL write or a file write or delete, and a SQL `UPDATE` or `DELETE` whose `WHERE` clause selects the row by a request value ([analysis rules](analysis/authorization.md)). Symfony route entries carry the fuller claim |
-| Account | Enumeration from a literal SQL `SELECT` on a credential table with `echo`, `header`, `http_response_code` and `die` answers, recovery secrets sent with `mail()`, and digests of request values stored in a compared column (family `account`, [analysis rules](analysis/account-security.md)) |
-| Redirect | `header('Location: …')` (prefix case-insensitive) with destination facts; non-Location headers are not redirects |
-| SSRF and outbound | Verified URL-capable PHP operations, cURL and Symfony HttpClient in Symfony projects, and a request value in a URL position of literal `curl` or `wget`. In a plain PHP project, `file_get_contents`, `fopen` and cURL give no SSRF record ([SSRF rules](analysis/ssrf.md)) |
-| Configuration | Allow-listed Apache, nginx, Dockerfile, cron, php.ini (including a `php.ini` at the scan root) and the two environment keys, Symfony framework files, and the session cookie flags PHP code passes to `session_set_cookie_params` or a session `setcookie` ([analysis rules](analysis/configuration.md)) |
-| Logging | `error_log` in any PHP project, and verified PSR-3 and Monolog logger calls ([logging rules](analysis/sensitive-data-logging.md)) |
-| Validation | Superglobal-to-field policy from source-backed forms; a browser constraint is not server enforcement. Missing business requirements stay uncertain. |
+| Entries | Each served `.php` and `.phtml` file |
+| Request values | `$_GET`, `$_POST`, `$_REQUEST`, `$_COOKIE`, `$_SERVER` and `$_FILES`, by key or as a whole, such as `foreach ($_POST as …)`; the body from `php://input`, also after `json_decode` |
+| Stored values | `$_SESSION`, linked to the writes of every entry; database columns, when the statements are literal |
+| Configuration files | A fixed list: Apache, nginx, Dockerfile, cron and `php.ini` files, and two environment keys ([insecure configuration](detection-capabilities/insecure-configuration.md)) |
 
-SQL construction is a practice finding independently of an injection judgment. Bound parameters
-protect their data slots, not interpolated identifiers. Input-validation policy, injection
-protection and HTML context remain distinct questions; per-family interpretation lives in the
-[analysis rules](analysis/README.md).
+## What is checked
 
-Stored links use INSERT/UPDATE column attribution and SELECT header resolution, retaining
-writing entries, source hashes and transfer evidence. They are potential field flows, not proof
-that a particular row was written or a deployed database matches the source. Column attribution
-is exact-count-or-skip: a write whose interpolation count does not match its column list
-produces no invented origin, and the read stays an unresolved-origin Review. `$_SESSION` reads
-link the writes found in every entry once all entries are analyzed; this establishes possible
-writers, not request ordering. A key with no writer stays unresolved, and a render whose stored
-writers are all server-generated (`md5(uniqid())`, literals) carries no request content. A render
-that also has a direct raw request path stays a reflected claim with its unresolved stored
-siblings visible.
+The [class table](detection-capabilities.md#vulnerability-families) shows which weaknesses are read
+in PHP. Each links to its page with the recorded forms, the Review cases and the gaps. `nosql` and
+`pollution` do not read PHP: a `MongoDB\Client` query gives no NoSQL record.
 
-Helper expansion is bounded to depth 4 and 256 helper calls per entry, include nesting to 8
-(include cycles are not re-entered), source files to 2 MiB,
-dependency paths to 64 and evidence merges are content-deduplicated. Conditional dispatch
-switches join only changed variables. A method call that the expansion bound stops keeps its
-unresolved result and marks its object's properties unknown. A parent class or trait outside the
-scanned files leaves a gap only when the method is not found before it. Loops, references/aliases,
-dynamic calls by variable name, polymorphic dispatch through interfaces, Composer autoload
-mapping (namespace declarations are read directly) and unresolved dynamic includes
-(`php_dynamic_include` gaps) are incomplete. Reached bounds and unresolved values stay visible
-and cannot establish protection. See the [Symfony guide](symfony-support.md#bounds) for framework-specific bounds.
+Details that apply to PHP only:
 
-Scan time grows quickly with the number of independent optional branches in one file. A file that
-adds 22 optional request filters to one query scans in seconds; 26 take one to two minutes, and each
-further filter multiplies the time.
+- **SQL.** mysqli (object and function style), PDO and SQLite3 are known drivers, with `prepare`,
+  the bind calls and `execute`. A bound parameter does not repair a name that was put into the text.
+- **Commands.** `escapeshellarg` is a control. Removing a few characters with `str_replace` is not, when a
+  character that the shell acts on is left. `is_numeric` on the parts of an `explode` limits them.
+- **HTML output.** `echo`, `print` and `<?= ?>` are read with the place in the surrounding HTML:
+  text, attribute, URL, script or style. `htmlspecialchars` and `htmlentities` encode for HTML text.
+  `urlencode` protects only in markup and URL positions, not in a script.
+- **Files.** A variable `include` or `require` is a path operation. `move_uploaded_file` gives an
+  upload record and a path record. `basename` and a fixed list of names are controls.
+- **SSRF.** In plain PHP only a literal `curl` or `wget` shell command is recorded.
+  `file_get_contents`, `fopen` and the cURL functions give an SSRF record only in a Symfony project.
+- **Mass assignment.** `foreach ($_POST as $k => $v) { $obj->$k = $v; }` and the same with `set…`
+  methods of a class of the project. Which fields are sensitive is only a hint from their names.
+- **Authorization.** An address check as the only guard of a file that writes to the database or to
+  files, and an `UPDATE` or `DELETE` whose `WHERE` uses a request value. Symfony routes get the
+  fuller check.
+- **Accounts.** Different answers after a lookup of an account, recovery secrets sent with `mail()`,
+  and fast password digests.
+- **Logging.** `error_log`, and PSR-3 and Monolog loggers.
 
-PHP has no adapter for the `nosql` and `pollution` families: a `MongoDB\Client` query gives no NoSQL
-record.
+## How values are followed
 
-Library contracts: [mysqli](https://www.php.net/manual/en/book.mysqli.php),
-[PDO](https://www.php.net/manual/en/book.pdo.php),
-[SQLite3](https://www.php.net/manual/en/book.sqlite3.php),
-[escapeshellarg](https://www.php.net/manual/en/function.escapeshellarg.php),
-[htmlspecialchars](https://www.php.net/manual/en/function.htmlspecialchars.php).
+Values are followed through assignments, string building, conditions, `switch`, loops, `die` and
+`exit`, helper functions with global variables, constants, and `include` and `require` with a path
+that the source fixes.
 
-The shared [trace judgment design](../../.zazz/architecture/trace-judgment.md) documents evidence
-roles, trace/control edges, exact named-field policies, model consistency gates and reporting.
-Only Protected is green. See the [PHP evaluation](../../.zazz/evaluation/php-support-results.md)
-for DVWA coverage, the detection guide and remaining gaps.
+**Classes.** A class is found by its namespace and `use` lines, when exactly one declaration has the
+name. Otherwise `php_class_unresolved` gives the reason. `new C(...)`, `$obj->m()`, `$this->m()`,
+`self::`, `static::` and `parent::` are followed through traits and up to 4 parent classes, and
+properties are tracked. A class or property name that is chosen at run time is not followed.
+
+**Stored values.** A read of a column is linked to the writes of the same column. The link shows
+that the value can flow there, not that a row exists or which request came first. A write whose
+values do not match its column list is not linked. A value with no known writer stays in Review, and
+one that only the server generates is no request value.
+
+## Limits
+
+- Not followed completely: loops, references, functions called by a variable name, calls through an
+  interface, and includes whose path is not fixed (`php_dynamic_include`). Composer's autoload
+  mapping is not read; namespaces are. A limit that was reached stays visible as a gap and never
+  counts as protection.
+- Helper calls are followed to depth 4 and 256 calls per entry, includes to depth 8. A source file
+  can have 2 MiB and a value 64 paths. [Limits for Symfony](symfony-support.md#bounds)
+- **Scan time grows with optional conditions.** A file that adds 22 optional filters to one query
+  scans in seconds; 26 take one to two minutes, and each further one multiplies the time.
+
+References: [mysqli](https://www.php.net/manual/en/book.mysqli.php) ·
+[PDO](https://www.php.net/manual/en/book.pdo.php) ·
+[SQLite3](https://www.php.net/manual/en/book.sqlite3.php) ·
+[escapeshellarg](https://www.php.net/manual/en/function.escapeshellarg.php) ·
+[htmlspecialchars](https://www.php.net/manual/en/function.htmlspecialchars.php). Results on DVWA:
+[PHP evaluation](../../.zazz/evaluation/php-support-results.md)

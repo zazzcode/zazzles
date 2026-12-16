@@ -84,7 +84,7 @@ unchanged before and after.
 
 | Tool | Version | Rules | Notes |
 |---|---|---|---|
-| Semgrep CE | The installed `semgrep --version` | A snapshot of `p/javascript`, `p/typescript`, `p/php`, `p/xss` and `p/owasp-top-ten`, downloaded once, `--metrics=off` | Follow the [Semgrep CE cheat sheet](../../../docs/scan/semgrep-ce-cheat-sheet.md). CE has no cross-file analysis; say so where a miss follows from it |
+| Semgrep CE | The installed `semgrep --version` | A snapshot of `p/javascript`, `p/typescript`, `p/php`, `p/xss` and `p/owasp-top-ten`, downloaded once, `--metrics=off` | Follow the [Semgrep CE cheat sheet](../../evaluation/semgrep-ce-cheat-sheet.md). CE has no cross-file analysis; say so where a miss follows from it |
 | Bearer CLI | Built from `<DEV_ROOT>/scanners/bearer` at its checked-out revision | A pinned `bearer-rules` snapshot loaded as an external rule directory, default rules disabled | Follow the [protocol](../../evaluation/bearer-comparison.md#procedure). Run on the source tree with the exclusions of the Zazzles source scope |
 | zizmor | The installed release, recorded with `zizmor --version` | Built-in audits, `--offline` | D-5 |
 

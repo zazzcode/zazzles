@@ -1,16 +1,22 @@
 # Node.js input acquisition and shared value facts
 
-[Analysis index](README.md) · [Database analysis](database-injection.md) · [Running scans](../running-scans.md)
+[Analysis index](README.md) · [Database analysis](database-injection.md) · [Running scans](../running-scans.md) · [Next.js](../nextjs-support.md)
+
+This page covers how Code Scan finds entries and request values in JavaScript and TypeScript
+servers: [Express, Fastify and Hapi](#supported-http-boundary),
+[GraphQL](#bounded-apollo-graphql-analysis) and [gRPC](#bounded-nodejs-unary-grpc-analysis). Browser
+entries are in the [XSS guide](xss.md#stored-and-browser-analysis).
 
 Node acquisition adapters identify registrations, handlers and request fields. Shared `input_facts`
-version 1 separates origin, initial type, type at the actual sink, transformations, lifecycle stages,
-source-present controls and gaps. `acquisition` identifies the entry/input boundary; actual network
-transports remain on the existing entry transport associations, independently of framework metadata. The facts are transport-neutral: HTTP, GraphQL and unary gRPC can
-feed the same sink contracts and judgment policy. Queue acquisition is not implemented. Python
-keeps its existing behavior; migration to the shared input-fact model remains deferred.
+version 1 separates origin, initial type, type at the actual sink, transformations, lifecycle
+stages, source-present controls and gaps. `acquisition` identifies the entry/input boundary; actual
+network transports remain on the existing entry transport associations, independently of framework
+metadata. The facts are transport-neutral: HTTP, GraphQL and unary gRPC can feed the same sink
+contracts and judgment policy. Queue acquisition is not implemented. Python keeps its existing
+behavior; migration to the shared input-fact model remains deferred.
 
-Next.js App Router, Server Action and page entries use the same facts through a separate adapter;
-see the [Next.js addendum](nextjs.md).
+Next.js App Router, Server Action and page entries use the same facts through a separate adapter
+([what is read](../nextjs-support.md), [rules](nextjs.md)).
 
 Destructuring binds shorthand properties, including a shorthand default (`const { page = 1 } =
 req.query`, `const { path = [] } = await params`). The local keeps the dependencies of both the
@@ -19,43 +25,55 @@ as an `unsupported_binding` gap.
 
 ## Supported HTTP boundary
 
-- Express retains its existing bounded direct/mounted/finite-registration analysis and middleware context.
-  A handler may destructure its request parameter: `({ params })` binds `params` to the request's
-  `params`, `({ body: b })` binds `b` to its `body`, and a nested pattern such as
-  `({ query: { page } })` binds one level further. The read keeps the origin of the member it names.
-  A rest element, a computed key, a default value or deeper nesting keeps the
-  `request_projection_unresolved` blocker.
-  On a route registration, a verified `multer` middleware call without a custom `fileFilter` and a
-  call of a listed authentication middleware are middleware with known behavior and record no
-  `unresolved_factory` gap; any other call with arguments does.
-  A function a scanned module exports, called through its module object, is a known callee: the
-  helper flow follows it under its usual limits. The
-  module object is a namespace import (`import * as ns`) or a `require` binding, and the export is
-  `export { name }`, an exported function, `exports.name`, or an object literal assigned to
-  `module.exports` whose member is a function, a method or the name of a top-level function. For such
-  an object literal reached through `require`, the call's value keeps the `unknown_value` and
-  `unknown_transfer` gaps of a call that is not followed. A module outside the scan keeps both gaps.
-  A module that replaces a member after it was exported is not followed reliably: the scanner can
-  follow the function that was replaced, without a gap. A class instance, or a member the scanner
-  cannot read, is treated like a module outside the scan. Check the functions of such a module by
-  hand.
-  A handler reference `ns.obj.method` resolves when `obj` is an exported object literal and `method`
-  is a shorthand method, a function-valued property or an arrow function of it. A computed key, a
-  spread in the literal, a duplicate key or an accessor stays an `unresolved_handler` gap, and so does
-  a later `exports.obj.method =` or `module.exports.obj =` assignment.
+- Express retains its existing bounded direct/mounted/finite-registration analysis and middleware
+  context. A handler may destructure its request parameter: `({ params })` binds `params` to the
+  request's `params`, `({ body: b })` binds `b` to its `body`, and a nested pattern such as `({
+  query: { page } })` binds one level further. The read keeps the origin of the member it names. A
+  rest element, a computed key, a default value or deeper nesting keeps the
+  `request_projection_unresolved` blocker. Routes are found for
+  `get`, `post`, `put`, `patch`, `delete`, `all` and `use` with a literal path that starts with `/`, or
+  a list of such paths. All of them except `use` are also found in a `for...of` loop over a literal list
+  in the same file. Any other form can
+  give no entry and no gap, so its handler is not analyzed and nothing in the report says so. Examples are
+  a chained registration, `app.route('/path').get(handler)`, which `--routes` still lists, `app.options`,
+  `app.head`, a path from a constant or a regular expression, and routes registered with `forEach` or in a
+  loop with an index. Register the route with `app.get('/path', handler)`, or review such handlers by hand. On a route registration, a verified `multer` middleware call without
+  a custom `fileFilter` and a call of a listed authentication middleware are middleware with known
+  behavior and record no `unresolved_factory` gap; any other call with arguments does. A function a
+  scanned module exports, called through its module object, is a known callee: the helper flow
+  follows it under its usual limits. The module object is a namespace import (`import * as ns`) or a
+  `require` binding, and the export is `export { name }`, an exported function, `exports.name`, or
+  an object literal assigned to `module.exports` whose member is a function, a method or the name of
+  a top-level function. For such an object literal reached through `require`, the call's value keeps
+  the `unknown_value` and `unknown_transfer` gaps of a call that is not followed. A module outside
+  the scan keeps both gaps. A module that replaces a member after it was exported is not followed
+  reliably: the scanner can follow the function that was replaced, without a gap. A class instance,
+  or a member the scanner cannot read, is treated like a module outside the scan. Check the
+  functions of such a module by hand. A handler reference `ns.obj.method` resolves when `obj` is an
+  exported object literal and `method` is a shorthand method, a function-valued property or an arrow
+  function of it. A computed key, a spread in the literal, a duplicate key or an accessor stays an
+  `unresolved_handler` gap, and so does a later `exports.obj.method =` or `module.exports.obj =`
+  assignment.
 - Fastify recognizes immutable direct imported/required factories, direct shorthand registrations and
   literal full `route` objects with a direct or statically resolved handler.
 - Hapi recognizes direct imported `server()` factories and literal `route` objects; `request.payload`
   maps to body origin. Plain named `{id}` path captures are distinct from body/query objects.
-- Earlier same-instance Fastify request hooks, route/instance schema options and source-present custom validators
-  are supplied to the judge. Known stages retain lifecycle ordering and scope; instance and route configuration may override
-  one another rather than run as sequential validators. Hapi default/route
-  validation source is supplied; GET/HEAD do not invent parsed payload inputs; advanced extensions remain gaps.
+- Earlier same-instance Fastify request hooks, route/instance schema options and source-present
+  custom validators are supplied to the judge. Known stages retain lifecycle ordering and scope;
+  instance and route configuration may override one another rather than run as sequential
+  validators. Hapi default/route validation source is supplied; GET/HEAD do not invent parsed
+  payload inputs; advanced extensions remain gaps.
 
-Dynamic factories, route objects/spreads, conditional/deferred registrations, plugin encapsulation,
-late hook applicability, custom parser/compiler overrides, missing validator/helper bodies, advanced Hapi extensions and
-unverified third-party validator semantics stay explicit gaps. Source fixtures verify these subsets;
-this is not comprehensive certification of either framework or all their versions.
+Fastify and Hapi routes are found when they are registered at the top level of a file, on a server that is created there. Other forms:
+
+| Form | Entry | In the report |
+| --- | --- | --- |
+| A registration inside an `if`, a route object with a spread, a Hapi list of routes | no | gap `node_route_unresolved` |
+| A hook or validator that cannot be read, such as a custom compiler or a missing file | yes | gap `http_hook_unresolved` on the entry |
+| Routes inside a plugin: `app.register(async (f) => { f.get(...) })` | no | **nothing** |
+| A server created inside a function, as in Hapi's usual `const init = async () => { const server = Hapi.server() ... }` | no | **nothing** |
+
+These are examples. Any other form can also give no entry and no gap. Review such handlers by hand.
 
 ## Type facts and semantic judgment
 
@@ -70,9 +88,75 @@ without referencing a framework or URL syntax. Separate type/control evidence an
 questions determine protection. Body/query objects do not inherit raw path-string protection. Missing
 bodies and contradictory model answers remain Review. Authorization and field policy remain separate.
 
-Fresh Node requests include this evidence and new selected component provenance. Old saved responses
-cannot be reused for changed requests. Historical sample reports retain their recorded scan provenance;
-this refactor was verified offline and does not fabricate new paid sample judgments.
+## Bounded Apollo GraphQL analysis
+
+`--analyze` discovers verified named `ApolloServer` imports from `@apollo/server` in JS/TS,
+with immutable literal `typeDefs`/`resolvers` options and inline, local named or relative-imported
+named resolver functions. Query, Mutation and explicitly bound object-field resolvers have separate
+entries and invocation contexts. Use `--entry-kind graphql`, `--entry-id <snapshot-id>` or a typed
+check selector such as `{"kind":"graphql","type":"Query","field":"search"}`. `--entry` scopes
+registration files; `--route` remains HTTP-only. Reports label fields such as `Query.search`, with
+schema, registration, callable and sink source locations, rather than inventing HTTP routes.
+
+The SDL reader accepts object/input fields, arguments, list/non-null types, scalars, enums and
+comments in unescaped literal strings/templates, or a default import of a local literal `.graphql`
+file. Local SDL imports are read as source bytes inside the selected root, including symlink checks;
+loaders and target code are never executed. Fixtures pin Apollo Server 4, GraphQL 16 and Sequelize 6;
+other versions are unverified compatibility assumptions. No package installation is needed for scans.
+
+Only declared argument projections have external input provenance. Parent, context and info remain
+independent unknown origins; a schema edge does not prove a parent-result transfer. Existing SQL
+library contracts, actual value transfers and completeness establish the evidence for each claim.
+The judge assesses that evidence, and scanner policy validates the answers. SDL
+type/scalar/directive names establish neither SQL protection nor business validation.
+
+Unsupported composition, SDL extensions/directives/default values/descriptions/custom roots,
+subscriptions, federation, executable custom scalars, arbitrary wrappers/loaders, destructured/default
+resolver parameters, additional Apollo options and default resolvers retain explicit gaps. Literal
+maps with mutation, aliases escaping their construction or unresolved calls cannot establish binding.
+Parent-result transitions are not modeled. Limits are 128 schema fields per constructor and a
+conservative 10,000 derived-record budget per scan (five reserved records per field); SDL additionally
+has 32,768 tokens, 4,096 object fields, 16 nested type levels and a 2 MiB source limit. Reached limits
+retain located gaps and unexpanded remainder counts. Existing helper/value-flow limits still apply.
+
+## Bounded Node.js unary gRPC analysis
+
+`--analyze` discovers verified `@grpc/grpc-js` Server construction and `addService` calls in
+JS/TS, joined to `@grpc/proto-loader` literal `loadSync` and `loadPackageDefinition` service
+projections. Namespace/default/named imports and literal CommonJS namespace requires are supported.
+Literal maps bind inline, local named or relative-imported named handlers. Original proto method
+keys take precedence; ordinary lower/UpperCamel and snake_case names also support the loader's
+lowerCamel alias. Acronym fallback names remain unresolved; their exact proto spelling is supported.
+Each server instance and registration retains its own invocation context, even with a shared callable.
+
+Use `--entry-kind grpc`, `--entry-id <snapshot-id>` or a tagged check selector such as
+`{"kind":"grpc","service":"fixtures.search.SearchService","method":"Raw"}`. Reports label
+`fixtures.search.SearchService/Raw` with registration, proto, callable and actual sink locations.
+Zero-use and unsupported streaming methods remain visible; HTTP method/path values are not invented.
+
+Proto paths are literal `.proto` paths under the selected root, assuming the application's process
+working directory is that root. Absolute paths, root escapes and escaping symlinks are rejected.
+The bounded syntax reader accepts proto3 packages, services, RPCs, local messages and ordinary
+scalar/message fields, including optional/repeated fields and comments. `keepCase` may be a literal
+boolean; default field projections use protobufjs 7's underscore/lowercase conversion, preserving the first
+character. Colliding converted field names retain an unresolved-message gap. Types and
+decoding establish neither application validation policy nor SQL protection. Only request fields
+have request-data provenance; metadata, context and callback roles remain independent unknowns.
+Supported aliases/helper transfers reuse existing SQL analysis and claim-completeness gates.
+
+Imports/include paths, nested/enum/map/oneof declarations, options, generated stubs, dynamic
+composition, interceptors, arbitrary wrappers and streaming execution retain explicit gaps. Unknown
+mutation/escapes cannot establish immutable descriptor or handler bindings. Limits are 2 MiB/proto,
+32,768 tokens, 4,096 parsed methods, 128 derived methods per registration and a conservative 10,000
+derived records per scan (five reserved per method, including prior GraphQL records in either
+discovery order). Descriptor/alias expansion stops at 16; reached bounds retain located gaps and
+remainder details. Existing helper depth/count and transfer limits also apply.
+
+The [gRPC Node tutorial](https://grpc.io/docs/languages/node/basics/) describes the underlying API.
+Source-only fixtures declare grpc-js 1.14.0, proto-loader 0.8.0, protobufjs 7.5.3 and Sequelize
+6.37.7; installed target versions remain unverified assumptions. Scanning never installs
+dependencies, executes handlers or runs generators. The analysis was tested on these fixtures only,
+not on a real gRPC application.
 
 ## Opt-in model-assisted discovery
 
@@ -81,9 +165,10 @@ this refactor was verified offline and does not fabricate new paid sample judgme
   --discover-routes --discovery-limit 3 --trace-dir /external/traces /path/to/app
 ```
 
-`--discovery-limit` bounds additional discovery attempts independently of security judgments. Discovery
-is off by default, uses the selected provider/model, and has no automatic retries or fallback. Use
-`--entry` to restrict registration files; route/kind/ID/check filters are not combined with discovery.
+`--discovery-limit` bounds additional discovery attempts independently of security judgments.
+Discovery is off by default and uses the selected provider and model. Transient failures are retried
+up to 3 times. Use `--entry` to restrict registration files; route/kind/ID/check filters are not
+combined with discovery.
 
 The scanner inventories at most 1,000 syntactic registration/handler alternatives from selected Node
 sources. The model chooses a proposed relationship from exact source-backed alternatives; it cannot

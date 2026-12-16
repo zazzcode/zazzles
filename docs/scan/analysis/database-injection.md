@@ -91,9 +91,8 @@ authorized to select the record.
 
 ## Native MongoDB driver operations
 
-Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
-[Specification](../../../.zazz/specifications/scan/detection-generalization/19-database-package-operations.md) and
-[results](../../../.zazz/evaluation/detection-generalization-results/19.md) own the detail.
+The [specification](../../../.zazz/specifications/scan/detection-generalization/19-database-package-operations.md) owns the
+detail, and the [evaluation record](../../../.zazz/evaluation/detection-generalization-results/19.md) the measurements.
 
 - **Recording.** A call is a NoSQL record when a request value reaches it and its receiver or callee
   derives from the `mongodb` package import. The scanner follows names, members, returned values,
@@ -106,7 +105,7 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
 - **Contract and protocol.** The record carries contract `mongodb-document-query-v1`, and only that
   contract selects protocol `document-operation-v3` (the questions of v2 with operand facts; reports saved with
   v2 stay readable). Mongoose and MarsDB records keep their own
-  contracts and evidence. Moving them to this request was tested and lost Juice Shop findings.
+  contracts and evidence.
 - **What is sent.** Query-language notes, an entry note, the call, the receiver path, the request
   values, and the source with the definitions the call uses.
 - **What is asked.** Two closed questions. `operation`: is the call a database query, a stored
@@ -141,10 +140,9 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
 - **Definitions read through a member.** A module-level constant that the handler uses only through a
   member with no definition of its own, such as `ALLOWED.has(x)` or `MAP.get(x)` on a built-in `Map`,
   `Set` or array, is sent with the source. A handler parameter used the same way never brings its handler.
-- **Operand facts** (`scanner_facts`, role `document_operand_facts`). Owner direction (2026-12-14): recall
-  first. A fact only exposes a possible weakness; none leans toward `data_only` or Protected. A record with no
+- **Operand facts** (`scanner_facts`, role `document_operand_facts`). Recall comes first: a fact only exposes a possible weakness; none leans toward `data_only` or Protected. A record with no
   fact keeps its request byte for byte.
-- **The rule for observations** (owner, 2026-12-15). Each sentence is one of: (a) what the cited lines
+- **The rule for observations.** Each sentence is one of: (a) what the cited lines
   contain, checkable word for word by a person who sees only those lines; (b) where a value comes from, when
   the scanner traced every step and lists them; (c) a rule of JavaScript, JSON or MongoDB that is true in
   every program, from a fixed list in the code that a test pins; or (d) what the statement does not cover.
@@ -206,7 +204,7 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
     the lines contain is quoted instead ("A `typeof` test is at line N: `<statement>`."), with nothing
     about whether it covers the value. A `typeof` whose operand is spelled as a name or dot path of the
     value, outside an `if` with no `else` whose branch has no `return` or `throw` and only calls response
-    methods, withholds the fact when the handler itself holds the call (as since agent-scan-packet); a
+    methods, withholds the fact when the handler itself holds the call; a
     `typeof` by another spelling (`req.body["name"]`) or before a call in another function is quoted;
     then, directly before the general rule, each `if` statement in the handler lines before the call whose
     condition tests the value is quoted: "The handler also tests `x` at line N: `<if statement>`." (the
@@ -247,18 +245,17 @@ Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.
   is in the condition of an `if` with no `else` whose branch contains no `return`, `throw`, `break` or
   `continue` statement outside nested functions, which is named instead ("outside the condition of the if
   statement at line N"). Whether a check stops the request for every harmful value is left to the model.
-  Removed, because they lean safe: a number or JSON placed in JavaScript text, the output of a closed schema,
+  No fact states the following, because it would lean safe: a number or JSON placed in JavaScript text, the output of a closed schema,
   `$in`/`$nin` and comparison operands, constant-table lookups, literal computed keys, recursive key filters,
   revivers that remove keys, and the comparison of type-limited and unlimited sibling values.
-- **No scanner rule decides a verdict** for these records; the facts change no policy. Value facts sent
-  in spec 19's experiments changed unrelated answers; these facts are kept only by a measured run.
-- **Calibration is open.** On the lab, 93% of Confirmed routes were vulnerable with Gemini
-  `gemini-decision-1` and 75% with `gpt-6-luna`; neither marked a vulnerable route Protected. The series bar is 95%.
-  About 13% of lab routes change answer when the request wording changes.
+- **No scanner rule decides a verdict** for these records; the facts change no policy. A fact stays only when a
+  measured run shows that it helps, because a fact can change unrelated answers.
+- **Accuracy.** The model can report a safe call as a finding, and its answer can change with the wording of the request.
+  Accuracy is below the goal for this kind of record. [Measurements](../../../.zazz/evaluation/detection-generalization-results/19.md)
 
 ## SQL calls with no driver contract
 
-[Specification](../../../.zazz/specifications/scan/detection-generalization/21-sql-text-records.md) owns the detail and the
+The [specification](../../../.zazz/specifications/scan/detection-generalization/21-sql-text-records.md) owns the detail and the
 measurements.
 
 - **Recording.** A call that no driver contract records becomes a SQL record when one argument is SQL statement text
@@ -307,9 +304,8 @@ measurements.
 - **Not followed.** A helper called by a helper; a list built by a comprehension, `map` or `filter`; a statement
   prepared and run in one chained expression; a variable assigned in an included PHP file; statements outside the
   list above.
-- **Calibration is open.** On 18 injectable driver forms written for the specification, both Gemini
-  `gemini-decision-1` and `gpt-6-luna` Confirmed 18. Of 19 bound twins neither Confirmed one; Gemini marked 16
-  Protected and `gpt-6-luna` 5. No application the implementers did not write has been measured beyond one file.
+- **Accuracy** was measured mostly on forms that were written for this check, so it is not known for other code.
+  [Measurements](../../../.zazz/specifications/scan/detection-generalization/21-sql-text-records.md)
 
 <a id="bounded-express-and-mongoose-context"></a>
 
@@ -473,7 +469,7 @@ reach SQL text or separated bind operands through aliases and supported helpers.
 and info have independent unknown provenance; they are not relabeled as args. Unknown transforms,
 applicable unknown guards, mutation and unsupported projections block definite claims. A guarded
 registration cannot lend protection to another registration of the same resolver. Scalar/type names
-and GraphQL parsing do not parameterize SQL. See [supported source boundaries](../running-scans.md#bounded-apollo-graphql-analysis).
+and GraphQL parsing do not parameterize SQL. See [supported source boundaries](node-inputs.md#bounded-apollo-graphql-analysis).
 
 ## Query component selection
 

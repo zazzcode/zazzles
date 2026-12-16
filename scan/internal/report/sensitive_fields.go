@@ -30,7 +30,7 @@ func sensitiveFieldLines(s *sensitivefields.Summary) []string {
 		lines = append(lines, ignoredFile(s))
 	}
 	if n := len(s.Missing); n > 0 {
-		lines = append(lines, fmt.Sprintf("Entries of the foundation list that the project's list does not have (%d): %s", n, strings.Join(s.Missing, ", ")))
+		lines = append(lines, fmt.Sprintf("Entries of the foundation list that the project's list does not have, or no longer has as credentials (%d): %s", n, strings.Join(s.Missing, ", ")))
 	}
 	return lines
 }

@@ -151,7 +151,7 @@ func continuedCallerInventory(work verificationWork, reviewed []string) bool {
 
 func evaluatorCoverageChanged(change CoverageChange) bool {
 	return oneOf(change.Reason, "scanner_changed", "checks_changed", "judgment_policy_changed",
-		"judgment_caps_changed", "discovery_policy_changed", "runner_scope_changed")
+		"judgment_caps_changed", "discovery_policy_changed", "runner_scope_changed", "sensitive_fields_changed")
 }
 
 func (h *verificationChain) indexBridgePriorUses() error {

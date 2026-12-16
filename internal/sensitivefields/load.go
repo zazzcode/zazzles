@@ -56,7 +56,8 @@ type Summary struct {
 	Problem string `json:"problem,omitempty"`
 	// IgnoredPath is the old file when the project also has the new one.
 	IgnoredPath string `json:"ignored_path,omitempty"`
-	// Missing are the foundation entries that the project's file does not have.
+	// Missing are the foundation entries that the project's file does not have, or
+	// does not have as credentials although the foundation list does.
 	Missing []string `json:"missing_foundation_entries,omitempty"`
 }
 
@@ -125,13 +126,14 @@ func unusable(path string, err error) *List {
 }
 
 func missing(entries []entry) []string {
-	has := map[pattern]bool{}
+	has, credential := map[pattern]bool{}, map[pattern]bool{}
 	for _, e := range entries {
 		has[e.pattern] = true
+		credential[e.pattern] = credential[e.pattern] || e.group == Credentials
 	}
 	var out []string
 	for _, e := range Foundation().entries {
-		if !has[e.pattern] {
+		if !has[e.pattern] || e.group == Credentials && !credential[e.pattern] {
 			out = append(out, e.text)
 		}
 	}

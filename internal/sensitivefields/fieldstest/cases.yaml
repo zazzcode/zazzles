@@ -65,6 +65,11 @@
   source: foundation
   problem: "put the name in quotes: a name that starts with a star needs them"
   credentials: [password]
+- name: star without quotes on a line of its own
+  new: "version: 1\ncredentials: [\n  *token*, unwantedmarker]\n"
+  source: foundation
+  problem: "put the name in quotes: a name that starts with a star needs them"
+  credentials: [password]
 - name: not YAML
   new: "version: 1\ncredentials: [unwantedmarker\n"
   source: foundation

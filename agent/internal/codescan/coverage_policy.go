@@ -4,10 +4,12 @@ import (
 	"maps"
 	"slices"
 	"strconv"
+
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
 )
 
 type coveragePolicyChanges struct {
-	scanner, checks, judgment, caps, discovery, runners bool
+	scanner, checks, judgment, caps, discovery, runners, fields bool
 }
 
 func fullCoverageSelection(s AppliedScope) bool {
@@ -37,7 +39,8 @@ func (c *coverageComparison) comparePolicies() {
 	c.policy.discovery = !sameCoverageDiscovery(a.Scope.Requested, b.Scope.Requested) ||
 		!sameCoverageDiscovery(leftScope.ScopePolicy, rightScope.ScopePolicy) || left.Discovery != right.Discovery
 	c.policy.runners = !sameCoverageRunners(c.before.capture, c.after.capture)
-	c.evaluatorChanged = c.policy.scanner || c.policy.checks || c.policy.judgment || c.policy.caps || c.policy.discovery
+	c.policy.fields = !sameSensitiveFields(c.before.report.SensitiveFields, c.after.report.SensitiveFields)
+	c.evaluatorChanged = c.policy.scanner || c.policy.checks || c.policy.judgment || c.policy.caps || c.policy.discovery || c.policy.fields
 	for _, policy := range []struct {
 		subject, reason string
 		changed         bool
@@ -48,6 +51,7 @@ func (c *coverageComparison) comparePolicies() {
 		{"judgment_caps", "judgment_caps_changed", c.policy.caps},
 		{"discovery", "discovery_policy_changed", c.policy.discovery},
 		{"runners", "runner_scope_changed", c.policy.runners},
+		{"sensitive_fields", "sensitive_fields_changed", c.policy.fields},
 	} {
 		if policy.changed {
 			c.recordCoverage(policy.subject, "prior", "changed", policy.reason, true)
@@ -140,6 +144,14 @@ func coverageShowsEmptyJavaScript(c capture, runner, selectedFile string) bool {
 func sameCoverageProducer(before, after producer) bool {
 	return str(before.Binary) == str(after.Binary) && str(before.BuildRevision) == str(after.BuildRevision) &&
 		str(before.ScannerVersion) == str(after.ScannerVersion)
+}
+
+// sameSensitiveFields compares the lists of names. They decide log records only.
+func sameSensitiveFields(before, after *sensitivefields.Summary) bool {
+	if before == nil || after == nil {
+		return before == after
+	}
+	return before.Source == after.Source && before.SHA256 == after.SHA256
 }
 
 func sameCoverageChecks(before, after ScopePolicy) bool {

@@ -83,3 +83,39 @@ func TestSavedListOfSensitiveFields(t *testing.T) {
 		}
 	}
 }
+
+// A name that is taken out between two scans can look like a repair, so a
+// changed list holds the log records. Other records do not depend on it.
+func TestComparisonHoldsAChangedListOfSensitiveFields(t *testing.T) {
+	list := func(source, digit string) *sensitivefields.Summary {
+		return &sensitivefields.Summary{Source: source, SHA256: strings.Repeat(digit, 64)}
+	}
+	project := list(sensitivefields.FromProject, "a")
+	for _, tc := range []struct {
+		name          string
+		before, after *sensitivefields.Summary
+		held          bool
+	}{
+		{"same list", project, list(sensitivefields.FromProject, "a"), false},
+		{"earlier builds", nil, nil, false},
+		{"edited file", project, list(sensitivefields.FromProject, "b"), true},
+		{"file added", list(sensitivefields.FromFoundation, "a"), project, true},
+		{"only one build records it", nil, project, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			before, after := loadPortableComparisonCoverage(t, "before"), loadPortableComparisonCoverage(t, "after")
+			before.report.SensitiveFields, after.report.SensitiveFields = tc.before, tc.after
+			c := compareCoverageTest(t, before, after)
+			if c.evaluatorChanged != tc.held || hasComparisonCoverageHold(c.holds, "sensitive_fields_changed") != tc.held {
+				t.Errorf("evaluator changed %t, holds %v", c.evaluatorChanged, c.holds)
+			}
+			for _, kind := range []string{"log_sink_candidate", "sql_query"} {
+				item := before.items[0]
+				item.Kind = kind
+				if got := hasComparisonCoverageHold(c.delta(item, nil), "sensitive_fields_changed"); got != (tc.held && kind == "log_sink_candidate") {
+					t.Errorf("%s: held %t", kind, got)
+				}
+			}
+		})
+	}
+}

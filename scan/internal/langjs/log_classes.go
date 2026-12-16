@@ -9,7 +9,11 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-var keyToken = regexp.MustCompile(`[A-Za-z0-9_$-]+`)
+var (
+	keyToken = regexp.MustCompile(`[\p{L}\p{N}_$-]+`)
+	// quotedKey is a key that can have any character: body["member code"].
+	quotedKey = regexp.MustCompile(`^(?:\?\.)?\[\s*(?:"([^"\\]+)"|'([^'\\]+)'|` + "`([^`$\\\\]+)`" + `)\s*\]`)
+)
 
 // classifyLogDeps turns the classified request dependencies of a logger call into
 // claim gaps, with the entries of the list that found a name. Each dependency is
@@ -69,17 +73,20 @@ func (f *flow) sensitiveFields() *sensitivefields.List {
 // requestKey returns the request container and field key of a dependency. A
 // destructured binding supplies the key through its field_projection transfer.
 func requestKey(d analysis.Dependency) (string, string) {
-	tokens := keyToken.FindAllString(d.Source.Text, -1)
+	text := d.Source.Text
+	places := keyToken.FindAllStringIndex(text, 3)
 	container, key := "", ""
-	for i, t := range tokens {
+	for i, at := range places {
 		if i > 1 {
 			break
 		}
 		// req.body.x has the container second; a destructured query.x has it first.
-		if requestContainers[t] {
+		if t := text[at[0]:at[1]]; requestContainers[t] {
 			container = t
-			if i+1 < len(tokens) {
-				key = tokens[i+1]
+			if quoted := quotedKey.FindStringSubmatch(text[at[1]:]); quoted != nil {
+				key = quoted[1] + quoted[2] + quoted[3]
+			} else if i+1 < len(places) {
+				key = text[places[i+1][0]:places[i+1][1]]
 			}
 			break
 		}

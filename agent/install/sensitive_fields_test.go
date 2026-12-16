@@ -22,7 +22,7 @@ func TestInstallListOfSensitiveFields(t *testing.T) {
 		{name: "new installation", want: foundation},
 		{name: "own file", current: own, want: own},
 		{name: "both files", current: own, old: old, want: own},
-		{name: "old file", old: old, adds: []string{"loginProof", "member_code"}, says: "you can delete it"},
+		{name: "old file", old: old, adds: []string{"loginProof", "member_code"}, says: "will not go back to the earlier version"},
 		{name: "invalid old file", old: "version: 1\ncredentials: [unwantedmarker, unwantedmarker]\n", says: "it has the same name twice"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

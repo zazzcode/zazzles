@@ -22,6 +22,9 @@ func (c coverageComparison) delta(original Item, candidate *Item) []Hold {
 	if c.policy.checks && claim.Descriptor.CheckID != nil {
 		add("checks_changed")
 	}
+	if c.policy.fields && original.Kind == "log_sink_candidate" {
+		add("sensitive_fields_changed")
+	}
 	for _, reason := range c.before.local[original.FindingID] {
 		add(reason)
 	}

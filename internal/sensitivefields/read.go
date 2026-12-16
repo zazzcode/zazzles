@@ -114,7 +114,7 @@ func missingOr(err error) error {
 }
 
 // unquotedStar finds a list item that starts with a star. YAML reads it as an alias.
-var unquotedStar = regexp.MustCompile(`(?m)^[ \t]*-[ \t]+\*|^[^#\n]*[\[,][ \t]*\*`)
+var unquotedStar = regexp.MustCompile(`(?m)^[ \t]*(?:-[ \t]+)?\*|^[^#\n]*[\[,][ \t]*\*`)
 
 // document parses exactly one YAML document without anchors, aliases and tags.
 func document(raw []byte) (*yaml.Node, error) {

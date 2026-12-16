@@ -179,12 +179,14 @@ func title(s string) string {
 func TestFoundationAdditions(t *testing.T) {
 	for _, name := range strings.Fields("ss_number SS_NO customerFullName first_name lastName street_address dateOfBirth national_id " +
 		"driver_license driversLicense bank_account accountNumber diagnosis card_number cvv iban passport_no API_TOKEN apitoken " +
-		"client_secret private_key username address newPassword") {
+		"client_secret private_key username address newPassword passcode recoveryCode cvc cvv2 emailaddress phonenumber telephone " +
+		"surname familyName given_name driving_licence medical_record_number bank_acct account_no creditcardnumber card_no " +
+		"social_security_no national_insurance_number") {
 		if _, ok := Foundation().Match(name); !ok {
 			t.Errorf("%s is not found", name)
 		}
 	}
-	for _, name := range strings.Fields("name ip_address license_number file_name address_book count status class_no shipping international_id tokens") {
+	for _, name := range strings.Fields("name ip_address license_number file_name address_book count status class_no account_note board_notes shipping international_id tokens") {
 		if m, ok := Foundation().Match(name); ok {
 			t.Errorf("%s is found by %s", name, m.Entry)
 		}

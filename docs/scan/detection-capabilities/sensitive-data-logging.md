@@ -79,7 +79,8 @@ tax_ids: []
 - A name has only letters, digits, `_` and `-`, and at most 64 characters. A file has at most 1,000 names and 64 KiB.
 
 **Your file replaces the foundation list.** A name that you leave out is no longer found. The report lists every entry of the foundation
-list that your file does not have, so you can see what is missing, also after an update of Zazzles.
+list that your file does not have, or that you moved out of `credentials`, so you can see what is missing, also after an update of
+Zazzles.
 
 **The report says which list was used**, with its path, its number of entries and its SHA-256. A log record shows the entry that found the
 field. When Code Scan cannot use your file, the scan still runs with the foundation list, and the report says why.

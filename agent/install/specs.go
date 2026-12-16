@@ -99,7 +99,7 @@ func (p *starterPlan) planFieldList(t target) {
 		p.notes = append(p.notes, fmt.Sprintf("%v. %s is not written. Correct or delete the old file, then install again.", err, sensitivefields.File))
 		return
 	case old:
-		p.notes = append(p.notes, fmt.Sprintf("The names of %s go into %s. The old file stays; you can delete it.", sensitivefields.OldFile, sensitivefields.File))
+		p.notes = append(p.notes, fmt.Sprintf("The names of %s go into %s. The old file stays. Delete it only when you will not go back to the earlier version.", sensitivefields.OldFile, sensitivefields.File))
 	}
 	p.files = append(p.files, starter{sensitivefields.File, body})
 }

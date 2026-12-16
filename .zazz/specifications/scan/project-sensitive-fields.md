@@ -48,7 +48,7 @@ The old file holds whole names only and was written for the Agent alone. Used al
 such as `newPassword`. That is why the foundation list stays beside it.
 
 **A name that the maintainer takes out is no longer reported, but not silently.** The report lists the foundation entries that the
-project's file does not have. This also shows an old file after an update of Zazzles, and a project that tries to hide something.
+project's file does not have. It also lists one that the file moved out of `credentials`, because some records need a credential. This also shows an old file after an update of Zazzles, and a project that tries to hide something.
 
 ### 3. How a name matches
 
@@ -69,6 +69,9 @@ project's file does not have. This also shows an old file after an update of Zaz
   installed today has them.
 
 The Agent compares with the same code. Every name that it accepts today stays accepted.
+
+When two scans used different lists, the comparison of the Agent holds each log record with `sensitive_fields_changed`, as it does for changed
+checks. Otherwise a name that was taken out between the scans could look like a repair.
 
 ### 4. Foundation list
 
@@ -100,7 +103,8 @@ fields are optional, and both readers accept them in the same change. They are n
 - A new installation gets `pii-redacted-fields.yaml`.
 - An update never changes an existing `pii-redacted-fields.yaml`.
 - An update of a project with only the old file writes the new file: the foundation list, and in each group the names of the old file that
-  the foundation list does not match. The old file stays, and the output says that it can be deleted. An old file that is not valid stays
+  the foundation list does not match. The old file stays, and the output says when it can be deleted: when the project will not go back to the
+  earlier version. An old file that is not valid stays
   alone: nothing is written, and the output says why.
 - Rollback and removal treat the new file like the other project files that belong to the maintainer.
 
@@ -111,12 +115,15 @@ fields are optional, and both readers accept them in the same change. They are n
 - Option names of libraries, such as `secret` of a session package, are part of the library's interface.
 - `securityNameHints` in `langjs/mass_assignment.go` and the same list in `langphp/security_fields.go` answer another question: which
   fields must a client not set. `role` in a log is harmless. A file of its own is a possible later step.
+- The practice checks of Next.js (`secretName` in `langjs/next_practice.go`, and `email` beside it) look at names of environment
+  variables, page properties, web storage and URLs, not at logged fields. Using the project's list there changes other records and needs a
+  measurement of its own. That is a possible later step as well.
 
 ## Limits
 
 - Names only. A field with a neutral name that holds personal data is not found.
 - One list for a scanned project. A repository with several applications that is scanned as one has one list.
-- The list changes log records only.
+- The list changes log records only. The checks of Next.js for values in the browser and in the URL keep their own names, see above.
 
 ## Tests and acceptance
 
@@ -157,3 +164,5 @@ except the new saved entry on the 10 log records in which the list found a name.
 - 2026-12-16: first version. Decided by the lead: an old-name file counts together with the foundation list, so that no record of today is
   lost; a separator beside a star asks for a whole word; spellings of one name are no double name; an update writes a new file and keeps
   the old one.
+- 2026-12-16, after review 1: a moved entry is listed, the comparison holds a changed list, keys in quotes are read whole in JavaScript, more
+  names in the foundation list, and the Next.js checks are named as an exception.

@@ -74,8 +74,13 @@ func TestMissingFoundationEntriesComparePatterns(t *testing.T) {
 	text := string(sensitivefields.FoundationFile())
 	text = strings.Replace(text, `"*_email_*"`, `"*-EMAIL-*"`, 1)
 	text = strings.Replace(text, "  - username\n", "", 1)
+	// A move out of the credentials can lose a record. Any other move cannot.
+	text = strings.Replace(text, "  - \"*_jwt_*\"\n", "", 1)
+	text = strings.Replace(text, "  - \"*_iban_*\"\n", "", 1)
+	text = strings.Replace(text, "credentials:\n", "credentials:\n  - \"*_iban_*\"\n", 1)
+	text = strings.Replace(text, "identifiers:\n", "identifiers:\n  - \"*_jwt_*\"\n", 1)
 	fieldstest.Case{New: text}.Write(t, root.Name())
-	if s := sensitivefields.Load(root, nil).Summary(); !slices.Equal(s.Missing, []string{"username"}) {
+	if s := sensitivefields.Load(root, nil).Summary(); s.Problem != "" || !slices.Equal(s.Missing, []string{"*_jwt_*", "username"}) {
 		t.Fatalf("missing: %v (%s)", s.Missing, s.Problem)
 	}
 }

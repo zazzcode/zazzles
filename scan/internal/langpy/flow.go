@@ -79,9 +79,9 @@ type pythonFlow struct {
 	// follows the chain.
 	late     bool
 	lateWork *int
-	// failed are the failed conditions of a chain over pyChainConditions. Records
-	// do not repeat them, but they tell which branches exclude each other.
-	failed []analysis.Evidence
+	// holds are the conditions under which the current statement runs. The context
+	// also keeps those of helpers that have returned, and only some of a long chain.
+	holds []analysis.Evidence
 	// entryGaps are gaps of the entry that are not part of the flow after them.
 	entryGaps *[]analysis.Gap
 	stack     map[string]bool
@@ -182,7 +182,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 func (f *pythonFlow) clone() *pythonFlow {
 	c := *f
 	c.witnessValues = nil
-	c.failed = slices.Clip(f.failed)
+	c.holds = slices.Clip(f.holds)
 	c.env = map[string]pythonValue{}
 	for k, v := range f.env {
 		c.env[k] = v

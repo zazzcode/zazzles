@@ -46,7 +46,9 @@ returns was read as if the code after it still ran.
 8. **Long code stays fast.** Equal gaps of a guard are kept once. The gaps and the evidence of one value are kept once when there are more
    than 64, as JavaScript does. Before, they doubled with each branch that changed the value.
 9. A record has at most 32 failed conditions of one chain, because every record of the chain repeats them. A log record of a
-   configured value has all of them, because they tell that two branches exclude each other.
+   configured value has all of them, because they tell that two branches exclude each other. It has
+   no conditions of a helper that has returned: the code after the call runs in each of its branches. This also finds a log call after a
+   helper that sends the value under a plain `if`, which was missed before.
 
 ## Limits
 
@@ -57,6 +59,8 @@ returns was read as if the code after it still ran.
 - A check in an early branch counts for the code after it, also when one way goes around it: a helper that returns the value unchecked for
   one case, or a value that is set again after the check. The same holds for plain `if`, before and after this change. Such a path is
   `guarded`, and the decision model sees the code.
+- A log call after a chain is joined with a later branch that sends the value and returns, when an earlier branch stays open. The same
+  holds for nested `if` and `else`, before and after this change.
 - The bodies of `for … else`, `while … else` and `except*` are not read.
 
 ## Tests and acceptance

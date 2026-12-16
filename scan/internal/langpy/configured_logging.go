@@ -44,10 +44,19 @@ func (f *pythonFlow) configuredLogEmission(n *sitter.Node, levelArgument bool, n
 	}, paths)
 }
 
-// conditions is the context with every failed condition of a chain. A configured
-// value is logged only in a branch that does not exclude the one that sends it.
+// conditions is the context with the conditions that hold here, and no others. A
+// configured value is logged only where the branch that sends it is not excluded,
+// and a helper that has returned excludes nothing.
 func (f *pythonFlow) conditions() []analysis.Evidence {
-	return append(slices.Clone(f.context), f.failed...)
+	out := slices.DeleteFunc(slices.Clone(f.context), func(e analysis.Evidence) bool {
+		return (e.Kind == "branch_precondition" || e.Kind == "branch_false_precondition") && !slices.Contains(f.holds, e)
+	})
+	for _, e := range f.holds {
+		if !slices.Contains(out, e) {
+			out = append(out, e)
+		}
+	}
+	return out
 }
 
 func pythonKeywordValue(m *pythonModule, call *sitter.Node, nodes []*sitter.Node, values []pythonValue, key string) (*sitter.Node, pythonValue) {

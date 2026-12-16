@@ -239,6 +239,30 @@ func TestPythonElifBranchesExcludeEachOther(t *testing.T) {
 	}
 }
 
+// A helper that has returned excludes nothing: the log call after it also runs
+// when the helper sent the value.
+func TestPythonHelperBranchDoesNotExcludeALaterLog(t *testing.T) {
+	for _, tt := range []struct {
+		name, helper, after string
+		logged              bool
+	}{
+		{"elif sends and returns", "    if kind == 'none':\n        return None\n    elif kind == 'hook':\n        return requests.post(url, json={})\n    return None\n", "    logging.warning(url)\n", true},
+		{"if sends and returns", "    if kind == 'hook':\n        return requests.post(url, json={})\n    return None\n", "    logging.warning(url)\n", true},
+		{"excluded inside the helper", "    if kind == 'hook':\n        return requests.post(url, json={})\n    logging.warning(url)\n", "", false},
+		{"excluded inside, called twice", "    if kind == 'hook':\n        return requests.post(url, json={})\n    logging.warning(url)\n", "    send(url, k)\n", false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			r, err := Analyze(pythonFixture(t, map[string]string{"main.py": "import os, logging, requests\nfrom flask import Flask, request\napp = Flask(__name__)\ndef send(url, kind):\n" + tt.helper + "@app.get('/')\ndef entry():\n    k = request.args.get('k')\n    url = os.environ['HOOK_URL']\n    send(url, k)\n" + tt.after + "    return 'x'\n"}), "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Kind == "log_sink_candidate" }); got != tt.logged {
+				t.Errorf("log record = %v, want %v", got, tt.logged)
+			}
+		})
+	}
+}
+
 // The gaps of a late branch that returns stay on the entry.
 func TestPythonGapsOfAnEndedElifStayOnTheEntry(t *testing.T) {
 	r := elifReport(t, "    if k == 'a':\n        pass\n    elif k == 'b':\n        pass\n    elif k == 'c':\n        for i in range(3):\n            print(i)\n        return 'c'\n    return 'x'\n")

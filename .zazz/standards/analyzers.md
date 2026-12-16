@@ -37,8 +37,8 @@ A family can also record without judging. `outbound` is such an observation: it 
 
 ## Decide: change, bind, add a form, or create
 
-Before code that names a framework or library, read [the general rule first](scan-design.md#frameworks-and-libraries-the-general-rule-first).
-Then apply the [order of decisions](scan-design.md#when-something-is-not-detected). It may end in the shared engine: a missing
+Before code that names a framework or library, read [the general rule first](general-detection.md#frameworks-and-libraries-the-general-rule-first).
+Then apply the [order of decisions](general-detection.md#when-something-is-not-detected). It may end in the shared engine: a missing
 entry or a call that is not followed affects every analyzer and is fixed there. Otherwise take the first row that fits.
 
 | What you see | Do |
@@ -223,7 +223,7 @@ needed.
 - [ ] State the form as a pattern and find the lowest layer that can read it: engine, language package, then contract.
 - [ ] Extend the shared definition first when the form is new for every language, then bind it.
 - [ ] Keep the existing records, with the change off and on
-  ([following more code](scan-design.md#following-more-code-only-adds-records)).
+  ([following more code](tracing.md#following-more-code-only-adds-records)).
 - [ ] A new recognized control also needs a row in `analysispacks/protection_forms*.go`. That catalog covers JavaScript and TypeScript,
   and its page `docs/scan/protection-forms.md` is generated.
 - [ ] Update the coverage page: what is now read, and what still is not.

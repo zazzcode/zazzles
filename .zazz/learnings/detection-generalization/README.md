@@ -11,7 +11,7 @@ they were not written for. Code that uses a library outside the list can give no
 points to it ([what lists cost](package-knowledge.md#what-lists-of-libraries-cost-2026-12-15)).
 
 **Where the rules are.** These pages show why we believe something. What to do is in two standards:
-[scan design](../../standards/scan-design.md#the-goal-general-patterns-and-the-decision-model) (goal, order of decisions, what is
+[scan design](../../standards/general-detection.md#the-goal-general-patterns-and-the-decision-model) (goal, order of decisions, what is
 recorded, statuses, experiments) and [requests to the decision model](../../standards/decision-model-requests.md) (what is sent, how a
 question is written, how a change is measured). Nothing here approves work.
 
@@ -21,7 +21,7 @@ question is written, how a change is measured). Nothing here approves work.
 
 ## When something is not detected: how to decide
 
-[Scan design](../../standards/scan-design.md#when-something-is-not-detected) owns the order. First find the stage that fails, then try
+[Scan design](../../standards/general-detection.md#when-something-is-not-detected) owns the order. First find the stage that fails, then try
 the general ways before specific code. This is what each has given so far:
 
 | Step | What we know | Read |

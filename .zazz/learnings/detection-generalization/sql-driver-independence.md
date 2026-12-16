@@ -4,7 +4,7 @@
 PHP. With it Gemini got 26 of 27 injectable driver forms right, against 8 before, and confirmed no bound twin, on forms the
 implementers wrote; `gpt-6-luna` needed the bound parameter guard for that. Package origin
 complements it for calls that have no SQL text; in the scanner it covers MongoDB only. A driver needs no code. Supports
-[the goal](../../standards/scan-design.md#the-goal-general-patterns-and-the-decision-model).
+[the goal](../../standards/general-detection.md#the-goal-general-patterns-and-the-decision-model).
 
 2026-11-26. The measurements were made with overlays on `stage` `a5fe8c9`, so **"today" in a section below means before
 [specification 21](../../specifications/scan/detection-generalization/21-sql-text-records.md)**, which built the recorder

@@ -7,7 +7,7 @@ servers: [Express, Fastify and Hapi](#supported-http-boundary),
 [GraphQL](#bounded-apollo-graphql-analysis) and [gRPC](#bounded-nodejs-unary-grpc-analysis). Browser
 entries are in the [XSS guide](xss.md#stored-and-browser-analysis).
 
-**Before you add support for a framework or library,** read [the general rule first](../../../.zazz/standards/scan-design.md#frameworks-and-libraries-the-general-rule-first):
+**Before you add support for a framework or library,** read [the general rule first](../../../.zazz/standards/general-detection.md#frameworks-and-libraries-the-general-rule-first):
 find the pattern without the name, and let the name only add precision.
 
 Node acquisition adapters identify registrations, handlers and request fields. Shared `input_facts`

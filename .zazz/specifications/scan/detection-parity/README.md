@@ -11,7 +11,7 @@ merged and then stop.
 
 1. **General first.** The decision model and general patterns do the work, so that a new framework, database or library needs no
    scanner change ([contract, rule 0](contract.md#1-invariants);
-   [scan design](../../../standards/scan-design.md#the-goal-general-patterns-and-the-decision-model)).
+   [scan design](../../../standards/general-detection.md#the-goal-general-patterns-and-the-decision-model)).
 2. **Equal level.** The same code form gives the same kind of record in each language that has the form.
 3. **Nothing silent.** Where analysis stops, the report says where and what lies behind it.
 4. **Never less safe.** No known weakness is marked Protected, and no record is lost.

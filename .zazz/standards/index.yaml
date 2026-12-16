@@ -44,18 +44,46 @@ standards:
         - writing or changing a judge request, question or answer choices
         - changing saved fields, schemas, the packet or another saved-record contract
         - writing recommendations, strategies or strategy cards
-        - supporting a framework, library, driver or database in any language, or extending that support
-        - deciding what to do when something is not detected
-        - following calls, helpers or modules that the scanner did not follow before
         - designing, running or reporting a scanner experiment or paid measurement
     purpose: >-
-      Rules across weakness families for how Code Scan is designed: the goal of general patterns and the
-      decision model with as little framework or database specific code as possible, the order of
-      decisions when something is not detected, general patterns instead of sample
-      fixes, Go establishes facts and the decision model judges, following more code only adds records,
-      one rule for every programming language, facts literally true of the cited lines,
-      recall first with confidence that informs and never decides, experiment method, one judge per scan, findings.json as an additive contract for both readers,
-      delivery through the installer, and naming the database. The analysis guides own per-family rules.
+      Rules across weakness families for how Code Scan is designed: Go establishes facts and the decision
+      model judges, one rule for every programming language, facts literally true of the cited lines,
+      recall first with confidence that informs and never decides, experiment method, one judge per scan,
+      findings.json as an additive contract for both readers, delivery through the installer, and naming
+      the database. The analysis guides own per-family rules.
+
+  - file: general-detection.md
+    applies_to:
+      paths:
+        - scan/internal/langjs/
+        - scan/internal/langpy/
+        - scan/internal/langphp/
+        - scan/internal/analysispacks/
+        - docs/scan/
+        - .zazz/specifications/scan/
+      activities:
+        - supporting a framework, library, driver or database in any language, or extending that support
+        - deciding what to do when something is not detected
+        - fixing a miss or a false result that a sample application showed
+    purpose: >-
+      The general rule first: find the pattern without the name of a framework or library, test it on three
+      of them, and let a name only add precision. The order of decisions when something is not detected, and
+      patterns instead of sample fixes.
+
+  - file: tracing.md
+    applies_to:
+      paths:
+        - scan/internal/langjs/
+        - scan/internal/langpy/
+        - scan/internal/langphp/
+        - .zazz/specifications/scan/
+      activities:
+        - following calls, helpers or modules that the scanner did not follow before
+        - deciding when a value is protected, or what code the decision model gets
+        - briefing an agent that changes or reviews detection
+    purpose: >-
+      How far code is followed: start at the dangerous call, trace back only to collect code, the model
+      decides with a closed question, unread code is a limit. Following more code only adds records.
 
   - file: decision-model-requests.md
     applies_to:

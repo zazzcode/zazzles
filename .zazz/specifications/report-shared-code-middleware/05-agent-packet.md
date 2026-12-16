@@ -6,6 +6,14 @@ only. Lead with bounded contributors, local series log, no tracker.
 
 ## 0. Capability
 
+### Why we need this
+
+The report can show two related lines while the repair Agent sees a single task with
+pages of repeated peer information. It needs the other callers and their outcomes to
+plan the work, while keeping verification separate for each item.
+
+### What changes
+
 A repair session selecting one item sees its own evidence and can locate its function, other
 problems, callers, setting scope and recorded access observations. It knows what was omitted
 and which work it selected. Two lines can point to the same 42-entry roster. Each caller
@@ -96,10 +104,11 @@ explicitly scoped fixtures. M means modify and N means new.
   the linked card without moving the local line. Keep null distinct from an empty table. Use the same deduplicated origins table for member evidence
   references. Sort directories by ID and lists of indexes ascending. The closed 05 schema accepts nullable `middleware` on entries and response from day one.
   Define the complete occurrence and definition arrays from [design 2.4](design.md#24-middleware-registrations),
-  with exactly its fields and nullability. Reserve the separate nullable `middleware_context`
+  with exactly its fields and nullability, including required `phase`. Cover all allowed
+  phase and site pairs in the frozen schema so the 07 adapters can use it unchanged. Reserve the separate nullable `middleware_context`
   array per design section 5, including every caller and roster count and fragment field.
-  Validate a populated multiple-folder case against this schema before emitting null. Also admit the rule 3 notice specified in [06](06-middleware.md#4-decisions) in v2 from
-  the outset, alongside legacy and future notices. Emit null until 06. Pin a schema test with valid
+  Validate a populated multiple-folder case against this schema before emitting null. Also admit the framework-neutral rule 3 notice in [06](06-middleware.md#4-decisions)
+  from the outset, alongside legacy and future notices. Emit null until 06. Pin a schema test with valid
   non-null arrays, an unresolved occurrence and an invalid reference for relational checks. Use the same term for unrecorded facts throughout.
 - For `same_operation` cache the first 65 in work-ID order plus selected items. Filter self
   before taking the first 64 for each item, as `packetIndex.sameOperation` does. Keep per-item

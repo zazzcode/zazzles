@@ -1,50 +1,80 @@
 # Shared code in Code Scan results
 
+## Why we need this
+
+Code Scan already reads settings from the application it scans. The problem is where
+the results appear. For example, four settings from one Symfony project are attached
+to `ANY /admin` because it was the first available route. The person reading that route
+can mistake a project setting for an admin-only problem. The repair Agent gets the source
+location without a clear statement of reach.
+
+| Today | With this plan |
+| --- | --- |
+| A project option from `framework.yaml` appears under `/admin`. | Show it once under application settings, with the environment if known. Keep the original record and link from the route. |
+| A directory listing is enabled at `/ftp` only. | Keep it at `/ftp`. Reading a setting from configuration does not make it global. |
+| Forty-two routes reach two operations in one function. | Show both lines on one card. Each route links to its own outcome. |
+| A route names only its handler. | Show recorded middleware separately, with the definition when known and uncertainty where evidence ends. |
+
+There is no new settings file to maintain. Steps 01–07 use the findings Code Scan
+already produces. They add information about where those records belong and how routes
+are connected. They leave the original findings, decisions and model requests intact.
+
 A reader should find the worst problem, see what affects one route and reach every recorded
 caller of a function. The repair Agent needs the same facts to plan work and check callers
 individually. [Research](research-scan-data.md) traces the current data. The [design](design.md)
 defines the contract for both audiences.
 
 All documents in this directory form **one documentation PR** from `report-shared-code-middleware`
-to `stage`. It includes no implementation. The owner approved the delivery shape on 2026-12-16.
+to `stage`. It includes no implementation. Step 07 is included in this work package.
 Implementation requires a later assignment. Only the owner merges.
 
 ## Delivery order
 
-| Step | Part A · Scan data and repair Agent | Part B · What people see |
-| --- | --- | --- |
-| [00 · Performance](00-performance.md) | Establish cost before 01 and 02, repeat for every change and compare the integrated build with the original. | Measure opening and navigating the page and reading the exports. No product change. |
-| [01 · Settings](01-app-wide-settings.md) | Add normalized scope and proven project membership. Both readers validate. The packet still has its old shape. | Settings come first in HTML and text. Individual mounts stay local. |
-| [02 · Functions](02-functions.md) | Save one named definition and references from its uses. Both readers validate it. | JSON readers can identify the enclosing function. Existing pages and packets are unchanged by this step. |
-| [03 · Cards](03-shared-cards.md) | Compute homes in memory using the first two steps. Keep the saved shared rule at 1. | HTML and text show the three totals, cards, caller evidence and route links. |
-| [04 · Saved cards](04-saved-cards-and-sarif.md) | Rule 2 publishes the same memberships. Both readers reject broken references and incomplete cards. | SARIF groups across outcomes and preserves caller detail. HTML uses validated saved membership. |
-| [05 · Packet](05-agent-packet.md) | A v2 request brings homes, callers, scope and existing access facts into a compact response. Keep v1. | Installed guidance explains the evidence, limits and one-by-one checks. |
-| [06 · Middleware](06-middleware.md) | Rule 3 adds Express and Next.js registration facts and carries them into v2. | A route shows its recorded chain. Shared registrations link to callers and, where supported, folder comparisons. |
-| [07 · Further frameworks](07-other-frameworks.md) | Outline for Flask, Django and Symfony after 06. | Reuse the same route vocabulary after measuring coverage. |
-| [08 · Headers](08-security-headers.md) | Outline for a separate decision on missing header evidence after 01. | One qualified settings result where warranted, with unknown deployment behavior visible. |
+| Step | Why we need this | Part A · Scan data and repair Agent | Part B · What people see |
+| --- | --- | --- | --- |
+| [00 · Performance](00-performance.md) | A smaller file can still take longer to open. Measure both. | Establish cost before 01 and 02, repeat for every change and compare the integrated build with the original. | Measure opening and navigating the page and reading the exports. No product change. |
+| [01 · Scope of application settings](01-app-wide-settings.md) | Four project settings look like problems in one admin route. | Add normalized scope and proven project membership. Both readers validate. The packet still has its old shape. | Settings come first in HTML and text. Individual mounts stay local. |
+| [02 · Functions](02-functions.md) | Two lines in one function can look unrelated. | Save one named definition and references from its uses. Both readers validate it. | JSON readers can identify the enclosing function. Existing pages and packets are unchanged by this step. |
+| [03 · Cards](03-shared-cards.md) | A caller with a different outcome disappears under the first route. | Compute homes in memory using the first two steps. Keep the saved shared rule at 1. | HTML and text show the three totals, cards, caller evidence and route links. |
+| [04 · Saved cards](04-saved-cards-and-sarif.md) | Tools need the same membership and counts as the page. | Rule 2 publishes the same memberships. Both readers reject broken references and incomplete cards. | SARIF groups across outcomes and preserves caller detail. HTML uses validated saved membership. |
+| [05 · Packet](05-agent-packet.md) | Repeated peers obscure which callers need separate checks. | A v2 request brings homes, callers, scope and existing access facts into a compact response. Keep v1. | Installed guidance explains the evidence, limits and one-by-one checks. |
+| [06 · Middleware](06-middleware.md) | The handler alone does not explain which middleware is registered. | Rule 3 adds Express and Next.js registration facts and carries them into v2. | A route shows its recorded chain. Shared registrations link to callers and, where supported, folder comparisons. |
+| [07 · Further frameworks](07-other-frameworks.md) | Python hooks and PHP listeners attach to routes in different ways. | Extend rule 3 through three independent adapters after 06. | Show each recorded registration at its request or controller phase. |
+| [08 · Headers](08-security-headers.md) | A proxy can set a header that the application never mentions. | Outline for a separate decision on missing header evidence after 01. | One qualified settings result where warranted, with unknown deployment behavior visible. |
 
 Read 01 and 02 as independent inputs. Settings are useful immediately. Definition identity solves
 the ambiguity of assigned functions. Let both land before 03 so it has one base. Exercise the
 projection before persisting it. This separates navigation review from compatibility review.
 05 consumes that index and upgrades the installed guidance once. Splitting access into an early
 packet would force a second migration. 06 then extends an established representation.
-07 and 08 need their own evidence and owner-approved contracts before any implementation.
+[07](07-other-frameworks.md) uses that contract for three independent adapters.
+[Flask](07a-flask.md), [Django](07b-django.md) and [Symfony](07c-symfony.md) can land
+in any order after 06. This lets Django wait for a representative project without
+delaying Flask or Symfony. Only 08 remains an outline.
 
 ## Pull requests
 
 The first row is the entire current deliverable. [PR slices](../../standards/pr-slices.md#plan-the-slices-before-implementation)
-and [size settings](../../settings.yaml) apply per base. Estimates exclude fixtures. Steps 00,
-07 and 08 create no additional draft here. Performance evidence belongs with each measured PR.
+and [size settings](../../settings.yaml) apply per base. Estimates exclude fixtures. 00 is recurring verification and 08 is an outline.
+The rows after Documents describe future implementation only. Performance evidence belongs with each measured PR.
 
 | Slice | Branch | Base | Est. counted | Requires | Boundary check | State of `stage` after merge |
 | --- | --- | --- | ---: | --- | --- | --- |
-| Documents | `report-shared-code-middleware` | `stage` | 12 | Owner review | Only this directory, links and lint | Design, contracts and measurement protocol only |
+| Documents | `report-shared-code-middleware` | `stage` | 15 | Owner review | Only this directory, links and lint | Design, contracts and measurement protocol only |
 | 01 | `report-settings` | `stage` | 38 | Documents and baseline | Scope round trip and request parity | Settings separated, rule 1 and packet v1 |
 | 02 | `report-functions` | `stage` | 33 | Documents and baseline | Four language forms, both readers | Definition references available independently of 01 |
 | 03 | `report-cards` | `stage` | 23 | 01 and 02 merged | ID partition and accessible links | New HTML and text, old JSON membership and SARIF |
 | 04 | `report-card-index` | `report-cards` | 48 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
 | 05 | `report-packet` | `report-card-index` | 29 | 04 | Old and compact packets, installed guidance | v2 available, no inferred middleware |
-| 06 | `report-middleware` | `report-packet` | 56 | 05 | Rule 3, old reports, uncertain chains | Both audiences get recorded middleware |
+| 06 | `report-middleware` | `report-packet` | 56 | 05 | Rule 3, old reports, uncertain chains | Both audiences get Express and Next.js registrations |
+| 07a | `report-flask-hooks` | `stage` | 11 | 06 merged | App versus blueprint reach and mount ambiguity | Adds Flask request hooks to the report and v2 |
+| 07b | `report-django-middleware` | `stage` | 11 | 06 merged and a pinned Django sample for acceptance | Settings profile and URLconf binding | Adds configured Django request middleware |
+| 07c | `report-symfony-listeners` | `stage` | 11 | 06 merged | Listener phases and project boundary | Adds Symfony request and controller listeners |
+
+Each 07 row adds only its own support to whatever siblings have landed. No sibling
+changes the common wire format. Reconcile overlapping adapter files and guides against
+current `stage`. Rerun all landed siblings and the 06 controls. On the last sibling
+repeat [00](00-performance.md) against the original base.
 
 Estimates include the listed non-fixture paths even where some parity checks may stay
 untouched. At the size warning in 06, check the green boundary after native readers and
@@ -73,6 +103,7 @@ sequenceDiagram
     R->>V: 04 publish rule 2 membership
     V->>P: 05 compact packet by explicit request
     A->>V: 06 rule 3 registrations
+    A->>V: 07a, 07b and 07c add producers independently
     V->>R: Entry facts and links
     V->>P: Definition and order when recorded
 ```

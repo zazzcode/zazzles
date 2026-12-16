@@ -6,6 +6,14 @@ only. Lead with bounded contributors, local series log, no tracker.
 
 ## 0. Capability
 
+### Why we need this
+
+A route may name a handler without showing what is registered before it. Two order
+routes can share a login function while a checkout route has a different chain.
+Readers need to see the recorded difference without inferring what any function checks.
+
+### What changes
+
 Show which middleware was recorded for a route and where it was registered and defined.
 For example, “Runs requireLogin · 2 recorded routes · What it checks is not established.”
 List other entries in the folder with precise uncertainty. Keep actual problems inside a
@@ -72,6 +80,13 @@ explicitly scoped fixtures. M means modify and N means new.
   empty array only for a supported chain with no recorded registration. Preserve occurrences
   on entries with no findings. Keep metadata out of ID inputs, dispatch, `EntryAccess`,
   controls, gaps and request serialization.
+- Include the [phase matrix](design.md#24-middleware-registrations) in the first rule 3
+  schema and both validators. Save `handler_chain` for Express and `request` for Next.js.
+  Accept the 07 pairs in fixtures now. Reject missing, invalid and incompatible phases.
+  Show phase and registration site in HTML, text and v2 even when order is unknown.
+  Keep phase out of identity and group registration summaries by definition variant.
+  In `TestSharedCodeMiddleware` exercise a two-phase record on the same definition and
+  the shared negative corpus in both readers. Keep UI labels independent of adapters.
 - Translate registration facts at the adapter boundary only. Route arguments map to
   `route_argument`, router and app use sites to `router_registration` and
   `application_registration` and project middleware to `project_registration`.
@@ -123,8 +138,9 @@ explicitly scoped fixtures. M means modify and N means new.
   `sharedMiddlewareNote` from v1 because the report now records middleware. Keep general
   and selection notes. Do not add a string to v1's closed enum. Test the v1 and v2 notes
   on the same bytes in `TestScanPacketSharedPlaces` and `TestPacketV2Middleware`.
-  Say “Middleware is listed for Express and Next.js where recorded. What it checks is not
-  established. No recorded middleware does not establish absence.” Label conditional and
+  Use the same v2 sentence from 05 onward when rule 3 is present. “Only recorded
+  registrations are shown. What they check is not established. Others may exist.”
+  List supported frameworks and registration forms in the guide for the installed release. Label conditional and
   unresolved chains separately. Use a recording-unavailable note on earlier rules.
 
 ## 5. Agent implementation rules
@@ -204,7 +220,7 @@ Names in section 6 are proposed tests unless identified as existing or manual.
 2. Collect registrations alongside existing visits. Intern reachable definitions after selection.
 3. Add rule 3, schema and two independent readers together. Replay mutation and old cases.
 4. Project entry facts, summaries, roster and packet. Update guidance and check installation.
-5. Run the folder audit, parity and final integrated performance comparison.
+5. Run the folder audit, parity and 06 performance checkpoint. The last 07 sibling repeats the cumulative check.
 
 **Starting shapes** · An adapter returns occurrence facts. Shared analysis indexes immutable
 references by definition and folder. The packet joins selected entries to that directory. Internal names are adaptable. Section 2 is binding.

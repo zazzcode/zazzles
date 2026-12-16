@@ -1,5 +1,12 @@
 # One home for each Code Scan problem
 
+## Why we need this
+
+A configuration record needs a route ID in today's report. That can make a whole-project
+setting look local to the first route. A function can have the opposite problem. Its
+evidence is spread over many callers, each with a different outcome. Readers need to
+tell where a problem belongs without losing the exceptions.
+
 A reader starting at a route should see what needs attention there, including links to everything recorded elsewhere that concerns it. A reader starting at a
 function should see which lines, values and routes need separate checks. Both views and the repair packet use the same membership.
 
@@ -149,23 +156,38 @@ successor tests for AC-M1 through AC-M4.
   "entries":[{"id":"e1","middleware":[
     {"applied_by":{"kind":"route_argument","sha256":"fedc…",
        "span":{"file":"src/routes.js","start_line":22,"end_line":22,"start_byte":310,"end_byte":317}},
-     "resolution":"resolved","middleware_id":"mw:v1:123…","order":0,
+     "phase":"handler_chain","resolution":"resolved","middleware_id":"mw:v1:123…","order":0,
      "import_name":null,"gap":null}
   ]}]
 }
 ```
 
-`applied_by.kind` is `route_argument`, `router_registration`, `application_registration` or `project_registration`. Resolution is one of the following. All keys in an occurrence are required.
+`applied_by.kind` is `route_argument`, `router_registration`, `application_registration` or `project_registration`. All keys in an occurrence are required.
+The planned rule 3 and packet v2 include `phase` from their first release. A registration
+describes a configured relationship. An earlier callback may end processing. It does
+not prove invocation on any individual request.
+
+| Phase | Allowed registration kinds | Reader label |
+| --- | --- | --- |
+| `handler_chain` | Route argument, router or application | Handler chain |
+| `request` | Application, router or project | Request phase |
+| `controller` | Project | Controller phase |
+
+06 uses handler chain for Express and request for Next.js. The
+[07 contracts](07-other-frameworks.md) distinguish request hooks from controller listeners.
+Both readers reject missing or unknown phases and invalid combinations in known rules.
+Show phase on the occurrence in HTML, text and v2. Preserve repeats across phases even
+when a definition is interned once. Apply the following resolution rules.
 
 | Resolution | Meaning and permitted fields |
 | --- | --- |
-| `resolved` | A required directory reference names the function that runs. Import and gap are null. A nullable name permits an inline definition. |
+| `resolved` | A required directory reference names the registered callable. Import and gap are null. A nullable name permits an inline definition. |
 | `external` | A required import label identifies a library. No local definition reference or gap. |
 | `conditional` | Execution depends on a condition, loop, spread or other unproved registration. No reference, import, order or gap. |
 | `unresolved` | No reference, import or order. Require a gap code from `binding_unknown`, `mount_unknown` or `matcher_unknown`. |
 
 Omitted entry array means unrecorded. An empty one means no registration recorded within the supported analysis. Neither asserts absence. Preserve repeats. Assign
-contiguous zero-based order only to a fully determined unconditional chain, in execution order. Otherwise every order is null and use deterministic source order for
+contiguous zero-based order only to a fully determined unconditional chain, in configured order across phases. Otherwise every order is null and use deterministic source order for
 display labelled “Order unknown”. A factory distinguishes argument lists by the digest of the exact parenthesized source bytes. Use null for a plain function. This
 avoids copying arguments into every entry. Distinct dynamic bindings that cannot be separated stay unresolved. Inline registrations may be shown on their entries
 but never pooled as shared definitions. Record an optional `inline:true` on such a directory row and include its registration coordinate in its identity.
@@ -176,8 +198,10 @@ by the actual enclosing definition, never by the name or the list of routes. A r
 handler use IDs under every registration as proposed in 06c. That product grows with both chain length and handler size and implies ownership.
 
 Use proven application roots even in the absence of settings, following [06](06-middleware.md#4-decisions).
-Neighbors use the same directory of `entry.location.span.file` within a compatible known application boundary. Compare only entries with recorded chains. Exclude
-uncertain chains from negative lists. Distinguish “No middleware recorded” from “Other middleware recorded”. Use “Runs prepare” only for a resolved registration and
+Neighbors require the same recorded framework and use the same directory of `entry.location.span.file` within a compatible known application boundary. Compare only entries with recorded chains covering the same supported registration family.
+For 07 limit comparisons to definite, fully ordered or explicitly empty chains. Never
+compare a partial phase against a complete chain. Exclude
+uncertain chains from negative lists. Distinguish “No middleware recorded” from “Other middleware recorded”. For 07 use “Registered · prepare” with phase. For 06 use “Runs prepare” only for a resolved registration and
 “prepare is not recorded for these routes” for the comparison. Include “What it checks is not established”. Give no status. When the application is unknown, show
 the folder roster without a comparison. Index directory rosters once and refer to them from summaries. Show at most ten examples per comparison with an exact
 remainder and a link to the complete folder roster, where each entry lists its own chain. No per-entry `sibling_of` fan-out. Use a stable

@@ -278,6 +278,9 @@ it is merged. Record approval and merge separately.
    parent. Run clean installs, behavior
    tests and both audit scopes. Compare each head with its parent and the
    original baseline. Keep failures and remaining findings visible.
+   For a Code Scan item whose packet lists `shared_places`, plan the drafts
+   with the installed [shared-code guide](../../agent/assets/remediate/references/shared-code.md): it says when a repair at the shared
+   place comes first in its own draft and how each caller is proved.
 3. With publication authority, open **draft PRs only**, including design PRs.
    For two viable, mutually exclusive fixes, branch both from the same parent.
    Cross-link the drafts. Compare the pros and cons, compatibility, remaining

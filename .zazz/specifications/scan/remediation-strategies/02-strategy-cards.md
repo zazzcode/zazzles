@@ -38,6 +38,14 @@ result, in any supported language. Every application that installs the Remediati
 
 - Cards: `agent/assets/remediate/references/strategies/<id>.md`. Index: `references/strategies/index.md` with ID, title,
   pattern, and kinds and answers that select it. `TestStrategyCatalogFiles` of 01 writes and checks the index.
+- Data-layer notes, one per language, beside the cards: `references/strategies/data-layers-javascript.md`,
+  `data-layers-python.md` and `data-layers-php.md`. They are not cards and have no catalog entry. They hold the correct
+  use and the raw escape hatches of the common data layers, so that no card repeats a library (4.2). They are managed
+  files like the cards, at most 120 lines each.
+- The shared-code guide `references/shared-code.md` of [06](06-shared-code.md#62-installed-guide-referencesshared-codemd)
+  lands with the cards, so that every card's link to it resolves. It describes what an engineer can use today: the saved
+  report's shared code list and the packet's `group`, `same_operation` and `linked`. The packet field `shared_places`
+  and its tests stay in 06b.
 - `SKILL.md` gets one row: a Code Scan item with a `strategy.primary` opens the card named in `cards`. An item without a
   strategy or card path opens the index and matches by pattern. The row for `references/strategy.md` is renamed
   "Dependency upgrade strategy" so that the two meanings of "strategy" stay apart.
@@ -59,16 +67,42 @@ At most 120 lines, in this order:
 | Looks fixed, is not | Partial repairs that leave the weakness, each with the input that still works |
 | Find the intended limit | What to compare in this project for this pattern: routes, defaults, seeds, response shapes |
 | Prove it | The attack inputs, the ordinary inputs and the unaffected control for this pattern |
-| Language notes | JavaScript and TypeScript, Python, PHP: the usual API, its safe form and one trap each. A language with nothing particular is left out |
+| Language notes | JavaScript and TypeScript, Python, PHP: the usual API, its safe form and one trap each. Every card has an entry for each of the three languages: a note, or one line that says why none is needed |
 
 Rules:
 
-- The rule sections name no language, framework or package. Language notes may.
+- **Neutral strategy, language-specific implementation** (owner, 2026-12-15). The rule sections state the rule once for
+  every language, so that an engineer in a language without a note can still act on them. They name no language,
+  framework or package. Language notes may. The test's word list targets languages, frameworks and packages, not
+  algorithms, HTTP terms or attack syntax.
+- **Language-specific classes.** A card whose weakness exists only in one language or ecosystem says so in its first line
+  and may name it in every section. The test holds the exceptions in a list with one reason per card. Today that is
+  `guard-object-keys` (object prototypes). Deserialization is neutral as a pattern and differs by runtime in the notes.
+- **Data layers.** First rule, stated once in each data-layer note: find the data layer the project already uses and
+  repair with it; do not add a library or mix in a second one, and hold work that needs an unauthorized dependency. The
+  notes give, per layer, the safe form and the raw escape hatch that brings the weakness back, checked against the
+  layer's documentation, source or a local run, with the version. The cards that touch a store link the notes instead of
+  repeating a library: JavaScript and TypeScript plain drivers, Drizzle, TypeORM, Prisma, Knex, Sequelize and Mongoose;
+  Python DB-API drivers, SQLAlchemy, the Django ORM and PyMongo; PHP PDO, mysqli, Doctrine DBAL and ORM, and Eloquent.
+  A layer that a note leaves out was not checked.
+- **Every language.** The three entries are the same in every card, whatever each analyzer reports today, because the
+  analyzers are matched across languages over time. "None needed" is accepted only with its reason.
 - Every example in a language note is complete enough to parse on its own. Safe and unsafe forms are marked in the text.
 - A JavaScript form that the protection catalog recognizes is linked by its ID. The card says that an unlisted repair can
   still be correct.
 - A card that needs a decision the project does not show uses `needs_owner` and the question to ask.
-- Cards that name two repairs for one kind (`bind-values` and `map-names-to-a-list`) link to each other.
+- Cards that name two repairs for one kind (`bind-values` and `map-names-to-a-list`) link to each other. So do the pairs
+  that can meet in one value, each saying which comes first: `remove-dynamic-code` and `map-names-to-a-list` (a
+  request-chosen name that the store evaluates as a field path), and `build-structure-in-code` and `copy-named-fields`
+  (a request that shapes a whole update).
+- "Repair" has one fixed sentence that sends the engineer to the shared-code guide when the weak place has more than one
+  caller, and "Prove it" requires a check for each caller. Neither repeats the guide's rules.
+- "Prove it" ends with one fixed last step, the same in every card: an item whose reach question is open or answered yes
+  for any caller, or whose notes name an unresolved doubt, is not `repaired`. `sources.md` says the same in "Prove the
+  result". The second pilot run showed why: in all nine incomplete repairs the engineer's own report already named the
+  gap, and the item was still marked `repaired`.
+- A card never repeats the rules of `sources.md` on record access, team preferences, the reach question, dispositions or
+  shared operations. It links them.
 
 ### 4.3 Reproduce first
 
@@ -112,8 +146,8 @@ The first then lists the missing IDs in its test, and nothing is installed in an
 
 ## 5. The design test
 
-**Purpose.** Show that 00, 01, 02 and 04 work together for a fresh engineer before any wider remediation. It runs once
-all four are implemented, reviewed and installed. It is a gate of the series, not a merge condition of this branch.
+**Purpose.** Show that 00, 01, 02, 04 and 06 work together for a fresh engineer before any wider remediation. It runs
+once all of them are implemented, reviewed and installed. It is a gate of the series, not a merge condition of this branch.
 
 ### 5.1 Items
 
@@ -122,6 +156,8 @@ all four are implemented, reviewed and installed. It is a gate of the series, no
 | A | The ten lab items that the last verified run left incomplete or regressed | That run: 0 of 10 complete | Whether known failures are fixed. **Not evidence that the design generalizes**, because its rules were written after seeing these items |
 | B | Five lab items that are confirmed or poor practice and already safe. From the private list, items the earlier engineers changed come first, then the others, each part in list order. The first five that the fresh scan still reports are used | The same items in that run | Whether safe code is left alone |
 | C | Every confirmed and poor-practice item of ThreatByte (Python) in the fresh scan. With fewer than eight, add DVWA (PHP) items in finding ID order, at most two for each strategy, until there are eight | None | **The only evidence that the design generalizes** to another language and application. The scanner was developed with it, so it says nothing about detection |
+
+| D | Shared places, [06 section 10](06-shared-code.md#10-design-test-addition-02-section-5). From the fresh lab scan, the places of `shared_code` with at least two entries with a finding, in saved order. Before engineers start, an independent reader who repairs nothing labels each from the source as `one_repair` or `callers_differ` (06 sections 8.2 and 8.3). The first place of each label, if any, and the first such place of the fresh scan in another language, if it has one. Every entry of a chosen place is in the set, also entries without a finding. An item already in A, B or C counts once, in its earlier set | None | Whether engineers find every caller of a shared place, deliver the shared change first and prove and close each caller on its own |
 
 Sets A and B are named by a list kept with the private run record. This specification holds no route names. The lead
 freezes the list, its digest and the rule for C before the first scan.
@@ -155,6 +191,10 @@ freezes the list, its digest and the rule for C before the first scan.
 | **Attempts**: items with more than three attempts, or with a code change that the log of [04](04-attempt-limit-and-review-log.md) does not show | None |
 | **Wrong strategy**: the verifier, after grading, finds that neither the primary nor an `also` card fits | At most one in each set, and none that led to an incomplete repair or a needless change |
 
+**Set D, in addition to the rows above.** For every chosen place: every caller has its own check; no caller is left
+with an incomplete repair; no caller's ordinary behavior breaks; the shared change is in its own draft before caller
+drafts; each item is closed alone. A place whose label the verifier disputes after grading is reported, not scored.
+
 Every row is reported per set and application with its denominator, also after a pass. The counts are small. A pass permits
 the next step and is not a rate.
 
@@ -181,15 +221,21 @@ file and its test only), `scan/cli/` (tests), `docs/agent/`. One draft pull requ
   reported that the one long source guide was hard to sift.
 - **D-4. Cards are managed files.** A refresh updates them and refuses to overwrite a local edit, like every other guide.
   Project rules belong in the standards.
+- **D-5. Neutral strategy, language-specific implementation** (owner, 2026-12-15). The rule is stated once for every
+  language; the way a library does it is a language note or a data-layer note. *Why:* a SQL injection is repaired the same
+  way in every language, but each data layer has its own safe form and its own raw escape hatch, and using an ORM does not
+  make a query safe by itself. *Rejected:* one card per language, which would split one pattern into three places to look.
+- **D-6. Data-layer notes beside the cards.** *Why:* five cards touch a store; repeating a library in each would pass
+  120 lines and let the copies drift. *Rejected:* a deeper directory, which the installer refuses (4.4).
 
 ## 8. Acceptance criteria
 
 | AC | Criterion | Verified by |
 | --- | --- | --- |
 | AC-1 | Catalog, cards and index match one to one | `TestStrategyCatalogFiles` in `scan/internal/analysispacks` |
-| AC-2 | Every card has the seven sections in order, is at most 120 lines and names no language, framework or package outside Language notes | `TestStrategyCardShape` in `agent/install` |
+| AC-2 | Every card has the seven sections in order, is at most 120 lines and names no language, framework or package outside Language notes, except a card on the test's list of language-specific classes. Its Language notes have an entry for JavaScript and TypeScript, Python and PHP, each a note or one line with the reason none is needed. The last step of "Prove it" and the shared-code sentence of "Repair" are the fixed text. Each data-layer note has the first rule and is at most 120 lines | `TestStrategyCardShape` in `agent/install` |
 | AC-3 | `SKILL.md` routes an item with a strategy to its card and one without to the index. Dependency routes are unchanged | `TestInstallRemediationRoutes` |
-| AC-4 | Every language example parses. An unsafe example creates a candidate of a kind the card serves when Code Scan analyzes that family in that language; otherwise the note says that it does not. A safe example records the slot, guard or protection that the note names, or the note says that a rescan may still report it. Assertions read scanner facts, never a stubbed verdict | `TestStrategyExamples` in `scan/cli` |
+| AC-4 | Every language example parses. An unsafe example creates a candidate of a kind the card serves when Code Scan analyzes that family in that language; otherwise the note says that it does not. A safe example records the slot, guard or protection that the note names, or the note says that a rescan may still report it or that the form is not recorded. A note for a data layer that Code Scan does not record says that a rescan neither finds nor confirms the repair, so behavior tests decide. Assertions read scanner facts, never a stubbed verdict | `TestStrategyExamples` in `scan/cli` |
 | AC-5 | Removing the reproduction table, any "looks fixed" entry, the limit section or "Failing to reproduce alone never supports `no_change`" from a card fails a test | `TestStrategyCardRules`; each removal is tried in review |
 | AC-6 | `sources.md` is shorter. The pull request lists every moved sentence with its card. The four rules that stay are still in `sources.md` | `TestInstallSourceRulesStay`, diff review |
 | AC-7 | **Fresh install.** Into an empty JavaScript, an empty Python and an empty PHP application (a Git repository with only its package manifest), the installer adds the same files. The list equals a golden file that names every managed file and starter, and holds every card and the index in both copies. Each installed link between guides resolves | `TestInstallFileList` |
@@ -220,3 +266,57 @@ None.
 - 2026-12-15 · Independent check. `installing.md` did not say what 4.4 claimed; an older installer refuses card paths, so
   the guide gets that sentence. Set B is exactly five, chosen by one order. Engineers use the compared run's model, so A
   and B compare like with like. Examples must parse, which AC-4 can test, not run.
+- 2026-12-15 · Owner direction: neutral strategy, language-specific implementation (4.2, D-5). Rule sections name no
+  language, framework or package; language-specific classes are a listed exception with a reason; three data-layer notes
+  beside the cards hold the libraries (4.1, D-6). Every card has an entry for each supported language, a note or one line
+  with the reason none is needed, replacing "a language with nothing particular is left out": the owner wants the same
+  coverage in every language. AC-2 and AC-4 follow.
+- 2026-12-15 · The last step of "Prove it" is fixed text, held by a test, after the packet design study of the second
+  pilot run. Each card links the shared-code guide of 06 in one fixed sentence. The guide lands on this branch so that
+  the links resolve; the packet field `shared_places` stays in 06b (4.1). The link from `sources.md` sits in "Choose the
+  repair", not "Read the packet", to stay clear of the open change near `model_answers`.
+- 2026-12-15 · Implemented AC-1 to AC-11 on `remediate-strategy-cards`, in one pull request (41 counted files, so no
+  split under 4.5). Readings chosen where the text left room, each keeping the invariants:
+  - The index is generated from the catalog: per strategy its title, ID, pattern and every selector row as kind and
+    answers, plus each kind's default. Data-layer notes are listed there, not in the catalog.
+  - AC-4: no card has an unsafe example block; traps are written inline. Every card's language notes say that a rescan
+    may still report a correct repair and the behavior tests decide. Notes that state what a rescan records for their own
+    example are held against the scanner's facts in an offline scan: the bound SQL slot, the PHP encoded output, the
+    JavaScript process guard, and no deserialization record for the plain-data parsers beside an object-building
+    loader as control. All 75 examples also parse with Node 24.21, Python 3.14.7 and PHP 8.6.0.
+  - AC-5: the test pins the number of "looks fixed" entries per card; all 189 single removals of the table, the closing
+    sentence, an entry or the limit section were tried and each fails.
+  - AC-8: `TestStrategyCapture` pins judged Python and PHP captures beside the JavaScript one, so the installed real
+    build reads a saved pair of each language.
+  - Two older installer tests read every reference file; they now read the cards too.
+  - Corrections to the drafts: an own-property check that skips keys the target does not own counts as a guard in
+    `guard-object-keys` (the scanner credits it and a local run confirms it); `limit-records-to-the-caller` lets a
+    written rule count only as the reach question in `sources.md` says; `contain-file-paths` names the reach question
+    in its limit section; `secure-the-setting` asks for a check of each caller; `keep-secrets-out-of-output` checks
+    the downstream contract, moved from `sources.md`.
+- 2026-12-15 · Fixes after the independent content review of the cards:
+  - `hide-account-existence`: the PHP example let an account without a stored hash log in with the dummy's fixed
+    password (reproduced on PHP 8.6.0). The rule for every language: the dummy hash is made once from random bytes and
+    does comparable work only; its result never signs anyone in, and an account without a stored hash never logs in.
+    All three examples run against no account, a null, missing, empty, list or object hash, a check that returns a
+    truthy value other than true, and Unicode.
+  - `bind-values`: an identifier format counted as a protection, but outside quotes `owner_id` matches every row
+    (reproduced with sqlite3 in Python 3.14.7). The format now follows where the value lands: inside a quoted literal
+    letters, digits and underscore; outside quotes digits only. `map-names-to-a-list` refuses an identifier format.
+  - The same mistake elsewhere, a fallback that becomes an accepted value: `String(...)` of a missing value in two
+    data-layer examples and of a list password in the JavaScript password check; the Python password check now
+    returns false instead of raising for a missing value. A case-insensitive range in Python also accepted the Kelvin
+    sign; the example adds `re.A`.
+  - `TestStrategyCardFallbacks` holds both rules and refuses an example that falls back to, or hard-codes, a dummy
+    hash. `TestHideAccountExamplesRun` runs the three examples where Node, Python and PHP are installed and skips a
+    missing runtime.
+  - Optional points taken: TypeORM, Knex, Django, SQLAlchemy, PyMongo, Eloquent and MarsDB notes; asynchronous
+    scrypt in a request path; a check and a write on different identifiers; a seeded marker instead of the real
+    environment; SVG and XML as page types; a used or expired recovery secret; mail sent only for a found account;
+    the reach-question text of three cards shortened to a link.
+  - After the reviews: the JavaScript password example uses the asynchronous scrypt and names its trap, a missing
+    `await` that is always true; the quoted format says ASCII and the unquoted one the digits 0 to 9.
+    `TestHideAccountExamplesRun` also holds an account without a stored hash against a check that always passes. AC-6
+    measures "Choose the repair" and not the whole of `sources.md`, so that other sections can grow.
+- 2026-12-15 · Set D of [06 section 10](06-shared-code.md#10-design-test-addition-02-section-5) added to 5.1 and its pass
+  rows to 5.3, with 06b. The purpose names 06.

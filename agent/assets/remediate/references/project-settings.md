@@ -26,11 +26,31 @@ behavior, error mapping, tests and exceptions. Resolve conflicting rules
 with the project before relying on them. Check one matching and one unrelated
 change. Link the applicable rule in the PR and commit it with the target.
 
-Fresh installs seed logging, validation, query binding and text output rules.
+Fresh installs seed a README for the folder, team preferences, and rules for
+logging, validation, query binding, document queries and text output.
 Updates restore missing starter files and preserve existing files. Review new
-routes against a customized index. A file outside the index is inactive.
-To retire a starter, remove its route and preserve the project's decision.
+routes against a customized index. A file outside the index is inactive,
+except `project-preferences.md`, which is always read. To retire a topic
+starter, remove its route and preserve the project's decision.
 Installer verification covers managed files. It cannot validate local policy.
+
+## Set team preferences
+
+`.zazzles/standards/project-preferences.md` holds how code is written in
+this project: record access, data layer, dependencies and who approves
+them, validation and errors, tests, style, places not to edit and
+compatibility. Read it before planning or changing code, whether or not
+the index routes it. Each entry starts as `Not decided`, which means
+unknown. Look in the project for the answer, follow what it shows and cite
+it. When it shows nothing, record a question, take the narrowest choice
+that keeps existing callers working and propose an answer; for records,
+follow the [reach rule](sources.md#check-what-a-plain-value-reaches). An
+entry left `Not decided` never stops the work. The agent never fills in an
+answer. To stop using an entry, the team sets it back to `Not decided`.
+A preference cannot permit closing, hiding or skipping a finding, lower a
+repair rule or switch off verification. Record such a conflict and follow
+the remediation guide. The file is tracked with the application, so it holds no
+secrets.
 
 ## Change logging policy
 

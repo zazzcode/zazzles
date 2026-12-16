@@ -2,7 +2,7 @@
 
 [Strategy options](detection-generalization-strategy.md) · [Series of
 specifications](../specifications/scan/detection-generalization/README.md) · [Scanner
-comparison](../../docs/scan/scanner-comparison.md#what-code-scan-misses) · [Comparison
+comparison](scanner-comparison.md#what-code-scan-misses) · [Comparison
 rows](juice-shop-comparison-rows.json)
 
 2026-11-25. Research only: no scanner change and no paid model call. Scanner source at `021bad2`. Its

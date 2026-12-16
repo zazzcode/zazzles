@@ -1,0 +1,112 @@
+{
+  "account_enumeration_candidate": {
+    "family": "account",
+    "facts": "enumeration",
+    "claim": "account_enumeration"
+  },
+  "authorization_candidate": {
+    "family": "authorization",
+    "facts": "authorization",
+    "claim": "authorization"
+  },
+  "code_execution_candidate": {
+    "family": "code",
+    "facts": "code",
+    "claim": "code"
+  },
+  "command_execution_candidate": {
+    "family": "command",
+    "facts": "command",
+    "claim": "command_execution"
+  },
+  "configuration_candidate": {
+    "family": "configuration",
+    "facts": "configuration",
+    "claim": "configuration"
+  },
+  "deserialization_candidate": {
+    "family": "deserialization",
+    "facts": "deserialization",
+    "claim": "deserialization"
+  },
+  "file_upload_candidate": {
+    "family": "upload",
+    "facts": "upload",
+    "claim": "upload"
+  },
+  "info_exposure_candidate": {
+    "family": "exposure",
+    "facts": "exposure",
+    "claim": "exposure"
+  },
+  "input_validation_candidate": {
+    "family": "input-validation",
+    "facts": "",
+    "claim": "validation"
+  },
+  "log_sink_candidate": {
+    "family": "logging",
+    "facts": "",
+    "claim": "log_sink"
+  },
+  "mass_assignment_candidate": {
+    "family": "mass-assignment",
+    "facts": "mass_assignment",
+    "claim": "mass_assignment"
+  },
+  "nosql_query_candidate": {
+    "family": "nosql",
+    "facts": "",
+    "claim": "injection"
+  },
+  "open_redirect_candidate": {
+    "family": "redirect",
+    "facts": "redirect",
+    "claim": "redirect"
+  },
+  "outbound_http_candidate": {
+    "family": "outbound",
+    "facts": "outbound",
+    "claim": "outbound_http"
+  },
+  "password_hash_candidate": {
+    "family": "account",
+    "facts": "password_hash",
+    "claim": "password_hash"
+  },
+  "path_traversal_candidate": {
+    "family": "path",
+    "facts": "path",
+    "claim": "path_traversal"
+  },
+  "prototype_write_candidate": {
+    "family": "pollution",
+    "facts": "pollution",
+    "claim": "pollution"
+  },
+  "recovery_delivery_candidate": {
+    "family": "account",
+    "facts": "recovery",
+    "claim": "recovery_delivery"
+  },
+  "sql_query_candidate": {
+    "family": "sql",
+    "facts": "",
+    "claim": "injection"
+  },
+  "ssrf_candidate": {
+    "family": "ssrf",
+    "facts": "outbound",
+    "claim": "ssrf"
+  },
+  "template_injection_candidate": {
+    "family": "code",
+    "facts": "code",
+    "claim": "code"
+  },
+  "xss_candidate": {
+    "family": "xss",
+    "facts": "xss",
+    "claim": "xss"
+  }
+}

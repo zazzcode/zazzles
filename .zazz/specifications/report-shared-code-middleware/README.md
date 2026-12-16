@@ -24,8 +24,22 @@ caller of a function. The repair Agent needs the same facts to plan work and che
 individually. [Research](research-scan-data.md) traces the current data. The [design](design.md)
 defines the contract for both audiences.
 
-All documents in this directory form **one documentation PR** from `report-shared-code-middleware`
-to `stage`. It includes no implementation. Step 07 is included in this work package.
+## How to read this work bundle
+
+This **work bundle** brings together the material needed to review one outcome. This
+implementation plan is the starting point. Each **slice** below is a change a reviewer
+can assess on its own. A broader initiative can contain several work bundles.
+
+| Review question | Start here |
+| --- | --- |
+| Why does the Agent lose the scope or function name? | [Source-to-packet research](research-scan-data.md#1-where-does-each-fact-go) |
+| Who owns each fact, and how does it travel? | [Data contract](design.md#2-data-contract) and [assembly and lifetime](design.md#construction-and-lifetime) |
+| What does a reader see and where can they go? | [Report layout](design.md#4-the-report-for-people) and [route-to-card flow](design.md#reading-and-returning) |
+| How do we know the change helped? | [Measurement protocol](00-performance.md) and the acceptance tests in each linked specification |
+
+One draft from `report-shared-code-middleware` to `stage` contains the work bundle
+and the planning skill and template guidance used to describe it. The draft contains
+no product implementation. Step 07 includes three full specifications.
 Implementation requires a later assignment. Only the owner merges.
 
 ## Delivery order
@@ -68,7 +82,7 @@ The rows after Documents describe future implementation only. Performance eviden
 
 | Slice | Branch | Base | Est. counted | Requires | Boundary check | State of `stage` after merge |
 | --- | --- | --- | ---: | --- | --- | --- |
-| Documents | `report-shared-code-middleware` | `stage` | 15 | Owner review | Only this directory, links and lint | Design, contracts and measurement protocol only |
+| Documents | `report-shared-code-middleware` | `stage` | 19 | Owner review | 15 bundle documents, planning skill and two specification templates, links and lint | Design, contracts and measurement protocol only |
 | 01 | `report-settings` | `stage` | 38 | Documents and baseline | Scope round trip and request parity | Settings separated, rule 1 and packet v1 |
 | 02 | `report-functions` | `stage` | 33 | Documents and baseline | Four language forms, both readers | Definition references available independently of 01 |
 | 03 | `report-cards` | `stage` | 23 | 01 and 02 merged | ID partition and accessible links | New HTML and text, old JSON membership and SARIF |
@@ -132,7 +146,7 @@ sequenceDiagram
 | 10 | A directly openable file reached through one other page belongs with that page, with a direct-access note. |
 | 11 | A setting specific to one route stays there. |
 
-The owner included Flask, Django and Symfony in the work package and kept the missing
+The owner included Flask, Django and Symfony in the work bundle and kept the missing
 header proposal as an outline. Every slice begins with the problem it solves.
 
 The owner asked for a separate measurement contract and for improvements where possible.

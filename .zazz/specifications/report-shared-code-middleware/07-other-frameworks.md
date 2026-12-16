@@ -9,7 +9,7 @@ Showing all three as ordinary calls from the handler would hide when and where t
 
 ## Work included
 
-The three contracts belong to this work package. Each is independently reviewable after
+The three contracts belong to this work bundle. Each is independently reviewable after
 [06](06-middleware.md). This page is their shared reference. It requires no separate branch.
 
 | Contract | Why the adapter needs its own rules | First supported observation |

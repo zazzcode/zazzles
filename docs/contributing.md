@@ -87,7 +87,9 @@ See the [Markdown lint guide](markdown-linting.md) for the local command and the
 
 1. `check` classifies the Git diff with [`tools/testselect`](../tools/testselect/main.go) and runs
    Markdown lint. It also lints shipped `agent/assets` Markdown and checks installer shell syntax
-   when those paths are selected.
+   when those paths are selected. A documentation-only change to a page that a tool's
+   documentation tests read, such as [`automation.md`](automation.md), runs those tests here.
+   They need `jq` and `bash`, as do the same tests in `go test ./...`.
 2. `build` runs Go formatting, vet and the application builds, including the CGo-free Audit
    build. It checks affected packages even when they have no tests.
 3. `test (audit)`, `test (scan)`, `test (scan-judge)`, `test (agent)` and, when selected,

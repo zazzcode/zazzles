@@ -1,6 +1,6 @@
 # Architecture
 
-**Implemented architecture, updated 2026-11-18; overview added 2026-12-01.** This document owns package responsibilities,
+**Implemented architecture.** Analyzers, packs, protocols and package tables were checked against `stage` on 2026-12-15. This document owns package responsibilities,
 terminology and pipeline boundaries. Planned components are labeled explicitly. Product direction
 lives in [project.md](../project.md), decisions in the [proposal](../project/03-jev-design-proposal.md),
 and delivery order in the [implementation plan](../project/implementation-plan.md). The topic
@@ -54,10 +54,9 @@ steps cut offline scans from 64.16 s to 9.89 s (OWASP Juice Shop), 7.98 s to 3.4
 
 An **Analyzer** is the capability that identifies and assesses a named security concern using
 source evidence, applicable interpretation knowledge, semantic judgment and evidence validation.
-Use **Command Injection Analyzer**, **SQL Injection Analyzer**, **NoSQL Injection Analyzer**,
-**XSS Analyzer**, **Input Validation Analyzer** and **Sensitive Data Logging Analyzer** for these
-capabilities. All have bounded implementations; the Command Injection Analyzer (pack `pack.command`, protocol `command-components-v1`) is delivered with a declared POSIX assumption.
-Use the specific injection class in analyzer names; “Injection Analyzer” alone is ambiguous.
+The [analyzer table](analysis-packs.md#current-implementation-status) lists all of them with family, languages, pack and guide.
+Name an analyzer after its weakness: **SQL Injection Analyzer**, **Mass Assignment Analyzer**. “Injection Analyzer” alone is
+ambiguous. When to change, extend or create one is in the [analyzer standard](../standards/analyzers.md).
 
 | Term | Architectural meaning |
 | --- | --- |
@@ -79,8 +78,8 @@ does not make an SSRF claim.
 These documentation names do not rename packages, catalog IDs, candidate kinds, protocols, CLI
 flags or finding-type labels. A report's **SQL Injection** type describes the concern being assessed;
 **SQL Injection Analyzer** names the capability. Historical specifications and evaluation records
-retain their original wording and contracts. The [analyzer and pack ledger](analysis-packs.md#current-implementation-status)
-and [capability checklist](../project/implementation-plan.md#supported-capability-checklist) own current status.
+retain their original wording and contracts. The [capability checklist](../project/implementation-plan.md#supported-capability-checklist)
+owns what has been delivered.
 
 ## Evidence validation
 
@@ -137,10 +136,13 @@ judgment to the decision model under the same evidence gates.
 - [Standalone HTML](html-reporting.md): human-facing report and disclosure rows.
 - [Dependency Audit design](sca-design.md): the `audit` command for npm, pnpm, Python and Composer.
 - [Remediation Skills design](remediation-skills.md) covers npm and pnpm planning, units and checkpoints.
-- [Application-security analyzers](application-security-analyzers.md): operation-centered families
-  (information exposure, mass assignment), the security-field census and key origin.
-- [Analyzers and analysis packs](analysis-packs.md): SQL/NoSQL/validation/XSS and outbound-observation ownership, selection, bounds,
-  provenance, compatibility and incremental migration ledger; [original proposal](../project/analysis-pack-mvp.md).
+- [Analyzers and analysis packs](analysis-packs.md): the table of all analyzers, component ownership, selection, bounds,
+  provenance and compatibility; [original proposal](../project/analysis-pack-mvp.md).
+- [Application-security analyzers](application-security-analyzers.md): the operation-centered families (information exposure, mass
+  assignment, authorization, account security, configuration), the security-field census and key origin.
+- [Configuration analysis](configuration-analysis.md): allow-listed files, scopes and checks.
+- [Entry access and authorization](entry-access-and-authorization.md): who can reach an entry.
+- [Sensitive-data logging](sensitive-data-logging.md) and [finding types](finding-types.md).
 
 ## Product boundaries and shared engine
 
@@ -208,13 +210,13 @@ No trace or model judgment proves runtime execution or exploitability.
 flowchart TD
     Repo["Target source files"] --> Walk["walk and lang: selected manifest"]
     Walk --> Pipeline["pipeline: one walk, runner selection, concurrent runners, fixed-order merge"]
-    Pipeline --> Parse["parse: JS/TS, Python and PHP runners with language/framework adapters"]
+    Pipeline --> Parse["langjs, langpy, langphp: language runners with framework adapters, on the parse core"]
     Parse -->|"Per-language reports; parse.Assemble merges and finalizes"| Evidence["analysis: entries, candidate uses, evidence and gaps"]
     Guidelines["guidelines: embedded Analysis Guidelines"] --> Catalog["analysispacks: analyzer knowledge selection and bounded material"]
     Parse -->|"Verified applicability facts"| Catalog
     Catalog -->|"Selection provenance"| Evidence
     Catalog -->|"Selected interpretation and questions"| Judge
-    Guidelines -->|"Legacy material for unmigrated families"| Judge
+    Guidelines -->|"Material for a record outside every family"| Judge
     Evidence --> Judge["judge: bounded model requests and typed answers"]
     Judge --> Validation["judge: claim-specific evidence validation"]
     Validation --> Report["report: classification, guidance, JSON / HTML / SARIF"]
@@ -249,10 +251,9 @@ catalog describes which scanner knowledge applies to each potential issue. These
 remain separate: a component declaration cannot establish a source binding or value transfer.
 
 `scan/internal/analysispacks` composes language guidance, compiled capability references, verified API
-contracts, claim questions and evidence obligations. Parse records a deterministic selection;
+contracts, claim questions and evidence obligations. The language adapter records a deterministic selection;
 judge validates that selection and supplies the applicable material alongside source evidence.
-SQL, NoSQL, standalone validation and XSS use it for assessment. Outbound uses it for observations
-without a security questionnaire; logging retains its existing active path pending migration.
+Every judged family uses it. The outbound family uses it for observations without questions.
 The [component design](analysis-packs.md#boundary-and-ownership) owns exact boundaries,
 limits, provenance and verification. Packs are embedded, not externally loaded plugins.
 
@@ -395,13 +396,13 @@ Analysis has three layers. A rule belongs to the most widely shared layer that c
 | Layer | Owns | Shared by |
 |---|---|---|
 | Framework entry adapters | Entries, registration and dispatch, request inputs, framework rendering and redirect APIs: Express/Fastify/Hapi, Next.js (file-system routes, Server Actions, pages, Web Request API), Flask, Django, FastAPI and the other Python adapters | One framework |
-| Language flow and library contracts | Value/control flow, guards, transfers, stores, constant folding and library operation models (Sequelize, Prisma, Mongoose, `fs`, `child_process`, `fetch`/axios; sqlite3, `subprocess`, `requests`) | Every framework in that language: JS/TS (`flow.go`, `guard_*`, library files) or Python (`python_*.go`) |
+| Language flow and library contracts | Value/control flow, guards, transfers, stores, constant folding and library operation models (Sequelize, Prisma, Mongoose, `fs`, `child_process`, `fetch`/axios; sqlite3, `subprocess`, `requests`) | Every framework in that language: JS/TS (`langjs`), Python (`langpy`) or PHP (`langphp`) |
 | Claim assembly, verdict policy and reporting | Completeness roles, blockers such as `storage_origin_unresolved`, deterministic gates, judge questions and JSON/HTML/SARIF output | All languages |
 
 Next.js is an entry adapter over the JS/TS layer, not a separate analyzer. A JS/TS flow or library
 rule therefore applies to Express and Next.js alike, unless it depends on a framework construct (for
-example a Next.js catch-all `[...path]` parameter). Python shares only the claim, policy and reporting layer; a JS/TS flow
-rule has no Python effect until the Python adapter gets an equivalent with its own paired fixtures.
+example a Next.js catch-all `[...path]` parameter). Python and PHP share the core in `parse` and the claim, policy and reporting
+layer; a JS/TS flow rule has no effect in them until their adapters get an equivalent with its own paired fixtures.
 The user-facing summary is [detection capabilities](../../docs/scan/detection-capabilities.md).
 
 ### Multiple entry and dispatch mechanisms
@@ -519,8 +520,7 @@ verdicts are reconciled by evidence validation and reporting code, not by a sepa
 
 Guidelines combine secure coding recommendations with instructions about evidence and uncertainty.
 They are embedded with `go:embed` and selected by language. Report metadata retains their ID/version;
-unmigrated-family model inputs include the full applicable document. SQL, NoSQL, standalone
-validation and XSS select validated sections
+a record outside every family includes the full applicable document. Families select validated sections
 through the component catalog and record their digests. The Go document is preparatory guidance and does
 not imply implemented Go source analysis. Scan [analysis guides](../../docs/scan/analysis/README.md) describe
 product behavior; `.zazz/standards/` governs development. Neither is loaded dynamically by the binary.
@@ -530,15 +530,13 @@ product behavior; `.zazz/standards/` governs development. Neither is loaded dyna
 Request size, evidence relevance, the request size budget and planned compaction are designed in
 [request size and evidence relevance](request-size-and-evidence-relevance.md).
 
-The [trace judgment design](trace-judgment.md) owns evidence-version 3: deduplicated
+The [trace judgment design](trace-judgment.md) owns the evidence bundle (evidence version 8): deduplicated
 source evidence, dependency witnesses, trace/control edges, roles, required evidence, API contracts,
 exact field constraints and remaining blockers. Supplied evidence means present, not complete or
 protective. Source/comments are untrusted data, never model instructions.
 
-Model envelopes use `analysis_guidelines`. The generic question protocol is `candidate-use-v10`;
-SQL uses `sql-components-v2`, NoSQL `nosql-components-v1`, standalone validation
-`validation-components-v1` and XSS `xss-components-v1`. Logging retains `log-use-v1` and remains
-outside the component catalog pending a separate migration. Outbound observations select
+Model envelopes use `analysis_guidelines`. The generic question protocol is `candidate-use-v11`; the protocol of
+each family is in the [analyzer table](analysis-packs.md#current-implementation-status). Outbound observations select
 `pack.outbound` with catalog compatibility `outbound-observation-v1`, but have no model questionnaire
 or assessment protocol. They return `not_run` without model calls and keep a requested scan incomplete;
 Preview rejects them without producing a request body. JSON-only XSS observations also remain
@@ -558,10 +556,10 @@ Raw answers are retained separately from the final finding status.
 
 ### Provider-neutral judge boundary
 
-`scan/internal/judge.Client` supports explicit OpenAI/TypeSafe transport selection using `net/http` and
+`scan/internal/judge.Client` supports explicit OpenAI, Gemini and Jev transport selection using `net/http` and
 `encoding/json`; no speculative provider interface is required. Provider keys stay out of evidence
-and saved traces. Requests are bounded to 64 KiB and responses to 1 MiB, with deadlines and no automatic
-retry/fallback. Local HTTP stubs test both transports; live calibration is separate evidence.
+and saved traces. Requests are bounded to 64 KiB and responses to 1 MiB, with deadlines. A transient failure is retried up to three
+times; there is no provider or model fallback. Local HTTP stubs test the transports; live calibration is separate evidence.
 
 ### LLM Findings Reviewer contract
 
@@ -605,10 +603,23 @@ incremental invalidation. There is no automatic runtime cache implied by saved e
 | `audit/cli` | Command flags, evidence bundle orchestration and exit codes |
 | `audit/internal/model` | Findings schema, scope reconciliation, counts and shared labels |
 | `audit/internal/run` | Project inventory, preflight and bounded package-manager processes |
-| `audit/internal/parse/npm` | npm report normalization and lockfile paths |
-| `audit/internal/parse/pnpm` | pnpm report normalization |
+| `audit/internal/parse/*` | Reports and lockfiles of npm, pnpm, Composer, pip-audit, OSV-Scanner and Python inputs |
+| `audit/internal/enrich`, `cachedir` | Public advisory lookups and their shared cache |
+| `audit/internal/facts`, `usage`, `lifecycle`, `platform`, `freshness` | Installed copies, references in the code, runtime support, platform and registry evidence |
+| `audit/internal/evidence`, `compare`, `digest`, `schema` | The evidence companion, comparison of two audits, the per-dependency digest and schema validation |
 | `audit/internal/report` | Findings I/O, HTML rendering and Markdown summary |
 
+### Remediation Framework
+
+| Package | Responsibility |
+|---|---|
+| `agent/cmd/remediate`, `agent/cli` | The target-local `remediate` command |
+| `agent/install`, `agent/assets` | The installer and the skill, standards and guidance it delivers |
+| `agent/internal/intake`, `comparison` | Saved Dependency Audit evidence and its comparisons |
+| `agent/internal/codescan` | Saved Code Scan reports: validation, work items, packets, comparison. It shares no Go type with `scan/` |
+| `agent/internal/control`, `input` | The signed remediation state machine and JSON input checks |
+
+### Code Scan
 
 Root retains one Go module (`go.mod` / `go.sum`). Scan packages live under `scan/`; Go's
 `internal` import rule establishes the Scan package boundary under `scan/internal/`.
@@ -625,6 +636,7 @@ Root retains one Go module (`go.mod` / `go.sum`). Scan packages live under `scan
 | `scan/internal/langjs` | JS/TS adapter: `Run` (base report plus JS/TS evidence), `Routes` (route-inventory part), `NewDiscoveryVerifier` and the inline-script bridge `AnalyzeInlineScripts`; imports `parse`, never `pipeline` |
 | `scan/internal/langpy` | Python adapter: `Run` and `Routes`; imports `parse`, and `langjs` only for the inline-script bridge |
 | `scan/internal/langphp` | PHP adapter: `Run` (report) and `Routes` (route-inventory part); imports `parse`'s core API, never another adapter's flow internals, `pipeline` or another language package |
+| `scan/internal/deployconf` | Reads allow-listed deployment files; not a language adapter |
 | `scan/internal/analysis` | Shared route, candidate, evidence, claim, assessment and report records |
 | `scan/internal/guidelines` | Embedded versioned language Analysis Guidelines |
 | `scan/internal/analysispacks` | Embedded family component catalog, deterministic selection and bounded material |
@@ -633,16 +645,15 @@ Root retains one Go module (`go.mod` / `go.sum`). Scan packages live under `scan
 
 The diagram names responsibilities, not additional packages to scaffold. Future `ir`, `flow`, `trace`,
 `context`, `policy`, `findings` or reviewer packages require real consumers and an approved contract.
-Today flow/evidence construction lives in `parse`, claim gates in `judge`, and presentation rules in
-`report`. Shared records import neither Tree-sitter nor provider transport.
+Today flow and evidence construction lives in the language packages and their core `parse`, claim gates in `judge`, and presentation
+rules in `report`. Shared records import neither Tree-sitter nor provider transport.
 
 ### Naming and compatibility
 
 `--analyze` is the documented analysis mode; `--strings` remains an external compatibility alias.
 Internal APIs use `pipeline.Analyze`, `pipeline.AnalyzeWithChecks`, `CandidateUse` and `AnalysisReport`,
 with no obsolete Go aliases; `parse` exports no `Analyze` functions in production code. Fresh analysis reports use schema4, `analysis_guidelines` and per-candidate component
-provenance for SQL, NoSQL, standalone validation, XSS and outbound observations; route inventory stays
-schema1. Export reads schemas1/2/3/4 and preserves original schema provenance and raw
+provenance for every registered family; route inventory stays schema1. Export reads schemas1/2/3/4 and preserves original schema provenance and raw
 assessments. Private legacy decoding maps `practice` metadata to `GuidelinesRef` and
 legacy route/client associations into one current entry/context association.
 New serialization emits only `analysis_guidelines`. Raw historical candidate IDs and status meanings are preserved; fresh candidate IDs

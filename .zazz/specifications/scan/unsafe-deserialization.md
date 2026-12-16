@@ -1,5 +1,7 @@
 # Unsafe deserialization analyzer (CWE-502)
 
+Scans judge every finding that needs it. Since 2026-12-15 a limit exists only as a test and debugging parameter.
+
 - **Status** Scanner implementation and offline verification in the feature worktree.
   [Verification results](../../evaluation/deserialization-results.md) record the open lab and live checks.
 - **Worktree and branch** `analyzer-unsafe-deserialization`, a sibling worktree cut from `stage`.

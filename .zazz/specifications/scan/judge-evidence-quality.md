@@ -1,5 +1,7 @@
 # Judge evidence quality for low-confidence records
 
+Scans judge every finding that needs it. Since 2026-12-15 a limit exists only as a test and debugging parameter.
+
 - **Worktree and branch** `judge-request-size-reduction`, the owner's assignment for this
   follow-on.
 - **Baseline** That branch at `4e59f1d` (the [request size reduction](judge-request-size-reduction.md)

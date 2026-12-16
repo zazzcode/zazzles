@@ -91,7 +91,7 @@ this repository.
   [keep evaluation separate](../../docs/agent/scan-remediation-iterative-improvment-guide.md#keep-evaluation-separate)).
 - A comparison of scanners lists every known vulnerability of an application, shows every miss, gives each false
   positive its own row, and holds Code Scan to the same standard (owner direction, 2026-11-24;
-  [scanner comparison](../../docs/scan/scanner-comparison.md)).
+  [scanner comparison](../evaluation/scanner-comparison.md)).
 
 ## Paid model calls
 

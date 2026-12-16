@@ -7,6 +7,7 @@ import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // Account family for Express (lane decision D-7).
@@ -326,7 +327,7 @@ func (s *moduleSet) recordPasswordHash(out *analysis.AnalysisReport, op digestOp
 		s.credentialAttrs[site.attr] = true
 	}
 	var entry *analysis.EntryPoint
-	if entries := s.entriesFor(out, site.module, site.node); len(entries) > 0 {
+	if entries := s.entriesFor(out, parse.Span(site.module.file, site.node)); len(entries) > 0 {
 		entry = &entries[0]
 	} else {
 		var http []analysis.EntryPoint

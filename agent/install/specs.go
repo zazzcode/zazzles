@@ -22,6 +22,10 @@ var (
 	fields []byte
 	//go:embed standards/index.yaml
 	standards []byte
+	//go:embed standards/README.md
+	standardsGuide []byte
+	//go:embed standards/project-preferences.md
+	preferences []byte
 	//go:embed standards/sensitive-data-logging.md
 	logging []byte
 	//go:embed standards/input-validation.md
@@ -45,6 +49,8 @@ var starters = []starter{
 	{".zazzles/settings.yaml", settings},
 	{".zazzles/policies/redacted-fields.yaml", fields},
 	{".zazzles/standards/index.yaml", standards},
+	{".zazzles/standards/README.md", standardsGuide},
+	{".zazzles/standards/project-preferences.md", preferences},
 	{".zazzles/standards/sensitive-data-logging.md", logging},
 	{".zazzles/standards/input-validation.md", validation},
 	{".zazzles/standards/query-binding.md", queryBinding},
@@ -99,6 +105,8 @@ func (p starterPlan) say(out io.Writer, prefix string) {
 		switch {
 		case template.path == ".zazzles/standards/index.yaml":
 			newIndex = true
+		case template.path == ".zazzles/standards/README.md":
+			// The README explains the folder and needs no route.
 		case strings.HasPrefix(template.path, ".zazzles/standards/"):
 			newStandard = true
 		}

@@ -124,6 +124,7 @@ Specifications live in [`audit/`](audit/README.md).
 |---:|---|---|---|---|
 | 62 | [Dependency remediation](agent/README.md) | Agent-led strategy, Go verification, signed evidence and independent review | 2026-12-12 | Core workflow implemented for qualified locked npm and pnpm projects |
 | 71 | [Source remediation workflow and automation](agent/source-remediation-workflow/README.md), specifications 01 to 05 | One repeatable loop for Code Scan findings, team settings, and a guide to running Audit and Code Scan in CI or on a schedule | 2026-12-15 | Draft. Slice 1, the automation guide, on its branch |
+| 72 | [Target application standards and team preferences](agent/target-preferences.md) | Installed README for project standards and a team preferences starter read before every repair | 2026-12-15 | Draft. Implementation on its branch |
 
 <a id="5-repository-and-release"></a>
 

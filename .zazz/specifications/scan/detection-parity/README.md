@@ -37,7 +37,7 @@ package.
 | [1 Following code](package-1-following-code/README.md) | Records that vanish today because the scanner stops reading: choice statements, callbacks, loops, objects, helpers, entries registered in a function or another module, scan time | 02 to 09, 11, 13 | 14 | 800 |
 | [2 Records and access](package-2-records-and-access/README.md) | Who may act on a record that the request chooses, for any store and any library | 12, 14 to 18, 29 | 5, and 2 result pages of experiments | 1,100 |
 | [3 Check families](package-3-check-families/README.md) | The families that Python lacks, and the same rule in all three languages | 19 to 26, 28 | 9 | 810 |
-| [Standalone fixes](standalone-fixes.md) | Small fixes; some are needed before package 1 | S2 to S12 | 10, if none is done before | 150 |
+| [Standalone fixes](standalone-fixes.md) | Small fixes; some are needed before package 1 | S2 to S16 | 14, if none is done before | 150, and 80 for S13 to S16, which came later |
 | [Final validation](90-final-validation.md) | All sample applications, two unseen ones, refreshed samples | 90 | 3 documents | 1,200 to 2,500 |
 
 Order: the standalone fixes that a package needs, then 1, 2 and 3. The experiments of package 2 (17 and 29) change no scanner file and

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -72,12 +71,7 @@ func TestInstallRecommendationEvidenceGuidance(t *testing.T) {
 		}
 		// An older evaluator is migrated offline with reevaluate_copy; no reference advises
 		// Audit enrichment for it.
-		entries, err := os.ReadDir(filepath.Join(target, filepath.FromSlash(dir), "references"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, entry := range entries {
-			path := dir + "/references/" + entry.Name()
+		for _, path := range referenceFiles(t, target, dir) {
 			body := strings.Join(strings.Fields(strings.ToLower(readFixture(t, target, path))), " ")
 			for sentence := range strings.SplitSeq(body, ". ") {
 				if strings.Contains(sentence, "evaluator") && strings.Contains(sentence, "enrich") {

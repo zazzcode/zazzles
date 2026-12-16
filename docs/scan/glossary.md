@@ -1,62 +1,49 @@
-# Finding categories and terminology
+# Glossary
 
-[Documentation index](../README.md) · [Interpret results](interpreting-results.md) · [Philosophy](../philosophy.md)
+[Code Scan documentation](README.md) · [Interpreting results](interpreting-results.md) · [Detection capabilities](detection-capabilities.md)
 
-## Categories are not verdicts
+Short meanings of the words in a report. What each status means and what to do with it is in
+[result statuses](interpreting-results.md#result-statuses).
 
-Categories group related concerns. **Findings**, **Review**, and **Protected** describe the evidence
-and required action. A finding can be an established vulnerability or a poor practice worth fixing
-without a demonstrated exploit. A Review category is a question, not an established defect.
+## Labels that are not a weakness
 
-The [coverage index](detection-capabilities.md) links each weakness to its CWE, analyzer family
-and class-specific coverage. Four report terms also describe how a record is presented:
+A category, also called a finding type, names the risk that was looked at. It is not a verdict: a
+Protected record has a category too. The [coverage index](detection-capabilities.md#vulnerability-families)
+lists the weaknesses with their CWE, family and page. Four more labels can appear:
 
 | Label | Meaning |
 |---|---|
-| **Input Validation** | A field policy or its enforcement is being assessed. Poor Input Validation requires an applicable requirement and evidence of inadequate enforcement |
-| **Account Creation Validation** | A field policy applies to account creation before persistence |
-| **Outbound Request Safety** | An outbound call carries destination-origin evidence. A verified SSRF claim has its own outcome |
-| **Sensitive Operation Review** | A possible operation needs review when no more specific supported category applies |
+| **Input Validation** | A rule for a field, or its enforcement, is looked at. A poor practice needs a rule that applies and evidence that it is not enforced |
+| **Account Creation Validation** | A rule for a field applies before an account is stored |
+| **Outbound Request Safety** | The code calls another system, and the record shows where the address comes from. An SSRF claim is a separate record |
+| **Sensitive Operation Review** | An operation may need a review, and no more specific category fits |
 
-## Other terms
+In HTML, select a category to open its definition, coverage and repair approach. JSON and SARIF carry
+the same definitions.
 
-- **Poor practice:** an established construction or rule violation worth remediation/refactoring;
-  demonstrated exploitability is not required.
-- **True positive:** the named finding is supported against its actual rule/claim. A true-positive
-  practice finding is not automatically proof of a related injection exploit.
-- **Claim:** a specific question about a field, operation slot, validation rule, or protection.
-- **Source / transfer / use:** where a value originates, how the supported analysis carries it, and
-  where an operation consumes it. These are bounded static relationships, not an execution trace.
-- **Blocker:** a missing fact needed to decide the named claim. A coverage gap may affect a broader
-  analysis without blocking every local conclusion.
-- **Protected:** sufficient protection for one named claim, not a route-wide security certification.
+## Words
 
-## Terms
-
-- **Candidate:** a security-sensitive operation the scanner found in source, with its source spans,
-  helpers, branch conditions and unresolved facts. The decision model judges candidates.
-  [Technical approach](../technical-approach.md#source-backed-analysis-with-constrained-semantic-judgment)
-- **Security claim:** a specific question about an operation, such as whether an input can
-  change a database query. A confirmed vulnerability is one possible result.
-  [Result statuses](interpreting-results.md#result-statuses)
-- **Decision model:** a model that returns one choice per named question from a fixed list of
-  allowed answers instead of writing text. [What a decision model does](decision-models.md#what-a-decision-model-does)
-- **Evidence validation:** the deterministic check of a model answer against the cited source
-  before it can change a result. A confident answer never fills a gap in the evidence.
-  [Technical approach](../technical-approach.md#source-backed-analysis-with-constrained-semantic-judgment)
-- **Model-resolved:** a record whose status rests on a fact the scanner could not establish itself
-  and the decision model answered, with the cited evidence verified. It carries a **Model-resolved**
-  badge. [Model-resolved records](interpreting-results.md#model-resolved-records)
-- **Review:** a result that does not establish a problem or sufficient protection. It is a
-  question to resolve, not a safe verdict.
-  [Result statuses](interpreting-results.md#result-statuses)
-- **Protected:** evidence supports a control for a claim that applies to the analyzed operation.
-  [Result statuses](interpreting-results.md#result-statuses)
-- **Not Applicable:** evidence establishes that the named claim's prerequisite is absent at the
-  analyzed operation. Other claims about the same operation retain their own outcomes.
-  [Result statuses](interpreting-results.md#result-statuses)
-
-In HTML, select a category pill for the full definition, interpretation, coverage, and remediation
-approach. The inline glossary provides the same information without a side panel. JSON carries the
-shared definition registry for agents, and SARIF retains it in namespaced scan properties. Type
-counts overlap; do not sum them as independent findings.
+- **Assessment:** the model's answers to the questions about one record, and what the scanner
+  concluded from them.
+- **Blocker:** a missing fact that is needed to decide a claim. Another gap can concern the rest of the
+  analysis and not block the claim.
+- **Candidate, use, record:** an operation that the scanner found in the source, with its locations,
+  helpers, conditions and open points. The decision model judges candidates.
+- **Claim:** one security question about one operation, field or control, such as whether an input can
+  change a database query.
+- **Decision model, judge:** a model that picks one answer for each question from a fixed list and
+  writes no text. [What a decision model does](decision-models.md#what-a-decision-model-does)
+- **Entry:** where outside input comes in: a route, a resolver, a browser event or a PHP file.
+- **Evidence validation:** the scanner's check of an answer against the source it cites. A confident
+  answer never fills a gap in the evidence.
+- **Family:** a group of checks that you can select together, such as `sql`.
+  [Families](running-scans.md#analyzer-families)
+- **Model-resolved:** the status rests on a point that the scanner could not settle and the model
+  answered with evidence that was checked. [Model-resolved
+  records](interpreting-results.md#model-resolved-records)
+- **Poor practice:** an established weak construction that is worth a repair without a demonstrated
+  exploit.
+- **Source, transfer, sink:** where a value comes from, how it is carried, and the operation that uses
+  it. They are relations in the source, not a trace of a running program.
+- **True positive:** the named finding is right about its own claim. A poor practice that is right does
+  not prove the related injection.

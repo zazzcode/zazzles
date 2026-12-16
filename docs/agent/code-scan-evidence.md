@@ -241,7 +241,7 @@ locally by exact ID and give the coding agent the matching rows and source
 excerpts it needs. Keeping unrelated evidence out of the model context matters
 when provider charges depend on input tokens. Retain the full intake and its
 holds, along with the saved findings and manifest.
-[Saved evidence lookup benchmark](../scan/saved-evidence-benchmark.md)
+[Saved evidence lookup benchmark](../../.zazz/evaluation/saved-evidence-benchmark.md)
 
 ```sh
 jq -c --arg id "$finding_id" '.items[] | select(.finding_id == $id)' private/intake.json
@@ -420,6 +420,53 @@ claims. `same_operation` lists the other items whose saved operation has the
 same file and byte span, so a shared helper's callers appear together. It
 lists only callers the saved report has a use for. Capped lists report how
 many entries they left out.
+
+Each packet's `shared_places` names the places of the report's saved
+[shared code list](../scan/findings-schema.md#shared-code) that its use is
+listed at, with the role and, for a function the input passes through,
+`input_source_here`. It is `[]` when none is listed. The response's
+`shared_places` holds each of those places once, in saved order: its
+location, title, counts, `siblings_without` and every entry that reaches it.
+Each entry lists its uses at the place with `work_id`, `finding_id`, status
+and `selected`, which is false for a caller outside the selection; request
+a packet for that work ID to read it. Places of a role this build does not
+know, from a newer rule version, are left out.
+
+```json
+"shared_code_recorded": true,
+"shared_code_notes": ["Several entries reach these places in the code. ...",
+  "Middleware is not listed in this report. ...", "Only entries with a recorded use are listed, ..."],
+"shared_places": [
+  { "id": "place:v1:…", "role": "value_step", "evidence_kind": "helper_definition",
+    "location": { "path": "lib/theme.js", "file_id": "sf-…", "start_line": 12, "end_line": 15, "sha256": "…" },
+    "title": "function themeName(req) {",
+    "counts": { "entries": 2, "entries_with_finding": 2, "findings": 2, "review": 0, "protected": 0, "not_applicable": 0 },
+    "entries": [
+      { "entry_id": "entry:v1:…", "statuses": ["poor_practice"], "input_source_here": "inside",
+        "uses": [ { "use_id": "candidate:v1:…", "work_id": "sc-…", "finding_id": "finding:…",
+          "status": "poor_practice", "selected": true } ] },
+      { "entry_id": "entry:v1:…", "statuses": ["poor_practice"], "input_source_here": "inside",
+        "uses": [ { "use_id": "candidate:v1:…", "work_id": "sc-…", "finding_id": "finding:…",
+          "status": "poor_practice", "selected": false } ] } ],
+    "siblings_without": [] } ]
+```
+
+`shared_code_notes` holds fixed sentences on what the list leaves out: only
+entries with a recorded use, or that record a listed wrapper, are listed;
+no middleware is listed in rule version 1; a newer rule version's places of
+a role this build does not know are not shown. For a run of selected
+entries the notes say that places are counted only within them, and for a
+run of selected analyzer families that unjudged records are counted with
+their unjudged status, as the HTML report and the console say. An empty
+`shared_places` is then no proof that a place has no other caller. An entry
+with `uses: []` at a wrapper place and an entry in `siblings_without` have
+no item at the place; look them up by `id` in the report's `entries`. A report from a build before shared
+code gives `shared_code_recorded: false`, null `shared_places` in the
+response and in every packet, and the note that the build records no list.
+Sharing is a fact. It does not show that one repair is enough, that a caller
+without a finding is safe, or that items at one place close together. The
+installed [shared-code guide](../../agent/assets/remediate/references/shared-code.md)
+says how to decide and how to prove each caller.
 
 `model_answers` shows what the decision model answered and how sure it was
 of each answer; [How Code Scan decides a result](../scan/interpreting-results.md#how-a-result-is-decided)

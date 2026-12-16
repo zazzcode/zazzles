@@ -1,7 +1,7 @@
 # Semgrep CE cheat sheet (local comparison runs)
 
 Semgrep Community Edition (CE) is the second local comparison scanner, alongside
-[Bearer](../samples/nodejs-goof/bearer-runbook.md). Use it to compare Zazzles results on
+[Bearer](../../docs/samples/nodejs-goof/bearer-runbook.md). Use it to compare Zazzles results on
 the same pinned sample apps. Official docs:
 [Semgrep CE quickstart](https://docs.semgrep.dev/getting-started/quickstart-ce) ·
 [CLI reference](https://semgrep.dev/docs/cli-reference) ·
@@ -16,7 +16,7 @@ semgrep --version
 
 ## Ground rules
 
-- Sample apps are **read-only scan targets** (see the [sample reference policy](../samples/reference-policy.md)).
+- Sample apps are **read-only scan targets** (see the [sample reference policy](../../docs/samples/reference-policy.md)).
   Do not create `.semgrepignore`, rule files or output inside a target checkout; pass exclusions on
   the command line and write output under `_test-findings`.
 - Always pass `--metrics=off`. With the default `auto`, Semgrep sends usage metrics whenever rules come
@@ -39,7 +39,7 @@ semgrep --version
 
 Curated baselines are copied into `docs/samples/<app>/semgrep/<YYYYMMDD>-baseline-<n>/` with a
 `metadata.json`; the current one is described in the
-[Semgrep results](../../.zazz/evaluation/semgrep-results.md).
+[Semgrep results](semgrep-results.md).
 
 ## Snapshot rules once
 
@@ -109,11 +109,11 @@ jq '.errors' "$OUT/results.json"     # parse errors and timeouts reduce coverage
 ## Comparing with Zazzles
 
 - Compare against each app's independent answer key (for example the
-  [Goof XSS key](../samples/nodejs-goof/xss-answer-key.md)), case by case. Raw finding counts are
+  [Goof XSS key](../../docs/samples/nodejs-goof/xss-answer-key.md)), case by case. Raw finding counts are
   not accuracy.
 - CE taint analysis is intraprocedural and single-file; cross-file and interprocedural tracking require
   Semgrep Pro. Expect stored, cross-tier and helper-mediated flows to be absent or only matched as patterns.
   Record that as a capability difference, not a Zazzles win on its own.
 - Keep comparator outputs out of Zazzles' detection inputs and model bundles.
 - Save curated comparison summaries in `.zazz/evaluation/`, next to the
-  [Bearer results](../../.zazz/evaluation/bearer-results.md); keep raw outputs in `_test-findings`.
+  [Bearer results](bearer-results.md); keep raw outputs in `_test-findings`.

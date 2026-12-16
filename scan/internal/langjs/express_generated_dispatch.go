@@ -166,21 +166,9 @@ func sameGeneratedRoute(m *sourceModule, a, b *sitter.Node) bool {
 		return true
 	}
 	// app.route(path).all(...).delete(...) shares one Express route.
-	base := func(arg *sitter.Node) *sitter.Node {
-		for call := arg.Parent().Parent(); call != nil && call.Kind() == "call_expression"; {
-			fn := call.ChildByFieldName("function")
-			if fn == nil || fn.Kind() != "member_expression" {
-				return nil
-			}
-			if memberName(m, fn) == "route" {
-				return call
-			}
-			call = fn.ChildByFieldName("object")
-		}
-		return nil
-	}
-	first := base(a)
-	return first != nil && sameNode(first, base(b))
+	first, ok := readRegistration(m.src, a.Parent().Parent())
+	second, _ := readRegistration(m.src, b.Parent().Parent())
+	return ok && first.route != nil && sameNode(first.route, second.route)
 }
 
 // An intervening error middleware can resume ordinary dispatch after a

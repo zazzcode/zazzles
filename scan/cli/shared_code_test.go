@@ -345,15 +345,23 @@ func TestSharedCodeWrappers(t *testing.T) {
 var updateSharedCodeCapture = flag.Bool("update-shared-code-capture", false, "rewrite the pinned shared code captures")
 
 // sharedCodeCaptures are judged reports of this scanner for the JavaScript,
-// Next.js and hostile-text fixtures, pinned so that both saved-report readers
-// read real scanner output with operation, value step and wrapper places.
+// Python, PHP, Next.js and hostile-text fixtures, pinned so that both
+// saved-report readers and the Agent's packet read real scanner output with
+// operation, value step and wrapper places.
 var sharedCodeCaptures = []struct {
 	file, fixture, families string
 	files                   map[string]string
+	// args select entries; a run of one route lists no place.
+	args []string
 }{
-	{"testdata/shared-code-capture/js/findings.json", "js", "sql,xss", nil},
-	{"testdata/shared-code-capture/next/findings.json", "next", "command", nil},
-	{"testdata/shared-code-capture/hostile/findings.json.gz", "", "sql,xss", sharedHostileApp},
+	{"testdata/shared-code-capture/js/findings.json", "js", "sql,xss", nil, nil},
+	{"testdata/shared-code-capture/py/findings.json", "py", "sql,xss", nil, nil},
+	{"testdata/shared-code-capture/php/findings.json", "php", "sql,xss", nil, nil},
+	{"testdata/shared-code-capture/next/findings.json", "next", "command", nil, nil},
+	{"testdata/shared-code-capture/js-kind/findings.json", "js", "sql,xss", nil, []string{"--entry-kind", "http"}},
+	{"testdata/shared-code-capture/js-route/findings.json", "js", "sql,xss", nil, []string{"--route", "/one"}},
+	// Last: scanSharedCodeFiles moves the fixture root until the test ends.
+	{"testdata/shared-code-capture/hostile/findings.json.gz", "", "sql,xss", sharedHostileApp, nil},
 }
 
 // TestSharedCodeCapture holds the pinned captures equal to the scanner's
@@ -373,13 +381,13 @@ func TestSharedCodeCapture(t *testing.T) {
 		if c.files != nil {
 			raw, _ = scanSharedCodeFiles(t, c.files, c.families)
 		} else {
-			raw, _ = scanSharedCodeFixture(t, c.fixture, c.families)
+			raw, _ = scanSharedCodeFixture(t, c.fixture, c.families, c.args...)
 		}
 		saved, err := analysis.ReadSaved(raw)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(saved.SharedCode.Places) == 0 {
+		if len(saved.SharedCode.Places) == 0 && !slices.Contains(c.args, "--route") {
 			t.Fatalf("%s: capture lists no place", file)
 		}
 		if *updateSharedCodeCapture {

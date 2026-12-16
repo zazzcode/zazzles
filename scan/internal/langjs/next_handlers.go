@@ -444,7 +444,7 @@ func (s *moduleSet) analyzeNextHandler(out *analysis.AnalysisReport, m *sourceMo
 		web.context = ""
 		inputs = append(inputs, parse.HTTPInput("http.response", response, parameterEvidence(hm, body, 1)))
 	}
-	s.rememberNodeHTTP(e, m, hm, ex.decl, body, req, "", context)
+	s.rememberNodeHTTP(e, m, hm, routeRegistration{call: ex.decl}, body, req, "", context)
 	if c := s.nodeHTTP[e.ID]; c != nil {
 		c.controls = append(c.controls, res.auth...)
 		c.stages = append(c.stages, s.nextMiddlewareStages(p, r.PathPattern, surface)...)

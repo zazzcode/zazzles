@@ -49,8 +49,11 @@ func (s *moduleSet) renderedDocumentation(m *sourceModule, op exposureOp) docume
 }
 
 func (s *moduleSet) documentationMount(m *sourceModule, op exposureOp) (*sitter.Node, []analysis.Evidence, bool) {
-	args := namedArgs(op.sink.ChildByFieldName("arguments"))
-	if len(args) < 3 || op.receiver == "" {
+	args := namedArgs(op.sink.call.ChildByFieldName("arguments"))
+	if op.sink.route != nil {
+		args = append([]*sitter.Node{op.sink.path}, args...)
+	}
+	if len(args) < 3 || op.sink.receiver == nil {
 		return nil, nil, false
 	}
 	route, literal := stringLiteral(args[0], m.src)
@@ -75,7 +78,7 @@ func (s *moduleSet) documentationMount(m *sourceModule, op exposureOp) (*sitter.
 		if receiver == nil || receiver.Kind() != "identifier" || receiver.Utf8Text(m.src) != root.Utf8Text(m.src) {
 			continue
 		}
-		access := s.expressAccessFor(m, op.sink, route, nil, 1, uint(i+1))
+		access := s.expressAccess(m, op.sink, op.sink.first+uint(i), route, nil)
 		switch access.Authentication {
 		case analysis.AccessNone:
 			return arg, nil, true

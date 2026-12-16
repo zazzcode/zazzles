@@ -45,6 +45,7 @@ the general ways before specific code. This is what each has given so far:
 | Decide what to send, or make a request smaller | [Judge requests](judge-requests.md#size) |
 | Add a fact to a request | [Before you add a fact](facts-in-requests.md#before-you-add-a-fact) |
 | Change a question or its choices | [What wording does](request-wording-and-agreement.md#the-findings) |
+| Let the model judge a whole log line | [One question about a log line](log-line-question.md#the-question) (tested, not built) |
 | Judge a record that has no library contract | [SQL without a contract](sql-request-without-contract.md#what-it-shows) |
 | Use or compare confidence | [Confidence](false-confirmations.md#confidence), [certainty](judge-requests.md#certainty) |
 | Ask who may reach a stored record | [Record reach](record-reach.md#what-it-teaches) (the first attempt failed) |

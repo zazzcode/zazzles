@@ -104,6 +104,11 @@ Specifications live in [`scan/`](scan/).
 | 75.6 | [06 Shared code](scan/remediation-strategies/06-shared-code.md) | Places in the code that several entries reach, in the report and in the packet | 2026-12-15 | 06a merged (PR #225), 06b merged (PR #242); 06c not implemented |
 | 77 | [Tests for the places a new analyzer must fill](scan/registered-kinds-tests.md) | A test fails while a new analyzer leaves one of its places empty | 2026-12-15 | Merged (PR #243) |
 | 78 | [Generated lists in the user pages](scan/generated-document-lists.md) | Lists of classes, families, flags, statuses and strategies generated from the code | 2026-12-15 | Merged (PR #246) |
+| 78.1 | [Read the handlers of an Express route chain](scan/express-route-chains.md) | `app.route(path).get(f).put(g)` gives one entry for each verb | 2026-12-15 | Merged (PR #251) |
+| 78.2 | [Find the path table of a WSGI application by its use](scan/wsgi-path-registry.md) | WSGI entries without a fixed table name, and a panic in one entry no longer ends the scan | 2026-12-15 | Merged (PR #252) |
+| 78.3 | [A password record is never cleared against its own evidence](scan/password-record-basis.md) | The answer "not a password" leaves the record in Review | 2026-12-15 | Merged (PR #253) |
+| 78.4 | [A large project gets its run manifest](scan/run-manifest-limit.md) | Run manifests up to 128 MiB | 2026-12-15 | Merged (PR #254) |
+| 78.5 | [Every branch of a Python elif chain is followed](scan/python-elif-chains.md) | Operations in the later branches of an `elif` chain are recorded | 2026-12-16 | Merged (PR #255) |
 
 ### Planned
 

@@ -267,7 +267,7 @@ func (s *moduleSet) findNodeServers(selected []string) *nodeServers {
 		}
 	}
 	for _, m := range files {
-		s.unknownRoutes(found, m)
+		s.strayHooks(found, m)
 	}
 	return found
 }
@@ -521,45 +521,19 @@ func (s *moduleSet) passServer(found *nodeServers, server *nodeServer, m *source
 	server.controls = append(server.controls, serverControl{m, call})
 }
 
-// unknownRoutes leaves a gap for each call that looks like a route of Fastify or Hapi
-// on something that is not known: x.get('/path', handler), x.route({ url, handler }).
-// It is the net below all ways to hand a server on that are not followed; see the
-// top of this file. What a package makes is no server: axios.get('/x', done).
-func (s *moduleSet) unknownRoutes(found *nodeServers, m *sourceModule) {
+// strayHooks remembers a hook on something that is not known. Which server it belongs
+// to is not read, so it can come before each route.
+func (s *moduleSet) strayHooks(found *nodeServers, m *sourceModule) {
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-		fn := unwrapTS(call.ChildByFieldName("function"))
-		if found.read[m][call.Id()] || fn == nil || fn.Kind() != "member_expression" && fn.Kind() != "subscript_expression" {
+		fn, name := memberCall(call)
+		if name == nil || found.stray != nil || found.read[m][call.Id()] {
 			return
 		}
-		args := namedArgs(call.ChildByFieldName("arguments"))
-		method := textNode(fn.ChildByFieldName("property"), m.src)
-		hook := method == "addHook" || method == "ext"
-		if !hook && !s.looksLikeRoute(m, method, args) || hook && len(args) == 0 || s.knownOther(m, fn.ChildByFieldName("object")) {
-			return
+		method := name.Utf8Text(m.src)
+		if (method == "addHook" || method == "ext") && len(namedArgs(call.ChildByFieldName("arguments"))) > 0 && !s.knownOther(m, fn.ChildByFieldName("object")) {
+			found.stray = &serverControl{m, call}
 		}
-		if hook {
-			if found.stray == nil {
-				found.stray = &serverControl{m, call}
-			}
-			return
-		}
-		found.gap(m, call, "this looks like a route, but the server is not known here")
 	})
-}
-
-func (s *moduleSet) looksLikeRoute(m *sourceModule, method string, args []*sitter.Node) bool {
-	if method == "route" && len(args) == 1 && args[0].Kind() == "object" {
-		return property(args[0], "handler", m.src) != nil && (property(args[0], "url", m.src) != nil || property(args[0], "path", m.src) != nil)
-	}
-	if len(args) < 2 || method != "" && method != "all" && httpMethod(method) == "" {
-		return false
-	}
-	path, ok := stringLiteral(args[0], m.src)
-	if !ok || !strings.HasPrefix(path, "/") {
-		return false
-	}
-	last := unwrapTS(args[len(args)-1])
-	return isFunction(last) || last.Kind() == "member_expression" || last.Kind() == "identifier" && objectOf(m, last) == nil || last.Kind() == "object" && property(last, "handler", m.src) != nil
 }
 
 // knownOther reports an object that the code shows to be no server of Fastify or Hapi:
@@ -859,8 +833,12 @@ func (n *nodeServer) path(raw string) string {
 	return n.prefix + "/" + strings.TrimLeft(raw, "/")
 }
 
-// framing shows where the server comes from.
+// framing shows where the server comes from. A route that is known only by its shape
+// has no server.
 func (n *nodeServer) framing() []analysis.Evidence {
+	if n == nil {
+		return nil
+	}
 	if n.parent != nil {
 		return append(n.parent.framing(), n.siteIn.evidence("plugin_registration", n.site))
 	}

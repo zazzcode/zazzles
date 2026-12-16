@@ -84,7 +84,7 @@ func (s *moduleSet) mayContainPathSink(m *sourceModule, fn *sitter.Node) bool {
 // analyzePathChainHandlers adds sibling invocations for source-resolved nonfinal
 // Express handlers across families. Existing final-handler records are left unchanged.
 func (s *moduleSet) analyzePathChainHandlers(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, reg routeRegistration, receiver string, context []analysis.Evidence, sourcePath, mount string, seeds registrationSeeds) {
-	if r.Framework != "express" {
+	if r.Framework != "express" && r.Framework != generalFramework {
 		return
 	}
 	for n, h := range reg.handlers() {

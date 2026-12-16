@@ -150,6 +150,7 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 	s.remainingNodeEntries(out, selected)
 	s.mountedRoutes(out, selected)
 	s.pathConfiguredMounts(out, selected)
+	s.generalRoutes(out, selected)
 	s.exposureCandidates(out, selected)
 	s.configurationCandidates(out, selected)
 	s.passwordHashCandidates(out, selected)

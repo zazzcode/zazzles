@@ -1,6 +1,7 @@
 package judge
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -16,6 +17,43 @@ func finderRawSQL(text string) bool {
 // applyPolicy uses claim-scoped completeness when supplied. Legacy candidates
 // remain conservative until their dependency and binding evidence is assembled.
 func applyPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
+	limit, open := openFramework(use)
+	if open {
+		use = withoutBlocker(use, limit.Kind)
+	}
+	applyFamilyPolicy(use, a)
+	if open && a.FindingStatus != "confirmed_vulnerability" {
+		// What runs before the handler was not read, so nothing is protected.
+		if a.Protection == "sufficient" {
+			a.Protection, a.FindingStatus, a.Reason = "uncertain", "needs_evidence", limit.Detail
+		}
+		a.BlockingGaps = append(a.BlockingGaps, limit)
+	}
+}
+
+// openFramework returns the limit of a record whose route is known by its shape only.
+// The request shows the code, so the model is asked; the limit bars Protected.
+func openFramework(use analysis.CandidateUse) (analysis.Gap, bool) {
+	if use.Completeness != nil {
+		for _, g := range slices.Concat(use.Completeness.Blockers, use.Completeness.Judged) {
+			if g.Kind == "framework_unknown" {
+				return g, true
+			}
+		}
+	}
+	return analysis.Gap{}, false
+}
+
+func withoutBlocker(use analysis.CandidateUse, kind string) analysis.CandidateUse {
+	c := *use.Completeness
+	same := func(g analysis.Gap) bool { return g.Kind == kind }
+	c.Blockers = slices.DeleteFunc(slices.Clone(c.Blockers), same)
+	c.Judged = slices.DeleteFunc(slices.Clone(c.Judged), same)
+	use.Completeness = &c
+	return use
+}
+
+func applyFamilyPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 	if documentOperation(use) {
 		applyDocumentPolicy(use, a)
 		return

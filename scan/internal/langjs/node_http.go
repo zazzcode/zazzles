@@ -33,7 +33,7 @@ func (s *moduleSet) rememberNodeHTTP(e analysis.EntryPoint, m, hm *sourceModule,
 		s.nodeHTTP = map[string]*nodeHTTPContext{}
 	}
 	c := &nodeHTTPContext{entry: e, registration: m, handler: hm, route: route, body: body, request: req, receiver: receiver}
-	if e.HTTP.Framework != "express" && !nextFramework(e.HTTP.Framework) {
+	if e.HTTP.Framework != "express" && e.HTTP.Framework != generalFramework && !nextFramework(e.HTTP.Framework) {
 		c.controls, c.gaps, c.stages = s.nodeHTTPControls(m, route.call, route.server)
 	}
 	s.nodeHTTP[e.ID] = c

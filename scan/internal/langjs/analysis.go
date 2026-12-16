@@ -244,6 +244,14 @@ func (s *moduleSet) handler(m *sourceModule, n *sitter.Node) (*sourceModule, *si
 		return nil, nil, "", []analysis.Gap{{Kind: "unresolved_handler", Detail: "no supported handler argument"}}
 	}
 	unwrapped := false
+	if fn, name := memberCall(n); name != nil && name.Utf8Text(m.src) == "bind" {
+		n = fn.ChildByFieldName("object") // this.show.bind(this)
+	}
+	if n.Kind() == "member_expression" && n.ChildByFieldName("object").Kind() == "this" {
+		if refs := distinct(s.resolveRefs(m, n, nil, 0)); len(refs) == 1 && len(refs[0].fields) == 0 {
+			m, n = refs[0].m, refs[0].n
+		}
+	}
 	if n.Kind() == "call_expression" {
 		fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
 		if _, ok := s.transparentWrapper(m, n); ok {

@@ -59,11 +59,11 @@ as an `unsupported_binding` gap.
   `dynamic_registration_unresolved` for a loop that is not a `for...of` loop over a literal list, for `forEach` and `map`, and
   for a computed verb such as `app[method](path, a)`. A registration behind another call of the application, such as
   `app.disable('etag').get('/x', a)`, and one on a router without a name, `express.Router().get('/x', a)`, get the same gap. Register the route with `app.get('/path', handler)`, or review such handlers
-  by hand. An application that is created inside a function, or that code knows under another name, gives no entry and no gap: one
-  that another file imports, `require('./routes')(app)`, `const api = app`, a field, or what a function returns
+  by hand. A route on an application that code knows under another name is read [without the name of the framework](#routes-of-other-frameworks)
   ([issue 266](https://github.com/zazzcode/zazzles/issues/266)). On a route registration, a verified `multer` middleware call without
   a custom `fileFilter` and a call of a listed authentication middleware are middleware with known
-  behavior and record no `unresolved_factory` gap; any other call with arguments does. A function a
+  behavior and record no `unresolved_factory` gap; any other call with arguments does. A handler that a function gets and gives back,
+  `asyncHandler(async (req, res) => {})`, is read. When that function is not read, the entry has the gap `unresolved_wrapper` and is never Protected. A function a
   scanned module exports, called through its module object, is a known callee: the helper flow
   follows it under its usual limits. The module object is a namespace import (`import * as ns`) or a
   `require` binding, and the export is `export { name }`, an exported function, `exports.name`, or
@@ -106,21 +106,38 @@ leads to it.
 
 A hook counts on the name that the route stands on. When the same server has a hook under another name, the record says that a hook can be missing.
 
-Not every way to hand a server on is followed. Where it is not, a call that looks like a route, `x.get('/path', handler)` or
-`x.route({ url, handler })`, leaves the gap `node_route_unresolved` at that call, so the report is never silent about it:
+Not every way to hand a server on is followed. A route on a server that is not followed, `this.app.get('/x', h)`, is read [without the name of
+the framework](#routes-of-other-frameworks):
 
 | Form | Entry | In the report |
 | --- | --- | --- |
-| A server in a class field, assigned later, or out of an object, `this.app.get('/x', h)`; plugins for `fastify-cli`; a scan of one plugin file alone | no | gap `node_route_unresolved` at the route |
-| A route object with a spread, a Hapi list of routes, `app.all('/x', h)`, `app[verb]('/x', h)` | no | gap `node_route_unresolved` |
+| A server in a class field, assigned later, or out of an object; plugins for `fastify-cli`; a scan of one plugin file alone | yes, without prefix and hooks | gap `framework_unknown` on the entry |
+| A route object with a spread, a Hapi list of routes, `app[verb]('/x', h)` | no | gap `node_route_unresolved` |
 | A plugin that is not read: one of a package (also one that loads files, such as `@fastify/autoload`), from a loop, or from a missing file; the server given to a package | no | gap `node_route_unresolved` at that call, and `http_hook_unresolved` on the entries of that server |
 | A plugin behind a function that is not `fastify-plugin`, such as `once(routes)`, and a name with two definitions | yes | `http_hook_unresolved`, and for the function also `node_route_unresolved` |
 | A `prefix` that is not a literal with a `/` at its start | yes, with the path without it | gap `dynamic_path` on the entry |
 | A hook in a condition, behind an early `return`, or under another name of the server; a custom compiler | yes | gap `http_hook_unresolved` on the entry |
-| The handlers of `setNotFoundHandler` and `setErrorHandler`, and a server out of a container of a package | no | **nothing** |
+| The handlers of `setNotFoundHandler` and `setErrorHandler` | no | **nothing** |
 
-The gap can also stand at a client for HTTP requests, `this.http.post('/login', body)`, when the code does not show what `http` is. Then there is
-nothing to do. At any other place, review the handler by hand.
+## Routes of other frameworks
+
+A call that has the form of a route is read in every framework, such as Koa, Hono and Restify, and on an Express application under any name:
+
+```js
+router.get('/files', async (ctx) => { exec('cat ' + ctx.query.name) })   // also post, put, patch, delete, head, options, all
+x.route('/files').get(show)
+x.route({ method: 'GET', url: '/files', handler: show })
+```
+
+The framework of the entry is `unknown`, and the entry has the gap `framework_unknown`:
+
+- **Each parameter of the handler counts as request data,** also what its methods return.
+- **The result is never Protected,** because logins, hooks and validation before the handler are not read. An unsafe call can be Confirmed.
+- **The path has no prefix** of a router above it.
+- Login, authorization and field validation are not checked for such an entry. A page that is written with `ctx.body` or `c.html()` gives no record.
+
+The gap `node_route_unresolved` says that a call looks like a route, but its handler, path or verb is not read. Review that handler by hand. A path from a
+loop on such an object leaves nothing. Calls of HTTP clients, objects and classes of the project, and files of tests are left out.
 
 ## Type facts and semantic judgment
 

@@ -23,7 +23,7 @@ const generalFramework = "unknown"
 // .zazz/learnings/detection-generalization/finding-routes-of-node-servers.md.
 //
 // It runs after the other readers. They give more precise results, and this one takes
-// what they left.
+// what they left. Files of tests are left out: a mock of a server looks the same.
 func (s *moduleSet) generalRoutes(out *analysis.AnalysisReport, selected []string) {
 	known, told := map[analysis.Span]bool{}, map[analysis.Span]bool{}
 	for _, e := range out.Entries {
@@ -35,7 +35,7 @@ func (s *moduleSet) generalRoutes(out *analysis.AnalysisReport, selected []strin
 		told[g.At] = true
 	}
 	for _, file := range selected {
-		if m := s.modules[file]; m != nil && !m.tree.RootNode().HasError() {
+		if m := s.modules[file]; m != nil && !testPath(file) && !m.tree.RootNode().HasError() {
 			s.generalModuleRoutes(out, m, known, told)
 		}
 	}
@@ -47,77 +47,177 @@ func (s *moduleSet) generalModuleRoutes(out *analysis.AnalysisReport, m *sourceM
 		receiver string
 		block    uintptr
 	}
-	type answer struct{ made, possible bool }
-	receivers := map[place]answer{}
-	serverLike := func(call, object *sitter.Node) answer {
-		key := place{receiver: textNode(object, m.src)}
+	possible, servers := map[place]bool{}, map[place]bool{}
+	unread := map[place][]analysis.Gap{}
+	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
+		if s.servers.read[m][call.Id()] || known[m.callSpan(call)] {
+			return
+		}
+		shape, ok := s.readRouteShape(m, call)
+		if !ok {
+			return
+		}
+		hm, handler, body := s.shapeHandler(m, shape.handler)
+		if body == nil && (resultUsed(m, call) || !s.handlerLike(m, shape.handler)) {
+			return // return api.post('/login', body): a request, not a route
+		}
+		key := place{receiver: textNode(shape.receiver, m.src)}
 		for p := call.Parent(); p != nil; p = p.Parent() {
 			if k := p.Kind(); k == "statement_block" || k == "class_body" || isFunction(p) {
 				key.block = p.Id()
 				break
 			}
 		}
-		a, ok := receivers[key]
-		if !ok {
-			a.made, a.possible = s.serverLike(m, object)
-			receivers[key] = a
+		if _, asked := possible[key]; !asked {
+			possible[key] = s.canBeServer(m, shape.receiver)
 		}
-		return a
-	}
-	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-		fn := unwrapTS(call.ChildByFieldName("function"))
-		if fn == nil || fn.Kind() != "member_expression" && fn.Kind() != "subscript_expression" || s.servers.read[m][call.Id()] || known[m.callSpan(call)] {
+		if !possible[key] {
 			return
 		}
-		args := namedArgs(call.ChildByFieldName("arguments"))
-		method := textNode(fn.ChildByFieldName("property"), m.src)
-		if !s.looksLikeRoute(m, method, args) {
+		gap := analysis.Gap{Kind: "node_route_unresolved", Detail: "this looks like a route, but its handler, path or method is not read", At: m.callSpan(call)}
+		if shape.path == "" && !shape.slash {
+			// x.get(KEY, done) is a route only when x has another one.
+			unread[key] = append(unread[key], gap)
 			return
 		}
-		pathNode, handler, methods := args[0], args[len(args)-1], []string{httpMethod(method)}
-		switch method {
-		case "all":
-			methods = []string{"ALL"}
-		case "route":
-			handler, pathNode = property(args[0], "handler", m.src), property(args[0], "url", m.src)
-			if pathNode == nil {
-				pathNode = property(args[0], "path", m.src)
-			}
-			methods = nodeMethods(property(args[0], "method", m.src), m.src)
-		}
-		hm := m
-		if handler.Kind() == "identifier" {
-			if local, refs := s.localFunction(m, handler); local && len(refs) == 1 {
-				hm, handler = refs[0].m, refs[0].n
-			}
-		}
-		_, body, _, _ := s.handler(hm, handler)
-		if body == nil && resultUsed(m, call) {
-			return // return api.post('/login', body): a request, not a route
-		}
-		receiver := serverLike(call, fn.ChildByFieldName("object"))
-		if !receiver.possible {
-			return
-		}
-		path, ok := stringLiteral(pathNode, m.src)
-		if body == nil || !ok || len(methods) == 0 || methods[0] == "" {
-			if (!receiver.made || body != nil) && !told[m.callSpan(call)] {
-				// api.post('/login', body) on what a package made is a request, not a route.
-				addNodeGap(out, analysis.Gap{Kind: "node_route_unresolved", Detail: "this looks like a route, but its handler, path or method is not read", At: m.callSpan(call)})
+		servers[key] = true
+		if body == nil || shape.path == "" || len(shape.methods) == 0 {
+			if !told[gap.At] {
+				addNodeGap(out, gap)
 			}
 			return
 		}
-		name := textNode(fn.ChildByFieldName("object"), m.src)
-		for _, verb := range methods {
-			r := analysis.Route{ID: fmt.Sprintf("%s:%s:%s:%s:%d", m.file, name, verb, path, call.StartByte()), Method: verb, PathPattern: path, Framework: generalFramework, Registration: m.callSpan(call),
-				Steps: []analysis.Step{{Kind: "registration", Symbol: analysis.Symbol{Name: textNode(handler, hm.src), Kind: "function", Span: parse.Span(hm.file, handler)}}}}
-			reg := routeRegistration{call: call, first: 1}
-			s.analyzeHTTPHandler(out, m, hm, r, reg, name, nil, path, "", nil, handler)
-			if method != "route" {
-				s.analyzePathChainHandlers(out, m, hm, r, reg, name, nil, path, "", nil)
-			}
+		for _, verb := range shape.methods {
+			r := analysis.Route{ID: fmt.Sprintf("%s:%s:%s:%s:%d", m.file, key.receiver, verb, shape.path, call.StartByte()), Method: verb, PathPattern: shape.path, Framework: generalFramework, Registration: m.callSpan(call),
+				Steps: []analysis.Step{{Kind: "registration", Symbol: analysis.Symbol{Name: textNode(shape.handler, m.src), Kind: "function", Span: parse.Span(m.file, shape.handler)}}}}
+			s.analyzeHTTPHandler(out, m, hm, r, shape.reg, key.receiver, nil, shape.path, "", nil, handler)
+			s.analyzePathChainHandlers(out, m, hm, r, shape.reg, key.receiver, nil, shape.path, "", nil)
 		}
 	})
+	for key, gaps := range unread {
+		for _, gap := range gaps {
+			if servers[key] && !told[gap.At] {
+				addNodeGap(out, gap)
+			}
+		}
+	}
+}
+
+// testPath reports a file of tests by its folder or its ending.
+func testPath(file string) bool {
+	for _, part := range strings.Split(file, "/") {
+		switch part {
+		case "test", "tests", "__tests__", "__mocks__":
+			return true
+		}
+	}
+	return strings.Contains(file, ".test.") || strings.Contains(file, ".spec.")
+}
+
+// routeShape is what the form of a call says about a route. It is the same for every
+// framework in which a route is a call.
+type routeShape struct {
+	reg      routeRegistration
+	receiver *sitter.Node
+	methods  []string // empty when the verb is not read
+	path     string   // empty when it is not read
+	slash    bool     // the path starts with / although it is not read as a whole
+	handler  *sitter.Node
+}
+
+// readRouteShape reads the forms of a route: x.get('/path', handler),
+// x.route('/path').get(handler), x[verb]('/path', handler) and
+// x.route({ method, url, handler }), also with path for url. What x is, is not asked.
+func (s *moduleSet) readRouteShape(m *sourceModule, call *sitter.Node) (routeShape, bool) {
+	fn := unwrapTS(call.ChildByFieldName("function"))
+	if fn == nil || fn.Kind() != "member_expression" && fn.Kind() != "subscript_expression" {
+		return routeShape{}, false
+	}
+	args, method := namedArgs(call.ChildByFieldName("arguments")), textNode(fn.ChildByFieldName("property"), m.src)
+	shape := routeShape{reg: routeRegistration{call: call, first: 1}, receiver: fn.ChildByFieldName("object")}
+	var path *sitter.Node
+	switch {
+	case method == "route" && len(args) == 1 && args[0].Kind() == "object":
+		shape.handler, path = property(args[0], "handler", m.src), property(args[0], "url", m.src)
+		if other := property(args[0], "path", m.src); path == nil {
+			path = other
+		} else if other != nil && textNode(other, m.src) != textNode(path, m.src) {
+			path = args[0] // two different paths: not read
+		}
+		if path == nil {
+			return routeShape{}, false
+		}
+		if n := property(args[0], "method", m.src); n != nil {
+			shape.methods = nodeMethods(n, m.src)
+		}
+		shape.slash = true
+	case method == "all" || httpMethod(method) != "":
+		reg, ok := readRegistration(m.src, call)
+		if !ok {
+			reg = routeRegistration{call: call, first: 1}
+			if len(args) > 0 {
+				reg.path = args[0]
+			}
+		} else {
+			shape.receiver = reg.receiver
+		}
+		handlers := reg.handlers()
+		if reg.path == nil || len(handlers) == 0 {
+			return routeShape{}, false
+		}
+		shape.reg, path, shape.handler = reg, reg.path, handlers[len(handlers)-1]
+		shape.methods = []string{strings.ToUpper(method)}
+	case fn.Kind() == "subscript_expression" && len(args) > 1:
+		path, shape.handler = args[0], args[len(args)-1]
+	default:
+		return routeShape{}, false
+	}
+	if shape.handler == nil {
+		return routeShape{}, false
+	}
+	if shape.handler.Kind() == "object" { // { handler, config } as the last argument
+		if inner := property(shape.handler, "handler", m.src); inner != nil {
+			shape.handler = inner
+		}
+	}
+	read := path
+	if path.Kind() != "string" && path.Kind() != "template_string" {
+		if refs := distinct(s.resolveRefs(m, path, nil, 0)); len(refs) == 1 && len(refs[0].fields) == 0 {
+			read, m = refs[0].n, refs[0].m // a path from a constant
+		}
+	}
+	if text, ok := stringLiteral(read, m.src); ok {
+		if !strings.HasPrefix(text, "/") && text != "*" {
+			return routeShape{}, false // cache.get('name', done)
+		}
+		shape.path, shape.slash = text, true
+	} else if read.Kind() == "template_string" {
+		shape.slash = shape.slash || strings.HasPrefix(read.Utf8Text(m.src), "`/")
+	}
+	return shape, true
+}
+
+// shapeHandler resolves the handler of a route, also one that the code around the
+// registration defines. body is nil when it is not read.
+func (s *moduleSet) shapeHandler(m *sourceModule, n *sitter.Node) (in *sourceModule, handler, body *sitter.Node) {
+	if n.Kind() == "identifier" {
+		if local, refs := s.localFunction(m, n); local && len(refs) == 1 {
+			m, n = refs[0].m, refs[0].n
+		}
+	}
+	_, body, _, _ = s.handler(m, n)
+	return m, n, body
+}
+
+// handlerLike reports an expression that can be a handler although it is not read.
+func (s *moduleSet) handlerLike(m *sourceModule, n *sitter.Node) bool {
+	switch n = unwrapTS(n); n.Kind() {
+	case "member_expression", "call_expression":
+		return true
+	case "identifier":
+		return objectOf(m, n) == nil && len(s.nameDefs(m, n)) > 0
+	}
+	return isFunction(n)
 }
 
 // resultUsed reports that the code does something with what a call returns: await, return,
@@ -152,53 +252,30 @@ func resultUsed(m *sourceModule, call *sitter.Node) bool {
 	}
 }
 
-// looksLikeRoute reports the shape of a route: a verb with a path and a last argument
-// that can be a handler, or route with an object that has both.
-func (s *moduleSet) looksLikeRoute(m *sourceModule, method string, args []*sitter.Node) bool {
-	if method == "route" && len(args) == 1 && args[0].Kind() == "object" {
-		return property(args[0], "handler", m.src) != nil && (property(args[0], "url", m.src) != nil || property(args[0], "path", m.src) != nil)
-	}
-	if len(args) < 2 || method != "" && method != "all" && httpMethod(method) == "" {
-		return false
-	}
-	if !strings.HasPrefix(strings.TrimLeft(textNode(args[0], m.src), "'\"`"), "/") {
-		return false // also `/${version}/a`, but no regular expression
-	}
-	if args[0].Kind() != "string" && args[0].Kind() != "template_string" {
-		return false
-	}
-	last := unwrapTS(args[len(args)-1])
-	if last.Kind() == "call_expression" && s.wrappedHandler(m, last.ChildByFieldName("function"), last.ChildByFieldName("arguments")) != nil {
-		return true
-	}
-	return isFunction(last) || last.Kind() == "member_expression" || last.Kind() == "identifier" && objectOf(m, last) == nil || last.Kind() == "object" && property(last, "handler", m.src) != nil
-}
-
-// serverLike reports that an object can be a server or router. made says that a package
-// made it: createServer(), new Router(). Not possible are the object that a package
-// itself is (axios.get, $.get), a name that the code does not define, and an object or class
-// of the project.
-func (s *moduleSet) serverLike(m *sourceModule, n *sitter.Node) (made, possible bool) {
+// canBeServer reports that an object can be a server or router. It can not be what a
+// package itself is (axios.get, $.get), a name that the code does not define, or an object
+// or class of the project. What a package makes, as createServer() or new Router(), can.
+func (s *moduleSet) canBeServer(m *sourceModule, n *sitter.Node) bool {
 	if n = unwrapTS(n); n == nil {
-		return false, false
+		return false
 	}
 	if n.Kind() == "identifier" {
 		defs := s.nameDefs(m, n)
 		if len(defs) == 0 {
-			return false, false
+			return false
 		}
 		for _, d := range defs {
 			if d.imp != nil && !strings.HasPrefix(d.imp.module, ".") && len(s.aliasBases(m.file, d.imp.module)) == 0 {
-				return false, false
+				return false
 			}
 		}
 	}
 	for _, r := range append(distinct(s.resolveRefs(m, n, nil, 0)), originRef{m: m, n: n}) {
 		if v := unwrapTS(r.n); (v.Kind() == "call_expression" || v.Kind() == "new_expression") && s.packageValue(r.m, v, 0) {
-			return true, true
+			return true
 		}
 	}
-	return false, !s.knownOther(m, n)
+	return !s.knownOther(m, n)
 }
 
 // generalInputs binds each name of the parameters of a handler as a value that can

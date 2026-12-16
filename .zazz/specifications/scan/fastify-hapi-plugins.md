@@ -24,19 +24,10 @@ const init = async () => { const server = Hapi.server(); server.route({ method: 
 
 ## Approach, and why
 
-A route is a call on a server, `app.get('/x', h)`. To read it, the scanner has to know that `app` is a server. Code can hand a server on in
-endless ways: in an object, in a field, out of a function, through `require` or a callback.
-
-The first version followed each way that was known and had a list of uses that add nothing. Two reviews each found more ways, and in each
-the routes vanished without a word. Such a list never ends. So there are two halves:
-
-1. **The usual ways are followed,** to read routes with their prefix and hooks.
-2. **For all other ways the scanner looks from the other end:** a call that looks like a route, on something that is not known, leaves a gap. It
-   does not matter how the server came there.
-
-A way that is missing in the first half costs the route, but it is visible. Add one there only when it is common in real code. Do not add
-lists of harmless uses or of packages. What was tried, and what fits other Node
-frameworks: [routes of Node servers](../../learnings/detection-generalization/finding-routes-of-node-servers.md).
+Finding a route does not depend on knowing the server: [routes without the name of a framework](general-node-routes.md) are found by the form of the
+call. This specification adds what belongs to Fastify and Hapi: the prefix and the hooks of plugins. For that the usual ways of a server are followed. A
+way that is missing costs the prefix and the hooks, not the route. Add one only when it is common in real code, and no lists of harmless uses or
+of packages. What was tried before: [routes of Node servers](../../learnings/detection-generalization/finding-routes-of-node-servers.md).
 
 ## Behavior
 
@@ -55,26 +46,21 @@ frameworks: [routes of Node servers](../../learnings/detection-generalization/fi
    rule for [Express guards](express-dropped-routes.md#behavior-guards), rule 9. Otherwise the record has the gap `http_hook_unresolved`.
    Two results of one `build()` are two servers. So a hook under another name of the server, or on something that is not known, is not
    counted, and the record gets the same gap.
-6. **A call that looks like a route on something that is not known leaves the gap `node_route_unresolved`:** `x.get('/path', handler)` with any
-   verb, `all` or a computed one, and `x.route({ url, handler })`. This holds only in a project with Fastify or Hapi, and not for an object
-   that the code shows to be something else: one that a package makes, an object or class of the project, a router of Express.
-7. **Code of a package that gets the server** leaves that gap too, and `http_hook_unresolved` on the records of the server, because it can add
-   routes and hooks. The same holds for a plugin that is not read.
-8. **A server of which no route and no plugin is found gives one gap where it is made.**
-9. Handlers and hooks that a plugin defines itself are read there, also when the file has a function of the same name at the top. This
+6. **A route on something that is not followed** is read as a route of an unknown framework.
+7. **Code of a package that gets the server** leaves the gap `node_route_unresolved`, and `http_hook_unresolved` on the records of the server, because
+   it can add routes and hooks. The same holds for a plugin that is not read.
+8. Handlers and hooks that a plugin defines itself are read there, also when the file has a function of the same name at the top. This
    check of names holds for Express too: a local value with the name of a function at the top gives `unresolved_handler`, not that function.
-10. Bounds: 8 plugins inside each other and 512 servers in functions; behind them stands the gap of rule 7. A plugin that registers itself is
+9. Bounds: 8 plugins inside each other and 512 servers in functions; behind them stands the gap of rule 7. A plugin that registers itself is
     read once.
 
 No question, choice, protocol, saved field or status rule changes.
 
 ## Out of scope
 
-- Routes of a server in a class field, assigned later, or handed on in an object; of a plugin folder for `fastify-cli`; `app.all`; lists of
-  routes. They leave a gap ([issue 264](https://github.com/zazzcode/zazzles/issues/264)).
+- Prefix and hooks of a server in a class field, assigned later, or handed on in an object, and of a plugin folder for `fastify-cli`: the routes are
+  read with framework `unknown`. Lists of routes leave a gap ([issue 264](https://github.com/zazzcode/zazzles/issues/264)).
 - An import of `./routes.js` that means `routes.ts`: the plugin gives its gap ([issue 265](https://github.com/zazzcode/zazzles/issues/265)).
-- A server that comes out of a container of a package, `container.resolve('app').get('/x', h)`, leaves nothing.
-- A client for HTTP requests whose origin is not visible, such as `constructor(private http: HttpClient)`, gives a gap too many.
 
 ## Tests
 

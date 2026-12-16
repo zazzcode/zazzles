@@ -19,6 +19,9 @@ func TestGeneralRoutes(t *testing.T) {
 		{"application as a parameter", "export default (app) => { app.get('/a', (req, res) => { exec('cat ' + req.query.f); }); };", "GET /a"},
 		{"options object", "export default (server) => { server.route({ method: ['GET', 'POST'], url: '/a', handler: async (request) => { exec('cat ' + request.query.f); } }); };", "GET /a, POST /a"},
 		{"named handler", "import { Site } from 'invented'; const site = new Site(); function show({ input }, out) { exec('cat ' + input.f); } site.get('/a', show);", "GET /a"},
+		{"path from a constant", "const PATHS = { show: '/a' }; export default (x) => { x.get(PATHS.show, (req, res) => { exec('cat ' + req.query.f); }); };", "GET /a"},
+		{"route with a path of its own", "export default (x) => { const show = (req, res) => { exec('cat ' + req.query.f); }; x.route('/a').get(show).post(show); };", "GET /a, POST /a"},
+		{"handler that is a method", "import express from 'express'; class S { constructor() { this.app = express(); this.app.get('/a', this.show); this.app.post('/b', this.show.bind(this)); } show(req, res) { exec('cat ' + req.query.f); } }", "GET /a, POST /b"},
 		{"handler that stands first", "import { Site } from 'invented'; const site = new Site(); site.get('/a', (x, y, next) => { exec('cat ' + x.f); next(); }, (x, y) => y.end());", "GET /a"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -49,11 +52,12 @@ func TestGeneralRoutesWithoutHandler(t *testing.T) {
 		"export default (app, show) => { app.get('/a', show.list); };",
 		"export default (app, show) => app.get('/a', show.list);",
 		"export default (app, show) => { app.use(show.check).get('/b', show.one).get('/a', show.list); };",
-		"export default (app) => { app.get('/a', traced((req, res) => res.end())); };",
 		"export default (app) => { app.get(`/${NAME}/a`, (req, res) => res.end()); };",
+		"import handler from 'invented'; export default (app) => { app.get('/a', handler); };",
+		"import { PATH } from 'invented'; export default (app) => { app.get('/b', (req, res) => res.end()); app.get(PATH, (req, res) => res.end()); };",
 	} {
 		report := scanSources(t, map[string]string{"server.js": source + "\n"})
-		if len(report.Entries) == 0 && !gapKind(report.Gaps, "node_route_unresolved") {
+		if !gapKind(report.Gaps, "node_route_unresolved") {
 			t.Errorf("%s: silent", source)
 		}
 	}
@@ -87,6 +91,7 @@ func TestGeneralRoutesOfOtherThings(t *testing.T) {
 		"object of the project":   "const api = { get(path, done) { done(path); } }; api.get('/a', (x) => show(x));",
 		"request that is awaited": "export const run = async (ctx) => { const token = await ctx.login(); const { res } = await ctx.get('/a', token); return res; };",
 		"request of a wrapper":    "import { make } from './make.js'; const api = make(); export const save = (o) => api.post('/a', o); export const load = (o) => api.post('/a', o).then((r) => r.data);",
+		"cache with a callback":   "import redis from 'redis'; import { KEY } from 'invented'; const client = redis.createClient(); client.get(KEY, (error, reply) => show(reply));",
 		"handler without a value": "export default (cache) => { cache.get('/a'); cache.set('/a', 1); };",
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -152,5 +157,13 @@ func TestWrappedHandlers(t *testing.T) {
 				t.Errorf("%s: no limit unresolved_wrapper", source)
 			}
 		}
+	}
+}
+
+func TestGeneralRoutesLeaveOutTests(t *testing.T) {
+	const source = "import { exec } from 'node:child_process'; export default (app) => { app.get('/a', (req, res) => { exec('cat ' + req.query.f); }); };\n"
+	report := scanSources(t, map[string]string{"test/a.js": source, "src/a.test.js": source, "src/__tests__/a.js": source, "src/latest.js": source})
+	if got := entryNames(report); strings.Count(got, "GET /a") != 1 {
+		t.Errorf("entries %q, want the one of src/latest.js", got)
 	}
 }

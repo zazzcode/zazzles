@@ -11,30 +11,28 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// How routes of Fastify and Hapi are found, and why it is done this way.
+// What this file adds to the routes of Fastify and Hapi, and why it is so little.
 //
-// The problem. A route is a call on a server: app.get('/x', handler). To read it we
-// have to know that app is a server. Code can hand a server on in endless ways: in an
-// object, in a field, out of a function, through require or a callback.
+// A route is a call on a server: app.get('/x', handler). Code can hand a server on in
+// endless ways: in an object, in a field, out of a function, through require or a
+// callback. The first version followed the server along each way it knew. Two reviews
+// each found more ways, and in each the routes vanished without a word.
 //
-// What did not work. The first version followed the server along each way it knew and
-// had a list of the ways that add nothing. Two reviews each found more ways, and in
-// each the routes vanished from the report without a word. Such a list never ends.
+// So finding a route does not depend on this file. general_routes.go finds it by the
+// form of the call, for every framework, without a name, however the server came there.
+// This file follows the usual ways only to add what belongs to the framework:
 //
-// What is done now, in two halves:
+//   - the prefix of the plugin, GET /v1/x and not GET /x;
+//   - the hooks that run before the handler, without which nothing is Protected.
 //
-//  1. Follow the usual ways, to read routes with their prefix and hooks. The search
-//     starts at the call that makes a server (nodeFactory) and goes on to the names
-//     that mean it (nameServers: variables, imports, results of project functions) and
-//     to the functions that get it (registerPlugin, passServer). Names are resolved by
-//     the one resolver of package_origin.go, never by their spelling.
-//  2. Look from the other end for all other ways (unknownRoutes). A call that looks
-//     like a route, on something that is not known, leaves the gap
-//     node_route_unresolved. It does not matter how the server came there.
+// The search starts at the call that makes a server (nodeFactory) and goes on to the names
+// that mean it (nameServers) and to the functions that get it (registerPlugin,
+// passServer). Names are resolved by the one resolver of package_origin.go, never by
+// their spelling. The form of a route is read by readRouteShape, as for all others.
 //
-// So a way that is missing in half 1 costs the route but is visible. Add a way there
-// only because it is common in real code, not because an example shows one more. Do
-// not add a list of harmless uses or of packages.
+// A way that is missing here costs the prefix and the hooks, not the route. Add one only
+// because it is common in real code, not because an example shows one more. Do not add a
+// list of harmless uses or of packages.
 //
 // Hooks. A hook that is wrongly credited hides a missing check, so a hook counts only
 // when it is on the same name as the route, or on a server above it, and surely runs
@@ -42,11 +40,9 @@ import (
 // although one call makes them. A hook under another name is therefore not credited;
 // the record says that one can be missing (otherHooks).
 //
-// The same holds for other Node frameworks in which a route is a call; see
+// The rules stand in .zazz/specifications/scan/general-node-routes.md and
+// fastify-hapi-plugins.md, what was tried in
 // .zazz/learnings/detection-generalization/finding-routes-of-node-servers.md.
-//
-// The rules stand in .zazz/specifications/scan/fastify-hapi-plugins.md, the forms in
-// docs/scan/analysis/node-inputs.md. Open forms: GitHub issues 264 and 265.
 
 const (
 	maxServerDepth = 8
@@ -83,7 +79,6 @@ type nodeServer struct {
 
 	controls []serverControl
 	children []*nodeServer
-	reached  bool // a route, a plugin or a function with this server was found
 }
 
 // serverControl is code that can change what runs before the routes of a server.
@@ -256,15 +251,6 @@ func (s *moduleSet) findNodeServers(selected []string) *nodeServers {
 	}
 	for i := 0; i < len(found.all); i++ {
 		s.serverUses(found, found.all[i])
-	}
-	reached := map[string]bool{}
-	for _, server := range found.all {
-		reached[server.origin] = reached[server.origin] || server.reached
-	}
-	for _, server := range found.all {
-		if server.made && !reached[server.origin] {
-			found.gap(server.m, server.anchor, "no route of this server is read")
-		}
 	}
 	for _, m := range files {
 		s.strayHooks(found, m)
@@ -443,7 +429,6 @@ func (s *moduleSet) serverCalls(found *nodeServers, server *nodeServer, at *sitt
 		if call == nil || call.Kind() != "call_expression" || !sameNode(call.ChildByFieldName("function"), p) {
 			if chainable(method) || changesHooks(method) {
 				// LIST.forEach(app.route), app.get = other
-				server.reached = true
 				control(p)
 				found.gap(m, p, "a method of the server is used without a call; routes that are added there are missing")
 			}
@@ -457,15 +442,10 @@ func (s *moduleSet) serverCalls(found *nodeServers, server *nodeServer, at *sitt
 		case changesHooks(method):
 			control(call)
 		case method == "register":
-			server.reached = true
 			if !s.registerPlugin(found, server, m, call) {
 				control(call)
 			}
-		case method == "all" && server.framework == "fastify":
-			server.reached = true
-			found.gap(m, call, "a route for all methods is not read")
-		case method == "route", server.framework == "fastify" && httpMethod(method) != "":
-			server.reached = true
+		case method == "route", server.framework == "fastify" && (method == "all" || httpMethod(method) != ""):
 			found.uses[m.file] = append(found.uses[m.file], serverUse{call, server})
 		}
 		if server.framework != "fastify" || !chainable(method) {
@@ -499,7 +479,7 @@ func (s *moduleSet) serverCalls(found *nodeServers, server *nodeServer, at *sitt
 
 // passServer follows a server that a project function gets as an argument. Code that
 // is not read can add routes and hooks. index is negative when the server stands in
-// an object: in a project function unknownRoutes sees what that adds.
+// an object: in a project function general_routes.go reads what that adds.
 func (s *moduleSet) passServer(found *nodeServers, server *nodeServer, m *sourceModule, call *sitter.Node, index int) {
 	callee := call.ChildByFieldName("function")
 	if callee == nil {
@@ -508,14 +488,13 @@ func (s *moduleSet) passServer(found *nodeServers, server *nodeServer, m *source
 	if found.read[m][call.Id()] || callee == nil || strings.HasPrefix(textNode(callee, m.src), "console.") {
 		return
 	}
-	server.reached = true
 	functions := distinct(s.functionsOf(m, callee))
 	if index >= 0 && call.Kind() == "call_expression" && len(functions) == 1 && !callHasSpread(call) {
 		f := functions[0]
 		if s.enterServer(found, server, &nodeServer{m: f.m, anchor: f.n, bound: f.n, siteIn: m, site: call}, index) {
 			return
 		}
-	} else {
+	} else if len(functions) == 0 {
 		found.gap(m, call, "the server is passed on here; routes that are added there are missing")
 	}
 	server.controls = append(server.controls, serverControl{m, call})

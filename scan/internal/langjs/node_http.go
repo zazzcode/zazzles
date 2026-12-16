@@ -59,62 +59,21 @@ func addNodeGap(out *analysis.AnalysisReport, gap analysis.Gap) {
 }
 
 func (s *moduleSet) nodeRoute(out *analysis.AnalysisReport, m *sourceModule, call *sitter.Node, server *nodeServer) {
-	framework, args := server.framework, call.ChildByFieldName("arguments")
-	if args.NamedChildCount() == 0 {
+	shape, ok := s.readRouteShape(m, call)
+	if args := namedArgs(call.ChildByFieldName("arguments")); server.framework == "hapi" && len(args) == 1 && property(args[0], "path", m.src) == nil {
+		ok = false // Hapi knows no url
+	}
+	if !ok || shape.path == "" || len(shape.methods) == 0 {
+		addNodeGap(out, analysis.Gap{Kind: "node_route_unresolved", Detail: "route needs a method, a path and a handler that are read", At: m.callSpan(call)})
 		return
 	}
-	fn, prop := memberCall(call)
-	object := serverObject(m.src, fn.ChildByFieldName("object"))
-	unresolved := func(detail string) {
-		addNodeGap(out, analysis.Gap{Kind: "node_route_unresolved", Detail: detail, At: m.callSpan(call)})
-	}
-	method := prop.Utf8Text(m.src)
-	var config, h, pathNode, methodNode *sitter.Node
-	if method == "route" {
-		config = args.NamedChild(0)
-		if _, valid := jsOptions(m, config); config.Kind() != "object" || !valid {
-			unresolved("route options are not a literal object")
-			return
-		}
-		h = property(config, "handler", m.src)
-		pathNode = property(config, "path", m.src)
-		if framework == "fastify" {
-			if url := property(config, "url", m.src); url != nil {
-				if pathNode != nil {
-					a, okA := stringLiteral(pathNode, m.src)
-					b, okB := stringLiteral(url, m.src)
-					if !okA || !okB || a != b {
-						unresolved("conflicting path/url options")
-						return
-					}
-				}
-				pathNode = url
-			}
-		}
-		methodNode = property(config, "method", m.src)
-	} else if framework == "fastify" && httpMethod(method) != "" && args.NamedChildCount() >= 2 {
-		pathNode = args.NamedChild(0)
-		h = args.NamedChild(args.NamedChildCount() - 1)
-	} else {
-		return
-	}
-	path, ok := stringLiteral(pathNode, m.src)
-	methods := []string{httpMethod(method)}
-	if methodNode != nil {
-		methods = nodeMethods(methodNode, m.src)
-	}
-	if !ok || h == nil || len(methods) == 0 || methods[0] == "" {
-		unresolved("route needs literal method/path and a handler")
-		return
-	}
-	hm := m
-	if local, refs := s.localFunction(m, h); h.Kind() == "identifier" && local && len(refs) == 1 {
-		hm, h = refs[0].m, refs[0].n // a handler that the plugin defines itself
-	}
+	hm, h, _ := s.shapeHandler(m, shape.handler)
+	path := shape.path
 	full := server.path(path)
-	receiver := textNode(object, m.src)
-	for _, verb := range methods {
-		r := analysis.Route{ID: m.file + ":" + receiver + ":" + verb + ":" + full + server.id(), Method: verb, PathPattern: full, Framework: framework, Registration: m.callSpan(call)}
+	fn, _ := memberCall(call)
+	receiver := textNode(serverObject(m.src, fn.ChildByFieldName("object")), m.src)
+	for _, verb := range shape.methods {
+		r := analysis.Route{ID: m.file + ":" + receiver + ":" + verb + ":" + full + server.id(), Method: verb, PathPattern: full, Framework: server.framework, Registration: m.callSpan(call)}
 		if id := fmt.Sprintf("%s:%d", r.ID, call.StartByte()); s.servers.ids[id] {
 			continue // two ways of one server to this call
 		} else {

@@ -229,7 +229,7 @@ This is the usual way to write a Fastify application, so a scan of one can look 
 - A plugin that cannot be resolved gives a gap at its `register` call.
 - Paid check: the new records, at most 30 requests, standard pass rule.
 
-Done in its own [specification](../fastify-hapi-plugins.md).
+Done in its own [specification](../fastify-hapi-plugins.md), together with [routes of any Node framework](../general-node-routes.md).
 
 ## S16 Next.js: a page that is a class
 

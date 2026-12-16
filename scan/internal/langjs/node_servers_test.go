@@ -52,8 +52,8 @@ func TestNodeServers(t *testing.T) {
 		{"route behind a call", "const app = Fastify(); app.get('/y', read).get('/x', read);", "GET /x, GET /y", 0},
 		{"server taken apart", "const app = Fastify(); app.register(async ({ get }) => { get('/x', read); });", "", 1},
 
-		{"server in a class field", "class Site { constructor() { this.app = Fastify(); this.app.get('/x', read); } }", "GET /x", 1},
-		{"server that is assigned later", "let app; app = Fastify(); app.get('/x', read);", "GET /x", 1},
+		{"server in a class field", "class Site { constructor() { this.app = Fastify(); this.app.get('/x', read); } }", "GET /x", 0},
+		{"server that is assigned later", "let app; app = Fastify(); app.get('/x', read);", "GET /x", 0},
 		{"server that a function returns", "function make() { const app = Fastify(); return app; } const app = make(); app.get('/x', read);", "GET /x", 0},
 		{"server that an async function returns", "const make = async () => { const app = Fastify(); return app; }; const start = async () => { const app = await make(); app.get('/x', read); }; start();", "GET /x", 0},
 
@@ -64,7 +64,7 @@ func TestNodeServers(t *testing.T) {
 		{"to a file that is missing", "const app = Fastify(); app.get('/y', read); require('./gone')(app);", "GET /y", 1},
 		{"to a field", "const app = Fastify(); app.get('/y', read); this.app = app; this.app.get('/x', read);", "GET /x, GET /y", 0},
 		{"a verb that is computed", "const app = Fastify(); app.get('/y', read); app[verb]('/x', read);", "GET /y", 1},
-		{"a call for all verbs", "const app = Fastify(); app.get('/y', read); app.all('/x', read);", "GET /y", 1},
+		{"a call for all verbs", "const app = Fastify(); app.get('/y', read); app.all('/x', read);", "ALL /x, GET /y", 0},
 		{"uses that add nothing", "const app = Fastify(); app.get('/y', read); app.listen({ port: 1 }); app.log.info('up'); app.decorate('a', 1); if (app) console.log(app); export { app }; export default app;", "GET /y", 0},
 
 		{"plugin with two definitions", "const app = Fastify(); let p = async (f) => { f.get('/x', read); }; if (on) p = async (f) => { f.get('/z', read); }; app.register(p);", "GET /x, GET /z", 0},

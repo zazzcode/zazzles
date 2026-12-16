@@ -18,27 +18,43 @@ func (f *pythonFlow) pythonConfigurationRead(n *sitter.Node) pythonValue {
 	return pythonValue{configuration: parse.ConfigurationRead(f.module.evidence("environment_read", n), f.readConditions())}
 }
 
-func (f *pythonFlow) configuredLogEmission(n *sitter.Node, levelArgument bool, nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) {
+func (f *pythonFlow) configuredLogEmission(n *sitter.Node, levelArgument bool, logger pythonValue, nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) {
 	if f.configuredLogs == nil {
 		return
 	}
 	m := f.module
-	var paths parse.ConfigurationPaths
+	paths := logger.configuration
 	for i, v := range values {
-		if len(v.configuration) > 0 && !(i == 0 && levelArgument) {
+		if i == 0 && levelArgument {
+			continue
+		}
+		if len(v.configuration) > 0 {
 			paths = parse.JoinConfiguration(paths, v.configuration.Transfer(m.evidence("log_argument", nodes[i]), ""))
 		}
 	}
-	if node, v := pythonKeywordValue(m, n, kwNodes, kwValues, "msg"); node != nil {
-		paths = parse.JoinConfiguration(paths, v.configuration.Transfer(m.evidence("log_argument", node), ""))
+	if logger.binding == pyPackageLogger {
+		for i, v := range pyLogFields(m, kwNodes, kwValues) {
+			paths = parse.JoinConfiguration(paths, v.configuration.Transfer(m.evidence("log_argument", kwNodes[i]), ""))
+		}
+	} else {
+		for i, v := range kwValues {
+			switch pyText(m, kwNodes[i].Parent().ChildByFieldName("name")) {
+			case "msg", "args", "sep", "end":
+				paths = parse.JoinConfiguration(paths, v.configuration.Transfer(m.evidence("log_argument", kwNodes[i]), ""))
+			}
+		}
 	}
+	id := fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, m.file, n.StartByte())
 	if len(paths) == 0 {
 		return
+	}
+	if !paths.WritesContent() && !(pyLine{f, paths}).visiblyHarmless(n, levelArgument) {
+		f.configuredLogs.UnknownContent(id)
 	}
 	sink := m.evidence("log_sink_candidate", n)
 	f.configuredLimit(paths, sink.Span)
 	f.configuredLogs.Emission(analysis.CandidateUse{
-		ID:      fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, m.file, n.StartByte()),
+		ID:      id,
 		EntryID: f.invocation.EntryID, InvocationContextID: f.invocation.ID, Kind: sink.Kind, Sink: sink,
 		Context:    append(f.conditions(), m.evidence("logger_binding", n.ChildByFieldName("function"))),
 		Assessment: analysis.Assessment{Status: "not_run"},
@@ -84,6 +100,14 @@ func pythonKeywordValue(m *pythonModule, call *sitter.Node, nodes []*sitter.Node
 func (f *pythonFlow) configuredLimit(paths parse.ConfigurationPaths, at analysis.Span) {
 	if paths.Limited() {
 		f.configuredLogs.Incomplete(analysis.Gap{Kind: "work_limit", Detail: "A configured value can be set in more than 32 ways or 48 steps; a log record of it can be missing", At: at})
+	}
+}
+
+// configuredUnfollowed tells the entry that a configured value goes into a
+// project function that is not read. A use of the value, or a log call, can be there.
+func (f *pythonFlow) configuredUnfollowed(call *sitter.Node, values, named []pythonValue) {
+	if slices.ContainsFunc(slices.Concat(values, named), func(v pythonValue) bool { return v.configuration.HasContent() }) {
+		f.configuredLogs.Incomplete(analysis.Gap{Kind: "work_limit", Detail: "A configured value goes into a project function that is not followed; a log record of it can be missing", At: parse.Span(f.module.file, call)})
 	}
 }
 

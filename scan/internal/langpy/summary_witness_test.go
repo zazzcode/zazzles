@@ -57,7 +57,7 @@ func TestPythonSummaryWitnessParity(t *testing.T) {
 			run := func(p *pythonWitnessPlan) []byte {
 				work := 0
 				f := pythonWitnessTestFlow(s, m, &work)
-				ret := f.helperFrame(call, &pythonBoundCallable{module: m, fn: m.funcs["f"]}, []pythonValue{arg}, p)
+				ret := f.helperFrame(call, &pythonBoundCallable{module: m, fn: m.funcs["f"]}, []pythonValue{arg}, nil, p)
 				lastReturn = ret
 				raw, err := json.Marshal(struct {
 					Return       pythonValue

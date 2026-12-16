@@ -158,16 +158,22 @@ func (f *flow) configuredLogEmission(n *sitter.Node, binding analysis.Evidence, 
 		if len(v.configuration) == 0 {
 			continue
 		}
-		if i == 0 && len(values) > 1 && memberName(f.module, fn) == "log" &&
-			fn.ChildByFieldName("object").Utf8Text(f.module.src) != "console" {
-			continue // Winston's first argument in the multi-argument form is a level.
-		}
 		operand := f.module.evidence("log_argument", args.NamedChild(uint(i)))
 		paths = parse.JoinConfiguration(paths, v.configuration.Transfer(operand, ""))
 	}
+	id := fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, f.module.file, n.StartByte())
+	harmless := f.module.harmlessLogger(fn.ChildByFieldName("object"), 0)
+	for i := uint(0); i < args.NamedChildCount(); i++ {
+		if a := args.NamedChild(i); a.Kind() != "comment" {
+			harmless = harmless && f.module.visiblyHarmless(a, paths, 0)
+		}
+	}
+	if !harmless && !paths.WritesContent() {
+		f.configuredLogs.UnknownContent(id)
+	}
 	sink := f.module.evidence("log_sink_candidate", n)
 	f.configuredLogs.Emission(analysis.CandidateUse{
-		ID:      fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, f.module.file, n.StartByte()),
+		ID:      id,
 		EntryID: f.entry.ID, EntryKind: f.entry.Kind, InvocationContextID: f.invocation.ID,
 		Kind: sink.Kind, Sink: sink, Context: append(append([]analysis.Evidence{}, f.context...), binding),
 		Assessment: analysis.Assessment{Status: "not_run"},

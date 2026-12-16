@@ -69,12 +69,12 @@ func TestSavedListOfSensitiveFields(t *testing.T) {
 		ok   bool
 	}{
 		{"report of an earlier build", func(r map[string]any) { delete(r, "sensitive_fields") }, true},
-		{"foundation", summary(`{"source":"foundation","entries":3,"sha256":"` + digest + `","problem":"a later text"}`), true},
-		{"project", summary(`{"source":"project_file","path":"` + sensitivefields.File + `","entries":3,"sha256":"` + digest + `","missing_foundation_entries":["*token"]}`), true},
+		{"foundation", summary(`{"source":"foundation","entries":{"credentials":["*token"]},"sha256":"` + digest + `","problem":"a later text"}`), true},
+		{"project", summary(`{"source":"project_file","path":"` + sensitivefields.File + `","entries":{"credentials":["*token"]},"sha256":"` + digest + `","missing_foundation_entries":["*token"]}`), true},
 		{"entries", entries([]any{"*token", "e-mail"}), true},
 		{"null summary", summary(`null`), false},
-		{"no digest", summary(`{"source":"foundation","entries":3}`), false},
-		{"other path", summary(`{"source":"project_file","path":"x","entries":3,"sha256":"` + digest + `"}`), false},
+		{"no digest", summary(`{"source":"foundation","entries":{"credentials":["*token"]}}`), false},
+		{"other path", summary(`{"source":"project_file","path":"x","entries":{"credentials":["*token"]},"sha256":"` + digest + `"}`), false},
 		{"null entries", entries(nil), false},
 		{"invalid entry", entries([]any{"<b>"}), false},
 	} {
@@ -87,26 +87,27 @@ func TestSavedListOfSensitiveFields(t *testing.T) {
 // A name that is taken out between two scans can look like a repair. Only a record
 // that the name found is held, and nothing else in the comparison.
 func TestComparisonHoldsARecordOfARemovedName(t *testing.T) {
-	list := func(source, digit string, missing ...string) *sensitivefields.Summary {
-		return &sensitivefields.Summary{Source: source, SHA256: strings.Repeat(digit, 64), Missing: missing}
+	list := func(credentials, identifiers string) *sensitivefields.Summary {
+		return &sensitivefields.Summary{Source: sensitivefields.FromProject, Entries: map[sensitivefields.Group][]string{
+			sensitivefields.Credentials: strings.Fields(credentials), sensitivefields.Identifiers: strings.Fields(identifiers)}}
 	}
-	foundation, project := list(sensitivefields.FromFoundation, "a"), list(sensitivefields.FromProject, "a")
+	project := list("*password* pass_key", "member_code *_email_*")
 	for _, tc := range []struct {
 		name          string
 		before, after *sensitivefields.Summary
-		entries       []string
+		entries       string
 		held          bool
 	}{
-		{"same list", project, list(sensitivefields.FromProject, "a"), []string{"member_code"}, false},
-		{"foundation list installed as a file", foundation, project, []string{"*_email_*"}, false},
-		{"name added", foundation, list(sensitivefields.FromProject, "b"), []string{"*_email_*"}, false},
-		{"another name taken out", foundation, list(sensitivefields.FromProject, "b", "*_phone_*"), []string{"*_email_*"}, false},
-		{"name taken out", foundation, list(sensitivefields.FromProject, "b", "*_email_*"), []string{"*_email_*"}, true},
-		{"one of two names taken out", foundation, list(sensitivefields.FromProject, "b", "*_email_*"), []string{"*password*", "*_email_*"}, true},
-		{"project's own name in a changed file", project, list(sensitivefields.FromProject, "b"), []string{"member_code"}, true},
-		{"record that no name found", project, list(sensitivefields.FromProject, "b", "*_email_*"), nil, false},
-		{"list that is not recorded", foundation, nil, []string{"*_email_*"}, true},
-		{"earlier builds", nil, nil, nil, false},
+		{"same names", project, project, "member_code", false},
+		{"name added and another taken out", project, list("*password*", "member_code badge_no"), "member_code", false},
+		{"name taken out", project, list("*password* pass_key", "*_email_*"), "member_code", true},
+		{"one of two names taken out", project, list("*password*", "*_email_*"), "*password* pass_key", true},
+		{"moved to the credentials", project, list("*password* member_code", ""), "member_code", false},
+		{"moved out of the credentials", project, list("*password*", "pass_key"), "pass_key", true},
+		{"record that no name found", project, list("", ""), "", false},
+		{"name that the first list does not have", project, project, "other", true},
+		{"list that is not recorded", project, nil, "member_code", true},
+		{"earlier builds", nil, nil, "", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			before, after := loadPortableComparisonCoverage(t, "before"), loadPortableComparisonCoverage(t, "after")
@@ -117,7 +118,7 @@ func TestComparisonHoldsARecordOfARemovedName(t *testing.T) {
 			}
 			item := before.items[0]
 			use := c.before.index.uses[item.UseID]
-			use.SensitiveFieldEntries = tc.entries
+			use.SensitiveFieldEntries = strings.Fields(tc.entries)
 			c.before.index.uses[item.UseID] = use
 			if got := hasComparisonCoverageHold(c.delta(item, nil), "sensitive_fields_changed"); got != tc.held {
 				t.Errorf("held %t, want %t", got, tc.held)

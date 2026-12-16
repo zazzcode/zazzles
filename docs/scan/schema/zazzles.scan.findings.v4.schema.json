@@ -631,7 +631,16 @@
       "properties": {
         "source": {"enum": ["foundation", "project_file", "foundation_and_old_file"]},
         "path": {"enum": [".zazzles/policies/pii-redacted-fields.yaml", ".zazzles/policies/redacted-fields.yaml"]},
-        "entries": {"type": "integer", "minimum": 0},
+        "entries": {
+          "description": "The names in use, by group.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "credentials": {"$ref": "#/$defs/sensitiveFieldEntries"},
+            "identifiers": {"$ref": "#/$defs/sensitiveFieldEntries"},
+            "tax_ids": {"$ref": "#/$defs/sensitiveFieldEntries"}
+          }
+        },
         "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "problem": {"type": "string", "pattern": "^[ -~]+$", "maxLength": 300},
         "ignored_path": {"const": ".zazzles/policies/redacted-fields.yaml"},

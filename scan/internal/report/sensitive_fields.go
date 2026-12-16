@@ -22,7 +22,7 @@ func sensitiveFieldLines(s *sensitivefields.Summary) []string {
 	case sensitivefields.FromOldFile:
 		list = "the foundation list of Zazzles together with " + s.Path
 	}
-	lines := []string{fmt.Sprintf("List in use: %s. Entries: %d, SHA-256: %s", list, s.Entries, s.SHA256)}
+	lines := []string{fmt.Sprintf("List in use: %s. Entries: %d, SHA-256: %s", list, s.Count(), s.SHA256)}
 	if s.Problem != "" {
 		lines = append(lines, s.Problem)
 	}

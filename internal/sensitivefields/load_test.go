@@ -2,6 +2,7 @@ package sensitivefields_test
 
 import (
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -44,7 +45,7 @@ func TestWhichListCounts(t *testing.T) {
 			if tc.Ignored {
 				ignored = sensitivefields.OldFile
 			}
-			if s.Source != tc.Source || s.Path != wantPath || s.Problem != problem || s.IgnoredPath != ignored || len(s.SHA256) != 64 || s.Entries == 0 {
+			if s.Source != tc.Source || s.Path != wantPath || s.Problem != problem || s.IgnoredPath != ignored || len(s.SHA256) != 64 || s.Count() == 0 {
 				t.Errorf("summary %+v", s)
 			}
 			if err := s.Validate(); err != nil {
@@ -127,8 +128,8 @@ func TestNewFile(t *testing.T) {
 				t.Fatal(err)
 			}
 			after := sensitivefields.Load(root, nil)
-			s := after.Summary()
-			if s.Source != sensitivefields.FromProject || s.Problem != "" || len(s.Missing) > 0 || s.Entries != sensitivefields.Foundation().Summary().Entries+len(tc.added) {
+			s, foundation := after.Summary(), sensitivefields.Foundation().Summary()
+			if s.Source != sensitivefields.FromProject || s.Problem != "" || len(s.Missing) > 0 || s.Count() != foundation.Count()+len(tc.added) {
 				t.Fatalf("summary %+v", s)
 			}
 			for _, name := range tc.added {
@@ -148,7 +149,8 @@ func TestSummaryValidation(t *testing.T) {
 	for name, edit := range map[string]func(*sensitivefields.Summary){
 		"source":       func(s *sensitivefields.Summary) { s.Source = "other" },
 		"path":         func(s *sensitivefields.Summary) { s.Path = "other" },
-		"count":        func(s *sensitivefields.Summary) { s.Entries = -1 },
+		"group":        func(s *sensitivefields.Summary) { s.Entries["other"] = []string{"a"} },
+		"name in use":  func(s *sensitivefields.Summary) { s.Entries[sensitivefields.TaxIDs] = []string{"<b>"} },
 		"digest":       func(s *sensitivefields.Summary) { s.SHA256 = "x" },
 		"problem":      func(s *sensitivefields.Summary) { s.Problem = "but the file was used" },
 		"ignored":      func(s *sensitivefields.Summary) { s.IgnoredPath = "other" },
@@ -157,7 +159,7 @@ func TestSummaryValidation(t *testing.T) {
 		"unused lists": func(s *sensitivefields.Summary) { s.Source, s.Path = sensitivefields.FromFoundation, "" },
 	} {
 		s := good
-		s.Missing = slices.Clone(good.Missing)
+		s.Missing, s.Entries = slices.Clone(good.Missing), maps.Clone(good.Entries)
 		if err := s.Validate(); err != nil {
 			t.Fatal(err)
 		}

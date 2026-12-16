@@ -221,7 +221,8 @@ logged fields count. See [the project's list](detection-capabilities/sensitive-d
 | --- | --- |
 | `source` | `project_file`, `foundation` (the list in the scanner) or `foundation_and_old_file` (both together). |
 | `path` | The project's file that was used. Absent for `foundation`. |
-| `entries`, `sha256` | Number of entries in use, and the digest of the file at `path`, or of the list in the scanner. |
+| `entries` | The names in use, by group: `credentials`, `identifiers`, `tax_ids`. The Agent compares them with those of a later scan. |
+| `sha256` | Digest of the file at `path`, or of the list in the scanner. |
 | `problem` | Why a file of the project was not used. A fixed text that never has a part of the file. |
 | `ignored_path` | The older file, when the project also has the newer one. |
 | `missing_foundation_entries` | Entries of the foundation list that the project's file does not have, or no longer has in `credentials`. |

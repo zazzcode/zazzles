@@ -58,8 +58,8 @@ func TestInstallListOfSensitiveFields(t *testing.T) {
 					t.Fatal(err)
 				}
 				defer root.Close()
-				s := sensitivefields.Load(root, nil).Summary()
-				if s.Source != sensitivefields.FromProject || len(s.Missing) > 0 || s.Entries != sensitivefields.Foundation().Summary().Entries+len(tc.adds) {
+				s, shipped := sensitivefields.Load(root, nil).Summary(), sensitivefields.Foundation().Summary()
+				if s.Source != sensitivefields.FromProject || len(s.Missing) > 0 || s.Count() != shipped.Count()+len(tc.adds) {
 					t.Fatalf("new file: %+v", s)
 				}
 				for _, name := range tc.adds {

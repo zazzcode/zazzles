@@ -71,9 +71,10 @@ project's file does not have. It also lists one that the file moved out of `cred
 
 The Agent compares with the same code. Every name that it accepts today stays accepted.
 
-A name that is taken out between two scans could look like a repair. So the comparison of the Agent holds a log record with
-`sensitive_fields_changed` when a name that found it is not surely in the later list: it is among the missing foundation entries, or it is a
-name of the project and the file changed. No other record and no whole verification is held. Putting the name back ends the hold.
+A name that is taken out between two scans could look like a repair. So the scan report saves the names in use with their group, and the
+comparison of the Agent holds a log record with `sensitive_fields_changed` when a name that found it is in the later list neither in the same
+group nor under `credentials`. No other record and no whole verification is held. Putting the name back ends the hold. Adding a name, taking
+out another one or editing a comment holds nothing.
 
 ### 4. Foundation list
 
@@ -99,6 +100,7 @@ No message and no report has a part of an invalid file. One package, `internal/s
 `findings.json`, the text output and the HTML report say which list was used, its path, number of entries and SHA-256, the problem of an
 invalid file, and the missing foundation entries. A record of a matched name has the entry that matched, such as `*token`. The saved
 fields are optional, and both readers accept them in the same change. They are not sent to the decision model.
+`findings.json` also has the names in use, by group.
 
 ### 7. Install and update
 
@@ -169,3 +171,4 @@ except the new saved entry on the 10 log records in which the list found a name.
 - 2026-12-16, after review 1: a moved entry is listed, the comparison holds a record whose name is gone, keys in quotes are read whole in JavaScript, more
   names in the foundation list, and the Next.js checks are named as an exception.
 - 2026-12-16, after review 2: the hold is on the one log record, not on the verification; every character that is no letter or digit separates words.
+- 2026-12-16, after review 3: the report saves the names in use, and the Agent compares these instead of the digest.

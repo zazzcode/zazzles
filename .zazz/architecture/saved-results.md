@@ -155,8 +155,8 @@ The members and the rule are in [shared code](../../docs/scan/findings-schema.md
 
 ## List of sensitive field names
 
-`sensitive_fields` says which list of names the scan used: the project's file or the foundation list, with path, number of entries,
-SHA-256, the problem of a file that was not used, and the foundation entries that the project's file does not have or no longer has in `credentials`.
+`sensitive_fields` says which list of names the scan used: the project's file or the foundation list, with path, SHA-256,
+the names in use, the problem of a file that was not used, and the foundation entries that the project's file does not have or no longer has in `credentials`.
 `sensitive_field_entries` of a log record has the entries that found a name.
 
 - The summary never has a part of a file that is invalid. An entry can have only letters, digits, `_`, `-` and the star.

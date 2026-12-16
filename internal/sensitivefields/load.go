@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"regexp"
 	"slices"
@@ -49,9 +50,10 @@ type Summary struct {
 	Source string `json:"source"`
 	// Path and SHA256 are those of the project's file. The foundation list has
 	// no path, and SHA256 is then that of the list in this build.
-	Path    string `json:"path,omitempty"`
-	Entries int    `json:"entries"`
-	SHA256  string `json:"sha256"`
+	Path   string `json:"path,omitempty"`
+	SHA256 string `json:"sha256"`
+	// Entries are the names in use, so that a later scan can be compared.
+	Entries map[Group][]string `json:"entries"`
 	// Problem says why a file of the project was not used.
 	Problem string `json:"problem,omitempty"`
 	// IgnoredPath is the old file when the project also has the new one.
@@ -67,12 +69,26 @@ func (l *List) Summary() Summary {
 		l = Foundation()
 	}
 	s := l.summary
-	s.Missing = slices.Clone(s.Missing)
+	s.Missing, s.Entries = slices.Clone(s.Missing), maps.Clone(s.Entries)
 	return s
 }
 
+// Count is the number of names in use.
+func (s *Summary) Count() int {
+	n := 0
+	for _, names := range s.Entries {
+		n += len(names)
+	}
+	return n
+}
+
 func (l *List) describe(source, path string, file []byte) *List {
-	l.summary = Summary{Source: source, Path: path, Entries: len(l.entries), SHA256: fmt.Sprintf("%x", sha256.Sum256(file))}
+	l.summary = Summary{Source: source, Path: path, Entries: map[Group][]string{}, SHA256: fmt.Sprintf("%x", sha256.Sum256(file))}
+	for _, e := range l.entries {
+		if names := l.summary.Entries[e.group]; !slices.Contains(names, e.text) { // the old file can repeat a foundation name
+			l.summary.Entries[e.group] = append(names, e.text)
+		}
+	}
 	return l
 }
 
@@ -182,21 +198,17 @@ func NewFile(root *os.Root) (body []byte, old bool, err error) {
 	return out.Bytes(), true, nil
 }
 
-// Keeps reports whether the list of a later scan surely still has the entries that
-// found a name with an earlier list. A summary has no entry of the project's own,
-// so one of these is sure only when both lists are the same.
-func (s *Summary) Keeps(earlier *Summary, entries []string) bool {
-	switch {
-	case len(entries) == 0:
+// Keeps reports whether the list of a later scan still has the names that found a
+// record with an earlier list, each in its group or as a credential. A credential
+// is found in more places than another name.
+func (s *Summary) Keeps(earlier *Summary, names []string) bool {
+	return len(names) == 0 || s != nil && earlier != nil && !slices.ContainsFunc(names, func(name string) bool {
+		for _, group := range []Group{Credentials, Identifiers, TaxIDs} {
+			if slices.Contains(earlier.Entries[group], name) {
+				return !slices.Contains(s.Entries[group], name) && !slices.Contains(s.Entries[Credentials], name)
+			}
+		}
 		return true
-	case s == nil || earlier == nil:
-		return false
-	case s.Source == earlier.Source && s.SHA256 == earlier.SHA256:
-		return true
-	}
-	return !slices.ContainsFunc(entries, func(text string) bool {
-		return slices.Contains(s.Missing, text) ||
-			!slices.ContainsFunc(Foundation().entries, func(e entry) bool { return e.text == text })
 	})
 }
 
@@ -217,14 +229,22 @@ func (s *Summary) Validate() error {
 		return errors.New("source: expected a known list")
 	case s.Path != path:
 		return errors.New("path: does not fit the source")
-	case s.Entries < 0 || !digestText.MatchString(s.SHA256):
-		return errors.New("entries/sha256: invalid count or digest")
+	case !digestText.MatchString(s.SHA256):
+		return errors.New("sha256: invalid digest")
 	case s.Problem != "" && (path != "" || !problemText.MatchString(s.Problem)):
 		return errors.New("problem: expected one line, and the foundation list in use")
 	case s.IgnoredPath != "" && s.IgnoredPath != OldFile:
 		return errors.New("ignored_path: expected the old file")
 	case len(s.Missing) > 0 && s.Source != FromProject:
 		return errors.New("missing_foundation_entries: only a project file can miss entries")
+	}
+	for group, names := range s.Entries {
+		if group != Credentials && group != Identifiers && group != TaxIDs {
+			return errors.New("entries: expected a known group")
+		}
+		if err := ValidateEntries(names); err != nil {
+			return err
+		}
 	}
 	return ValidateEntries(s.Missing)
 }

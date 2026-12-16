@@ -32,7 +32,8 @@ as an `unsupported_binding` gap.
   rest element, a computed key, a default value or deeper nesting keeps the
   `request_projection_unresolved` blocker. Routes are found for
   `get`, `post`, `put`, `patch`, `delete`, `all` and `use` with a literal path that starts with `/`, or
-  a list of such paths, also in a `for...of` loop over a literal list in the same file. Any other form can
+  a list of such paths. All of them except `use` are also found in a `for...of` loop over a literal list
+  in the same file. Any other form can
   give no entry and no gap, so its handler is not analyzed and nothing in the report says so. Examples are
   a chained registration, `app.route('/path').get(handler)`, which `--routes` still lists, `app.options`,
   `app.head`, a path from a constant or a regular expression, and routes registered with `forEach` or in a
@@ -63,7 +64,7 @@ as an `unsupported_binding` gap.
   validators. Hapi default/route validation source is supplied; GET/HEAD do not invent parsed
   payload inputs; advanced extensions remain gaps.
 
-Dynamic factories, route objects/spreads, conditional/deferred registrations, plugin encapsulation,
+In Fastify and Hapi, dynamic factories, route objects/spreads, conditional/deferred registrations, plugin encapsulation,
 late hook applicability, custom parser/compiler overrides, missing validator/helper bodies, advanced
 Hapi extensions and unverified third-party validator semantics stay explicit gaps. Source fixtures
 verify these subsets; this is not comprehensive certification of either framework or all their

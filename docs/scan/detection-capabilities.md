@@ -81,8 +81,8 @@ only for the libraries that the page of the weakness names.
 | PHP | Each `.php` and `.phtml` file that the server can serve; Symfony routes from attributes, annotations and YAML | [PHP](php-support.md) · [Symfony](symfony-support.md), with [every form](detection-capabilities/symfony.md) · [Twig templates](detection-capabilities/twig.md) |
 
 **Express routes that are found:** `get`, `post`, `put`, `patch`, `delete`, `all` and `use` with a path
-that is a text starting with `/`, or a list of such texts, also in a `for...of` loop over a literal list
-in the same file. **Any other form can be missing from the report without a gap**, for example
+that is a text starting with `/`, or a list of such texts. All of them except `use` are also found in a
+`for...of` loop over a literal list in the same file. **Any other form can be missing from the report without a gap**, for example
 `app.route('/path').get(handler)`, `app.options`, a path from a constant, or routes registered with
 `forEach`. Compare the entries of a report with the routes of your application
 ([details](analysis/node-inputs.md#supported-http-boundary)).

@@ -36,6 +36,7 @@ func (f *pythonFlow) configuredLogEmission(n *sitter.Node, levelArgument bool, n
 		return
 	}
 	sink := m.evidence("log_sink_candidate", n)
+	f.configuredLimit(paths, sink.Span)
 	f.configuredLogs.Emission(analysis.CandidateUse{
 		ID:      fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, m.file, n.StartByte()),
 		EntryID: f.invocation.EntryID, InvocationContextID: f.invocation.ID, Kind: sink.Kind, Sink: sink,
@@ -78,10 +79,19 @@ func pythonKeywordValue(m *pythonModule, call *sitter.Node, nodes []*sitter.Node
 	return nil, pythonValue{}
 }
 
+// configuredLimit tells on the entry that a limit left out a part of a
+// configured value that is logged or sent.
+func (f *pythonFlow) configuredLimit(paths parse.ConfigurationPaths, at analysis.Span) {
+	if paths.Limited() {
+		f.keepGaps([]analysis.Gap{{Kind: "work_limit", Detail: "A configured value has more than 32 origins or 48 steps; a log record of it can be missing", At: at}})
+	}
+}
+
 // configuredRole records an operand that sends a configured value. Operands of
 // late branches have their own places, and the entry says when these are full.
 func (f *pythonFlow) configuredRole(paths parse.ConfigurationPaths, slot string, operand *sitter.Node, binding []analysis.Evidence) {
 	e := f.module.evidence("credential_role_operand", operand)
+	f.configuredLimit(paths, e.Span)
 	if !f.late {
 		f.configuredLogs.Role(paths, slot, e, binding, f.conditions())
 	} else if !f.configuredLogs.LateRole(paths, slot, e, binding, f.conditions()) {

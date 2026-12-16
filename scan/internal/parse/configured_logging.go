@@ -17,6 +17,14 @@ type configurationPath struct {
 	// The initial flow context proves whether this read can occur. Later
 	// conditions on transfers can select the value at an outbound operand.
 	readContextEnd int
+	// limited tells that a limit left out a path or a step of this value.
+	limited bool
+}
+
+// Limited reports whether a limit left out a part of the value, so that a log
+// record of it can be missing.
+func (p ConfigurationPaths) Limited() bool {
+	return slices.ContainsFunc(p, func(path configurationPath) bool { return path.limited })
 }
 
 func ConfigurationRead(source analysis.Evidence, context []analysis.Evidence) ConfigurationPaths {
@@ -66,6 +74,7 @@ func (p ConfigurationPaths) Transfer(e analysis.Evidence, content string) Config
 			d.Transfers = append(slices.Clone(d.Transfers), e)
 		} else {
 			d.SinkSlot = analysis.ConfiguredUnknownContent
+			out[i].limited = true
 		}
 	}
 	return out
@@ -103,8 +112,11 @@ func JoinConfiguration(a, b ConfigurationPaths) ConfigurationPaths {
 			return sameAcquisition(p, q) && p.dependency.SinkSlot == q.dependency.SinkSlot &&
 				slices.Equal(p.dependency.Transfers, q.dependency.Transfers)
 		}
-		if len(out) < 32 && !slices.ContainsFunc(out, samePath) {
+		known := slices.ContainsFunc(out, samePath)
+		if !known && len(out) < 32 {
 			out = append(out, p)
+		} else if !known || p.limited {
+			out[0].limited = true
 		}
 	}
 	return out

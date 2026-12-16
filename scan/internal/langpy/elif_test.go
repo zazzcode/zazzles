@@ -293,6 +293,41 @@ func TestPythonLateSendsHaveTheirOwnPlaces(t *testing.T) {
 	}
 }
 
+// A value keeps 32 origins and 48 steps. The entry says when more are left out.
+func TestPythonEntryTellsTheLimitsOfAConfiguredValue(t *testing.T) {
+	origins := func(n int) string {
+		body := "    logging.warning(url)\n"
+		for i := range n {
+			body += fmt.Sprintf("    %s k == '%d':\n        url = os.environ['U_%d']\n", []string{"if", "elif"}[min(i, 1)], i, i)
+		}
+		return body + "    requests.post(url, json={})\n"
+	}
+	steps := func(clauses, lines int) string {
+		body := "    url = None\n"
+		for i := range clauses {
+			body += fmt.Sprintf("    %s k == '%d':\n        return 'x'\n", []string{"if", "elif"}[min(i, 1)], i)
+		}
+		body += "    url = os.environ['HOOK_URL']\n"
+		for i := range lines {
+			body += fmt.Sprintf("    url = url + '/%d'\n", i)
+		}
+		return body + "    logging.warning(url)\n    requests.post(url, json={})\n"
+	}
+	for _, tt := range []struct {
+		name, body      string
+		logged, limited bool
+	}{
+		{"32 origins", origins(31), true, false},
+		{"33 origins", origins(32), false, true},
+		{"few steps", steps(3, 4), true, false},
+		{"too many steps", steps(40, 20), false, true},
+	} {
+		if logged, limited := elifLogged(t, "get", "", tt.body); logged != tt.logged || limited != tt.limited {
+			t.Errorf("%s: log record %v, limit gap %v, want %v and %v", tt.name, logged, limited, tt.logged, tt.limited)
+		}
+	}
+}
+
 // elifLogged reads a handler with a configured value and reports whether it has
 // a log record of that value and a gap of a limit.
 func elifLogged(t *testing.T, method, helpers, body string) (logged, limited bool) {

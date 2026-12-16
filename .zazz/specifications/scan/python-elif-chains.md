@@ -37,11 +37,13 @@ returns was read as if the code after it still ran.
 3. The code after the chain runs with the state of every branch that does not end. If all branches end, it is not read. It keeps the
    conditions that all open branches share, as in `if not valid: return` followed by two open branches.
 4. A condition that is always true ends the chain, and one that is always false is skipped, as for `if`.
-5. **Nothing is taken from code that was read before.** What was not read before has its own limit of 96 helper calls for each
+5. **The newly read code has its own limits.** What was not read before has its own limit of 96 helper calls for each
    entry: every condition of an `elif`, the branches after the first one, and the `else` behind them. The 24 calls of the other code stay
    as they are. At the new limit the entry gets the gap `work_limit`.
    The places for operands that send a configured value are separate in the same way: 48 for each value, and 48 more for late branches. When
    these are full, the entry has the gap `work_limit`.
+   One limit is shared: a configured value keeps 32 origins and 48 steps, and late branches add to both. When one is left out, the entry has
+   the gap `work_limit` where the value is logged or sent (owner decision, 2026-12-16).
 6. The gaps of an `elif` branch that ends, and of an `else` after an `elif`, stay on the entry.
 7. Two other places read an `if`. Route registration in a factory takes the branch whose condition holds; an `elif` whose condition is not
    known may register its routes. The check that a guard always exits reads every branch.
@@ -66,6 +68,12 @@ returns was read as if the code after it still ran.
   earlier branch stays open. Nested `if` and `else` do the second too. The log call cannot run after that branch.
 - A log call is missed when a helper sends the value in a later `elif` or under a plain `if`, returns there, logs after it, and is called
   twice with different arguments. For plain `if` this was so before.
+- **A log record of a configured value can be lost** when the value has more than 32 origins or 48 steps. Late branches reach this sooner:
+  a chain of 32 branches that each set the value, or two helpers with several returns one after the other, lose a log record that was
+  found before. The gap shows it.
+- A helper that logs the value in one branch and returns it in another gives a log record when its caller sends the result, although the
+  two never happen together. This is new, and follows from point 9.
+- A send after a chain is joined with a first `elif` that logs the value and returns, as before. The two never happen together.
 - The bodies of `for … else`, `while … else` and `except*` are not read.
 
 ## Tests and acceptance

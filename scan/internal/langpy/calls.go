@@ -381,8 +381,13 @@ func (f *pythonFlow) log(n *sitter.Node, v pythonValue) {
 			claims = append(claims, f.gap("log_literal_sensitivity_unresolved", "Email syntax alone does not establish that a constant address is private or identifies a person", n))
 		}
 	}
+	leftOut := slices.ContainsFunc(v.gaps, func(g analysis.Gap) bool { return g.Kind == "dependency_limit" })
+	if leftOut && len(claims) > 0 {
+		// The content itself can be on a path that was left out.
+		claims = append(claims, f.gap("log_transform_unresolved", "a path of the logged value was left out", n))
+	}
 	if len(claims) == 0 {
-		if slices.ContainsFunc(v.gaps, func(g analysis.Gap) bool { return g.Kind == "dependency_limit" }) {
+		if leftOut {
 			// The sensitive field can be one that was left out.
 			f.keepGaps([]analysis.Gap{f.gap("dependency_limit", "A logged value can be set in more than 64 ways; a log record of it can be missing", n)})
 		}

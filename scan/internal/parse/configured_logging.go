@@ -73,6 +73,22 @@ func (p ConfigurationPaths) DestinationOrigins() (paths []analysis.DestinationPa
 	}
 	return paths, unresolvedTransform
 }
+
+// Unsure returns a value of which a path was left out without the claim that
+// only a derived fact is left: the content itself can be on the missing path.
+func (p ConfigurationPaths) Unsure() ConfigurationPaths {
+	if !p.Limited() {
+		return p
+	}
+	out := slices.Clone(p)
+	for i := range out {
+		if out[i].dependency.SinkSlot == analysis.ConfiguredNonContent {
+			out[i].dependency.SinkSlot = analysis.ConfiguredUnknownContent
+		}
+	}
+	return out
+}
+
 func (p ConfigurationPaths) Transfer(e analysis.Evidence, content string) ConfigurationPaths {
 	out := slices.Clone(p)
 	for i := range out {
@@ -165,8 +181,9 @@ type configuredEmission struct {
 	paths ConfigurationPaths
 }
 
-func (l *ConfiguredLogging) Role(paths ConfigurationPaths, slot string, operand analysis.Evidence, bindings, context []analysis.Evidence) {
-	l.role(false, paths, slot, operand, bindings, context)
+// Role records an operand. It reports whether all paths of the value had a place.
+func (l *ConfiguredLogging) Role(paths ConfigurationPaths, slot string, operand analysis.Evidence, bindings, context []analysis.Evidence) bool {
+	return l.role(false, paths, slot, operand, bindings, context)
 }
 
 // LateRole is Role for a branch that an adapter reads with limits of its own. Its

@@ -17,7 +17,7 @@ and finds them in different ways:
 | | Personal data and credentials of a request | Secrets of the configuration |
 | --- | --- | --- |
 | Example | `log.info(request.form["email"])` | `url = os.environ["HOOK_URL"]`, then `log.info(url)` and `requests.post(url)` |
-| Recognized by | The **name of the field**, or a credential header | Its **use** in the same route, see the [table below](#configured-uses) |
+| Recognized by | The **name of the field**, or a credential header | Its **use** in the same route, see [below](#configured-uses) |
 | Usual result without a decision model | Review | Review |
 
 **Personal data is recognized by these words in a field name:** email, phone, mobile, ssn, dob, birthdate, birthday, iban, passport, credit
@@ -28,22 +28,20 @@ card and card number. The words must be separate: `phone_number`, `phoneNumber` 
 The name of your variable does not help: `email = request.form["contact"]` is not found either. Search your log calls for such fields
 yourself.
 
-**Fields read from a database** count only in some forms. PHP finds `$row['email']`. Python finds `row["email"]` after `fetchone()`, but not
-`row[0]`, a row of a loop, or an object of an ORM. JavaScript and TypeScript do not find them.
+**Fields read from a database** count by the same words, but only in some forms, for example Python `row["email"]` after `fetchone()` with
+`sqlite3`, or PHP `$row['email']` after `mysqli_fetch_assoc($r)`. JavaScript and TypeScript do not find them.
 
 <a id="configured-uses"></a>
 
-**A configured value counts when it is logged and also used in one of these ways:**
+**A configured value counts only when the same route logs it and also uses it** in a way that Code Scan recognizes:
 
-| Use | Python | JavaScript and TypeScript | PHP |
-| --- | --- | --- | --- |
-| Address of a request to another service | Found | Found | Found |
-| `Authorization` header of such a request | Found | Found | Not found |
-| Other header, such as `X-Api-Key`, or the request body | Not found | Not found | Not found |
-| Signing key | Not found | `jsonwebtoken`; not `crypto.createHmac` | `hash_hmac` |
-| Database password | Not found | Not found in mysql2 and pg | `mysqli_connect`; not PDO |
+- as the address of a request to another service, or in the `Authorization` header of one, with common clients such as Python `requests.post`,
+  JavaScript `axios.post` or PHP `curl_init`
+- as a signing key in JavaScript `jsonwebtoken` or PHP `hash_hmac`
+- as the password in PHP `mysqli_connect`
 
-A configured value that is logged and not used in one of these ways gives no record.
+Many other clients and forms are not recognized, for example `requests.Session()`, `axios.create()` and Guzzle. Another header, such as
+`X-Api-Key`, or the body of a request does not count in any language. A logged value without a recognized use gives no record.
 
 Only code that a route reaches is read. A log call in a nightly job or a command-line script is not found. In PHP every file counts as an
 entry, so its scripts are read.
@@ -92,13 +90,13 @@ limited number of ways for each value, and a limited number of changes (assignme
 | Personal data or a credential of a request | 64 ways |
 | Secret of the configuration | 32 ways, and 48 recorded steps on each. One line such as `url = url + "/x"` takes two or three steps |
 
-**Above a limit, a log record can be missing.** What the report shows depends on the language:
+One configured value also has room for 48 sends, counted for each way. Branches after the first `elif` have 48 more.
 
-| Language | Above the limit |
-| --- | --- |
-| Python | The entry or the record has the gap `work_limit` or `dependency_limit`. Branches after the first `elif` are left out first |
-| PHP | Personal data: the record was kept in our tests and has the gap `dependency_limit`. Secret of the configuration: **nothing shows it** |
-| JavaScript and TypeScript | **Nothing shows it** |
+**Above one of these limits, a log record can be missing:**
+
+- **Python says so.** The entry or the record has the gap `work_limit` or `dependency_limit`, and a log record is not Protected when a way was
+  left out. Branches after the first `elif` are left out before others.
+- **PHP, JavaScript and TypeScript do not always say so.**
 
 This JavaScript handler is short, but it has more than 32 ways, so its log call is not found:
 

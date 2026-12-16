@@ -37,15 +37,16 @@ returns was read as if the code after it still ran.
 3. The code after the chain runs with the state of every branch that does not end. If all branches end, it is not read. It keeps the
    conditions that all open branches share, as in `if not valid: return` followed by two open branches.
 4. A condition that is always true ends the chain, and one that is always false is skipped, as for `if`.
-5. **Nothing is taken from code that was read before**, except for the step limit under Limits. What was not read before has its own limit of 96 helper calls for each
-   entry: every condition of an `elif`, the branches after the first one, and the `else` behind them. The 24 calls of the other code stay
-   as they are. At the new limit the entry gets the gap `work_limit`.
-   The places for operands that send a configured value are separate in the same way: 48 for each value, and 48 more for late branches. When
-   these are full, the entry has the gap `work_limit`.
-   **A list that is full gives up late branches first** (owner decision, 2026-12-16). A value keeps 64 paths of request data and 32 of the
-   configuration. Each path that only code of a late branch sets or returns is marked. When a list is full, marked paths are dropped before
-   others, so late branches push out nothing that was read before. When a path was left out and a log call has no record, the entry says
-   so: `dependency_limit` for request data, `work_limit` for configured values.
+5. **The newly read code takes little from code that was read before.** It has its own limit of 96 helper calls for each entry: every
+   condition of an `elif`, the branches after the first one, and the `else` behind them. The 24 calls of the other code stay as they are. At
+   the new limit the entry gets the gap `work_limit`. The places for operands that send a configured value are separate in the same way: 48 for
+   each value, and 48 more for late branches.
+   **A list that is full gives up late branches first.** A value keeps 64 paths of request data and 32 of the configuration, and a path of the
+   configuration keeps 48 steps. Each path that code of a late branch sets or returns is marked. When a list is full, marked paths are
+   dropped before others.
+   **Above one of these list limits a log record can still be lost, also one that was found before** (owner decision, 2026-12-16). Two things hold then:
+   - The entry or the record says so: `dependency_limit` for request data, `work_limit` for configured values.
+   - A log record is never Protected when a path of the logged value was left out. The content can be on that path.
 6. The gaps of an `elif` branch that ends, and of an `else` after an `elif`, stay on the entry.
 7. Two other places read an `if`. Route registration in a factory takes the branch whose condition holds; an `elif` whose condition is not
    known may register its routes. The check that a guard always exits reads every branch.
@@ -70,9 +71,10 @@ returns was read as if the code after it still ran.
   earlier branch stays open. Nested `if` and `else` do the second too. The log call cannot run after that branch.
 - A log call is missed when a helper sends the value in a later `elif` or under a plain `if`, returns there, logs after it, and is called
   twice with different arguments. For plain `if` this was so before.
-- A configured value keeps 48 steps on each path, and conditions of a chain before the place where it is read take up to 16 of them. A value
-  that is read after eight or more clauses that return, and changed about 14 times after it, can lose a log record that was found
-  before. The entry has the gap `work_limit` (accepted by the owner, 2026-12-16).
+- Known ways to lose a log record that was found before, each with the gap: a configured value that is read after eight or more clauses that
+  return, and changed about 14 times after it; a value that the `else` of a chain changes, logged together with one that is set in 64 ways (32 for
+  a configured value); a configured value that 24 clauses change and that is sent twice before it is logged; a closure that a late
+  branch defines, beside such a value.
 - The gap of a limit on the entry makes a declared logging check of the same entry incomplete.
 - JavaScript, TypeScript and PHP have the same limits, unchanged by this work, and do not always show them.
 - A helper that logs the value in one branch and returns it in another gives a log record when its caller sends the result, although the

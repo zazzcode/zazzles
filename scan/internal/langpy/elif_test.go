@@ -363,14 +363,72 @@ func TestPythonLateBranchesPushOutNoPersonalData(t *testing.T) {
 	}
 }
 
-// elifLogged reads a handler with a configured value and reports whether it has
-// a log record of that value and a gap of a limit.
-func elifLogged(t *testing.T, method, helpers, body string) (logged, limited bool) {
+// A log record that a limit cut is never Protected: the content can be on the path
+// that was left out. When no place for a send is left, the entry says so.
+func TestPythonLimitsNeverProtectALog(t *testing.T) {
+	ways := func(v string, n int) string {
+		body := ""
+		for i := range n {
+			body += fmt.Sprintf("    if request.args.get('o%d'):\n        %s = %s + '/%d'\n", i, v, v, i)
+		}
+		return body
+	}
+	const strip = "    if k == 'a':\n        v = 'x'\n    elif k == 'b':\n        v = 'y'\n    else:\n        v = v.strip()\n    logging.info(v + w)\n"
+	send := "    requests.post('https://h.io', headers={'Authorization': v})\n"
+	for _, tt := range []struct {
+		name, body string
+		onlyFact   bool // the record claims that only a derived fact is logged
+	}{
+		{"length alone", "    logging.info(str(len(request.args.get('email'))))\n", true},
+		{"request data, plain", "    w = str(len(request.args.get('email')))\n" + ways("w", 6) + "    logging.info(w + request.args.get('email'))\n", false},
+		{"request data, chain", "    w = str(len(request.args.get('email')))\n" + ways("w", 6) + "    v = request.args.get('email')\n" + strip, false},
+		{"configured, length alone", "    v = url\n    logging.info(str(len(v)))\n" + send, true},
+		{"configured, chain", "    w = str(len(url))\n" + ways("w", 5) + "    v = url\n" + strip + send, false},
+	} {
+		r := elifRead(t, "get", "", tt.body)
+		found := false
+		for _, u := range r.Uses {
+			if u.Kind != "log_sink_candidate" {
+				continue
+			}
+			found = true
+			has := func(kind string) bool {
+				return slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == kind })
+			}
+			fact := has("log_non_content_only") && !has("log_transform_unresolved") && !has("log_sensitive_field_hint")
+			if has(analysis.ConfiguredLoggingEvidence) {
+				fact = !slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool {
+					return d.SinkSlot == analysis.ConfiguredContent || d.SinkSlot == analysis.ConfiguredUnknownContent
+				})
+			}
+			if fact != tt.onlyFact {
+				t.Errorf("%s: only a derived fact = %v, want %v", tt.name, fact, tt.onlyFact)
+			}
+		}
+		if !found {
+			t.Errorf("%s: no log record", tt.name)
+		}
+	}
+	sends := ways("url", 5) + "    if request.args.get('dry'):\n        requests.get(url)\n        requests.head(url)\n        return 'dry'\n    logging.info(url)\n    requests.post(url)\n"
+	if logged, limited := elifLogged(t, "get", "", sends); !logged && !limited {
+		t.Error("a log record is lost and the entry does not say so")
+	}
+}
+
+func elifRead(t *testing.T, method, helpers, body string) *analysis.AnalysisReport {
 	t.Helper()
 	r, err := Analyze(pythonFixture(t, map[string]string{"main.py": "import os, logging, requests\nfrom flask import Flask, request\napp = Flask(__name__)\n" + helpers + "@app." + method + "('/')\ndef entry():\n    k = request.args.get('k')\n    url = os.environ['HOOK_URL']\n" + body + "    return 'x'\n"}), "")
 	if err != nil {
 		t.Fatal(err)
 	}
+	return r
+}
+
+// elifLogged reads a handler with a configured value and reports whether it has
+// a log record of that value and a gap of a limit.
+func elifLogged(t *testing.T, method, helpers, body string) (logged, limited bool) {
+	t.Helper()
+	r := elifRead(t, method, helpers, body)
 	return slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Kind == "log_sink_candidate" }),
 		slices.ContainsFunc(r.Entries[0].Gaps, func(g analysis.Gap) bool { return g.Kind == "work_limit" || g.Kind == "dependency_limit" })
 }

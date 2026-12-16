@@ -37,6 +37,7 @@ func (f *pythonFlow) configuredLogEmission(n *sitter.Node, levelArgument bool, n
 	}
 	sink := m.evidence("log_sink_candidate", n)
 	f.configuredLimit(paths, sink.Span)
+	paths = paths.Unsure()
 	f.configuredLogs.Emission(analysis.CandidateUse{
 		ID:      fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, m.file, n.StartByte()),
 		EntryID: f.invocation.EntryID, InvocationContextID: f.invocation.ID, Kind: sink.Kind, Sink: sink,
@@ -88,14 +89,16 @@ func (f *pythonFlow) configuredLimit(paths parse.ConfigurationPaths, at analysis
 }
 
 // configuredRole records an operand that sends a configured value. Operands of
-// late branches have their own places, and the entry says when these are full.
+// late branches have their own places. The entry says when places are full.
 func (f *pythonFlow) configuredRole(paths parse.ConfigurationPaths, slot string, operand *sitter.Node, binding []analysis.Evidence) {
 	e := f.module.evidence("credential_role_operand", operand)
 	f.configuredLimit(paths, e.Span)
-	if !f.late {
-		f.configuredLogs.Role(paths, slot, e, binding, f.conditions())
-	} else if !f.configuredLogs.LateRole(paths, slot, e, binding, f.conditions()) {
-		f.keepGaps([]analysis.Gap{{Kind: "work_limit", Detail: "Later branches send one configured value in more than 48 ways", At: e.Span}})
+	record := f.configuredLogs.Role
+	if f.late {
+		record = f.configuredLogs.LateRole
+	}
+	if !record(paths, slot, e, binding, f.conditions()) {
+		f.keepGaps([]analysis.Gap{{Kind: "work_limit", Detail: "One configured value is sent in more than 48 ways; a log record of it can be missing", At: e.Span}})
 	}
 }
 

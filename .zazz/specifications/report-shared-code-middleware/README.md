@@ -4,6 +4,8 @@
 
 **Show a shared problem once. From any route, show how that problem affects this caller.**
 
+### DVWA · One shared PHP helper serves 25 routes
+
 Suppose you open `/about.php` in the [DVWA PHP sample](../../../docs/samples/dvwa/README.md).
 The report points to `dvwaHtmlEcho()`, a helper that renders pages. Is the problem
 specific to the About page? The [saved scan](../../../docs/samples/dvwa/findings.json.gz)
@@ -15,11 +17,21 @@ In the proposed report, follow the link from `/about.php` to its evidence on one
 supplies and return to the About page. The repair Agent gets the same caller list
 and can check each route separately.
 
-The [OWASP Juice Shop sample](../../../docs/samples/juice-shop/README.md) shows why a
-card can cover several lines. Its `notify()` function sends a webhook request at
-`lib/webhook.ts:18` and logs the notification at line 40. The [saved scan](../../../docs/samples/juice-shop/findings.json)
-records 70 uses at the first line and 42 at the second. The same 42 routes reach both.
-One card shows two problems and lists those routes once.
+### OWASP Juice Shop · 42 routes share one webhook function
+
+In [OWASP Juice Shop](../../../docs/samples/juice-shop/README.md), **42 routes call
+the same `notify()` function**, directly or through other code. Code Scan flags two
+potential vulnerabilities in that shared function. Both carry the status **Review**.
+The [published scan](../../../docs/samples/juice-shop/findings.json) leaves two questions open.
+
+- At `lib/webhook.ts:18`, is the destination of the outbound request appropriate?
+- At `lib/webhook.ts:40`, could logging the webhook URL expose a credential?
+
+The scan records 70 uses at the first line and 42 at the second. One card for `notify()`
+shows both questions and lists the 42 routes once. The reader can check each caller's
+evidence without treating 112 records as 112 separate vulnerabilities.
+
+### What changes for readers and the repair Agent
 
 | Part | What changes | Where to review it |
 | --- | --- | --- |

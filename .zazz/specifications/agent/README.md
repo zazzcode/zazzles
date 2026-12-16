@@ -10,3 +10,5 @@ Use the [acceptance matrix](framework-rebuild/acceptance.md) and
 [release checks](framework-rebuild/12-release.md) to identify
 unverified behavior. [Baseline intake](03-2-pilot-round-fixes.md) and
 [parent relationships](03-1-parent-upgrades-and-closeout.md) define the Audit consumer boundary.
+The [source remediation workflow](source-remediation-workflow/README.md) series specifies the loop for Code Scan
+findings and the guide to running Audit and Code Scan in CI or on a schedule.

@@ -83,16 +83,35 @@ own Git ignore rules before committing.
 
 ## Customize remediation policy
 
-Start with five editable standards for sensitive logging, input validation,
-SQL query binding, document database queries and text output. Set
-conventions for your architecture, tools, directories and tests under
-`.zazzles/standards/`. Add a file and route it by path or activity in
-`index.yaml` following the
+Installation seeds seven editable Markdown files and their `index.yaml`
+under `.zazzles/standards/`: a [README](../../agent/install/standards/README.md)
+that explains the folder to the team, the
+[team preferences](../../agent/install/standards/project-preferences.md)
+for how code is written in the application, and five topic standards for
+sensitive logging, input validation, SQL query binding, document database
+queries and text output. Agents read the preferences before every repair.
+An entry left `Not decided` sends the agent to the project's own code and
+never stops the work. No preference can close or skip a finding, lower a
+repair rule or switch off verification. Set conventions for your
+architecture, tools, directories and tests in these files. Add a file and
+route it by path or activity in `index.yaml` following the
 [customization example](../../agent/assets/remediate/references/project-settings.md#customize-project-standards).
 When an upgrade adds standards beside an existing index, the installer asks
 you to review the routes and leaves that index intact. Add a route for the
-new file yourself. An upgrade never replaces a standard that already exists,
-edited or not. No package is selected or installed by these templates.
+new file yourself. Agents read `project-preferences.md` whether or not the
+index lists it; its route serves tools that read only the index:
+
+```yaml
+  - file: project-preferences.md
+    applies_to:
+      paths: []
+      activities:
+        - Planning, making or reviewing any remediation change
+        - Writing a remediation specification or plan
+    purpose: How this team writes code. Read first. Not decided means follow the project.
+```
+
+An upgrade never replaces a standard that already exists, edited or not. No package is selected or installed by these templates.
 
 The installer seeds missing project settings, field names and standards.
 Existing regular files survive updates, rollback and removal. Verify checks

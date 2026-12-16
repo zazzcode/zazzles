@@ -25,8 +25,10 @@ practice, record the exact conflict and risk, use a safe compatible alternative
 and disclose the deviation. Hold only affected work if a decision is required.
 Never expose credentials, bypass a control or weaken a test to satisfy a rule.
 
-Read `.zazzles/standards/index.yaml` from the target root. Load only standards
-matching a changed path or activity. For missing, conflicting or customized
+From the target root, read `.zazzles/standards/project-preferences.md` first.
+`Not decided` means follow what the project shows. Then read
+`.zazzles/standards/index.yaml` and load only standards matching a changed
+path or activity. For missing, conflicting or customized
 rules, follow the [project settings guide](references/project-settings.md).
 
 ## Choose the objective before selecting a strategy

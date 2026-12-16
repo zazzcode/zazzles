@@ -17,6 +17,12 @@ func (f *pythonFlow) block(n *sitter.Node) bool {
 	return false
 }
 func (f *pythonFlow) stmt(n *sitter.Node) bool {
+	if f.report != nil {
+		f.set.completeUses = len(f.report.Uses)
+	}
+	if pythonStatementHook != nil {
+		pythonStatementHook(f.module, n)
+	}
 	switch n.Kind() {
 	case "expression_statement":
 		for i := uint(0); i < n.NamedChildCount(); i++ {

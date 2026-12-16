@@ -173,7 +173,7 @@ func (f *pythonStatic) registerAdapter(r *staticRoute) {
 	recv := pythonReceiver{kind: r.kind, evidence: []analysis.Evidence{r.module.evidence("receiver_binding", r.call)}}
 	for _, verb := range r.verbs {
 		if len(*f.routes) >= 3333 {
-			f.gap(r.call, "Derived record scan limit reached; remainder unexpanded")
+			f.gapIn(r.module, r.call, "Derived record scan limit reached; remainder unexpanded")
 			return
 		}
 		reg := pythonRegistration{r.module, r.fn.fn, r.call, r.call, fnNode, recv, "", path, ""}
@@ -240,7 +240,7 @@ func (s *pythonSet) adapterEntries(out *[]pythonRoute, sites map[string]int) {
 				f.registerAdapter(&rt)
 			}
 		}
-		pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
+		s.walkModule("route registration discovery", m, func(n *sitter.Node) {
 			switch n.Kind() {
 			case "assignment":
 				left := n.ChildByFieldName("left")

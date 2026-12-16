@@ -44,6 +44,9 @@ func (f *pythonStatic) stmt(n *sitter.Node) bool {
 	if n == nil || !f.tick(n) {
 		return false
 	}
+	if pythonStatementHook != nil {
+		pythonStatementHook(f.module, n)
+	}
 	f.pos = n.StartByte()
 	switch n.Kind() {
 	case "expression_statement":

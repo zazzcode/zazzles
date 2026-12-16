@@ -39,7 +39,7 @@ func indexCoveragePythonOutcomes(r *AnalysisReport, catalog coverageCatalog, che
 	blockedFiles := map[string]bool{}
 	for _, gap := range r.Gaps {
 		switch gap.Kind {
-		case "work_limit", "dependency_limit", "transfer_limit", "python_registration_unresolved":
+		case "work_limit", "dependency_limit", "transfer_limit", "python_registration_unresolved", "python_analysis_failed":
 			blockedFiles[gap.At.File] = true
 		}
 	}

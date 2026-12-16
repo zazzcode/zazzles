@@ -60,6 +60,9 @@ type pythonSet struct {
 	tampered map[string]bool
 	// dynamicMembers records setattr(module, name, value) registrations.
 	dynamicMembers map[string]map[string]*pythonStaticValue
+	// completeUses counts the records of the report that no statement still
+	// changes; see analyzeEntry.
+	completeUses int
 }
 
 // Run analyzes the inventory's Python files. A full scan of an inventory
@@ -407,7 +410,7 @@ func (s *pythonSet) report(entry string, checks []analysis.Check) (*analysis.Ana
 			s.acquisition.RecordPathExclusion(r.module.file, "registration", "entry_not_selected")
 			continue
 		}
-		s.analyze(out, r)
+		s.analyzeEntry(out, r)
 	}
 	if err := s.browserTemplates(out); err != nil {
 		return nil, err

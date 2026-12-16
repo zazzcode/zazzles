@@ -4,6 +4,8 @@
 
 Code Scan reports a password stored as one fast digest. A password is established by
 evidence, never by a variable name. Select the family with `--only-family account`.
+The family reads JavaScript, TypeScript and PHP. Python has no adapter for it, so a Python
+application gets no account record.
 
 A confirmed record is `weak-password-hash`.
 

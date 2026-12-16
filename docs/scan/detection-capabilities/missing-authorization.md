@@ -5,7 +5,8 @@
 Code Scan reports an operation that changes or reveals a record the request selects when
 no recorded guard and no entry rule covers it. The scanner lists the guards and the
 entry's access. The decision model judges whether they are enough. Select the family
-with `--only-family authorization`.
+with `--only-family authorization`. The family reads JavaScript, TypeScript and PHP. Python has no
+adapter for it, so a Python application gets no authorization record.
 
 A confirmed record is `missing-authorization`, or `address-based-access` when the only
 guard is an address check.
@@ -101,7 +102,10 @@ instance `update`, `destroy` or `save` on a record `findByPk` or `findOne` retur
 `update` or `remove` on a Mongo-style collection the NoSQL family models. A selector key carries a
 request value that reaches it without a server-side keyed store. A second key that is not the
 request's, or a request field that a middleware on the entry's chain overwrites, is recorded as an
-`ownership_check` guard in the `query_scope` form. Generated finale-rest update and delete
+`ownership_check` guard in the `query_scope` form. A Sequelize model counts only when it is
+declared as a class that extends the imported `Model` (`class User extends Model`, then
+`User.init(...)`). The same calls on a model from `sequelize.define(...)` give no authorization
+record. Generated finale-rest update and delete
 endpoints are selected by their `:id` parameter. An Express entry's access is `required` when a
 verified authentication middleware (`express-jwt`, `passport.authenticate`, `requiresAuth()`)
 precedes the handler, `unresolved` when a local middleware ends the response on one branch and

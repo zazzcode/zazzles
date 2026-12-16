@@ -3,7 +3,7 @@
 [Analysis index](README.md) · [Database injection](database-injection.md) · [Input validation](input-validation.md) · [Command injection coverage](../detection-capabilities/command-injection.md) · [Argument injection coverage](../detection-capabilities/argument-injection.md)
 
 The Command Injection Analyzer traces request values into verified operating-system process calls
-in JavaScript, TypeScript and Python and separates three claims that people often merge: whether
+in JavaScript, TypeScript, Python and PHP and separates three claims that people often merge: whether
 text can change **shell syntax**, whether a request value selects the **executable**, and whether a
 separate **argument** can act as an option or interpreter control. Field validation is a different
 claim and keeps its own record. Reports state a static source judgment under a declared POSIX
@@ -126,6 +126,8 @@ registration is its own candidate; repeated exposures of one source sink are not
 Browser-only entries never select a Node process contract. Bounded models also cover generated
 registrations, finite loops, upload reads, request-path registry dispatch and `threading.Thread`
 hand-off. Test modules are not application registrations. Anything outside these shapes stays a gap.
+A Django, Falcon, Bottle, Pyramid or aiohttp handler is an entry only when it is defined in the
+module that registers it; see [Python entries](../python-support.md#entries-and-request-values).
 
 For PHP, [server-mapped file entries](../php-support.md) cover `shell_exec`, `exec`, `system`,
 `passthru`, `popen`, `proc_open` and backtick operators with `php-program-execution-v1`

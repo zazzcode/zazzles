@@ -249,7 +249,7 @@ func TestPythonPackageLoggerWritesConfiguredValues(t *testing.T) {
 	for name, tt := range map[string]struct{ body, slot string }{
 		"named argument":  {sent + "slog.info('sent', url=url)", analysis.ConfiguredContent},
 		"bound value":     {sent + "slog.bind(url=url).info('sent')", analysis.ConfiguredContent},
-		"bound length":    {sent + "slog.bind(size=len(url)).info('sent')", analysis.ConfiguredNonContent},
+		"bound length":    {sent + "slog.bind(size=len(url)).info('sent')", analysis.ConfiguredUnknownContent},
 		"option":          {sent + "slog.info('sent', exc_info=url)", ""},
 		"standard option": {sent + "log.info('sent', extra={'url': url})", ""},
 	} {
@@ -454,8 +454,8 @@ func TestPythonLogOfAnUnknownValueBesideAFact(t *testing.T) {
 
 		{"length alone", "log.info('%s', len(key))", true},
 		{"module logging", "logging.info('%s', len(key))", true},
-		{"package logger", "structlog.get_logger(__name__).info('x', n=len(key))", true},
-		{"value of a fact that a package logger got", "slog.bind(n=len(key)).info('x')", true},
+		{"package logger", "structlog.get_logger(__name__).info('x', n=len(key))", false},
+		{"value of a fact that a package logger got", "slog.bind(n=len(key)).info('x')", false},
 		{"literal", "log.info('%s %s', 'a', len(key))", true},
 		{"f-string with known parts", "log.info(f'a {VERSION} {len(key)}')", true},
 		{"format with known parts", "log.info('{} {}'.format('a', len(key)))", true},
@@ -500,6 +500,11 @@ func TestPythonLogOfAnUnknownValueBesideAFact(t *testing.T) {
 		{"module with a second binding", "for logging in [foreign]:\n    logging.info('%s', len(key))", false},
 		{"builtin that is set by its name", "globals()['len'] = foreign\nlogging.info('%s', len(key))", false},
 		{"builtin that is also an annotation", "def w(n: str, b: list[str]) -> str:\n    return n\nlog.info('%s', str(len(key)))", true},
+		{"print that a loop binds", "for print in [foreign]:\n    print(len(key))", false},
+		{"import under another name", "import logging as lg\nlg.info('%s', len(key))", true},
+		{"print with a second binding", "global print\nprint(len(key))\nprint = foreign", false},
+		{"imported function with a second binding", "from json import dumps\nfor dumps in [foreign]:\n    log.info('%s %s', dumps(5), len(key))", false},
+		{"function of the module logging", "from logging import info\ninfo('%s', len(key))", true},
 		{"two imports of one module", "import logging\nimport logging.handlers\nlogging.info('%s', len(key))", true},
 		{"host of an address", "from urllib.parse import urlparse\nlog.info('%s %s', urlparse(os.environ['HOOK']).hostname, len(key))", true},
 		{"constant that is also a default value", "def w(n=LIMIT):\n    return n\nlog.info('%s %s', LIMIT, len(key))", true},

@@ -49,7 +49,10 @@ func (l pyLine) visiblyHarmless(call *sitter.Node, levelArgument bool) bool {
 			return false
 		}
 	}
-	return fn.Kind() == "identifier" || l.harmlessLogger(pyField(fn, "object"), 0)
+	if fn.Kind() == "identifier" { // print, or a function of the module logging
+		return l.builtin(pyText(m, fn)) || l.imported(fn)
+	}
+	return l.harmlessLogger(pyField(fn, "object"), 0)
 }
 
 // harmless reports a literal, a length, a comparison, a recorded part of an address
@@ -123,16 +126,16 @@ func (l pyLine) harmless(n *sitter.Node, names int) bool {
 			object := fn.ChildByFieldName("object")
 			return object.Kind() == "string" && l.harmless(object, names) && arguments()
 		case l.f.installed(fn) == "json.dumps":
-			return arguments()
+			return l.imported(fn) && arguments()
 		}
 	}
 	return false
 }
 
-// harmlessLogger checks that the call which makes a logger is in this file, and
-// that the logger got only harmless values: each of its lines can write them. The
-// default format of the module logging writes the name of the logger. How an
-// attribute (app.logger) or an imported logger was made is not read.
+// harmlessLogger checks that a logger is the module logging, or that one call in
+// this file makes it from that module with harmless values: each of its lines can
+// write them, and the default format writes its name. How any other logger was
+// made is not read, such as app.logger, an import or one of another package.
 func (l pyLine) harmlessLogger(n *sitter.Node, names int) bool {
 	if n == nil || names > 4 {
 		return false
@@ -153,18 +156,13 @@ func (l pyLine) harmlessLogger(n *sitter.Node, names int) bool {
 		for i := uint(0); i < args.NamedChildCount(); i++ {
 			a := args.NamedChild(i)
 			if a.Kind() == "keyword_argument" {
-				value := a.ChildByFieldName("value")
-				if pyText(m, a.ChildByFieldName("name")) == "exception" && value.Kind() != "false" && value.Kind() != "none" {
-					return false // opt(exception=True) writes a traceback
-				}
-				a = value
+				a = a.ChildByFieldName("value")
 			}
 			if a.Kind() != "comment" && !l.harmless(a, 0) {
 				return false
 			}
 		}
-		made := l.f.installed(fn)
-		return (made == "logging.getLogger" || makesPackageLogger(made)) && l.imported(fn) || l.harmlessLogger(pyField(fn, "object"), names+1)
+		return l.f.installed(fn) == "logging.getLogger" && l.imported(fn) || l.harmlessLogger(pyField(fn, "object"), names+1)
 	}
 	return false
 }
@@ -180,8 +178,11 @@ func (l pyLine) imported(n *sitter.Node) bool {
 		return false
 	}
 	all := l.bindings().All(pyText(m, n))
-	return len(all) == 1 || len(all) > 1 && !slices.ContainsFunc(all, func(b parse.Binding) bool {
-		return b.Parent.Kind() != "dotted_name" || b.Parent.Parent().Kind() != "import_statement"
+	if len(all) == 1 && all[0].Parent.Kind() == "aliased_import" {
+		return true
+	}
+	return len(all) > 0 && !slices.ContainsFunc(all, func(b parse.Binding) bool {
+		return b.Parent.Kind() != "dotted_name" || len(all) > 1 && b.Parent.Parent().Kind() != "import_statement"
 	})
 }
 

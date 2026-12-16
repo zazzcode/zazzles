@@ -100,7 +100,7 @@ func (m *sourceModule) nameBindings() *parse.Bindings {
 }
 
 var jsBindingForms = parse.BindingForms{
-	Names: map[string]bool{"identifier": true, "shorthand_property_identifier_pattern": true},
+	Names: map[string]bool{"identifier": true, "shorthand_property_identifier_pattern": true, "type_identifier": true},
 	Functions: map[string]bool{"function_declaration": true, "function_expression": true, "generator_function": true, "generator_function_declaration": true,
 		"arrow_function": true, "method_definition": true},
 	Scopes:  map[string]bool{"statement_block": true, "for_statement": true, "for_in_statement": true, "switch_body": true, "class_static_block": true, "class_body": true},
@@ -110,7 +110,8 @@ var jsBindingForms = parse.BindingForms{
 		case "arguments", "binary_expression", "unary_expression", "ternary_expression", "template_substitution", "member_expression", "subscript_expression",
 			"call_expression", "new_expression", "pair", "return_statement", "spread_element", "await_expression", "expression_statement", "if_statement",
 			"while_statement", "do_statement", "switch_statement", "switch_case", "computed_property_name", "as_expression", "satisfies_expression",
-			"non_null_expression", "export_specifier", "throw_statement", "yield_expression", "sequence_expression", "type_query":
+			"non_null_expression", "export_specifier", "throw_statement", "yield_expression", "sequence_expression", "type_query",
+			"type_annotation", "generic_type", "type_arguments", "union_type", "array_type":
 			return true
 		case "variable_declarator", "required_parameter", "optional_parameter", "public_field_definition", "field_definition", "export_statement":
 			return field == "value"
@@ -162,7 +163,7 @@ func (m *sourceModule) harmlessLogger(n *sitter.Node, names int) bool {
 			}
 		}
 		if pinoCreate(m, n) || winstonCreate(m, n) {
-			return len(given) == 0 || m.harmlessLoggerOptions(given[0])
+			return m.boundOnce(n) && (len(given) == 0 || m.harmlessLoggerOptions(given[0]))
 		}
 		fn := n.ChildByFieldName("function")
 		return fn.Kind() == "member_expression" && memberName(m, fn) == "child" &&
@@ -170,6 +171,19 @@ func (m *sourceModule) harmlessLogger(n *sitter.Node, names int) bool {
 			m.harmlessLogger(fn.ChildByFieldName("object"), names+1)
 	}
 	return false
+}
+
+// boundOnce reports whether the file binds the name that a call starts with only
+// once, as winston in winston.createLogger().
+func (m *sourceModule) boundOnce(n *sitter.Node) bool {
+	for n.Kind() == "call_expression" || n.Kind() == "member_expression" {
+		next := n.ChildByFieldName("function")
+		if next == nil {
+			next = n.ChildByFieldName("object")
+		}
+		n = next
+	}
+	return len(m.nameBindings().All(n.Utf8Text(m.src))) <= 1 // none for require
 }
 
 // unwrittenLoggerOptions are the options of pino and winston that a line does not

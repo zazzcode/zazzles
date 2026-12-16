@@ -139,9 +139,13 @@ func (f *pythonFlow) commandOperation(fn *sitter.Node) (string, []analysis.Evide
 // quiet evaluates an operand again without recording uses, gaps or context
 // a second time.
 func (f *pythonFlow) quiet(n *sitter.Node) pythonValue {
-	uses, gaps, context, work := len(f.report.Uses), len(f.gaps), len(f.context), *f.work
+	calls, _ := f.calls()
+	uses, gaps, context, work := len(f.report.Uses), len(f.gaps), len(f.context), *calls
+	if f.entryGaps != nil {
+		defer func(gaps []analysis.Gap) { *f.entryGaps = gaps }(*f.entryGaps)
+	}
 	v := f.eval(n)
-	f.report.Uses, f.gaps, f.context, *f.work = f.report.Uses[:uses], f.gaps[:gaps], f.context[:context], work
+	f.report.Uses, f.gaps, f.context, *calls = f.report.Uses[:uses], f.gaps[:gaps], f.context[:context], work
 	f.set.completeUses = min(f.set.completeUses, uses)
 	return v
 }

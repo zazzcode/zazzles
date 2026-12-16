@@ -124,16 +124,22 @@ func (f *pythonStatic) stmt(n *sitter.Node) bool {
 	case "try_statement":
 		return f.block(n.ChildByFieldName("body"))
 	case "if_statement":
-		v := f.eval(n.ChildByFieldName("condition"))
-		if !v.known {
-			return false
+		elifs, last := pyAlternatives(n)
+		for i, clause := range append([]*sitter.Node{n}, elifs...) {
+			v := f.eval(clause.ChildByFieldName("condition"))
+			if !v.known && i > 0 {
+				// The earlier branches do not run, so this one may register routes.
+				return f.block(clause.ChildByFieldName("consequence"))
+			}
+			if !v.known {
+				return false
+			}
+			if staticTruth(v) {
+				return f.block(clause.ChildByFieldName("consequence"))
+			}
 		}
-		if staticTruth(v) {
-			return f.block(n.ChildByFieldName("consequence"))
-		}
-		alt := n.ChildByFieldName("alternative")
-		if alt != nil {
-			return f.block(pyBody(alt))
+		if last != nil {
+			return f.block(pyBody(last))
 		}
 	}
 	return false

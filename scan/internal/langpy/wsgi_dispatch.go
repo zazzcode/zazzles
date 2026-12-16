@@ -182,11 +182,12 @@ func (f *pythonFlow) wsgiCall(n *sitter.Node, v pythonValue, values []pythonValu
 		if v.callable != nil && other.same(v.callable) {
 			continue
 		}
-		branch, work := f.clone(), *f.work
+		calls, _ := f.calls()
+		branch, work := f.clone(), *calls
 		out = pyJoin(out, branch.boundHelper(n, other, values), 0)
 		f.mergeGuards(branch)
 		f.gaps = pythonMergeGaps(f.gaps, branch.gaps)
-		v.replaced = v.replaced || *f.work == work
+		v.replaced = v.replaced || *calls == work
 	}
 	if v.replaced {
 		f.unfollowed("Another function can replace the one that the request path selects; it is not followed", n)

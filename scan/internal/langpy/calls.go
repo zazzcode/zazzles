@@ -255,7 +255,8 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 	m, fn := callable.module, callable.fn
 	f.context = append(f.context, callable.evidence...)
 	key := fmt.Sprintf("%s:%d", m.file, fn.StartByte())
-	if f.depth >= 3 || *f.work >= 24 || f.stack[key] {
+	calls, limit := f.calls()
+	if f.depth >= 3 || *calls >= limit || f.stack[key] {
 
 		if f.closedSummaryCall(call, callable, values) {
 			return pythonValue{}
@@ -269,10 +270,14 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 			v = pyCombine(v, a)
 		}
 		v = pyProtect(v, "unknown")
-		v.gaps = append(v.gaps, f.gap("work_limit", "Python helper expansion depth/cycle/work limit", call))
+		limited := f.gap("work_limit", "Python helper expansion depth/cycle/work limit", call)
+		v.gaps = append(v.gaps, limited)
+		if f.late && *calls >= limit {
+			f.keepGaps([]analysis.Gap{limited})
+		}
 		return v
 	}
-	*f.work++
+	*calls++
 	f.stack[key] = true
 	defer delete(f.stack, key)
 	if bound := f.route.dispatch; bound != nil && f.followed != nil && bound.module == m && bound.fn.Id() == fn.Id() {
@@ -407,7 +412,16 @@ func (f *pythonFlow) log(n *sitter.Node, v pythonValue) {
 			claims = append(claims, f.gap("log_literal_sensitivity_unresolved", "Email syntax alone does not establish that a constant address is private or identifies a person", n))
 		}
 	}
+	leftOut := slices.ContainsFunc(v.gaps, func(g analysis.Gap) bool { return g.Kind == "dependency_limit" })
+	if leftOut && len(claims) > 0 {
+		// The content itself can be on a path that was left out.
+		claims = append(claims, f.gap("log_transform_unresolved", "a path of the logged value was left out", n))
+	}
 	if len(claims) == 0 {
+		if leftOut {
+			// The sensitive field can be one that was left out.
+			f.keepGaps([]analysis.Gap{f.gap("dependency_limit", "A logged value can be set in more than 64 ways; a log record of it can be missing", n)})
+		}
 		return
 	}
 	u := f.addUse("log_sink_candidate", n, v)

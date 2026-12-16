@@ -18,6 +18,6 @@ func (f *pythonFlow) containerWrite(call, object *sitter.Node, method string, re
 	if _, local := f.env[name]; !local || !f.module.bindingIndex().list(name) {
 		return pythonValue{}, false
 	}
-	f.env[name] = pyCombine(receiver, values[arg])
+	f.env[name] = pyCombine(receiver, f.keepLate(values[arg]))
 	return pythonValue{}, true
 }

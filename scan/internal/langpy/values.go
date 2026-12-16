@@ -5,8 +5,13 @@ import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
+	"slices"
 	"strings"
 )
+
+// pyKeepOnceAbove is the length from which the joined lists of a value keep equal
+// items once. Without it they double with each branch that changes the value.
+const pyKeepOnceAbove = 64
 
 func pyCombine(a, b pythonValue) pythonValue {
 	choice := wsgiCombine(&a, &b)
@@ -31,17 +36,32 @@ func pyCombine(a, b pythonValue) pythonValue {
 
 	a.deps = pyMergeDeps(a.deps, b.deps)
 	if len(a.deps) > 64 {
+		slices.SortStableFunc(a.deps, func(x, y pythonDep) int {
+			switch {
+			case x.late == y.late:
+				return 0
+			case y.late:
+				return -1
+			}
+			return 1
+		})
 		a.deps = a.deps[:64]
 		a.gaps = append(a.gaps, analysis.Gap{Kind: "dependency_limit", Detail: "Python value exceeds 64 dependency paths", At: a.deps[0].dep.Source.Span})
 	}
 
 	a.gaps = append(append([]analysis.Gap{}, a.gaps...), b.gaps...)
+	if len(a.gaps) > pyKeepOnceAbove {
+		a.gaps = pythonMergeGaps(a.gaps, nil)
+	}
 	a.built = a.built || b.built
 
 	if a.table == "" {
 		a.table = b.table
 	}
 	a.evidence = append(append([]analysis.Evidence{}, a.evidence...), b.evidence...)
+	if len(a.evidence) > pyKeepOnceAbove {
+		a.evidence = pythonMergeEvidence(a.evidence, nil)
+	}
 	if a.fields == nil {
 		a.fields = b.fields
 	}
@@ -56,17 +76,40 @@ func pyEmpty(v pythonValue) bool {
 }
 func pyMergeDeps(a, b []pythonDep) []pythonDep {
 	out := []pythonDep{}
-	seen := map[string]bool{}
+	seen := map[string]int{}
 	for _, d := range append(append([]pythonDep{}, a...), b...) {
 		raw, _ := json.Marshal(d.dep)
 		key := string(raw) + d.protection + d.container + d.key + d.entry
-		if !seen[key] {
-			seen[key] = true
+		if i, ok := seen[key]; !ok {
+			seen[key] = len(out)
 			out = append(out, d)
+		} else if !d.late {
+			out[i].late = false
 		}
 	}
 	return out
 }
+
+// keepLate marks a value that code of a late branch sets or returns.
+func (f *pythonFlow) keepLate(v pythonValue) pythonValue {
+	if !f.late {
+		return v
+	}
+	v.configuration = v.configuration.Late()
+	v.deps = slices.Clone(v.deps)
+	for i := range v.deps {
+		v.deps[i].late = true
+	}
+	if v.fields != nil {
+		fields := make(map[string]pythonValue, len(v.fields))
+		for key, field := range v.fields {
+			fields[key] = f.keepLate(field)
+		}
+		v.fields = fields
+	}
+	return v
+}
+
 func pyTransfer(v pythonValue, e analysis.Evidence) pythonValue {
 	v.configuration = v.configuration.Transfer(e, "")
 	v.deps = append([]pythonDep{}, v.deps...)
@@ -165,12 +208,12 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		}
 		v = pyTransfer(v, m.evidence("assignment", n))
 		if left != nil && left.Kind() == "identifier" {
-			f.env[pyText(m, left)] = v
+			f.env[pyText(m, left)] = f.keepLate(v)
 		} else if left != nil && n.Kind() == "assignment" && (left.Kind() == "pattern_list" || left.Kind() == "tuple_pattern") {
 			// Tuple unpacking: each target conservatively inherits the whole value.
 			for i := uint(0); i < left.NamedChildCount(); i++ {
 				if target := left.NamedChild(i); target.Kind() == "identifier" {
-					f.env[pyText(m, target)] = pyTransfer(v, m.evidence("tuple_unpack", target))
+					f.env[pyText(m, target)] = f.keepLate(pyTransfer(v, m.evidence("tuple_unpack", target)))
 				}
 			}
 		}

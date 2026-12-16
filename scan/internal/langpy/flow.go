@@ -2,6 +2,7 @@ package langpy
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -12,6 +13,9 @@ import (
 type pythonDep struct {
 	dep                               analysis.Dependency
 	protection, container, key, entry string
+	// late marks a path that code of a late branch set or returned. A full list
+	// drops these first.
+	late bool
 }
 type pythonBoundCallable struct {
 	module   *pythonModule
@@ -79,11 +83,21 @@ type pythonFlow struct {
 	depth           int
 	work            *int
 	followed        *wsgiFollowed
-	stack           map[string]bool
-	returns         pythonValue
-	imports         map[string]pythonImport
-	inputs          map[string]pythonValue
-	guards          map[string][]analysis.Gap
+	// late is set in the branches after the first elif of a chain. They have
+	// their own limit of helper calls, so that they take none from the code that
+	// follows the chain.
+	late     bool
+	lateWork *int
+	// holds are the conditions under which the current statement runs. The context
+	// also keeps those of helpers that have returned, and only some of a long chain.
+	holds []analysis.Evidence
+	// entryGaps are gaps of the entry that are not part of the flow after them.
+	entryGaps *[]analysis.Gap
+	stack     map[string]bool
+	returns   pythonValue
+	imports   map[string]pythonImport
+	inputs    map[string]pythonValue
+	guards    map[string][]analysis.Gap
 	// sqlAssign caches the assignments of a name in a scope for SQL text records.
 	sqlAssign map[sqlAssignKey][]sqlAssignStep
 	// sqlWork bounds and records one SQL text argument's reading; sqlDepth is the
@@ -109,6 +123,21 @@ func pyBody(n *sitter.Node) *sitter.Node {
 func (f *pythonFlow) gap(kind, detail string, n *sitter.Node) analysis.Gap {
 	return analysis.Gap{Kind: kind, Detail: detail, At: parse.Span(f.module.file, n)}
 }
+func (f *pythonFlow) keepGaps(gaps []analysis.Gap) {
+	if f.entryGaps != nil {
+		*f.entryGaps = pythonMergeGaps(*f.entryGaps, gaps)
+	}
+}
+
+// calls returns the count of helper calls that this part of the handler uses,
+// and its limit.
+func (f *pythonFlow) calls() (*int, int) {
+	if f.late && f.lateWork != nil {
+		return f.lateWork, 96
+	}
+	return f.work, 24
+}
+
 func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	m := r.module
 	handler := m.evidence("invoked_callable", r.fn)
@@ -130,9 +159,9 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	if r.generated {
 		out.Registrations[len(out.Registrations)-1].DerivedFrom = r.provenance
 	}
-	work := 0
+	work, lateWork := 0, 0
 	followed := wsgiFollowed{}
-	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append([]analysis.Evidence{handler, m.evidence("route_registration", r.decorator)}, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, stack: map[string]bool{}}
+	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append([]analysis.Evidence{handler, m.evidence("route_registration", r.decorator)}, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, lateWork: &lateWork, entryGaps: &[]analysis.Gap{}, stack: map[string]bool{}}
 	f.configuredLogs = &parse.ConfiguredLogging{}
 	f.guards = map[string][]analysis.Gap{}
 	f.inputs = map[string]pythonValue{}
@@ -153,6 +182,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	out.InvocationContexts[len(out.InvocationContexts)-1] = f.invocation
 	f.block(r.fn.ChildByFieldName("body"))
 	out.Uses = append(out.Uses, f.configuredLogs.Uses()...)
+	f.keepGaps(f.configuredLogs.Gaps())
 	f.finishValidation()
 	f.gaps = append(f.gaps, followed.gaps...)
 	if r.dispatch != nil && !followed.run {
@@ -160,13 +190,14 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	}
 	for i := range out.Entries {
 		if out.Entries[i].ID == entry.ID {
-			out.Entries[i].Gaps = pythonMergeGaps(out.Entries[i].Gaps, f.gaps)
+			out.Entries[i].Gaps = pythonMergeGaps(pythonMergeGaps(out.Entries[i].Gaps, f.gaps), *f.entryGaps)
 		}
 	}
 }
 func (f *pythonFlow) clone() *pythonFlow {
 	c := *f
 	c.witnessValues = nil
+	c.holds = slices.Clip(f.holds)
 	c.env = map[string]pythonValue{}
 	for k, v := range f.env {
 		c.env[k] = v

@@ -352,6 +352,37 @@ func TestWSGIWorkLimit(t *testing.T) {
 	})
 }
 
+// The branches after the first elif have their own count of helper calls. The
+// other function that a path can select is run there too, and leaves no gap.
+func TestWSGIOtherFunctionInLateElif(t *testing.T) {
+	r := wsgiReport(t, map[string]string{"app.py": `import os
+def show(environ, start_response):
+    os.system("ls " + environ["QUERY_STRING"])
+    return []
+def missing(environ, start_response):
+    return []
+PAGES = {"/show": show}
+def application(environ, start_response):
+    method = environ["REQUEST_METHOD"]
+    if method == "HEAD":
+        return []
+    elif method == "GET":
+        return []
+    elif method == "POST":
+        page = PAGES.get(environ["PATH_INFO"], missing)
+        return page(environ, start_response)
+    return []
+`})
+	if got, want := wsgiSummary(r), []string{"GET /show command"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("entries %v, want %v", got, want)
+	}
+	for _, e := range r.Entries {
+		for _, g := range e.Gaps {
+			t.Errorf("gap %s: %s", g.Kind, g.Detail)
+		}
+	}
+}
+
 // Each replacing function runs in a copy of the flow. Equal gaps of the copies
 // must not add up.
 func TestPythonMergeGuardsKeepsEqualGapsOnce(t *testing.T) {

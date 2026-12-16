@@ -194,6 +194,9 @@ Standards and Spec axes of one pass may run side by side. Different pull request
 - **The fifth pass, and each one after it, is a checkpoint, not a maximum** (owner, 2026-12-15). If it still has a blocking finding, stop. Tell the owner why
   in a few lines and propose one of three ways: split the change, simplify it, or do one more pass. A pull request with an open
   blocking finding is never called ready, whatever the number of passes.
+- **Opus reviews first. When the third pass still has a blocking finding, Fable does the next passes** (owner, 2026-12-16). Its reviewer also
+  says whether the approach is right, not only whether the code is. The owner's yes to this rule covers these passes; any other use of
+  Fable still needs the owner's word.
 - **When a third pass finds one more form of the same problem, do not fix that form: change the approach.** Use a
   simpler rule that accepts only known safe forms, record less, or split that part off, and post the decision. A fix that had to prove
   what a function's result contains lost one more form in each of three passes; the version that stopped proving it lost none in the

@@ -17,6 +17,25 @@ type configurationPath struct {
 	// The initial flow context proves whether this read can occur. Later
 	// conditions on transfers can select the value at an outbound operand.
 	readContextEnd int
+	// limited tells that a limit left out a path or a step of this value.
+	limited bool
+	// late marks a path that only code with limits of its own added.
+	late bool
+}
+
+// Late marks all paths of a value that such code sets. A full list drops them first.
+func (p ConfigurationPaths) Late() ConfigurationPaths {
+	out := slices.Clone(p)
+	for i := range out {
+		out[i].late = true
+	}
+	return out
+}
+
+// Limited reports whether a limit left out a part of the value, so that a log
+// record of it can be missing.
+func (p ConfigurationPaths) Limited() bool {
+	return slices.ContainsFunc(p, func(path configurationPath) bool { return path.limited })
 }
 
 func ConfigurationRead(source analysis.Evidence, context []analysis.Evidence) ConfigurationPaths {
@@ -54,6 +73,7 @@ func (p ConfigurationPaths) DestinationOrigins() (paths []analysis.DestinationPa
 	}
 	return paths, unresolvedTransform
 }
+
 func (p ConfigurationPaths) Transfer(e analysis.Evidence, content string) ConfigurationPaths {
 	out := slices.Clone(p)
 	for i := range out {
@@ -66,6 +86,7 @@ func (p ConfigurationPaths) Transfer(e analysis.Evidence, content string) Config
 			d.Transfers = append(slices.Clone(d.Transfers), e)
 		} else {
 			d.SinkSlot = analysis.ConfiguredUnknownContent
+			out[i].limited = true
 		}
 	}
 	return out
@@ -103,8 +124,19 @@ func JoinConfiguration(a, b ConfigurationPaths) ConfigurationPaths {
 			return sameAcquisition(p, q) && p.dependency.SinkSlot == q.dependency.SinkSlot &&
 				slices.Equal(p.dependency.Transfers, q.dependency.Transfers)
 		}
-		if len(out) < 32 && !slices.ContainsFunc(out, samePath) {
+		limited := p.limited
+		if at := slices.IndexFunc(out, samePath); at >= 0 {
+			out[at].late = out[at].late && p.late
+		} else if len(out) < 32 {
 			out = append(out, p)
+		} else {
+			limited = true
+			if at := slices.IndexFunc(out, func(q configurationPath) bool { return q.late }); at >= 0 && !p.late {
+				out = append(slices.Delete(out, at, at+1), p)
+			}
+		}
+		if limited {
+			out[0].limited = true
 		}
 	}
 	return out
@@ -119,6 +151,8 @@ func sameAcquisition(a, b configurationPath) bool {
 type ConfiguredLogging struct {
 	roles map[analysis.Span][]configuredRole
 	logs  []configuredEmission
+	// gaps name the limits that left out a path or a send of a value.
+	gaps []analysis.Gap
 }
 
 type configuredRole struct {
@@ -126,6 +160,7 @@ type configuredRole struct {
 	slot                 string
 	operand              analysis.Evidence
 	bindings, conditions []analysis.Evidence
+	late                 bool
 }
 
 type configuredEmission struct {
@@ -133,10 +168,39 @@ type configuredEmission struct {
 	paths ConfigurationPaths
 }
 
-func (l *ConfiguredLogging) Role(paths ConfigurationPaths, slot string, operand analysis.Evidence, bindings, context []analysis.Evidence) {
-	if l == nil || len(paths) == 0 || len(bindings) == 0 {
-		return
+// Incomplete records that a limit left out a path or a send of a value in this
+// invocation. Then no log record of it claims that only a derived fact is logged:
+// the content itself can be on the missing part.
+func (l *ConfiguredLogging) Incomplete(gap analysis.Gap) {
+	if l != nil {
+		l.gaps = append(l.gaps, gap)
 	}
+}
+
+// Gaps returns the gaps of Incomplete when a configured value is logged at all.
+func (l *ConfiguredLogging) Gaps() []analysis.Gap {
+	if l == nil || len(l.logs) == 0 {
+		return nil
+	}
+	return l.gaps
+}
+
+// Role records an operand. It reports whether all paths of the value had a place.
+func (l *ConfiguredLogging) Role(paths ConfigurationPaths, slot string, operand analysis.Evidence, bindings, context []analysis.Evidence) bool {
+	return l.role(false, paths, slot, operand, bindings, context)
+}
+
+// LateRole is Role for a branch that an adapter reads with limits of its own. Its
+// operands take no place from other code. It reports whether all had a place.
+func (l *ConfiguredLogging) LateRole(paths ConfigurationPaths, slot string, operand analysis.Evidence, bindings, context []analysis.Evidence) bool {
+	return l.role(true, paths, slot, operand, bindings, context)
+}
+
+func (l *ConfiguredLogging) role(late bool, paths ConfigurationPaths, slot string, operand analysis.Evidence, bindings, context []analysis.Evidence) bool {
+	if l == nil || len(paths) == 0 || len(bindings) == 0 {
+		return true
+	}
+	complete := true
 	if l.roles == nil {
 		l.roles = make(map[analysis.Span][]configuredRole)
 	}
@@ -145,15 +209,26 @@ func (l *ConfiguredLogging) Role(paths ConfigurationPaths, slot string, operand 
 			continue
 		}
 		span := p.dependency.Source.Span
-		role := configuredRole{p, slot, operand, bindings, configurationConditions(context, p)}
-		roles := l.roles[span]
-		if len(roles) < 48 && !slices.ContainsFunc(roles, func(prior configuredRole) bool {
+		role := configuredRole{p, slot, operand, bindings, configurationConditions(context, p), late}
+		roles, used := l.roles[span], 0
+		for _, prior := range roles {
+			if prior.late == late {
+				used++
+			}
+		}
+		if slices.ContainsFunc(roles, func(prior configuredRole) bool {
 			return prior.slot == slot && prior.operand == operand && sameAcquisition(p, prior.path) &&
 				slices.Equal(prior.path.dependency.Transfers, p.dependency.Transfers) && slices.Equal(prior.conditions, role.conditions)
 		}) {
+			continue
+		}
+		if used < 48 {
 			l.roles[span] = append(roles, role)
+		} else {
+			complete = false
 		}
 	}
+	return complete
 }
 
 func (l *ConfiguredLogging) Emission(use analysis.CandidateUse, paths ConfigurationPaths) {
@@ -170,6 +245,9 @@ func (l *ConfiguredLogging) Uses() []analysis.CandidateUse {
 	index := make(map[string]int)
 	for _, log := range l.logs {
 		for _, path := range log.paths {
+			if slot := &path.dependency.SinkSlot; len(l.gaps) > 0 && *slot != analysis.ConfiguredContent {
+				*slot = analysis.ConfiguredUnknownContent
+			}
 			conditions := configurationConditions(log.use.Context, path)
 			for _, role := range l.roles[path.dependency.Source.Span] {
 				if !sameAcquisition(path, role.path) || oppositeConfigurationConditions(conditions, role.conditions) {

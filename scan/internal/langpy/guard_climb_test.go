@@ -36,6 +36,8 @@ func TestGuardClimbSites(t *testing.T) {
 		{"unverified abort does not", "def h():\n    if a:\n        abort(403)\n    sink(x)\n", nil, nil},
 		{"raise terminates", "def h():\n    if a:\n        raise ValueError(a)\n    sink(x)\n", nil, []string{"terminating_guard/rejects/a"}},
 		{"return terminates", "def h():\n    if a:\n        return 1\n    sink(x)\n", nil, []string{"terminating_guard/rejects/a"}},
+		{"if with a returning elif and else terminates", "def h():\n    if a:\n        if b:\n            return 1\n        elif c:\n            return 2\n        else:\n            return 3\n    sink(x)\n", nil, []string{"terminating_guard/rejects/a"}},
+		{"an elif that falls through does not terminate", "def h():\n    if a:\n        if b:\n            return 1\n        elif c:\n            pass\n        else:\n            return 3\n    sink(x)\n", nil, nil},
 		{"elif conditions are not climbed", "def h():\n    if a:\n        b()\n    elif c:\n        sink(x)\n", nil, nil},
 		{"function boundary stops the climb", "if a:\n    raise ValueError(a)\ndef h():\n    sink(x)\n", nil, nil},
 	} {

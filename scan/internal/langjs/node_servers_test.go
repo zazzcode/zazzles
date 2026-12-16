@@ -48,12 +48,12 @@ func TestNodeServers(t *testing.T) {
 
 		{"plugin of a package", "import load from '@fastify/autoload'; const app = Fastify(); app.register(load, { dir: 'routes' });", "", 1},
 		{"plugin from a loop", "const app = Fastify(); for (const r of ROUTES) app.register(r);", "", 1},
-		{"route under a condition", "const app = Fastify(); app.register(async (f) => { if (DEV) f.get('/x', read); });", "", 1},
-		{"route behind a call", "const app = Fastify(); app.get('/y', read).get('/x', read);", "GET /y", 1},
+		{"route under a condition", "const app = Fastify(); app.register(async (f) => { if (DEV) f.get('/x', read); });", "GET /x", 0},
+		{"route behind a call", "const app = Fastify(); app.get('/y', read).get('/x', read);", "GET /x, GET /y", 0},
 		{"server taken apart", "const app = Fastify(); app.register(async ({ get }) => { get('/x', read); });", "", 1},
 
-		{"server in a class field", "class Site { constructor() { this.app = Fastify(); this.app.get('/x', read); } }", "", 1},
-		{"server that is assigned later", "let app; app = Fastify(); app.get('/x', read);", "", 1},
+		{"server in a class field", "class Site { constructor() { this.app = Fastify(); this.app.get('/x', read); } }", "", 2},
+		{"server that is assigned later", "let app; app = Fastify(); app.get('/x', read);", "", 2},
 		{"server that a function returns", "function make() { const app = Fastify(); return app; } const app = make(); app.get('/x', read);", "GET /x", 0},
 		{"server that an async function returns", "const make = async () => { const app = Fastify(); return app; }; const start = async () => { const app = await make(); app.get('/x', read); }; start();", "GET /x", 0},
 
@@ -62,7 +62,7 @@ func TestNodeServers(t *testing.T) {
 		{"to a method", "const app = Fastify(); app.get('/y', read); Users.routes(app);", "GET /y", 1},
 		{"to functions of a list", "const app = Fastify(); app.get('/y', read); for (const r of LIST) r(app);", "GET /y", 1},
 		{"to a file that is missing", "const app = Fastify(); app.get('/y', read); require('./gone')(app);", "GET /y", 1},
-		{"to a field", "const app = Fastify(); app.get('/y', read); this.app = app;", "GET /y", 1},
+		{"to a field", "const app = Fastify(); app.get('/y', read); this.app = app; this.app.get('/x', read);", "GET /y", 1},
 		{"a verb that is computed", "const app = Fastify(); app.get('/y', read); app[verb]('/x', read);", "GET /y", 1},
 		{"a call for all verbs", "const app = Fastify(); app.get('/y', read); app.all('/x', read);", "GET /y", 1},
 		{"uses that add nothing", "const app = Fastify(); app.get('/y', read); app.listen({ port: 1 }); app.log.info('up'); app.decorate('a', 1); if (app) console.log(app); export { app }; export default app;", "GET /y", 0},
@@ -73,8 +73,8 @@ func TestNodeServers(t *testing.T) {
 		{"handlers of the plugin", "const app = Fastify(); app.register(async (f) => { const show = (request) => exec('a ' + request.query.a); async function list(request) { exec('b ' + request.query.b); } f.get('/x', show); f.get('/z', list); });", "GET /x, GET /z", 0},
 		{"the same route twice", "const app = Fastify(); app.register(async (f) => { f.get('/x', read); f.get('/x', read); });", "GET /x, GET /x", 0},
 
-		{"another object", "const app = Fastify(); app.get('/y', read); function f(client) { client.get('/x', read); } f(axios);", "GET /y", 0},
-		{"replaced method", "const app = Fastify(); app.get = other; app.get('/x', read);", "", 1},
+		{"an object of a package", "import axios from 'axios'; const app = Fastify(); app.get('/y', read); const api = axios.create(); api.get('/x', read); axios.get('/x', read);", "GET /y", 0},
+		{"replaced method", "const app = Fastify(); app.get = other; app.get('/x', read);", "GET /x", 1},
 
 		{"Hapi: server of a function", "const init = async () => { const server = Hapi.server({ port: 1 }); server.route(list2); server.route({ method: 'GET', path: '/x', handler: read }); }; init();", "GET /x", 1},
 		{"Hapi: plugin object", "const p = { name: 'p', register: async function (server, o) { server.route({ method: 'GET', path: '/x', handler: read }); } }; const server = Hapi.server(); server.register({ plugin: p, options: {}, routes: { prefix: '/v1' } });", "GET /v1/x", 0},
@@ -128,6 +128,9 @@ func TestNodeServersAcrossFiles(t *testing.T) {
 		{"behind a package function", cjs + "app.register(require('./other'));", "const fp = require('fastify-plugin'); async function routes(fastify) { fastify.get('/x', read); } module.exports = fp(routes);", "GET /x"},
 		{"imported server", "import Fastify from 'fastify'; export const app = Fastify();", "import { app } from './server.js'; app.get('/x', read);", "GET /x"},
 		{"Hapi: exports.plugin", "const Hapi = require('@hapi/hapi'); const server = Hapi.server(); server.register(require('./other'), { routes: { prefix: '/v1' } });", "exports.plugin = { name: 'p', register: async (server) => { server.route({ method: 'GET', path: '/x', handler: read }); } };", "GET /v1/x"},
+		{"server of a required object", "const app = require('fastify')(); module.exports = { app };", "const { app } = require('./server'); app.get('/x', read);", "GET /x"},
+		{"server of a required file", "const app = require('fastify')(); module.exports = app;", "const app = require('./server'); app.get('/x', read);", "GET /x"},
+		{"Hapi: the prefix stands in the options", "const Hapi = require('@hapi/hapi'); const server = Hapi.server(); server.register({ plugin: require('./other') }, { routes: { prefix: '/v1' } });", "exports.plugin = { name: 'p', register: async (server) => { server.route({ method: 'GET', path: '/x', handler: read }); } };", "GET /v1/x"},
 		{"missing file", esm + "import routes from './gone.js'; app.register(routes);", "", ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -150,6 +153,60 @@ app.register(async (f: FastifyInstance) => {
 });
 `})
 	checkNodeServers(t, report, "GET /a, GET /b", 0)
+}
+
+// TestUnknownRoutes: a call that looks like a route leaves a gap when the server is not
+// known, however the server came there. An object that is surely something else does not.
+func TestUnknownRoutes(t *testing.T) {
+	const app = "const app = Fastify(); app.get('/y', read); "
+	for _, tt := range []struct {
+		name, source string
+		gaps         int
+	}{
+		{"parameter", "export const add = (x) => { x.get('/x', read); };", 1},
+		{"plugin folder of fastify-cli", "export default async function (fastify, opts) { fastify.route({ method: 'GET', url: '/x', handler: read }); }", 1},
+		{"handler of an object", "export const add = (x, c) => { x.post('/x', c.save); };", 1},
+		{"computed verb", "export const add = (x) => { x[verb]('/x', read); };", 1},
+		{"all verbs", "export const add = (x) => { x.all('/x', read); };", 1},
+		{"default of a parameter", "export function add(x = app) { x.get('/x', read); }", 1},
+		{"one of two", "const x = other || app; x.get('/x', read);", 1},
+		{"callback", "const build = async () => app; build().then((x) => { x.get('/x', read); });", 1},
+		{"this of a plugin", "app.register(async function () { this.get('/x', read); });", 1},
+		{"helper of fastify-cli", "import { build } from 'fastify-cli/helper.js'; const x = await build([]); x.get('/x', read);", 1},
+
+		{"a path without a slash", "export const add = (x) => { x.get('name', read); };", 0},
+		{"no handler", "export const add = (x) => { x.get('/x'); x.get('/x', { a: 1 }); };", 0},
+		{"made by a package", "import axios from 'axios'; const x = axios.create(); x.get('/x', read);", 0},
+		{"made by a package, in a field", "import axios from 'axios'; class Page { constructor() { this.http = axios.create(); } save(body) { return this.http.post('/x', body); } }", 0},
+		{"object of the project", "const api = { post(path, body) { return fetch(path, { body }); } }; export const save = (body) => api.post('/x', body);", 0},
+		{"class of the project", "class Api { post(path, body) { return fetch(path, { body }); } } const api = new Api(); export const save = (body) => api.post('/x', body);", 0},
+		{"router of Express", "import express from 'express'; const router = express.Router(); router.get('/x', (req, res) => res.end());", 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			report := scanSources(t, map[string]string{"server.js": fastifyHeader + app + tt.source + "\n"})
+			checkNodeServers(t, report, "GET /y", tt.gaps)
+		})
+	}
+	t.Run("no framework in the project", func(t *testing.T) {
+		checkNodeServers(t, scanSources(t, map[string]string{"a.js": pluginHeader + "module.exports = (x) => { x.get('/x', read); };\n"}), "", 0)
+	})
+}
+
+// TestNamesOfServers: a name that means a server is read in its own scope.
+func TestNamesOfServers(t *testing.T) {
+	const build = "function build() { const app = Fastify(); return app; } "
+	for _, tt := range []struct{ name, source, records string }{
+		{"a field of the server is written", "const app = Fastify(); app.db = {}; app.get('/x', read);", "GET /x"},
+		{"other uses of the name", "const app = Fastify(); const { log } = app; if (typeof app === 'object') log.info(app ? 1 : 2); app.get('/x', read); app.inject('/x', () => {});", "GET /x"},
+		{"routes in a start function", "const app = Fastify(); const start = async () => { try { app.get('/x', read); await app.listen({ port: 1 }); } catch (e) { process.exit(1); } }; start();", "GET /x"},
+		{"two results of one function", build + "const a = build(); const b = build(); a.get('/x', read); b.get('/x', read);", "GET /x, GET /x"},
+		{"another name", "const app = Fastify(); const api = app; api.get('/x', read);", "GET /x"},
+		{"a chain from the start", "const app = Fastify().register(async (f) => { f.get('/z', read); }); app.get('/x', read);", "GET /x, GET /z"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			checkNodeServers(t, scanSources(t, map[string]string{"server.js": fastifyHeader + tt.source + "\n"}), tt.records, 0)
+		})
+	}
 }
 
 // TestNodeServerHooks: a plugin has its own hooks and those of the servers above it.
@@ -176,6 +233,10 @@ func TestNodeServerHooks(t *testing.T) {
 		{"of a shared sibling that is not read", "const app = Fastify(); app.register(fp(async ({ addHook }) => { addHook('onRequest', check); })); " + routes, false, true},
 		{"of a package", "import cors from '@fastify/cors'; const app = Fastify(); app.register(cors); " + routes, false, true},
 		{"after the routes", "const app = Fastify(); " + routes + " app.addHook('onRequest', check);", true, true},
+		{"of another result of the same function", "function build() { const app = Fastify(); return app; } const admin = build(); admin.addHook('onRequest', check); const app = build(); app.get('/x', read);", false, true},
+		{"of the function that makes the server", "function build() { const app = Fastify(); app.addHook('onRequest', check); return app; } const app = build(); app.get('/x', read);", false, true},
+		{"of a server that is not known", "const app = Fastify(); app.get('/x', read); export const guard = (x) => { x.addHook('onRequest', check); };", false, true},
+		{"of a plugin that sets skip-override", "async function g(f) { f.addHook('onRequest', check); } g[Symbol.for('skip-override')] = true; const app = Fastify(); app.register(g); " + routes, true, true},
 		{"of a package that gets the server", "import { setup } from 'p'; const app = Fastify(); setup(app); app.get('/x', read);", false, true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

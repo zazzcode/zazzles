@@ -99,19 +99,23 @@ the hooks of a neighbor do not count, unless `fastify-plugin` wraps the neighbor
 A hook counts only when it surely runs, as a guard in Express does: it is a plain statement before the route or before the `register` call that
 leads to it.
 
-Every use of the server that is not read leaves a gap in the report, and the other records of that server say that a hook can be missing:
+A hook counts on the name that the route stands on. When the same server has a hook under another name, the record says that a hook can be missing.
+
+Not every way to hand a server on is followed. Where it is not, a call that looks like a route, `x.get('/path', handler)` or
+`x.route({ url, handler })`, leaves the gap `node_route_unresolved` at that call, so the report is never silent about it:
 
 | Form | Entry | In the report |
 | --- | --- | --- |
-| A registration inside an `if`, a route object with a spread, a Hapi list of routes, a registration behind another one, `app.register(a).register(b)`, `app.all('/x', h)` and `app[verb]('/x', h)` | no | gap `node_route_unresolved` |
-| A plugin that is not read: one of a package (also one that loads files, such as `@fastify/autoload`), from a loop, or from a missing file | no | gap `node_route_unresolved` at the `register` call, and `http_hook_unresolved` on the other entries of that server |
-| The server handed to other code: in an object, `users({ app })`, to a class, `new Users(app)`, to a field, `this.app = app`, or to a function that is not read | no | the same two gaps at that place |
+| A server in a class field, assigned later, or out of an object, `this.app.get('/x', h)`; plugins for `fastify-cli`; a scan of one plugin file alone | no | gap `node_route_unresolved` at the route |
+| A route object with a spread, a Hapi list of routes, `app.all('/x', h)`, `app[verb]('/x', h)` | no | gap `node_route_unresolved` |
+| A plugin that is not read: one of a package (also one that loads files, such as `@fastify/autoload`), from a loop, or from a missing file; the server given to a package | no | gap `node_route_unresolved` at that call, and `http_hook_unresolved` on the entries of that server |
 | A plugin behind a function that is not `fastify-plugin`, such as `once(routes)`, and a name with two definitions | yes | `http_hook_unresolved`, and for the function also `node_route_unresolved` |
 | A `prefix` that is not a literal with a `/` at its start | yes, with the path without it | gap `dynamic_path` on the entry |
-| A hook in a condition, behind an early `return`, or in a file that does not belong to the route; a custom compiler | yes | gap `http_hook_unresolved` on the entry |
-| A file with plugins for `fastify-cli`, without any call that makes a server; a scan of one plugin file alone with `--entry` | no | **nothing** |
+| A hook in a condition, behind an early `return`, or under another name of the server; a custom compiler | yes | gap `http_hook_unresolved` on the entry |
+| The handlers of `setNotFoundHandler` and `setErrorHandler`, and a server out of a container of a package | no | **nothing** |
 
-These are examples. Any other form can also give no entry and no gap. Review such handlers by hand.
+The gap can also stand at a client for HTTP requests, `this.http.post('/login', body)`, when the code does not show what `http` is. Then there is
+nothing to do. At any other place, review the handler by hand.
 
 ## Type facts and semantic judgment
 

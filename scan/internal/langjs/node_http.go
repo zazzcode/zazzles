@@ -8,7 +8,6 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
-	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // nodeHTTPContext is adapter output consumed by common source/flow assembly.
@@ -65,9 +64,9 @@ func (s *moduleSet) nodeRoute(out *analysis.AnalysisReport, m *sourceModule, cal
 		return
 	}
 	fn, prop := memberCall(call)
-	object, _ := serverObject(m.src, fn.ChildByFieldName("object"))
+	object := serverObject(m.src, fn.ChildByFieldName("object"))
 	unresolved := func(detail string) {
-		addNodeGap(out, analysis.Gap{Kind: "node_route_unresolved", Detail: detail, At: parse.Span(m.file, call)})
+		addNodeGap(out, analysis.Gap{Kind: "node_route_unresolved", Detail: detail, At: m.callSpan(call)})
 	}
 	method := prop.Utf8Text(m.src)
 	var config, h, pathNode, methodNode *sitter.Node
@@ -104,7 +103,7 @@ func (s *moduleSet) nodeRoute(out *analysis.AnalysisReport, m *sourceModule, cal
 	if methodNode != nil {
 		methods = nodeMethods(methodNode, m.src)
 	}
-	if !ok || h == nil || len(methods) == 0 || methods[0] == "" || !s.runsBesideName(m, object, call) {
+	if !ok || h == nil || len(methods) == 0 || methods[0] == "" {
 		unresolved("route needs literal method/path and a handler")
 		return
 	}
@@ -115,7 +114,7 @@ func (s *moduleSet) nodeRoute(out *analysis.AnalysisReport, m *sourceModule, cal
 	full := server.path(path)
 	receiver := textNode(object, m.src)
 	for _, verb := range methods {
-		r := analysis.Route{ID: m.file + ":" + receiver + ":" + verb + ":" + full + server.id(), Method: verb, PathPattern: full, Framework: framework, Registration: parse.Span(m.file, call)}
+		r := analysis.Route{ID: m.file + ":" + receiver + ":" + verb + ":" + full + server.id(), Method: verb, PathPattern: full, Framework: framework, Registration: m.callSpan(call)}
 		if id := fmt.Sprintf("%s:%d", r.ID, call.StartByte()); s.servers.ids[id] {
 			continue // two ways of one server to this call
 		} else {
@@ -125,7 +124,7 @@ func (s *moduleSet) nodeRoute(out *analysis.AnalysisReport, m *sourceModule, cal
 		s.analyzeHTTPHandler(out, m, hm, r, routeRegistration{call: call, first: 1, server: server}, receiver, server.binding, path, server.prefix, nil, h)
 		if server.openPrefix && len(out.Entries) > before {
 			e := &out.Entries[len(out.Entries)-1]
-			e.Gaps = append(e.Gaps, analysis.Gap{Kind: "dynamic_path", Detail: "the prefix of a plugin is not read; the path is shown without it", At: parse.Span(m.file, call)})
+			e.Gaps = append(e.Gaps, analysis.Gap{Kind: "dynamic_path", Detail: "the prefix of a plugin is not read; the path is shown without it", At: m.callSpan(call)})
 		}
 	}
 }

@@ -164,9 +164,9 @@ func TestNodeRegistrationBoundaries(t *testing.T) {
 		{"Fastify full route methods", `const fastify=require('fastify');const app=fastify();`, `app.route({method:['GET','POST'],url:'/x/:id',handler});`, 2},
 		{"conflicting Fastify aliases", `const fastify=require('fastify');const app=fastify();`, `app.route({method:'GET',url:'/x/:id',path:'/other/:id',handler});`, 0},
 		{"Hapi url is not path", `const Hapi=require('@hapi/hapi');const app=Hapi.server();`, `app.route({method:'GET',url:'/x/{id}',handler});`, 0},
-		{"mutated registration callable", `const fastify=require('fastify');const app=fastify();app.get=unknown;`, `app.get('/x/:id',handler);`, 0},
+		{"mutated registration callable", `const fastify=require('fastify');const app=fastify();app.get=unknown;`, `app.get('/x/:id',handler);`, 1},
 		{"fake framework", `const app={get(){}};`, `app.get('/x/:id',handler);`, 0},
-		{"deferred registration", `const fastify=require('fastify');const app=fastify();`, `function later(){app.get('/x/:id',handler)}`, 0},
+		{"deferred registration", `const fastify=require('fastify');const app=fastify();`, `function later(){app.get('/x/:id',handler)}`, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()

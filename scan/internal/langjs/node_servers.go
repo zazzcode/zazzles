@@ -11,30 +11,60 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// Fastify and Hapi servers: where a server is made, and the functions that get it.
+// How routes of Fastify and Hapi are found, and why it is done this way.
 //
-// A plugin is a function that the framework calls with the server. So the search
-// starts at the calls that make a server and goes to each function that gets it:
-// through register, or as an argument of a project function. Names are resolved by
-// the resolver of package_origin.go.
+// The problem. A route is a call on a server: app.get('/x', handler). To read it we
+// have to know that app is a server. Code can hand a server on in endless ways: in an
+// object, in a field, out of a function, through require or a callback.
+//
+// What did not work. The first version followed the server along each way it knew and
+// had a list of the ways that add nothing. Two reviews each found more ways, and in
+// each the routes vanished from the report without a word. Such a list never ends.
+//
+// What is done now, in two halves:
+//
+//  1. Follow the usual ways, to read routes with their prefix and hooks. The search
+//     starts at the call that makes a server (nodeFactory) and goes on to the names
+//     that mean it (nameServers: variables, imports, results of project functions) and
+//     to the functions that get it (registerPlugin, passServer). Names are resolved by
+//     the one resolver of package_origin.go, never by their spelling.
+//  2. Look from the other end for all other ways (unknownRoutes). A call that looks
+//     like a route, on something that is not known, leaves the gap
+//     node_route_unresolved. It does not matter how the server came there.
+//
+// So a way that is missing in half 1 costs the route but is visible. Add a way there
+// only because it is common in real code, not because an example shows one more. Do
+// not add a list of harmless uses or of packages.
+//
+// Hooks. A hook that is wrongly credited hides a missing check, so a hook counts only
+// when it is on the same name as the route, or on a server above it, and surely runs
+// before (runsFirst in guard_order.go). Two results of one build() are two servers
+// although one call makes them. A hook under another name is therefore not credited;
+// the record says that one can be missing (otherHooks).
+//
+// The rules stand in .zazz/specifications/scan/fastify-hapi-plugins.md, the forms in
+// docs/scan/analysis/node-inputs.md. Open forms: GitHub issues 264 and 265.
 
 const (
 	maxServerDepth = 8
 	maxNodeServers = 512
 )
 
-// nodeServer is a server under the name that one piece of code has for it.
+// nodeServer is a server under one name: a variable, an import or a parameter.
 type nodeServer struct {
 	framework string
 	m         *sourceModule // the module of the name
-	name      string
-	key       string       // what the name is bound to; see serverKey
-	anchor    *sitter.Node // the call that makes the server, or the function that gets it
+	name      string        // empty when the call that makes the server has none
+	key       string        // the definition of the name; see nameKey
+	origin    string        // the call that makes the server
+	anchor    *sitter.Node  // the call that makes the server, or the function that gets it
+	anchorIn  *sourceModule
+	made      bool         // the name in whose declaration, or without a name where, the server is made
+	bound     *sitter.Node // where the name is bound
 	binding   []analysis.Evidence
 
-	// parent is the server that this code got, site the call in parent.m or in a
-	// module that imports it. plugin is false for an argument of a plain call: both
-	// names then mean one server.
+	// parent is the server that this code got, site the call in siteIn. plugin is
+	// false for an argument of a plain call.
 	parent *nodeServer
 	siteIn *sourceModule
 	site   *sitter.Node
@@ -53,25 +83,27 @@ type nodeServer struct {
 	reached  bool // a route, a plugin or a function with this server was found
 }
 
-// serverControl is a call that can change what runs before the routes of a server.
+// serverControl is code that can change what runs before the routes of a server.
 type serverControl struct {
-	m    *sourceModule
-	call *sitter.Node
+	m  *sourceModule
+	at *sitter.Node
 }
 
-// serverUse is one call on a server, or one that passes it on.
+// serverUse is one route registration on a server.
 type serverUse struct {
 	call   *sitter.Node
 	server *nodeServer
 }
 
 type nodeServers struct {
-	uses    map[string][]serverUse // by file, in the order they were found
+	origins map[string][]*nodeServer // the names of each server
+	uses    map[string][]serverUse   // by file, in the order they were found
 	gaps    map[string][]analysis.Gap
 	all     []*nodeServer
 	entered int
-	names   map[*sourceModule]map[string]map[string]bool // by key, see serverNames
-	ids     map[string]bool                              // of the routes
+	ids     map[string]bool                    // of the routes
+	read    map[*sourceModule]map[uintptr]bool // the calls on a known server
+	stray   *serverControl                     // a hook on something that is not known
 }
 
 // nodeFactory reads a call that makes a server.
@@ -122,97 +154,80 @@ func nodeFactory(m *sourceModule, v *sitter.Node) (string, []analysis.Evidence) 
 	return framework, []analysis.Evidence{m.evidence("framework_binding", imp.declaration), m.evidence("framework_instance", v)}
 }
 
-// serverKey names what an expression is bound to: a call that makes a server, or a
-// parameter. It is empty for anything else.
-func (s *moduleSet) serverKey(m *sourceModule, n *sitter.Node, depth int) (key string, in *sourceModule, anchor *sitter.Node) {
-	n = unwrapTS(n)
-	if n == nil || depth > maxServerDepth {
+// serverOrigin finds the call that makes the server which an expression is, or a
+// member of it: through names, imports, and project functions that return it. key is
+// empty for anything else.
+func (s *moduleSet) serverOrigin(m *sourceModule, n *sitter.Node, fields []string, depth int) (key string, in *sourceModule, anchor *sitter.Node) {
+	refs := distinct(s.resolveRefs(m, n, fields, 0))
+	if len(refs) != 1 || len(refs[0].fields) > 0 || depth > maxServerDepth {
 		return "", nil, nil
 	}
-	one := func(refs []originRef) (string, *sourceModule, *sitter.Node) {
-		if len(refs) != 1 || len(refs[0].fields) > 0 {
-			return "", nil, nil
-		}
-		return s.serverKey(refs[0].m, refs[0].n, depth+1)
+	m, n = refs[0].m, serverObject(refs[0].m.src, refs[0].n)
+	if n == nil {
+		return "", nil, nil
 	}
-	switch n.Kind() {
-	case "await_expression":
-		if n.NamedChildCount() == 1 {
-			return s.serverKey(m, n.NamedChild(0), depth+1)
-		}
-	case "call_expression", "new_expression":
-		if framework, _ := nodeFactory(m, n); framework != "" {
-			return fmt.Sprintf("%s:%d", m.file, n.StartByte()), m, n
-		}
-		if n.Kind() == "new_expression" {
-			return "", nil, nil
-		}
-		// withTypeProvider only changes the TypeScript type of the server.
-		if fn, name := memberCall(n); name != nil && name.Utf8Text(m.src) == "withTypeProvider" {
-			return s.serverKey(m, fn.ChildByFieldName("object"), depth+1)
-		}
-		if callee := n.ChildByFieldName("function"); callee.Kind() != "identifier" {
-			return "", nil, nil
-		}
-		// const app = build()
-		functions := s.functionsOf(m, n.ChildByFieldName("function"))
-		if len(functions) != 1 {
-			return "", nil, nil
-		}
-		for i, value := range returnedValues(functions[0].n) {
-			k, kin, kanchor := s.serverKey(functions[0].m, value, depth+1)
-			if i > 0 && k != key {
-				return "", nil, nil
-			}
-			key, in, anchor = k, kin, kanchor
-		}
-		return key, in, anchor
-	case "identifier", "shorthand_property_identifier":
-		defs := s.nameDefs(m, n)
-		if len(defs) != 1 {
-			return "", nil, nil
-		}
-		d := defs[0]
-		switch {
-		case d.param != nil:
-			if len(d.ref.fields) > 0 {
-				return "", nil, nil
-			}
-			return parameterKey(m, d.param, d.index), m, d.param
-		case d.imp != nil:
-			return one(s.importRefs(m, d.imp.module, d.imp.name, nil))
-		case d.at != nil && topLevelDeclarator(d.at) && m.bindingWrites().rewritten(n.Utf8Text(m.src)):
-			return "", nil, nil // app.get = other
-		}
-		return one([]originRef{d.ref})
+	if framework, _ := nodeFactory(m, n); framework != "" {
+		return fmt.Sprintf("%s:%d", m.file, n.StartByte()), m, n
 	}
-	return "", nil, nil
+	if n.Kind() != "call_expression" {
+		if sameNode(n, refs[0].n) {
+			return "", nil, nil
+		}
+		return s.serverOrigin(m, n, nil, depth+1)
+	}
+	functions := distinct(s.functionsOf(m, n.ChildByFieldName("function")))
+	if len(functions) != 1 {
+		return "", nil, nil
+	}
+	for _, value := range returnedValues(functions[0].n) {
+		if value.Kind() == "null" || value.Kind() == "undefined" {
+			continue
+		}
+		k, kin, kanchor := s.serverOrigin(functions[0].m, value, nil, depth+1)
+		if k == "" || key != "" && k != key {
+			return "", nil, nil
+		}
+		key, in, anchor = k, kin, kanchor
+	}
+	return key, in, anchor
+}
+
+// nameKey names the one definition that an identifier means. It is empty for a name
+// with several.
+func (s *moduleSet) nameKey(m *sourceModule, id *sitter.Node) string {
+	defs := s.nameDefs(m, id)
+	if len(defs) != 1 {
+		return ""
+	}
+	switch d := defs[0]; {
+	case d.param != nil && len(d.ref.fields) == 0:
+		return parameterKey(m, d.param, d.index)
+	case d.param != nil || d.at == nil:
+		return ""
+	default:
+		return fmt.Sprintf("%s:%s:%d", m.file, id.Utf8Text(m.src), d.at.StartByte())
+	}
 }
 
 func parameterKey(m *sourceModule, fn *sitter.Node, index int) string {
 	return fmt.Sprintf("%s:%d:%d", m.file, fn.StartByte(), index)
 }
 
-func topLevelDeclarator(d *sitter.Node) bool {
-	p := d.Parent()
-	for p != nil && p.Kind() != "program" {
-		if p.Kind() != "lexical_declaration" && p.Kind() != "variable_declaration" && p.Kind() != "export_statement" {
-			return false
-		}
-		p = p.Parent()
-	}
-	return p != nil
-}
-
 // findNodeServers follows each server from the call that makes it.
 func (s *moduleSet) findNodeServers(selected []string) *nodeServers {
-	found := &nodeServers{uses: map[string][]serverUse{}, gaps: map[string][]analysis.Gap{}, names: map[*sourceModule]map[string]map[string]bool{}, ids: map[string]bool{}}
+	found := &nodeServers{uses: map[string][]serverUse{}, gaps: map[string][]analysis.Gap{}, ids: map[string]bool{}, read: map[*sourceModule]map[uintptr]bool{}}
 	var files []*sourceModule
+	framework := false
 	for _, file := range selected {
 		if m, err := s.load(file); err == nil && !m.tree.RootNode().HasError() {
 			files = append(files, m)
+			framework = framework || importsNodeFramework(m)
 		}
 	}
+	if !framework {
+		return found
+	}
+	made := map[string]*nodeServer{} // by origin
 	for _, m := range files {
 		if !importsNodeFramework(m) {
 			continue
@@ -222,247 +237,395 @@ func (s *moduleSet) findNodeServers(selected []string) *nodeServers {
 			if framework == "" {
 				return
 			}
-			key, _, _ := s.serverKey(m, call, 0)
-			found.all = append(found.all, &nodeServer{framework: framework, m: m, name: declaredName(m, call), key: key, anchor: call, binding: binding})
+			server := &nodeServer{framework: framework, m: m, origin: fmt.Sprintf("%s:%d", m.file, call.StartByte()), anchor: call, anchorIn: m, made: true, bound: call, binding: binding}
+			made[server.origin] = server
+			found.all = append(found.all, server)
 		})
 	}
-	if len(found.all) == 0 {
-		return found
+	if len(made) > 0 {
+		for _, m := range files {
+			s.nameServers(found, made, m)
+		}
+	}
+	found.origins = map[string][]*nodeServer{}
+	for _, server := range found.all {
+		found.origins[server.origin] = append(found.origins[server.origin], server)
 	}
 	for i := 0; i < len(found.all); i++ {
-		server := found.all[i]
-		if server.parent == nil { // a project module can import it
-			for _, m := range files {
-				if m != server.m {
-					s.serverUses(found, server, m)
-				}
-			}
-		}
-		s.serverUses(found, server, server.m)
-		if server.parent == nil && !server.reached {
+		s.serverUses(found, found.all[i])
+	}
+	reached := map[string]bool{}
+	for _, server := range found.all {
+		reached[server.origin] = reached[server.origin] || server.reached
+	}
+	for _, server := range found.all {
+		if server.made && !reached[server.origin] {
 			found.gap(server.m, server.anchor, "no route of this server is read")
 		}
+	}
+	for _, m := range files {
+		s.unknownRoutes(found, m)
 	}
 	return found
 }
 
 func importsNodeFramework(m *sourceModule) bool {
-	text := string(m.src)
-	return strings.Contains(text, "fastify") || strings.Contains(text, "hapi")
-}
-
-// declaredName is the variable that holds the result of a call.
-func declaredName(m *sourceModule, call *sitter.Node) string {
-	for p := call.Parent(); p != nil; p = p.Parent() {
-		switch p.Kind() {
-		case "variable_declarator":
-			return textNode(p.ChildByFieldName("name"), m.src)
-		case "await_expression", "member_expression", "call_expression", "as_expression", "satisfies_expression", "non_null_expression", "parenthesized_expression":
-		default:
-			return ""
+	for _, quote := range []string{"'", "\"", "`"} {
+		for _, name := range []string{"fastify", "@fastify/", "hapi", "@hapi/"} {
+			if strings.Contains(string(m.src), quote+name) {
+				return true
+			}
 		}
 	}
-	return ""
+	return false
 }
 
-// serverNames lists the names that module m has for a server.
-func (s *moduleSet) serverNames(found *nodeServers, server *nodeServer, m *sourceModule) map[string]bool {
-	if server.parent != nil {
-		names := map[string]bool{server.name: true}
-		for name := range s.namesByServer(found, m)[server.key] {
-			names[name] = true
+// frameworkPackage reports a package that can return a server: the framework itself,
+// and helpers such as fastify-cli/helper.
+func frameworkPackage(path string) bool {
+	return strings.HasPrefix(path, "fastify") || path == "hapi" || path == "@hapi/hapi"
+}
+
+// nameServers finds the variables and imports of a module that are a server.
+func (s *moduleSet) nameServers(found *nodeServers, made map[string]*nodeServer, m *sourceModule) {
+	add := func(name string, bound, value *sitter.Node, fields []string) {
+		if base := serverObject(m.src, value); len(fields) == 0 && base != nil && base.Kind() == "identifier" {
+			return // const api = app: read with the uses of app
 		}
-		return names
-	}
-	names := map[string]bool{}
-	if m == server.m && server.name != "" {
-		names[server.name] = true
-	}
-	for name := range s.namesByServer(found, m)[server.key] {
-		names[name] = true
-	}
-	return names
-}
-
-// namesByServer lists, by the key of the server, the names that a module has for
-// servers: imports, and variables with the result of a call such as build() or
-// app.withTypeProvider().
-func (s *moduleSet) namesByServer(found *nodeServers, m *sourceModule) map[string]map[string]bool {
-	if names, ok := found.names[m]; ok {
-		return names
-	}
-	names := map[string]map[string]bool{}
-	found.names[m] = names
-	add := func(key, name string) {
-		if key == "" || name == "" {
+		key, in, anchor := s.serverOrigin(m, value, fields, 0)
+		first := made[key]
+		if first == nil {
 			return
 		}
-		if names[key] == nil {
-			names[key] = map[string]bool{}
+		server := &nodeServer{framework: first.framework, m: m, name: name, origin: key, anchor: anchor, anchorIn: in, bound: bound, binding: first.binding}
+		server.key = fmt.Sprintf("%s:%s:%d", m.file, name, bound.StartByte())
+		if in == m && encloses(bound, anchor) && first.name == "" && first.key == "" {
+			first.name, first.key, first.bound = name, server.key, bound // const app = Fastify()
+			return
 		}
-		names[key][name] = true
+		found.all = append(found.all, server)
 	}
+	names := make([]string, 0, len(m.imports))
 	for name, imp := range m.imports {
-		if !strings.HasPrefix(imp.module, ".") {
-			continue
+		if strings.HasPrefix(imp.module, ".") || len(s.aliasBases(m.file, imp.module)) > 0 {
+			names = append(names, name)
 		}
-		if refs := s.importRefs(m, imp.module, imp.name, nil); len(refs) == 1 && len(refs[0].fields) == 0 {
-			key, _, _ := s.serverKey(refs[0].m, refs[0].n, 0)
-			add(key, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		imp := m.imports[name]
+		if refs := s.importRefs(m, imp.module, imp.name, nil); imp.declaration != nil && imp.declaration.Kind() != "variable_declarator" && len(refs) == 1 {
+			key, in, anchor := s.serverOrigin(refs[0].m, refs[0].n, refs[0].fields, 0)
+			if first := made[key]; first != nil {
+				found.all = append(found.all, &nodeServer{framework: first.framework, m: m, name: name, origin: key, anchor: anchor, anchorIn: in, bound: imp.declaration, binding: first.binding,
+					key: fmt.Sprintf("%s:%s:%d", m.file, name, imp.declaration.StartByte())})
+			}
 		}
 	}
 	walkNodes(m.tree.RootNode(), func(d *sitter.Node) {
 		if d.Kind() != "variable_declarator" {
 			return
 		}
-		v := unwrapTS(d.ChildByFieldName("value"))
-		if v != nil && v.Kind() == "await_expression" && v.NamedChildCount() == 1 {
-			v = unwrapTS(v.NamedChild(0))
-		}
-		if name := d.ChildByFieldName("name"); v != nil && v.Kind() == "call_expression" && name.Kind() == "identifier" {
-			key, _, _ := s.serverKey(m, v, 0)
-			add(key, name.Utf8Text(m.src))
-		}
-	})
-	return names
-}
-
-// serverUses reads the calls of module m that work on a server or pass it on.
-func (s *moduleSet) serverUses(found *nodeServers, server *nodeServer, m *sourceModule) {
-	names := s.serverNames(found, server, m)
-	if len(names) == 0 {
-		return
-	}
-	is := func(n *sitter.Node) bool {
-		if n == nil || n.Kind() != "identifier" && n.Kind() != "shorthand_property_identifier" || !names[n.Utf8Text(m.src)] {
-			return false
-		}
-		key, _, _ := s.serverKey(m, n, 0)
-		return key == server.key
-	}
-	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-		if fn, name := memberCall(call); name != nil {
-			object, behind := serverObject(m.src, fn.ChildByFieldName("object"))
-			method := name.Utf8Text(m.src)
-			if is(object) {
-				switch {
-				case method == "addHook", method == "ext", method == "plugin", method == "setValidatorCompiler", method == "setSchemaController", method == "addContentTypeParser", method == "decorateRequest":
-					server.controls = append(server.controls, serverControl{m: m, call: call})
-				case method != "route" && method != "register" && (server.framework != "fastify" || httpMethod(method) == ""):
-					if args := namedArgs(call.ChildByFieldName("arguments")); len(args) > 1 {
-						if path, ok := stringLiteral(args[0], m.src); ok && strings.HasPrefix(path, "/") { // app.all('/x', h)
-							server.reached = true
-							found.gap(m, call, "the call with a path is not read")
-						}
-					}
-				case behind:
-					server.reached = true
-					if method == "register" { // it can add hooks
-						server.controls = append(server.controls, serverControl{m, call})
-					}
-					found.gap(m, call, "the registration stands behind another call on the server")
-				case method == "register":
-					server.reached = true
-					if !s.registerPlugin(found, server, m, call) {
-						server.controls = append(server.controls, serverControl{m, call})
-					}
-				default:
-					server.reached = true
-					found.uses[m.file] = append(found.uses[m.file], serverUse{call, server})
-				}
-				return
-			}
-		}
-		args := call.ChildByFieldName("arguments")
-		if args == nil {
+		pattern, value := d.ChildByFieldName("name"), unwrapTS(d.ChildByFieldName("value"))
+		if value == nil || pattern == nil {
 			return
 		}
-		for i, arg := range namedArgs(args) {
-			if is(unwrapTS(arg)) {
-				s.passServer(found, server, m, call, i)
+		switch value.Kind() {
+		case "await_expression", "call_expression", "new_expression", "identifier", "member_expression":
+		default:
+			return
+		}
+		if pattern.Kind() == "identifier" {
+			add(pattern.Utf8Text(m.src), d, value, nil)
+			return
+		}
+		walkNodes(pattern, func(id *sitter.Node) { // const { app } = require('./server')
+			if id.Kind() != "identifier" && id.Kind() != "shorthand_property_identifier_pattern" {
+				return
 			}
-		}
-	})
-	walkNodes(m.tree.RootNode(), func(n *sitter.Node) {
-		if is(n) && passedOn(m, n) {
-			server.reached = true
-			server.controls = append(server.controls, serverControl{m: m, call: n})
-			found.gap(m, n, "the server is passed on here; routes that are added there are missing")
-		}
+			if fields, ok := patternPath(pattern, id.Utf8Text(m.src), m.src); ok && len(fields) > 0 {
+				add(id.Utf8Text(m.src), d, value, fields)
+			}
+		})
 	})
 }
 
-// passedOn reports a use of a server by name that nothing here reads: in an
-// object, in new, as another name. The calls on the server and the calls that get
-// it are read elsewhere. An export is not a use, and neither is a return: the name
-// on the other side is read.
-func passedOn(m *sourceModule, n *sitter.Node) bool {
-	for p := n.Parent(); p != nil; n, p = p, p.Parent() {
+// chainable are the methods of a Fastify server that return the server.
+func chainable(method string) bool {
+	switch method {
+	case "register", "route", "addHook", "withTypeProvider", "decorate", "decorateRequest", "decorateReply", "addSchema", "after", "all":
+		return true
+	}
+	return httpMethod(method) != ""
+}
+
+// changesHooks are the methods after which other code can run before a handler.
+func changesHooks(method string) bool {
+	switch method {
+	case "addHook", "ext", "plugin", "setValidatorCompiler", "setSchemaController", "addContentTypeParser", "decorateRequest":
+		return true
+	}
+	return false
+}
+
+// serverObject returns what stands in front of the calls of a chain:
+// app in app.get('/x', h).get('/y', h).
+func serverObject(src []byte, n *sitter.Node) *sitter.Node {
+	for {
+		n = unwrapTS(n)
+		fn, name := memberCall(n)
+		if name == nil || !chainable(name.Utf8Text(src)) {
+			return n
+		}
+		n = fn.ChildByFieldName("object")
+	}
+}
+
+// serverUses reads each place where code uses the name of a server.
+func (s *moduleSet) serverUses(found *nodeServers, server *nodeServer) {
+	m := server.m
+	if server.name == "" && server.parent == nil {
+		s.serverCalls(found, server, server.anchor)
+		return
+	}
+	scope := enclosingFunction(server.bound)
+	if server.parent != nil {
+		scope = server.anchor
+	}
+	if server.made {
+		s.serverCalls(found, server, server.anchor) // const app = Fastify().register(a)
+	}
+	for _, id := range m.identifiers(server.name) {
+		if (scope == nil || encloses(scope, id)) && s.nameKey(m, id) == server.key && !encloses(server.boundName(), id) {
+			s.serverCalls(found, server, id)
+		}
+	}
+}
+
+// boundName is the place of the name in its declaration.
+func (n *nodeServer) boundName() *sitter.Node {
+	if name := n.bound.ChildByFieldName("name"); n.parent == nil && name != nil {
+		return name
+	}
+	if n.parent != nil {
+		if params := n.anchor.ChildByFieldName("parameters"); params != nil {
+			return params
+		}
+		return n.anchor.ChildByFieldName("parameter")
+	}
+	return n.bound
+}
+
+// serverCalls reads one use of a server: the calls on it, also one behind the other,
+// and a call that gets it as an argument.
+func (s *moduleSet) serverCalls(found *nodeServers, server *nodeServer, at *sitter.Node) {
+	m, src := server.m, server.m.src
+	control := func(n *sitter.Node) { server.controls = append(server.controls, serverControl{m, n}) }
+	for {
+		for p := at.Parent(); p != nil; at, p = p, p.Parent() {
+			switch p.Kind() {
+			case "parenthesized_expression", "as_expression", "satisfies_expression", "non_null_expression", "await_expression":
+				continue
+			}
+			break
+		}
+		p := at.Parent()
+		if p == nil {
+			return
+		}
+		if p.Kind() != "member_expression" || !sameNode(p.ChildByFieldName("object"), at) {
+			break
+		}
+		method, call := textNode(p.ChildByFieldName("property"), src), p.Parent()
+		if call == nil || call.Kind() != "call_expression" || !sameNode(call.ChildByFieldName("function"), p) {
+			if chainable(method) || changesHooks(method) {
+				// LIST.forEach(app.route), app.get = other
+				server.reached = true
+				control(p)
+				found.gap(m, p, "a method of the server is used without a call; routes that are added there are missing")
+			}
+			return
+		}
+		if found.read[m] == nil {
+			found.read[m] = map[uintptr]bool{}
+		}
+		found.read[m][call.Id()] = true
+		switch {
+		case changesHooks(method):
+			control(call)
+		case method == "register":
+			server.reached = true
+			if !s.registerPlugin(found, server, m, call) {
+				control(call)
+			}
+		case method == "all" && server.framework == "fastify":
+			server.reached = true
+			found.gap(m, call, "a route for all methods is not read")
+		case method == "route", server.framework == "fastify" && httpMethod(method) != "":
+			server.reached = true
+			found.uses[m.file] = append(found.uses[m.file], serverUse{call, server})
+		}
+		if server.framework != "fastify" || !chainable(method) {
+			return
+		}
+		at = call
+	}
+	// Another name in the same code: const api = app, const typed = app.withTypeProvider().
+	if d := at.Parent(); d.Kind() == "variable_declarator" && !sameNode(d, server.bound) && d.ChildByFieldName("name").Kind() == "identifier" {
+		name := textNode(d.ChildByFieldName("name"), src)
+		key := fmt.Sprintf("%s:%s:%d", m.file, name, d.StartByte())
+		for _, id := range m.identifiers(name) {
+			if !encloses(d, id) && s.nameKey(m, id) == key {
+				s.serverCalls(found, server, id)
+			}
+		}
+		return
+	}
+	// The server in the arguments of a call, perhaps inside an object.
+	direct := at
+	for p := at.Parent(); p != nil; at, p = p, p.Parent() {
 		switch p.Kind() {
-		case "parenthesized_expression", "as_expression", "satisfies_expression", "non_null_expression", "await_expression", "object", "array", "pair", "spread_element":
+		case "object", "array", "pair", "spread_element", "parenthesized_expression", "as_expression", "satisfies_expression", "non_null_expression":
 			continue
 		case "arguments":
-			return p.Parent().Kind() != "call_expression" || n.Kind() == "object" || n.Kind() == "array" || n.Kind() == "spread_element"
-		case "assignment_expression":
-			left := p.ChildByFieldName("left")
-			text := textNode(left, m.src)
-			return !encloses(left, n) && !strings.HasPrefix(text, "module.exports") && !strings.HasPrefix(text, "exports.")
-		case "variable_declarator":
-			value := p.ChildByFieldName("value")
-			return value != nil && encloses(value, n)
-		case "subscript_expression": // app[method]('/x', h)
-			call := p.Parent()
-			return call != nil && call.Kind() == "call_expression" && encloses(p.ChildByFieldName("object"), n)
-		case "return_statement", "arrow_function":
-			return n.Kind() == "object" || n.Kind() == "array"
-		case "member_expression", "export_statement", "export_specifier", "expression_statement", "unary_expression", "binary_expression",
-			"if_statement", "formal_parameters", "required_parameter", "optional_parameter", "object_pattern", "pair_pattern", "array_pattern",
-			"import_specifier", "import_clause", "namespace_import", "assignment_pattern", "object_assignment_pattern", "function_declaration":
+			s.passServer(found, server, m, p.Parent(), slices.IndexFunc(namedArgs(p), func(a *sitter.Node) bool { return sameNode(a, direct) }))
+		}
+		return
+	}
+}
+
+// passServer follows a server that a project function gets as an argument. Code that
+// is not read can add routes and hooks. index is negative when the server stands in
+// an object: in a project function unknownRoutes sees what that adds.
+func (s *moduleSet) passServer(found *nodeServers, server *nodeServer, m *sourceModule, call *sitter.Node, index int) {
+	callee := call.ChildByFieldName("function")
+	if callee == nil {
+		callee = call.ChildByFieldName("constructor")
+	}
+	if found.read[m][call.Id()] || callee == nil || strings.HasPrefix(textNode(callee, m.src), "console.") {
+		return
+	}
+	server.reached = true
+	functions := distinct(s.functionsOf(m, callee))
+	if index >= 0 && call.Kind() == "call_expression" && len(functions) == 1 && !callHasSpread(call) {
+		f := functions[0]
+		if s.enterServer(found, server, &nodeServer{m: f.m, anchor: f.n, bound: f.n, siteIn: m, site: call}, index) {
+			return
+		}
+	} else {
+		found.gap(m, call, "the server is passed on here; routes that are added there are missing")
+	}
+	server.controls = append(server.controls, serverControl{m, call})
+}
+
+// unknownRoutes leaves a gap for each call that looks like a route of Fastify or Hapi
+// on something that is not known: x.get('/path', handler), x.route({ url, handler }).
+// It is the net below all ways to hand a server on that are not followed; see the
+// top of this file. What a package makes is no server: axios.get('/x', done).
+func (s *moduleSet) unknownRoutes(found *nodeServers, m *sourceModule) {
+	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
+		fn := unwrapTS(call.ChildByFieldName("function"))
+		if found.read[m][call.Id()] || fn == nil || fn.Kind() != "member_expression" && fn.Kind() != "subscript_expression" {
+			return
+		}
+		args := namedArgs(call.ChildByFieldName("arguments"))
+		method := textNode(fn.ChildByFieldName("property"), m.src)
+		hook := method == "addHook" || method == "ext"
+		if !hook && !s.looksLikeRoute(m, method, args) || hook && len(args) == 0 || s.knownOther(m, fn.ChildByFieldName("object")) {
+			return
+		}
+		if hook {
+			if found.stray == nil {
+				found.stray = &serverControl{m, call}
+			}
+			return
+		}
+		found.gap(m, call, "this looks like a route, but the server is not known here")
+	})
+}
+
+func (s *moduleSet) looksLikeRoute(m *sourceModule, method string, args []*sitter.Node) bool {
+	if method == "route" && len(args) == 1 && args[0].Kind() == "object" {
+		return property(args[0], "handler", m.src) != nil && (property(args[0], "url", m.src) != nil || property(args[0], "path", m.src) != nil)
+	}
+	if len(args) < 2 || method != "" && method != "all" && httpMethod(method) == "" {
+		return false
+	}
+	path, ok := stringLiteral(args[0], m.src)
+	if !ok || !strings.HasPrefix(path, "/") {
+		return false
+	}
+	last := unwrapTS(args[len(args)-1])
+	return isFunction(last) || last.Kind() == "member_expression" || last.Kind() == "identifier" && objectOf(m, last) == nil || last.Kind() == "object" && property(last, "handler", m.src) != nil
+}
+
+// knownOther reports an object that the code shows to be no server of Fastify or Hapi:
+// one that a package makes, an object or class of the project, or an application or
+// router of Express. Anything that is not sure is no known other.
+func (s *moduleSet) knownOther(m *sourceModule, n *sitter.Node) bool {
+	if n = unwrapTS(n); n == nil {
+		return false
+	}
+	if n.Kind() == "identifier" && len(receiverPlaces(m, n, n.Utf8Text(m.src))) > 0 {
+		return true
+	}
+	if s.packageValue(m, n, 0) {
+		return true
+	}
+	refs := distinct(s.resolveRefs(m, n, nil, 0))
+	for _, r := range refs {
+		switch v := unwrapTS(r.n); {
+		case len(r.fields) > 0:
 			return false
+		case v.Kind() == "object", v.Kind() == "array", v.Kind() == "string", v.Kind() == "class", v.Kind() == "class_declaration":
+		case v.Kind() == "new_expression" && len(s.resolveRefs(r.m, v.ChildByFieldName("constructor"), nil, 0)) > 0: // a class of the project
+		case s.packageValue(r.m, v, 0):
 		default:
-			return true
+			return false
+		}
+	}
+	return len(refs) > 0
+}
+
+// packageValue reports an import of a package, or what calls on one return:
+// axios, axios.create(), new Router().
+func (s *moduleSet) packageValue(m *sourceModule, n *sitter.Node, depth int) bool {
+	other := func(path string) bool {
+		return !strings.HasPrefix(path, ".") && len(s.aliasBases(m.file, path)) == 0 && !frameworkPackage(path)
+	}
+	for ; n != nil && depth < maxServerDepth; depth++ {
+		switch n = unwrapTS(n); n.Kind() {
+		case "await_expression":
+			n = n.NamedChild(0)
+		case "member_expression":
+			n = n.ChildByFieldName("object")
+		case "call_expression":
+			if path, ok := moduleLoad(m, n); ok {
+				return other(path)
+			}
+			n = n.ChildByFieldName("function")
+		case "new_expression":
+			n = n.ChildByFieldName("constructor")
+		case "identifier":
+			defs := s.nameDefs(m, n)
+			if len(defs) != 1 || defs[0].param != nil {
+				return false
+			}
+			if defs[0].imp != nil {
+				return other(defs[0].imp.module)
+			}
+			n = defs[0].ref.n
+		default:
+			return false
 		}
 	}
 	return false
 }
 
-// serverObject returns the name at the start of the calls in front of a method.
-func serverObject(src []byte, n *sitter.Node) (object *sitter.Node, behind bool) {
-	for {
-		n = unwrapTS(n)
-		fn, name := memberCall(n)
-		if name == nil {
-			return n, behind
-		}
-		behind = behind || name.Utf8Text(src) != "withTypeProvider"
-		n = fn.ChildByFieldName("object")
-	}
-}
-
 func (f *nodeServers) gap(m *sourceModule, call *sitter.Node, detail string) {
 	gap := analysis.Gap{Kind: "node_route_unresolved", Detail: detail, At: parse.Span(m.file, call)}
-	for _, g := range f.gaps[m.file] {
-		if g == gap {
-			return
-		}
-	}
-	f.gaps[m.file] = append(f.gaps[m.file], gap)
-}
-
-// passServer follows a server that a function gets as an argument. Code that is not
-// read can add routes and hooks.
-func (s *moduleSet) passServer(found *nodeServers, server *nodeServer, m *sourceModule, call *sitter.Node, index int) {
-	server.reached = true
-	functions := distinct(s.functionsOf(m, call.ChildByFieldName("function")))
-	read := len(functions) == 1 && !callHasSpread(call)
-	if read {
-		f := functions[0]
-		read = s.enterServer(found, server, &nodeServer{m: f.m, anchor: f.n, siteIn: m, site: call}, index)
-	} else if !strings.HasPrefix(textNode(call.ChildByFieldName("function"), m.src), "console.") {
-		found.gap(m, call, "a function that gets the server is not read; routes that it adds are missing")
-	}
-	if !read {
-		server.controls = append(server.controls, serverControl{m: m, call: call})
+	if !slices.Contains(f.gaps[m.file], gap) {
+		f.gaps[m.file] = append(f.gaps[m.file], gap)
 	}
 }
 
@@ -499,11 +662,18 @@ func (s *moduleSet) registerPlugin(found *nodeServers, server *nodeServer, m *so
 		next := nodeServer{siteIn: m, site: call, plugin: true}
 		next.prefix, next.openPrefix = s.pluginPrefix(m, options, server.framework)
 		if o := objectOf(m, plugin); server.framework == "hapi" && o != nil && property(o, "plugin", m.src) != nil {
-			next.prefix, next.openPrefix = s.pluginPrefix(m, o, server.framework)
+			if property(o, "routes", m.src) != nil {
+				next.prefix, next.openPrefix = s.pluginPrefix(m, o, server.framework)
+			}
 			plugin = property(o, "plugin", m.src)
 		}
 		functions, wrap := s.pluginFunctions(m, plugin, 0)
 		functions = distinct(functions)
+		if slices.ContainsFunc(functions, func(f originRef) bool { return strings.Contains(string(f.m.src), "skip-override") }) {
+			wrap = wrapOther // perhaps the symbol of fastify-plugin, set by hand
+			next.openPrefix = next.openPrefix || next.prefix != ""
+			next.prefix = ""
+		}
 		if len(functions) == 0 || wrap == wrapOther {
 			found.gap(m, call, "the plugin is not read; routes that it adds are missing")
 		}
@@ -511,11 +681,10 @@ func (s *moduleSet) registerPlugin(found *nodeServers, server *nodeServer, m *so
 		read = read && len(functions) == 1 && wrap != wrapOther
 		for _, f := range functions {
 			n := next
-			n.m, n.anchor = f.m, f.n
+			n.m, n.anchor, n.bound = f.m, f.n, f.n
 			if server.framework == "fastify" {
-				// fastify-plugin sets this symbol. Such a plugin gets no prefix.
-				shared := wrap == wrapShared || strings.Contains(string(f.m.src), "skip-override")
-				if n.apart = !shared && wrap == wrapNone; shared {
+				// fastify-plugin sets a symbol. Such a plugin gets no prefix.
+				if n.apart = wrap == wrapNone; wrap == wrapShared {
 					n.prefix, n.openPrefix = "", false
 				}
 			}
@@ -546,7 +715,7 @@ func pluginWrapOf(m *sourceModule, call *sitter.Node) pluginWrap {
 		return wrapOther
 	}
 	for _, option := range args[1:] {
-		if strings.Contains(option.Utf8Text(m.src), "encapsulate") || option.Kind() != "object" && option.Kind() != "string" {
+		if strings.Contains(option.Utf8Text(m.src), "encapsulate") || strings.Contains(option.Utf8Text(m.src), "...") || option.Kind() != "object" && option.Kind() != "string" {
 			return wrapOther
 		}
 	}
@@ -650,7 +819,7 @@ func (s *moduleSet) enterServer(found *nodeServers, parent, next *nodeServer, in
 		found.gap(next.siteIn, next.site, "the function takes the server apart; its routes are not read")
 		return false
 	}
-	next.framework, next.parent, next.depth = parent.framework, parent, parent.depth+1
+	next.framework, next.parent, next.depth, next.origin = parent.framework, parent, parent.depth+1, parent.origin
 	next.name = params[index].Utf8Text(next.m.src)
 	next.key = parameterKey(next.m, next.anchor, index)
 	for p := parent; p != nil; p = p.parent {
@@ -696,45 +865,50 @@ func (n *nodeServer) framing() []analysis.Evidence {
 	if p := made.Parent(); p != nil && p.Kind() == "await_expression" {
 		made = p
 	}
-	return []analysis.Evidence{n.m.evidence("framework_binding", made)}
+	return []analysis.Evidence{n.anchorIn.evidence("framework_binding", made)}
 }
 
-// id tells the routes of two registrations of one plugin apart. It is empty for a
-// server that a module holds itself.
+// id tells the routes of two registrations of one plugin, and of two servers with one
+// name, apart. It is empty for a server that is made at the top level of a module.
 func (n *nodeServer) id() string {
 	id := ""
 	for p := n; p != nil; p = p.parent {
 		switch {
 		case p.site != nil:
 			id = fmt.Sprintf(":%s:%d:%d", p.siteIn.file, p.site.StartByte(), p.anchor.StartByte()) + id
-		case enclosingFunction(p.anchor) != nil:
-			id = fmt.Sprintf(":%d", p.anchor.StartByte()) + id
+		case enclosingFunction(p.bound) != nil || !p.made:
+			id = fmt.Sprintf(":%d", p.bound.StartByte()) + id
 		}
 	}
 	return id
 }
 
-// runsWith reports that a call runs whenever the server is there: no condition,
-// loop or other function stands between them.
-func (n *nodeServer) runsWith(m *sourceModule, call *sitter.Node) bool {
-	if m != n.m {
-		return runsBeside(m.tree.RootNode(), call)
+// otherHooks returns a hook that the same server gets under another name, or one on
+// something that is not known. Which routes it covers is not read.
+func (f *nodeServers) otherHooks(n *nodeServer) *serverControl {
+	for n.parent != nil {
+		n = n.parent
 	}
-	return runsBeside(n.anchor, call)
-}
-
-// runsBesideName is the same for the place where the name of the server is bound:
-// the variable, the parameter or the import.
-func (s *moduleSet) runsBesideName(m *sourceModule, name, call *sitter.Node) bool {
-	if defs := s.nameDefs(m, name); len(defs) == 1 {
-		switch {
-		case defs[0].param != nil:
-			return runsBeside(defs[0].param, call)
-		case defs[0].at != nil:
-			return runsBeside(defs[0].at, call)
+	var first func(*nodeServer) *serverControl
+	first = func(o *nodeServer) *serverControl {
+		if len(o.controls) > 0 {
+			return &o.controls[0]
+		}
+		for _, child := range o.children {
+			if c := first(child); !child.apart && c != nil {
+				return c
+			}
+		}
+		return nil
+	}
+	for _, o := range f.origins[n.origin] {
+		if o != n {
+			if c := first(o); c != nil {
+				return c
+			}
 		}
 	}
-	return runsBeside(m.tree.RootNode(), call)
+	return f.stray
 }
 
 func runsBeside(anchor, call *sitter.Node) bool {

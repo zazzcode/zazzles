@@ -105,7 +105,7 @@ func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, server 
 		root = root.parent
 	}
 	if args := root.anchor.ChildByFieldName("arguments"); args != nil && args.NamedChildCount() > 0 {
-		currentScope, m = "instance", root.m
+		currentScope, m = "instance", root.anchorIn
 		config(args.NamedChild(0))
 		currentScope, m = "route", route
 	}
@@ -131,7 +131,7 @@ func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, server 
 		late, sure := at(m, call)
 		if late {
 			addGap(call, "late lifecycle registration applicability is not modeled")
-			sure = n.runsWith(m, call)
+			sure = runsBeside(n.bound, call)
 		}
 		if !sure {
 			addGap(call, "conditional/deferred lifecycle applicability is not modeled")
@@ -176,7 +176,7 @@ func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, server 
 	own = func(n, from *nodeServer, at place) {
 		for _, c := range n.controls {
 			m = c.m
-			control(n, c.call, at)
+			control(n, c.at, at)
 		}
 		for _, child := range n.children {
 			if child.apart || child == from {
@@ -189,20 +189,14 @@ func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, server 
 			})
 		}
 	}
-	for n, from, in, at := server, (*nodeServer)(nil), route, site; n != nil; from, in, at, n = n, n.siteIn, n.site, n.parent {
+	for n, from, at := server, (*nodeServer)(nil), site; n != nil; from, at, n = n, n.site, n.parent {
 		own(n, from, func(m *sourceModule, call *sitter.Node) (bool, bool) {
-			if m == in {
-				return call.StartByte() > at.StartByte(), s.runsFirst(m, call, at)
-			}
-			// The route is in another file than the server. What stands beside the
-			// call that makes the server has run when that file has the server.
-			list, _ := plainStatement(call)
-			if n.parent != nil || m != n.m || list == nil || !encloses(list, n.anchor) {
-				return false, false
-			}
-			fn, _ := m.leaves(call)
-			return false, fn != nil || list.Kind() == "program"
+			return call.StartByte() > at.StartByte(), s.runsFirst(m, call, at)
 		})
+	}
+	if c := s.servers.otherHooks(server); c != nil {
+		m = c.m
+		addGap(c.at, "a hook can come from here: the server has another name in this code, or is not known")
 	}
 	m = route
 	sort.SliceStable(stages, func(i, j int) bool {

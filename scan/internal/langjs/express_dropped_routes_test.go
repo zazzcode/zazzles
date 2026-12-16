@@ -238,6 +238,9 @@ func TestExpressGuardThatPerhapsRuns(t *testing.T) {
 		"const open = (app) => { app.use('/open', r); }; open(app);",
 		"const server = make(); server.use('/open', r);",
 		"http.createServer(r).listen(1);",
+		"r.listen(1);",
+		"const serve = (app) => http.createServer(app).listen(1); serve(r);",
+		"function serve(app) { const start = (x) => http.createServer(x); start(app); } serve(r);",
 		"app.all('/open', r);",
 		"app.route('/open').all(r);",
 		"const alias = r; app.use('/open', alias);",
@@ -266,6 +269,7 @@ func TestExpressGuardFromAnotherModule(t *testing.T) {
 		"guard(app); routes(app);":                            analysis.AccessRequired,
 		"routes(app); guard(app);":                            analysis.AccessUnresolved,
 		"const other = express(); guard(other); routes(app);": analysis.AccessNone,
+		"guard(app); routes(app); routes(makeServer());":      analysis.AccessUnresolved,
 	} {
 		report := scanSources(t, map[string]string{
 			"server.js": "import express from 'express';\nimport { guard, routes } from './setup.js';\nconst app = express();\n" + calls + "\n",
@@ -284,6 +288,23 @@ func TestExpressGuardFromAnotherModule(t *testing.T) {
 			t.Errorf("%s: access %q, want %q", calls, got, want)
 		}
 	}
+}
+
+// TestExpressRouterPassedInACircle: functions of two modules that pass a router to each
+// other are read once. Each use adds routes, so the login before the mount counts.
+func TestExpressRouterPassedInACircle(t *testing.T) {
+	report := scanSources(t, map[string]string{
+		"server.js": chainHeader + "import { group } from './group.js';\nimport { item } from './item.js';\nconst router = express.Router();\n" +
+			"app.use(signedIn);\nitem(router, home);\ngroup(router, menu);\nrouter.get('/a', readFirst);\napp.use('/1', router);\n",
+		"group.js": "import express from 'express';\nimport { item } from './item.js';\nexport function group(router, g) { for (const x of g.items) item(router, x); }\n",
+		"item.js":  "import express from 'express';\nimport { group } from './group.js';\nexport function item(router, x) { if (x.items) return group(router, x); router.get('/p', x.show); }\n",
+	})
+	for _, e := range report.Entries {
+		if e.Name == "GET /a" && e.Access != nil && e.Access.Authentication == analysis.AccessRequired {
+			return
+		}
+	}
+	t.Errorf("no GET /a behind the login: %q", entryNames(report))
 }
 
 // TestExpressStageOrder checks a handler that is not the last one: what runs after

@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"fmt"
+	"slices"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 )
@@ -63,6 +64,53 @@ func (s *moduleSet) passReceivers(selected []string) {
 			}
 		})
 	}
+	for _, file := range selected {
+		if m, err := s.load(file); err == nil && !m.tree.RootNode().HasError() {
+			s.unreadPasses(m)
+		}
+	}
+}
+
+// unreadPasses adds an unread receiver to a function that gets a verified one in
+// another call: a call that passes something else still runs the function.
+func (s *moduleSet) unreadPasses(m *sourceModule) {
+	add := func(tm *sourceModule, target, at *sitter.Node) {
+		for name, places := range tm.passedReceivers[target.Id()] {
+			if !slices.ContainsFunc(places, func(p receiverPlace) bool { return p.in == m && encloses(p.at, at) }) {
+				tm.passedReceivers[target.Id()][name] = append(places, placeOf(m, fmt.Sprintf("argument:%d", at.StartByte()), at, target))
+			}
+		}
+	}
+	for _, parameters := range m.passedReceivers {
+		var fn *sitter.Node
+		for _, places := range parameters {
+			fn = places[0].fn
+		}
+		calls, others := s.callSites(m, fn)
+		for _, at := range append(calls, others...) {
+			add(m, fn, at)
+		}
+	}
+	targets := map[string][]originRef{} // by the text of the callee
+	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
+		fn := unwrapTS(call.ChildByFieldName("function"))
+		root := fn
+		if fn != nil && fn.Kind() == "member_expression" {
+			root = fn.ChildByFieldName("object")
+		}
+		if root == nil || root.Kind() != "identifier" || m.imports[root.Utf8Text(m.src)].module == "" {
+			return
+		}
+		text := fn.Utf8Text(m.src)
+		if _, known := targets[text]; !known {
+			targets[text] = s.functionsOf(m, fn)
+		}
+		for _, t := range targets[text] {
+			if t.m != m && t.m.passedReceivers[t.n.Id()] != nil {
+				add(t.m, t.n, call)
+			}
+		}
+	})
 }
 
 // instanceMethods lists the functions a handler expression names when the flow's

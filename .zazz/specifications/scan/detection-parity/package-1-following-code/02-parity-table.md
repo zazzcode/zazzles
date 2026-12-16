@@ -64,11 +64,12 @@ script outside the repository; a separate session cannot rely on it.
 7. **Comparison tool.** `go run ./tools/recorddiff OLD NEW`, where each side is a `findings.json` or a folder with one folder for each
    application. It matches records by entry name and place, kind, and sink file and span, never by ID. It prints for each application:
    entries, records, lost, new and changed, and for a changed record the fields that differ. Options: `--json`; `--accept-folded` (a
-   lost field validation record is accepted when a new or existing query record of the same entry has the same source); `--max N`
+   lost field validation record is accepted when a new or existing query record of the same entry has the same source);
+   `--match-handler` (entries are matched by the position of their handler, for the renamed entries of 13a); `--max N`
    lines for each group. Exit code 1 when a record is lost.
 8. **Request sizes.** `recorddiff --requests` compares request digests and sizes by family and language, from a preview of each
-   record. It sends nothing. If the preview cannot be built outside `scan/`, the option becomes a developer flag of the scanner that is
-   left out of `--help`, and this file records it.
+   record. It sends nothing. `tools/` cannot import `scan/internal`, so the preview (`Preview`, `judge/trace.go:89`) is a developer flag of
+   the scanner that is left out of `--help`.
 
 ## 5. Limits and performance
 
@@ -94,10 +95,10 @@ script outside the repository; a separate session cannot rely on it.
 | AC-1 | Every pattern of section 4.4 has rows or a written reason for each of the three languages | `TestParityTableIsComplete` |
 | AC-2 | Today's results equal the `now` values; a wrong value fails with pattern, form and language in the message | `TestParity`, `TestParityRowMismatch` |
 | AC-3 | The pull request lists the slowest ten rows with their times; no test asserts on time ([testing, section 6](../../../../standards/testing.md#6-concurrency)). From 03 on, each row also asserts a step bound | Pull request; step assertions added by 03 |
-| AC-4 | `recorddiff` reports lost, new and changed records and exits with 1 on a loss: equal reports, one lost, one new, one changed field, a moved line with equal span text, a folded validation record, two records with equal keys, an unreadable file | `tools/recorddiff` tests |
+| AC-4 | `recorddiff` reports lost, new and changed records and exits with 1 on a loss: equal reports, one lost, one new, one changed field, a moved line with equal span text, a folded validation record, two records with equal keys, a renamed entry with `--match-handler`, an unreadable file | `tools/recorddiff` tests |
 | AC-5 | The register holds every name the test of 4.5 finds, and its total matches | `TestSpecificEntries` |
 | AC-6 | Invented names do not occur in scanner code | `TestInventedNames` |
-| AC-7 | No Go file under `scan/` outside `_test.go` changes | `git diff --stat` in the pull request |
+| AC-7 | No Go file under `scan/` outside `_test.go` changes, apart from the developer flag for request previews (section 4, point 8) | `git diff --stat` in the pull request |
 | AC-8 | No fixture has a name from an application or a comment that gives the answer away | Review |
 
 ## 8. What stays specific, and why

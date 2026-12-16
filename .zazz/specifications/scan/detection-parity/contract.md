@@ -33,7 +33,7 @@ Every specification in this plan follows these rules. A specification states onl
      own pass rule, paid check and the owner's approval. Code that is replaced is replaced only where the comparison shows equal
      records and requests.
    - **The entry is fixed by the first walk**: its inputs, controls, gaps and IDs. What only the second walk finds there is saved apart
-     and not sent. Added records come after all records of today, in the report and in judging.
+     and not sent. Added records come after all records of today in the report, and after those of the same priority in judging.
    - **One property test** for every later specification: with the second walk switched off, every parity fixture and saved
      application gives the parent commit's report byte for byte; switched on, every record of the first walk is still there, unchanged
      apart from `added_dependencies`, the records that had no source, and the links between records (`grouped_into`, `grouped_use_ids`,
@@ -58,7 +58,7 @@ Every specification in this plan follows these rules. A specification states onl
 ## 2. Performance
 
 [03](package-1-following-code/03-work-budget.md) builds the two walks, the merge and the budget. No other specification that walks code
-is implemented before it is merged.
+is implemented before 03a is merged, and none that follows code in the second walk before 03b is merged.
 
 | Rule | Value |
 | --- | --- |

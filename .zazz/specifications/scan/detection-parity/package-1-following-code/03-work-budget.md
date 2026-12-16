@@ -65,7 +65,7 @@ joined, a dependency or evidence item copied. Each walk of an entry has its own.
   bodies of branches and loops, are read once without joining states, so operations written in the handler still give a record. The
   entry gets one `work_limit` gap; it blocks Protected. Python and PHP already use `work_limit` for their helper limit
   (`langpy/calls.go:243`, `langphp/calls.go:757`), and the families treat it as a reading limit; JavaScript gets the same kind.
-- **Second walk.** Its own budget of the same size and its own helper counters (256 calls, depth 8). At a limit, the followed code stops
+- **Second walk (03b).** Its own budget of the same size and its own helper counters (256 calls, depth 8). At a limit, the followed code stops
   and, from [04](04-visible-stops.md) on, leaves an `unfollowed` stop. Before 04 the run log counts these places.
 - **The number.** The implementer measures the steps of each entry of all saved applications for each language. The budget is the larger
   of 200,000 and four times the largest; if that is above 2,000,000, stop and ask, because the cause is then a slow walk. The constant
@@ -105,8 +105,8 @@ into every candidate ID and every request (`parse/entry_context.go:93,167-224`, 
   invocation context. They are not part of any ID and are not sent.
 - Entry gaps of the second walk are not added to the entry, because entry gaps are sent with every record. From 04 on they become
   `unfollowed` stops; before 04 the run log counts them.
-- Added records stand after all first-walk records, in the report and in the order of judging, so they never lead a group of equal
-  records or take a place of one of today.
+- Added records stand after all first-walk records in the report, and after those of the same priority in judging
+  (`judge/schedule.go:84-85`), so they never lead a group of equal records. The property test runs without a limit on requests.
 - Every later stage that loops over records of other entries or calls (linking, grouping, comparison of secrets in
   `langphp/recovery_delivery.go:530`) is read for this effect. The pull request lists them.
 
@@ -115,8 +115,13 @@ list. A test runs two entries whose second walks would change a shared table and
 
 **The merge** (`parse.MergeWalks`, one function for the three languages) runs before the IDs are final. The raw ID of a record is made
 of invocation, file, position and sometimes a suffix (`langpy/flow.go:206`, `langphp/flow.go:81`, `langjs/flow.go:1242`). It is not
-unique: a helper that a handler calls twice gives two records with one raw ID. So records match on **raw ID, kind and the ordered
-helper call sites in their context**. Records with an equal key are paired in walk order.
+unique: a helper that a handler calls twice gives two records with one raw ID. So records match on **raw ID, kind and the chain of helper
+calls that enclose the operation**: the call sites on the walk's own call stack when the record is written, which the runner keeps
+beside the record. The context of the record is not the key. In Python and PHP it also holds the definition and the call site of every
+helper entered earlier in the handler (`langpy/calls.go:254,318`, `langphp/calls.go:763,845`), so a helper that only the second walk
+enters would leave every later record unmatched. Records with an equal key are paired in walk order. A record of the second walk that
+is left over with a key that the first walk has, such as a second reading of the same code, adds its sources to the last paired record
+and is not added itself.
 
 - A record of the first walk stays byte for byte.
 - A matching record of the second walk adds the sources that the first walk's record lacks to an optional saved list
@@ -124,8 +129,9 @@ helper call sites in their context**. Records with an equal key are paired in wa
   record do not change. If an added source is a request source, the record cannot be Protected: one check in `applyPolicy` and in both
   saved-report readers. It never lowers Confirmed. Reason: a value that carries more can move other answers
   ([following calls](../../../../learnings/detection-generalization/following-calls.md)).
-- **A record without any source in the first walk** (no dependency, whatever its kind) takes the dependencies and evidence of the
-  second walk's record and is judged with them. It keeps its gaps of the first walk and adds those of the second. A request source
+- **A record without any source in the first walk** (no dependency, whatever its kind) takes the dependencies of the second
+  walk's record, together with the facts of its family that point into them, and is judged with them. Its context stays that of the
+  first walk, so controls and the invocation ID do not move; context that only the second walk has goes to `added_controls`. It keeps its gaps of the first walk and adds those of the second. A request source
   gained this way bars Protected as above. Its candidate ID changes, because it contains the dependencies
   ([contract, section 9](../contract.md#9-exceptions-and-replaced-code)). Today such a record is Review or a practice finding by a scanner rule. The practice
   finding stays whatever the model answers. Test: a record of each family without a source, with a request source added by the second
@@ -202,13 +208,14 @@ Each form at three sizes; steps of each walk grow at most 2.5 times for each dou
 | 16 and 32 `try`; 16 and 32 `switch` with `default`; 16 and 32 `if` around a helper call; 16 loops over a request list | yes | yes, no `switch` | yes |
 | 70 dependencies, only the last from the request; 65 gaps with one `python_call_unresolved` at the end | source and gap kept | same | same |
 | A handler over the whole first-walk budget, with a direct command at its end and one inside an `if` after the stop | both records, `work_limit`, not Protected | same | same |
-| Second walk switched off | report equal to the parent commit, byte for byte | same | same |
-| A test-only follower that, in the second walk, cleans a value, drops a record, enters 24 helpers inside a callback, and walks a choice statement another way | every first-walk record unchanged; new records and `added_dependencies` only | same | same |
-| Two entries whose second walks write a shared table and a cache | first walks of both unchanged | same | same |
-| A second walk that adds a record with a branch test in its context, a new input and an entry gap | every candidate ID, invocation ID and request digest of the first walk unchanged | same | same |
-| A helper called twice from one handler, and a third time only in the second walk | two records of today unchanged, one added | same | same |
-| A record without a source that has the gap `work_limit`, and gains a request source | gap kept, sent, not Protected | same | same |
-| A record that gains a request source in the second walk, with stubbed answers at 0.99 | not Protected; a Confirmed stays Confirmed | same | same |
+| (03b) Second walk switched off | report equal to the parent commit, byte for byte | same | same |
+| (03b) A test-only follower that, in the second walk, cleans a value, drops a record, enters 24 helpers inside a callback, and walks a choice statement another way | every first-walk record unchanged; new records and `added_dependencies` only | same | same |
+| (03b) Two entries whose second walks write a shared table and a cache | first walks of both unchanged | same | same |
+| (03b) A second walk that adds a record with a branch test in its context, a new input and an entry gap | every candidate ID, invocation ID and request digest of the first walk unchanged | same | same |
+| (03b) A helper called twice from one handler, and a third time only in the second walk, before the other two | the two records of today unchanged, one added | same | same |
+| (03b) A helper that only the second walk enters (the 25th), followed by a command in the handler | the command's record matched, nothing added | same | same |
+| (03b) A record without a source that has the gap `work_limit`, and gains a request source | gap kept, sent, not Protected | same | same |
+| (03b) A record that gains a request source in the second walk, with stubbed answers at 0.99 | not Protected; a Confirmed stays Confirmed | same | same |
 
 ## 8. Acceptance criteria
 
@@ -219,9 +226,11 @@ Each form at three sizes; steps of each walk grow at most 2.5 times for each dou
 | AC-3 (03a) | Steps of every entry of all saved applications reported for each language; the budget constant cites them | Offline comparison |
 | AC-4 (03a) | No record is lost. Records differ only in repeated gaps and evidence now kept once, and in which dependencies are kept above 64 | `recorddiff` |
 | AC-5 (03a) | Requests whose text changes only by removed repetition are counted; section 9 applies if any judged request changes | `recorddiff --requests` |
-| AC-6 (03a) | Scan time of every saved application is not higher than before, with the second walk off | Offline comparison |
+| AC-6 (03a) | Scan time of every saved application is not higher than before | Offline comparison |
 | AC-7 (03b) | The property test of contract rule 1.2 holds for the test-only follower on all saved applications | Property test |
 | AC-8 (03b) | The list of writes outside the flow is in the pull request, and each is isolated as section 4.3 says | Review, test of section 7 |
+| AC-9 (03b) | The tests marked 03b in section 7 pass in the three languages | Package tests |
+| AC-10 (03b) | For every saved application: the share of entries that get a second walk with the test-only follower, and its cost in steps and time | Offline comparison |
 
 ## 9. Measurement
 
@@ -247,3 +256,4 @@ JavaScript and PHP follow. Nothing specific: no framework or library is named.
 - 2026-12-15 · Drafted. Times measured with the scanner of `e888efd1`.
 - 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.
 - 2026-12-15 · Review 4: split into 03a and 03b; the entry and its context are fixed by the first walk; the key of the merge; gaps kept.
+- 2026-12-15 · Review 5: the key is the chain of enclosing helper calls; the context of a record without a source stays; AC-9, AC-10.

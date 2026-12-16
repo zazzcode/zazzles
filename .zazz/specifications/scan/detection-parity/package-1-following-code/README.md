@@ -108,3 +108,4 @@ Start: tell me the state in five sentences with the agents table for waves 0 to 
 
 
 - 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.
+- 2026-12-15 · Review 4: 03 split into 03a and 03b. Review 5: the key of the merge; `recorddiff` matches renamed entries.

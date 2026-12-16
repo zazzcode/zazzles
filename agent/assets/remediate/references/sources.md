@@ -304,6 +304,38 @@ with a test for each distinct ordinary form.
   fail, restore the working file from that copy and record the result.
   Never restore from Git while uncommitted work exists.
 
+## Limit attempts and report to the owner
+
+Every Code Scan item goes through the [review log](review-log.md). The lead
+creates it once per application and gives every agent the same directory.
+
+- Call `review check` before any work on an item. `skip` means leave it
+  alone. `recheck` means run its pinning tests and the reproduction again;
+  change application code only after a new `start`.
+- Call `review start` before the first edit of application code for an
+  item, and `review finish` when its proof passes or the approach is given
+  up. A test written alone is not an attempt.
+- Protected code is not changed. A reproduction that ends in `no_change` is
+  recorded with its proof and uses no attempt. A rescan that still reports
+  a repair is evidence, not a reason to change the code again.
+- Stop after three failed attempts for an item, over all runs and agents.
+  Revert this item's own changes with the copies taken at `start`, keep
+  what is proven, and record `attempts_used`. Never restore from Git.
+- One failed attempt for several items counts for each. The lead decides
+  again, for the group and for each item, before a second one.
+- Only the owner answers a question. Enter an answer only with the owner's
+  own words for that item. A question needs an answer per item, or one
+  sentence that names several; only the lost-log question can be answered
+  once for the whole log.
+- The verifier records each result with `review record` and `verified`, and
+  compares the files the branch changed since its base with the files the
+  log's `start` lines name. A changed file that no attempt names is reported.
+- Settle every possible match before `review report`.
+- At the end of every unattended run the lead writes `review report`, also
+  when nothing is waiting.
+- When a log existed and is missing, stop and ask the owner. Never start a
+  new one as `first_log` then.
+
 ## Follow a caller through an edit
 
 Use the installed `remediate` command for the following read-only steps. Check

@@ -12,12 +12,14 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/zazzcode/zazzles/agent/internal/codescan"
 	"github.com/zazzcode/zazzles/agent/internal/comparison"
 	"github.com/zazzcode/zazzles/agent/internal/control"
 	"github.com/zazzcode/zazzles/agent/internal/input"
 	"github.com/zazzcode/zazzles/agent/internal/intake"
+	"github.com/zazzcode/zazzles/agent/internal/review"
 )
 
 const usage = `remediate commands
@@ -46,7 +48,8 @@ const usage = `remediate commands
   status RUN [HEAD]
   act RUN HEAD ACTION.json < PRIVATE_FILE
   check RUN HEAD EVIDENCE.json < VERIFIER_PRIVATE_FILE
-  preflight RUN HEAD HOST.json`
+  preflight RUN HEAD HOST.json
+` + review.Usage
 
 // Run emits a JSON result on success. A strict recommendation check also
 // emits the diagnostic JSON on a planning hold (exit 2). Errors exit 1.
@@ -70,6 +73,8 @@ func Run(args []string, in io.Reader, out, diag io.Writer) int {
 			return runScanEvidence(args, out, diag, codescan.RunComparison)
 		case "scan-verify":
 			return runScanEvidence(args, out, diag, codescan.RunVerification)
+		case "review":
+			return review.Run(args[1:], out, diag, time.Now)
 		}
 	}
 	strict := len(args) >= 2 && (args[0] == "coverage" || args[0] == "inspect") && args[1] == "--require-recommendations"

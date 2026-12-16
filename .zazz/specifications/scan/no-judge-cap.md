@@ -145,3 +145,6 @@ on `scan-shared-code`.
 - 2026-12-15: No size exception (lead, after two reviews of zazzcode/zazzles#228). The notices on thirteen dated
   records (behavior 6) move to a documentation pull request of their own, because no gate forces them to land
   with this change. Until it lands, those older records show their original commands without the notice.
+- 2026-12-15: The thirteen dated records have the notice (behavior 6). Two wordings from the last review of zazzcode/zazzles#228 stay as
+  known limits of the text guard, because no document has them: "Cap judged findings at once to 20" passes, and "The provider
+  enforces a rate limit on model requests" is a false alarm.

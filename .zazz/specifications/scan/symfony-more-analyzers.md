@@ -1,5 +1,7 @@
 # Symfony application-security analyzers — stacked lane contract
 
+Scans judge every finding that needs it. Since 2026-12-15 a limit exists only as a test and debugging parameter.
+
 > This document is the shared contract of a stacked branch lane. Each branch has its own
 > specification with its scope, decisions, acceptance criteria, tests and execution sequence:
 > [-1](symfony-more-analyzers-1.md), [-2](symfony-more-analyzers-2.md),

@@ -1,23 +1,16 @@
 # Detection capabilities
 
-[Documentation](../README.md) · [Analysis rules](analysis/README.md) · [Interpreting results](interpreting-results.md)
+[Code Scan documentation](README.md) · [Interpreting results](interpreting-results.md) · [Analysis rules](analysis/README.md)
 
-Find the weakness you are investigating, then open its coverage page for supported operations,
-recognized controls, records that need Review, and gaps. Use the analyzer family with
-`--only-family` to scope model assessment in a judged scan. Some families assess more than one
-weakness. [Selecting families](running-scans.md#analyzer-families)
+This page is the start for the question "what does Code Scan find in my language?".
 
-Each record concerns one declared claim at a supported operation or input. Protected means the
-evidence supports a control for the claim. Not Applicable means the evidence establishes that a
-prerequisite for that claim is absent. Review keeps questions open when the evidence is incomplete.
-Offline scans build evidence, and judged scans can use it to classify a supported security claim.
-[Result statuses](interpreting-results.md#result-statuses)
+1. Find the weakness in the [class table](#vulnerability-families). It shows the languages. The page
+   of each weakness lists what is recorded, what stays in Review, and what is not recorded.
+2. Check that your framework is in [languages and entry points](#languages-and-entry-points). Code
+   that no supported entry reaches is not checked.
 
-Coverage is moving away from per-library lists. SQL statement text reaching a call is recorded
-whatever the driver, and native MongoDB calls are recorded by tracing the receiver to the package
-import; the decision model judges the operation. The class pages still list the explicit
-contracts, which add evidence such as bound-parameter slots.
-[Generalize detection](../technical-approach.md#generalize-detection)
+A clean report says nothing about a weakness, language, framework or form that is not listed.
+[What the statuses mean](interpreting-results.md#result-statuses)
 
 <a id="vulnerability-families"></a>
 
@@ -52,43 +45,54 @@ contracts, which add evidence such as bound-parameter slots.
 
 <!-- end generated weakness-classes -->
 
-CWE identifies the weakness. OWASP Top 10 references use the indicated edition and group
-weaknesses into broader risks. An analyzer’s coverage is the set of operations and paths listed
-on its class pages. [OWASP Web Top 10](https://top10.owasp.org/) · [OWASP API Top 10](https://api-security.owasp.org/)
+CWE identifies the weakness. OWASP Top 10 references use the edition they name and group weaknesses
+into broader risks. [OWASP Web Top 10](https://top10.owasp.org/) · [OWASP API Top
+10](https://api-security.owasp.org/)
 
-Languages names the languages in which the class is read. A language that is not listed gets no
+**Languages** names the languages in which the class is read. A language that is not listed gets no
 record of the class. Deployment files, such as a Dockerfile, web server or `php.ini` settings, are
-read only when the scan includes PHP files. The table is generated from the code.
-[Analyzer families](running-scans.md#analyzer-families)
+read only when the scan includes PHP files.
+
+**Analyzer family** is the name for [`--only-family` and
+`--skip-family`](running-scans.md#analyzer-families). One family can cover several weaknesses. The
+table is generated from the code.
+
+**Libraries.** SQL text that reaches a call is recorded for any driver, and calls of the MongoDB
+driver are found by following the client back to the package. Most other operations are recorded
+only for the libraries that the page of the weakness names.
+[Why](../technical-approach.md#generalize-detection)
 
 ## Practice checks and observations
 
 | Check or observation | Selector | Coverage |
 |---|---|---|
-| Standalone input validation | `input-validation` | [Declared field policy, enforcement and Review](detection-capabilities/input-validation.md) |
-| Outbound calls | `outbound` | [Destination origins and grouped observations](analysis/ssrf.md#destination-origin). A verified request-controlled destination can also have a separate `ssrf` claim |
-| Next.js practice checks | Framework observations | [NX-BP checks and their bounds](nextjs-support.md#framework-practice-observations) |
+| Input validation | `input-validation` | [A declared rule for a field and its enforcement](detection-capabilities/input-validation.md) |
+| Outbound calls | `outbound` | [Where the address of a call comes from](interpreting-results.md#outbound-observations-and-ssrf). A request-controlled address also gives an `ssrf` record in the calls that the [SSRF page](detection-capabilities/server-side-request-forgery.md) lists |
+| Next.js practice checks | None. They need no model | [NX-BP checks](nextjs-support.md#framework-practice-observations) |
 
 <a id="languages-frameworks-and-entries"></a>
 
 ## Languages and entry points
 
-| Language | Supported entry points | Guide |
+| Language | Entries | Pages |
 |---|---|---|
-| JavaScript and TypeScript | Supported HTTP handlers in Express, Fastify and Hapi, Next.js routes, pages and Server Actions, browser entry points, Apollo GraphQL resolvers and unary gRPC. An Express entry records the access its middleware chain gives it (a listed authentication middleware, or an unresolved local guard). The exposure, mass-assignment, authorization, account and configuration families also read Express applications that use Sequelize, Mongoose or a Mongo-style collection ([JavaScript details](detection-capabilities/information-exposure.md#javascript-and-typescript-express)) | [Node inputs](analysis/node-inputs.md) · [Next.js](nextjs-support.md) · [Entry selection](running-scans.md#common-entry-selection-and-tagged-checks) |
-| Python | Supported HTTP dispatch in Flask, FastAPI, Quart, Django, Falcon, Bottle, Pyramid, aiohttp and WSGI, in the [listed forms](python-support.md#entries-and-request-values). A Django view imported into `urls.py` is not an entry | [Python analysis](python-support.md#entries-and-request-values) |
-| PHP | Server-mapped `.php` and `.phtml` files and Symfony attribute, annotation, and YAML routes. A Symfony route entry also records the access the security configuration requires of its caller. Allow-listed deployment files (Dockerfile, Apache, nginx, cron, php.ini, `.htaccess`) are read for the configuration family and are not language entries. The configuration family also reads the session cookie flags PHP code sets | [PHP analysis](php-support.md), [Symfony analysis](symfony-support.md), [Insecure configuration](detection-capabilities/insecure-configuration.md) |
+| JavaScript and TypeScript | HTTP handlers in Express, Fastify and Hapi; Next.js routes, pages and Server Actions; browser code; Apollo GraphQL resolvers; unary gRPC methods | [Node.js servers, GraphQL and gRPC](analysis/node-inputs.md) · [Next.js](nextjs-support.md) · [Browser code](analysis/xss.md#stored-and-browser-analysis) |
+| Python | Flask, Flask-RESTX, FastAPI, Quart, Django, Falcon, Bottle, Pyramid and aiohttp, in the listed forms only. A Django view imported into `urls.py` is not an entry | [Python](python-support.md#entries-and-request-values) |
+| PHP | Each `.php` and `.phtml` file that the server can serve; Symfony routes from attributes, annotations and YAML | [PHP](php-support.md) · [Symfony](symfony-support.md), with [every form](detection-capabilities/symfony.md) · [Twig templates](detection-capabilities/twig.md) |
 
-Framework coverage pages list the entries, inputs, stored values and operations read in one
-framework, across every vulnerability class.
+**Not found in Express:** `app.route('/path').get(handler)`. Such a handler gives no record
+([the forms that are found](analysis/node-inputs.md#supported-http-boundary)).
 
-| Framework | Coverage |
-|---|---|
-| Symfony | [Routes, request values, services, Doctrine and operations](detection-capabilities/symfony.md) |
-| Twig | [Template outputs, escaping, URL attributes and Review cases](detection-capabilities/twig.md) |
+**Access of an entry.** An Express entry records the authentication middleware in its chain, and a
+Symfony route records the access that the security configuration requires. The
+[authorization](detection-capabilities/missing-authorization.md) check uses it.
 
-Entry adapters acquire input and establish context for the same claim and verdict model. Each
-language adapter establishes its own supported value flow and protection facts. [Technical approach](../technical-approach.md#common-entry-and-dispatch-architecture)
+**Stored data in Express applications.** The exposure, mass assignment, authorization, account and
+configuration checks also read applications that use Sequelize, Mongoose or a collection with
+MongoDB-like methods
+([details](detection-capabilities/information-exposure.md#javascript-and-typescript-express)).
+
+Go and Java files are listed by `--list` and not analyzed.
 
 <a id="which-rules-are-generic"></a>
 
@@ -96,29 +100,30 @@ language adapter establishes its own supported value flow and protection facts. 
 
 ## Shared evidence and stored values
 
-Supported reads and writes can link a stored value back to an originating request. When no
-writer is linked, the claim can stay in Review with `storage_origin_unresolved`. A request key
-that selects a stored record does not establish the origin of its contents.
-[Stored and browser analysis](analysis/xss.md#stored-and-browser-analysis)
+A value that one request stores and another reads can be linked when the scanner finds both the
+write and the read. When no writer is found, the record can stay in Review with
+`storage_origin_unresolved`. A request value that only selects a stored record does not say where
+the content of the record comes from. [Stored and browser
+analysis](analysis/xss.md#stored-and-browser-analysis)
 
-In a Symfony project, a **security-field census** marks which stored fields hold a credential,
-the login identifier or the source of a user's roles. Each role comes from a framework contract
-(the security user interfaces, entity user providers and Doctrine lifecycle callbacks), never
-from a field name; a name on a fixed hint list is recorded only as a hint.
-[Census rules](analysis/mass-assignment.md#security-field-census)
+In a Symfony project, Code Scan also finds out which stored fields hold a credential, the login name
+or the source of a user's roles. It reads this from the security configuration and interfaces, never
+from a field name; a name is only a hint. [Census
+rules](analysis/mass-assignment.md#security-field-census)
 
-<a id="prototype-pollution-known-gaps"></a>
+<a id="prototype-pollution-known-gaps"></a><a id="prototype-pollution-coverage"></a>
 
-## Prototype pollution coverage
-
-The [prototype pollution coverage page](detection-capabilities/prototype-pollution.md) includes
-the supported walk starts, inline handler walks and their current limits.
+The forms and gaps of prototype pollution are on [its page](detection-capabilities/prototype-pollution.md).
 
 <a id="not-covered"></a>
 
 ## Coverage boundaries
 
-Scans read source and do not install dependencies, execute the target or make its outbound
-requests. Dependency-wide vulnerability auditing and findings that require
-runtime environment or deployment behavior are outside the current scan coverage. See each
-class page for its language, framework and library boundaries.
+Code Scan reads source. It does not find:
+
+- **Vulnerable packages.** [Dependency Audit](../audit/README.md) does.
+- **Weaknesses that only the running system shows**, such as network rules, the settings of a live server or
+  data in a database.
+- **Weaknesses without a check**, such as committed secrets, cross-site request forgery outside the
+  Symfony setting, XML external entities, token verification, rate limits, races and business rules.
+  [What the comparison missed](scanner-comparison.md#what-code-scan-misses)

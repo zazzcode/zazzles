@@ -1,128 +1,130 @@
 # Python analysis
 
-[Documentation](../README.md) · [Analysis rules](analysis/README.md) · [Python sample reports](../samples/README.md)
+[Code Scan documentation](README.md) · [Detection capabilities](detection-capabilities.md) · [Python sample reports](../samples/README.md)
 
-Zazzles analyzes a bounded Python subset through the same evidence, decision and reporting pipeline
-as JavaScript/TypeScript. It reads source; it does not run the application, install its dependencies,
-open its database, or make the outbound requests found in the code.
+This page lists which entries and request values Code Scan reads in Python, what is checked there, and
+the limits. It reads source only. It does not import modules, install packages or open a
+database.
 
-[Build the scanner](getting-started.md#compile) and configure a decision-model provider before running
-the security assessment. [Provider setup](decision-models.md#credentials-and-local-environment)
+[Build the scanner](getting-started.md#compile) and
+[set the key of a provider](decision-models.md#credentials-and-local-environment). Then
+[run a scan](running-scans.md#run):
 
 ```sh
-./bin/scan --routes --json /path/to/python-app
-./bin/scan --analyze --judge openai --entry server/routes.py --output-dir /path/to/findings /path/to/python-app
+./bin/scan --routes /path/to/python-app
+./bin/scan --analyze --judge openai --output-dir /path/to/findings /path/to/python-app
 ```
 
-Omit `--entry` to discover all supported registration files, including mixed JS/TS/Python repositories.
-The output directory receives `<app>/run-<id>/findings.json`, `findings.html` and `findings.sarif`.
-The judge assesses supported claims from bounded source evidence. For local development
-and troubleshooting, use [offline evidence inspection](running-scans.md#offline-development-and-troubleshooting).
+## Entries and request values
 
-| Area | Implemented subset |
-| --- | --- |
-| Entries | Verified Flask/Blueprint, Quart and FastAPI decorators, bounded generated Flask add_url_rule/FastAPI registrations, separate verified generated-route application mounts, RESTX Resource methods; Django URLconf, Falcon, Bottle, Pyramid and aiohttp route registrations and WSGI dispatch, with the [forms below](#entries-and-request-values) |
-| Sources | Flask args/form/values/JSON/cookies/headers/data/files/session; the members of the same names except `session`, and `GET`, `POST` and `META`, of the request in Django, Pyramid, Bottle, aiohttp and Falcon handlers; Falcon `get_param`, aiohttp `request.rel_url.query`, RESTX payload, FastAPI parameters; HTTP response text is a separate source |
-| Flow | Assignments/reassignments, f-strings, percent/format/concatenation, output alternatives, bounded direct helpers and local imports; explicit request-method guards exclude impossible method branches |
-| SQL | sqlite3 connection/cursor provenance, SQL text versus parameter tuple/list, statement construction and separate validation evidence |
-| Validation | Policy-backed standalone field judgments and SQL facets; actual handler/helper guards and matching forms' field requirements are evidence. A browser constraint is not server enforcement. Missing policy stays uncertain. |
-| Logging | Unshadowed print/logging bindings, credential/personal field hints, HTTP credentials, literal email and verified database-result candidates; length/presence/comparison controls |
-| XSS | Flask HTML string returns, render_template/render_template_string, Jinja template variables and source construction, safe/Markup/escape/forceescape, autoescape blocks, explicit FastAPI HTML, `jinja2.Environment` file templates, Django and Pyramid responses, aiohttp and Falcon responses with a literal HTML content type, Quart and Bottle string returns, WSGI appends under a dispatch test for a literal HTML response, bounded sqlite table/field stored-origin links |
-| Browser XSS | Literal inline scripts in resolved templates reuse the browser adapter. Canonical versioned code.jquery.com script tags establish bounded jQuery bindings; input val() → append()/html() and nested callbacks are modeled. Native DOM append(string) is text. |
-| Deserialization | Verified Pickle, PyYAML and jsonpickle calls, with exact-version loader defaults, data paths and controls ([analysis rules](analysis/deserialization.md#python)) |
-| Command | `os.system`, `os.popen` and `subprocess.run/Popen/call/check_call/check_output` ([command rules](analysis/command-injection.md)) |
-| Path | `open`, `io.open`, `pathlib` reads and writes, `tarfile` and compressed-file opens, `os.remove`, Flask `send_file`/`send_from_directory`, `FileResponse`, `shutil` copies and moves, `TarFile.extractall` ([path rules](analysis/path-traversal.md)) |
-| Upload | Werkzeug `FileStorage.save` on a `request.files` value ([file upload rules](analysis/file-upload.md)) |
-| Code and templates | `eval`, `exec` and `compile`; `jinja2.Template`, `render_template_string` and Mako `Template` take a template-source operand ([code injection rules](analysis/code-injection.md)) |
-| Redirect | Flask and Django redirects, Starlette/FastAPI `RedirectResponse` and aiohttp redirect exceptions ([redirect rules](analysis/open-redirect.md)) |
-| SSRF and outbound | Request-influenced URL slots for requests/httpx functions and urllib.request.urlopen; method/body/response slots stay separate ([SSRF rules](analysis/ssrf.md)) |
+An entry that has none of these forms is not found, and code that only it reaches is not checked.
 
-SQL construction is a practice finding independently of an injection judgment. Bound parameters
-protect their data slots, not interpolated identifiers. Input-validation policy, injection protection,
-HTML context and sensitive-data classification remain distinct questions.
+| Framework | Entries | Request values that are read |
+| --- | --- | --- |
+| Flask | Decorators of the application and of a Blueprint, [generated routes](#finite-generated-http-routes) | `request.args`, `form`, `values`, `json`, `get_json()`, `cookies`, `headers`, `data`, `files`; `session` |
+| Flask-RESTX | Methods of a `Resource` | As Flask, and `api.payload` |
+| Quart | Decorators | `request.args`, `form`, `get_json()`, `cookies` |
+| FastAPI | Decorators, [generated routes](#finite-generated-http-routes) | Parameters of the handler |
+| Django | `path(...)` in the URLconf, when the view is defined in the same file | `request.GET`, `POST`, `META`, `headers` |
+| Falcon | `add_route` with a resource | `req.get_param`, `cookies`, `headers` |
+| Bottle | `app.route(path, [methods], callback)` | `request.GET`, `POST`, `json`, `files`, `cookies`, `headers` |
+| Pyramid | `config.add_route` with `config.add_view(view, route_name=...)`, on `config = Configurator()` | `request.GET`, `POST`, `cookies`, `headers` |
+| aiohttp | `web.get(path, handler)` and `web.post(path, handler)` | `request.rel_url.query`, `cookies`, `headers` |
+| WSGI | Only an application that picks its handler from a registry in a variable named `TRIGGER_MAP` | Query string values read with `parse_qs` |
 
-Default Flask/Jinja escaping is trusted only in HTML text and quoted non-active attributes with a
-verified binding and supported configuration. Script, URL, style, custom filters/options and unresolved
-origins stay Review. Markup and safe mark text as trusted; applying escape to a trusted value does
-not necessarily escape it. Forceescape and an already-escaped value are distinct controls.
+**Entries that are not found:**
 
-Stored links use supported literal sqlite table/column writes and reads, retaining writing entries,
-source hashes and transfer evidence. They are potential field flows, not proof that a particular row
-was written or a deployed database matches the source. Row identity, migrations, arbitrary SELECT
-projections/joins, ORM dispatch and mutation remain limitations. Unlinked origins remain Review.
+- Django, Falcon, Bottle, Pyramid and aiohttp: a handler that is defined in another module than its
+  registration. A Django view imported into `urls.py` (`from . import views`, then
+  `path("run/", views.run)`) gives no entry and no record.
+- Bottle: the `@route` and `@app.route` decorators. A method written as a string (`"POST"`) instead of a
+  list (`["POST"]`) gives a `GET` entry.
+- aiohttp: `app.router.add_get`, `add_route` and route-table decorators.
+- Pyramid: `with Configurator() as config:`, `@view_config`, and a view that is not the first positional
+  argument.
+- Any other WSGI application.
 
-Helper expansion is bounded to depth 3 and 24 calls per route, source files to 2 MiB, dependency paths
-to 64 and transfers to 48. Loops, comprehensions, custom decorators, dynamic mounts, arbitrary
-exceptions/heap aliases, template inheritance/macros and library extensions are incomplete. Reached
-bounds and unresolved pre-use calls remain visible and cannot establish protection. Source-only
-exception paths carry explicit preconditions; runtime feasibility still needs separate confirmation.
+**Values that are not read:**
 
-Scan time grows quickly with the number of independent optional branches in one handler. A handler
-that adds 22 optional request filters to one query scans in seconds; 26 take more than a minute, and
-each further filter multiplies the time. The same handler in JavaScript scans in under a second.
+- Flask: `request.get_data()`. Quart: `session`.
+- Django: `request.COOKIES`, `request.FILES`, `request.body` and `request.session`.
+- Falcon: `req.params`, `get_header` and `media`.
+- Bottle: `request.query`, `request.forms`, `request.params` and `get_cookie`.
+- Pyramid: `request.params`, `json_body`, `matchdict` and `session`.
+- aiohttp: `request.query`, `match_info`, `await request.post()` and `await request.json()`.
 
-### Entries and request values
+`--routes` lists Flask, Quart, FastAPI and RESTX routes only. The others appear with `--analyze`.
 
-A Django, Falcon, Bottle, Pyramid or aiohttp handler is an entry only when it is defined in the
-module that registers it. A Django view imported into `urls.py` (`from . import views`, then
-`path("run/", views.run)`) gives no entry and no record. Bottle entries come only from
-`app.route(path, method, callback)`; the `@route` and `@app.route` decorators give no entry, and a
-method written as a string (`"POST"`) instead of a list (`["POST"]`) gives a `GET` entry. aiohttp
-entries come only from `web.get(path, handler)` and `web.post(path, handler)`, not from
-`app.router.add_get`, `add_route` or route-table decorators. Pyramid entries come only from
-`config.add_route` with `config.add_view(view, route_name=...)`, the view as the first positional
-argument, on a variable set by `config = Configurator()`, not from `with Configurator() as config:` or `@view_config`.
+## What is checked
 
-A request value is read only under the names in the Sources row. Not read are Bottle's
-`request.query`, `request.forms` and `request.params`, Pyramid's `request.params`, `json_body` and
-`matchdict`, aiohttp's `request.query`, `match_info`, `await request.post()` and
-`await request.json()`, Django's `request.COOKIES`, `request.FILES` and `request.body`, Falcon's
-`req.params`, `get_header` and `media`, and `request.session` in all five.
+The [class table](detection-capabilities.md#vulnerability-families) shows which weaknesses are read
+in Python. Each links to its page with the recorded forms, the Review cases and the gaps. The exact
+Python calls are in the analysis guides: [SQL](analysis/database-injection.md#python-adapter) ·
+[XSS](analysis/xss.md) · [commands](analysis/command-injection.md) ·
+[paths](analysis/path-traversal.md) · [uploads](analysis/file-upload.md) · [code and
+templates](analysis/code-injection.md) · [redirects](analysis/open-redirect.md) ·
+[SSRF](analysis/ssrf.md) · [deserialization](analysis/deserialization.md#python) ·
+[logging](analysis/sensitive-data-logging.md#python-sources-and-bindings) · [input
+validation](analysis/input-validation.md).
 
-`--routes` lists Flask, Quart, FastAPI and RESTX routes only; the other adapters'
-entries appear in `--analyze`.
+Details that apply to Python only:
+
+- **SQL.** `sqlite3`, Psycopg 2 and 3, PyMySQL and MySQL Connector are known drivers. The text and
+  the parameters are separate: a bound parameter does not repair a name that was put into the text.
+  A call of another driver is recorded when its text looks like SQL.
+- **HTML output.** These are read: string returns in Flask, Quart and Bottle, Jinja templates,
+  FastAPI HTML responses, Django and Pyramid responses, aiohttp and Falcon responses with a literal
+  HTML content type, and WSGI output with a literal HTML type.
+- **Escaping in Jinja** counts as protection only for HTML text and quoted attributes that cannot
+  run code, and only when autoescaping is on. A constant template rendered with `.render()` alone is
+  not protected. Script, URL and style positions and custom filters stay in Review. `Markup` and
+  `|safe` mark text as trusted, and `escape` does not escape such a value again; `forceescape` does.
+- **Browser code in templates.** Inline scripts are read like other browser code. jQuery is
+  recognized when a versioned `code.jquery.com` script tag loads it.
+- **Logging.** `print` and the `logging` module are read. A line that holds only the length or presence of a
+  secret is not an exposure.
 
 ### Families without Python support
 
-Python has no adapter for the `nosql`, `pollution`, `exposure`, `mass-assignment`, `authorization`,
-`account` and `configuration` families. A PyMongo query, a Flask `debug=True`, an unauthenticated
-`DELETE` route or an MD5 password digest gives no record of those kinds. Dependency vulnerabilities
-are reported by [Dependency Audit](../audit/README.md). See the
-[Python evaluation](../../.zazz/evaluation/python-support-results.md) for actual sample coverage,
-comparator observations and remaining gaps.
+`nosql`, `pollution`, `exposure`, `mass-assignment`, `authorization`, `account` and `configuration`
+do not read Python. A PyMongo query, a Flask `debug=True`, an unauthenticated `DELETE` route or an
+MD5 password digest gives no record of those kinds. Vulnerable packages are reported by [Dependency
+Audit](../audit/README.md).
 
-Library contracts: [Flask templates](https://flask.palletsprojects.com/en/stable/templating/),
-[sqlite3 parameters](https://docs.python.org/3/library/sqlite3.html#sqlite3.Cursor.execute),
-[FastAPI HTML responses](https://fastapi.tiangolo.com/advanced/custom-response/#html-response),
-[MarkupSafe escaping](https://markupsafe.palletsprojects.com/en/stable/escaping/).
+## How values are followed
 
-The shared [trace judgment design](../../.zazz/architecture/trace-judgment.md) documents evidence
-roles, trace/control edges, exact named-field policies, model consistency gates and reporting.
-Verified Psycopg 2/3, PyMySQL and MySQL Connector cursor bindings use driver-specific
-parameter contracts. SQLite storage correlation remains SQLite-only. Request aliases and
-relative package imports are bounded; variadic helper binding stays explicit uncertainty.
-Constant Jinja templates require autoescaping for substituted HTML variables; `.render()` alone
-does not establish XSS protection. Reports provide source-specific preservation, repair or
-investigation guidance according to the final claim status. Only Protected is green.
+Values are followed through assignments, string building (f-strings, `%`, `format`, `+`),
+conditions, direct helper calls and imports of local modules. A check of the request method removes
+the branches that cannot run. The text of an HTTP response is a separate kind of source.
 
-## Finite generated HTTP routes
+A value that one entry writes to a SQLite table is linked to an entry that reads the same table and
+column, when the statements are literal. The link shows that the value can flow there, not that a
+row exists. Joins, ORM calls, and the other database drivers are not linked; such a value stays in
+Review.
 
-Finite source-backed registries, local registration factories and captured literal values can
-expose generated Flask GET/POST and FastAPI GET handlers. Selected local module/member inventories
-and supported name transformations are derived from parsed source, without importing Python modules
-or executing discovery/reflection. Every registration retains generation, member, factory and mount
-provenance; different application instances and closure values have separate contexts.
+<a id="finite-generated-http-routes"></a>
 
-Nested local callbacks preserve captured request values and actual argument bindings, including
-SQLite connections returned by helpers and cursors passed to callbacks. SQL construction uses the
-executable-text slot; a separate bound parameter does not repair interpolated SQL. Constant setup
-queries do not become request-controlled findings. Literal factory conditions exclude impossible
-raw-output branches while unknown conditions remain explicit.
+### Generated routes
 
-Discovery is bounded to 128 generated registrations per site before mount projection, finite loops
-of 128 members, eight discovery-factory levels, 10000 syntax steps per registration module and 10000
-new entry/binding/context records per scan. Runtime helper depth 3 / work 24 and existing path/transfer
-limits remain. Unsupported registry/member mutation, shadowed lookups, unresolved callbacks,
-external members and reached bounds leave gaps; absence of a use is not evidence of protection.
-The source-backed glob/member subset is an analysis of selected files, not general Python reflection.
-Other VulnPy families remain outside this subset.
+Flask `GET` and `POST` routes and FastAPI `GET` routes that a loop or a factory function registers
+are found when the source lists their members: a fixed registry, a list of local modules or a
+captured literal. Each route keeps its own values and conditions. A registry that changes at run
+time, an unresolved callback or a member from another package leaves a gap.
+
+## Limits
+
+- Not followed completely: loops, comprehensions, custom decorators, dynamic mounts, exceptions,
+  shared objects, template inheritance, macros and extensions of libraries. A call that could not be
+  read and a limit that was reached stay visible as gaps and never count as protection.
+- Helper calls are followed to depth 3 and 24 calls per route. A source file can have 2 MiB, a value
+  64 paths with 48 steps each. Generated routes: 128 for each registration site, loops of 128
+  members, 8 factory levels and 10,000 steps per module.
+- **Scan time grows with optional conditions.** A handler that adds 22 optional filters to one query
+  scans in seconds; 26 take more than a minute, and each further one multiplies the time. The same
+  handler in JavaScript takes less than a second.
+
+References: [Flask templates](https://flask.palletsprojects.com/en/stable/templating/) ·
+[sqlite3 parameters](https://docs.python.org/3/library/sqlite3.html#sqlite3.Cursor.execute) ·
+[FastAPI HTML responses](https://fastapi.tiangolo.com/advanced/custom-response/#html-response) ·
+[MarkupSafe escaping](https://markupsafe.palletsprojects.com/en/stable/escaping/). Results on sample
+applications: [Python evaluation](../../.zazz/evaluation/python-support-results.md)

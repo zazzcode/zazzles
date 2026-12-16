@@ -1,22 +1,20 @@
 # Next.js analysis
 
-[Documentation](../README.md) · [Analysis rules](analysis/README.md) · [Next.js analysis rules](analysis/nextjs.md) · [Node input acquisition](analysis/node-inputs.md)
+[Code Scan documentation](README.md) · [Detection capabilities](detection-capabilities.md) · [Entries in other Node.js frameworks](analysis/node-inputs.md) · [Rules for contributors](analysis/nextjs.md)
 
-Next.js support is an extension of the JavaScript/TypeScript (Node.js) analysis, not a separate
-analyzer. A Next.js adapter finds the framework's entries (file-system routes, Server Actions and
-pages) and its request inputs. The shared Node flow, library contracts, evidence gates and
-decision questions then work exactly as they do for Express, Fastify and Hapi. Everything in the
-[Node input acquisition](analysis/node-inputs.md) guide and the per-family guides still applies;
-this page lists what Next.js adds and what to expect from a scan.
+This page lists what Code Scan reads in a Next.js application: entries, request values, libraries, pages,
+browser code and framework practice checks, and the limits. After an entry is found, the analysis is the
+one for JavaScript and TypeScript, so the [weakness pages](detection-capabilities.md#vulnerability-families)
+apply. The rules that the Next.js code of the scanner has to keep are in
+[Next.js rules](analysis/nextjs.md).
 
-Like the rest of Code Scan, it reads source only. It does not install dependencies, build or start
-the app, generate the Prisma client, or make the requests it finds.
-[Build the scanner](getting-started.md#compile) and configure a decision model for the security
-assessment. [Provider setup](decision-models.md#credentials-and-local-environment)
+The scan reads source only. It does not install packages, build or start the app, generate the
+Prisma client, or send the requests it finds. [Build the scanner](getting-started.md#compile) · [Set
+the key of a provider](decision-models.md#credentials-and-local-environment)
 
 ```sh
 ./bin/scan --routes /path/to/next-app
-./bin/scan --analyze --judge openai --json --output-dir /path/to/findings /path/to/next-app
+./bin/scan --analyze --judge openai --output-dir /path/to/findings /path/to/next-app
 ```
 
 ## What is detected as a Next.js project
@@ -49,8 +47,12 @@ Folder segments convert to the shared route syntax: `[id]` → `:id`, `[...p]` �
 segment is a Next.js build error and is reported as `next_route_conflict` instead of either entry.
 Literal `rewrites()` in `next.config` add public alias paths to the entries they reach.
 
-`--routes` lists the file-system entries. Client calls such as `api.post("/api/cart", body)` or
-`axios.post("/x", data)` are no longer mistaken for route registrations.
+`getInitialProps` of a Pages Router page supplies request values; `getStaticProps` runs at build
+time and supplies none. `export * from` in a `route.ts` is followed. Layouts and templates belong to
+the page they wrap and are not entries of their own.
+
+`--routes` lists the file-system entries. A client call such as `api.post("/api/cart", body)` is not a
+route.
 
 ## Request inputs (Web Request API)
 
@@ -81,15 +83,17 @@ same way, in App Router and Pages Router handlers.
 
 Authorization wrappers (`withAuth`, `withAdminAuth`) and handler factories are resolved only when
 the returned function forwards the same request and context to exactly one factory argument (the
-handler); other arguments, such as an allowed-methods list, are configuration. Their checks, and middleware redirects, are *authorization
-context*: they never make a SQL, path, SSRF or XSS claim protected. A wrapper that swaps the request
-stays `unresolved_wrapper`.
+handler); other arguments, such as an allowed-methods list, are configuration. Their checks, and
+middleware redirects, are *authorization context*: they never make a SQL, path, SSRF or XSS claim
+protected. A wrapper that swaps the request stays `unresolved_wrapper`.
 
-## Library contracts added for Next.js apps
+<a id="library-contracts-added-for-nextjs-apps"></a>
 
-These contracts are framework-neutral: any Node.js entry that uses the library benefits.
+## Libraries
 
-| Library | What is checked | Contract |
+These libraries are often used with Next.js. They are read in the same way in every Node.js application.
+
+| Library | What is read | Contract |
 | --- | --- | --- |
 | Prisma raw SQL | `$queryRawUnsafe` / `$executeRawUnsafe` SQL text (argument 0). Tagged `$queryRaw` templates bind every value and produce no claim. The client binding is verified, including `@prisma/client` and a custom generator `output` that is not checked in | `prisma-raw-v1` |
 | Prisma filter objects | `where: { email: body.email }` fed by an unvalidated JSON body can receive `{ "not": "" }` filter objects. Reported as NoSQL-style operator injection with engine `prisma` | `prisma-filter-object-v1` |
@@ -97,7 +101,7 @@ These contracts are framework-neutral: any Node.js entry that uses the library b
 | PGlite (`@electric-sql/pglite`) | `db.query(sql, params)` runs one statement with `$n` parameters bound (`sql_single_statement`); `db.exec(sql)` runs every statement and binds nothing (`sql_multi_statement`). The client is verified back to `new PGlite()` / `PGlite.create()`, also through a cached `getDatabase()` helper and a `globalThis` cache; that helper's setup queries are not request flow. Literal `SELECT ... FROM t` and `INSERT INTO t (cols) VALUES (...)` link stored values by table and column for stored XSS | `pglite-v1` |
 | pino | `logger.<level>(mergeObject, message)` — both the object fields and the message are log content; `logger.child()` and an imported logger are followed | logging family |
 | zod | Schema definitions and `safeParse`/`parse` helpers as validation evidence | `zod_schema_supplied` fact |
-| Node `fs` | `readdir`, `stat` and `lstat` (sync and promise forms) were added to the file contract | `node-fs-file-v1` |
+| Node `fs` | File operations, with `readdir`, `stat` and `lstat`, in their sync and promise forms | `node-fs-file-v1` |
 
 ## Route handler HTML responses
 
@@ -112,7 +116,8 @@ React encodes JSX text and attribute values, so `<h1>{searchParams.q}</h1>` prod
 The sinks recorded in a Server Component are raw HTML (`dangerouslySetInnerHTML`, `iframe srcDoc`)
 and URL attributes (`href`, `src`, `action`, `formAction`) whose value does not start with a fixed
 literal prefix. A literal or constant prefix (`/products/${id}`, `${DOCS_BASE_URL}/...`, a helper
-whose every return is such a URL) fixes the scheme and produces no record.
+whose every return is such a URL) fixes the scheme and produces no record. Constant HTML and
+`react-markdown` with its defaults produce no record either.
 
 `redirect()`, `permanentRedirect()`, `notFound()`, `forbidden()` and `unauthorized()` from
 `next/navigation` throw, so code after `if (bad) redirect("/")` is on the guarded arm only. A local
@@ -123,21 +128,24 @@ ends the element), so it is recorded raw; `JSON.stringify(v).replace(/</g, '\\u0
 standard script-embedding encoder and is recorded as protected. `JSON.parse(JSON.stringify(rows))`
 in `getServerSideProps` is a copy that keeps stored-row origins.
 
+In a Pages Router handler, `try`, `catch` and `finally` are followed apart: a check in `try` does
+not count for the code in `catch`.
+
 A server `fetch` whose origin is fixed (`${baseUrl}/api/products/${id}`) and whose request data is
 only in the path is an outbound observation with `request_path_in_internal_url`, not SSRF. A
-request-chosen URL is SSRF as before.
+request-chosen URL is SSRF.
 
 ## Client Components (`"use client"`)
 
 A module with the `"use client"` directive is browser code even without a React import. The browser
 analysis adds:
 
-- **Sources:** `useSearchParams().get(k)`, `useParams()`, `usePathname()`, plus the existing
-  `location`, `document.referrer`, storage and message sources.
+- **Sources:** `useSearchParams().get(k)`, `useParams()`, `usePathname()`, `location`,
+  `document.referrer`, storage and message sources.
 - **React flow:** `useState` setters (direct and functional) join into their state; `useEffect`,
   `useCallback`, `useMemo`, JSX event handlers, promise callbacks and `forEach`/`map` callbacks are
-  analyzed; `useRef<HTMLElement>` refs are DOM elements. Context and verified external-store hooks are state sources; their unmodeled transitions remain
-  `react_shared_state_unresolved`.
+  analyzed; `useRef<HTMLElement>` refs are DOM elements. Context and verified external-store hooks
+  are state sources; their unmodeled transitions remain `react_shared_state_unresolved`.
 - **Sinks:** `dangerouslySetInnerHTML`, `el.innerHTML`, navigation (`window.location.href = v`,
   `location.assign/replace`, `router.push/replace`). Navigation sinks carry the
   `browser_navigation_sink` fact: a `javascript:` URL executes script. Code that re-creates inserted
@@ -145,17 +153,20 @@ analysis adds:
 - **Links to the server:** a verified client helper such as `api.get(url)` (a wrapper whose member
   fixes the method and calls `fetch`) and `fetch` itself are matched to the Route Handler that
   produces the JSON response, including template URLs such as `` `/api/products/${id}/reviews` ``.
-  Prisma `create/update/upsert({ data })` writes, schema-mapped raw SQL writes and `find*` reads link stored values
-  (stored XSS). Content the server fetched from a request-chosen URL and returned is an
+  Prisma `create/update/upsert({ data })` writes, raw SQL writes and `find*` reads link stored
+  values (stored XSS). A raw SQL write is linked when its table and columns are literal and the
+  Prisma schema maps them. Content the server fetched from a request-chosen URL and returned is an
   attacker-controlled origin (`xss_via_fetched_content`).
 
-A `fetch` in a client module is browser outbound traffic and never SSRF.
+A `fetch` in a client module is browser traffic and never SSRF. The [unsafe
+deserialization](detection-capabilities/unsafe-deserialization.md) check reads server handlers only,
+not browser code.
 
 ## Framework practice observations
 
-Some poor practice needs no model. These checks are reported in a separate **Framework practice
-observations** section (JSON `practice_observations`), apart from vulnerability findings, and use
-no model request. `review` marks a heuristic a person should confirm.
+Some poor practice needs no model. The report shows these checks in a separate section, **Framework
+practice observations** (JSON `practice_observations`). They are not vulnerability findings and send
+no request. `review` marks a check that a person should confirm.
 
 | Check | Observation |
 | --- | --- |
@@ -167,94 +178,35 @@ no model request. `review` marks a heuristic a person should confirm.
 | NX-BP-06 | A route handler returns `error.message` / `stack` in a JSON response |
 | NX-BP-07 | `x-forwarded-for` / `x-real-ip` used as identity in SQL, storage or logs |
 | NX-BP-08 | `rewrites()` expose an API handler under a non-`/api` (especially dotfile) path |
-| NX-BP-10 | Open redirect: a browser location value becomes the navigation target |
-| NX-BP-12 | No security headers in `next.config` `headers()` or middleware |
-| NX-BP-16 | `host` / `x-forwarded-host` / `x-forwarded-proto` builds a URL returned in a response |
-| NX-BP-17 | A page grants access from a client-controlled header or cookie compared with a literal |
-| NX-BP-19 | Credential, session or user data stored in `localStorage` / `sessionStorage` (review) |
-| NX-BP-20 | A credential-like parameter in a request URL |
 | NX-BP-09 | Public Server Action arguments reach a sink/write without an established enforcing validator or authorization context (review) |
+| NX-BP-10 | Open redirect: a browser location value becomes the navigation target |
 | NX-BP-11 | Verified cookie writes omit security flags or tie secure to NODE_ENV |
+| NX-BP-12 | No security headers in `next.config` `headers()` or middleware |
 | NX-BP-13 | Wildcard image hosts or enabled SVG optimization without a content policy |
 | NX-BP-14 | Wildcards in Server Action allowedOrigins |
 | NX-BP-15 | Shared caching with user-context reads and no established user key (review) |
+| NX-BP-16 | `host` / `x-forwarded-host` / `x-forwarded-proto` builds a URL returned in a response |
+| NX-BP-17 | A page grants access from a client-controlled header or cookie compared with a literal |
 | NX-BP-18 | Sensitive fields or schema-established whole rows cross a JSON, action-return or client-prop boundary (review) |
+| NX-BP-19 | Credential, session or user data stored in `localStorage` / `sessionStorage` (review) |
+| NX-BP-20 | A credential-like parameter in a request URL |
 | NX-BP-21 | Message data without origin comparison, or sensitive wildcard postMessage (review) |
 | NX-BP-22 | Client-controlled role data gates admin UI without an established authorization check on the called API (review) |
 | CLIENT-PATH | A location value inserted unencoded into a same-origin request path (client-side path traversal) |
 | CLIENT-QUERY | A location value inserted unencoded into a same-origin query string |
 
-## What to expect: the reference sample
-
-The reference target is OSS OopsSec Store (`kOaDT/oss-oopssec-store`, pinned `2d530ef`), a
-deliberately vulnerable Next.js 15 App Router store using Prisma on SQLite, better-sqlite3, pino and
-zod. Offline, the scan finds 76 Route Handler entries (63 route files) and 38 Server Component page
-entries, with no parse errors. The [published full scan](../samples/oss-oopssec-store/README.md)
-assessed 107 contexts with OpenAI `gpt-6-luna`, including standalone input validation, and replayed
-107/107 exactly. It retains these source-backed results:
-
-| Expected | Result |
-| --- | --- |
-| Confirmed SQL injection | Product search (`$queryRawUnsafe`), order search behind `withAuth`, tracking through `X-Forwarded-For`, admin reviews through better-sqlite3 `exec`/`prepare` |
-| Confirmed path traversal | `GET /api/files?file=` (`readFile`) and `?list=true&path=` (`readdir`) |
-| Confirmed SSRF | `POST /api/support` `screenshotUrl` → `fetch` |
-| Confirmed sensitive logging | Login password in a pino merge object and message; gift-card recipient email (third-party personal data, `OOPS-LOG-02`, added to the key by the owner) |
-| Confirmed DOM XSS | `?redirect=` → `window.location.href` on the login form |
-| Confirmed client XSS through the server | Stored review → `innerHTML` with script re-execution; stored profile bio → `dangerouslySetInnerHTML`; fetched screenshot content → `dangerouslySetInnerHTML` |
-| Review, not red | Catch-all upload route with a `..` check, the image upload whose name is reduced to one component, the MCP SSRF across loop-heavy helpers, analytics stored XSS through a raw-SQL write |
-| No record | Constant HTML, React-encoded inputs, `react-markdown` defaults, fixed-prefix iframe/links, own-API page fetches as SSRF |
-
-The practice section reports NX-BP-01, 02, 03, 04, 06, 07, 08, 10, 12, 16, 17, 19, 20 and both
-client-request observations on this sample. The four existing Node.js samples produce the same
-results as before, except for one new Juice Shop `fs.stat` path record that the added file
-operations reveal.
-
-## Second reference: the vuln-nextjs lab
-
-`zazzcode/vuln-nextjs` is a Next.js 13 **Pages Router** lab maintained by the Zazzles project, with
-a vulnerable file and one or more safe controls per scenario, PGlite (in-process Postgres), zod and
-DOMPurify. It exercises what OopsSec does not: `getServerSideProps` pages, `pages/api` handler
-factories, PGlite SQL, command injection and server-rendered stored and script-context XSS. Its
-ground truth is `tests/expected-scanner-findings.json` in the lab, which grows as scenarios are
-added. The [published full scan](../samples/vuln-nextjs/README.md) is pinned to `f5d47de`
-and Confirms all 13 expected cases. It includes all implemented analyzers and standalone input
-validation. At the original `022a863` acceptance pin:
-
-| Family | Vulnerable rows | Safe controls |
-| --- | --- | --- |
-| SQL injection | Confirmed: unsafe login, products, notes (`exec` stacked SQL) | Parameterized and zod routes Protected (one Review) |
-| Command injection | Confirmed: `exec(command)` | `execFile` with an argument vector: Review |
-| Path traversal | Confirmed: `readFileSync(filePath)` | Exact allow-list: Protected |
-| SSRF | Confirmed: `fetch(query.fetch)` in `getServerSideProps` behind a scheme-only regex | Same-origin and `/api/` check: Review |
-| XSS | Confirmed: reflected, client stored notes, script-context JSON, server-rendered stored guestbook | React text: no record. DOMPurify and `\u003c`-escaped JSON: Review |
-
-The phase 1 results above predate the code injection and open redirect analyzers. The
-React2Shell dependency row is evaluated as a dependency advisory.
-
-## Phase 2 coverage
-
-The [phase 2 evaluation](../../.zazz/evaluation/nextjs-phase-2-results.md) records the follow-on work,
-including the source correction for the lab redirect control. Code injection and open redirect are
-now independent [code](analysis/code-injection.md) and [redirect](analysis/open-redirect.md) families.
-The published sample reports above retain their original scanner pins and outcomes.
-
-Supported Next.js server handlers also supply request data paths for the
-[unsafe deserialization analyzer](detection-capabilities/unsafe-deserialization.md).
-Static fixtures verify Pages API cookie and body inputs. The analyzer excludes browser-side deserialization.
-
-- Verified Prisma awaits resolve to row data; Next Pages try/catch/finally keeps normal and exceptional
-  bindings separate. Literal SQL INSERT/UPDATE writes link to Prisma reads through schema table/column
-  mappings, including same-model branch read alternatives.
-- Explicit JSX props reach one imported child component; browser effects retain their source props.
-  Context, Redux and verified Zustand hooks supply state sources with unresolved state transitions.
-- Pages getInitialProps supplies per-request props. getStaticProps is a build-time observation.
-  App Router export-star declarations expand bounded module exports. Ancestor layouts/templates are
-  page stages, not additional endpoints.
-
 ## Limits
 
-Component traversal is one imported hop. Provider/reducer/store updater transitions, dynamic exports,
-parallel/intercepting routing and arbitrary configuration wrappers remain bounded or unresolved.
-Raw SQL needs explicit literal table/column identity; dynamic identifiers and ambiguous schema mappings
-are not linked. Practice observations are separate from judged vulnerabilities, and version advisories
-remain manifest observations rather than dependency audit or reachability claims.
+- Values given to a component through its props are followed into one imported component, not further.
+- State that changes in a React context, a Redux reducer or a Zustand store is not followed
+  (`react_shared_state_unresolved`).
+- Exports chosen at run time, parallel and intercepting routes, and wrappers around the Next.js
+  configuration are not followed completely.
+- Raw SQL with a table or column name that is not literal is not linked to stored values.
+- The advisory check NX-BP-03 reads the version of `next` only. It is not a check of your dependencies
+  ([Dependency Audit](../audit/README.md)) and does not show that the weakness can be reached.
+
+**What a scan finds in practice:** the published reports of [OSS OopsSec
+Store](../samples/oss-oopssec-store/README.md) (App Router) and
+[vuln-nextjs](../samples/vuln-nextjs/README.md) (Pages Router) list the findings, the open questions
+and the safe controls.

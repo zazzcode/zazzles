@@ -20,33 +20,33 @@ the evidence and what the scanner's own rules settle.
 | Guide | What it covers |
 |---|---|
 | [Getting started](getting-started.md) | Requirements, building the scanner and local settings |
-| [Running scans](running-scans.md) | Options, output folders, offline use, choosing entries and scan speed |
-| [Decision models](decision-models.md) | Providers, keys, pacing and what a judged scan does when requests fail |
+| [Running scans](running-scans.md) | Output folders, choosing entries and weaknesses, requirements, run manifests, offline use, speed and every flag |
+| [Decision models](decision-models.md) | Providers, keys, request rates, cost, and what happens when requests fail |
 | [CI reports](ci.md) | Keeping the report files of a build. The full guide is [Run in CI or on a schedule](../automation.md) |
 
 ## Read and use the result
 
 | Guide | What it covers |
 |---|---|
-| [Interpreting results](interpreting-results.md) | What each result means, the model's answers, repair strategies and shared code |
-| [Finding categories and terminology](glossary.md) | The labels used in reports |
+| [Interpreting results](interpreting-results.md) | What each result means, how it was decided, the model's answers, what to do, and the HTML report |
+| [Glossary](glossary.md) | Short meanings of the labels and words in a report |
 | [Sample reports](../samples/README.md) | Saved reports of sample applications, and how to verify a finding yourself |
 | [Saved evidence for remediation](../agent/code-scan-evidence.md) | Inspecting, comparing and verifying saved runs with `remediate` |
 | [Rescan one caller](running-scans.md#rescan-one-caller-during-a-repair) | Scanning one route or resolver while you repair it |
 | [Saved findings JSON](findings-schema.md) | The fields of `findings.json` and `scan-run.json`, for tools that read them |
-| [Saved evidence lookup benchmark](saved-evidence-benchmark.md) | Measured size and time of lookups in saved reports |
 
 ## Coverage
 
 - [Detection capabilities](detection-capabilities.md) lists the weaknesses with their languages, CWE
   and family name. Each has a page with what is recorded, what stays in Review and what is not covered.
-- [Python](python-support.md), [PHP](php-support.md), [Symfony](symfony-support.md) and
-  [Next.js](nextjs-support.md) describe what is read in one language or framework.
+- [Node.js servers](analysis/node-inputs.md), [Next.js](nextjs-support.md), [Python](python-support.md),
+  [PHP](php-support.md) and [Symfony](symfony-support.md) list the entries and request values that are read
+  and the limits.
 - [Protection forms](protection-forms.md) lists, for JavaScript and TypeScript only, which repairs a
   rescan records as protection, which ones the decision model judges and which ones it does not recognize.
 - [Scanner comparison](scanner-comparison.md) scores Code Scan, Semgrep CE and Bearer on four sample
-  applications, in runs of 2026-11-24 to 2026-12-03. [Semgrep CE comparison](semgrep-ce-cheat-sheet.md)
-  shows how to run Semgrep CE locally.
+  applications, in runs of 2026-11-24 to 2026-12-03, and says what the numbers do not show. The records behind
+  it are in the [evaluation folder](../../.zazz/evaluation/).
 
 ## Change it
 

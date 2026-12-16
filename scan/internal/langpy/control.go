@@ -124,7 +124,7 @@ func (f *pythonFlow) conditional(n *sitter.Node) bool {
 	var branches []*pythonFlow
 	var shared, sharedHolds []analysis.Evidence // the context that all open branches have
 	var failed *sitter.Node                     // the last condition that can go either way
-	ended, decided := false, false
+	ended, decided, open := false, false, false
 	// leave takes the result of a branch that does not fall through. The gaps of
 	// a later branch stay on the entry; its records are all that shows them.
 	leave := func(b *pythonFlow, kind string, test *sitter.Node, later bool) {
@@ -137,7 +137,8 @@ func (f *pythonFlow) conditional(n *sitter.Node) bool {
 		// The condition of the first elif, and everything after its body, has the
 		// limit of late branches. Only a first elif whose if never holds is read
 		// like a plain if.
-		rest.late = late || i > 1 || i == 1 && failed != nil
+		open = open || i == 1 && failed != nil
+		rest.late = late || i > 1 || open
 		test := clause.ChildByFieldName("condition")
 		rest.eval(test)
 		outcome, known := rest.constantCondition(test)
@@ -194,9 +195,10 @@ func (f *pythonFlow) conditional(n *sitter.Node) bool {
 		f.merge(branches...)
 		f.context, f.holds = shared, sharedHolds
 	}
-	if len(elifs) > 0 && !late {
+	if open && !late {
 		// The first elif excludes nothing after the chain, as before: in another
-		// round of a loop or another call of this function its branch can run.
+		// round of a loop or another call of this function its branch can run. It
+		// excludes like a plain if when the if before it never holds.
 		first := f.module.evidence("branch_false_precondition", elifs[0].ChildByFieldName("condition"))
 		f.holds = slices.DeleteFunc(slices.Clone(f.holds), func(e analysis.Evidence) bool { return e == first })
 	}

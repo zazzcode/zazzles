@@ -228,11 +228,7 @@ func TestPythonElifBranchesExcludeEachOther(t *testing.T) {
 		{"log after the chain", chain(40, "", "    logging.warning(url)\n"), true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			r, err := Analyze(pythonFixture(t, map[string]string{"main.py": "import os, logging, requests\nfrom flask import Flask, request\napp = Flask(__name__)\n@app.get('/')\ndef entry():\n    k = request.args.get('k')\n    url = os.environ['HOOK_URL']\n" + tt.body}), "")
-			if err != nil {
-				t.Fatal(err)
-			}
-			if got := slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Kind == "log_sink_candidate" }); got != tt.logged {
+			if got, _ := elifLogged(t, "get", "", tt.body); got != tt.logged {
 				t.Errorf("log record = %v, want %v", got, tt.logged)
 			}
 		})
@@ -260,15 +256,53 @@ func TestPythonHelperBranchDoesNotExcludeALaterLog(t *testing.T) {
 		{"excluded inside, called twice", "    if kind == 'hook':\n        return requests.post(url, json={})\n    logging.warning(url)\n", "    send(url, k)\n", false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			r, err := Analyze(pythonFixture(t, map[string]string{"main.py": "import os, logging, requests\nfrom flask import Flask, request\napp = Flask(__name__)\ndef send(url, kind):\n" + tt.helper + "@app.get('/')\ndef entry():\n    k = request.args.get('k')\n    url = os.environ['HOOK_URL']\n    send(url, k)\n" + tt.after + "    return 'x'\n"}), "")
-			if err != nil {
-				t.Fatal(err)
-			}
-			if got := slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Kind == "log_sink_candidate" }); got != tt.logged {
+			if got, _ := elifLogged(t, "get", "def send(url, kind):\n"+tt.helper, "    send(url, k)\n"+tt.after); got != tt.logged {
 				t.Errorf("log record = %v, want %v", got, tt.logged)
 			}
 		})
 	}
+}
+
+// After an if that never holds, the first elif excludes like a plain if.
+func TestPythonElifAfterADeadIfExcludesLikeAnIf(t *testing.T) {
+	for name, body := range map[string]string{
+		"elif":   "    if request.method == 'GET':\n        return 'form'\n    elif k == 'hook':\n        requests.post(url, json={})\n        return 'sent'\n    logging.warning(url)\n",
+		"nested": "    if request.method == 'GET':\n        return 'form'\n    else:\n        if k == 'hook':\n            requests.post(url, json={})\n            return 'sent'\n    logging.warning(url)\n",
+	} {
+		if got, _ := elifLogged(t, "post", "", body); got {
+			t.Errorf("%s: a log record joins two branches", name)
+		}
+	}
+}
+
+// Sends of late branches take no place from a send after the chain. The entry
+// says when their own places are full.
+func TestPythonLateSendsHaveTheirOwnPlaces(t *testing.T) {
+	for _, tt := range []struct {
+		clauses int
+		limited bool
+	}{{48, false}, {60, true}} {
+		body := "    if k == 'log':\n        logging.warning(url)\n"
+		for i := range tt.clauses {
+			body += fmt.Sprintf("    elif k == '%d':\n        requests.post(url + '/%d')\n", i, i)
+		}
+		logged, limited := elifLogged(t, "get", "", body+"    requests.get(url)\n")
+		if !logged || limited != tt.limited {
+			t.Errorf("%d clauses: log record %v, limit gap %v, want true and %v", tt.clauses, logged, limited, tt.limited)
+		}
+	}
+}
+
+// elifLogged reads a handler with a configured value and reports whether it has
+// a log record of that value and a gap of a limit.
+func elifLogged(t *testing.T, method, helpers, body string) (logged, limited bool) {
+	t.Helper()
+	r, err := Analyze(pythonFixture(t, map[string]string{"main.py": "import os, logging, requests\nfrom flask import Flask, request\napp = Flask(__name__)\n" + helpers + "@app." + method + "('/')\ndef entry():\n    k = request.args.get('k')\n    url = os.environ['HOOK_URL']\n" + body + "    return 'x'\n"}), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Kind == "log_sink_candidate" }),
+		slices.ContainsFunc(r.Entries[0].Gaps, func(g analysis.Gap) bool { return g.Kind == "work_limit" })
 }
 
 // The gaps of a late branch that returns stay on the entry.

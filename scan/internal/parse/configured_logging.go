@@ -126,6 +126,7 @@ type configuredRole struct {
 	slot                 string
 	operand              analysis.Evidence
 	bindings, conditions []analysis.Evidence
+	late                 bool
 }
 
 type configuredEmission struct {
@@ -134,9 +135,20 @@ type configuredEmission struct {
 }
 
 func (l *ConfiguredLogging) Role(paths ConfigurationPaths, slot string, operand analysis.Evidence, bindings, context []analysis.Evidence) {
+	l.role(false, paths, slot, operand, bindings, context)
+}
+
+// LateRole is Role for a branch that an adapter reads with limits of its own. Its
+// operands take no place from other code. It reports whether all had a place.
+func (l *ConfiguredLogging) LateRole(paths ConfigurationPaths, slot string, operand analysis.Evidence, bindings, context []analysis.Evidence) bool {
+	return l.role(true, paths, slot, operand, bindings, context)
+}
+
+func (l *ConfiguredLogging) role(late bool, paths ConfigurationPaths, slot string, operand analysis.Evidence, bindings, context []analysis.Evidence) bool {
 	if l == nil || len(paths) == 0 || len(bindings) == 0 {
-		return
+		return true
 	}
+	complete := true
 	if l.roles == nil {
 		l.roles = make(map[analysis.Span][]configuredRole)
 	}
@@ -145,15 +157,26 @@ func (l *ConfiguredLogging) Role(paths ConfigurationPaths, slot string, operand 
 			continue
 		}
 		span := p.dependency.Source.Span
-		role := configuredRole{p, slot, operand, bindings, configurationConditions(context, p)}
-		roles := l.roles[span]
-		if len(roles) < 48 && !slices.ContainsFunc(roles, func(prior configuredRole) bool {
+		role := configuredRole{p, slot, operand, bindings, configurationConditions(context, p), late}
+		roles, used := l.roles[span], 0
+		for _, prior := range roles {
+			if prior.late == late {
+				used++
+			}
+		}
+		if slices.ContainsFunc(roles, func(prior configuredRole) bool {
 			return prior.slot == slot && prior.operand == operand && sameAcquisition(p, prior.path) &&
 				slices.Equal(prior.path.dependency.Transfers, p.dependency.Transfers) && slices.Equal(prior.conditions, role.conditions)
 		}) {
+			continue
+		}
+		if used < 48 {
 			l.roles[span] = append(roles, role)
+		} else {
+			complete = false
 		}
 	}
+	return complete
 }
 
 func (l *ConfiguredLogging) Emission(use analysis.CandidateUse, paths ConfigurationPaths) {

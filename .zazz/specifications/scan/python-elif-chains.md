@@ -40,6 +40,8 @@ returns was read as if the code after it still ran.
 5. **Nothing is taken from code that was read before.** What was not read before has its own limit of 96 helper calls for each
    entry: every condition of an `elif`, the branches after the first one, and the `else` behind them. The 24 calls of the other code stay
    as they are. At the new limit the entry gets the gap `work_limit`.
+   The places for operands that send a configured value are separate in the same way: 48 for each value, and 48 more for late branches. When
+   these are full, the entry has the gap `work_limit`.
 6. The gaps of an `elif` branch that ends, and of an `else` after an `elif`, stay on the entry.
 7. Two other places read an `if`. Route registration in a factory takes the branch whose condition holds; an `elif` whose condition is not
    known may register its routes. The check that a guard always exits reads every branch.
@@ -49,7 +51,7 @@ returns was read as if the code after it still ran.
    configured value has all of them, because they tell that two branches exclude each other. Conditions
    of a helper that has returned exclude nothing: the code after the call runs in each of its branches. This also finds a log call after
    a helper that sends the value under a plain `if`, which was missed before. The first `elif` excludes nothing after its chain, as
-   before.
+   before. Only when the `if` before it never holds does it exclude like a plain `if`, also as before.
 
 ## Limits
 

@@ -78,6 +78,17 @@ func pythonKeywordValue(m *pythonModule, call *sitter.Node, nodes []*sitter.Node
 	return nil, pythonValue{}
 }
 
+// configuredRole records an operand that sends a configured value. Operands of
+// late branches have their own places, and the entry says when these are full.
+func (f *pythonFlow) configuredRole(paths parse.ConfigurationPaths, slot string, operand *sitter.Node, binding []analysis.Evidence) {
+	e := f.module.evidence("credential_role_operand", operand)
+	if !f.late {
+		f.configuredLogs.Role(paths, slot, e, binding, f.conditions())
+	} else if !f.configuredLogs.LateRole(paths, slot, e, binding, f.conditions()) {
+		f.keepGaps([]analysis.Gap{{Kind: "work_limit", Detail: "Later branches send one configured value in more than 48 ways", At: e.Span}})
+	}
+}
+
 func (f *pythonFlow) configuredOutbound(call, fn, operand *sitter.Node, destination pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) {
 	if f.configuredLogs == nil {
 		return
@@ -85,7 +96,7 @@ func (f *pythonFlow) configuredOutbound(call, fn, operand *sitter.Node, destinat
 	m := f.module
 	binding := []analysis.Evidence{m.evidence("sink_binding", fn), m.evidence("credential_role_operation", call)}
 	if operand != nil && len(destination.configuration) > 0 {
-		f.configuredLogs.Role(destination.configuration, analysis.ConfiguredDestination, m.evidence("credential_role_operand", operand), binding, f.conditions())
+		f.configuredRole(destination.configuration, analysis.ConfiguredDestination, operand, binding)
 	}
 	node, headers := pythonKeywordValue(m, call, kwNodes, kwValues, "headers")
 	var keys []string
@@ -96,6 +107,6 @@ func (f *pythonFlow) configuredOutbound(call, fn, operand *sitter.Node, destinat
 	}
 	sort.Strings(keys)
 	for _, key := range keys {
-		f.configuredLogs.Role(headers.fields[key].configuration, analysis.ConfiguredAuthorization, m.evidence("credential_role_operand", node), binding, f.conditions())
+		f.configuredRole(headers.fields[key].configuration, analysis.ConfiguredAuthorization, node, binding)
 	}
 }

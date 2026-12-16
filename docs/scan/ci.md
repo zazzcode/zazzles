@@ -2,6 +2,10 @@
 
 [Documentation index](../README.md) · [Running scans](running-scans.md)
 
+For what to run on pull requests and on a schedule, keeping reports private and the cost of
+judged scans, see [Run in CI or on a schedule](../automation.md). In a public repository, never
+upload these reports as artifacts: anyone can read them there.
+
 ## CI/CD artifacts
 
 Set `SCAN_FINDINGS_DIR` to a runner-local output root or pass `--output-dir`. Configure a
@@ -20,8 +24,9 @@ built and the target is checked out at `target/` with its entry file at `server.
     JUDGE_DECISION_MODEL: gpt-6-luna
   run: ./bin/scan --analyze --judge openai --entry server.ts target
 
-- name: Save scan reports
-  if: always()
+# Nothing checks that the repository is private. Set ZAZZLES_PRIVATE_ARTIFACTS only in a private repository.
+- name: Save scan reports (private repositories only)
+  if: ${{ always() && vars.ZAZZLES_PRIVATE_ARTIFACTS == 'true' }}
   uses: actions/upload-artifact@v7
   with:
     name: scan-findings-${{ github.run_id }}-${{ github.run_attempt }}

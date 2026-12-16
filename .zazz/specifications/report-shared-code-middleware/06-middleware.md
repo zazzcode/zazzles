@@ -239,4 +239,4 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 
 ## 13. Implementation and review change log
 
-No changes recorded.
+2026-12-16 · Independent design review · Sections 2–7 specify neutral registration facts, whole-pattern and receiver checks, positive application membership and old packet notices.

@@ -288,8 +288,11 @@ projection never opens a source file or reads a decision model.
 home. Replace `buildSharedCodeView` in `report/shared_code.go` and the matching `report.html` block. Keep transfer notes at affected problems and wrapper facts in a
 folded registration index, including entries with no uses. Preserve the existing shared place IDs for incoming links. No second list repeats card findings.
 
-`report/bundle.go` currently enriches before writing and `SARIF` enriches again. Give the bundle a renderer for an already prepared presentation. Preserve the
-standalone regeneration path for older exports on a copy. Do not overwrite a validated saved index, recompute statuses on native HTML, or change run publication and
+A fresh CLI bundle currently prepares records three times. `runAnalysisConfigured` calls
+`Enrich`, `writeBundle` repeats it and `SARIF` repeats it again. Text or SARIF on stdout
+can also trigger fresh work. In 04 prepare once, after final outcomes and before coverage.
+Pass an explicit prepared presentation through bundle and stdout renderers. Retain raw
+standalone entry points and regenerate older exports on a copy. Do not overwrite a validated saved index, recompute statuses on native HTML, or change run publication and
 read-back verification. A regenerated view must rebuild its derived membership from its own final records and explain the regeneration.
 
 ## 4. The report for people
@@ -358,7 +361,9 @@ returns. Use the same return link with or without script. Preserve fragment hist
 Use deterministic `review-` anchors from opaque IDs for routes, cards, problems and individual findings. Keep unique member anchors, linked claims, glossary and
 caller evidence. The existing `report-sort.js` only visits articles within entry rows. Extend filtering to all homes, links and disclosures. Show folded quiet
 counts even when details are filtered. Following a hidden target enables its filter, opens its ancestors and focuses the heading or summary. Filtering never changes
-the headline, conceals a mixed active group or strands a link.
+the headline, conceals a mixed active group or strands a link. Combine click and hash
+handling so each navigation reveals its target once. Visible jumps visit only the target
+and its ancestors. Reapply a global filter only when its state changes.
 
 ### Without scripts, on narrow screens and in print
 
@@ -512,6 +517,16 @@ dependencies once per use. Use existing deterministic order or fixed-width ID or
 comparisons. No nested scan over all routes per problem, all uses per group, all definitions per sink or all possible absent neighbors. For directory comparisons
 compute counts by subtraction from the eligible roster. Walk past recorded members only until ten examples are found. Each skipped member charges to a real edge.
 Measure reader validation and manifest publication too.
+
+Legacy wrapper arrays are a separate cost. `sharedSiblings` records unwrapped entries in
+each affected folder per wrapper. Even with indexed lookup, a thousand wrappers and two
+thousand unwrapped neighbors in one folder require two million sibling references. This
+already exceeds the one-million reference budget before new facts. Report this as a
+legacy limit. Preserve readable compatibility within budget and test bounded rejection.
+In 04 build sorted eligible lists once by directory and charge output to actual legacy
+references. In 03 use one linked folder roster for other wrappers. Never multiply these
+lists again for each card. Changing the saved wrapper representation needs its own
+versioned decision.
 
 Full digests cost space. For example 112 references to one 70-character function ID spend 7,840 bytes on the values alone. Store the definition once and no source
 text on cards. Compare this with the [packet measurements](research-scan-data.md#5-what-does-it-cost). The older caller fields can dominate the response even before

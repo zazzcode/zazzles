@@ -42,7 +42,7 @@ and [size settings](../../settings.yaml) apply per base. Estimates exclude fixtu
 | 01 | `report-settings` | `stage` | 38 | Documents and baseline | Scope round trip and request parity | Settings separated, rule 1 and packet v1 |
 | 02 | `report-functions` | `stage` | 33 | Documents and baseline | Four language forms, both readers | Definition references available independently of 01 |
 | 03 | `report-cards` | `stage` | 23 | 01 and 02 merged | ID partition and accessible links | New HTML and text, old JSON membership and SARIF |
-| 04 | `report-card-index` | `report-cards` | 44 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
+| 04 | `report-card-index` | `report-cards` | 48 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
 | 05 | `report-packet` | `report-card-index` | 29 | 04 | Old and compact packets, installed guidance | v2 available, no inferred middleware |
 | 06 | `report-middleware` | `report-packet` | 56 | 05 | Rule 3, old reports, uncertain chains | Both audiences get recorded middleware |
 
@@ -131,6 +131,8 @@ design differs from a straightforward move of today's rows.
   A historical row count is never a required count of new problems.
 - The Agent uses some access facts for validation. It loses them in projection. A Next.js
   stage can already have an order. The order of a whole middleware chain is still unknown.
+- A fresh bundle can call `Enrich` three times through CLI, bundle and SARIF. 04
+  reuses the prepared result and preserves the independent publication checks.
 - The existing packet repeats peers even without shared places. The published captures
   differ from the development measurements. Use paired measurements, never subtract them.
 - `ReadSavedPacket` also consumes the packet for review. Upgrade it in 05 to preserve
@@ -192,5 +194,12 @@ reviewed golden differences and measured before/after costs. No step hands off a
 
 ## Review record
 
-The review summary belongs here after the independent passes. The detailed working record
-stays local. Implementation reviews are separate.
+Independent reviewers inspected the documents, example pages and code sequentially.
+All used GPT-6.3 Astra with high reasoning. The detailed working record stays local.
+
+| Review | Finding and response |
+| --- | --- |
+| Correctness | Added environment qualifiers, concrete application membership, tests for uncertain route matches, missing renderer test files and packet compatibility at both cutoffs. Existing judged scope and access evidence stay untouched for replay. |
+| Report for people | Overlapping groups hid the unique caller count. Added a complete roster, distinct return targets and unknown reach wording. Retained the three-part structure. The examples depend on scripts, so their implementation is unsuitable for the standalone report. Review used HTML and data because local browser access was blocked. Live accessibility and print checks belong to 03. |
+| Maintainability | Kept framework names inside adapters, separated old fold prose from new messages and bounded setting rosters. Covered the review log reader and version-specific notices. Retained the closed v1 format to keep existing clients working. |
+| Memory and speed | Found three preparations per fresh bundle, repeated page walks and a legacy wrapper list that can exceed the reader budget. Specified one fresh preparation, indexed rosters, visible jumps without full filtering and separate stress lanes. Kept the wrapper wire format for compatibility and require explicit evidence of its limits. |

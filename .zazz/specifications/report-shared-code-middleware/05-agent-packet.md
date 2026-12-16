@@ -225,4 +225,4 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 
 ## 13. Implementation and review change log
 
-No changes recorded.
+2026-12-16 · Independent design review · Sections 3–7 now cover the saved review reader, bounded setting targets, peer cutoffs and a v2 schema that can accept 06.

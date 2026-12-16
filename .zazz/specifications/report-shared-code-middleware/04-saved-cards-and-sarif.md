@@ -52,7 +52,7 @@ explicitly scoped fixtures. M means modify and N means new.
 | M | `R/findings_test.go`, `scan/internal/judge/{sql_components,xss_component_reports}_test.go` | Reconcile affected SARIF assertions only. Preserve raw JSON, fold, assessment and request checks. |
 | M | `A/{analysis,shared_code,shared_code_check,homes,shared_code_test,homes_test}.go` | Emit compact links and verify known variants against the pure projection. |
 | M | `C/{shared_code,shared_code_test,packet_shared,wire_shape}.go`, `agent/cli/scan_packet_shared_test.go` | Validate coverage and handle versions independently. |
-| M | `R/{findings,shared_code,homes,saved,bundle,sarif,flows,grouping,outbound_grouping}.go` | Preserve native membership, prepare a bundle once and index result provenance. |
+| M | `R/{findings,shared_code,homes,saved,bundle,run_publication,sarif,text,flows,grouping,outbound_grouping}.go`, `scan/cli/{analysis,main_test}.go` | Preserve native membership, prepare a bundle once and index result provenance. |
 | M | `R/{bundle,sarif,shared_code,homes}_test.go`, `docs/scan/interpreting-results.md` | Identity migration, output and coverage. |
 | N | `C/card_index.go`, `C/card_index_test.go`, `R/sarif_homes_test.go` | Membership constraints and migration corpus. |
 | M | `A/{saved.go,saved_wire.go,saved_schema_test.go}`, `C/{wire_scan.go,wire_report.go,wire_shape_test.go}` | Native presence, reference accounting, schema and independent Agent validation. |
@@ -77,8 +77,17 @@ explicitly scoped fixtures. M means modify and N means new.
   Keep v1 packet response keys and prior role semantics. Recognize rule 2 with middleware
   still unrecorded. No silent upgrade of a saved artifact. Native views consume validated
   membership. Regenerated presentations rebuild on a copy and label the change.
-- Split prepared SARIF rendering from the public `SARIF` enrichment path. Call the former
-  in `writeBundle`, keeping read-back checks. One result per home problem. Do not merge across
+- Pass an explicit prepared presentation from `runAnalysisConfigured` through both bundle
+  variants, SARIF and text stdout. Keep public raw-report entry points for other callers.
+  Never infer freshness from nonempty findings. Build once before coverage. Retain all
+  mandatory read-back validation, native HTML from the validated pair and marker ordering.
+  Verify a single fresh preparation in each CLI mode, excluding independent validation.
+- Index eligible unwrapped entries once per folder in `sharedSiblings`. Deduplicate by ID
+  before traversal. Emit the original sorted sibling lists without scanning all entries per
+  wrapper. In `TestCardRoundTrip` compare exact wrapper counts, order and uses with the
+  parent, including repeated citations. Test the reference limit in `TestCardMutationCorpus`.
+  Do not truncate existing lists or raise limits.
+- For SARIF use prepared records. One result per home problem. Do not merge across
   local owners. In `TestSARIFHomeCoverage` split an old fold across homes and check each
   message uses only its own totals and origins. Keep original prose as member data.
   Keep distinct proof, rule, entry location and flow association by member,
@@ -139,7 +148,7 @@ Check `TestSARIFPreservesIncompleteAssessments`, `TestSARIFDoesNotInventRegistra
 and `TestSARIFSharedCode`. Decode results by property membership and compare against 03's
 partition. Exercise equal-status ties, a different outbound proof per caller, changed
 representative, one-to-many and many-to-one legacy cases. Assert no second enrichment by
-checking prepared-path calls in tests and verifying unchanged saved artifacts.
+counting CLI, bundle and stdout preparations separately from saved validation in tests and verifying unchanged saved artifacts.
 
 Start with a small synthetic application and the local stub pattern in `scan/cli/shared_code_test.go`. Pin a new capture alongside the legacy control. Feed identical bytes to `analysis.ReadSaved` and the Agent via `scan-inspect` and `scan-packet`, following `agent/cli/scan_packet_shared_test.go`. Mutate one relation at a time in an unpaired copy so a manifest digest failure cannot mask a reader bug. Also validate an intact pair. Reuse `TestSavedReportSchema`, `TestManifestClosedShapeAndAppliedScope` and the parity gates. Verify redacted diagnostics and no partial success.
 
@@ -200,4 +209,4 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 
 ## 13. Implementation and review change log
 
-No changes recorded.
+2026-12-16 · Independent design review · Sections 3, 4 and 7 pin renderer parity, missing fingerprint behavior and compatibility beyond the supported rules.

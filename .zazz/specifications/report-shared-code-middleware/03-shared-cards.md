@@ -71,7 +71,10 @@ explicitly scoped fixtures. M means modify and N means new.
 - Reuse `BuildReview`'s occurrence queues, `reviewAnchor` and `reviewClaimLinks`. Preserve each
   proof and incoming place target. Remove `buildSharedCodeView` and the old template section.
   Keep shared transfers as notes and wrappers as folded registration facts. Remove the old
-  first-route placement even if its group spans homes. Render aggregate prose only from
+  all-wrapper scan in `sharedOtherWrapperEntries`. Index folders and wrapper citations
+  once, keeping one addressable roster per folder with each entry's wrappers. Show totals
+  and a link for large comparison sets. Test sparse wrappers in `TestHomesOutputs`.
+  Remove the first-route placement even if its group spans homes. Render aggregate prose only from
   current members. Label a saved representative summary as original detail. In `TestHomePartition`
   split an old fold across homes and reject stale counts or origins in HTML and text.
 - Follow design section 4 for sort keys, quiet groups, coverage, language and navigation.
@@ -80,7 +83,9 @@ explicitly scoped fixtures. M means modify and N means new.
   Use native disclosure for evidence. Ensure each target exposes its problem, caller-specific
   outcome and return link. Keep the first ten usable without any initialization.
 - Keep one escaped offline document. Preserve the script hash and content policy. Adapt sorting
-  and filtering to the new sections. Preserve native history, hash on initial load, focus,
+  and filtering to the new sections. Use one delegated navigation path. Coalesce a click
+  and its hash change. Resolve visible links by target and ancestors without running a
+  global filter pass. Reapply filters once only when their state changes. Preserve native history, hash on initial load, focus,
   keyboard access and print. Render all memberships in text, with stable local cross-references.
   Keep the bundle notice on stderr and raw JSON clean.
 
@@ -151,7 +156,8 @@ Visit caller 11 at both lines of a shared roster and return directly from each s
 Reload both deep links. Repeat with quiet filters, keyboard
 alone and a screen reader. Record announced names, focus, Back, task outcomes and browser.
 Repeat at 320 CSS pixels and 200% zoom and without script. Inspect print preview for missing
-or clipped memberships. Check code-only horizontal scrolling and no network requests.
+or clipped memberships. Record filter traversals on ten visible jumps (zero full passes),
+a hidden jump (at most one) and one filter change (one). Repeat on the large closed page. Check code-only horizontal scrolling and no network requests.
 
 **Use and cost** · Time construction, encoding, open, expansion and return. Count edges,
 DOM nodes and roster copies. Avoid full-set comparisons per link and extra source reads. Run [00](00-performance.md#7-test-strategy) before and after.
@@ -208,4 +214,4 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 
 ## 13. Implementation and review change log
 
-No changes recorded.
+2026-12-16 · Independent design review · Sections 3, 4 and 7 separate saved fold prose from current totals and require a unique caller roster with distinct return targets.

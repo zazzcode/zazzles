@@ -190,4 +190,4 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 
 ## 13. Implementation and review change log
 
-No changes recorded.
+2026-12-16 · Independent design review · Preserve an environment or mount on qualified settings, including session cookies. Sections 4 and 7 add the evidence and tests.

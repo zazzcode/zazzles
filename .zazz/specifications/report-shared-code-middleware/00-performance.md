@@ -62,7 +62,7 @@ resource monitoring or missing parent binaries. Continue unaffected checks and r
 | ID | Observable result | Check |
 | --- | --- | --- |
 | P1 | Each pair identifies its two builds, identical input and configuration, execution order and limits. | Pair audit |
-| P2 | Raw times, peak RSS, byte counts, sample counts and stops are recorded, with both incremental and cumulative deltas. | Cost matrix |
+| P2 | Raw times, peak RSS, byte counts, sample counts and stops are recorded, with parent deltas for each step and original-to-final deltas at 06. | Cost matrix |
 | P3 | Functional differences match only the step contract. IDs, request parity, member coverage and evidence remain intact. | Membership audit and the assigned step's named tests |
 | P4 | Large and doubled cases expose scaling, including isolated page and packet work. | Growth check |
 | P5 | Each signal has a cause or documented uncertainty and an action. A measured improvement, rejected experiment or reason no safe opportunity exists is recorded. | Cost review |
@@ -99,7 +99,10 @@ Use a private inspection request with sorted entry IDs or work IDs from that cap
 new v2 versus v1 as a migration comparison, separately from like-for-like v1. Never reuse
 work IDs across different byte streams. Use a monotonic timer for UI interactions, record
 the event that ends each timer, use the same browser profile and viewport, and time no
-network work. A blocked UI measurement is unmeasured. Identify unavailable lanes explicitly.
+network work. For new actions such as the first card jump, record absolute cost until
+both builds support that action. Use same-record navigation tasks as a separately labelled
+comparison. Measure ten visible jumps, a hidden-target reveal and a filter change. Count
+filter traversals separately from cold opening. A blocked UI measurement is unmeasured. Identify unavailable lanes explicitly.
 
 **Membership audit.** Compare every use and finding by ID, status, entry and invocation,
 including grouped members. Verify protocol bytes on the step's local stub corpus. Reconcile
@@ -108,10 +111,21 @@ measure a fresh pair rather than treating historical figures as the base.
 
 **Growth check.** Use synthetic records owned by the feature tests. Compare 2,000 and 4,000
 entries at constant degree, then increase memberships per entry at fixed entry count. Include a
-single shared function, a sparse folder with many registrations and up to 100,000 records within
-the safety bounds. Count visits or allocations in the changed path and plot or tabulate time
+single shared function and a sparse folder with many registrations. Exercise up to 100,000
+lightweight records in memory in the feature's projection tests, separately from the largest
+pinned end-to-end corpus both readers accept. Respect the 512 MiB findings and reference
+budgets and the scan limits. Record attempted and actual sizes and reasons for stopping.
+An overflow tests a boundary and supplies no successful growth measurement. Count visits or allocations in the changed path and plot or tabulate time
 and bytes per record and per edge. Separate sort overhead. Investigate repeated source reads,
 per-entry rescans and materialized complements. A time ratio by itself cannot prove complexity.
+
+**Legacy stress control.** Vary wrapper count and unwrapped neighbors independently.
+Count saved wrapper use links and sibling IDs separately from new middleware links.
+Check a small accepted pair first. For 1,000 wrappers with 2,000 common unwrapped neighbors,
+the expected two million sibling references already exceed the existing reader budget.
+Use a bounded synthetic budget test and arithmetic for that case, never a full oversized
+scan. Verify documented reader rejection, no false success and no expansion of the
+legacy lists into repeated report markup. Report the limit separately from candidate growth.
 
 **Cost review.** For each metric show the five raw values, median, range, maximum observed
 RSS, exact artifact bytes and `100 × (candidate − base) / base`. Use absolute change when
@@ -176,3 +190,6 @@ with evidence and corrections. Change nothing.”
 
 2026-12-16 · Owner direction · Sections 4, 6 and 7 use 5% for investigation and require
 checking for improvements. The resource stops remain in force.
+
+2026-12-16 · Cost review · Sections 6 and 7 separate legacy fan-out, new actions and
+bounded projection tests from comparable end-to-end measurements.

@@ -39,7 +39,7 @@ Each item starts when the owner assigns it.
 |---|---|---|
 | 1 | **Detection plan:** one level of detection in JavaScript, TypeScript, Python and PHP | **Planned.** Specifications only, in pull request [#244](https://github.com/zazzcode/zazzles/pull/244), not merged. See [below](#detection-plan) |
 | 2 | **Dependency Audit** | Yarn and Bun, services and base images. [Series](../specifications/audit/README.md) |
-| 2 | **First release** of `scan` and `audit` for macOS and Linux | No specification yet. The owner merges to `main` and tags |
+| 2, at the same time | **First release** of `scan` and `audit` for macOS and Linux | No specification yet. The owner merges to `main` and tags |
 | 3 | **Remediation Framework** | [Contracts](../specifications/agent/README.md): Python, PHP and the qualifications that the signed workflow still lacks |
 | 4 | **npm library scanning** | [Waypoints](#before-library-scanning) |
 
@@ -59,7 +59,8 @@ from source: of 446 known weaknesses 218 were found, 21 stayed in Review and 17 
 are forms, languages or kinds without a check. The plan has three packages, and work can stop after any of them:
 
 1. **Following code.** Records that vanish because the scanner stops reading: choice statements, callbacks, loops, helpers, and entries
-   registered in another module. Scan time comes first: 26 optional filters in one Python or PHP handler take over a minute today.
+   registered in another module. Scan time comes first: 26 optional filters in one handler take a minute or more today
+   ([Python](../../docs/scan/python-support.md), [PHP](../../docs/scan/php-support.md)).
 2. **Records and access.** Who may act on a record that the request chooses.
 3. **Check families.** Most of the [families without Python support](../../docs/scan/python-support.md#families-without-python-support),
    and the same rule in all languages.
@@ -94,7 +95,7 @@ Every row is an implemented subset on `stage`. What is read in which language an
 [detection capabilities](../../docs/scan/detection-capabilities.md); the families and their protocols are in the
 [analyzer table](../architecture/analysis-packs.md#current-implementation-status).
 
-### Merged since 2026-11-28
+### Main functionality merged since 2026-11-28
 
 | Functionality | What it gives | Pull requests | Reference |
 |---|---|---|---|
@@ -102,6 +103,8 @@ Every row is an implemented subset on `stage`. What is read in which language an
 | Checks of saved reports | A saved report is validated before it is used, and old reports can be exported again | [#167](https://github.com/zazzcode/zazzles/pull/167) | [Reading a saved report](../architecture/saved-results.md#reading-a-saved-report) |
 | Run manifest | `--run-manifest` records what was read, selected, judged and not covered | [#169](https://github.com/zazzcode/zazzles/pull/169), [#171](https://github.com/zazzcode/zazzles/pull/171), [#177](https://github.com/zazzcode/zazzles/pull/177), [#185](https://github.com/zazzcode/zazzles/pull/185), [#205](https://github.com/zazzcode/zazzles/pull/205) | [Run manifest](../architecture/saved-results.md#run-manifest) |
 | Work with saved evidence | `remediate` inspects, compares and verifies runs and hands one item to an implementer | [#179](https://github.com/zazzcode/zazzles/pull/179), [#181](https://github.com/zazzcode/zazzles/pull/181), [#183](https://github.com/zazzcode/zazzles/pull/183), [#206](https://github.com/zazzcode/zazzles/pull/206), [#208](https://github.com/zazzcode/zazzles/pull/208), [#211](https://github.com/zazzcode/zazzles/pull/211) | [Saved evidence](../../docs/agent/code-scan-evidence.md) |
+| Every caller in offline reports | A report names each entry that reaches an operation | [#178](https://github.com/zazzcode/zazzles/pull/178) | [Saved results](../architecture/saved-results.md) |
+| Declared logging privacy | A project declares which logging operations protect private data, for one caller | [#190](https://github.com/zazzcode/zazzles/pull/190) to [#193](https://github.com/zazzcode/zazzles/pull/193) | [Logging](../architecture/sensitive-data-logging.md) |
 | MongoDB observations | The scanner states what the lines show about a value that reaches a MongoDB call, and sends it with the question | [#209](https://github.com/zazzcode/zazzles/pull/209), [#226](https://github.com/zazzcode/zazzles/pull/226) | [Query judgment](../architecture/query-judgment.md) |
 | Model confidence | The answer, its probability and the confidence stand beside each finding and decide no finding | [#225](https://github.com/zazzcode/zazzles/pull/225) | [Probability and confidence](../architecture/decisions.md#probability-and-confidence) |
 | Repair strategies | Each finding names the pattern that repairs it | [#225](https://github.com/zazzcode/zazzles/pull/225) | [Repair strategies](../architecture/decisions.md#repair-strategies) |
@@ -162,7 +165,7 @@ These are goals, not approved work. Where the detection plan covers one, that pl
 | Drupal | Routes and render arrays ([phase 9](../specifications/scan/architecture-phase-9-drupal.md)) |
 | Authorization and mass assignment | Symfony voters, custom authenticators, forms and the serializer; ownership in plain PHP |
 | Upload adapters | `express-fileupload` and Starlette |
-| Databases | Other NoSQL databases, each with its own measured run |
+| Databases | Other NoSQL databases and MongoDB in Python, each with its own measured run |
 | Python | Links from an API to the browser for XSS |
 | Cookies, sessions, headers, weak randomness | Requirements that the source establishes, with safe controls |
 | Secret scanning | Committed secrets, apart from public keys, placeholders and test data |
@@ -171,6 +174,8 @@ These are goals, not approved work. Where the detection plan covers one, that pl
 | Baselines and severity gates | An identity of findings that survives edits, and a gate in CI |
 | General quality inspection, public packs, team standards | [Proposal](analysis-pack-mvp.md) |
 | More entries and languages | Queues, and languages such as Go, each with its own contract |
+| Dependency Audit | SARIF output |
+| Remediation skills | Test setup for projects without tests, and guidance for deprecated APIs |
 | Findings of other tools | An adapter that keeps their identity and evidence |
 | Unseen applications | Measurements on code that was not used for development |
 | XXE | Deferred by the owner (2026-11-16) |

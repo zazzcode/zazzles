@@ -190,7 +190,8 @@ result, and a question that stays open becomes Review, never a safe result.
 ### Quick start
 
 [Build `scan`](docs/scan/getting-started.md), put it on your PATH and
-[set the key of one provider](docs/scan/decision-models.md#credentials-and-local-environment). If you also
+[set the key of one provider](docs/scan/decision-models.md#credentials-and-local-environment). The example uses OpenAI;
+with a Gemini key write `--judge gemini`. If you also
 update dependencies, do that first and scan the updated revision.
 
 ```bash
@@ -241,8 +242,8 @@ things differ:
 
 - **The judgment.** Rule-based scanners decide with rules that someone wrote. Code Scan asks a decision
   model whether the code around the operation, such as your own validator, protects it.
-- **The libraries.** It records SQL text that reaches any call, and calls on a MongoDB client traced to
-  the package, without a list of drivers or methods. Other operations still need a library or
+- **The libraries.** It records SQL text that reaches any call, and in JavaScript and TypeScript calls on a
+  MongoDB client traced to the package, without a list of drivers or methods. Other operations still need a library or
   framework that it knows.
 - **The report.** Open questions and protections are shown beside the findings, each with its source.
 

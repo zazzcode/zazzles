@@ -25,10 +25,12 @@ So the work is divided:
 
 1. **The scanner records facts.** It parses the source, follows values into an operation and records the checks, the
    source lines and everything that it could not follow.
-2. **A decision model answers closed questions** about that evidence. It chooses from a fixed list of answers. It adds no
-   facts, and text in the scanned source is data for it, not an instruction.
-3. **The scanner checks the answers** against the evidence and sets the result. A missing fact stays missing, however
-   sure the model is.
+2. **A decision model answers closed questions** about that evidence. It chooses from a fixed list of answers, and text in the
+   scanned source is data for it, not an instruction.
+3. **The scanner checks the answers** against the evidence and sets the result. For some open questions the
+   model may name a chain of evidence that is already in the request. The scanner verifies it, and such a fact never
+   makes a record Protected, unless the scanner itself knows that every place that stores the value is closed
+   ([model-resolved records](scan/interpreting-results.md#model-resolved-records)).
 
 The model takes part in the judgment. It does not only describe an alert that a rule already raised. A few results need
 no model, for example SQL text built from a request value, which is a poor practice by itself.
@@ -161,6 +163,7 @@ Some checks already report a poor practice without proof of an exploit, such as 
 requirement its own form declares. The same evidence rules could serve wider standards: name the requirement, supply the code, judge whether it is
 met. A general quality check and standards that a team selects are planned and do not exist. A model's own knowledge of
 good code is not a standard, so such a finding would need a named requirement.
+Zazzles's own development standards are never applied to the scanned code.
 [Proposal](../.zazz/project/analysis-pack-mvp.md#security-code-quality-and-engineering-hygiene)
 
 ## What is known, and what remains to establish

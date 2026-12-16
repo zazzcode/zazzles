@@ -125,7 +125,7 @@ Regression: `TestSwitchAndLoopBodies` and the PHP `switch` tests keep their resu
 
 ## 9. Measurement
 
-New records, and records whose sources grew: at most 30 requests, standard pass rule.
+New records, and records without a source that gained one: at most 30 requests, standard pass rule.
 
 ## 10. Documents
 

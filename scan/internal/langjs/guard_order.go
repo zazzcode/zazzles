@@ -157,8 +157,16 @@ func (s *moduleSet) plainUse(m *sourceModule, id *sitter.Node, seen map[string]b
 	p := id.Parent()
 	switch p.Kind() {
 	case "member_expression":
-		call := p.Parent()
-		return call.Kind() == "call_expression" && sameNode(call.ChildByFieldName("function"), p) && registersOn(textNode(p.ChildByFieldName("property"), m.src))
+		// The result of a registration is the router again. So the chain of
+		// registrations has to be a statement: r.get('/a', h).listen(80) opens it.
+		for p.Kind() == "member_expression" {
+			call := p.Parent()
+			if call.Kind() != "call_expression" || !sameNode(call.ChildByFieldName("function"), p) || !registersOn(textNode(p.ChildByFieldName("property"), m.src)) {
+				return false
+			}
+			p = call.Parent()
+		}
+		return p.Kind() == "expression_statement"
 	case "variable_declarator":
 		return sameNode(p.ChildByFieldName("name"), id)
 	case "assignment_expression":

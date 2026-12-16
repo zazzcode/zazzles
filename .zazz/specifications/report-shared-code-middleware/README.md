@@ -16,8 +16,27 @@ work together and still check each caller separately.
 
 | Part | What changes | Where to review it |
 | --- | --- | --- |
-| A · Saved scan results and repair Agent | Record the enclosing function, its shared operations and their callers. Carry those relationships into a compact repair packet. | [Research](research-scan-data.md), [data contract](design.md#2-data-contract) and [packet](design.md#agent-packet) |
+| A · Saved scan results and repair Agent | Record the enclosing function or method, its shared operations and their callers. Carry those relationships into a compact repair packet. | [Research](research-scan-data.md), [data contract](design.md#2-data-contract) and [packet](design.md#agent-packet) |
 | B · Report for people | Explain each problem once. Show which problems belong to the route and which it shares. Keep the same membership in HTML, text and SARIF. | [Page design](design.md#4-the-report-for-people) and [other outputs](design.md#5-other-outputs) |
+
+### What counts as shared code?
+
+Start with the **operation**, the exact place in the source that a record describes.
+For ordinary code, two distinct recorded entries reaching that operation make it shared.
+When we know the **enclosing callable** (the function or method containing it), one card
+holds the shared operations from that definition. Without a reliable name, keep one card
+per shared operation. The [home rules](design.md#3-assigning-homes-and-counting-problems)
+also handle included pages and settings.
+
+For example, 20 routes reach an operation in `OrderService.calculateTotal()` and 10 of
+those routes also reach an operation in `OrderService.sendReceipt()`. Show two cards with
+20 and 10 callers respectively. Grouping by the service or a shared object would imply
+that all 20 routes send receipts. A line reached by only one route stays with that route,
+even if it is in the same method.
+
+The same rule works for a utility function, a method on an object, a service method or
+a callback. The [language design](design.md#shared-code-across-languages) explains how
+adapters supply those facts and how future languages fit.
 
 ### Why settings and middleware appear in this plan
 
@@ -87,7 +106,7 @@ and caller membership.
 | --- | --- | --- | --- |
 | [00 · Performance](00-performance.md) | A smaller file can still take longer to open. Measure both. | Establish cost before 01 and 02, repeat for every change and compare the integrated build with the original. | Measure opening and navigating the page and reading the exports. No product change. |
 | [01 · Scope of application settings](01-app-wide-settings.md) | Four project settings look like problems in one admin route. | Add normalized scope and proven project membership. Both readers validate. The packet still has its old shape. | Settings come first in HTML and text. Individual mounts stay local. |
-| [02 · Functions](02-functions.md) | Two lines in one function can look unrelated. | Save one named definition and references from its uses. Both readers validate it. | JSON readers can identify the enclosing function. Existing pages and packets are unchanged by this step. |
+| [02 · Functions and methods](02-functions.md) | Two lines in one function can look unrelated. | Save each named enclosing definition once and reference it from its uses. Both readers validate it. | JSON readers can identify the enclosing function. Existing pages and packets are unchanged by this step. |
 | [03 · Cards](03-shared-cards.md) | A different outcome can be hard to find under the first route. | Compute homes in memory using the first two steps. Keep the saved shared rule at 1. | HTML and text show the three totals, cards, caller evidence and route links. |
 | [04 · Saved cards](04-saved-cards-and-sarif.md) | Tools need the same membership and counts as the page. | Rule 2 publishes the same memberships. Both readers reject broken references and incomplete cards. | SARIF groups across outcomes and preserves caller detail. HTML uses validated saved membership. |
 | [05 · Packet](05-agent-packet.md) | Repeated peers obscure which callers need separate checks. | A v2 request brings homes, callers, scope and existing access facts into a compact response. Keep v1. | Installed guidance explains the evidence, limits and one-by-one checks. |
@@ -194,7 +213,8 @@ peak memory even when an earlier implementation would have been acceptable.
 | Question | Decision and reason |
 | --- | --- |
 | Save cards in 03? | Use one projection in 03 and publish it in 04. Each new wire field lands with both readers. |
-| Unknown function? | One operation per fallback card. A filename would collapse unrelated work. |
+| Shared object or service? | Use a qualified method name for context. Never assign an entire object's callers to a method. Runtime instance tracking and service-wide grouping are outside scope. |
+| Unknown function or method? | One operation per fallback card. A filename would collapse unrelated work. |
 | Groups of routes? | Put them under settings with their qualifier and proven members. Keep uncertain scope in a separate subsection with no effect attributed to callers. |
 | Several applications? | Partition by proven application root. Unknown ownership remains explicit. Never use the first invocation or `instance_id` as deployment proof. |
 | Pass-through helpers? | Attach value-path notes. Only an operation can earn a problem home. |

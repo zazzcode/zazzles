@@ -131,6 +131,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 03.8 | All internal fragments are unique and resolve, including quiet callers, claims, transfers and an eleventh route. Hostile labels render literally. No remote resource or second shared section. | `TestHomeFragments`, existing `TestSharedCodeHostileText` and `TestHTMLSharedCodeGolden` |
 | 03.9 | Tasks work with keyboard and screen reader, narrow viewport, script off, print and filters. | Navigation audit |
 | 03.10 | Native saved export, bundle and text agree on membership. Rule 1, old groups and SARIF bytes stay stable for the same input. | `TestHomeOutputParity` and existing `TestSharedCodeExportPaths` |
+| 03.11 | Two operations in different methods of one service have 20 and 10 distinct callers. Two aliases of one definition share a card. A single-caller line remains local. Unrelated same-named methods remain distinct. | `TestHomeServiceMethods` |
 | 03.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 03.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 
@@ -146,6 +147,12 @@ checks for unaffected sections. Adjust intentional layout assertions in `TestHTM
 `TestGroupedCallerNavigation` and `TestReviewSampleCounts` with an explicit reconciliation.
 Test mixed statuses, multiple origins, secondary types, anonymous and named sites, local
 work in a shared function, two applications and equivalent labels on distinct entries.
+
+In `TestHomeServiceMethods` start from the [service example](design.md#shared-code-across-languages).
+Use equivalent recorded relations from the four current language forms. Change the display
+names and separators while keeping IDs fixed. Assert identical home assignments, caller sets
+and totals across those label changes. Test an unknown holder at two different operations
+in the same file. No language-specific case belongs in the home projection.
 
 **Caller audit.** Replay matching reviewed captures where available. Otherwise build the stated
 distributions with neutral fixtures and a local stub. Label reconstructed evidence. For the

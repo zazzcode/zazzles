@@ -177,7 +177,10 @@ set via `sharedPacket`'s pattern. Verify directory conservation after expansion,
 repeated links, a selected member past each cutoff, duplicate labels, an empty selection
 result and a held capture. In `TestPacketV2Scope` include two applications, 129 additional
 members, one selected member beyond the cutoff and two settings reusing one group.
-Expand references and verify reach totals, omitted counts and unchanged selection. Repeat with pinned old inputs and compare v1 via `checkSharedResponse`.
+Expand references and verify reach totals, omitted counts and unchanged selection.
+In `TestPacketV2LocalFunction` use the [two-method service](design.md#shared-code-across-languages).
+A single-item selection includes same-definition context. Merely sharing the service
+never adds the second method's callers. Keep any independently recorded links intact. Repeat with pinned old inputs and compare v1 via `checkSharedResponse`.
 Run a separate sample audit on matching evidence for 05.1–05.3 or identify reconstructed
 counts. Check hostile and oversized labels, invalid selector ordering, malformed known
 indexes, mismatched pins and no stdout leakage. Exercise fresh installed guidance.

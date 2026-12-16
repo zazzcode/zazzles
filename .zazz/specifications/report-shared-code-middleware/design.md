@@ -28,6 +28,50 @@ verification history. No card confers protection or closes work. No additional m
 For example, 70 outbound records and 42 logging records can describe **two problems in one function reached by 42 routes**. A page with two separate operations in
 the same file may instead need two cards. The deciding fact is the enclosing definition.
 
+### Shared code across languages
+
+**Why we need this.** A class, object, service or module may contain several independent
+operations. Two callers can use the same service without executing the same method.
+Conversely, two different objects can run code from the same definition. A common
+report needs a rule based on the code that the scan actually recorded.
+
+| Concept | Question it answers | Evidence used |
+| --- | --- | --- |
+| Entry | Which route, event or other entry reached this operation? | Recorded entry ID, even when labels coincide. |
+| Operation | Which exact part of the source do these records describe? | File, revision digest and byte range. Sharing is decided here. |
+| Enclosing callable | Which function or method contains the operation? | The innermost supported named definition. Its identity groups shared sites on a card. |
+| Owner | Where is that callable declared? | A class, object binding, service, module, receiver or type can qualify the display name when the adapter can prove it. |
+| Registration | How is a callback associated with an entry? | A recorded registration edge. A handler or middleware registration by itself never transfers ownership of another operation. |
+
+The technical term **callable** includes a function, method or bound closure. For readers
+prefer “function or method” or the actual qualified name. The saved `functions` table
+and `function_id` in section 2.2 refer to enclosing callables. Keep these separate from
+the existing `Callable` and `DispatchBinding.CallableID` in `scan/internal/analysis/entries.go`,
+which describe dispatch to an entry handler. The handler and enclosing method can differ.
+No new owner ID, class directory, runtime object identity or service graph is needed.
+
+| Language context | Illustrative source label | How the rule applies |
+| --- | --- | --- |
+| JavaScript and TypeScript | `calculateTotal` or `OrderService.calculateTotal` | A bound function or method has one source definition, even if callers use aliases. |
+| Python | `calculate_total` or `OrderService.calculate_total` | A module function and a class method stay distinct. |
+| PHP | `calculateTotal` or `OrderService::calculateTotal` | The declaring method can label a card even when the entry is a separate controller. |
+
+**Future design considerations only.** A Go receiver method, an overloaded Java method,
+a Rust associated function or trait implementation, and a Ruby instance or class method
+can all be described as callables. These examples do not add language runners, tests,
+delivery steps or commitments. An adapter supplies the precise definition and a useful
+label. Shared logic never parses separators, requires a class, uses an object address
+or chooses an implementation from the name of an interface. Overloads, overrides and
+same-named definitions remain separate by source identity. An unresolved dispatch cannot
+create a caller link. Where only the operation is known, retain its exact-site fallback.
+
+**Worked example.** Suppose 20 entries reach the same operation in one service method.
+Ten of them reach another operation in a second method. Show two cards with 20 and 10
+entries. If the first method also has a line reached only by one caller, link to that
+caller's local work without inflating either shared roster. Two different instances
+using the same implementation retain each caller's separate evidence and outcomes.
+These counts describe recorded uses, never every invocation of the service.
+
 ## 2. Data contract
 
 The examples are fragments. Short strings such as `u1` and `e1` stand for existing IDs. Digests and digest-based IDs are abbreviated. All file coordinates are
@@ -98,7 +142,7 @@ Save definitions once in optional `functions`. A use can reference one with `fun
 }
 ```
 
-Use the smallest named definition enclosing the entire sink in the same file and revision. For a method, qualify with its declared class. A uniquely bound local
+Use the smallest named definition enclosing the entire sink in the same file and revision. For a method, qualify with its proven declaring owner where available. A uniquely bound local
 arrow, lambda or closure can take its declaration's name. A bare anonymous callback is no reason to move a handler's work to the wrapper that receives it. Stop at
 an unnamed callable boundary if the outer name would credit an unrelated body. No unique holder, top-level code or unavailable syntax means no reference. A present
 table with no reference means “Function unknown or outside a named function”. An absent table means “Function not recorded”.

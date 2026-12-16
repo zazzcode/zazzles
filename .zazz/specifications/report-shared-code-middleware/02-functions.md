@@ -1,4 +1,4 @@
-# 02 · Record the function around an operation
+# 02 · Record the function or method around an operation
 
 Shared code in Code Scan results · A · 2026-12-16. The project owner is the deliverable
 owner. One tracked contract, one future draft from `report-functions` to `stage`, human merge
@@ -74,8 +74,9 @@ explicitly scoped fixtures. M means modify and N means new.
 
 ## 4. Decisions
 
-- Record the declaration name or a single directly assigned identifier. Include a method's
-  declared class with the language's familiar separator. Retain a qualified name as display
+- Follow the [language-independent terms](design.md#shared-code-across-languages).
+  Record the declaration name or a single directly assigned identifier. Include a method's
+  proven declaring owner with the language's familiar separator when available. Retain a qualified name as display
   text. Names alone collide across files and nested scopes.
 - Use the function node span, including its signature. For a bound expression take the name
   from the enclosing binding and the span from the expression. Ignore call-site aliases and
@@ -123,7 +124,10 @@ change log before a material change. A cost signal alone calls for investigation
 
 Use the JS, Python and PHP `scan/cli/testdata/shared-code/` forms plus synthetic TS bindings.
 Where current analysis emits no use for a language form, test naming against a parsed span
-in the adapter. Do not add discoveries to satisfy the test. Include identical names, nested
+in the adapter. Include two service methods with different callers and same-named methods
+on different types. Assert qualified labels, separate span identities and unchanged dispatch
+in `TestOperationFunctionJourney`. Compare the same relationship across JavaScript,
+TypeScript, Python and PHP with neutral records where necessary. Do not add discoveries to satisfy the test. Include identical names, nested
 definitions, a wrapper, no helpers in context, synthetic inline locations and a multiline sink.
 Keep an independently pinned capture with no table. In the TS journey assert one name,
 two spans and the same ID at both without opening the target during export. Reuse existing

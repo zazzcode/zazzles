@@ -92,7 +92,7 @@ Follow [how samples are refreshed](../../../../docs/samples/README.md#refresh-as
 - **Sample catalog** (`.zazz/project/vulnerable-sample-apps.md`): commits, roles, and which applications were used in development.
 - **Evaluation record**: the tables of sections 4 and 5 in `.zazz/evaluation/`, without copied source beyond what the samples publish.
 - **Learnings**: one page in the [learnings folder](../../../learnings/detection-generalization/README.md): which general rule replaced which specific code, what each experiment showed, what did not work, and what is not measured.
-- [Scanner comparison](../../../../docs/scan/scanner-comparison.md) if its numbers change. [Detection capabilities](../../../../docs/scan/detection-capabilities.md) and the [inventory](inventory.md) say what holds now.
+- The [scanner comparison record](../../../evaluation/scanner-comparison.md) and its [short page](../../../../docs/scan/scanner-comparison.md) if their numbers change. [Detection capabilities](../../../../docs/scan/detection-capabilities.md) and the [inventory](inventory.md) say what holds now.
 
 ## 8. Summary and the next step
 

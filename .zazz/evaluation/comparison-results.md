@@ -1,6 +1,6 @@
 # Scanner comparison — run record
 
-**2026-11-24.** How the [scanner comparison](../../docs/scan/scanner-comparison.md) was produced.
+**2026-11-24.** How the [scanner comparison](scanner-comparison.md) was produced.
 The numbers live in that page and are not repeated here. This record gives the tools, the
 inputs, the counting rules and the commands, so the tables can be reproduced.
 Contract: [hardening lane, branch 2](../specifications/scan/juiceshop-nextjs-hardening-2.md).
@@ -15,7 +15,7 @@ earlier comparison.
 
 | Document | Holds |
 |---|---|
-| [Scanner comparison](../../docs/scan/scanner-comparison.md) | The summary: one table per application, false positives, totals by class |
+| [Scanner comparison](scanner-comparison.md) | The full results: one table per application, false positives, totals by class. The [short page for users](../../docs/scan/scanner-comparison.md) has the totals |
 | [Semgrep results](semgrep-results.md) | Semgrep CE run identity, rule packs and hashes, results by rule |
 | [Bearer results](bearer-results.md) | Bearer build and rule revision, results by rule |
 | [Comparison history](comparison-history.md) | The 2026-10-31 and 2026-11-01 results and the authored-controls comparison |

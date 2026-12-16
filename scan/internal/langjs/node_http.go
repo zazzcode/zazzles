@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	"fmt"
 	"slices"
 	"sort"
 	"strings"
@@ -103,16 +104,25 @@ func (s *moduleSet) nodeRoute(out *analysis.AnalysisReport, m *sourceModule, cal
 	if methodNode != nil {
 		methods = nodeMethods(methodNode, m.src)
 	}
-	if !ok || h == nil || len(methods) == 0 || methods[0] == "" || !server.runsWith(m, call) {
+	if !ok || h == nil || len(methods) == 0 || methods[0] == "" || !s.runsBesideName(m, object, call) {
 		unresolved("route needs literal method/path and a handler")
 		return
+	}
+	hm := m
+	if local, refs := s.localFunction(m, h); h.Kind() == "identifier" && local && len(refs) == 1 {
+		hm, h = refs[0].m, refs[0].n // a handler that the plugin defines itself
 	}
 	full := server.path(path)
 	receiver := textNode(object, m.src)
 	for _, verb := range methods {
 		r := analysis.Route{ID: m.file + ":" + receiver + ":" + verb + ":" + full + server.id(), Method: verb, PathPattern: full, Framework: framework, Registration: parse.Span(m.file, call)}
+		if id := fmt.Sprintf("%s:%d", r.ID, call.StartByte()); s.servers.ids[id] {
+			continue // two ways of one server to this call
+		} else {
+			s.servers.ids[id] = true
+		}
 		before := len(out.Entries)
-		s.analyzeHTTPHandler(out, m, m, r, routeRegistration{call: call, first: 1, server: server}, receiver, server.binding, path, server.prefix, nil, h)
+		s.analyzeHTTPHandler(out, m, hm, r, routeRegistration{call: call, first: 1, server: server}, receiver, server.binding, path, server.prefix, nil, h)
 		if server.openPrefix && len(out.Entries) > before {
 			e := &out.Entries[len(out.Entries)-1]
 			e.Gaps = append(e.Gaps, analysis.Gap{Kind: "dynamic_path", Detail: "the prefix of a plugin is not read; the path is shown without it", At: parse.Span(m.file, call)})

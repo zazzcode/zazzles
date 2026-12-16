@@ -25,26 +25,32 @@ const init = async () => { const server = Hapi.server(); server.route({ method: 
 ## Behavior
 
 1. **A server is followed from the call that makes it.** What a name means is decided by the one resolver of names, so a name in another
-   function is another value. There is no search for names that look like a server.
+   function is another value. There is no search for names that look like a server. `const app = build()` is the server that `build` returns.
 2. **It goes on in each function of the project that gets it:** the plugin that `register` gets, and a function with the server as an
-   argument. In a plugin the first parameter is the server. A package function that wraps exactly such a function is read through.
+   argument. In a plugin the first parameter is the server.
 3. **The prefix of each `register` call is joined to the path.** `/` under a prefix is the prefix itself. A prefix that is not a literal
-   keeps the entry and adds the gap `dynamic_path`.
+   with a `/` at its start keeps the entry and adds the gap `dynamic_path`. A plugin behind `fastify-plugin` gets no prefix.
 4. **The evidence** of a route shows the call that makes the server and each `register` call on the way. Two registrations of one
    plugin give two entries with their own IDs. IDs and evidence of routes on a server at the top level do not change.
-5. **Hooks:** those of the own plugin and of each server above it. The hooks of a Fastify plugin stay in it, unless a package function
-   wraps it. A plugin under a condition, or one that is not read, gives `http_hook_unresolved`.
-6. **A plugin that is not read gives one gap at its `register` call,** also one of a package. There is no list of packages: some of
-   them load route files of the project.
-7. **A server of which no route and no plugin is found gives one gap where it is made.** This covers the forms that nobody thought of.
-8. Bounds: 8 plugins inside each other and 512 servers; behind them stands the gap of rule 6. A plugin that registers itself is read once.
+5. **Hooks:** those of the own plugin and of each server above it. The hooks of a Fastify plugin stay in it, unless `fastify-plugin`
+   wraps it. A hook counts only when it surely runs before the route or the `register` call, by the rule for
+   [Express guards](express-dropped-routes.md#behavior-guards), rule 9. Otherwise the record has the gap `http_hook_unresolved`.
+6. **Every use of a server by name that is not read leaves the gap `node_route_unresolved`** there, and `http_hook_unresolved` on the other
+   records of the server, because that code can add routes and hooks. This holds for a plugin of a package, for a server in an object, in
+   `new` or in a field, and for a function that is not read. There is no list of packages or of ways to hand a server on. What adds nothing is
+   known instead: an export, a `return`, a call of another method such as `listen`, and `console`.
+7. **A server of which no route and no plugin is found gives one gap where it is made.**
+8. Handlers and hooks that a plugin defines itself are read there, also when the file has a function of the same name at the top.
+9. Bounds: 8 plugins inside each other and 512 servers in functions; behind them stands the gap of rule 6. A plugin that registers itself is read
+   once.
 
 No question, choice, protocol, saved field or status rule changes.
 
 ## Out of scope
 
-The server in a class field, assigned later, or returned by a function and used elsewhere (rule 7 reports it). A plugin folder for
-`fastify-cli`, where no call makes a server. Lists of routes and registrations behind other ones; they keep their gap.
+A plugin folder for `fastify-cli`, where no call makes a server, and a plugin file that is scanned alone. A server without a name, `build().get('/x', h)`.
+Lists of routes and registrations behind other ones; they keep their gap. An import of `./routes.js` that means `routes.ts`: no reader of
+JavaScript follows it today, so the plugin gives its gap.
 
 ## Tests
 

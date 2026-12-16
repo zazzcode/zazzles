@@ -33,7 +33,11 @@ func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, server 
 			}
 			return
 		}
-		hm, body, _, missing := s.handler(m, n)
+		in, fn := m, n
+		if local, refs := s.localFunction(m, n); n.Kind() == "identifier" && local && len(refs) == 1 {
+			in, fn = refs[0].m, refs[0].n // a hook that the plugin defines itself
+		}
+		hm, body, _, missing := s.handler(in, fn)
 		if body == nil || len(missing) > 0 {
 			addGap(n, "hook/validator body is not independently resolved")
 			return
@@ -120,11 +124,16 @@ func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, server 
 	} else if args.NamedChildCount() > 2 {
 		config(args.NamedChild(1))
 	}
-	control := func(n *nodeServer, call *sitter.Node, late bool) {
+	// place says whether a call is written after the route, and whether it surely
+	// runs before it.
+	type place func(m *sourceModule, call *sitter.Node) (late, sure bool)
+	control := func(n *nodeServer, call *sitter.Node, at place) {
+		late, sure := at(m, call)
 		if late {
 			addGap(call, "late lifecycle registration applicability is not modeled")
+			sure = n.runsWith(m, call)
 		}
-		if !n.runsWith(m, call) {
+		if !sure {
 			addGap(call, "conditional/deferred lifecycle applicability is not modeled")
 			return
 		}
@@ -158,30 +167,42 @@ func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, server 
 			addGap(call, "plugin, extension, parser or custom validation scope is not modeled")
 		default:
 			out = append(out, m.evidence("http_configuration", call))
-			addGap(call, "a function that gets the server is not read")
+			addGap(call, "code that gets the server is not read")
 		}
 	}
 	// own reads the hooks of one server. A function that got the same server as an
 	// argument, and a plugin that is not kept apart, add theirs at the place of that call.
-	var own func(n, from *nodeServer, late func(*sourceModule, *sitter.Node) bool)
-	own = func(n, from *nodeServer, late func(*sourceModule, *sitter.Node) bool) {
+	var own func(n, from *nodeServer, at place)
+	own = func(n, from *nodeServer, at place) {
 		for _, c := range n.controls {
 			m = c.m
-			control(n, c.call, late(c.m, c.call))
+			control(n, c.call, at)
 		}
 		for _, child := range n.children {
-			if !child.apart && child != from {
-				after := late(child.siteIn, child.site)
-				before := len(out) + len(gaps)
-				own(child, nil, func(*sourceModule, *sitter.Node) bool { return after })
-				if m = child.siteIn; len(out)+len(gaps) > before && !n.runsWith(m, child.site) {
-					addGap(child.site, "conditional/deferred lifecycle applicability is not modeled")
-				}
+			if child.apart || child == from {
+				continue
 			}
+			late, sure := at(child.siteIn, child.site)
+			own(child, nil, func(m *sourceModule, call *sitter.Node) (bool, bool) {
+				fn, waits := m.leaves(call)
+				return late, sure && fn != nil && sameNode(fn, child.anchor) && (child.plugin || !waits || awaited(child.site))
+			})
 		}
 	}
 	for n, from, in, at := server, (*nodeServer)(nil), route, site; n != nil; from, in, at, n = n, n.siteIn, n.site, n.parent {
-		own(n, from, func(m *sourceModule, call *sitter.Node) bool { return m == in && call.StartByte() > at.StartByte() })
+		own(n, from, func(m *sourceModule, call *sitter.Node) (bool, bool) {
+			if m == in {
+				return call.StartByte() > at.StartByte(), s.runsFirst(m, call, at)
+			}
+			// The route is in another file than the server. What stands beside the
+			// call that makes the server has run when that file has the server.
+			list, _ := plainStatement(call)
+			if n.parent != nil || m != n.m || list == nil || !encloses(list, n.anchor) {
+				return false, false
+			}
+			fn, _ := m.leaves(call)
+			return false, fn != nil || list.Kind() == "program"
+		})
 	}
 	m = route
 	sort.SliceStable(stages, func(i, j int) bool {

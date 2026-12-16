@@ -85,26 +85,30 @@ as an `unsupported_binding` gap.
 A Fastify or Hapi server is followed from the call that makes it, `Fastify()` or `Hapi.server()`, at the top level of a file or
 inside a function. Its routes are read
 
-- on the name of the server, also when another file of the project imports it;
-- in a plugin: a function of the project that `register` gets, written there or in another file, also behind a package function such as
-  `fastify-plugin`, and for Hapi an object with `register`, with `plugin`, or a list of plugins;
+- on the name of the server, also when another file of the project imports it or gets it from a function, `const app = build()`;
+- in a plugin: a function of the project that `register` gets, written there or in another file, also behind `fastify-plugin`, and for
+  Hapi an object with `register`, with `plugin`, or a list of plugins;
 - in a function of the project that gets the server as an argument, `routes(app)`.
 
 The `prefix` option is joined to the path: `app.register(routes, { prefix: '/v1' })` with `f.get('/x', h)` gives `GET /v1/x`. A plugin
-that is registered twice gives its entries twice. The evidence shows each `register` call on the way.
+that is registered twice, for example by a test as well, gives its entries twice. The evidence shows each `register` call on the way.
 
 A route has the hooks of its own plugin and those of the servers above it. Fastify keeps the hooks of a plugin inside that plugin, so
-the hooks of a neighbor do not count, unless a package function wraps the neighbor. Plugins of Hapi share the extensions of the server.
+the hooks of a neighbor do not count, unless `fastify-plugin` wraps the neighbor. Plugins of Hapi share the extensions of the server.
+A hook counts only when it surely runs, as a guard in Express does: it is a plain statement before the route or before the `register` call that
+leads to it.
+
+Every use of the server that is not read leaves a gap in the report, and the other records of that server say that a hook can be missing:
 
 | Form | Entry | In the report |
 | --- | --- | --- |
-| A registration inside an `if`, a route object with a spread, a Hapi list of routes, a registration behind another one, `app.register(a).register(b)` | no | gap `node_route_unresolved` |
+| A registration inside an `if`, a route object with a spread, a Hapi list of routes, a registration behind another one, `app.register(a).register(b)`, `app.all('/x', h)` and `app[verb]('/x', h)` | no | gap `node_route_unresolved` |
 | A plugin that is not read: one of a package (also one that loads files, such as `@fastify/autoload`), from a loop, or from a missing file | no | gap `node_route_unresolved` at the `register` call, and `http_hook_unresolved` on the other entries of that server |
-| A function that takes the server apart, `async ({ get }) => { ... }` | no | gap `node_route_unresolved` |
-| A server of which nothing is read: in a class field, assigned later, or returned by a function and used elsewhere | no | gap `node_route_unresolved` where it is made |
-| A `prefix` that is not a literal | yes, with the path without it | gap `dynamic_path` on the entry |
-| A hook or validator that cannot be read, such as a custom compiler or a missing file | yes | gap `http_hook_unresolved` on the entry |
-| A file with plugins for `fastify-cli`, without any call that makes a server | no | **nothing** |
+| The server handed to other code: in an object, `users({ app })`, to a class, `new Users(app)`, to a field, `this.app = app`, or to a function that is not read | no | the same two gaps at that place |
+| A plugin behind a function that is not `fastify-plugin`, such as `once(routes)`, and a name with two definitions | yes | `http_hook_unresolved`, and for the function also `node_route_unresolved` |
+| A `prefix` that is not a literal with a `/` at its start | yes, with the path without it | gap `dynamic_path` on the entry |
+| A hook in a condition, behind an early `return`, or in a file that does not belong to the route; a custom compiler | yes | gap `http_hook_unresolved` on the entry |
+| A file with plugins for `fastify-cli`, without any call that makes a server; a scan of one plugin file alone with `--entry` | no | **nothing** |
 
 These are examples. Any other form can also give no entry and no gap. Review such handlers by hand.
 

@@ -279,7 +279,15 @@ func (s *moduleSet) handler(m *sourceModule, n *sitter.Node) (*sourceModule, *si
 		if len(instance) != 1 && shadowed(n, strings.Split(name, ".")[0], m.src) {
 			return nil, nil, "", append(gaps, analysis.Gap{Kind: "unresolved_handler", Detail: "handler binding is shadowed", At: parse.Span(m.file, n)})
 		}
+		id := n
 		target, n = s.resolve(m, name)
+		if n != nil && id.Kind() == "identifier" && len(instance) != 1 {
+			// A function declaration or a destructured parameter around the call, which
+			// shadowed does not see, hides a function at the top of the file.
+			if local, _ := s.localFunction(m, id); local {
+				return nil, nil, "", append(gaps, analysis.Gap{Kind: "unresolved_handler", Detail: "handler binding is shadowed", At: parse.Span(m.file, id)})
+			}
+		}
 		if n == nil && len(instance) == 1 {
 			target, n = instance[0].m, instance[0].n
 		}
@@ -347,6 +355,25 @@ func (s *moduleSet) handler(m *sourceModule, n *sitter.Node) (*sourceModule, *si
 		return target, n.ChildByFieldName("body"), "", append(gaps, analysis.Gap{Kind: "request_projection_unresolved", Detail: "request parameter uses an unsupported projection", At: parse.Span(target.file, n)})
 	}
 	return target, n.ChildByFieldName("body"), req, gaps
+}
+
+// localFunction reports that a name is bound in a function around it, and lists the
+// functions that it names. With more than one definition it lists none.
+func (s *moduleSet) localFunction(m *sourceModule, id *sitter.Node) (bool, []originRef) {
+	defs := s.nameDefs(m, id)
+	for _, d := range defs {
+		bound := d.at
+		if bound == nil && d.imp == nil {
+			bound = d.ref.n
+		}
+		if d.param != nil || bound != nil && enclosingFunction(bound) != nil {
+			if len(defs) > 1 {
+				return true, nil
+			}
+			return true, distinct(s.functionsOf(m, id))
+		}
+	}
+	return false, nil
 }
 
 func shadowed(call *sitter.Node, name string, src []byte) bool {

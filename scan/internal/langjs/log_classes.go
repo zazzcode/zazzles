@@ -12,7 +12,7 @@ import (
 var (
 	keyToken = regexp.MustCompile(`[\p{L}\p{N}_$-]+`)
 	// quotedKey is a key that can have any character: body["member code"].
-	quotedKey = regexp.MustCompile(`^(?:\?\.)?\[\s*(?:"([^"\\]+)"|'([^'\\]+)'|` + "`([^`$\\\\]+)`" + `)\s*\]`)
+	quotedKey = regexp.MustCompile(`^\s*(?:\?\.)?\s*\[\s*(?:"([^"\\]+)"|'([^'\\]+)'|` + "`([^`$\\\\]+)`" + `)\s*\]`)
 )
 
 // classifyLogDeps turns the classified request dependencies of a logger call into

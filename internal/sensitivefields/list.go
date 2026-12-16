@@ -168,13 +168,15 @@ func (p pattern) fits(from, to int, starts []bool) bool {
 
 // split joins the words of a name in lower case and marks where each word
 // starts. Both results have one element for each character that is not a
-// separator; starts has one more, for the end of the name.
+// separator; starts has one more, for the end of the name. Every character that is
+// not an ASCII letter or digit separates, so email[] and email: are the word email.
 func split(name string) (letters []int8, starts []bool) {
 	letters, starts = make([]int8, 0, len(name)), make([]bool, 0, len(name)+1)
 	runes := []rune(name)
 	word := true
 	for i, r := range runes {
-		if r == '_' || r == '-' || r == '.' || r == ' ' {
+		k := letter(unicode.ToLower(r))
+		if r > unicode.MaxASCII || k < 0 {
 			word = true
 			continue
 		}
@@ -182,7 +184,7 @@ func split(name string) (letters []int8, starts []bool) {
 			i+1 < len(runes) && unicode.IsLower(runes[i+1])) {
 			word = true
 		}
-		letters, starts = append(letters, letter(unicode.ToLower(r))), append(starts, word)
+		letters, starts = append(letters, k), append(starts, word)
 		word = false
 	}
 	return letters, append(starts, true)

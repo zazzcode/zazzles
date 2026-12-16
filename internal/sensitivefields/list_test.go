@@ -42,14 +42,16 @@ func TestMatchRules(t *testing.T) {
 				t.Errorf("%q does not find %q: %v", tc.entry, name, m)
 			}
 		}
-		for _, name := range append(strings.Fields(tc.not), "", "_", "näme", "\xff") {
+		for _, name := range append(strings.Fields(tc.not), "", "_", "[]", "\xff") {
 			if m, ok := l.Match(name); ok {
 				t.Errorf("%q finds %q", m.Entry, name)
 			}
 		}
 	}
-	if _, ok := listOf(t, "full_name").Match("full name"); !ok {
-		t.Error("a space does not separate words")
+	for _, name := range []string{"user email", "email[]", "email[0]", "email:", "email/phone", "email地址", "größe_email", "user.email"} {
+		if _, ok := listOf(t, "*_email_*").Match(name); !ok {
+			t.Errorf("%q is not found", name)
+		}
 	}
 }
 

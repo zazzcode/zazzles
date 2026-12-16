@@ -182,6 +182,24 @@ func NewFile(root *os.Root) (body []byte, old bool, err error) {
 	return out.Bytes(), true, nil
 }
 
+// Keeps reports whether the list of a later scan surely still has the entries that
+// found a name with an earlier list. A summary has no entry of the project's own,
+// so one of these is sure only when both lists are the same.
+func (s *Summary) Keeps(earlier *Summary, entries []string) bool {
+	switch {
+	case len(entries) == 0:
+		return true
+	case s == nil || earlier == nil:
+		return false
+	case s.Source == earlier.Source && s.SHA256 == earlier.SHA256:
+		return true
+	}
+	return !slices.ContainsFunc(entries, func(text string) bool {
+		return slices.Contains(s.Missing, text) ||
+			!slices.ContainsFunc(Foundation().entries, func(e entry) bool { return e.text == text })
+	})
+}
+
 var (
 	digestText  = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	problemText = regexp.MustCompile(`^[ -~]{1,300}$`)

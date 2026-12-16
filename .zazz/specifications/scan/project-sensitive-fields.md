@@ -52,7 +52,8 @@ project's file does not have. It also lists one that the file moved out of `cred
 
 ### 3. How a name matches
 
-- Upper and lower case make no difference. `_`, `-`, `.`, space and camel case are equal: `ss_number` finds `SS_NUMBER`, `ssNumber`,
+- Upper and lower case make no difference. Camel case and each character that is no ASCII letter or digit separate words alike (`_`, `-`, `.`,
+  space, `[`, `:`): `ss_number` finds `SS_NUMBER`, `ssNumber`,
   `ss-number` and `ssnumber`.
 - Without a star, the entry is the whole name: `address` does not find `ip_address`.
 - `"*token"` is a name that ends with it: `API_TOKEN`, `resetToken`, `apitoken`, and `token` itself. `"token*"` starts with it.
@@ -70,8 +71,9 @@ project's file does not have. It also lists one that the file moved out of `cred
 
 The Agent compares with the same code. Every name that it accepts today stays accepted.
 
-When two scans used different lists, the comparison of the Agent holds each log record with `sensitive_fields_changed`, as it does for changed
-checks. Otherwise a name that was taken out between the scans could look like a repair.
+A name that is taken out between two scans could look like a repair. So the comparison of the Agent holds a log record with
+`sensitive_fields_changed` when a name that found it is not surely in the later list: it is among the missing foundation entries, or it is a
+name of the project and the file changed. No other record and no whole verification is held. Putting the name back ends the hold.
 
 ### 4. Foundation list
 
@@ -164,5 +166,6 @@ except the new saved entry on the 10 log records in which the list found a name.
 - 2026-12-16: first version. Decided by the lead: an old-name file counts together with the foundation list, so that no record of today is
   lost; a separator beside a star asks for a whole word; spellings of one name are no double name; an update writes a new file and keeps
   the old one.
-- 2026-12-16, after review 1: a moved entry is listed, the comparison holds a changed list, keys in quotes are read whole in JavaScript, more
+- 2026-12-16, after review 1: a moved entry is listed, the comparison holds a record whose name is gone, keys in quotes are read whole in JavaScript, more
   names in the foundation list, and the Next.js checks are named as an exception.
+- 2026-12-16, after review 2: the hold is on the one log record, not on the verification; every character that is no letter or digit separates words.

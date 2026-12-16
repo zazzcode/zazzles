@@ -14,7 +14,8 @@
 #   - "*_email_*"     the word email anywhere: user_email_address
 #
 # Put a name with a star in quotes. A name that you take out is no longer found;
-# the scan report lists the names of the Zazzles list that this file does not have.
+# the scan report lists the names of the Zazzles list that this file does not have,
+# or has outside credentials although they are credentials there.
 # Store names only. Never put samples or credentials here.
 version: 1
 credentials:

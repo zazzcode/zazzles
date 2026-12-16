@@ -74,7 +74,7 @@ tax_ids: []
 | `"*_pin"` | `user_pin`, `userPin`, `pin` | `shoppin` |
 | `"*_email_*"` | The word email anywhere: `user_email_address` | `emails` |
 
-- Upper and lower case, `_`, `-`, `.`, spaces and camel case make no difference.
+- Upper and lower case, `_`, `-`, `.`, spaces, brackets and camel case make no difference: `email[]` is the name `email`.
 - A star is allowed at the start and at the end. Put a name with a star in quotes. It needs at least three letters or digits.
 - A name has only letters, digits, `_` and `-`, and at most 64 characters. A file has at most 1,000 names and 64 KiB.
 

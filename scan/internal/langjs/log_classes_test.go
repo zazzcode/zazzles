@@ -16,6 +16,8 @@ func TestRequestKeyOfEveryForm(t *testing.T) {
 		`req.body["member code"]`:  {"body", "member code"},
 		"req.body['member.code']":  {"body", "member.code"},
 		"req.body[`member code`]":  {"body", "member code"},
+		`req.body ["full name"]`:   {"body", "full name"},
+		`req.body["email[]"]`:      {"body", "email[]"},
 		`req.body?.["full name"]`:  {"body", "full name"},
 		"req.body.größe_email":     {"body", "größe_email"},
 		"req.body[name]":           {"body", "name"},

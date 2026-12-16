@@ -535,7 +535,7 @@ func (h *verificationChain) finish(global, dependency []Hold) error {
 		}
 	} else {
 		for _, coverage := range h.final.CoverageChanges {
-			if oneOf(coverage.Reason, "scanner_changed", "checks_changed", "judgment_policy_changed", "discovery_policy_changed", "judgment_caps_changed", "runner_scope_changed", "sensitive_fields_changed") {
+			if oneOf(coverage.Reason, "scanner_changed", "checks_changed", "judgment_policy_changed", "discovery_policy_changed", "judgment_caps_changed", "runner_scope_changed") {
 				source = append(source, Hold{coverage.Subject, coverage.Reason})
 			}
 		}

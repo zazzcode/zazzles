@@ -22,7 +22,8 @@ func (c coverageComparison) delta(original Item, candidate *Item) []Hold {
 	if c.policy.checks && claim.Descriptor.CheckID != nil {
 		add("checks_changed")
 	}
-	if c.policy.fields && original.Kind == "log_sink_candidate" {
+	// A name that is taken out of the list between the scans is no repair.
+	if entries := c.before.index.uses[original.UseID].SensitiveFieldEntries; !c.after.report.SensitiveFields.Keeps(c.before.report.SensitiveFields, entries) {
 		add("sensitive_fields_changed")
 	}
 	for _, reason := range c.before.local[original.FindingID] {

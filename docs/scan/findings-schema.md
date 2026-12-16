@@ -224,7 +224,7 @@ logged fields count. See [the project's list](detection-capabilities/sensitive-d
 | `entries`, `sha256` | Number of entries in use, and the digest of the file at `path`, or of the list in the scanner. |
 | `problem` | Why a file of the project was not used. A fixed text that never has a part of the file. |
 | `ignored_path` | The older file, when the project also has the newer one. |
-| `missing_foundation_entries` | Entries of the foundation list that the project's file does not have. |
+| `missing_foundation_entries` | Entries of the foundation list that the project's file does not have, or no longer has in `credentials`. |
 
 A use of a log call can have `sensitive_field_entries`: the entries of the list
 that found its fields, such as `*token`. It is absent when the place decided,

@@ -184,7 +184,7 @@ def application(environ, start_response):
     elif path.startswith("/tools/"):
         return TOOLS[path[7:]](environ, start_response)
     return PAGES[path[1:]](environ, start_response)
-`}, []string{"GET /quiet", "GET /tools/files command", "GET /tools/rows sql"}, 0},
+`}, []string{"GET /quiet", "GET /tools/files command", "GET /tools/tools/rows sql"}, 1},
 		{"a helper that reads a value by name is no application", map[string]string{"values.py": `from urllib.parse import parse_qs
 def value(environ, name):
     return parse_qs(environ.get("QUERY_STRING", "")).get(name, [""])[0]

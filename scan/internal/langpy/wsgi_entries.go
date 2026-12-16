@@ -1,6 +1,7 @@
 package langpy
 
 import (
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -15,13 +16,11 @@ import (
 // function bound to what the path selects. The table, the path prefix and the
 // selecting function come from how the callable uses them, never from names.
 func (s *pythonSet) wsgiEntries(out *[]pythonRoute) {
-	if !s.namesWSGIKeys() {
+	names := func(file string) bool { return s.modules[file] != nil && s.modules[file].namesWSGI() }
+	if !slices.ContainsFunc(s.files, names) {
 		return
 	}
-	// covered holds the functions that some entry runs: they are no application
-	// of their own, so they leave no gap of their own.
-	covered := map[string]bool{}
-	var unresolved []*wsgiCallback
+	var callbacks, others []*wsgiCallback
 	for _, file := range s.files {
 		m := s.modules[file]
 		if m == nil || m.tree.RootNode().HasError() || testHarnessFile(file) {
@@ -29,46 +28,94 @@ func (s *pythonSet) wsgiEntries(out *[]pythonRoute) {
 		}
 		s.contain("WSGI entry discovery", m, func() {
 			for _, fn := range m.wsgiCallables() {
-				c := &wsgiCallback{set: s, module: m, fn: fn, followed: map[string]bool{}, results: map[string]wsgiMark{}, variables: map[string]*wsgiTable{}, ids: map[string]*wsgiTable{}}
-				c.read()
-				before := len(*out)
-				complete := c.register(out, covered)
-				if len(*out) > before {
-					for key := range c.followed {
-						covered[key] = true
-					}
-					if !complete {
-						s.gaps = append(s.gaps, c.gap("The path table of this WSGI function is listed only in part; the remaining paths have no entry"))
-					}
-				} else if c.environment {
-					unresolved = append(unresolved, c)
+				c := &wsgiCallback{set: s, module: m, fn: fn, followed: map[string]bool{}, named: map[string]bool{}, results: map[string]wsgiResult{}, variables: map[string]*wsgiTable{}, ids: map[string]string{}}
+				if c.read(); c.isWSGI() {
+					callbacks = append(callbacks, c)
+				} else if c.handed {
+					others = append(others, c)
 				}
 			}
 		})
 	}
+	for _, c := range others {
+		// It gives both parameters to a handler, and names a WSGI callable as one.
+		if slices.ContainsFunc(callbacks, func(d *wsgiCallback) bool { return c.named[d.key()] }) {
+			callbacks = append(callbacks, c)
+		}
+	}
+	// covered holds the functions that an entry runs: they are no application of
+	// their own, so they leave no gap of their own.
+	covered := map[string]bool{}
+	var unresolved []*wsgiCallback
+	for _, c := range callbacks {
+		if c.partOf(callbacks) {
+			continue
+		}
+		s.contain("WSGI entry discovery", c.module, func() {
+			before := len(*out)
+			complete := c.register(out, covered)
+			if len(*out) == before {
+				unresolved = append(unresolved, c)
+			} else if !complete || c.incomplete {
+				s.gaps = append(s.gaps, c.gap("Only a part of the paths of this WSGI function is listed; the other paths have no entry"))
+			}
+		})
+	}
 	for _, c := range unresolved {
-		if !covered[functionKey(c.module, c.fn)] {
+		if !covered[c.key()] {
 			s.gaps = append(s.gaps, c.gap("No path of this WSGI function is resolved; the function has no entry"))
 		}
 	}
+}
+
+// isWSGI reports the use of both parameters that makes a function a WSGI callable.
+// When code that is not read gets the environment, the module must name the standard.
+func (c *wsgiCallback) isWSGI() bool {
+	return c.callback && (c.path || c.answers || c.handed) && (c.environment || c.given && c.module.namesWSGI())
 }
 
 func functionKey(m *pythonModule, fn *sitter.Node) string {
 	return m.file + ":" + strconv.Itoa(int(fn.StartByte()))
 }
 
-// wsgiCallables returns, in source order, the functions of two parameters that
-// call the second one, pass both on in one call, or pass the second one alone to a
-// function. These forms are common to many callbacks: only a WSGI name that it
-// reads, found later, makes it a WSGI callable.
+func (c *wsgiCallback) key() string { return functionKey(c.module, c.fn) }
+
+// partOf reports a callable that another one calls, or names for example in its
+// table, and whose tables the other one reads too. The other one stands for both.
+func (c *wsgiCallback) partOf(callbacks []*wsgiCallback) bool {
+	for _, d := range callbacks {
+		if !d.named[c.key()] && (!d.followed[c.key()] || c.followed[d.key()]) || d == c || c.named[d.key()] {
+			continue
+		}
+		missing := func(t *wsgiTable) bool {
+			return !slices.ContainsFunc(d.tables, func(u *wsgiTable) bool { return u.id() == t.id() })
+		}
+		if !slices.ContainsFunc(c.tables, missing) {
+			return true
+		}
+	}
+	return false
+}
+
+// wsgiCallables returns, in source order, the functions that can be called with
+// two arguments and that call the second one, hand it on or give it another name.
+// Many functions do: what they read and how they call it, found later, makes one a
+// WSGI callable.
 func (m *pythonModule) wsgiCallables() []*sitter.Node {
 	var out []*sitter.Node
 	for _, fn := range m.funcs {
-		params := fn.ChildByFieldName("parameters")
-		if params == nil || params.NamedChildCount() != 2 {
-			continue
-		}
-		if m.usesCallback(fn.ChildByFieldName("body"), pyText(m, params.NamedChild(0)), pyText(m, params.NamedChild(1))) {
+		second := secondOfTwo(m, fn.ChildByFieldName("parameters"))
+		used := false
+		pyWalk(fn.ChildByFieldName("body"), func(n *sitter.Node) {
+			if second == "" || n.Kind() != "identifier" || pyText(m, n) != second || n.Parent() == nil {
+				return
+			}
+			switch n.Parent().Kind() {
+			case "call", "argument_list", "keyword_argument", "assignment", "expression_list":
+				used = true
+			}
+		})
+		if used {
 			out = append(out, fn)
 		}
 	}
@@ -76,34 +123,20 @@ func (m *pythonModule) wsgiCallables() []*sitter.Node {
 	return out
 }
 
-// usesCallback reports a call of name, or a call that hands it on: f(first, name),
-// or f(name) with f a function of the module or an imported one. A helper such as
-// value(environ, name), which looks name up in the query string, does neither.
-func (m *pythonModule) usesCallback(n *sitter.Node, first, name string) bool {
-	if n == nil {
-		return false
-	}
-	if n.Kind() == "call" {
-		callee, args := pyText(m, n.ChildByFieldName("function")), pyArgs(n)
-		if callee == name {
-			return true
-		}
-		for i, arg := range args {
-			if arg.Kind() != "identifier" || pyText(m, arg) != name {
-				continue
-			}
-			_, imported := m.imports[callee]
-			if i > 0 && pyText(m, args[i-1]) == first || len(args) == 1 && (imported || m.funcs[callee] != nil) {
-				return true
-			}
+// secondOfTwo returns the name of the second parameter of a function that can be
+// called with two arguments: further ones have a default.
+func secondOfTwo(m *pythonModule, params *sitter.Node) string {
+	names := pyParameterNames(m, params)
+	for i, p := range named(params) {
+		plain := p.Kind() == "identifier" || p.Kind() == "typed_parameter" && p.NamedChild(0).Kind() == "identifier"
+		if i < 2 && !plain && !strings.Contains(p.Kind(), "default") || i >= 2 && plain {
+			return ""
 		}
 	}
-	for i := uint(0); i < n.NamedChildCount(); i++ {
-		if m.usesCallback(n.NamedChild(i), first, name) {
-			return true
-		}
+	if len(names) < 2 {
+		return ""
 	}
-	return false
+	return names[1]
 }
 
 func (c *wsgiCallback) gap(detail string) analysis.Gap {
@@ -119,11 +152,12 @@ func (c *wsgiCallback) register(out *[]pythonRoute, covered map[string]bool) boo
 	}
 	count := 0
 	// Reading a table must not register routes of other frameworks a second time.
-	f := &pythonStatic{set: c.set, module: c.module, env: map[string]*pythonStaticValue{}, stack: map[string]bool{}, work: &count, routes: &[]pythonRoute{}}
+	f := &pythonStatic{noComments: true, set: c.set, module: c.module, env: map[string]*pythonStaticValue{}, stack: map[string]bool{}, work: &count, routes: &[]pythonRoute{}}
 	for _, table := range c.tables {
 		values, listed := f.pathTable(table)
 		keys, ok := staticItems(values)
-		complete = complete && listed && ok
+		changed := c.set.staticInvalid[table.id()]
+		complete = complete && (listed || changed) && ok
 		c.frozen = cloneFiniteRegistry(values)
 		before := len(*out)
 		unselected := false
@@ -165,6 +199,14 @@ func (c *wsgiCallback) register(out *[]pythonRoute, covered map[string]bool) boo
 		}
 		// Names that nothing selects matter only in a table that selects functions.
 		complete = complete && (!unselected || len(*out) == before)
+		complete = complete && (!changed || len(*out) > before)
+		if changed && len(*out) > before {
+			gap := c.gap("The path table of this WSGI function can change after its definition: a listed path can have another function, and other paths have no entry")
+			c.set.gaps = append(c.set.gaps, gap)
+			for i := before; i < len(*out); i++ {
+				(*out)[i].gaps = append((*out)[i].gaps, gap)
+			}
+		}
 	}
 	return complete && count <= staticWorkLimit
 }
@@ -201,19 +243,13 @@ func (c *wsgiCallback) entry(out *[]pythonRoute, covered map[string]bool, table 
 	covered[functionKey(target.module, target.fn)] = true
 	m, fn := c.module, c.fn
 	path, id := key.text, ":"+key.text
-	if !strings.HasPrefix(path, "/") {
-		prefix := c.prefix
-		if table.prefix != "" {
-			prefix = strings.TrimRight(table.prefix, "/")
-		}
-		if !strings.HasPrefix("/"+path+"/", prefix+"/") || prefix == "" {
-			path = prefix + "/" + path // else the key holds the start itself
-		}
+	if table.prefix != "" {
+		path = table.prefix + "/" + strings.TrimPrefix(path, "/")
 	}
 	if item != nil {
 		path, id = path+"/"+item.text, id+":"+item.text
 	}
-	if item != nil || !strings.HasPrefix(key.text, "/") {
+	if path != key.text || !strings.HasPrefix(path, "/") {
 		path = "/" + strings.Trim(path, "/")
 	}
 	recv := pythonReceiver{kind: "wsgi", evidence: []analysis.Evidence{m.evidence("receiver_binding", fn)}}
@@ -232,12 +268,16 @@ func (c *wsgiCallback) entry(out *[]pythonRoute, covered map[string]bool, table 
 	route.provenance = append([]analysis.Evidence{m.evidence("entry_registration", fn)}, key.evidence...)
 	route.instance = m.file + ":" + m.hash + ":wsgi"
 	route.route.ID += id
-	if other := c.ids[route.route.ID]; other != nil && other != table {
-		// Two tables hold this path: their functions stay apart.
-		route.route.ID += ":" + table.module.file + ":" + table.name
-	} else {
-		c.ids[route.route.ID] = table
+	// The same path can stand in two tables, whose functions stay apart, or twice in
+	// one, where an equal item is the same entry.
+	same := table.id() + ":" + functionKey(target.module, target.fn)
+	for id, n := route.route.ID, 1; c.ids[route.route.ID] != ""; n++ {
+		if c.ids[route.route.ID] == same {
+			return true
+		}
+		route.route.ID = id + ":" + table.id() + strings.Repeat(":", n-1)
 	}
+	c.ids[route.route.ID] = same
 	*out = append(*out, route)
 	return true
 }

@@ -38,6 +38,8 @@ type pythonModule struct {
 	// see mountCalls.
 	mounts      []*sitter.Node
 	mountsReady bool
+	// fills is the lazily built index of fillings.
+	fills map[string][]*sitter.Node
 	// bindings is the lazily built write index; see python_binding_index.go.
 	bindings *pythonBindingIndex
 }

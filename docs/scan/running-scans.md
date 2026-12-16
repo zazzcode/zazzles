@@ -402,8 +402,10 @@ integrated revision covering the full original objective is required for
 
 ### What the graph contains
 
-`scan --routes` parses supported JavaScript/TypeScript extensions and `.py` files. Python route
-extraction covers a bounded Flask/Blueprint, RESTX and FastAPI subset; generated registration and
+`scan --routes` parses supported JavaScript/TypeScript extensions, `.py` files and PHP. Python route
+extraction covers a bounded Flask/Blueprint, Quart, RESTX and FastAPI subset. PHP routes are the
+server-mapped files (`/index.php`) and Symfony routes. Django, Falcon, Bottle, Pyramid, aiohttp and
+WSGI entries are found by `--analyze` and are not listed here; generated registration and
 unresolved dispatch remain explicit coverage work. It skips `node_modules`, `vendor`, `dist`, `build`
 and other dependency/output directories listed in `scan/internal/walk`. `--list` also recognizes Go and
 Java files; those languages do not yet have route analysis. See [Python limits](python-support.md).
@@ -496,7 +498,8 @@ Checked output adds
 relevant middleware/helpers/model context, local registration control edges, required evidence roles,
 blocking vs coverage gaps, and a scoped finding status. `supported_potential` is an advisory finding
 under the declared models, not runtime confirmation or completed independent review. See the
-[results guide](interpreting-results.md). SCA remains planned. Automatic claim assembly for
+[results guide](interpreting-results.md). Dependency vulnerabilities are reported by
+[Dependency Audit](../audit/README.md), not by Code Scan. Automatic claim assembly for
 novel repositories remains incomplete; see [discovery design](../../.zazz/architecture/evidence-and-claims.md#discovery-on-novel-target-repositories).
 
 ### Analysis naming and saved-report compatibility

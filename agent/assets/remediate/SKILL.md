@@ -114,7 +114,7 @@ card for package parents and branch management for draft parents. Before an impl
 | Library substitution, removal or move to a platform API | [Replacement strategy](references/substitution.md) |
 | Code Scan remediation or source refactor | [Source handoff](references/sources.md) |
 | Code Scan item: check, repair and prove its pattern | The card at its packet's `finding.strategy.cards` path; without a strategy or card path, the [strategy index](references/strategies/index.md) |
-| A fix in shared code, or a weak place with more than one caller | [Shared code](references/shared-code.md) |
+| An item whose packet lists `shared_places`, a fix in shared code, or a weak place with more than one caller | [Shared code](references/shared-code.md) |
 | Regression tests or PR evidence for any repair | [Behavior and delivery](references/behavior.md) |
 | Ordering runtime and package changes, sizing or stacking drafts, or changing draft parents | [Branch management](references/stack.md) |
 | Python or PHP with Composer and Symfony | [Ecosystem trials](references/ecosystems.md) |

@@ -15,9 +15,10 @@ import (
 // knows. The scanner's analysis.SharedCodeRuleVersion writes it.
 const sharedCodeReaderVersion = 1
 
-// sharedNewerVersionNote is shown when a newer rule version lists places of a
-// role this reader does not know.
-const sharedNewerVersionNote = "Places of a newer rule version are not shown."
+// sharedNewerVersionNote is shown for a list of a newer rule version. Places
+// of the roles this reader knows are shown; places of other roles are not.
+const sharedNewerVersionNote = "These places were recorded by a newer rule version than this build knows. " +
+	"Places of a role this build does not know are not shown."
 
 var sharedPlaceIDPattern = regexp.MustCompile(`^place:v[1-9][0-9]*:[0-9a-f]{64}$`)
 

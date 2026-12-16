@@ -59,10 +59,10 @@ func (s *moduleSet) pagesInitialProps(m *sourceModule, component *nextExport) *n
 	} else if id := value.ChildByFieldName("name"); id != nil {
 		name = id.Utf8Text(m.src)
 	}
+	found := s.classInitialProps(component)
 	if name == "" {
-		return nil
+		return found
 	}
-	var found *nextExport
 	root := m.tree.RootNode()
 	for i := uint(0); i < root.NamedChildCount(); i++ {
 		n := root.NamedChild(i)

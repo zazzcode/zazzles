@@ -70,7 +70,9 @@ func (s *moduleSet) pagesPageEntries(out *analysis.AnalysisReport, m *sourceModu
 	e.HTTP.Aliases = s.nextAliases(p, pattern)
 	e.Gaps = append([]analysis.Gap{}, gssp.gaps...)
 	res := nextResolved{gaps: []analysis.Gap{}}
-	if gssp.value != nil {
+	if gssp.value != nil && gssp.value.Kind() == "method_definition" {
+		res.module, res.fn = gssp.owner, gssp.value
+	} else if gssp.value != nil {
 		res = s.nextHandler(gssp.owner, gssp.value, 0)
 	}
 	e.Gaps = append(e.Gaps, res.gaps...)
@@ -126,7 +128,9 @@ func (s *moduleSet) pagesPageEntries(out *analysis.AnalysisReport, m *sourceModu
 	f.nextData = false
 	// Stage 2: the page component renders with the returned props.
 	if component != nil && component.value != nil {
-		if cres := s.nextHandler(component.owner, component.value, 0); cres.fn != nil && cres.module == hm {
+		classes, _ := s.pageClasses(component.owner, component.value, 0)
+		cres := s.nextHandler(component.owner, component.value, 0)
+		if len(classes) > 0 || cres.fn != nil && cres.module == hm {
 			props := value{}
 			for _, ret := range f.returns {
 				if gssp.name == "getInitialProps" {
@@ -139,28 +143,10 @@ func (s *moduleSet) pagesPageEntries(out *analysis.AnalysisReport, m *sourceModu
 			f.request, f.response, f.parts = "", "", nil
 			f.env = map[string]value{}
 			f.web = &webState{project: p, segments: map[string]nextSegment{}, framework: r.Framework, surface: "page"}
-			f.context = append(f.context, hm.evidence("page_component", cres.fn))
-			cparams := nextParams(cres.fn, hm.src)
-			if len(cparams) > 0 {
-				switch {
-				case cparams[0].name != "":
-					f.env[cparams[0].name] = props
-				case cparams[0].fields != nil:
-					for key, local := range cparams[0].fields {
-						if v, ok := props.fields[key]; ok {
-							f.env[local] = f.transfer(v, "page_props", cparams[0].node)
-						} else {
-							f.env[local] = value{}
-						}
-					}
-				}
-			}
-			if cbody := cres.fn.ChildByFieldName("body"); cbody != nil {
-				if cbody.Kind() == "statement_block" {
-					f.statements(cbody)
-				} else {
-					f.eval(cbody)
-				}
+			if len(classes) > 0 {
+				f.renderClass(classes, props)
+			} else {
+				f.renderFunction(cres.fn, props)
 			}
 		}
 	}
@@ -169,6 +155,32 @@ func (s *moduleSet) pagesPageEntries(out *analysis.AnalysisReport, m *sourceModu
 	e.Gaps = append(e.Gaps, f.gaps[len(e.Gaps):]...)
 	out.Entries[entryIndex].Gaps = e.Gaps
 	noteHTTPDeclaration(out, r, context)
+}
+
+// renderFunction reads a page component that is a function with the props of the server.
+func (f *flow) renderFunction(fn *sitter.Node, props value) {
+	f.context = append(f.context, f.module.evidence("page_component", fn))
+	if params := nextParams(fn, f.module.src); len(params) > 0 {
+		switch {
+		case params[0].name != "":
+			f.env[params[0].name] = props
+		case params[0].fields != nil:
+			for key, local := range params[0].fields {
+				if v, ok := props.fields[key]; ok {
+					f.env[local] = f.transfer(v, "page_props", params[0].node)
+				} else {
+					f.env[local] = value{}
+				}
+			}
+		}
+	}
+	if body := fn.ChildByFieldName("body"); body != nil {
+		if body.Kind() == "statement_block" {
+			f.statements(body)
+		} else {
+			f.eval(body)
+		}
+	}
 }
 
 // serverReactState binds `const [x, setX] = useState(init)` during a server

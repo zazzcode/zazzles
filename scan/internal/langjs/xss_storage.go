@@ -19,7 +19,7 @@ func (f *flow) storedProperty(n *sitter.Node) (value, bool) {
 		return value{}, false
 	}
 	var v value
-	if obj.Kind() == "identifier" {
+	if obj.Kind() == "identifier" || obj.Kind() == "this" && len(f.pageClasses) > 0 {
 		v = f.env[obj.Utf8Text(f.module.src)]
 	} else if obj.Kind() == "member_expression" || obj.Kind() == "subscript_expression" {
 		v, _ = f.storedProperty(obj)

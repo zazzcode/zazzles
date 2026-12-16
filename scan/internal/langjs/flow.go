@@ -85,6 +85,8 @@ type flow struct {
 	// methodThis marks the flow of an entered object method, where this is the
 	// object it was called on and is not modeled.
 	methodThis bool
+	// pageClasses are the classes of a Next.js page whose render method is read.
+	pageClasses []originRef
 }
 
 // modeledCondition is one conditional the flow modeled precisely: its test and
@@ -1027,6 +1029,9 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		return value{}
 	}
 	name := fn.Utf8Text(f.module.src)
+	if v, ok := f.pageMethod(fn, args); ok {
+		return v
+	}
 	f.interpreterCall(n, fn, args)
 	if f.pageEffect(n, fn, args) {
 		return value{}

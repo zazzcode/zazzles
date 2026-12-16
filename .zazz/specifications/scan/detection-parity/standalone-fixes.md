@@ -24,7 +24,7 @@ package.
 | S13 | Express: routes that are dropped without a word | none | 20 | Open |
 | S14 | Express: a guard that does not run before the handler is credited | none | 10 | Open |
 | S15 | Fastify and Hapi: routes in a plugin or on a server made in a function | 13a | 30 | Open |
-| S16 | Next.js: a page that is a class | none | 20 | Open |
+| S16 | Next.js: a page that is a class | none | 20 | Open, branch `scan-nextjs-class-pages` |
 | S17 | The limit of references | 90 | 0 | Open |
 | S18 | Python: missed log calls, and a log record that is Protected beside a raw secret | none | 0 | Open, pull request 258, [specification](../python-log-calls.md) |
 | S19 | One project list of sensitive field names for Code Scan and the Agent | none | 0 | Open, pull request 260, specification `project-sensitive-fields.md` |
@@ -233,6 +233,8 @@ request value as raw HTML. A page that is a function gives both.
 - The class page is an entry as the function page is. `ctx.query` and `ctx.req` are sources, and `this.props` holds the result.
 - What cannot be followed gives a gap at the class.
 - Paid check: the new records, at most 20 requests, standard pass rule.
+
+Done in its own [specification](../nextjs-class-pages.md).
 
 ## Known misses without a plan
 

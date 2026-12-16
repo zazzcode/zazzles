@@ -43,14 +43,20 @@ walk in `analysis.go` and the readers after it accept only `<name>.<verb>(...)`.
 4. **Order as Express runs it.** For one verb, the stages before its last handler are the applicable `use` registrations, then the
    handlers of earlier `all` calls and earlier calls of the same verb in the chain, then its own earlier arguments. A later call, and a
    call of another verb, never counts as a stage or a guard. A stage of the chain is credited by the rules that the
-   direct form has for its own arguments, not by looser ones. Position is the position of the verb name, not the start of the call.
+   direct form has for its own arguments, not by looser ones. The position of a verb is that of its name. What stands before the
+   chain is decided by the start of the chain, so a `use` call inside a handler of the chain is never credited. A handler that is not
+   the last one is credited only with what runs before it. The direct form also credits it with itself and the arguments after it;
+   that is wrong for a guard, but item 7 keeps it.
 5. **Evidence of one verb.** The registration evidence of a verb shows the `route(path)` call and that verb with its arguments. It does
    not show the handlers of another verb as if they were its own. Entry IDs differ for every verb.
 6. **Nothing silent.** On a verified receiver, a chain with a path that is not a literal gives the report gap `dynamic_path` at the
    `route()` call. A `route(path)` result that is stored, passed or returned instead of being chained gives the report gap
-   `route_object_unresolved`. One gap for each `route()` call.
+   `route_object_unresolved`. The same gap is given when the result of the last verb is kept, because it is the same route object.
+   One gap for each `route()` call. A chain in a loop over a literal table is expanded as the direct form is.
 7. **Nothing else changes.** Entries, records, requests and IDs of direct registrations stay byte for byte. Chains that the reader of
-   generated REST endpoints already uses as guards keep that effect, and no endpoint is listed twice for the same verb and path.
+   generated REST endpoints already uses as guards keep that effect, and a chain of guards does not list such an endpoint a second
+   time. A chain handler with a record of its own keeps its entry next to the generated one, as the direct form does: removing it
+   would lose the record. A chain before a direct registration of the same path is not added to the evidence of that registration.
 
 No question, choice, protocol, saved field or status rule changes.
 

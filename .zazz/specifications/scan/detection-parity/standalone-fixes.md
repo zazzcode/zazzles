@@ -4,7 +4,7 @@ Small fixes that stand alone and are not part of the design of the packages. "S"
 one draft pull request, follows the [shared contract](contract.md), and is checked offline on all saved applications before and after.
 Paths are under `scan/internal/`.
 
-The session that wrote this plan may still do S2, S3, S5, S6, S7 and S8. **Each of them may be done before a package starts; check
+The session that wrote this plan may still do S2, S5, S6, S7 and S8. **Each of them may be done before a package starts; check
 `stage`** and the open pull requests, and mark it here. Whatever is open when a package starts and is needed by it is wave 0 of that
 package.
 
@@ -12,7 +12,7 @@ package.
 | --- | --- | --- | ---: | --- |
 | S1 | A function called through its module | | | Merged, pull request 231. Its follow-ups: 1b is [09](package-1-following-code/09-helper-results.md), 1c is [03](package-1-following-code/03-work-budget.md) |
 | S2 | Password record protected against its own facts | 20 | 0, replay only | May be done before a package starts; check stage |
-| S3 | Chained route registration | 13a | 30 | May be done before a package starts; check stage |
+| S3 | Chained route registration | 13a | 30 | Done on branch scan-express-route-chains |
 | S5 | PHP fields at a branch join | 05 | 20 | May be done before a package starts; check stage |
 | S6 | WSGI: fixed registry name and a crash | 13a | 30 | May be done before a package starts; check stage |
 | S7 | Compiling code is not running it | none | 0 | May be done before a package starts; check stage |
@@ -39,7 +39,8 @@ same rule stands in both saved-report readers (`analysis/saved_protection.go:99`
 
 ## S3 Chained route registration
 
-`app.route("/x").get(f).put(g)` gives no entry, so whole handlers are invisible (`langjs/analysis.go:112-122`).
+Done on branch scan-express-route-chains, with its own [specification](../express-route-chains.md).
+Before it, `app.route("/x").get(f).put(g)` gave no entry, so whole handlers were invisible.
 
 - One entry for each verb in the chain, with the path, for an application and a router, with several handlers for each verb and with
   `all`.

@@ -454,11 +454,11 @@ Java files; those languages do not yet have route analysis. See [Python limits](
 
 A route is a member call named `get`, `post`, `put`, `patch`, `delete`, `all`, or `use`
 whose path is a string literal starting with `/`, or an array of such strings.
-`receiver.route('/path').get(handler)` is one route per verb. Arguments after the path are
-recorded in order. A member call with one function argument is unwrapped once, so
-`wrapper(handler())` keeps both names. An inline function in the same file contributes its
-direct call statements. A name with no function body in that file stays on the route and
-adds an `unresolved_handler` gap.
+`receiver.route('/path').get(handler).put(handler)` is one route per verb, here and in
+`--analyze`. Arguments after the path are recorded in order. A member call with one function
+argument is unwrapped once, so `wrapper(handler())` keeps both names. An inline function in the
+same file contributes its direct call statements. A name with no function body in that file
+stays on the route and adds an `unresolved_handler` gap.
 
 The JSON document is `schema_version` 1 with `root`, `routes`, and `gaps`. Each route has
 `id`, `method`, `path_pattern`, `framework` (`express`), `registration`, `handler`, and

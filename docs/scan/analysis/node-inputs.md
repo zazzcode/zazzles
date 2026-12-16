@@ -20,6 +20,14 @@ as an `unsupported_binding` gap.
 ## Supported HTTP boundary
 
 - Express retains its existing bounded direct/mounted/finite-registration analysis and middleware context.
+  `app.route('/x').get(a).put(b)` gives the same entries and records as `app.get('/x', a)` and
+  `app.put('/x', b)`. Before a handler of one verb run the applicable `use` calls, then the earlier `all`
+  calls and earlier calls of the same verb in the chain, then the earlier arguments of its own call. A
+  later call and a call of another verb do not count as a guard. The evidence shows the `route()` call and
+  the one verb. A path that is not a literal gives the report gap `dynamic_path`. A route object that is
+  stored, passed or returned gives `route_object_unresolved`: handlers added to it later are not read.
+  A chain that stands before a direct registration of the same path is not shown as an earlier stage of
+  that registration.
   A handler may destructure its request parameter: `({ params })` binds `params` to the request's
   `params`, `({ body: b })` binds `b` to its `body`, and a nested pattern such as
   `({ query: { page } })` binds one level further. The read keeps the origin of the member it names.

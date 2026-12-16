@@ -166,7 +166,7 @@ func pyLogFields(m *pythonModule, nodes []*sitter.Node, values []pythonValue) []
 
 // pyLogContainer names the part of a request that a logged value comes from with
 // the words of LogDataClass. A field with an unknown name is not the whole part;
-// only a header of unknown name is recorded like all headers, as before.
+// only a header or cookie of unknown name is recorded like all of them, as before.
 func pyLogContainer(d pythonDep) string {
 	switch d.container {
 	case "body", "query", "headers", "cookies":

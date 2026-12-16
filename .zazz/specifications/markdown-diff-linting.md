@@ -19,12 +19,8 @@ utility independent of the product code and model providers.
   raw NUL bytes, conflict markers, and common prompt indicators. Markdown-only rules
   cover raw HTML comments and final newlines. Unchanged prose lines can provide
   paragraph and comment context for changed lines.
-- The only HTML comments that pass are the marker lines of the
-  [generated lists](scan/generated-document-lists.md), compared letter for letter with a closed
-  list in `tools/mdlint/rules.go`. A pattern for names or paths is not enough, because it lets an
-  instruction through as a name. An unknown name, another command, added text, and a marker inside
-  a comment are blocking findings. Text between two markers gets every check. A new list is added
-  to the closed list in the pull request that adds it, with a test.
+- The only HTML comments that pass are the marker lines of generated lists. The
+  [lint guide](../../docs/markdown-linting.md#html-comments-and-generated-lists) owns the rule.
 - JSON checks decode each quoted key or value once, report its original physical line,
   and retain raw checks on malformed fixture content. Raw tabs and unknown escapes do
   not prevent decoding the remaining escapes. Escaped tabs and line endings

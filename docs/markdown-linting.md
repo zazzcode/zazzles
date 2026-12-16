@@ -83,8 +83,13 @@ The text between two markers is checked like any other text.
 **To add a generated list,** add its name and its update command to `generatedMarkers` in
 `tools/mdlint/rules.go` in the same pull request, with a case in `tools/mdlint/rules_test.go`. Until
 then the check reports the new markers. A reviewer reads the added name and command like any other
-text that agents will see. How the lists are generated is in the
-[specification](../.zazz/specifications/scan/generated-document-lists.md).
+text that agents will see.
+
+**To update a generated list,** change the code it comes from, never the text between the markers, and
+run the command in its first marker. A test fails while a list and the code differ, and names that
+command. The helper is `scan/internal/docblock`. The hand-kept part of the class table, such as links
+and the languages of a single class, is `weaknessClasses` in
+`scan/internal/report/docs_lists_test.go`.
 
 ## Report data and exit status
 

@@ -342,5 +342,5 @@ func (f *pythonFlow) applyWitness(call *sitter.Node, target *pythonBoundCallable
 	}
 	// The entire DAG, including callees and instruction count, has been checked
 	// before creating a frame or letting native models emit any uses.
-	return f.helperFrame(call, target, args, p), true
+	return f.helperFrame(call, target, args, nil, p), true
 }

@@ -22,8 +22,9 @@ Logger-binding evidence retains the original callee text, hash and byte span. De
 “global console” do not replace the source excerpt; model projections use the standard comment masking.
 
 - **Binding, not name.** `console.log` counts only when `console` is the global console. A logger
-  counts when its binding is created by a supported logging library. A local object named `logger`
-  is not a logger. Unsupported libraries remain outside current coverage rather than guessed.
+  counts when its binding is created by a supported logging library, or in Python when an installed
+  package offers it as a logger. A local object named `logger` is not a logger. Unsupported
+  libraries remain outside current coverage rather than guessed.
 - **Data class, not variable name.** HTTP semantics establish some classes: the `Authorization` and
   `Cookie` request headers carry credentials. A request field key such as `password`, `token`, or
   `email` is a strong hint that still needs judgment. A local variable name alone is never evidence.
@@ -81,7 +82,11 @@ The claim keeps the source, role operation, operand and log transfers. An explic
 overrides a helper default. Separate mutable acquisitions and incompatible branch paths cannot
 lend each other evidence. The analysis recognizes specific non-content reductions and records
 verified URL metadata projections independently of raw values. An unmodeled transformation
-keeps the content question open. The configured assessment uses the same four facets and the
+keeps the content question open. When one log call also writes the content of a configured value
+without a known use, its derived facts count as unknown content: that value can be a credential
+too, so the record is not Protected. The same holds when the call writes anything else that is not
+[visibly harmless](../detection-capabilities/sensitive-data-logging.md#unknown-use) in its own source. The adapter does not follow
+how such a value is built. The configured assessment uses the same four facets and the
 `configured_secret` data-class choice.
 
 ## Controls
@@ -102,8 +107,9 @@ include the request URL with its query string.
 ## Python sources and bindings
 
 The [Python adapter](../python-support.md) supports unshadowed print, imported logging methods and
-logging.getLogger objects. Request credentials and personal-data hints retain their exact fields;
-whole sessions remain Review. Source-backed literal email and verified database-field/result reads
+logging.getLogger objects, and [loggers that an installed package offers](../detection-capabilities/sensitive-data-logging.md#python-loggers).
+Request credentials and personal-data hints retain their exact fields;
+whole sessions and a whole request body or query remain Review. Source-backed literal email and verified database-field/result reads
 can also produce logging candidates. Email syntax alone does not establish that a constant address
 is private or identifies a person, so literal-address sensitivity remains a blocker. A whole result set does not establish which sensitive fields
 it contains. These source kinds are eligible for the same logging questions; a model still must

@@ -26,6 +26,8 @@ package.
 | S15 | Fastify and Hapi: routes in a plugin or on a server made in a function | 13a | 30 | Open |
 | S16 | Next.js: a page that is a class | none | 20 | Open |
 | S17 | The limit of references | 90 | 0 | Open |
+| S18 | Python: missed log calls, and a log record that is Protected beside a raw secret | none | 0 | Open, pull request 258, [specification](../python-log-calls.md) |
+| S19 | One project list of sensitive field names for Code Scan and the Agent | none | 0 | Open, pull request 260, specification `project-sensitive-fields.md` |
 
 The review of S6 found one more fix, which has no number: [every branch of a Python `elif` chain](../python-elif-chains.md) is followed,
 pull request 255.

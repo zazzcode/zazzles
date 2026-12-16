@@ -114,23 +114,25 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 		}
 		locals := map[string]*sitter.Node{}
 		collectFuncs(m.tree.RootNode(), m.src, locals)
+		expanded := map[uintptr]bool{}
 		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-			fn := call.ChildByFieldName("function")
-			if fn == nil || fn.Kind() != "member_expression" {
+			reg, ok := readRegistration(m.src, call)
+			if !ok || reg.receiver.Kind() != "identifier" || !m.receivers[reg.receiver.Utf8Text(m.src)] {
 				return
 			}
-			obj := fn.ChildByFieldName("object")
-			if obj == nil || obj.Kind() != "identifier" || !m.receivers[obj.Utf8Text(m.src)] {
-				return
-			}
-			if s.finiteRoutes(out, m, call, obj.Utf8Text(m.src)) {
+			receiver := reg.receiver.Utf8Text(m.src)
+			if s.finiteRoutes(out, m, reg, receiver) {
+				if reg.route != nil {
+					expanded[reg.route.Id()] = true
+				}
 				return
 			}
 			routes, _ := routesFromCall(file, m.src, call, locals)
 			for _, r := range routes {
-				s.analyzeRoute(out, m, m, r, call, obj.Utf8Text(m.src), nil, r.PathPattern, "")
+				s.analyzeRoute(out, m, m, r, reg, receiver, nil, r.PathPattern, "")
 			}
 		})
+		routeObjectGaps(out, m, expanded)
 	}
 	s.mountedRoutes(out, selected)
 	s.pathConfiguredMounts(out, selected)

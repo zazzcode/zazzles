@@ -63,7 +63,38 @@ func (s *moduleSet) generatedResources(out *analysis.AnalysisReport, selected []
 			}
 			s.generatedResource(out, m, call, updateMethod, app)
 		})
+		dropGuardEntries(out, m)
 	}
+}
+
+// dropGuardEntries removes the entry of a chain verb that has no record of its
+// own when a generated endpoint has the same verb and path: the handlers of that
+// verb are then the guards of the endpoint, which carries their access already.
+func dropGuardEntries(out *analysis.AnalysisReport, m *sourceModule) {
+	instance := m.file + ":" + m.hash + ":generated"
+	generated := map[string]bool{}
+	for _, e := range out.Entries {
+		if e.InstanceID == instance {
+			generated[e.Name] = true
+		}
+	}
+	if len(generated) == 0 {
+		return
+	}
+	keep := map[string]bool{}
+	for _, u := range out.Uses {
+		keep[u.EntryID] = true
+	}
+	for _, e := range out.Entries {
+		if !keep[e.ID] && e.InstanceID != instance && generated[e.Name] && e.Location.Span.File == m.file {
+			if reg, ok := m.registrationAt(e.Location.Span); ok && reg.route != nil {
+				out.Gaps = append(out.Gaps, e.Gaps...)
+				continue
+			}
+		}
+		keep[e.ID] = true
+	}
+	out.SelectEntries(keep)
 }
 
 // libraryMember reports a call `X.member(...)` where X is the default or
@@ -358,38 +389,16 @@ func (s *moduleSet) generatedAccess(m *sourceModule, call *sitter.Node, ep gener
 		if reg.StartByte() >= call.StartByte() {
 			return
 		}
-		fn, args := reg.ChildByFieldName("function"), reg.ChildByFieldName("arguments")
-		if fn == nil || args == nil || fn.Kind() != "member_expression" {
+		r, ok := readRegistration(m.src, reg)
+		if !ok || r.receiver.Kind() != "identifier" || !receiverUsable(m, reg, r.receiver.Utf8Text(m.src)) {
 			return
 		}
-		obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-		if obj == nil || prop == nil {
-			return
-		}
-		method := strings.ToUpper(prop.Utf8Text(m.src))
+		method := methods[r.verb.Utf8Text(m.src)]
 		if method != ep.method && method != "ALL" {
 			return
 		}
-		first := uint(1)
-		switch obj.Kind() {
-		case "identifier":
-			if args.NamedChildCount() < 2 || !receiverUsable(m, reg, obj.Utf8Text(m.src)) {
-				return
-			}
-			if path, ok := stringLiteral(args.NamedChild(0), m.src); !ok || path != ep.path {
-				return
-			}
-		case "call_expression":
-			// receiver.route(path).get(a).put(b): every argument is middleware.
-			if path, ok := routeChainPath(m, obj); !ok || path != ep.path {
-				return
-			}
-			first = 0
-		default:
-			return
-		}
-		for i := first; i < args.NamedChildCount(); i++ {
-			extra = append(extra, args.NamedChild(i))
+		if path, ok := stringLiteral(r.path, m.src); ok && path == ep.path {
+			extra = append(extra, r.handlers()...)
 		}
 	})
 	return s.expressAccessForNodes(m, call, ep.path, nil, 0, 0, extra), extra
@@ -437,29 +446,11 @@ func (s *moduleSet) answeredFirst(m *sourceModule, call *sitter.Node, app genera
 // condition, loop or function between them, and that its receiver is app. The
 // shared block makes the name mean the same binding at both calls.
 func registeredBefore(m *sourceModule, arg, call *sitter.Node, app string) bool {
-	reg := arg.Parent()
-	if reg != nil {
-		reg = reg.Parent()
-	}
-	if reg == nil || reg.Kind() != "call_expression" {
+	reg, ok := readRegistration(m.src, arg.Parent().Parent())
+	if !ok || reg.receiver.Utf8Text(m.src) != app {
 		return false
 	}
-	// The receiver: app.delete(path, …) or app.route(path).delete(…).
-	receiver := reg.ChildByFieldName("function")
-	for receiver != nil && receiver.Kind() != "identifier" {
-		switch receiver.Kind() {
-		case "member_expression":
-			receiver = receiver.ChildByFieldName("object")
-		case "call_expression":
-			receiver = receiver.ChildByFieldName("function")
-		default:
-			return false
-		}
-	}
-	if receiver == nil || receiver.Utf8Text(m.src) != app {
-		return false
-	}
-	for p := reg.Parent(); p != nil; p = p.Parent() {
+	for p := reg.call.Parent(); p != nil; p = p.Parent() {
 		if p.StartByte() <= call.StartByte() && call.EndByte() <= p.EndByte() {
 			return true
 		}
@@ -470,29 +461,6 @@ func registeredBefore(m *sourceModule, arg, call *sitter.Node, app string) bool 
 		}
 	}
 	return false
-}
-
-// routeChainPath returns the literal path of the receiver.route(path) call at
-// the base of a chain of method calls.
-func routeChainPath(m *sourceModule, n *sitter.Node) (string, bool) {
-	for n != nil && n.Kind() == "call_expression" {
-		fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
-		if fn == nil || fn.Kind() != "member_expression" {
-			return "", false
-		}
-		obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-		if obj == nil || prop == nil {
-			return "", false
-		}
-		if obj.Kind() == "identifier" {
-			if prop.Utf8Text(m.src) != "route" || args == nil || args.NamedChildCount() != 1 || !receiverUsable(m, n, obj.Utf8Text(m.src)) {
-				return "", false
-			}
-			return stringLiteral(args.NamedChild(0), m.src)
-		}
-		n = obj
-	}
-	return "", false
 }
 
 func (s *moduleSet) recordGeneratedAuthorization(out *analysis.AnalysisReport, e analysis.EntryPoint, m *sourceModule, call *sitter.Node, info modelInfo, ep generatedEndpoint) {

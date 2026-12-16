@@ -126,28 +126,24 @@ func (s *moduleSet) scanMounts(out *analysis.AnalysisReport, m, owner *sourceMod
 		locals := map[string]*sitter.Node{}
 		collectFuncs(target.tree.RootNode(), target.src, locals)
 		walkCalls(target.tree.RootNode(), func(child *sitter.Node) {
-			fn := child.ChildByFieldName("function")
-			if fn == nil || fn.Kind() != "member_expression" {
+			reg, ok := readRegistration(target.src, child)
+			if !ok || reg.receiver.Utf8Text(target.src) != receiver {
 				return
 			}
-			obj := fn.ChildByFieldName("object")
-			if obj == nil || obj.Utf8Text(target.src) != receiver {
-				return
-			}
-			if s.finiteRoutesAt(out, target, owner, child, receiver, fullPrefix, context) {
+			if s.finiteRoutesAt(out, target, owner, reg, receiver, fullPrefix, context) {
 				return
 			}
 			routes, _ := routesFromCall(target.file, target.src, child, locals)
 			for _, route := range routes {
 				rawPath := route.PathPattern
-				s.mountedOrigins[parse.HTTPEntry(route, target.evidence("entry_registration", child), target.file+":"+target.hash+":"+receiver).ID] = true
+				s.mountedOrigins[parse.HTTPEntry(route, target.registrationEvidence("entry_registration", reg), target.file+":"+target.hash+":"+receiver).ID] = true
 				route.PathPattern = strings.TrimRight(fullPrefix, "/") + "/" + strings.TrimLeft(route.PathPattern, "/")
 				route.PathPattern = strings.TrimRight(route.PathPattern, "/")
 				if route.PathPattern == "" {
 					route.PathPattern = "/"
 				}
 				route.ID = fmt.Sprintf("%s:mount:%s:%d:%s", route.ID, m.file, call.StartByte(), fullPrefix)
-				s.analyzeRoute(out, target, owner, route, child, receiver, context, rawPath, fullPrefix)
+				s.analyzeRoute(out, target, owner, route, reg, receiver, context, rawPath, fullPrefix)
 			}
 		})
 		s.scanMounts(out, target, owner, fullPrefix, depth+1, stack)

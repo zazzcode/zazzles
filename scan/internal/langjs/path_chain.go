@@ -83,20 +83,15 @@ func (s *moduleSet) mayContainPathSink(m *sourceModule, fn *sitter.Node) bool {
 
 // analyzePathChainHandlers adds sibling invocations for source-resolved nonfinal
 // Express handlers across families. Existing final-handler records are left unchanged.
-func (s *moduleSet) analyzePathChainHandlers(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, call *sitter.Node, receiver string, context []analysis.Evidence, sourcePath, mount string, seeds registrationSeeds) {
+func (s *moduleSet) analyzePathChainHandlers(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, reg routeRegistration, receiver string, context []analysis.Evidence, sourcePath, mount string, seeds registrationSeeds) {
 	if r.Framework != "express" {
 		return
 	}
-	args := call.ChildByFieldName("arguments")
-	if args == nil {
-		return
-	}
-	start := uint(1)
-	if args.NamedChildCount() > 0 && isFunction(args.NamedChild(0)) {
-		start = 0
-	}
-	for i := start; i+1 < args.NamedChildCount(); i++ {
-		h := args.NamedChild(i)
+	for n, h := range reg.handlers() {
+		i := reg.first + uint(n)
+		if i == reg.last() {
+			break
+		}
 		if h.Kind() == "identifier" && seeds[h.Utf8Text(m.src)] != nil {
 			h = seeds[h.Utf8Text(m.src)]
 		}
@@ -108,7 +103,7 @@ func (s *moduleSet) analyzePathChainHandlers(out *analysis.AnalysisReport, m, ow
 		sibling.ID = fmt.Sprintf("%s:path-chain:%d", r.ID, i)
 		sibling.Handler = analysis.Symbol{}
 		extra := &analysis.AnalysisReport{}
-		s.analyzeHTTPHandler(extra, m, owner, sibling, call, receiver, context, sourcePath, mount, seeds, h, pathHandlerTarget{module: hm, node: node, index: int(i)})
+		s.analyzeHTTPHandler(extra, m, owner, sibling, reg, receiver, context, sourcePath, mount, seeds, h, pathHandlerTarget{module: hm, node: node, index: int(i)})
 		appendPathAcquisition(out, extra)
 	}
 }

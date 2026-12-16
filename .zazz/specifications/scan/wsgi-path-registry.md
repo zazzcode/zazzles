@@ -39,8 +39,9 @@ item read by subscript loses the fact that the request path selected it.
 
 ## Behavior
 
-1. **The callback** is a module-level function of two parameters that calls the second one, as today, or that passes the second one on
-   and reads a WSGI name from the first. The example above needs the second form: it only hands `start_response` to its handler.
+1. **The callback** is a module-level function of two parameters that calls the second one, as today, that passes both on in one call, or
+   that passes the second one alone to a function. The last two need a WSGI name that the function reads. A helper such as
+   `value(environ, name)`, which looks `name` up, is no callback.
 2. **The table is found by its use.** It is a mapping that the callback, or a function that it calls, reads with a value that comes from
    `PATH_INFO` of the first parameter. The value may pass through local names, string methods, a split and its elements, parameters and
    returns. Reads are `TABLE[key]`, `TABLE.get(key)`, `key in TABLE` and a comparison with its keys. The table may have any name, stand
@@ -48,7 +49,8 @@ item read by subscript loses the fact that the request path selected it.
 3. **Two shapes.** One level: each value is a function. Two levels: each value is a mapping or list whose items are functions or select
    one, through a selecting function as today or by a second read. The selecting function may be imported or local.
 4. **Entries.** One for each item, as today. A key that starts with `/` is the path. Other keys are joined with `/` after the literal
-   prefix that the callback, or a function that it calls, compares with the first part of the path. A callback that reads two tables
+   prefix that the callback, or a function that it calls, compares with the first part of the path. In the branch of
+   `path.startswith("/desk/")` that start is the prefix. A callback that reads two tables
    gives the entries of both. The same path in both gives two entries, each with its own function.
 5. **The selected function is followed.** The item that the path selects is the item of this entry, whether it comes from a subscript,
    `get`, `items`, `values` or the selecting function. Calling it runs that function with the arguments of the call, so a handler that

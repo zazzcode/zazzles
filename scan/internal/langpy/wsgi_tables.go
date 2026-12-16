@@ -16,6 +16,8 @@ type wsgiTable struct {
 	module *pythonModule
 	name   string
 	used   bool
+	// prefix is the literal start of the path where the table is first read.
+	prefix string
 	// nested: the path also selects inside the value that it selected.
 	nested bool
 	// read: the path reads inside that value, it does not only test its keys.
@@ -31,7 +33,9 @@ type wsgiCallback struct {
 	// environment: a name of the WSGI standard is read from the first parameter.
 	environment bool
 	prefix      string
-	tables      []*wsgiTable
+	// within is the literal start of the path in the branch that is being read.
+	within string
+	tables []*wsgiTable
 	// selectors are the functions called with two parts of the path, the inner
 	// one of two nested calls first.
 	selectors []*pythonStaticValue
@@ -165,7 +169,7 @@ func (c *wsgiCallback) follow(m *pythonModule, fn *sitter.Node, args []wsgiMark,
 // use records that the path selects from a table, or inside one of its values.
 func (c *wsgiCallback) use(ref wsgiRef) {
 	if !ref.table.used {
-		ref.table.used = true
+		ref.table.used, ref.table.prefix = true, c.within
 		c.tables = append(c.tables, ref.table)
 	}
 	ref.table.nested = ref.table.nested || ref.group
@@ -305,6 +309,21 @@ func (c *wsgiCallback) eval(f *wsgiFrame, n *sitter.Node) wsgiMark {
 			}
 		}
 		return wsgiMark{}
+	case "if_statement", "elif_clause":
+		// In the branch of path.startswith("/desk/") the path has that start.
+		condition, outer := n.ChildByFieldName("condition"), c.within
+		c.eval(f, condition)
+		if start := c.literalStart(f, condition); start != "" {
+			c.within = start
+		}
+		c.eval(f, n.ChildByFieldName("consequence"))
+		c.within = outer
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			if part := n.NamedChild(i); part.Kind() == "elif_clause" || part.Kind() == "else_clause" {
+				c.eval(f, part)
+			}
+		}
+		return wsgiMark{}
 	case "not_operator":
 		c.eval(f, n.ChildByFieldName("argument"))
 		return wsgiMark{}
@@ -366,6 +385,16 @@ func (c *wsgiCallback) eval(f *wsgiFrame, n *sitter.Node) wsgiMark {
 		return wsgiMark{}
 	}
 	return c.children(f, n)
+}
+
+// literalStart returns the text of a condition path.startswith("text").
+func (c *wsgiCallback) literalStart(f *wsgiFrame, n *sitter.Node) string {
+	fn, args := pyField(n, "function"), pyArgs(n)
+	if n.Kind() != "call" || len(args) != 1 || pyText(f.module, pyField(fn, "attribute")) != "startswith" || !c.eval(f, pyField(fn, "object")).path {
+		return ""
+	}
+	start, _ := pyLiteral(f.module, args[0])
+	return start
 }
 
 func (c *wsgiCallback) children(f *wsgiFrame, n *sitter.Node) wsgiMark {

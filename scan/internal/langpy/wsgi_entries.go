@@ -58,8 +58,9 @@ func functionKey(m *pythonModule, fn *sitter.Node) string {
 }
 
 // wsgiCallables returns, in source order, the functions of two parameters that
-// call the second one or pass it on. The second form is common to many callbacks:
-// only a WSGI name that it reads, found later, makes it a WSGI callable.
+// call the second one, pass both on in one call, or pass the second one alone to a
+// function. These forms are common to many callbacks: only a WSGI name that it
+// reads, found later, makes it a WSGI callable.
 func (m *pythonModule) wsgiCallables() []*sitter.Node {
 	var out []*sitter.Node
 	for _, fn := range m.funcs {
@@ -67,7 +68,7 @@ func (m *pythonModule) wsgiCallables() []*sitter.Node {
 		if params == nil || params.NamedChildCount() != 2 {
 			continue
 		}
-		if m.usesCallback(fn.ChildByFieldName("body"), pyText(m, params.NamedChild(1))) {
+		if m.usesCallback(fn.ChildByFieldName("body"), pyText(m, params.NamedChild(0)), pyText(m, params.NamedChild(1))) {
 			out = append(out, fn)
 		}
 	}
@@ -75,23 +76,30 @@ func (m *pythonModule) wsgiCallables() []*sitter.Node {
 	return out
 }
 
-// usesCallback reports a call of name or a call that receives it.
-func (m *pythonModule) usesCallback(n *sitter.Node, name string) bool {
+// usesCallback reports a call of name, or a call that hands it on: f(first, name),
+// or f(name) with f a function of the module or an imported one. A helper such as
+// value(environ, name), which looks name up in the query string, does neither.
+func (m *pythonModule) usesCallback(n *sitter.Node, first, name string) bool {
 	if n == nil {
 		return false
 	}
 	if n.Kind() == "call" {
-		if pyText(m, n.ChildByFieldName("function")) == name {
+		callee, args := pyText(m, n.ChildByFieldName("function")), pyArgs(n)
+		if callee == name {
 			return true
 		}
-		for _, arg := range pyArgs(n) {
-			if arg.Kind() == "identifier" && pyText(m, arg) == name {
+		for i, arg := range args {
+			if arg.Kind() != "identifier" || pyText(m, arg) != name {
+				continue
+			}
+			_, imported := m.imports[callee]
+			if i > 0 && pyText(m, args[i-1]) == first || len(args) == 1 && (imported || m.funcs[callee] != nil) {
 				return true
 			}
 		}
 	}
 	for i := uint(0); i < n.NamedChildCount(); i++ {
-		if m.usesCallback(n.NamedChild(i), name) {
+		if m.usesCallback(n.NamedChild(i), first, name) {
 			return true
 		}
 	}
@@ -194,7 +202,13 @@ func (c *wsgiCallback) entry(out *[]pythonRoute, covered map[string]bool, table 
 	m, fn := c.module, c.fn
 	path, id := key.text, ":"+key.text
 	if !strings.HasPrefix(path, "/") {
-		path = c.prefix + "/" + path
+		prefix := c.prefix
+		if table.prefix != "" {
+			prefix = strings.TrimRight(table.prefix, "/")
+		}
+		if !strings.HasPrefix("/"+path+"/", prefix+"/") || prefix == "" {
+			path = prefix + "/" + path // else the key holds the start itself
+		}
 	}
 	if item != nil {
 		path, id = path+"/"+item.text, id+":"+item.text

@@ -178,6 +178,17 @@ def application(environ, start_response):
 `}, one, 0},
 		{"keys without a slash after a prefix", map[string]string{"app.py": imports + `PAGES = {"files": files, "rows": rows}` + "\n" + app + parts + "    return PAGES[parts[1]](environ, start_response)\n"},
 			[]string{"GET /depot/files command", "GET /depot/rows sql"}, 0},
+		{"keys after the start that a branch tests", map[string]string{"app.py": imports + `TOOLS = {"files": files, "tools/rows": rows}` + "\nPAGES = {\"quiet\": quiet}\n" + app + `    path = environ["PATH_INFO"]
+    if path.startswith("/static/"):
+        return missing(environ, start_response)
+    elif path.startswith("/tools/"):
+        return TOOLS[path[7:]](environ, start_response)
+    return PAGES[path[1:]](environ, start_response)
+`}, []string{"GET /quiet", "GET /tools/files command", "GET /tools/rows sql"}, 0},
+		{"a helper that reads a value by name is no application", map[string]string{"values.py": `from urllib.parse import parse_qs
+def value(environ, name):
+    return parse_qs(environ.get("QUERY_STRING", "")).get(name, [""])[0]
+`}, []string{}, 0},
 		{"two levels, direct reads", map[string]string{"app.py": "import jobs\n" + nested + app + parts + "    return DESKS[parts[1]][parts[2]](environ, start_response)\n"}, two, 0},
 		{"two levels, get in steps", map[string]string{"app.py": "import jobs\n" + nested + app + parts + `    desk = DESKS.get(parts[1], {})
     if not desk:

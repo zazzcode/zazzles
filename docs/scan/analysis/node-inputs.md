@@ -48,7 +48,7 @@ as an `unsupported_binding` gap.
   path is not read, so no route is credited with `login`. The `use` call also has to run for sure: it is a plain statement before the route, or
   before the mount, in the same block or in a function that such a statement calls. In a condition, a loop, a `try` block or a callback, or behind an
   early `return`, it perhaps does not run; the access is then `unresolved` and the gap `access_guard_uncertain` says why. The same holds when the
-  router has a use that is not read and can be one more mount, such as `http.createServer(router)`. Guards that stand in the mount call of
+  router has a use that is not read and can be one more mount, such as `http.createServer(router)` or `router.listen(80)`. Guards that stand in the mount call of
   the same file, `app.use('/v1', login, router)`, are not credited. Parentheses and TypeScript assertions around a handler are read through. A handler that is not a
   function, a name or a call, such as `on ? a : b`, gives the entry with the gap `unresolved_handler`.
   On an application or router of Express, a registration that is not read leaves a gap in the report:
@@ -56,7 +56,9 @@ as an `unsupported_binding` gap.
   `dynamic_registration_unresolved` for a loop that is not a `for...of` loop over a literal list, for `forEach` and `map`, and
   for a computed verb such as `app[method](path, a)`. A registration behind another call of the application, such as
   `app.disable('etag').get('/x', a)`, and one on a router without a name, `express.Router().get('/x', a)`, get the same gap. Register the route with `app.get('/path', handler)`, or review such handlers
-  by hand. An application that is created inside a function gives no entry and no gap. On a route registration, a verified `multer` middleware call without
+  by hand. An application that is created inside a function, or that code knows under another name, gives no entry and no gap: one
+  that another file imports, `require('./routes')(app)`, `const api = app`, a field, or what a function returns
+  ([issue 266](https://github.com/zazzcode/zazzles/issues/266)). On a route registration, a verified `multer` middleware call without
   a custom `fileFilter` and a call of a listed authentication middleware are middleware with known
   behavior and record no `unresolved_factory` gap; any other call with arguments does. A function a
   scanned module exports, called through its module object, is a known callee: the helper flow

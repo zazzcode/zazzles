@@ -58,9 +58,11 @@ app.use(`/admin`, login); app.get('/x', h)
 8. **A `use` call counts when it is on the receiver of the route and runs before the route, or on a receiver that mounts this router in
    the same file and runs before the mount.** With two mounts it has to run before both. A mount counts in each form: `(router)`,
    `[router]`, and a function that calls the router. Any other use of the router by name, such as `http.createServer(router)` or
-   `server.use('/open', router)` on a server that is not read, can be one more mount, so the guard is then not sure. What is read are calls on the
-   router, its declaration, its export, and a function that gets it and works on it. A name means the receiver that its nearest definition
-   gives. A parameter stands for the receiver that the calls of its function pass, at the place of that call, also from another module. The `use` calls in the declaration of a router, `const r = express.Router().use(login)`, are its own.
+   `server.use('/open', router)` on a server that is not read, can be one more mount, so the guard is then not sure. What is read are
+   registrations on the router, its declaration, its export, and a function that gets it when each use in that function is read too.
+   `router.listen(80)` is no registration. A name means the receiver that its nearest definition
+   gives. A parameter stands for the receiver that the calls of its function pass, at the place of that call, also from another module. A call that
+   passes something that is not read counts as one more receiver. The `use` calls in the declaration of a router, `const r = express.Router().use(login)`, are its own.
 9. **The path of the `use` call has to be absent or read.** In front of other arguments, the first one is a path, unless it is known to be
    middleware: a function of the project, what a call of one returns, or middleware of a package that the scanner knows. So
    `app.use(config.adminPath, login)` is credited to no route and leaves the gap `dynamic_path`. There is no list of the ways to write a
@@ -83,9 +85,14 @@ being called complete, as that gap does everywhere.
 ## Out of scope
 
 Reading the loops and tables, and an application that is created in a function: [handler
-registration](detection-parity/package-1-following-code/13-handler-registration.md). So is a receiver that a function takes under a name that
-no receiver of the file has: `function add(x) { x.get('/a', h) } add(app)` gives no entry. A router that is mounted behind a login in its own file, and
-exported and mounted without one in another file, shows the login for both.
+registration](detection-parity/package-1-following-code/13-handler-registration.md).
+
+Known gaps, in [issue 266](https://github.com/zazzcode/zazzles/issues/266) with checked examples:
+
+- **An application or router under another name gives no entry and no gap:** `function add(x) { x.get('/a', h) } add(app)`, one that another file
+  imports, `require('./routes')(app)`, `const api = app`, a field, and what a function returns.
+- **A router that two files mount, once behind a login and once without,** can show the login for both ways. The same holds when its own
+  file mounts it and another file does too.
 
 ## Tests
 

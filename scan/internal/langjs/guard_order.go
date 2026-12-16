@@ -104,12 +104,14 @@ func (s *moduleSet) mountsOf(m *sourceModule, router string) (mounts []receiverC
 		for name := range m.receivers {
 			for _, id := range m.identifiers(name) {
 				use, mounted := mountAround(id, uses)
-				for _, p := range receiverPlaces(m, id, name) {
+				places := receiverPlaces(m, id, name)
+				plain := len(places) == 0 || mounted || s.plainUse(m, id, nil)
+				for _, p := range places {
 					if key := fmt.Sprintf("%s in %d", p.object, use.start()); mounted && !seen[key] {
 						seen[key] = true
 						m.mounts[p.object] = append(m.mounts[p.object], use)
 					}
-					if !mounted && !s.plainUse(m, id) {
+					if !plain {
 						m.unreadUses[p.object] = true
 					}
 				}
@@ -144,53 +146,74 @@ func mountAround(id *sitter.Node, uses map[uintptr]receiverCall) (receiverCall, 
 	return receiverCall{}, false
 }
 
-// plainUse reports a use of a receiver by name that mounts it nowhere in this file:
-// what is called on it, its declaration and its export, and a call that passes it to
-// a function which this file or another one reads as working on that receiver.
-func (s *moduleSet) plainUse(m *sourceModule, id *sitter.Node) bool {
+// plainUse reports a use of the router by name that is surely no mount: a
+// registration on it, its declaration, its export, a type, and a call that passes it to
+// a function in which each use is plain too. Everything else can be a mount that is not
+// read, also admin.listen(80). seen holds the functions that are already being read.
+func (s *moduleSet) plainUse(m *sourceModule, id *sitter.Node, seen map[string]bool) bool {
 	if exported(m, id) {
 		return true
 	}
 	p := id.Parent()
 	switch p.Kind() {
 	case "member_expression":
-		return true
+		call := p.Parent()
+		return call.Kind() == "call_expression" && sameNode(call.ChildByFieldName("function"), p) && registersOn(textNode(p.ChildByFieldName("property"), m.src))
 	case "variable_declarator":
 		return sameNode(p.ChildByFieldName("name"), id)
 	case "assignment_expression":
 		return sameNode(p.ChildByFieldName("left"), id)
-	case "identifier", "formal_parameters", "required_parameter", "optional_parameter", "arrow_function", "import_specifier", "import_clause", "expression_statement":
-		return p.Kind() != "arrow_function" || sameNode(p.ChildByFieldName("parameter"), id)
+	case "arrow_function":
+		return sameNode(p.ChildByFieldName("parameter"), id)
+	case "formal_parameters", "required_parameter", "optional_parameter", "import_specifier", "import_clause", "expression_statement", "type_query":
+		return true
 	case "arguments":
 		call := p.Parent()
 		fn := call.ChildByFieldName("function")
 		if fn == nil || fn.Kind() != "identifier" || callHasSpread(call) {
 			return false
 		}
+		index := slices.IndexFunc(namedArgs(p), func(arg *sitter.Node) bool { return sameNode(arg, id) })
 		targets := s.functionsOf(m, fn)
-		if len(targets) != 1 {
-			return false
-		}
-		params := parameterPatterns(targets[0].n)
-		for i, arg := range namedArgs(p) {
-			if sameNode(arg, id) && i < len(params) && params[i] != nil && params[i].Kind() == "identifier" {
-				tm, name := targets[0].m, params[i].Utf8Text(targets[0].m.src)
-				if !tm.receivers[name] {
-					return false
-				}
-				if tm == m {
-					return true // its uses of the parameter are read as those of the receiver
-				}
-				for _, use := range tm.identifiers(name) {
-					if encloses(targets[0].n, use) && !s.plainUse(tm, use) {
-						return false
-					}
-				}
-				return true
-			}
-		}
+		return index >= 0 && len(targets) == 1 && s.plainParameter(targets[0].m, targets[0].n, index, seen)
 	}
 	return false
+}
+
+// registersOn reports a method that adds a handler to a router and opens it nowhere.
+func registersOn(method string) bool {
+	return httpMethod(method) != "" || method == "all" || method == "use" || method == "route" || method == "param"
+}
+
+// plainParameter reports that each use of a parameter is a plain use. A function that
+// is already being read adds nothing new.
+func (s *moduleSet) plainParameter(m *sourceModule, fn *sitter.Node, index int, seen map[string]bool) bool {
+	key := fmt.Sprintf("%s:%d:%d", m.file, fn.StartByte(), index)
+	if seen[key] {
+		return true
+	}
+	if known, ok := s.plainParameters[key]; ok {
+		return known
+	}
+	params := parameterPatterns(fn)
+	if index >= len(params) || params[index] == nil || params[index].Kind() != "identifier" {
+		return false
+	}
+	first := seen == nil
+	if first {
+		seen = map[string]bool{}
+	}
+	seen[key] = true
+	inside := func(id *sitter.Node) bool { return encloses(fn, id) }
+	plain := !slices.ContainsFunc(m.identifiers("arguments"), inside) &&
+		!slices.ContainsFunc(m.identifiers(params[index].Utf8Text(m.src)), func(id *sitter.Node) bool { return inside(id) && !s.plainUse(m, id, seen) })
+	if first || !plain { // the answer for a function in a circle is known only at its end
+		if s.plainParameters == nil {
+			s.plainParameters = map[string]bool{}
+		}
+		s.plainParameters[key] = plain
+	}
+	return plain
 }
 
 // exported reports a name in an export, in module.exports or in exports.

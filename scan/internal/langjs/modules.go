@@ -86,6 +86,9 @@ type sourceModule struct {
 }
 
 type moduleSet struct {
+	// plainParameters says of a parameter that a router passed for it is mounted
+	// nowhere; see plainParameter.
+	plainParameters         map[string]bool
 	inputs                  *analysis.InputRecorder
 	swaggerInitializerScope *bool
 	disclosurePending       []disclosureEmission

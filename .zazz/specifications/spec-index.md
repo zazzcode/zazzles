@@ -10,8 +10,7 @@ roadmap and functionality status.
 committed where no pull request number is recorded. Planned work follows the plan's "Next up"
 order. **Reconciled 2026-12-16** against `stage` at `632dd960` for the rows that name a pull request.
 
-"State" is the state the implementation plan or the specification header gives. A specification
-with no merge recorded there reads "See specification".
+"State" is the state the implementation plan or the specification header gives.
 
 **Order** is one sequence across all modules, so the numbers show what was delivered or is planned
 before what. Each module's specifications live in a folder named like its code directory:
@@ -52,13 +51,13 @@ Specifications live in [`scan/`](scan/).
 | 24 | [Wire bundle v7 (E3)](scan/wire-bundle-v7.md) | A compact evidence format for decision requests | 2026-11-15 | Merged (PR #14) |
 | 25 | [Shared Node inputs and file APIs (E4)](scan/shared-node-inputs-and-file-apis.md) | Express middleware entries, URL and upload facts, Node `http` SSRF | 2026-11-15 | Merged (PR #15) |
 | 26 | [Shared Python input acquisition](scan/python-input-refactor.md) | Python HTTP adapters on the shared request-fact schema | 2026-11-15 | Merged (PR #17) |
-| 27 | [JavaScript conditional flow](scan/javascript-if-flow.md) | Branch-aware JS value flow through `if` statements | 2026-11-15 | See specification |
-| 28 | [Data-path slicing](scan/data-path-slicing.md) | Evidence cut to the data path of each claim | 2026-11-15 | See specification |
-| 29 | [Evidence relevance tier](scan/evidence-relevance-tier.md) | Helper and model relevance filtering and claim-relevant coverage gaps | 2026-11-15 | See specification |
+| 27 | [JavaScript conditional flow](scan/javascript-if-flow.md) | Branch-aware JS value flow through `if` statements | 2026-11-15 | Merged (PR #14) |
+| 28 | [Data-path slicing](scan/data-path-slicing.md) | Evidence cut to the data path of each claim | 2026-11-15 | Deferred, not implemented |
+| 29 | [Evidence relevance tier](scan/evidence-relevance-tier.md) | Helper and model relevance filtering and claim-relevant coverage gaps | 2026-11-15 | Measured and not adopted; not implemented |
 | 30 | [Next.js support](scan/nextjs-support.md) | Next.js App and Pages Router entries, Server Actions and library contracts | 2026-11-16 | Merged (PR #18) |
 | 31 | [Next.js phase 2 and code/redirect](scan/nextjs-phase-2-and-code-redirect.md) | Code injection and open redirect families, more Next.js practice checks | 2026-11-16 | Merged (PR #19) |
 | 32 | [Practice accuracy and false-positive evaluation](scan/practice-accuracy-and-false-positive-evaluation.md) | Measured Next.js practice checks and an accuracy baseline | 2026-11-16 | Merged (PR #20, PR #21) |
-| 33 | [Analyzer protection and flow coverage](scan/analyzer-protection-and-flow-coverage.md) | Guard protection to the final operand and stored-path flows | 2026-11-16 | See specification |
+| 33 | [Analyzer protection and flow coverage](scan/analyzer-protection-and-flow-coverage.md) | Guard protection to the final operand and stored-path flows | 2026-11-16 | Merged (PR #20). [Results](../evaluation/analyzer-protection-and-flow-results.md) |
 | 34 | [PHP support (DVWA MVP)](scan/php-support.md) | PHP as a scanned language, measured on DVWA | 2026-11-16 | Merged (PR #23) |
 | 35 | [Architecture update plan](scan/architecture-update-plan.md) | The ordered plan for architecture phases 0 to 9 | 2026-11-17 | Plan for phases 0 to 9 |
 | 36 | [Phase 0: compatibility baseline](scan/architecture-phase-0-compatibility-baseline.md) | A golden test every later refactor must keep passing | 2026-11-17 | Merged |
@@ -67,9 +66,9 @@ Specifications live in [`scan/`](scan/).
 | 39 | [Phase 2: pipeline and concurrent runners](scan/architecture-phase-2-pipeline-runners.md) | One directory walk and concurrent language runners | 2026-11-17 | Merged (PR #25) |
 | 40 | [Phase 3A: PHP package](scan/architecture-phase-3-php-package.md), [Phase 3B: JS/TS and Python packages](scan/architecture-phase-3-js-ts-python-package.md) | One package per language adapter | 2026-11-17 | Merged (PR #26) |
 | 41 | [Phase 4: parallel judge](scan/architecture-phase-4-parallel-judge.md) | Concurrent decision-model requests with a cap | 2026-11-17 | Merged (PR #27) |
-| 42 | [Judge scan resume](scan/judge-scan-resume.md) | Resuming a judged scan that stopped part-way | 2026-11-18 | See specification |
-| 43 | [Judge transient retry and token estimate](scan/judge-transient-retry-and-token-estimate.md) | Retries on transient provider failures and a better token estimate | 2026-11-18 | See specification |
-| 44 | [Phase 5: measured recall gaps](scan/architecture-phase-5-accuracy-gaps.md) | An offline inventory of known positives and one closed structural miss | 2026-11-17 | See specification |
+| 42 | [Judge scan resume](scan/judge-scan-resume.md) | Resuming a judged scan that stopped part-way | 2026-11-18 | Deferred 2026-11-18, not implemented |
+| 43 | [Judge transient retry and token estimate](scan/judge-transient-retry-and-token-estimate.md) | Retries on transient provider failures and a better token estimate | 2026-11-18 | Merged (PR #27) |
+| 44 | [Phase 5: measured recall gaps](scan/architecture-phase-5-accuracy-gaps.md) | An offline inventory of known positives and one closed structural miss | 2026-11-17 | Merged (PR #28) |
 | 45 | [False positives and Review noise](scan/accuracy-false-positive-noise.md) | Fewer false findings and less low-value Review, with recall measured | 2026-11-19 | Merged (PR #29) |
 | 46 | [Model-assisted evidence resolution](scan/model-assisted-evidence-resolution.md) | The decision model resolves scanner blockers through cited evidence | 2026-11-19 | Merged (PR #30) |
 | 47 | [Close findings gaps](scan/close-findings-gaps.md) | The remaining Review and missed rows on three samples | 2026-11-19 | Merged (PR #31) |

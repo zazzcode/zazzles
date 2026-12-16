@@ -72,8 +72,8 @@ describe what each one is about.
 - [Shared Gemini Decisions provider](scan/gemini-decisions.md) — interactive shared-provider integration and bounded live smoke before analyzer work.
 - [Path Traversal Analyzer](scan/path-traversal.md) — JS/TS/Python filesystem, Zip Slip (`adm-zip`/`unzipper`) and `hbs` layout containment analysis; implemented and live-verified across all eight sample apps.
 - [Path Traversal Tier-1 Hardening](scan/path-traversal-hardening.md) — AST branch-polarity/conjunction soundness, normalization-sensitive substring policy, false-protection closures, guarded constant/import excerpt injection, determinism and file-size split; implemented and live-verified.
-- [Cross-Analyzer Engine Hardening](scan/analyzer-engine-hardening.md) — milestone specification index (`E1`–`E4`) and executable Slice `E1` contract (`--only-family`/`--skip-family`, `--judge-limit` XSS/Logging priority & zero-call observation handling, and default-on context deduplication) for execution after `path-traversal` merges to `stage`.
-- [Shared Guard & Workspace Manifest Engine](scan/shared-guard-and-manifest-engine.md) — Slice `E2` contract: one lexical guard engine (polarity, terminators, derived values, reassignment, helper call sites) for Command and Path, allow-list definition evidence, and nearest-workspace manifest/lockfile version resolution for Path, XSS and NoSQL; implemented and verified in the `analyzer-engine-hardening` worktree.
+- [Cross-Analyzer Engine Hardening](scan/analyzer-engine-hardening.md) — milestone specification index (`E1`–`E4`) and executable Slice `E1` contract (`--only-family`/`--skip-family`, `--judge-limit` XSS/Logging priority & zero-call observation handling, and default-on context deduplication).
+- [Shared Guard & Workspace Manifest Engine](scan/shared-guard-and-manifest-engine.md) — Slice `E2` contract: one lexical guard engine (polarity, terminators, derived values, reassignment, helper call sites) for Command and Path, allow-list definition evidence, and nearest-workspace manifest/lockfile version resolution for Path, XSS and NoSQL.
 
 - [Analyzer assessment coverage](scan/analyzer-assessment-coverage.md) — MarsDB named-import binding, request budget with explicit omissions and `evidence_too_large` floor, outbound destination origin/grouping and the first SSRF family, Sequelize finder contract; implemented and merged via PR #14.
 - [Wire bundle v7](scan/wire-bundle-v7.md) — compact evidence wire, logging catalog sync, wrappers/middleware summaries, JS conditionals; merged via PR #14.
@@ -93,7 +93,7 @@ describe what each one is about.
 - [PHP Symfony support](scan/php-symfony-support.md) — supersedes phase 6: Symfony websites as scan targets across every supported analyzer family (routes, argument binding, `Request` sources, services, Doctrine, Twig, upload, URL-open SSRF, PSR-3 logging), 112 defined fixture cases, and the `vuln-symfony` answer key of 14 required findings.
 - [Unsafe deserialization analyzer](scan/unsafe-deserialization.md) — Python, JavaScript, TypeScript, and PHP. [Offline verification](../evaluation/deserialization-results.md) records the fixture and sample results, with lab scenarios and live evaluation open.
 - [Next.js support](scan/nextjs-support.md) — App Router/Server Action/page entries, `web-request-v1` origins, Prisma/better-sqlite3/pino/zod contracts, client and server rendering, practice tier.
-- [PHP support (DVWA MVP)](scan/php-support.md) — plain-PHP adapter (server-mapped entries, include dispatch alternatives, `source.php-input-v1`), core family contracts (`php-mysqli/pdo/sqlite3-v1`, `php-program-execution-v1`, filesystem/upload/include, `php-eval-v1`, `php-header-redirect-v1`) evaluated against DVWA `a1978a2`; implemented on `php-dvwa`, offline ACs 1–13 green ([results](../evaluation/php-support-results.md)), paid AC14 pending.
+- [PHP support (DVWA MVP)](scan/php-support.md) — plain-PHP adapter (server-mapped entries, include dispatch alternatives, `source.php-input-v1`), core family contracts (`php-mysqli/pdo/sqlite3-v1`, `php-program-execution-v1`, filesystem/upload/include, `php-eval-v1`, `php-header-redirect-v1`) evaluated against DVWA `a1978a2` ([results](../evaluation/php-support-results.md)).
 
 - [XSS hardening](scan/xss-hardening.md) — every known XSS across five sample apps confirmed, with source-reviewed negatives held
 
@@ -149,4 +149,4 @@ spending controls implemented and verified under the full race suite.
 
 ## Wire bundle v7
 
-[Wire bundle v7 and catalog synchronization](scan/wire-bundle-v7.md) implements the coordinated E3 protocol upgrade in the assessment-coverage branch.
+[Wire bundle v7 and catalog synchronization](scan/wire-bundle-v7.md) implements the coordinated E3 protocol upgrade.

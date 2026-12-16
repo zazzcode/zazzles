@@ -1,6 +1,8 @@
 # 01 — Proposed functionality
 
-**Concept-stage proposal, 2026-10-19.** These are desired capabilities, not built or accepted behavior.
+**Concept-stage proposal, 2026-10-19.** These are desired capabilities. Many of them exist by now. What is
+built is in the [implementation plan](implementation-plan.md), and what Code Scan covers is in
+[detection capabilities](../../docs/scan/detection-capabilities.md).
 Technical context: [architecture](../architecture/README.md). Delivery boundaries:
 [scope](02-project-scope.md) and [implementation plan](implementation-plan.md).
 
@@ -21,8 +23,8 @@ then repair established issues with verification. Current bounded Scan behavior 
 | --- | --- | --- |
 | Scan | Assess source-backed security vulnerabilities and controls | Bounded current implementation |
 | Inspect | Assess correctness, maintainability, hygiene and defined coding/architecture standards | Planned distinct capability, building on existing validation and construction-practice checks |
-| Audit | Assess dependency/advisory evidence independently of source reachability | Planned |
-| Fix | Help an agent remediate supported issues from all assessment capabilities, test and reassess | Planned |
+| Audit | Assess dependency/advisory evidence independently of source reachability | Implemented for npm, pnpm, Python and Composer as [Dependency Audit](../../docs/audit/README.md) |
+| Fix | Help an agent remediate supported issues from all assessment capabilities, test and reassess | Implemented in part as the [Remediation Framework](../../docs/agent/README.md): a signed workflow for qualified locked npm and pnpm projects, and commands that inspect, compare and verify saved Code Scan runs |
 
 Inspect and Scan share supported extraction, models, semantic judgment and evidence policy. Inspect
 checks may use a function/module scope rather than a security input-to-sink trace. Each claim needs
@@ -37,9 +39,7 @@ clear assessment domains. Linked claims must avoid duplicate issue counts.
 Review remains the unresolved-evidence report category. Independent Findings Review remains a
 planned verification stage, not the name of the quality capability. This documentation changes no
 current command, output schema, classification or detector. Broader Inspect and Fix need separate
-contracts. The [analyzer and pack architecture](../architecture/analysis-packs.md) organizes knowledge
-for the SQL Injection Analyzer, NoSQL Injection Analyzer, Input Validation Analyzer and XSS Analyzer,
-plus outbound observations. The Sensitive Data Logging Analyzer remains a separate catalog migration;
+contracts. Every judged analyzer uses the [catalog of analysis packs](../architecture/analysis-packs.md#current-implementation-status);
 this internal organization does not implement general Inspect or Fix capabilities.
 
 ### Independent use and optional composition
@@ -59,7 +59,7 @@ Use the [canonical terminology](../architecture/README.md#analyzer-terminology):
 assessment capability; an **analysis pack** supplies its versioned interpretation knowledge;
 **analysis components** are reusable knowledge items; the **shared analysis engine** supplies common
 infrastructure. The XSS Analyzer includes reflected, stored and client-side/DOM/framework capabilities.
-The Command Injection Analyzer is implemented for Node `child_process` and Python `os`/`subprocess` under a declared POSIX assumption. Names do not imply complete language/framework coverage.
+The Command Injection Analyzer is implemented for Node `child_process`, Python `os`/`subprocess` and PHP process functions under a declared POSIX assumption. Names do not imply complete language/framework coverage.
 The [capability checklist](implementation-plan.md#supported-capability-checklist) owns delivered status.
 
 ## Detection modes
@@ -70,9 +70,9 @@ The [capability checklist](implementation-plan.md#supported-capability-checklist
 | Track B: flow plus semantic judge | Trace supported string dependencies to a sink; assess validation/sanitization adequacy | Witnesses, guard facts, separate validation/sanitization facets, typed assessments |
 | Findings Review | LLM reviews every identified rule/judge issue and uncertain candidate against source evidence | Supported, disputed, or needs more evidence; separate review status and cited evidence IDs |
 | Structural-only operation | Run local analysis without credentials or external calls | Pattern findings and path candidates; semantic evaluation explicitly `not_run` |
-| Track C: future bounded scope checks | Assess explicitly enumerated authorization/logic questions | Deferred; separate evidence contract, corpus, and specs required |
+| Track C: bounded scope checks | Assess explicitly enumerated authorization/logic questions | Implemented in part as the [authorization analyzer](../architecture/entry-access-and-authorization.md) for JavaScript, TypeScript and PHP; other logic questions need their own contract |
 
-The configured judge (GPT Decisions or Jev) is the primary semantic assessor; the LLM Findings Reviewer is the planned review stage for
+The configured judge (OpenAI Decisions, Gemini Decisions or Jev) is the primary semantic assessor; the LLM Findings Reviewer is the planned review stage for
 identified issues. No mode claims complete OWASP Top 10 coverage. Reports preserve source evidence,
 Decision Assessments, and reviewer conclusions separately. A skipped/failed review stays explicit.
 
@@ -121,16 +121,17 @@ safe/vulnerable pairs and unsupported constructs.
 Not every occurrence of `exec.Command`, SQL construction, a regex, or a validation API is a
 vulnerability or a mitigation. Rules declare what they establish and when the case needs more evidence.
 Missing authorization, insecure design, and deployment-dependent configuration cannot be inferred
-reliably from an arbitrary code pattern alone; broad coverage of those remains future work.
+reliably from an arbitrary code pattern alone. Analyzers for authorization and configuration exist for
+JavaScript, TypeScript and PHP within stated limits; broad coverage remains future work.
 
 OWASP mappings include an explicitly selected edition in the future catalog. CWE mappings and severity
 come from reviewed rule metadata. The old unversioned A01–A10 list is retired rather than carried
-forward as a release commitment. Dependency vulnerability scanning is outside this initial Scan slice and belongs to the planned Audit capability.
+forward as a release commitment. Dependency vulnerabilities are not part of Scan; [Dependency Audit](../../docs/audit/README.md) reports them.
 
 ## Language sequence
 
-The committed language sequence is JavaScript, TypeScript, Python, and Go. JavaScript and
-TypeScript and a bounded Python adapter are implemented; Go remains future work. Each adapter
+JavaScript, TypeScript, Python and PHP have adapters, with
+[different coverage](../../docs/scan/detection-capabilities.md#vulnerability-families). Go remains future work. Each adapter
 includes extraction, resolution, lowering/flow semantics, library models, and a coverage matrix.
 Recognizing a file extension is not analysis support. A new language may expose core IR changes
 that need a contract revision before that adapter claims the same query and validation findings.
@@ -155,9 +156,8 @@ patterns. Model requests are bounded and saved decisions require exact matching 
 
 ## Interfaces and report semantics
 
-The source-level CLI foundation currently present is `scan --list [--json] <path>`, `scan --routes [--json]`,
-and `scan --analyze [--json]` with entry/route selectors, checked-mode requirement files, and bounded
-JSON/HTML/SARIF export. All further analysis interfaces are future spec work. Inspection of graph,
+The commands and flags that exist are in [running scans](../../docs/scan/running-scans.md) and in `scan --help`.
+All further analysis interfaces are future spec work. Inspection of graph,
 classifications, witnesses, and explanation bundles is desirable, but exact flags/subcommands beyond
 these are not decided by this document.
 
@@ -177,9 +177,10 @@ semantic-policy requirements, CI behavior, and allowed source transmission. The
 [evaluation protocol](04-jev-validation-research.md#proposed-corpus-and-evaluation-protocol) defines
 how to assess the resulting capability choices.
 
-## Follow-on dependency auditing
+<a id="follow-on-dependency-auditing"></a>
 
-After the code-path foundation, add SCA through ecosystem audit adapters: npm/pnpm audit and
-pip-audit initially. Preserve package/version/advisory evidence independently of route reachability.
-The [SCA design](../architecture/sca-design.md) owns milestones and adapter boundaries. Source and
-SCA findings share route/context-aware reporting without equating their evidence or coverage.
+## Dependency auditing
+
+[Dependency Audit](../../docs/audit/README.md) (`audit/`) runs the package manager's own audit for npm, pnpm,
+Python and Composer. It keeps package, version and advisory evidence apart from source findings and has its
+own report. The [SCA design](../architecture/sca-design.md) owns milestones and adapter boundaries.

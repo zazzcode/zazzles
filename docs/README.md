@@ -6,6 +6,13 @@ Start with a dependency audit of your repository, use its saved evidence to
 plan and verify runtime and package fixes, then review Code Scan findings.
 The tools also work independently.
 
+| Question about Code Scan | Answer |
+| --- | --- |
+| What does it detect in my language? | [Weaknesses by language](scan/detection-capabilities.md#vulnerability-families) |
+| Why is this in Review? | [How a result is decided](scan/interpreting-results.md#how-a-result-is-decided) |
+| How do I run it in CI? | [Run in CI or on a schedule](automation.md) |
+| How do I change a detector? | [Analyzer standard](../.zazz/standards/analyzers.md#decide-change-bind-add-a-form-or-create), after the [contributor setup](contributing.md#development-setup) |
+
 <a id="table-of-contents"></a>
 <a id="modules"></a>
 
@@ -54,13 +61,12 @@ The tools also work independently.
 - [Build the scanner](scan/getting-started.md), [configure a decision model](scan/decision-models.md#credentials-and-local-environment)
   and [run a scan](scan/running-scans.md#run). Add `--run-manifest` for remediation and keep
   the complete run folder, including the manifest.
-- [Interpret results](scan/interpreting-results.md) and use the [saved evidence workflow](agent/code-scan-evidence.md)
-  to inspect each caller, compare rescans and check evidence for independent review.
-  [Finding categories](scan/glossary.md) explains report labels.
-- [Detection capabilities](scan/detection-capabilities.md) and the [analysis rules](scan/analysis/README.md)
-  cover claim evidence and applicability. See language and framework guides for
-  [Next.js](scan/nextjs-support.md), [Python](scan/python-support.md), [PHP](scan/php-support.md)
-  and [Symfony](scan/symfony-support.md).
+- [Interpret results](scan/interpreting-results.md) explains what each result means.
+  [Finding categories](scan/glossary.md) explains the labels in a report.
+- The [saved evidence workflow](agent/code-scan-evidence.md) lets a coding agent inspect each caller,
+  compare rescans and prepare evidence for an independent review.
+- [Detection capabilities](scan/detection-capabilities.md) lists what is found in which language and
+  what is not. The [Code Scan index](scan/README.md) leads to every other guide.
 - [Code Scan sample reports](samples/README.md) include instructions to
   [verify a sample finding](samples/README.md#verify-a-sample-finding).
 
@@ -82,10 +88,11 @@ The tools also work independently.
 
 - [How Code Scan differs from traditional SAST](../README.md#how-code-scan-differs-from-traditional-sast)
   and [what a decision model does](scan/decision-models.md#what-a-decision-model-does).
-- [Technical approach](technical-approach.md) explains source evidence, validation and
-  [generalized detection](technical-approach.md#generalize-detection).
+- [Technical approach](technical-approach.md) explains why Code Scan combines static analysis with a
+  decision model, why it avoids [lists of libraries](technical-approach.md#generalize-detection), and how
+  it compares with other tools. How it works inside is in the [architecture](../.zazz/architecture/README.md).
 - [Scanner comparison](scan/scanner-comparison.md) scores Code Scan, Semgrep CE and Bearer against
-  known vulnerabilities in sample applications. [Semgrep CE comparison](scan/semgrep-ce-cheat-sheet.md)
+  known vulnerabilities in sample applications, in runs of 2026-11-24 to 2026-12-03. [Semgrep CE comparison](scan/semgrep-ce-cheat-sheet.md)
   explains how to run a local comparison.
 
 ## Contribute
@@ -93,4 +100,6 @@ The tools also work independently.
 - [Contributor guide](contributing.md) covers setup, layout, verification and pull requests.
 - [Audit and remediation rules](contributing.md#audit-and-remediation-rules) explains where new
   package-manager, framework and remediation rules belong.
+- [Analyzer standard](../.zazz/standards/analyzers.md) says when to change, extend or add a Code Scan
+  analyzer, and what such a change has to touch.
 - [Markdown linting](markdown-linting.md) explains the documentation checks run in CI.

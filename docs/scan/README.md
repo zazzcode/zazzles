@@ -2,47 +2,59 @@
 
 [Zazzles documentation](../README.md) · [Code Scan module](../../scan/README.md) · [Project introduction](../../README.md)
 
-**Code Scan** (`scan/`) analyzes JavaScript, TypeScript, Python, and PHP source for security
-vulnerabilities, evidence gaps, and code smells or poor coding practices that can impact security
-or performance. Static analysis records evidence for individual security claims.
-An optional decision model assesses those claims, and Code Scan checks its answers
-against the recorded evidence before classifying them.
+**Code Scan** (`scan/`) reads JavaScript, TypeScript, Python and PHP source and reports security
+weaknesses, poor practices, open questions and protections. The scanner records evidence for one
+security question about one operation at a time, a decision model answers closed questions about that
+evidence, and scanner rules check the answers and set the result. Without a decision model you get
+the evidence and what the scanner's own rules settle.
 
-## Run and read a scan
+| Question | Answer |
+|---|---|
+| What does it detect in my language? | [Weaknesses by language](detection-capabilities.md#vulnerability-families), and [frameworks and entries](detection-capabilities.md#languages-and-entry-points) |
+| Why is this in Review? | [How a result is decided](interpreting-results.md#how-a-result-is-decided). The page of each weakness lists its own Review cases |
+| How do I run it in CI? | [Run in CI or on a schedule](../automation.md) |
+| How do I change a detector? | [Decide: change, bind, add a form, or create](../../.zazz/standards/analyzers.md#decide-change-bind-add-a-form-or-create) |
+
+## Run a scan
 
 | Guide | What it covers |
 |---|---|
-| [Getting started](getting-started.md) | Compiler requirements, building the scanner, and local configuration |
-| [Running scans](running-scans.md) | Judged scans, offline troubleshooting, scope, report output, and scan limits |
-| [Decision models](decision-models.md) | Providers, credentials, bounded request evidence, and rate controls |
-| [Interpreting results](interpreting-results.md) | Report outcomes and evidence by endpoint, resolver, method, caller or Finding ID |
-| [Saved evidence for remediation](../agent/code-scan-evidence.md) | Private intake, comparison, and verification with independently retained evidence |
-| [Rescan one caller](running-scans.md#rescan-one-caller-during-a-repair) | Choose a registration file and exact entry while iterating on a repair |
-| [Saved evidence lookup benchmark](saved-evidence-benchmark.md) | Measured file reads, preparation, and lookup timing |
-| [Saved findings JSON](findings-schema.md) | Version and export compatibility, persisted evidence, and the reader contract |
-| [CI/CD reports](ci.md) | Producing and retaining report artifacts in build pipelines |
-| [Sample reports](../samples/README.md) | Saved HTML, JSON, and SARIF outputs, target revisions, and a verification walkthrough |
+| [Getting started](getting-started.md) | Requirements, building the scanner and local settings |
+| [Running scans](running-scans.md) | Options, output folders, offline use, choosing entries and scan speed |
+| [Decision models](decision-models.md) | Providers, keys, pacing and what a judged scan does when requests fail |
+| [CI reports](ci.md) | Keeping the report files of a build. The full guide is [Run in CI or on a schedule](../automation.md) |
 
-## Coverage and analysis rules
+## Read and use the result
 
-- [Detection capabilities](detection-capabilities.md) indexes weakness classes, CWE mappings,
-  `--only-family` selectors, supported entry points, and framework practice checks.
-- [Analysis rules](analysis/README.md) explain how Scan interprets operations, guards, evidence,
-  and poor-practice findings.
-- [Protection forms](protection-forms.md) lists the JavaScript and TypeScript repair shapes a
-  rescan records as protection, those the decision model judges, and common ones it does not
-  recognize.
-- [Finding categories and terminology](glossary.md) defines labels used in reports.
-- [Next.js](nextjs-support.md), [Python](python-support.md), [PHP](php-support.md), and
-  [Symfony](symfony-support.md) describe their entry and language boundaries.
-- [Scanner comparison](scanner-comparison.md) scores Code Scan (with Gemini and gpt-6-luna), Semgrep CE
-  and Bearer against the known vulnerabilities of four sample applications, and Code Scan alone on
-  two more.
-- [Semgrep CE comparison](semgrep-ce-cheat-sheet.md) explains how to run a local comparison.
+| Guide | What it covers |
+|---|---|
+| [Interpreting results](interpreting-results.md) | What each result means, the model's answers, repair strategies and shared code |
+| [Finding categories and terminology](glossary.md) | The labels used in reports |
+| [Sample reports](../samples/README.md) | Saved reports of sample applications, and how to verify a finding yourself |
+| [Saved evidence for remediation](../agent/code-scan-evidence.md) | Inspecting, comparing and verifying saved runs with `remediate` |
+| [Rescan one caller](running-scans.md#rescan-one-caller-during-a-repair) | Scanning one route or resolver while you repair it |
+| [Saved findings JSON](findings-schema.md) | The fields of `findings.json` and `scan-run.json`, for tools that read them |
+| [Saved evidence lookup benchmark](saved-evidence-benchmark.md) | Measured size and time of lookups in saved reports |
 
-## Shared project guides
+## Coverage
 
-- [How Code Scan works](../technical-approach.md#source-backed-analysis-with-constrained-semantic-judgment) explains security claims, source-backed analysis, decision validation and
-  [why detection is generalized](../technical-approach.md#generalize-detection) rather than listed per driver or framework.
-- [Remediation philosophy](../philosophy.md) explains how to preserve behavior and existing protections.
-- [Contributing](../contributing.md) covers repository layout, verification, and pull requests.
+- [Detection capabilities](detection-capabilities.md) lists the weaknesses with their languages, CWE
+  and family name. Each has a page with what is recorded, what stays in Review and what is not covered.
+- [Python](python-support.md), [PHP](php-support.md), [Symfony](symfony-support.md) and
+  [Next.js](nextjs-support.md) describe what is read in one language or framework.
+- [Protection forms](protection-forms.md) lists, for JavaScript and TypeScript only, which repairs a
+  rescan records as protection, which ones the decision model judges and which ones it does not recognize.
+- [Scanner comparison](scanner-comparison.md) scores Code Scan, Semgrep CE and Bearer on four sample
+  applications, in runs of 2026-11-24 to 2026-12-03. [Semgrep CE comparison](semgrep-ce-cheat-sheet.md)
+  shows how to run Semgrep CE locally.
+
+## Change it
+
+- [Analyzer standard](../../.zazz/standards/analyzers.md): when to change, bind, extend or create an
+  analyzer, and what each needs.
+- [Analysis rules](analysis/README.md): the questions, evidence and outcomes of each weakness.
+- [Architecture](../../.zazz/architecture/README.md): how a scan runs, and which package does what.
+- [Technical approach](../technical-approach.md): why it works this way, and
+  [why detection is general](../technical-approach.md#generalize-detection) instead of a list of libraries.
+- [Contributing](../contributing.md): setup, tests and pull requests.
+  [Remediation philosophy](../philosophy.md): how repairs preserve behavior and existing protection.

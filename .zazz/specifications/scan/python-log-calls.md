@@ -1,0 +1,101 @@
+# Missed log calls in Python, and no false "Protected"
+
+## Capability and authorization
+
+Owner direction, 2026-12-16: "Yes, add it". Fix S18 of the [standalone fixes](detection-parity/standalone-fixes.md), under the
+[shared contract](detection-parity/contract.md). Branch `scan-python-log-calls`, stacked on `scan-python-elif-chains`
+([pull request 255](https://github.com/zazzcode/zazzles/pull/255)), because both change the Python adapter and the
+[user page](../../../docs/scan/detection-capabilities/sensitive-data-logging.md). No paid requests.
+
+## Problem
+
+**1. A log record is Protected although the same call writes a secret.** This is the serious one, and it is also on `stage`:
+
+```python
+url, key = os.environ["HOOK_URL"], os.environ["API_KEY"]
+Client().send(url)                                                   # requests.post(url) inside a method
+requests.get("https://h.io", headers={"Authorization": key})
+logging.info("posted to %s, key length %s", url, len(key))           # Protected: "only the length of key is logged"
+```
+
+A webhook address can itself be a secret. Code Scan knows the use of `key`, but not that of `url`, so it speaks only of `key`. Measured on
+small handlers: the same happens when the send is behind more than three helpers, after 24 helper calls, in a method, in a recursive
+helper, in a helper with `*args`, in a loop over `[url]`, through `map`, and through `requests.Session()`.
+
+**2. Common log calls give no record:**
+
+| Form | Example |
+| --- | --- |
+| Logger of the web application | `app.logger.info(request.form["email"])`, `current_app.logger` |
+| Other log libraries | `structlog.get_logger()`, `from loguru import logger` |
+| The fields of a structured log | `slog.info("signup", email=...)`, `slog.bind(email=...).info("signup")` |
+| A whole request body or query | `log.info(request.json)`, `log.info("body %s", request.form)`, `request.get_json()`, `request.args` |
+
+JavaScript records the last one in Review, with the gap `log_request_container`. Python does so for `request.headers` only.
+
+## Behavior
+
+1. **A log call that also writes the content of a configured value without a known use is never Protected.** When one value of the call has
+   a known use, and another is written unchanged and has none, the derived facts of the record count as unknown content, as they do today
+   when a limit left something out. The record stays in Review. The rule looks at the log call alone. It needs no list of the ways in which a
+   send can be missed, so a new client or a new form of call cannot bring the error back. It lives in `parse/configured_logging.go` and
+   holds for JavaScript, TypeScript, Python and PHP.
+   A call that writes only `len(key)` stays Protected.
+2. **A configured value that goes into project code which is not followed leaves a gap on the entry**, when the entry logs a configured
+   value: at the helper depth, at the limit of helper calls, at a recursive call and at a helper with `*args`. It is the gap
+   `work_limit` of `ConfiguredLogging.Incomplete`. It covers the case in which the address is logged in a call of its own, which has no
+   record at all.
+3. **A logger is recognized by where it comes from.** Today only `logging` counts. From now on also an object of an installed package that
+   the package itself offers as a logger:
+   - its last name in that package is `logger`, or is a function whose name ends in `logger` when `_` and case are ignored
+     (`structlog.get_logger()`, `loguru.logger`, `sanic.log.logger`, `get_task_logger(...)`);
+   - or it is the attribute `logger` of an object that such a package made (`app.logger` with `app = Flask(...)`, `current_app.logger`).
+
+   The origin must be an import that does not resolve to a file of the project. An own class with a method `info`, an own module named
+   `logger`, and other objects with methods of these names (`messages.error(request, text)` of Django, `st.error(text)` of Streamlit) stay out.
+   An own module that only passes on such a logger (`log = structlog.get_logger()` in `project/log.py`, imported elsewhere) counts, if
+   module-level values are already followed across files for `logging`; if not, that stays a limit and is named.
+4. The emitting methods are those of today, and `fatal`, `trace`, `success` and `notice` for a logger of rule 3. Any other method of a logger
+   gives a logger again (`getChild`, `bind`, `new`, `opt`). Values given to it are written by each later call, so they count as its content.
+5. For a logger of rule 3 every named argument is content, except `exc_info`, `stack_info` and `stacklevel`. For `logging` nothing changes.
+6. **A whole request container is recorded** like in JavaScript: `json`, `form`, `data`, `values`, `args` and the names that other Python
+   frameworks have for them. `LogDataClass` decides with neutral names; the Python adapter maps its names to them with the mapping
+   that `pythonInputOrigin` already has, so there is one table. Not recorded: uploads, and a field with an unknown name (`request.json[k]`),
+   because that is not the whole body. A value that an unknown call made of a body follows the rule of JavaScript.
+
+## What stays specific, and why
+
+The words `logger` and the method names in rules 3 and 4. They are the interface that Python log libraries share, not a list of
+libraries. Asking the decision model "is this object a logger?" would find more. It needs a new question and paid requests, and is left out.
+
+## Limits
+
+- A logger whose package gives it another name (`from pkg import audit`) is not found.
+- An operation in a loop over a collection, a class method, a generator and `for … else` are read as before. The plan owns them:
+  [collections](detection-parity/package-1-following-code/06-functions-and-elements.md),
+  [objects](detection-parity/package-1-following-code/07-bindings-and-objects.md) and
+  [visible stops](detection-parity/package-1-following-code/04-visible-stops.md). A log call there can be missed. After rule 1 it cannot
+  make another record Protected.
+- Rule 1 also puts a harmless mix in Review, for example a region name beside the length of a key. The scanner cannot know that the
+  region is harmless.
+- A configured value that is logged in a call of its own and sent in a way that Code Scan does not see gives no record. Rule 2 covers only
+  project code that is not followed.
+
+## User page
+
+`sensitive-data-logging.md`: the rows `LOG-N04`, `LOG-N05` and `LOG-R01`, the verified bindings in the introduction, and the statement on
+Protected under "Limits for long code". New: a table of the clients that count as a use of a configured value, for each language. Every
+statement about a form is checked with a small scan first.
+
+## Tests and acceptance
+
+1. For each form of problem 1, in Python, and for a method and an unknown client in JavaScript and PHP: not Protected. With the rule
+   removed, each test fails. A call that logs only `len(key)` stays Protected.
+2. Rule 2: an entry gap for each of its four forms, and none in an entry that logs no configured value.
+3. A vulnerable and a safe case for each form of problem 2. Own class, own module named `logger`, Django `messages` and Streamlit: no record.
+   One package name that occurs nowhere in `scan/`: recorded.
+4. Rule 6: each container, through a variable, an f-string and `%s`; no record for `request.json["id"]`, `request.json[k]` and `len(request.json)`
+   as content.
+5. The 13 saved applications before and after: no record lost. Each new record and each changed status is looked at and listed in the
+   pull request.
+6. 1,000 random handlers with sends and logs in the forms of problem 1, executed: no record is Protected on a line that writes a raw value.

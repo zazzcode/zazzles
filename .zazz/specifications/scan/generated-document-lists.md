@@ -25,7 +25,8 @@ lines that name the command that rewrites it, for example:
 
 Text outside the markers stays hand-written. `scan/internal/docblock` replaces and compares a
 block. `tools/mdlint` accepts the markers of these five blocks, letter for letter, and rejects every
-other HTML comment: a free name could hide an instruction. A new block is added to its list.
+other HTML comment: a free name could hide an instruction. A new block is added to its list, as the
+[lint guide](../../../docs/markdown-linting.md#html-comments-and-generated-lists) describes.
 
 | Block | Page | Generated from |
 |---|---|---|

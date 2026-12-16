@@ -36,7 +36,8 @@ type sourceLine struct {
 
 // generatedMarkers are the only comments allowed: the lines around the blocks
 // that tests generate (scan/internal/docblock). The list is closed, because a
-// free name or path could carry hidden instructions. A new block is added here.
+// free name or path could carry hidden instructions. A new block is added here,
+// with a test; docs/markdown-linting.md explains the rule.
 var generatedMarkers = func() map[string]bool {
 	lists := "go test ./scan/internal/report -run TestGeneratedLists -update"
 	lines := map[string]bool{}

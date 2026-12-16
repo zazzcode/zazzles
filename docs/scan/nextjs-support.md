@@ -48,8 +48,8 @@ segment is a Next.js build error and is reported as `next_route_conflict` instea
 Literal `rewrites()` in `next.config` add public alias paths to the entries they reach.
 
 `getInitialProps` of a Pages Router page supplies request values when it is written as
-`Page.getInitialProps = ...`. As a static method of a class it is not found: the page gives no entry and
-no gap. `getStaticProps` runs at build time and supplies none. `export * from` in a `route.ts` is followed. Layouts and templates belong to
+`Page.getInitialProps = ...`. As a static method of a class it is not found: the page gives no server entry
+and no gap. `getStaticProps` runs at build time and supplies none. `export * from` in a `route.ts` is followed. Layouts and templates belong to
 the page they wrap and are not entries of their own.
 
 `--routes` lists route handlers and `pages/api` only. Pages and Server Actions appear with `--analyze`. A client call such as `api.post("/api/cart", body)` is not a

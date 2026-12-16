@@ -81,10 +81,11 @@ only for the libraries that the page of the weakness names.
 | PHP | Each `.php` and `.phtml` file that the server can serve; Symfony routes from attributes, annotations and YAML | [PHP](php-support.md) · [Symfony](symfony-support.md), with [every form](detection-capabilities/symfony.md) · [Twig templates](detection-capabilities/twig.md) |
 
 **Express routes that are found:** `get`, `post`, `put`, `patch`, `delete`, `all` and `use` with a path
-that is a text starting with `/`, or a list of such texts, also in a loop over a literal list of paths. A
-loop that cannot be read leaves the gap `dynamic_registration_unresolved`. `app.options`, `app.head`,
-`app.route('/path').get(handler)`, and a path from a constant or a regular expression give no entry, no
-record and no gap ([details](analysis/node-inputs.md#supported-http-boundary)).
+that is a text starting with `/`, or a list of such texts, also in a `for...of` loop over a literal list
+in the same file. **Any other form can be missing from the report without a gap**, for example
+`app.route('/path').get(handler)`, `app.options`, a path from a constant, or routes registered with
+`forEach`. Compare the entries of a report with the routes of your application
+([details](analysis/node-inputs.md#supported-http-boundary)).
 
 **Access of an entry.** An Express entry records the authentication middleware in its chain, and a
 Symfony route records the access that the security configuration requires. The

@@ -32,11 +32,11 @@ as an `unsupported_binding` gap.
   rest element, a computed key, a default value or deeper nesting keeps the
   `request_projection_unresolved` blocker. Routes are found for
   `get`, `post`, `put`, `patch`, `delete`, `all` and `use` with a literal path that starts with `/`, or
-  a list of such paths, also in a loop over a literal list. A loop that cannot be read leaves the gap
-  `dynamic_registration_unresolved`. `app.options`, `app.head`, a path from a constant or a regular expression, and a
-  chained registration, `app.route('/path').get(handler)`, give no entry and no gap of their own, so
-  their handlers are not analyzed. `--routes` still lists the chained form. Register the route with
-  `app.get('/path', handler)`, or review such handlers by hand. On a route registration, a verified `multer` middleware call without
+  a list of such paths, also in a `for...of` loop over a literal list in the same file. Any other form can
+  give no entry and no gap, so its handler is not analyzed and nothing in the report says so. Examples are
+  a chained registration, `app.route('/path').get(handler)`, which `--routes` still lists, `app.options`,
+  `app.head`, a path from a constant or a regular expression, and routes registered with `forEach` or in a
+  loop with an index. Register the route with `app.get('/path', handler)`, or review such handlers by hand. On a route registration, a verified `multer` middleware call without
   a custom `fileFilter` and a call of a listed authentication middleware are middleware with known
   behavior and record no `unresolved_factory` gap; any other call with arguments does. A function a
   scanned module exports, called through its module object, is a known callee: the helper flow

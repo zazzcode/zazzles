@@ -9,11 +9,13 @@ import (
 )
 
 // The bindings of a value that is read from the path table of a WSGI entry: the
-// table, a value of a table of two levels, and the function of this entry.
+// table, a value of a table of two levels, the function of this entry, and an item
+// that something else than the path selects.
 const (
 	wsgiTableBinding = "wsgi_table"
 	wsgiGroupBinding = "wsgi_group"
 	wsgiItemBinding  = "wsgi_item"
+	wsgiOtherBinding = "wsgi_other_item"
 )
 
 // wsgiInput reports an environment key that is read as a request value.
@@ -48,6 +50,21 @@ func (f *pythonFlow) hidden(name string) bool {
 	return local || imported
 }
 
+// wsgiFollowed is what one entry knows of its functions: run reports that the one
+// it dispatches to was run. The gaps are also kept here, because the flow drops
+// those of a branch that returns.
+type wsgiFollowed struct {
+	run  bool
+	gaps []analysis.Gap
+}
+
+// unfollowed leaves the gap of a function that can run and is not followed.
+func (f *pythonFlow) unfollowed(detail string, n *sitter.Node) {
+	gap := f.gap("python_dispatch_unresolved", detail, n)
+	f.gaps = append(f.gaps, gap)
+	f.followed.gaps = append(f.followed.gaps, gap)
+}
+
 // wsgiSelect reads the path table. In the entry of one item, an index from the
 // request path gives that item. Another index selects an unknown item.
 func (f *pythonFlow) wsgiSelect(base, index pythonValue, n *sitter.Node) (pythonValue, bool) {
@@ -55,8 +72,8 @@ func (f *pythonFlow) wsgiSelect(base, index pythonValue, n *sitter.Node) (python
 		return pythonValue{}, false
 	}
 	if !fromRequestPath(index) {
-		f.gaps = append(f.gaps, f.gap("python_dispatch_unresolved", "The item of the path table is not selected by the request path", n))
-		return pythonValue{unknown: true}, true
+		f.unfollowed("The item of the path table is not selected by the request path", n)
+		return pythonValue{binding: wsgiOtherBinding, unknown: true, replaced: true}, true
 	}
 	return f.wsgiItem(base), true
 }
@@ -172,7 +189,7 @@ func (f *pythonFlow) wsgiCall(n *sitter.Node, v pythonValue, values []pythonValu
 		v.replaced = v.replaced || *f.work == work
 	}
 	if v.replaced {
-		f.gaps = append(f.gaps, f.gap("python_dispatch_unresolved", "Another function can replace the one that the request path selects; it is not followed", n))
+		f.unfollowed("Another function can replace the one that the request path selects; it is not followed", n)
 	}
 	return out
 }

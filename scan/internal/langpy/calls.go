@@ -186,8 +186,9 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 	called := f.env[name]
 	if f.route.dispatch != nil && fn.Kind() != "identifier" && fn.Kind() != "attribute" {
-		if called = f.quiet(fn); called.callable != nil || len(called.others) > 0 {
-			f.eval(fn)
+		called = f.eval(fn)
+		if called.callable == nil && len(called.others) == 0 && called.replaced && slices.ContainsFunc(values, func(v pythonValue) bool { return v.binding == "flask_request" }) {
+			f.unfollowed("A function that gets the request is not followed", n)
 		}
 	}
 	if called.callable != nil || len(called.others) > 0 {
@@ -241,7 +242,11 @@ func (f *pythonFlow) builtin(name string) bool {
 }
 func (f *pythonFlow) helper(call *sitter.Node, m *pythonModule, fn *sitter.Node, values []pythonValue) pythonValue {
 	v := f.boundHelper(call, &pythonBoundCallable{module: m, fn: fn}, values)
-	if s := f.route.selecting; s != nil && s.same(&pythonBoundCallable{module: m, fn: fn}) && slices.ContainsFunc(values, fromRequestPath) {
+	if s := f.route.selecting; s != nil && s.same(&pythonBoundCallable{module: m, fn: fn}) {
+		if len(values) != 2 || !fromRequestPath(values[0]) || !fromRequestPath(values[1]) {
+			f.unfollowed("The selecting function is called with a value that is not from the request path", call)
+			return v
+		}
 		v.binding, v.callable = wsgiItemBinding, f.route.dispatch
 	}
 	return v
@@ -271,7 +276,7 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 	f.stack[key] = true
 	defer delete(f.stack, key)
 	if bound := f.route.dispatch; bound != nil && f.followed != nil && bound.module == m && bound.fn.Id() == fn.Id() {
-		*f.followed = true
+		f.followed.run = true
 	}
 	return f.helperFrame(call, callable, values, nil)
 }

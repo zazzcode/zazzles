@@ -3,6 +3,7 @@ package langpy
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -163,9 +164,48 @@ func TestWSGIOtherFunction(t *testing.T) {
 	}
 }
 
+// A function that runs beside the selected one, and that another value than the
+// path selects, leaves a gap on each entry, also in a branch that returns.
+func TestWSGIFunctionBesideTheSelectedOne(t *testing.T) {
+	const hooks = "HOOKS = {\"jobs\": \"rows\"}\n"
+	const pick = "from importlib import import_module\nDESKS = {\"jobs\": [\"quiet\"]}\n" + hooks + "def pick(desk, name):\n    return getattr(import_module(desk), name)\n" + wsgiApp + wsgiParts + "    if parts[0] not in DESKS:\n" + wsgiRefuse
+	const table = wsgiImports + "PAGES = {\"jobs\": {\"quiet\": quiet, \"rows\": rows}}\n" + wsgiApp + wsgiParts
+	const picked = "    return pick(parts[0], parts[1])" + wsgiGive
+	const read = "    return PAGES[parts[0]][parts[1]]" + wsgiGive
+	const some = "    if environ[\"REQUEST_METHOD\"] == \"POST\":\n        return "
+	for _, tt := range []struct {
+		name, app string
+		gap       bool
+	}{
+		{"only the selected one", pick + picked, false},
+		{"only the selected one of a table", table + read, false},
+		{"a fixed second key", table + "    PAGES[parts[0]][\"rows\"]" + wsgiGive + read, true},
+		{"tables read one inside the other", wsgiImports + wsgiPages + wsgiApp + "    return " + strings.Repeat("PAGES[", 30) + "environ[\"PATH_INFO\"]" + strings.Repeat("]", 30) + wsgiGive, true},
+		{"a fixed second key in a branch", table + some + "PAGES[parts[0]][\"rows\"]" + wsgiGive + read, true},
+		{"a fixed name", pick + "    pick(parts[0], \"rows\")" + wsgiGive + picked, true},
+		{"a fixed name in a branch", pick + some + "pick(parts[0], \"rows\")" + wsgiGive + picked, true},
+		{"a fixed name by its parameter", pick + "    pick(parts[0], name=\"rows\")" + wsgiGive + picked, true},
+		{"a name from another table", pick + "    pick(parts[0], HOOKS[parts[0]])" + wsgiGive + picked, true},
+		{"a project function around it", "import lib\ndef session(page):\n    print(page)\n    return lib.page\n" + table + "    page = PAGES[parts[0]][parts[1]]\n    session(page)" + wsgiGive + "    return page" + wsgiGive, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			r := wsgiReport(t, map[string]string{"jobs.py": wsgiJobs, "app.py": tt.app})
+			if len(r.Entries) == 0 {
+				t.Fatal("no entries")
+			}
+			for _, e := range r.Entries {
+				if got := slices.ContainsFunc(e.Gaps, func(g analysis.Gap) bool { return g.Kind == "python_dispatch_unresolved" }); got != tt.gap {
+					t.Errorf("%s: gap=%t want %t: %+v", e.Name, got, tt.gap, e.Gaps)
+				}
+			}
+		})
+	}
+}
+
 func TestWSGICallableForms(t *testing.T) {
 	const read = "    return PAGES[environ[\"PATH_INFO\"]]" + wsgiGive
 	const run = "import os\ndef run(q):\n    os.system(\"run \" + q)\n    return []\n"
+	const proxy = "import os\nPROXY = os.environ.get(\"HTTP_PROXY\")\n"
 	query := []string{"GET /run command"}
 	wsgiCases(t, []wsgiCase{
 		{"annotations", "from typing import Callable\n" + wsgiImports + wsgiPages + "def application(environ: dict, start_response: Callable) -> list:\n" + read, wsgiBoth, 0},
@@ -199,6 +239,13 @@ func TestWSGICallableForms(t *testing.T) {
 		{"a program that prints its answer", "import os\ndef main(env, out):\n    out(\"Content-Type: text/plain\")\n    os.system(env[\"QUERY_STRING\"])\nmain(os.environ, print)\n", []string{}, 0},
 		{"two parameters in one value", "import os\nREALM = \"HTTP_REALM\"\ndef basic(name, word):\n    print(type(name))\n    return encode((name, word))\n", []string{}, 0},
 		{"two parameters for a copy", "def copy(value, seen):\n    make = kinds.get(type(value))\n    return make(value, seen)\n", []string{}, 0},
+		{"a function that gives a list on", proxy + "def mapper(record, emit):\n    emit(record[\"url\"], [record[\"n\"]])\n", []string{}, 0},
+		{"a function that calls another one again", proxy + "def retry(opts, fn):\n    return fn(opts[\"url\"], [1])\n", []string{}, 0},
+		{"a function that gives a list of names on", proxy + "def visit(node, visitor):\n    visitor(node[\"name\"], [x for x in node[\"attrs\"]])\n", []string{}, 0},
+		{"a function that gives an empty list on", proxy + "def mapper(record, emit):\n    emit(record[\"url\"], [])\n", []string{}, 0},
+		{"other parameter names, a list of headers", proxy + "def app(env, reply):\n    reply(env[\"app.status\"], [(\"Content-Type\", \"text/plain\")])\n    return []\n", []string{}, 1},
+		{"other parameter names, headers of the module", proxy + "HEADERS = [(\"Content-Type\", \"text/plain\")]\ndef app(env, reply):\n    reply(env[\"app.status\"], HEADERS)\n    return []\n", []string{}, 1},
+		{"other parameter names, a status and an empty list", proxy + "def app(env, reply):\n    print(env[\"HTTP_HOST\"])\n    reply(\"204 No Content\", [])\n    return []\n", []string{}, 1},
 	})
 }
 
@@ -223,6 +270,7 @@ func TestWSGIOneApplication(t *testing.T) {
 		{"the result of a function that replaces one", "import jobs\n" + wsgiImports + wsgiPages + "def other():\n    return jobs.rows\n" + wsgiApp + wsgiPath + "    page = PAGES.get(path) or other()\n    return page" + wsgiGive, []string{"GET /files command sql", "GET /quiet sql"}, 0},
 		{"the default of a parameter", "import jobs\n" + wsgiImports + wsgiPages + "def find(path, other=jobs.rows):\n    return PAGES.get(path, other)\n" + wsgiApp + "    return find(environ[\"PATH_INFO\"])" + wsgiGive, []string{"GET /files command sql", "GET /quiet sql"}, 0},
 		{"three functions that name each other", "import lib\n" + ring("one", "two") + ring("two", "three") + ring("three", "one"), []string{}, 3},
+		{"a project function around the selected one", wsgiImports + wsgiPages + "def session(page):\n    def run(environ, start_response):\n        return page(environ, start_response)\n    return run\n" + wsgiApp + "    page = PAGES[environ[\"PATH_INFO\"]]\n    return session(page)" + wsgiGive, []string{"GET /files not followed", "GET /quiet not followed"}, 0},
 		{"handlers in a table that is filled later", wsgiImports + "PAGES = {}\nPAGES[\"/files\"] = files\nPAGES.update({\"/rows\": rows})\n" + wsgiApp + read, []string{}, 1},
 	})
 }
@@ -284,9 +332,23 @@ func TestWSGIWorkLimit(t *testing.T) {
 		}
 		return "{\n" + out.String() + "}\n"
 	}
+	// Each function calls six others, which makes many ways through them.
+	var steps strings.Builder
+	for i := range 40 {
+		fmt.Fprintf(&steps, "def step%d(node, out):\n    parts = []\n", i)
+		for j := range 10 {
+			fmt.Fprintf(&steps, "    if node.kind == \"k%d\":\n        parts.append(out.name(%d) + str(node.parts[%d]))\n", j, j, j)
+		}
+		for j := range 3 {
+			fmt.Fprintf(&steps, "    if node.kind == \"c%d\":\n        parts.append(step%d(node.left, out))\n", j, (i*7+j*11+1)%40)
+			fmt.Fprintf(&steps, "    if node.kind == \"d%d\":\n        return step%d(node, out)\n", j, (i*3+j*13+2)%40)
+		}
+		steps.WriteString("    return parts\n")
+	}
 	wsgiCases(t, []wsgiCase{
 		{"a large dictionary of texts", wsgiImports + wsgiPages + "NAMES = " + rows(9000) + wsgiApp + "    name = NAMES.get(environ[\"REMOTE_ADDR\"])\n    return PAGES[environ[\"PATH_INFO\"]]" + wsgiGive, wsgiBoth, 0},
 		{"a large dictionary in the function", wsgiImports + wsgiPages + wsgiApp + "    names = " + rows(14000) + "    return PAGES[environ[\"PATH_INFO\"]]" + wsgiGive, []string{}, 2},
+		{"functions that call each other", "import os\nPROXY = os.environ.get(\"HTTP_PROXY\")\n" + steps.String(), []string{}, 0},
 	})
 }
 

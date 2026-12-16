@@ -63,9 +63,8 @@ type wsgiCallback struct {
 	results                  map[string]wsgiResult
 	frozen                   *pythonStaticValue
 	// ids holds the table and the function of each entry ID.
-	ids map[string]string
-	// work counts the code that is read, listed the items of the tables.
-	work, listed int
+	ids  map[string]string
+	work int
 }
 
 // wsgiResult is what a function gave when it was read. uses is 1 when it used a table.
@@ -77,8 +76,8 @@ type wsgiResult struct {
 // wsgiMark is what one value means for the search. A zero mark means nothing.
 type wsgiMark struct {
 	environ, path bool
-	// start is the callback that sends the status and the headers; list is a list.
-	start, list bool
+	// start is the callback that sends a status and headers, headers a list of them.
+	start, headers bool
 	// cut: this part of the path lacks the start of the path. raw: it still has the
 	// first slash, so a split gives the first part of the path as its item 1.
 	cut, raw bool
@@ -122,23 +121,36 @@ type wsgiFrame struct {
 var wsgiPassThrough = map[string]bool{"str": true, "int": true, "list": true, "tuple": true, "sorted": true, "set": true, "reversed": true, "iter": true, "next": true, "filter": true, "dict": true,
 	"urllib.parse.unquote": true, "urllib.parse.unquote_plus": true, "posixpath.normpath": true, "os.path.normpath": true}
 
-// wsgiStandardNames are the environment keys that PEP 3333 defines. HTTP_ starts
-// the name of each request header.
-var wsgiStandardNames = []string{"PATH_INFO", "QUERY_STRING", "REQUEST_METHOD", "SCRIPT_NAME", "CONTENT_TYPE", "CONTENT_LENGTH", "SERVER_NAME", "SERVER_PORT", "SERVER_PROTOCOL",
-	"HTTP_", "wsgi.version", "wsgi.url_scheme", "wsgi.input", "wsgi.errors", "wsgi.multithread", "wsgi.multiprocess", "wsgi.run_once"}
+// wsgiStandardNames are the names that PEP 3333 defines: the second parameter and
+// the environment keys. HTTP_ starts the name of each request header.
+var wsgiStandardNames = []string{"start_response", "PATH_INFO", "QUERY_STRING", "REQUEST_METHOD", "SCRIPT_NAME", "CONTENT_TYPE", "CONTENT_LENGTH", "SERVER_NAME", "SERVER_PORT", "SERVER_PROTOCOL",
+	"wsgi.version", "wsgi.url_scheme", "wsgi.input", "wsgi.errors", "wsgi.multithread", "wsgi.multiprocess", "wsgi.run_once"}
 
 // namesWSGI reports a name of the standard in the source of a module. It is also
 // the cheap test before any function is read: without such a name in some module
 // there is neither an entry nor a gap.
 func (m *pythonModule) namesWSGI() bool {
-	return bytes.Contains(m.src, []byte("start_response")) || slices.ContainsFunc(wsgiStandardNames, func(name string) bool { return bytes.Contains(m.src, []byte(name)) })
+	return bytes.Contains(m.src, []byte("HTTP_")) || namesStandard(string(m.src))
+}
+
+func namesStandard(text string) bool {
+	return slices.ContainsFunc(wsgiStandardNames, func(name string) bool { return strings.Contains(text, name) })
+}
+
+// wsgiHeaders reports a list with a pair that starts with a text, such as
+// [("Content-Type", kind)].
+func wsgiHeaders(n *sitter.Node) bool {
+	return n.Kind() == "list" && slices.ContainsFunc(named(n), func(item *sitter.Node) bool {
+		pair := named(item)
+		return item.Kind() == "tuple" && len(pair) == 2 && pair[0].Kind() == "string"
+	})
 }
 
 func (a wsgiMark) union(b wsgiMark) wsgiMark {
 	a.environ = a.environ || b.environ
 	a.path = a.path || b.path
 	a.start = a.start || b.start
-	a.list = a.list || b.list
+	a.headers = a.headers || b.headers
 	a.cut = a.cut || b.cut
 	a.raw = a.raw || b.raw
 	a.chosen = a.chosen || b.chosen
@@ -360,12 +372,12 @@ func (c *wsgiCallback) variable(m *pythonModule, name string) wsgiMark {
 	if c.variables[id] == nil {
 		c.variables[id] = &wsgiTable{module: target, name: key}
 		names := c.names
-		for _, statement := range target.fillings(key) {
-			c.nameValues(target, statement)
+		for _, filled := range target.fillings(key) {
+			c.variable(target, filled)
 		}
 		c.names = names
 	}
-	return wsgiMark{list: target.vars[key].Kind() == "list", refs: []wsgiRef{{c.variables[id], false, "map"}}}
+	return wsgiMark{headers: wsgiHeaders(target.vars[key]), refs: []wsgiRef{{c.variables[id], false, "map"}}}
 }
 
 // name records a function that is named and not called.
@@ -384,30 +396,11 @@ func (c *wsgiCallback) function(m *pythonModule, name string) string {
 	return ""
 }
 
-// nameValues records the functions, and the other variables, in a statement that
-// fills a variable. It passes over keys and texts: data of any size costs little.
-func (c *wsgiCallback) nameValues(m *pythonModule, n *sitter.Node) {
-	if c.listed++; c.listed > staticWorkLimit {
-		return
-	}
-	switch n.Kind() {
-	case "string":
-	case "identifier", "attribute":
-		c.variable(m, pyText(m, n))
-	default:
-		for _, child := range named(n) {
-			if n.Kind() != "pair" || child.Id() == n.ChildByFieldName("value").Id() {
-				c.nameValues(m, child)
-			}
-		}
-	}
-}
-
-// fillings returns the statements outside functions that start with a name:
-// NAME = ..., NAME[key] = ..., NAME.update(...).
-func (m *pythonModule) fillings(name string) []*sitter.Node {
+// fillings returns the names in the statements outside functions that fill a
+// variable: NAME = ..., NAME[key] = ..., NAME.update(...).
+func (m *pythonModule) fillings(name string) []string {
 	if m.fills == nil {
-		m.fills = map[string][]*sitter.Node{}
+		m.fills = map[string][]string{}
 		var walk func(*sitter.Node)
 		walk = func(n *sitter.Node) {
 			switch n.Kind() {
@@ -416,7 +409,7 @@ func (m *pythonModule) fillings(name string) []*sitter.Node {
 			case "expression_statement":
 				text := pyText(m, n)
 				if end := strings.IndexAny(text, " =[.:"); end > 0 {
-					m.fills[text[:end]] = append(m.fills[text[:end]], n)
+					m.fills[text[:end]] = append(m.fills[text[:end]], m.valueNames(n)...)
 				}
 				return
 			}
@@ -427,6 +420,24 @@ func (m *pythonModule) fillings(name string) []*sitter.Node {
 		walk(m.tree.RootNode())
 	}
 	return m.fills[name]
+}
+
+// valueNames returns each name in a statement once, without the keys of
+// dictionaries.
+func (m *pythonModule) valueNames(n *sitter.Node) (out []string) {
+	switch n.Kind() {
+	case "string":
+		return nil
+	case "identifier", "attribute":
+		return []string{pyText(m, n)}
+	case "pair":
+		return m.valueNames(n.ChildByFieldName("value"))
+	}
+	for _, child := range named(n) {
+		out = append(out, m.valueNames(child)...)
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // moduleVariable resolves a name to the module variable it reads. An imported

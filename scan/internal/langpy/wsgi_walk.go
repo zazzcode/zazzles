@@ -102,7 +102,7 @@ func (c *wsgiCallback) eval(f *wsgiFrame, n *sitter.Node) wsgiMark {
 		}
 		v := c.eval(f, n.NamedChild(0))
 		f.env = saved
-		v.raw, v.list, v.environ, v.start = v.raw && !filtered, n.Kind() == "list_comprehension", false, false
+		v.raw, v.headers, v.environ, v.start = v.raw && !filtered, false, false, false
 		v.refs = slices.DeleteFunc(slices.Clone(v.refs), func(ref wsgiRef) bool { return ref.form != "key" })
 		return v
 	case "dictionary", "list", "tuple", "binary_operator", "string":
@@ -111,7 +111,7 @@ func (c *wsgiCallback) eval(f *wsgiFrame, n *sitter.Node) wsgiMark {
 		names := c.names
 		v := c.children(f, n)
 		c.gives(v)
-		v.list, v.environ, v.start = n.Kind() == "list", false, false
+		v.headers, v.environ, v.start = wsgiHeaders(n), false, false
 		v.unlisted = v.unlisted || c.names > names
 		return v
 	case "return_statement":
@@ -352,7 +352,7 @@ func (c *wsgiCallback) call(f *wsgiFrame, n *sitter.Node) wsgiMark {
 		}
 		status := wsgiStatus.MatchString(text)
 		c.callback = c.callback || (status || !literal) && (len(given) > 1 || len(given) == 1 && given[0].Kind() == "list_splat")
-		c.standard = c.standard || len(args) > 1 && (args[1].list || status)
+		c.standard = c.standard || len(args) > 1 && (args[1].headers || status)
 		return wsgiMark{}
 	}
 	if name == "print" {
@@ -382,7 +382,7 @@ func (c *wsgiCallback) call(f *wsgiFrame, n *sitter.Node) wsgiMark {
 		}
 	}
 	if !f.shadows(name) && (wsgiPassThrough[name] || wsgiPassThrough[c.set.qualified(m, name)]) {
-		all.list, all.raw = name == "list", all.raw && name != "filter"
+		all.raw = all.raw && name != "filter"
 		return all
 	}
 	for _, a := range given {
@@ -457,7 +457,7 @@ func (c *wsgiCallback) helper(f *wsgiFrame, m *pythonModule, fn *sitter.Node, ar
 		return wsgiMark{}
 	}
 	v := c.follow(m, fn, args, f.depth+1)
-	v.unlisted, v.chosen = v.unlisted && !selector, v.chosen || selector // register finds what it selects
+	v.unlisted, v.chosen = v.unlisted && !selector, v.chosen || all.chosen || selector // register finds what it selects
 	return v
 }
 
@@ -469,7 +469,9 @@ func (c *wsgiCallback) nameReturns(m *pythonModule, fn *sitter.Node) {
 		c.named[key] = true
 		pyWalk(fn.ChildByFieldName("body"), func(n *sitter.Node) {
 			if n.Kind() == "return_statement" {
-				c.nameValues(m, n)
+				for _, name := range m.valueNames(n) {
+					c.variable(m, name)
+				}
 			}
 		})
 	}

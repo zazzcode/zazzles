@@ -60,9 +60,9 @@ func (s *pythonSet) wsgiEntries(out *[]pythonRoute) {
 
 // isWSGI reports a WSGI callable: it reads its first parameter or gives it away,
 // it calls the second one or gives it away, and something names the standard. A
-// walk that stopped at its limit can have missed all three.
+// walk that stopped at its limit can have missed the first two.
 func (c *wsgiCallback) isWSGI() bool {
-	return c.environment && c.callback && (c.official || c.standard) || c.work > staticWorkLimit && c.module.namesWSGI()
+	return c.environment && c.callback && (c.official || c.standard) || c.work > staticWorkLimit && namesStandard(pyText(c.module, c.fn))
 }
 
 func functionKey(m *pythonModule, fn *sitter.Node) string {

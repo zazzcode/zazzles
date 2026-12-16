@@ -78,13 +78,12 @@ type pythonFlow struct {
 	gaps            []analysis.Gap
 	depth           int
 	work            *int
-	// followed reports that the function this entry dispatches to was run.
-	followed *bool
-	stack    map[string]bool
-	returns  pythonValue
-	imports  map[string]pythonImport
-	inputs   map[string]pythonValue
-	guards   map[string][]analysis.Gap
+	followed        *wsgiFollowed
+	stack           map[string]bool
+	returns         pythonValue
+	imports         map[string]pythonImport
+	inputs          map[string]pythonValue
+	guards          map[string][]analysis.Gap
 	// sqlAssign caches the assignments of a name in a scope for SQL text records.
 	sqlAssign map[sqlAssignKey][]sqlAssignStep
 	// sqlWork bounds and records one SQL text argument's reading; sqlDepth is the
@@ -132,7 +131,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 		out.Registrations[len(out.Registrations)-1].DerivedFrom = r.provenance
 	}
 	work := 0
-	followed := false
+	followed := wsgiFollowed{}
 	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append([]analysis.Evidence{handler, m.evidence("route_registration", r.decorator)}, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, stack: map[string]bool{}}
 	f.configuredLogs = &parse.ConfiguredLogging{}
 	f.guards = map[string][]analysis.Gap{}
@@ -155,7 +154,8 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	f.block(r.fn.ChildByFieldName("body"))
 	out.Uses = append(out.Uses, f.configuredLogs.Uses()...)
 	f.finishValidation()
-	if r.dispatch != nil && !followed {
+	f.gaps = append(f.gaps, followed.gaps...)
+	if r.dispatch != nil && !followed.run {
 		f.gaps = append(f.gaps, analysis.Gap{Kind: "python_dispatch_unresolved", Detail: "The call of the function that the request path selects is not followed", At: r.route.Registration})
 	}
 	for i := range out.Entries {

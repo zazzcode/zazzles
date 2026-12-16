@@ -355,7 +355,7 @@ func (c *wsgiCallback) call(f *wsgiFrame, n *sitter.Node) wsgiMark {
 		if len(nodes) > 0 {
 			status, _ = f.literal(nodes[0])
 		}
-		c.callback = true
+		c.callback, c.pair = true, c.pair || len(args) == 2
 		c.answers = c.answers || len(args) > 1 && (args[1].list || wsgiStatus.MatchString(status))
 		return wsgiMark{}
 	}

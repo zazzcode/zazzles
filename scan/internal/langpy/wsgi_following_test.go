@@ -152,6 +152,7 @@ func TestWSGICallableForms(t *testing.T) {
 		{"no table, status and headers in variables", run + wsgiApp + "    status, headers = \"200 OK\", [(\"Content-Type\", \"text/plain\")]\n    start_response(status, headers)\n    return run(environ[\"QUERY_STRING\"])\n", []string{}, 1},
 		{"request and response objects of a library", "from lib import Request, Response\n" + wsgiApp + "    request = Request(environ)\n    return Response(request.args[\"q\"])" + wsgiGive, []string{}, 1},
 		{"a response of a library under a name", "from lib import Request, answer\n" + wsgiApp + "    response = answer(Request(environ))\n    return response" + wsgiGive, []string{}, 1},
+		{"an answer of a library", "from lib import Request, work\n" + wsgiApp + "    answer = work(Request(environ))\n    start_response(answer.status, answer.headers)\n    return [answer.body]\n", []string{}, 1},
 		{"a library that takes the path off", "from lib import first\n" + wsgiImports + wsgiNames + wsgiApp + "    return PAGES[first(environ)]" + wsgiGive, []string{}, 1},
 		{"code around an application of a library", "from lib import site\ndef timed(environ, start_response):\n    print(environ[\"REQUEST_METHOD\"])\n    return site" + wsgiGive, []string{}, 1},
 		{"a function that writes values", "def audit(meta, write):\n    write(meta[\"REMOTE_ADDR\"])\n    write(\"host\", meta[\"HTTP_HOST\"])\n", []string{}, 0},

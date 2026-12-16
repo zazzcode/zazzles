@@ -71,7 +71,8 @@ func (s *pythonSet) wsgiEntries(out *[]pythonRoute) {
 // isWSGI reports the use of both parameters that makes a function a WSGI callable.
 // When code that is not read gets the environment, the module must name the standard.
 func (c *wsgiCallback) isWSGI() bool {
-	return c.callback && (c.path || c.answers || c.handed) && (c.environment || c.given && c.module.namesWSGI())
+	used := c.path || c.answers || c.handed
+	return c.callback && (c.environment && used || c.given && (used || c.pair) && c.module.namesWSGI())
 }
 
 func functionKey(m *pythonModule, fn *sitter.Node) string {

@@ -44,7 +44,8 @@ item read by subscript loses the fact that the request path selected it.
    as the parameter. Many functions have this form, so the first parameter must also be read with a name of the WSGI standard, and one of
    these must hold: it reads `PATH_INFO`; it calls the second parameter with a status text or a list of headers; a handler gets both
    parameters and the result is used. In a file that names the standard, a first parameter that is the only argument of an unread call,
-   as in `Request(environ)`, counts as read. A helper such as `value(environ, name)` is no callback.
+   as in `Request(environ)`, counts as read, and any two arguments count as status and headers. A helper such as
+   `value(environ, name)` is no callback.
 2. **The table is found by its use.** It is a mapping that the callback, or a function that it calls, reads with a value that comes from
    `PATH_INFO` of the first parameter. The value may pass through local names, string methods, a split and its elements, parameters and
    returns. Reads are `TABLE[key]`, `TABLE.get(key)`, `key in TABLE` and a comparison with its keys. The table may have any name, stand
@@ -97,8 +98,6 @@ These stay silent:
 - an application class, and a callback inside another function;
 - a callback that takes both parameters as `*args`;
 - a callback that gives its first parameter to a library, in a file that names neither `start_response` nor a key of the standard;
-- a callback that gives its first parameter to a library and calls the second one with values that are no status text and no list in the
-  code, such as `start_response(answer.status, answer.headers)`;
 - where the function of an entry comes from a selecting function: a lambda, or a function that is not in the project, that can replace it.
 
 The start of a path is missing, without a gap, when a function checks or removes it and returns the rest, when it is compared with a

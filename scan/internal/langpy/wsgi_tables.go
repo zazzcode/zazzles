@@ -41,8 +41,9 @@ type wsgiCallback struct {
 	given bool
 	// callback: the second parameter is called or handed to a handler. path: the
 	// request path is read. answers: the call has a status and a list of headers.
-	// handed: a handler gets both parameters and its result is used. See isWSGI.
-	callback, path, answers, handed bool
+	// pair: it has two arguments that are not known. handed: a handler gets both
+	// parameters and its result is used. See isWSGI.
+	callback, path, answers, pair, handed bool
 	// incomplete: a path is handled that no listed table holds.
 	incomplete bool
 	// within is the literal start of the path in the code that is being read.

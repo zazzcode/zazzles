@@ -114,9 +114,7 @@ Decorated functions, lambdas and classes as handlers are not read. These applica
 
 - an application class, or an application inside another function;
 - a function that takes both parameters as `*args`;
-- a function that gives `environ` to a library, when its file names neither `start_response` nor an environment key such as `PATH_INFO`;
-- a function that gives `environ` to a library and then calls `start_response` with values that are no status text and no list in the
-  code.
+- a function that only gives `environ` to a library, when its file names neither `start_response` nor an environment key such as `PATH_INFO`.
 
 A request value is read only under the names in the Sources row, and in a WSGI application under the two names above. Not read are Bottle's
 `request.query`, `request.forms` and `request.params`, Pyramid's `request.params`, `json_body` and

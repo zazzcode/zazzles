@@ -50,8 +50,9 @@ is what is shown. They can differ, because a scanner rule can give a status with
 
 ## Records that are not sent
 
-A scan has no cap on the number of requests: every record whose status an answer can change is judged. Only the hidden test flag
-`--judge-limit` caps them; the records past it stay unjudged, and the report and SARIF mark the run as a limited test run. Equal records are judged
+A scan has no cap on the number of requests: every record whose status an answer can change is judged. The one
+exception is a [parameter for testing the scanner](../../docs/contributing.md#limit-judging-only-to-test-the-scanner).
+Records left out by it stay unjudged, and the report and SARIF say that it was a test run. Equal records are judged
 once: `EquivalenceSignature` (`judge/equivalence.go`) finds them, the saved answer is replayed on each of the others, and
 `deduplicated_from` names the origin. The policy still runs for each record.
 

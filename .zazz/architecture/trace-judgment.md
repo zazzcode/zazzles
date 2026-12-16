@@ -113,7 +113,8 @@ no fallback to another. A key alone selects no provider. The HTTP transport of J
   first record of each group is sent, at most `--judge-concurrency` at a time (4 unless set). If it does not complete, the next
   record of the group is tried. The last pass walks the records in their fixed order, replays equal ones and writes the traces. So
   the output never depends on which answer came first.
-- **Number.** A run has no cap. Every record that an answer can change is judged. Only the hidden test flag `--judge-limit` caps a run.
+- **Number.** A run has no cap. Every record that an answer can change is judged. The one exception is a
+  [parameter for testing the scanner](../../docs/contributing.md#limit-judging-only-to-test-the-scanner).
 - **Size.** A request has at most 64 KiB, a response 1 MiB. Evidence that is too large is never cut in the middle or sent silently
   shortened.
 - **Failures.** A timeout, a dropped connection and the HTTP statuses 408, 429, 500, 502, 503, 504 and 529 are tried again, at

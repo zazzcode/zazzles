@@ -29,17 +29,20 @@ as an `unsupported_binding` gap.
   call of a listed authentication middleware are middleware with known behavior and record no
   `unresolved_factory` gap; any other call with arguments does.
   A function a scanned module exports, called through its module object, is a known callee: the
-  helper flow follows it under its usual limits and the module binding is not an unknown value. The
+  helper flow follows it under its usual limits. The
   module object is a namespace import (`import * as ns`) or a `require` binding, and the export is
   `export { name }`, an exported function, `exports.name`, or an object literal assigned to
-  `module.exports` whose member is a function, a method or the name of a top-level function. A module
-  outside the scan keeps both gaps. A module that replaces a member after it was exported, or exports
-  a class instance, is not followed reliably: the scanner can read the function that was replaced, or
-  none, and records no gap for it. Check the functions of such a module by hand.
+  `module.exports` whose member is a function, a method or the name of a top-level function. For such
+  an object literal reached through `require`, the call's value keeps the `unknown_value` and
+  `unknown_transfer` gaps of a call that is not followed. A module outside the scan keeps both gaps.
+  A module that replaces a member after it was exported is not followed reliably: the scanner can
+  follow the function that was replaced, without a gap. A class instance, or a member the scanner
+  cannot read, is treated like a module outside the scan. Check the functions of such a module by
+  hand.
   A handler reference `ns.obj.method` resolves when `obj` is an exported object literal and `method`
   is a shorthand method, a function-valued property or an arrow function of it. A computed key, a
-  spread in the literal, a duplicate key, an accessor, or any later assignment of the export or of
-  that member stays an `unresolved_handler` gap.
+  spread in the literal, a duplicate key or an accessor stays an `unresolved_handler` gap, and so does
+  a later `exports.obj.method =` or `module.exports.obj =` assignment.
 - Fastify recognizes immutable direct imported/required factories, direct shorthand registrations and
   literal full `route` objects with a direct or statically resolved handler.
 - Hapi recognizes direct imported `server()` factories and literal `route` objects; `request.payload`

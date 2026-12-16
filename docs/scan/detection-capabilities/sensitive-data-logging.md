@@ -5,7 +5,8 @@
 The claim concerns sensitive content reaching a verified log emission. Source data class and the effect of redaction or reduction determine the result.
 In a judged scan, select this family with `--only-family logging`.
 
-Verified bindings include the global console, supported pino, winston and morgan bindings, Python logging and print, and PHP PSR-3 and `error_log`.
+Verified bindings include the global console, supported pino, winston and morgan bindings, Python `print`, `logging` and
+[loggers of installed packages](#python-loggers), and PHP PSR-3 and `error_log`.
 
 <a id="what-to-expect"></a>
 
@@ -40,11 +41,41 @@ yourself.
 - as a signing key in JavaScript `jsonwebtoken` or PHP `hash_hmac`
 - as the password in PHP `mysqli_connect`
 
-Many other clients and forms are not recognized, for example `requests.Session()`, `axios.create()` and Guzzle. Another header, such as
-`X-Api-Key`, or the body of a request does not count in any language. A logged value without a recognized use gives no record.
+Another header, such as `X-Api-Key`, or the body of a request does not count in any language. A logged value without a recognized use
+gives no record. These are the clients and calls that count:
+
+| Language | Address of the request | `Authorization` header | Other uses | Examples that do not count |
+| --- | --- | --- | --- | --- |
+| Python | `requests` and `httpx` with `get`, `post`, `put`, `patch`, `delete`, `head` and `request`, and `urllib.request.urlopen` | The same calls of `requests` and `httpx`, with `headers={"Authorization": ...}` | None | `requests.Session()`, `httpx.Client()`, `aiohttp`, `urllib3`, the argument `auth`, `jwt.encode`, `hmac.new` |
+| JavaScript and TypeScript | `fetch`, `axios(url)`, `axios` with `get`, `post`, `put`, `patch`, `delete`, `head` and `options`, and `get` and `request` of `http` and `https` | The same calls, in `headers` | `jsonwebtoken` `sign` | `axios.create()`, `axios({ url })`, `got`, `ky`, `undici`, `crypto.createHmac` |
+| PHP | `curl_init`, `curl_setopt` with `CURLOPT_URL`, and `file_get_contents`, `fopen`, `readfile`, `file` and `copy` when the address begins with a fixed `http://` or `https://`. In a Symfony route also `curl_setopt_array` and the HTTP client of Symfony | Only the HTTP client of Symfony | `hash_hmac`, `mysqli_connect` | Guzzle, `CURLOPT_HTTPHEADER`, `new mysqli`, `new PDO` |
+
+<a id="unknown-use"></a>
+
+**One log line with two configured values:** the line is in Review when it writes the length of one secret and the whole text of another
+value whose use is not recognized, for example `logging.info("%s %s", url, len(key))`. The other value can be a secret too. This also
+happens with a harmless value, such as the name of a region. A line that writes only the length can be Protected.
 
 Only code that a route reaches is read. A log call in a nightly job or a command-line script is not found. In PHP every file counts as an
 entry, so its scripts are read.
+
+<a id="python-loggers"></a>
+
+**Python finds a logger by where it comes from**, not by a list of libraries. These count:
+
+| Form | Example |
+| --- | --- |
+| `print` and the module `logging` | `logging.getLogger("shop").info(...)` |
+| The name `logger` of an installed package | `from loguru import logger` |
+| A function of an installed package whose name ends in `logger` | `structlog.get_logger()` |
+| The attribute `logger` of an object that such a package made | `app.logger` with `app = Flask(...)`, `current_app.logger` |
+
+The methods are `debug`, `info`, `warning`, `warn`, `error`, `exception`, `critical` and `log`, and for a package also `fatal`, `trace`,
+`success` and `notice`. A logger of a package also writes its named arguments, and the values given to `bind` or a similar method:
+`log.info("signup", email=email)` and `log.bind(email=email).info("signup")` are both found.
+
+Your own classes and modules do not count, even when they are named `logger`. Messages for the user, such as `messages.error` of Django,
+do not count either.
 
 ## Recorded and decidable
 
@@ -60,7 +91,7 @@ entry, so its scripts are read.
 
 | ID | Form | Example | Why it is in Review | Evidence needed |
 | --- | --- | --- | --- | --- |
-| `LOG-R01` | Sensitive-field hint | A log contains a field whose name suggests personal data, or in JavaScript and TypeScript a whole request body | Review when the actual data class is unestablished | Confirm the field’s application role and log content |
+| `LOG-R01` | Sensitive-field hint | A log contains a field whose name suggests personal data, or a whole request body or query: `log.info(request.json)`, `console.log(req.body)` | Review when the actual data class is unestablished | Confirm the field’s application role and log content |
 | `LOG-R02` | Unverified masking | A custom masking helper runs before the log call | Review when the helper’s effect on content is unknown | Verify the redaction output and its enforcement on every path |
 | `LOG-R03` | Unresolved PHP sensitive-data class | A typed logger emits a whole request container | Review while the sensitive value within the container is unestablished | Trace the particular emitted field and any reduction |
 | `LOG-R04` | Configured outbound URL | An environment-supplied URL is used as an HTTP destination and written to a log | A destination can be an ordinary endpoint or a capability URL. This record stays in Review without a model call when the destination is the only evidenced role | Verify whether the integration URL grants access and which parts the log emits |
@@ -72,11 +103,16 @@ entry, so its scripts are read.
 | `LOG-N01` | Unverified logger binding | An arbitrary object has a method named `log` | Establish the actual logger binding and emitted argument |
 | `LOG-N02` | Configuration logging without credential-use evidence | A configured port reaches a logger | The configured-secret claim requires a linked use in a credential-relevant operand |
 | `LOG-N03` | Personal data under another name | `log.info(request.form["full_name"])` | The [words above](#what-to-expect) are the only hints. Nothing else tells the scanner what the field holds |
-| `LOG-N04` | Other log libraries and direct output | `structlog`, `loguru`, Flask `app.logger`, `bunyan`, `debug`, PHP `syslog` and `trigger_error`, writing to a file, `sys.stdout.write`, `process.stdout.write`. `print` and `console.log` are found | Each library needs its own verified binding |
-| `LOG-N05` | Whole request body in Python | `log.info(request.json)`, `log.info(request.form)` | A single field of it is found: `log.info(data["email"])` |
+| `LOG-N04` | Other log libraries and direct output | JavaScript `bunyan` and `debug`, PHP `syslog` and `trigger_error`, writing to a file, `sys.stdout.write`, `process.stdout.write`. `print` and `console.log` are found | Each library needs its own verified binding. Python needs none for the [forms above](#python-loggers) |
+| `LOG-N05` | Whole request body in some Python forms | FastAPI `await request.json()` and a body parameter, aiohttp `await request.json()`, Django `request.body`, Flask `request.get_data()` | Reading the body in these forms as request data. Flask `request.json`, `form`, `data`, `values` and `args`, and Django `request.POST` and `request.GET` are found |
 | `LOG-N06` | Value inside an exception | `raise ValueError(email)`, then `log.exception(e)` | Following a value through a raised exception |
 | `LOG-N07` | Configured value from a table | `url = URLS[kind]` with values from the environment, in Python, JavaScript and TypeScript. PHP finds it | Following a configured value through a table entry |
 | `LOG-N08` | Configured value read at the top of a Python file | `HOOK = os.environ["HOOK_URL"]` outside a function, logged and sent by a route | Following a configured value from module level into a route |
+| `LOG-N09` | Python logger from your own module | `log = structlog.get_logger()` or `logging.getLogger("shop")` in `project/log.py`, used in another file | Following a logger through a name of another module. `from loguru import logger` in that file is found |
+| `LOG-N10` | Python logger in an attribute or under another name | `self.logger.info(email)`, `from shop_log import audit` | Following attributes of an object. A package logger is recognized only by the name `logger` |
+
+**One line can still be Protected by mistake.** When a log line writes the length of a secret and also one of the values of `LOG-N06`,
+`LOG-N07` or `LOG-N08`, the record speaks only of the length. The other value is not mentioned.
 
 <a id="limits"></a>
 
@@ -97,6 +133,10 @@ One configured value also has room for 48 sends, counted for each way. Branches 
 - **Python says so.** The entry or the record has the gap `work_limit` or `dependency_limit`, and a log record is not Protected when a way was
   left out. So a log of only the length of a value can be in Review. Branches after the first `elif` are left out before others.
 - **PHP, JavaScript and TypeScript do not always say so.**
+
+**Python also says so when it does not follow your own function.** This happens for a function more than three calls deep, after 24
+calls of your functions in one route, for a function that calls itself, and for a function with `*args`. When a configured value goes into such a function and the
+route logs a configured value, the entry has the gap `work_limit`, and no log record of a configured value in that route is Protected.
 
 This JavaScript handler is short, but it has more than 32 ways, so its log call is not found:
 

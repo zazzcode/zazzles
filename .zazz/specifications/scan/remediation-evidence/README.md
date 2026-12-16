@@ -56,17 +56,17 @@ The order is by effect on the pilot outcomes. Release slices come first.
 
 | Slice | Delivers | Module | Depends on | Recommendation |
 | --- | --- | --- | --- | --- |
-| [01 Work-item packet](01-work-item-packet.md) | `remediate scan-packet`: everything an implementer needs for one work item from the saved pair, including hold triggers, the judgment view and same-site callers | Agent | The 06 intake command | **1.0.0 release.** Removes the manual join every hand-off needed; no scanner change |
-| [07a Judgment label](07a-judgment-incomplete-label.md) | `judgment_incomplete_both` instead of `judgment_lost` when neither capture has a complete judgment | Agent | None | **1.0.0 release.** One switch case makes a comparison reason true; no outcome changes. Implemented on `agent-judgment-incomplete-label`; awaiting review |
-| [02a Operand positions: record](02a-operand-positions-record.md) | `uses[].operand_positions`, claim roles from the saved record, Agent reader, comparison rule | Scan + Agent | None | **1.0.0 release.** Must ship as one PR so same-tree baselines keep relating across the upgrade |
-| [02b Operand positions: view](02b-operand-positions-presentation.md) | HTML, SARIF, recommendation action, packet field, guidance | Scan + Agent | 01, 02a | **1.0.0 release** with 02a |
-| [03a Protection catalog](03a-protection-catalog.md) | JS/TS catalog of protection forms, catalog-driven XSS table, drift tests, no outcome change | Scan | None | **1.0.0 release.** The base 03b needs. Implemented on `scan-protection-catalog`; awaiting review |
-| [03b Protection forms per finding](03b-protection-forms-per-finding.md) | `uses[].protection_forms`, saved catalog rows, action, SARIF, packet, guidance | Scan + Agent | 01, 03a; 02a for slots when present | **1.0.0 release.** Tells the agent before a repair which forms a rescan can record |
-| [04 Callers and siblings](04-callers-and-siblings.md) | (a2) helper call sites; (b) comparable operations with status | Scan + Agent | 01; (b) on [document scope 3](../document-scope-3-filter-peers.md) (not yet merged) | **Follow-up.** Same-site callers already ship in 01 |
+| [01 Work-item packet](01-work-item-packet.md) | `remediate scan-packet`: everything an implementer needs for one work item from the saved pair, including hold triggers, the judgment view and same-site callers | Agent | The 06 intake command | **1.0.0 release.** Removes the manual join every hand-off needed; no scanner change. Merged into `stage` ([PR #211](https://github.com/zazzcode/zazzles/pull/211)) |
+| [07a Judgment label](07a-judgment-incomplete-label.md) | `judgment_incomplete_both` instead of `judgment_lost` when neither capture has a complete judgment | Agent | None | **1.0.0 release.** One switch case makes a comparison reason true; no outcome changes. Merged into `stage` ([PR #225](https://github.com/zazzcode/zazzles/pull/225)) |
+| [02a Operand positions: record](02a-operand-positions-record.md) | `uses[].operand_positions`, claim roles from the saved record, Agent reader, comparison rule | Scan + Agent | None | **Parked** ([decision](../remediation-strategies/README.md#effect-on-earlier-work)). Was: **1.0.0 release.** Must ship as one PR so same-tree baselines keep relating across the upgrade |
+| [02b Operand positions: view](02b-operand-positions-presentation.md) | HTML, SARIF, recommendation action, packet field, guidance | Scan + Agent | 01, 02a | **Parked** ([decision](../remediation-strategies/README.md#effect-on-earlier-work)). Was: **1.0.0 release** with 02a |
+| [03a Protection catalog](03a-protection-catalog.md) | JS/TS catalog of protection forms, catalog-driven XSS table, drift tests, no outcome change | Scan | None | **1.0.0 release.** The base 03b needs. Merged into `stage` ([PR #225](https://github.com/zazzcode/zazzles/pull/225)) |
+| [03b Protection forms per finding](03b-protection-forms-per-finding.md) | `uses[].protection_forms`, saved catalog rows, action, SARIF, packet, guidance | Scan + Agent | 01, 03a; 02a for slots when present | **Absorbed by the strategy cards** ([decision](../remediation-strategies/README.md#effect-on-earlier-work)). Was: **1.0.0 release.** Tells the agent before a repair which forms a rescan can record |
+| [04 Callers and siblings](04-callers-and-siblings.md) | (a2) helper call sites; (b) comparable operations with status | Scan + Agent | 01; (b) on [document scope 3](../document-scope-3-filter-peers.md), which is stopped | **Follow-up.** (b) is blocked, (a2) is open. Same-site callers already ship in 01 |
 | [05 Route usage](05-route-usage.md) | Client call sites, response exits, request fields read | Scan + Agent | 01 | **Follow-up.** New JS/TS analysis with its own bounds |
-| [06 Repair inventory](06-repair-inventory.md) | Imported protection libraries and verified helpers, sensitive-field census, tests that reach the route | Scan + Agent | 01, 03b | **Follow-up.** Needs the 03b saved rows |
+| [06 Repair inventory](06-repair-inventory.md) | Imported protection libraries and verified helpers, sensitive-field census, tests that reach the route | Scan + Agent | 01, 03b | **Follow-up.** Needs the 03b saved rows. 03b was absorbed, so decide first where they come from |
 | [07b Skip gate](07b-skip-gate.md) | The skip gate on the saved use, shown in findings, HTML and SARIF | Scan + Agent | None | **Follow-up.** The packet already shows the gate from the manifest |
-| [08 Advice follows judgment](08-advice-follows-judgment.md) | Recommendations built from the final status; confirmed document and SQL text records get actions for their `request_control` answer | Scan | None | **1.0.0 release.** Report text only. Implemented on `scan-advice-follows-judgment`; awaiting review |
+| [08 Advice follows judgment](08-advice-follows-judgment.md) | Recommendations built from the final status; confirmed document and SQL text records get actions for their `request_control` answer | Scan | None | **1.0.0 release.** Report text only. Merged into `stage` ([PR #225](https://github.com/zazzcode/zazzles/pull/225)) |
 
 The author's starting view was "01 to 03 release, 04 to 07 follow-up". The code changes it in two places. Callers
 that reach the same operation site are already in the saved report (equal sink file and byte span across uses), so
@@ -109,7 +109,7 @@ field to read and what it does not prove; it never names a sample or a finding c
 ## Branches and review order
 
 Integration branch `stage`. Every PR starts as a draft and needs human review; agents never merge. One PR per slice,
-in the worktree the owner assigns.
+in the worktree the owner assigns. 01, 07a, 03a and 08 are merged; the last three came to `stage` together in [PR #225](https://github.com/zazzcode/zazzles/pull/225).
 
 | Slice | Branch | Base |
 | --- | --- | --- |

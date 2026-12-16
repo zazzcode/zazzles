@@ -1,6 +1,6 @@
 # Zazzles — project overview
 
-**Project overview, updated 2026-11-21; purpose updated 2026-12-13.** This overview owns product purpose, direction,
+**Project overview, updated 2026-11-21; purpose updated 2026-12-13, capability table 2026-12-16.** This overview owns product purpose, direction,
 and repository state. The [agent orientation](docs/zazzles-agent-orientation.md#documentation-map) routes
 to the detailed documents and defines their responsibilities.
 
@@ -50,10 +50,10 @@ in the [project overview](../README.md#modules).
 
 | Capability | Responsibility | Current boundary |
 | --- | --- | --- |
-| Scan | Source-code security vulnerabilities and controls | Bounded JS/TS/Python support, also emitting existing validation and construction-practice findings |
+| Scan | Source-code security vulnerabilities and controls | Implemented as Code Scan (`scan/`), with bounded JS/TS/Python/PHP support, also emitting existing validation and construction-practice findings |
 | Inspect | Correctness, maintainability, hygiene and defined engineering standards | Planned capability with existing quality-related checks as its foundation |
-| Audit | Dependency vulnerabilities and advisory evidence | Planned as the Dependency Audit module (`audit/`), next up |
-| Fix | Evidence-backed repairs from Scan, Inspect and Audit, followed by verification | Planned as the Remediation Skills module (`agent/`), after Dependency Audit |
+| Audit | Dependency vulnerabilities and advisory evidence | Implemented as Dependency Audit (`audit/`) for npm, pnpm, Python and Composer |
+| Fix | Evidence-backed repairs from Scan, Inspect and Audit, followed by verification | Implemented as the Remediation Framework (`agent/`): a signed workflow for qualified locked npm and pnpm projects, and installed repair guides and commands for Code Scan findings |
 
 These are product boundaries, not a commitment to four CLI commands or separate engines. Inspect
 will use shared analysis models, evidence, judgment and reporting infrastructure. Current findings
@@ -236,8 +236,8 @@ The product should explain findings by inbound route and source-to-use graph, se
 validation from sink/API semantics and proposing multiple complementary improvements. A valid email
 format does not establish SQL parameter separation. Keep the canonical internal evidence model and
 provide the bounded SARIF 2.1.0 export; see [report design](architecture/reporting-and-sarif.md).
-After the code-path foundation, add [SCA dependency auditing](architecture/sca-design.md) using
-language/package-manager tools, with advisory evidence separate from reachability.
+Dependency Audit ([design](architecture/sca-design.md)) uses language and package-manager tools and keeps advisory
+evidence separate from reachability.
 
 ## Delivery and evidence
 

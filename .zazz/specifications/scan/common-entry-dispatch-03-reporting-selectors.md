@@ -54,7 +54,7 @@ an in-place contract revision. Unrelated cleanup is outside scope.
 | `internal/parse/checks.go, check_context.go, python_validation.go` | modified | Context-specific requirement selection |
 | `cmd/scan/main.go, analysis.go, checks.go, export.go` | modified | Entry filters and old/new check decoding |
 | `internal/report/*_test.go; cmd/scan/*_test.go; internal/parse/checks_test.go` | modified/new | View/selection matrices |
-| `docs/running-scans.md, interpreting-results.md; .zazz/architecture/reporting-and-sarif.md, html-reporting.md` | modified | Implemented reporting and selection contracts |
+| `docs/running-scans.md, interpreting-results.md; .zazz/architecture/saved-results.md` | modified | Implemented reporting and selection contracts |
 | `.zazz/specifications/scan/common-entry-dispatch-03-reporting-selectors.md` | modified if needed | Contract decisions and evidence links |
 | `.zazz/ephemeral/common-entry-dispatch-03-reporting-selectors-run-log.md` | ignored local | Append-only execution evidence |
 

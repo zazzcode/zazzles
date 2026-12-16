@@ -7,8 +7,8 @@ controls beyond what a check covered, or a guessable secret behind a stored-fiel
 The scanner records the secret source, the stored field, the mail recipient and its
 origin, and the checks that tied the recipient to the account. Select the family with
 `--only-family account`.
-The family reads JavaScript, TypeScript and PHP. Python has no adapter for it, so a Python
-application gets no account record.
+This class is read in PHP only. The family also has checks for JavaScript and TypeScript, but none
+for a recovery secret. Python has no adapter for the family.
 
 A confirmed record is `weak-password-recovery`.
 

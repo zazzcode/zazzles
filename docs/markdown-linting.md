@@ -31,7 +31,7 @@ go run ./tools/mdlint -all docs/samples
 
 | Format | Covered names, case-insensitive | Checks specific to the format |
 | --- | --- | --- |
-| Markdown and agent rules | `.md`, `.markdown`, `.mdx`, `.mdc`, `.cursorrules` | Raw HTML comments, edited lines inside them, and final newlines |
+| Markdown and agent rules | `.md`, `.markdown`, `.mdx`, `.mdc`, `.cursorrules` | Raw HTML comments, except the [markers of generated lists](#html-comments-and-generated-lists), edited lines inside them, and final newlines |
 | Plain text | `.txt`, `.text`, `.log` | Paragraph context for prompt patterns with no formatting requirements |
 | JSON and report data | `.json`, `.jsonl`, `.ndjson`, `.sarif` | Quoted keys and values checked individually, with JSON escapes decoded once |
 
@@ -54,6 +54,42 @@ New files, including rename destinations, are checked in full. An in-limit repla
 for an oversized base file is also checked in full. Changed paths must refer to regular
 files. Each Markdown or plain-text file may contain up to 4 MiB and 100,000 physical lines.
 The per-file limit for JSON and SARIF is 32 MiB. Exceeding a limit is a blocking finding.
+
+## HTML comments and generated lists
+
+A raw HTML comment in Markdown is a blocking finding. GitHub does not show it on the rendered page,
+but an agent that reads the file does, so a comment can hide an instruction from the person who
+reviews the page.
+
+There is one exception. Some lists in the user guides are generated from the code, and two comment
+lines mark where each list begins and ends:
+
+```text
+<!-- begin generated scan-flags: go test ./scan/cli -run TestGeneratedFlags -update -->
+<!-- end generated scan-flags -->
+```
+
+The checker accepts only the marker lines of the lists it knows, letter for letter. It does not accept
+the general form, because a free list name or path could itself carry an instruction. So these are
+still blocking findings:
+
+- a marker with an unknown name or another command
+- a known marker with anything added, such as a word, a space at the end or an indent
+- a marker inside another comment
+- every other HTML comment
+
+The text between two markers is checked like any other text.
+
+**To add a generated list,** add its name and its update command to `generatedMarkers` in
+`tools/mdlint/rules.go` in the same pull request, with a case in `tools/mdlint/rules_test.go`. Until
+then the check reports the new markers. A reviewer reads the added name and command like any other
+text that agents will see.
+
+**To update a generated list,** change the code it comes from, never the text between the markers, and
+run the command in its first marker. A test fails while a list and the code differ, and names that
+command. The helper is `scan/internal/docblock`. The hand-kept part of the class table, such as links
+and the languages of a single class, is `weaknessClasses` in
+`scan/internal/report/docs_lists_test.go`.
 
 ## Report data and exit status
 

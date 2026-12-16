@@ -5,7 +5,7 @@
 Find the weakness you are investigating, then open its coverage page for supported operations,
 recognized controls, records that need Review, and gaps. Use the analyzer family with
 `--only-family` to scope model assessment in a judged scan. Some families assess more than one
-weakness. [Selecting families](running-scans.md#route-to-string-use-analysis)
+weakness. [Selecting families](running-scans.md#analyzer-families)
 
 Each record concerns one declared claim at a supported operation or input. Protected means the
 evidence supports a control for the claim. Not Applicable means the evidence establishes that a
@@ -23,7 +23,9 @@ contracts, which add evidence such as bound-parameter slots.
 
 ## Vulnerability classes
 
-| Class and coverage | Reported CWE | Analyzer family | Languages | OWASP risk references |
+<!-- begin generated weakness-classes: go test ./scan/internal/report -run TestGeneratedLists -update -->
+
+| Class and coverage | CWE | Analyzer family | Languages | OWASP risk references |
 |---|---|---|---|---|
 | [SQL injection](detection-capabilities/sql-injection.md) | [CWE-89](https://cwe.mitre.org/data/definitions/89.html) | `sql` | JS/TS, Python, PHP | [A05:2025 Injection](https://top10.owasp.org/2025/A05_2025-Injection/) |
 | [NoSQL injection](detection-capabilities/nosql-injection.md) | [CWE-943](https://cwe.mitre.org/data/definitions/943.html) | `nosql` | JS/TS | — |
@@ -41,21 +43,23 @@ contracts, which add evidence such as bound-parameter slots.
 | [Mass assignment](detection-capabilities/mass-assignment.md) | [CWE-915](https://cwe.mitre.org/data/definitions/915.html) | `mass-assignment` | JS/TS, PHP | [API3:2023 Broken Object Property Level Authorization](https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/) |
 | [Missing authorization](detection-capabilities/missing-authorization.md) | [CWE-862](https://cwe.mitre.org/data/definitions/862.html), [CWE-639](https://cwe.mitre.org/data/definitions/639.html), [CWE-291](https://cwe.mitre.org/data/definitions/291.html) | `authorization` | JS/TS, PHP | [A01:2025 Broken Access Control](https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/) |
 | [Account enumeration](detection-capabilities/account-enumeration.md) | [CWE-204](https://cwe.mitre.org/data/definitions/204.html) | `account` | JS/TS, PHP | [A07:2025 Authentication Failures](https://top10.owasp.org/2025/A07_2025-Authentication_Failures/) |
-| [Weak password recovery](detection-capabilities/weak-password-recovery.md) | [CWE-640](https://cwe.mitre.org/data/definitions/640.html), [CWE-1287](https://cwe.mitre.org/data/definitions/1287.html) | `account` | JS/TS, PHP | [A07:2025 Authentication Failures](https://top10.owasp.org/2025/A07_2025-Authentication_Failures/) |
+| [Weak password recovery](detection-capabilities/weak-password-recovery.md) | [CWE-640](https://cwe.mitre.org/data/definitions/640.html), [CWE-1287](https://cwe.mitre.org/data/definitions/1287.html) | `account` | PHP | [A07:2025 Authentication Failures](https://top10.owasp.org/2025/A07_2025-Authentication_Failures/) |
 | [Weak password hashing](detection-capabilities/weak-password-hashing.md) | [CWE-916](https://cwe.mitre.org/data/definitions/916.html) | `account` | JS/TS, PHP | [A04:2025 Cryptographic Failures](https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/) |
 | [Insecure configuration](detection-capabilities/insecure-configuration.md) | [CWE-548](https://cwe.mitre.org/data/definitions/548.html), [CWE-352](https://cwe.mitre.org/data/definitions/352.html), [CWE-1004](https://cwe.mitre.org/data/definitions/1004.html), [CWE-614](https://cwe.mitre.org/data/definitions/614.html), [CWE-489](https://cwe.mitre.org/data/definitions/489.html), [CWE-98](https://cwe.mitre.org/data/definitions/98.html), [CWE-732](https://cwe.mitre.org/data/definitions/732.html) | `configuration` | JS/TS, PHP | [A02:2025 Security Misconfiguration](https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/) |
 | [Prototype pollution](detection-capabilities/prototype-pollution.md) | [CWE-1321](https://cwe.mitre.org/data/definitions/1321.html) | `pollution` | JS/TS | — |
 | [Open redirect](detection-capabilities/open-redirect.md) | [CWE-601](https://cwe.mitre.org/data/definitions/601.html) | `redirect` | JS/TS, Python, PHP | [A01:2025 Broken Access Control](https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/) |
 | [Sensitive data in logs](detection-capabilities/sensitive-data-logging.md) | [CWE-532](https://cwe.mitre.org/data/definitions/532.html) | `logging` | JS/TS, Python, PHP | [A09:2025 Security Logging and Alerting Failures](https://top10.owasp.org/2025/A09_2025-Security_Logging_and_Alerting_Failures/) |
 
+<!-- end generated weakness-classes -->
+
 CWE identifies the weakness. OWASP Top 10 references use the indicated edition and group
 weaknesses into broader risks. An analyzer’s coverage is the set of operations and paths listed
 on its class pages. [OWASP Web Top 10](https://top10.owasp.org/) · [OWASP API Top 10](https://api-security.owasp.org/)
 
-Languages names the languages in which the class is read. A Python application gets no `nosql`,
-`pollution`, `exposure`, `mass-assignment`, `authorization`, `account` or `configuration` record, and a
-PHP application no `nosql` or `pollution` record. Deployment files, such as a Dockerfile, web server
-or `php.ini` settings, are read only when the scan includes PHP files. `--help` lists the families.
+Languages names the languages in which the class is read. A language that is not listed gets no
+record of the class. Deployment files, such as a Dockerfile, web server or `php.ini` settings, are
+read only when the scan includes PHP files. The table is generated from the code.
+[Analyzer families](running-scans.md#analyzer-families)
 
 ## Practice checks and observations
 

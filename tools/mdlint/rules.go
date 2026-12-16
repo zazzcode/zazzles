@@ -34,6 +34,26 @@ type sourceLine struct {
 	changed    bool
 }
 
+// generatedMarkers are the only comments allowed: the lines around the blocks
+// that tests generate (scan/internal/docblock). The list is closed, because a
+// free name or path could carry hidden instructions. A new block is added here,
+// with a test; docs/markdown-linting.md explains the rule.
+var generatedMarkers = func() map[string]bool {
+	lists := "go test ./scan/internal/report -run TestGeneratedLists -update"
+	lines := map[string]bool{}
+	for name, command := range map[string]string{
+		"weakness-classes":  lists,
+		"analyzer-families": lists,
+		"finding-statuses":  lists,
+		"repair-strategies": lists,
+		"scan-flags":        "go test ./scan/cli -run TestGeneratedFlags -update",
+	} {
+		lines["<!-- begin generated "+name+": "+command+" -->"] = true
+		lines["<!-- end generated "+name+" -->"] = true
+	}
+	return lines
+}()
+
 // A nil span list means the entire file was added. Unchanged lines supply
 // comment and paragraph context without generating findings on their own.
 func lintProse(kind inputKind, blob []byte, spans []lineSpan, advisory bool, report fileReport) {
@@ -42,7 +62,7 @@ func lintProse(kind inputKind, blob []byte, spans []lineSpan, advisory bool, rep
 	inComment := false
 	for i, line := range lines {
 		commented := inComment
-		if kind == markdown {
+		if kind == markdown && (inComment || !generatedMarkers[string(line.raw)]) {
 			for _, marker := range commentMarker.FindAll(line.raw, -1) {
 				inComment = marker[0] == '<'
 				commented = commented || inComment

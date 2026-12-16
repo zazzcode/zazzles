@@ -6,8 +6,8 @@ All commands below run from the scanner checkout root. The target application is
 it is not cloned, installed, or started by Code Scan.
 
 This page covers running a scan, working offline, exporting SARIF, tuning scan speed and judge
-spending, selecting entries, and reading the XSS and remediation view. Engine internals, analysis
-scope and compatibility notes are in the [Reference](#reference) section at the end.
+spending, selecting entries, and reading the XSS and remediation view. Every flag, engine internals,
+analysis scope and compatibility notes are in the [Reference](#reference) section at the end.
 
 ## Run
 
@@ -400,6 +400,48 @@ integrated revision covering the full original objective is required for
 
 ## Reference
 
+<a id="flags"></a>
+
+### Flags
+
+Each flag of `scan` with the text that `scan -h` prints. A flag that takes a value shows its type.
+Write a flag with one or two dashes. Usage forms and the family names are at the top of `scan -h`.
+
+<!-- begin generated scan-flags: go test ./scan/cli -run TestGeneratedFlags -update -->
+
+| Flag | Value | Meaning |
+|---|---|---|
+| `--analyze` | — | analyze bounded route/browser security evidence; select --judge for the security assessment |
+| `--checks` | `string` | JSON file declaring route/method/field security requirements for --analyze |
+| `--discover-routes` | — | opt-in model-assisted Node route proposals; unverified bindings remain provisional |
+| `--discovery-limit` | `int` | maximum additional model discovery requests with --discover-routes; transient failures are retried up to 3 times (default 3) |
+| `--entry` | `string` | relative JS/TS/Python/PHP registration file for --analyze |
+| `--entry-id` | `string` | select an exact snapshot entry ID for --analyze |
+| `--entry-kind` | `string` | select http, browser, graphql or grpc entries for --analyze |
+| `--export-html` | `value` | render saved evidence JSON as HTML without API calls |
+| `--export-sarif` | `string` | convert a saved canonical JSON report to SARIF without API calls |
+| `--json` | — | emit machine-readable JSON instead of text |
+| `--judge` | `string` | decision-model judge: openai, gemini or jev (transmits bounded source evidence) |
+| `--judge-concurrency` | `string` | maximum assessment requests in flight; defaults to JUDGE_CONCURRENCY, else 4; 1 is serial |
+| `--judge-model` | `string` | judge model; defaults to JUDGE_DECISION_MODEL, gpt-6-luna for openai or gemini-decision-1 for gemini; required for jev |
+| `--judge-rpm` | `string` | shared requests per rolling minute; defaults to JUDGE_RPM; 0 disables pacing |
+| `--judge-tpm` | `string` | shared estimated input tokens per rolling minute; defaults to JUDGE_TPM; 0 disables pacing |
+| `--list` | — | list the source files under the target path and exit |
+| `--only-family` | `string` | comma-separated analyzer families to judge exclusively |
+| `--output-dir` | `string` | write JSON, HTML and SARIF in a fresh run folder; defaults to SCAN_FINDINGS_DIR |
+| `--repository-id` | `string` | opaque, declared repository identity for a run manifest |
+| `--route` | `string` | optional exact route path pattern for --analyze |
+| `--routes` | — | emit supported route inventories and exit |
+| `--run-manifest` | — | write an opt-in run integrity manifest with analysis output |
+| `--run-manifest-file` | `value` | validate and render the explicit run manifest alongside --export-html |
+| `--sarif` | — | emit SARIF 2.1.0 findings for --analyze |
+| `--skip-family` | `string` | comma-separated analyzer families to exclude from judgment |
+| `--strings` | — | compatibility alias for --analyze |
+| `--trace-dir` | `string` | with --judge, save each exact request/response trace (contains transmitted source) as JSON under this directory for offline replay |
+| `--validate-run` | `value` | validate the exact saved evidence pair in this directory |
+
+<!-- end generated scan-flags -->
+
 ### What the graph contains
 
 `scan --routes` parses supported JavaScript/TypeScript extensions, `.py` files and PHP. Python route
@@ -469,9 +511,8 @@ report with its reason and a stderr warning, and the scan exits 0. Only a stoppe
 The graph design and full CFG/interprocedural analysis exceed this first implementation slice.
 
 Use `--only-family deserialization` to assess CWE-502 alone, or `--skip-family input-validation,outbound`
-to exclude those families with `--analyze --judge`. `--only-family exposure` and
-`--only-family mass-assignment`, `--only-family authorization`, `--only-family account` and `--only-family configuration` select the information-exposure, mass-assignment, authorization, account and configuration families (the account family holds account enumeration, weak password recovery and weak password hashing). Use one of these flags per run. The
-[coverage index](detection-capabilities.md) lists the family names. Set defaults with
+to exclude those families with `--analyze --judge`. Use one of these flags per run. The
+[analyzer families](#analyzer-families) list the names. Set defaults with
 `JUDGE_ONLY_FAMILY` or `JUDGE_SKIP_FAMILY`.
 Excluded model assessments remain unrun without an incompleteness warning. Existing deterministic practice
 findings are retained.
@@ -480,6 +521,40 @@ observations use no request slots, though requested outbound assessment remains 
 explicitly excluded. Equivalent entry contexts share one completed decision while preserving each
 entry's finding, exact request digest and `deduplicated_from` provenance; derived records carry no
 additional usage. Report limitations show the scope and distinct/derived counts.
+
+<a id="analyzer-families"></a>
+
+### Analyzer families
+
+`--only-family` and `--skip-family` take these names, separated by commas. A family assesses
+the weakness classes in its row. Languages names the languages its adapters read; a class can be
+read in fewer, as the [class table](detection-capabilities.md#vulnerability-families) shows.
+
+<!-- begin generated analyzer-families: go test ./scan/internal/report -run TestGeneratedLists -update -->
+
+| `--only-family` name | Languages | Assesses |
+|---|---|---|
+| `account` | JS/TS, PHP | [Account enumeration](detection-capabilities/account-enumeration.md), [Weak password recovery](detection-capabilities/weak-password-recovery.md), [Weak password hashing](detection-capabilities/weak-password-hashing.md) |
+| `authorization` | JS/TS, PHP | [Credential response disclosure](detection-capabilities/information-exposure.md#credential-fields-in-related-response-records), [Missing authorization](detection-capabilities/missing-authorization.md) |
+| `code` | JS/TS, Python, PHP | [Code injection](detection-capabilities/code-injection.md), [Server-side template injection](detection-capabilities/template-injection.md) |
+| `command` | JS/TS, Python, PHP | [OS command injection](detection-capabilities/command-injection.md), [Argument injection](detection-capabilities/argument-injection.md) |
+| `configuration` | JS/TS, PHP | [Insecure configuration](detection-capabilities/insecure-configuration.md) |
+| `deserialization` | JS/TS, Python, PHP | [Unsafe deserialization](detection-capabilities/unsafe-deserialization.md) |
+| `exposure` | JS/TS, PHP | [Information exposure](detection-capabilities/information-exposure.md) |
+| `input-validation` | JS/TS, Python, PHP | [Standalone input validation](detection-capabilities/input-validation.md), a practice check |
+| `logging` | JS/TS, Python, PHP | [Sensitive data in logs](detection-capabilities/sensitive-data-logging.md) |
+| `mass-assignment` | JS/TS, PHP | [Mass assignment](detection-capabilities/mass-assignment.md) |
+| `nosql` | JS/TS | [NoSQL injection](detection-capabilities/nosql-injection.md) |
+| `outbound` | JS/TS, Python, PHP | [Outbound calls](analysis/ssrf.md#destination-origin), an observation without model questions |
+| `path` | JS/TS, Python, PHP | [Path traversal](detection-capabilities/path-traversal.md) |
+| `pollution` | JS/TS | [Prototype pollution](detection-capabilities/prototype-pollution.md) |
+| `redirect` | JS/TS, Python, PHP | [Open redirect](detection-capabilities/open-redirect.md) |
+| `sql` | JS/TS, Python, PHP | [SQL injection](detection-capabilities/sql-injection.md) |
+| `ssrf` | JS/TS, Python, PHP | [Server-side request forgery](detection-capabilities/server-side-request-forgery.md) |
+| `upload` | JS/TS, Python, PHP | [Unrestricted file upload](detection-capabilities/file-upload.md) |
+| `xss` | JS/TS, Python, PHP | [Cross-site scripting](detection-capabilities/cross-site-scripting.md) |
+
+<!-- end generated analyzer-families -->
 
 ### Explicit route validation checks
 

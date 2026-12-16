@@ -180,7 +180,10 @@ Neighbors use the same directory of `entry.location.span.file` within a compatib
 uncertain chains from negative lists. Distinguish “No middleware recorded” from “Other middleware recorded”. Use “Runs prepare” only for a resolved registration and
 “prepare is not recorded for these routes” for the comparison. Include “What it checks is not established”. Give no status. When the application is unknown, show
 the folder roster without a comparison. Index directory rosters once and refer to them from summaries. Show at most ten examples per comparison with an exact
-remainder and a link to the complete folder roster, where each entry lists its own chain. No per-entry `sibling_of` fan-out.
+remainder and a link to the complete folder roster, where each entry lists its own chain. No per-entry `sibling_of` fan-out. Use a stable
+`review-folder-` fragment followed by lowercase SHA-256 of compact Go JSON
+[application ID or null, slash-separated folder]. Unknown application rosters make no
+comparisons.
 
 ### 2.5 Identity, validation and compatibility
 
@@ -408,7 +411,8 @@ Routes     E1 GET /one · no local problem · C1 lines 18, 40 Review · see S1
 where already equivalent. Use the worst member's `resultKind`, `ruleIdentity`, primary operation and message context, with ties by finding ID. Preserve every
 member's rule, status, entry, finding and use IDs in properties. Keep different outbound proofs separate inside that result. Do not present the first proof as
 common. Keep rule definitions, entry locations, supported flows with their originating use, manifest limits and invocation notifications. Index route metadata once
-per run. Avoid a scan of all entries or all uses for each result.
+per run. Use explicit pre-06 entry fields for `scan.entry` and invocation `scan.entries`.
+Neither may embed middleware occurrences or dangling directory references. Avoid a scan of all entries or all uses for each result.
 
 ```json
 {
@@ -442,8 +446,8 @@ under v2, with explicit unknowns.
 {
   "schema":"zazzles.agent.scan-packet/v2",
   "packets":[
-    {"work_id":"w1","use_id":"u1","home":{"kind":"shared","card_id":"c1"}},
-    {"work_id":"w2","use_id":"u2","home":{"kind":"settings"},"setting_scope":{"kind":"application","qualifier":"deployment"}}
+    {"work_id":"w1","use_id":"u1","function_id":"fn1","home":{"kind":"shared","card_id":"c1"}},
+    {"work_id":"w2","use_id":"u2","function_id":null,"home":{"kind":"settings"},"setting_scope":{"kind":"application","qualifier":"deployment"}}
   ],
   "entries":[
     {"id":"e1","label":"GET /one","access":{"authentication":"unresolved",
@@ -451,7 +455,9 @@ under v2, with explicit unknowns.
       "gaps":["access_guard_unmodeled"]},"middleware":null},
     {"id":"e2","label":"GET /two","access":null,"middleware":null}
   ],
-  "cards":[{"id":"c1","function":{"name":"send","path":"src/events.ts","start_line":12,"end_line":45},
+  "functions":[{"id":"fn1","name":"send","path":"src/events.ts","start_line":12,"end_line":45,
+                "card_id":"c1","other_members":[],"other_total":0,"other_omitted":0}],
+  "cards":[{"id":"c1","function_id":"fn1",
             "entry_ids":["e1","e2"],"place_ids":["p1","p2"],"entries_omitted":0}],
   "members":[
     {"use_id":"u1","finding_id":"f1","work_id":"w1","entry_id":"e1","status":"needs_review","selected":true},
@@ -469,6 +475,12 @@ members by work ID. Use compact indexes for relationships, including `group`, `s
 derive self-exclusion from the selected item. Preserve distinct roles, source location, caller, configured facts, uncertainty, coverage, selection and all v1
 evidence semantics. This replaces expanding full peer objects in v2.
 
+Each selected item references its recorded enclosing definition via nullable `function_id`,
+independently of the dispatched caller and home. A response `functions` row links to the
+optional shared card and indexes other known members of the function once. Include it
+even for an entirely local function. Null table means unrecorded, null item reference with
+a present table means no known name. Do not count other members towards card reach.
+
 Home kinds are `settings`, `shared` (card ID), `route` (owner entry ID, including page exceptions) and `unknown` (state the reason). Each selected setting carries
 the normalized kind, application or exact member references if known and its recorded qualifier. The carrier remains visible. A referenced application joins to one response `applications` row, for example
 `{"id":"app:v1:abc…","root":"shop","entry_ids":["e1"],"entries_total":1,"entries_omitted":0}`.
@@ -478,9 +490,20 @@ selected members even beyond the cap. No extra work IDs are selected. Project ac
 Use null for unavailable access or middleware. Keep access separate from ordered middleware references, whose definitions use the response directory. Include
 requested entries with no work items. Keep the empty-selection and hold semantics.
 
+Reserve nullable `middleware_context` in v2 separately from the definition table. Use
+null before rule 3. For supported data include one row per resolved non-inline registration
+ID on requested entries, sorted by that ID. Example fragment ·
+`{"middleware_id":"m1","entry_ids":["e1","e2"],"entries_total":2,"entries_omitted":0,"roster_targets":["review-folder-abc…"],"rosters_total":1,"rosters_omitted":0}`.
+Count distinct recorded callers across folders. Include selected callers plus up to 128
+others per registration within the global limits. Use the distinct report fragments
+from section 2.4 for retained callers' folders, with counts against all relevant folders.
+Count these references against the same global context budget. A fragment names a section
+of the matching HTML report when available. It never authorizes opening an external URL.
+Avoid recursive expansion of registrations reached only through context.
+
 Selecting one member pulls in the card's other problems, their recorded callers and their statuses, without selecting them for work. Link other local problems in
 the same function. For `notify` the card lists 42 entries once, with 112 member references split by operation. For a large selection retain all selected items and
-their direct facts. Limit additional context per card or place to 128 unselected entries and 512 unselected use memberships, in ID order, and the whole response to
+their direct facts. Limit additional context per function, card or place to 128 unselected entries and 512 unselected use memberships, in ID order, and the whole response to
 4,096 additional memberships. Charge a shared reference once per relation. Bound additional entry-only context to 1,024 distinct entries overall. Include each
 omitted count by list, full distinct totals, and `context_complete:false` if anything is omitted. Keep operation summaries even for omitted callers. Never emit a
 dangling index. Direct the reader to the full report and a narrower selection for details. If mandatory content exceeds existing byte or reference limits, return

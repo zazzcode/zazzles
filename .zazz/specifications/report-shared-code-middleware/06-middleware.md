@@ -116,7 +116,9 @@ explicitly scoped fixtures. M means modify and N means new.
 - For v2 populate `entries[].middleware` with recorded occurrences and the response
   `middleware` directory with referenced definitions once, preserving order and uncertainty.
   Use 05's additional-context budget for other callers. Link to the report roster for
-  comparisons. No `sibling_of` product. Preserve null on old data. Leave v1 shape unchanged.
+  comparisons. Populate `middleware_context` per the frozen 05 design with one row per
+  selected non-inline definition variant. Include distinct caller IDs and folder targets,
+  totals and omissions. No `sibling_of` product. Preserve null on old data. Leave v1 shape unchanged.
   In `sharedNotes` preserve existing v1 sentences on rules 1 and 2. For rule 3 omit
   `sharedMiddlewareNote` from v1 because the report now records middleware. Keep general
   and selection notes. Do not add a string to v1's closed enum. Test the v1 and v2 notes
@@ -154,7 +156,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 06.3 · M3 | At least two known entries share a registration. Only eligible neighbors compared. Flask and plain PHP supply no chains. Repeats, no-work entries, unknown application and distinct roots handled. | `TestSharedCodeMiddleware` |
 | 06.4 · M4 | Earlier and future rules have correct notices. Compatible reader skips unsupported membership. Current readers reject corrupt rule 3. HTML, text and installed guidance distinguish every state. | `TestHTMLSharedCodeMiddleware`, `TestMiddlewareText`, existing `TestReadSharedCode` and `TestInstallSharedCodeGuidance` |
 | 06.5 | Example 5 · `requireApiToken` lines 26 and 27 stay one ordinary card for three routes. Separately `GET /orders` and `GET /orders/:id` name `requireLogin` and its definition. Where proven comparable, both checkout entries show “requireLogin is not recorded for these routes”. No inferred protection. | `TestMiddlewareTwoViews` and Folder audit |
-| 06.6 | Selected item and no-work route retain registration, variant, definition and correct uncertainty in v2. Valid under the frozen 05 schema. No raw arguments, invented finding or extra SARIF result. | `TestPacketV2Middleware` and `TestMiddlewareOutputs` |
+| 06.6 | Selected item and no-work route retain registration, variant, definition and correct uncertainty in v2. Valid under the frozen 05 schema. No raw arguments, invented finding or change to SARIF entry properties or counts. | `TestPacketV2Middleware` and `TestMiddlewareOutputs` |
 | 06.7 | Integrated costs and held-out application recorded. No rule tied to example names. | Folder audit and [00 growth check](00-performance.md#7-test-strategy) |
 | 06.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 06.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -170,6 +172,13 @@ an intermediate handler and a dynamic `/items/:id` against literal `/items/x`. C
 the latter remains uncertain without changing any existing stage or access result. Mutate ID, digest, stray field, gap, nullability, reference, duplicate
 definition, order and unsupported role separately. Pin v1 and v2 predecessors. Run a prior
 reader on rule 3 and describe what it actually preserves. Compare v1 and v2 packets.
+
+In `TestPacketV2Middleware` span multiple folders with 129 unselected callers and a
+selected caller past the cutoff. Validate every retained reference and fragment against
+the matching report, assert both omitted counts and check the frozen 05 schema.
+In `TestMiddlewareOutputs` vary chain length with many results on a single entry.
+Assert both SARIF entry projections exclude registration fields and unresolved directory
+references and stay byte-stable as the chain grows. Use the explicit projection from 04.
 
 **Folder audit.** Use paired real reports and one never-used application reserved in 00.
 Count comparable, uncertain and unassigned entries, roster lengths, maximum, median and

@@ -90,6 +90,8 @@ explicitly scoped fixtures. M means modify and N means new.
 - For SARIF use prepared records. One result per home problem. Do not merge across
   local owners. In `TestSARIFHomeCoverage` split an old fold across homes and check each
   message uses only its own totals and origins. Keep original prose as member data.
+  Project pre-06 entry properties explicitly in both `scan.entry` and `scan.entries`
+  so a future field on `EntryPoint` cannot leak into either. Check the property key sets.
   Keep distinct proof, rule, entry location and flow association by member,
   including original folded members. Keep run notifications and registration limits.
 - Use `zazzlesProblem/v1` from design section 5 for aggregate results. Use compact Go JSON

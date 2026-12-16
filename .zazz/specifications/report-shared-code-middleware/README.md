@@ -203,3 +203,7 @@ All used GPT-6.3 Astra with high reasoning. The detailed working record stays lo
 | Report for people | Overlapping groups hid the unique caller count. Added a complete roster, distinct return targets and unknown reach wording. Retained the three-part structure. The examples depend on scripts, so their implementation is unsuitable for the standalone report. Review used HTML and data because local browser access was blocked. Live accessibility and print checks belong to 03. |
 | Maintainability | Kept framework names inside adapters, separated old fold prose from new messages and bounded setting rosters. Covered the review log reader and version-specific notices. Retained the closed v1 format to keep existing clients working. |
 | Memory and speed | Found three preparations per fresh bundle, repeated page walks and a legacy wrapper list that can exceed the reader budget. Specified one fresh preparation, indexed rosters, visible jumps without full filtering and separate stress lanes. Kept the wrapper wire format for compatibility and require explicit evidence of its limits. |
+| Repeat correctness | Added function context for local items without cards and reserved bounded middleware comparison rows in v2. Explicit pre-middleware entry projections keep registration chains out of SARIF results and invocation data. |
+
+All material findings have been addressed in the contracts. These reviews cover the
+documentation. Runtime checks and before-and-after results belong to implementation.

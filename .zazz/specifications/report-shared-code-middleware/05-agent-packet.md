@@ -89,11 +89,16 @@ explicitly scoped fixtures. M means modify and N means new.
   the unique work-ID ordered response table. Preserve group roles, proof differences, link
   direction and type. Replace embedded `group` and `same_operation` peers with nullable
   roster indexes into `groups` and `sites`, each holding member indexes once. Exclude self
-  when reading peers. `linked` contains typed member indexes. Keep local same-function work
-  in `other_members` on a card. Use the same deduplicated origins table for member evidence
+  when reading peers. `linked` contains typed member indexes. Include nullable `function_id` on each selected item and
+  card. Supply `functions` once per response. Its rows hold name, location, nullable
+  `card_id` and bounded `other_members` indexes with totals and omissions per design.
+  Selecting a local line includes its definition even without a card. With a card, include
+  the linked card without moving the local line. Keep null distinct from an empty table. Use the same deduplicated origins table for member evidence
   references. Sort directories by ID and lists of indexes ascending. The closed 05 schema accepts nullable `middleware` on entries and response from day one.
   Define the complete occurrence and definition arrays from [design 2.4](design.md#24-middleware-registrations),
-  with exactly its fields and nullability. Also admit the rule 3 notice specified in [06](06-middleware.md#4-decisions) in v2 from
+  with exactly its fields and nullability. Reserve the separate nullable `middleware_context`
+  array per design section 5, including every caller and roster count and fragment field.
+  Validate a populated multiple-folder case against this schema before emitting null. Also admit the rule 3 notice specified in [06](06-middleware.md#4-decisions) in v2 from
   the outset, alongside legacy and future notices. Emit null until 06. Pin a schema test with valid
   non-null arrays, an unresolved occurrence and an invalid reference for relational checks. Use the same term for unrecorded facts throughout.
 - For `same_operation` cache the first 65 in work-ID order plus selected items. Filter self
@@ -104,7 +109,7 @@ explicitly scoped fixtures. M means modify and N means new.
 - Plan context before materializing evidence. Selected rows and direct facts have priority.
   Traverse cards then places then other relations in stable ID order. Reuse selected or
   already emitted rows. Apply design caps (128 extra entries and 512 extra memberships
-  per card or place, 4,096 extra relations and 1,024 extra entries globally). Keep v1's
+  per function, card or place, 4,096 extra relations and 1,024 extra entries globally). Keep v1's
   evidence and same-operation limits for additional context. Charge a relation only once
   within its roster. Never charge a second time for another reference to that roster.
   Report full distinct totals and omitted counts for each limited list including group
@@ -151,6 +156,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 05.6 | Expanded peers, links, caller locations, claims, status, remedies and holds correspond to v1 evidence. Selecting a card member never closes a peer. | `TestPacketV2Expand` |
 | 05.7 | Installed guide teaches version choice, limits and individual checks. | Existing `TestInstallSharedCodeGuidance` and `TestInstallFileList` plus `TestInstalledPacketVersions` |
 | 05.8 | Save each packet version. Review check, record and report preserve selected items and entry fields. Reject dangling entries, duplicates and context-only selection. | `TestReviewPacketVersions` and installed review-log journey |
+| 05.9 | A selected local line returns its enclosing function and bounded other work with and without a shared card. Caller and home stay unchanged. Legacy, unknown and truncated cases are distinct. | `TestPacketV2LocalFunction` |
 | 05.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 05.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 

@@ -150,7 +150,7 @@ func (f *pythonFlow) outside(q string) string {
 // givenLogger is the logger that a method such as bind returns. Each later call
 // of it writes the values that the method got.
 func (f *pythonFlow) givenLogger(n *sitter.Node, logger pythonValue, nodes []*sitter.Node, values []pythonValue) pythonValue {
-	v := pythonValue{binding: logger.binding, evidence: logger.evidence, deps: logger.deps, configuration: logger.configuration, content: logger.content}
+	v := pythonValue{binding: logger.binding, evidence: logger.evidence, deps: logger.deps, configuration: logger.configuration}
 	if len(v.deps) > 0 {
 		v.gaps = logger.gaps
 	}

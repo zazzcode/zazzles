@@ -2,6 +2,7 @@ package langphp
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -85,17 +86,14 @@ func (f *phpFlow) phpConfiguredAuthorization(call, operand *sitter.Node, headers
 	}
 }
 
-func (f *phpFlow) configuredLogEmission(n *sitter.Node, value phpValue) {
-	if f.configuredLogs == nil {
+func (f *phpFlow) configuredLogEmission(n *sitter.Node, paths parse.ConfigurationPaths, written []*sitter.Node) {
+	if f.configuredLogs == nil || len(paths) == 0 {
 		return
 	}
 	m := f.module
 	id := fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, m.file, n.StartByte())
-	if value.content == parse.ContentUnknown {
+	if !paths.WritesContent() && slices.ContainsFunc(written, func(w *sitter.Node) bool { return w != nil && !f.visiblyHarmless(w, paths) }) {
 		f.configuredLogs.UnknownContent(id)
-	}
-	if len(value.configured) == 0 {
-		return
 	}
 	sink := m.evidence("log_sink_candidate", n)
 	f.configuredLogs.Emission(analysis.CandidateUse{
@@ -103,5 +101,5 @@ func (f *phpFlow) configuredLogEmission(n *sitter.Node, value phpValue) {
 		EntryID: f.entry.ID, InvocationContextID: f.invocation.ID, Kind: sink.Kind, Sink: sink,
 		Context:    append(phpDedupeEvidence(f.context), m.evidence("logger_binding", phpCallee(n))),
 		Assessment: analysis.Assessment{Status: "not_run"},
-	}, value.configured)
+	}, paths)
 }

@@ -1,94 +1,210 @@
 package langpy
 
 import (
-	"slices"
-	"strings"
-
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// contentOf returns what is known about the content of an expression with the
-// value v. A name, an entry, an attribute or a call result without any known
-// origin has unknown content: it can be a credential that the scan does not see.
-func (f *pythonFlow) contentOf(n *sitter.Node, v pythonValue) parse.Content {
-	if n == nil {
-		return v.content
-	}
-	m := f.module
-	switch n.Kind() {
-	case "integer", "float", "true", "false", "none", "string", "list", "tuple", "dictionary":
-		return max(v.content, parse.ContentKnown)
-	case "yield":
-		return parse.ContentUnknown
-	case "identifier", "attribute", "subscript", "call":
-	default:
-		return v.content
-	}
-	switch v.binding {
-	case "logger":
-		return v.content
-	case pyPackageLogger:
-		// The logger itself is not written, only what it was given.
-		if n.Kind() == "identifier" && f.givenAtTop(n, 0) {
-			return parse.ContentUnknown
-		}
-		return v.content
-	}
-	switch n.Kind() {
-	case "identifier":
-		name := pyText(m, n)
-		if state := m.nameWrites(n).State(name, n.StartByte()); state != parse.ContentUnstated {
-			return state
-		}
-		if !f.localName(name) && m.knownName(name) {
-			return parse.ContentKnown
-		}
-	case "attribute":
-		if fact, ok := strings.CutPrefix(f.qualified(pyText(m, n)), "flask.request."); ok && pyRequestFacts[fact] {
-			return parse.ContentKnown
-		}
-	}
-	recorded := slices.ContainsFunc(v.deps, func(d pythonDep) bool {
-		class, _ := parse.LogDataClass(pyLogContainer(d), d.key)
-		return d.container == "session" || class != "" && d.dep.Source.Kind == "input_source"
-	})
-	if v.content == parse.ContentUnstated && len(v.configuration) == 0 && !recorded {
-		return parse.ContentUnknown
-	}
-	return v.content
+// pyLine checks a log call that writes a fact of a configured value, such as its
+// length: is everything in the call visibly harmless? It reads the source of the
+// call and, for a name, its one assignment. It follows no value. See
+// .zazz/specifications/scan/python-log-calls.md, rule 1.
+type pyLine struct {
+	f     *pythonFlow
+	paths parse.ConfigurationPaths
 }
 
-// pyRequestFacts are attributes of a request that hold no text which a client
-// keeps secret. The address is not one of them: its query can hold a token.
-var pyRequestFacts = map[string]bool{"method": true, "path": true, "path_info": true, "endpoint": true, "blueprint": true, "scheme": true, "host": true, "remote_addr": true,
-	"content_type": true, "content_length": true, "mimetype": true, "is_json": true, "is_secure": true}
+// pyCallOptions are named arguments of a log call that it does not write.
+var pyCallOptions = map[string]bool{"exc_info": true, "stack_info": true, "stacklevel": true}
 
-// givenAtTop reports whether a logger of the module is made with a call, for
-// example bind, that got a value which is not a constant.
-func (f *pythonFlow) givenAtTop(n *sitter.Node, depth int) bool {
-	m := f.module
-	if n == nil || depth > 4 {
+func (l pyLine) visiblyHarmless(call *sitter.Node, levelArgument, packaged bool) bool {
+	m := l.f.module
+	fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
+	if args == nil || args.Kind() != "argument_list" || pyWritesTraceback(m, call) {
 		return false
 	}
-	switch n.Kind() {
-	case "identifier":
-		return !f.localName(pyText(m, n)) && f.givenAtTop(m.vars[pyText(m, n)], depth+1)
-	case "call":
-		fn := n.ChildByFieldName("function")
-		args := n.ChildByFieldName("arguments")
-		for i := uint(0); args != nil && i < args.NamedChildCount(); i++ {
-			a := args.NamedChild(i)
-			if a.Kind() == "keyword_argument" {
-				a = a.ChildByFieldName("value")
+	options := pyCallOptions
+	if fn.Kind() == "identifier" {
+		options = map[string]bool{"file": true, "flush": true} // print
+	}
+	position := 0
+	for i := uint(0); i < args.NamedChildCount(); i++ {
+		a := args.NamedChild(i)
+		switch a.Kind() {
+		case "comment":
+			continue
+		case "keyword_argument":
+			name := pyText(m, a.ChildByFieldName("name"))
+			if options[name] || name == "level" && levelArgument {
+				continue
 			}
-			if !pyPlain(m, a, m.knownName) {
-				return true
+			a = a.ChildByFieldName("value")
+		default:
+			if position++; position == 1 && levelArgument {
+				continue
 			}
 		}
-		return !makesPackageLogger(f.installed(fn)) && f.givenAtTop(pyField(fn, "object"), depth+1)
+		if !l.harmless(a, 0) {
+			return false
+		}
+	}
+	return !packaged || l.harmlessLogger(pyField(fn, "object"), 0)
+}
+
+// harmless reports a literal, a length, a comparison, a recorded part of an address
+// such as its host, what is built of these alone, and a name that is set once to
+// one of them. names counts the names on the way. A list or dictionary in a
+// name can change, so it is not harmless there.
+func (l pyLine) harmless(n *sitter.Node, names int) bool {
+	if n == nil || names > 4 {
+		return false
+	}
+	m := l.f.module
+	children := func(n *sitter.Node) bool {
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			if c := n.NamedChild(i); c.Kind() != "comment" && !l.harmless(c, names) {
+				return false
+			}
+		}
+		return true
+	}
+	switch n.Kind() {
+	case "integer", "float", "true", "false", "none", "comparison_operator", "not_operator",
+		"string_start", "string_content", "string_end", "escape_interpolation", "type_conversion":
+		return true
+	case "string", "concatenated_string", "interpolation", "format_specifier", "unary_operator", "binary_operator", "boolean_operator", "parenthesized_expression":
+		return children(n)
+	case "list", "tuple", "set", "dictionary", "pair":
+		return names == 0 && children(n)
+	case "conditional_expression":
+		return n.NamedChildCount() == 3 && l.harmless(n.NamedChild(0), names) && l.harmless(n.NamedChild(2), names)
+	case "attribute":
+		return l.paths.FactAt(parse.Span(m.file, n))
+	case "identifier":
+		name := pyText(m, n)
+		if (name == "__name__" || name == "__file__") && l.f.builtin(name) {
+			return true
+		}
+		b := l.once(n)
+		if b == nil || b.Field != "left" {
+			return false
+		}
+		switch b.Parent.Kind() {
+		case "assignment":
+			return l.harmless(b.Parent.ChildByFieldName("right"), names+1)
+		case "for_statement":
+			right := b.Parent.ChildByFieldName("right")
+			return right != nil && right.Kind() == "call" && pyText(m, right.ChildByFieldName("function")) == "range" && l.f.builtin("range")
+		}
+	case "call":
+		fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
+		if args.Kind() != "argument_list" {
+			return false
+		}
+		arguments := func() bool {
+			for i := uint(0); i < args.NamedChildCount(); i++ {
+				a := args.NamedChild(i)
+				if a.Kind() == "keyword_argument" {
+					a = a.ChildByFieldName("value")
+				}
+				if a.Kind() != "comment" && !l.harmless(a, names) {
+					return false
+				}
+			}
+			return true
+		}
+		switch name := pyText(m, fn); {
+		case name == "len" || name == "bool" || name == "isinstance":
+			return l.f.builtin(name)
+		case name == "str":
+			return l.f.builtin(name) && arguments()
+		case fn.Kind() == "attribute" && pyText(m, fn.ChildByFieldName("attribute")) == "format":
+			object := fn.ChildByFieldName("object")
+			return object.Kind() == "string" && l.harmless(object, names) && arguments()
+		case l.f.installed(fn) == "json.dumps":
+			return arguments()
+		}
 	}
 	return false
+}
+
+// harmlessLogger checks what a logger of a package was made with: each of its lines writes that.
+func (l pyLine) harmlessLogger(n *sitter.Node, names int) bool {
+	if n == nil || names > 4 {
+		return false
+	}
+	m := l.f.module
+	switch n.Kind() {
+	case "attribute":
+		return true // the attribute logger of an application or a package
+	case "identifier":
+		b := l.once(n)
+		if b == nil {
+			return false
+		}
+		switch b.Parent.Kind() {
+		case "dotted_name", "aliased_import":
+			return true
+		case "assignment":
+			return b.Field == "left" && l.harmlessLogger(b.Parent.ChildByFieldName("right"), names+1)
+		}
+	case "call":
+		fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
+		if args.Kind() != "argument_list" {
+			return false
+		}
+		for i := uint(0); i < args.NamedChildCount(); i++ {
+			a := args.NamedChild(i)
+			if a.Kind() == "keyword_argument" {
+				value := a.ChildByFieldName("value")
+				if pyText(m, a.ChildByFieldName("name")) == "exception" && value.Kind() != "false" && value.Kind() != "none" {
+					return false // opt(exception=True) writes a traceback
+				}
+				a = value
+			}
+			if a.Kind() != "comment" && !l.harmless(a, 0) {
+				return false
+			}
+		}
+		return makesPackageLogger(l.f.installed(fn)) || l.harmlessLogger(pyField(fn, "object"), names+1)
+	}
+	return false
+}
+
+// once returns the one binding of a name that is read at n.
+func (l pyLine) once(n *sitter.Node) *parse.Binding {
+	m := l.f.module
+	if m.names == nil {
+		m.names = parse.NewBindings(m.tree.RootNode(), m.src, pyBindingForms)
+	}
+	b := m.names.Once(pyText(m, n), n.StartByte())
+	if b == nil || b.Scope == "class_definition" || b.Scope == "module" && m.bindingIndex().dynamic {
+		return nil // a name in a class body is no name of its methods; globals() can set one of the module
+	}
+	return b
+}
+
+var pyBindingForms = parse.BindingForms{
+	Names:     map[string]bool{"identifier": true},
+	Functions: map[string]bool{"function_definition": true, "lambda": true},
+	Scopes:    map[string]bool{"class_definition": true},
+	Open:      map[string]bool{"wildcard_import": true},
+	Through:   map[string]bool{"parenthesized_expression": true, "tuple": true, "list": true, "expression_list": true},
+	Reads: func(parent, field string) bool {
+		switch parent {
+		case "argument_list", "binary_operator", "boolean_operator", "comparison_operator", "not_operator", "unary_operator", "interpolation",
+			"conditional_expression", "return_statement", "set", "pair", "subscript", "slice", "if_statement",
+			"elif_clause", "while_statement", "assert_statement", "attribute", "call", "keyword_argument":
+			return true
+		case "assignment", "augmented_assignment", "for_statement", "for_in_clause":
+			return field == "right"
+		case "named_expression":
+			return field == "value"
+		case "lambda":
+			return field == "body"
+		}
+		return false
+	},
 }
 
 // pyFirstLogger returns the call that makes the logger of x.getChild(...), or n.

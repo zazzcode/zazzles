@@ -31,7 +31,7 @@ func (f *phpFlow) phpLoggingMethod(n *sitter.Node, receiver phpValue, method str
 	if contextNode != nil {
 		context = phpTransfer(context, f.module.evidence("log_argument", contextNode))
 	}
-	f.phpLogUse(n, phpCombine(phpSlot(message, "message"), phpSlot(context, "context")))
+	f.phpLogUse(n, phpCombine(phpSlot(message, "message"), phpSlot(context, "context")), messageNode, contextNode)
 	f.recordLoggingPrivacy(n, nodes, values, messageSlot == 0)
 	return true
 }
@@ -43,14 +43,15 @@ func (f *phpFlow) phpLoggingFunction(n *sitter.Node, name string, nodes []*sitte
 	}
 	if arg, message := f.deserializationArgument(n, nodes, values, 0, "message"); arg != nil {
 		message = phpTransfer(message, f.module.evidence("log_argument", arg))
-		f.phpLogUse(n, phpSlot(message, "message"))
+		f.phpLogUse(n, phpSlot(message, "message"), arg)
 		f.recordLoggingPrivacy(n, nodes, values, true)
 	}
 	return true
 }
 
-func (f *phpFlow) phpLogUse(n *sitter.Node, value phpValue) {
-	f.configuredLogEmission(n, value)
+// phpLogUse records a log call that writes value, made of the written expressions.
+func (f *phpFlow) phpLogUse(n *sitter.Node, value phpValue, written ...*sitter.Node) {
+	f.configuredLogEmission(n, value.configured, written)
 	var claims []analysis.Gap
 	for _, d := range value.deps {
 		container, key := phpLogOrigin(d)

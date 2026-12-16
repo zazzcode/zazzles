@@ -14,7 +14,6 @@ type value struct {
 	outboundLiterals   []analysis.DestinationPath
 	outboundUnresolved bool
 	configuration      parse.ConfigurationPaths
-	content            parse.Content
 	configuredURL      bool
 	pathArchive        string
 	pathArchiveBinding *analysis.Evidence
@@ -530,12 +529,6 @@ func (f *flow) eval(n *sitter.Node) value {
 	if n == nil {
 		return value{}
 	}
-	v := f.evalNode(n)
-	v.content = f.contentOf(n, v)
-	return v
-}
-
-func (f *flow) evalNode(n *sitter.Node) value {
 	f.work++
 	if f.work > 10000 {
 		gap := f.gap("work_limit", "handler expression work limit reached", n)
@@ -937,7 +930,6 @@ func combine(a, b value) value {
 	a.outboundLiterals = nil
 	a.outboundUnresolved = a.outboundUnresolved || b.outboundUnresolved
 	a.configuration = parse.JoinConfiguration(a.configuration, b.configuration)
-	a.content = max(a.content, b.content)
 	if a.pathArchive == "" {
 		a.pathArchive = b.pathArchive
 	}
@@ -1358,7 +1350,6 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	if len(v.deps) == 0 && !f.independentCall(n) {
 		v.gaps = append(v.gaps, f.gap("unknown_call_result", "call result is not modeled: "+name, n))
 	}
-	v.content = f.callContent(n, fn, values, v.content)
 	v = f.transfer(v, "call_argument_dependency", n)
 	if disclosureVerifier {
 		v.disclosureRows = nil

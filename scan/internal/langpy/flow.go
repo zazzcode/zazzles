@@ -26,7 +26,6 @@ type pythonBoundCallable struct {
 
 type pythonValue struct {
 	configuration parse.ConfigurationPaths
-	content       parse.Content
 	finite        *pythonFiniteValue
 	callable      *pythonBoundCallable
 	// others are functions that this value can be instead of callable; replaced: it

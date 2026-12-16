@@ -15,16 +15,13 @@ const pyKeepOnceAbove = 64
 
 func pyCombine(a, b pythonValue) pythonValue {
 	choice := wsgiCombine(&a, &b)
-	content := max(a.content, b.content)
 	if pyEmpty(a) || pyEmpty(b) {
 		if pyEmpty(a) {
 			a = b
 		}
 		a.others, a.replaced = choice.others, choice.replaced
-		a.content = content
 		return a
 	}
-	a.content = content
 	a.configuration = parse.JoinConfiguration(a.configuration, b.configuration)
 	a.finite = nil
 	if !a.constant || !b.constant || a.literal != b.literal {
@@ -128,9 +125,6 @@ func pyTransfer(v pythonValue, e analysis.Evidence) pythonValue {
 }
 func pyProtect(v pythonValue, p string) pythonValue {
 	v.configuration = v.configuration.ClassifyTransform(p)
-	if p == "non_content" {
-		v.content = parse.ContentKnown
-	}
 	v.deps = append([]pythonDep{}, v.deps...)
 	for i := range v.deps {
 		v.deps[i].protection = p
@@ -146,7 +140,6 @@ func (f *pythonFlow) evalChildren(n *sitter.Node) pythonValue {
 }
 func (f *pythonFlow) eval(n *sitter.Node) pythonValue {
 	v := f.evalNative(n)
-	v.content = f.contentOf(n, v)
 	if f.route.dispatch != nil {
 		v = f.wsgiFunction(v, n)
 	}
@@ -286,8 +279,6 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 			v = pyCombine(v, value)
 			if ok {
 				v.fields[key] = value
-			} else if pair.Kind() != "comment" && !pyPlain(m, pair.ChildByFieldName("key"), m.knownName) {
-				v.content = parse.ContentUnknown // the key is not read, or the part is not a pair
 			}
 		}
 		return v
@@ -334,7 +325,7 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 			return v
 		}
 		if f.packageLogger(n, 0) {
-			v.binding, v.content = pyPackageLogger, parse.ContentUnstated
+			v.binding = pyPackageLogger
 			return v
 		}
 		if v.binding == "configuration_url" && (key == "hostname" || key == "port" || key == "scheme") {
@@ -370,7 +361,6 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 }
 func (f *pythonFlow) projectValue(v pythonValue, key string, n *sitter.Node) pythonValue {
 	if field, ok := v.fields[key]; ok {
-		field.content = max(field.content, v.content)
 		return pyTransfer(field, f.module.evidence("field_projection", n))
 	}
 	if v.binding == "db_row" && v.table != "" {

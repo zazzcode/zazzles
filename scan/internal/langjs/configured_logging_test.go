@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
-	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 func TestConfiguredSecretLogging(t *testing.T) {
@@ -145,13 +144,6 @@ app.post('/event', (req, res) => {
 	}
 }
 
-// What is known about the content of a value does not change how branches join.
-func TestContentStateIsNoBindingOfItsOwn(t *testing.T) {
-	if !zeroValue(value{content: parse.ContentKnown}) {
-		t.Error("a literal without other facts takes part in the binding agreement of a join")
-	}
-}
-
 // A log call of a derived fact that also writes a value that is not known is never
 // recorded as a log of derived facts only, and the record says why.
 func TestLogOfAnUnknownValueBesideAFact(t *testing.T) {
@@ -207,21 +199,32 @@ func TestLogOfAnUnknownValueBesideAFact(t *testing.T) {
 		{"length of an unknown value", "console.info(made.length, key.length)", true},
 		{"boolean of an unknown value", "console.info(Boolean(made), !made, made === 'a', typeof made, key.length)", true},
 		{"choice by an unknown value", "console.info(made ? 'a' : 'b', key.length)", true},
-		{"project function with a constant result", "console.info(fixed(), key.length)", true},
 		{"object and json", "console.info(JSON.stringify({ n: key.length, v: VERSION }))", true},
-		{"time", "console.info(Date.now(), key.length)", true},
 		{"level", "logger.log(made, 'length ' + key.length)", true},
-		{"request field", "console.info(req.body.email, req.path, req.method, key.length)", true},
-		{"name that a closed loop has too", "for (const x of made) { load() } const x = 'a'; console.info(x, key.length)", true},
-		{"counter of a loop", "for (let i = 0; i < 3; i++) { console.info(i, key.length) }", true},
-		{"date", "console.info(new Date(), new Date().toISOString(), key.length)", true},
-		{"method of known text", "console.info('*'.repeat(key.length))", true},
 		{"constant of numbers", "console.info(WEEK, key.length)", true},
-		{"object that gets known values", "const x = {}; x.n = key.length; x.v = VERSION; console.info(x, key.length)", true},
-		{"object that changes after the line", "const x = { a: 'b' }; console.info(x, key.length); x.a = made; load(x)", true},
 		{"text that a function gets", "const x = 'a'; load(x); console.info(x, key.length)", true},
 		{"child logger with known values", "named.info('sent ' + key.length)", true},
-		{"facts of the request", "console.info(req.method, req.path, req.ip, key.length)", true},
+
+		{"copy of an array that gets the key", "const a = ['x'], b = a.slice(0); b.push('--token', key); console.info(b, key.length)", false},
+		{"entries that get the key", "const x = made; x.forEach(r => { r.token = key }); console.info(x, key.length)", false},
+		{"constant of a block", "{ const HIDDEN = 'a' } console.info(HIDDEN, key.length)", false},
+		{"second constant with the name", "const n = 5; { const n = made; console.info(n, key.length) }", false},
+		{"spread", "console.info(...made, key.length)", false},
+
+		{"local length", "const n = key.length; console.info(`${n}`, { n })", true},
+		{"length among two choices", "console.info(made === 'a' ? key.length : 0)", true},
+
+		// Harmless, but the line does not show it. These lines stay in Review.
+		{"project function with a constant result", "console.info(fixed(), key.length)", false},
+		{"time", "console.info(Date.now(), key.length)", false},
+		{"request field", "console.info(req.body.email, req.path, req.method, key.length)", false},
+		{"name that a closed loop has too", "for (const x of made) { load() } const x = 'a'; console.info(x, key.length)", false},
+		{"counter of a loop", "for (let i = 0; i < 3; i++) { console.info(i, key.length) }", false},
+		{"date", "console.info(new Date(), new Date().toISOString(), key.length)", false},
+		{"method of known text", "console.info('*'.repeat(key.length))", false},
+		{"object that gets known values", "const x = {}; x.n = key.length; x.v = VERSION; console.info(x, key.length)", false},
+		{"object that changes after the line", "const x = { a: 'b' }; console.info(x, key.length); x.a = made; load(x)", false},
+		{"facts of the request", "console.info(req.method, req.path, req.ip, key.length)", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
@@ -261,7 +264,7 @@ app.post('/event', (req, res) => {
 					fact = fact && d.SinkSlot != analysis.ConfiguredContent && d.SinkSlot != analysis.ConfiguredUnknownContent
 				}
 				for _, g := range u.Gaps {
-					noted = noted || strings.Contains(g.Detail, "a value that is not known")
+					noted = noted || strings.Contains(g.Detail, "The same call also writes")
 				}
 				if fact != tc.onlyFact || noted == tc.onlyFact {
 					t.Errorf("only a derived fact = %v, gap of the value that is not known = %v, want %v and %v", fact, noted, tc.onlyFact, !tc.onlyFact)

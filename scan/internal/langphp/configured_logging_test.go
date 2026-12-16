@@ -134,23 +134,32 @@ func TestLogOfAnUnknownValueBesideAFact(t *testing.T) {
 		{"address of the request", `error_log($_SERVER['REQUEST_URI'] . strlen($key));`, false},
 
 		{"length alone", `error_log(strlen($key));`, true},
-		{"literal and constant", `error_log('a' . VERSION . 5 . strlen($key));`, true},
-		{"text with known parts", `$n = strlen($key); $v = 'b'; error_log("a $v $n");`, true},
 		{"length of an unknown value", `error_log(strlen($made) . count($made) . strlen($key));`, true},
 		{"boolean of an unknown value", `error_log(isset($made) . ($made === 'a') . (!$made) . ((bool) $made) . strlen($key));`, true},
 		{"choice by an unknown value", `error_log(($made ? 'a' : 'b') . strlen($key));`, true},
-		{"project function with a constant result", `error_log(fixed() . strlen($key));`, true},
-		{"array and json", `error_log(json_encode(['n' => strlen($key), 'v' => VERSION]));`, true},
 		{"options of the call", `error_log('a' . strlen($key), 3, $made);`, true},
 		{"constants of PHP", `error_log('a' . strlen($key) . PHP_EOL . PHP_VERSION . __LINE__);`, true},
-		{"counter of a loop", `for ($i = 0; $i < 3; $i++) { error_log($i . strlen($key)); }`, true},
-		{"key of a known list", `foreach (['a', 'b'] as $i => $v) { error_log($i . $v . strlen($key)); }`, true},
-		{"repeated text", `error_log(str_repeat('*', strlen($key)));`, true},
-		{"date", `error_log(date('c') . strlen($key));`, true},
-		{"array that gets known values", `$x = ['a' => []]; $x['a']['n'] = strlen($key); error_log(json_encode($x) . strlen($key));`, true},
-		{"array that changes after the line", `$x = ['a' => []]; error_log(json_encode($x) . strlen($key)); $x['a']['n'] = load();`, true},
-		{"text that a function gets", `$x = 'a'; note2($x); error_log($x . strlen($key));`, true},
-		{"request field", `error_log($_POST['email'] . $_SERVER['REQUEST_METHOD'] . strlen($key));`, true},
+
+		{"foreach by reference with a key", `$x = [['a' => 1]]; foreach ($x as $k => &$r) { $r['token'] = $key; } error_log(json_encode($x) . strlen($key));`, false},
+		{"name that finally sets", `$x = 'a'; try { load(); } finally { $x = load(); } error_log($x . strlen($key));`, false},
+		{"own function with the name of a builtin", `error_log(\App\strlen($made) . strlen($key));`, false},
+
+		{"format of known parts", `error_log(sprintf('%d of %s', strlen($key), 'a'));`, true},
+		{"hash of the key", `error_log('a' . hash('sha256', $key));`, true},
+
+		// Harmless, but the line does not show it. These lines stay in Review.
+		{"literal and constant", `error_log('a' . VERSION . 5 . strlen($key));`, false},
+		{"text with known parts", `$n = strlen($key); $v = 'b'; error_log("a $v $n");`, false},
+		{"project function with a constant result", `error_log(fixed() . strlen($key));`, false},
+		{"array and json", `error_log(json_encode(['n' => strlen($key), 'v' => VERSION]));`, false},
+		{"counter of a loop", `for ($i = 0; $i < 3; $i++) { error_log($i . strlen($key)); }`, false},
+		{"key of a known list", `foreach (['a', 'b'] as $i => $v) { error_log($i . $v . strlen($key)); }`, false},
+		{"repeated text", `error_log(str_repeat('*', strlen($key)));`, false},
+		{"date", `error_log(date('c') . strlen($key));`, false},
+		{"array that gets known values", `$x = ['a' => []]; $x['a']['n'] = strlen($key); error_log(json_encode($x) . strlen($key));`, false},
+		{"array that changes after the line", `$x = ['a' => []]; error_log(json_encode($x) . strlen($key)); $x['a']['n'] = load();`, false},
+		{"text that a function gets", `$x = 'a'; note2($x); error_log($x . strlen($key));`, false},
+		{"request field", `error_log($_POST['email'] . $_SERVER['REQUEST_METHOD'] . strlen($key));`, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := phpFixture(t, map[string]string{"index.php": `<?php

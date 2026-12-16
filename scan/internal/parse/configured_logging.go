@@ -154,6 +154,27 @@ func (p ConfigurationPaths) HasContent() bool {
 	})
 }
 
+// WritesContent reports whether the value can hold the configured text itself, and
+// not only its length or the host of an address.
+func (p ConfigurationPaths) WritesContent() bool {
+	return slices.ContainsFunc(p, func(path configurationPath) bool {
+		slot := path.dependency.SinkSlot
+		return slot == analysis.ConfiguredContent || slot == analysis.ConfiguredUnknownContent
+	})
+}
+
+// FactAt reports whether the expression at this place gives only a fact of the
+// configured value, as an adapter recorded it: its length, or the host of an address.
+func (p ConfigurationPaths) FactAt(at analysis.Span) bool {
+	return slices.ContainsFunc(p, func(path configurationPath) bool {
+		slot := path.dependency.SinkSlot
+		return (slot == analysis.ConfiguredURLMetadata || slot == analysis.ConfiguredNonContent) &&
+			slices.ContainsFunc(path.dependency.Transfers, func(e analysis.Evidence) bool {
+				return (e.Kind == "configuration_projection" || e.Kind == "non_content") && e.Span == at
+			})
+	})
+}
+
 // ConfiguredLogging joins external roles and emissions in one invocation.
 // Adapters give it verified operations and operands in either encounter order.
 type ConfiguredLogging struct {
@@ -161,24 +182,9 @@ type ConfiguredLogging struct {
 	logs  []configuredEmission
 	// gaps name the limits that left out a path or a send of a value.
 	gaps []analysis.Gap
-	// unknown holds the IDs of the log calls that also write content that is not known.
+	// unknown holds the IDs of the log calls that also write a value that is not visibly harmless.
 	unknown map[string]bool
 }
-
-// Content is what an adapter knows about the text of a value. A value that is
-// built from others has the highest of their states.
-type Content uint8
-
-const (
-	// ContentUnstated is the state of a value whose other facts tell its origin,
-	// for example a request field or a configured value.
-	ContentUnstated Content = iota
-	// ContentKnown is the state of a literal, and of a fact such as a length.
-	ContentKnown
-	// ContentUnknown is the state of a name, an entry, an exception or a call
-	// result that the adapter cannot follow. It can be a credential.
-	ContentUnknown
-)
 
 type configuredRole struct {
 	path                 configurationPath
@@ -256,8 +262,8 @@ func (l *ConfiguredLogging) role(late bool, paths ConfigurationPaths, slot strin
 	return complete
 }
 
-// UnknownContent records that a log call writes content that is not known. The use
-// is the one that Emission gets; a run of the call without a configured value counts.
+// UnknownContent records that a log call also writes a value that is not visibly
+// harmless. The use is the one that Emission gets.
 func (l *ConfiguredLogging) UnknownContent(use string) {
 	if l == nil {
 		return

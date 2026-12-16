@@ -3,9 +3,11 @@
 ## Capability and authorization
 
 Owner direction, 2026-12-16: "Yes, add it". Fix S18 of the [standalone fixes](detection-parity/standalone-fixes.md), under the
-[shared contract](detection-parity/contract.md). Branch `scan-python-log-calls`, stacked on `scan-python-elif-chains`
-([pull request 255](https://github.com/zazzcode/zazzles/pull/255)), because both change the Python adapter and the
-[user page](../../../docs/scan/detection-capabilities/sensitive-data-logging.md). No paid requests.
+[shared contract](detection-parity/contract.md). Branch `scan-python-log-calls`. No paid requests.
+
+Owner direction, 2026-12-16, after two reviews had found the same kind of gap: do not trace how a value can change. Start at the log call. When
+the call itself shows that everything in it is harmless, stop. Otherwise the line stays in Review, and the decision model judges it. The
+question for the model is a change of its own, after this one.
 
 ## Problem
 
@@ -35,43 +37,37 @@ JavaScript records the last one in Review, with the gap `log_request_container`.
 
 ## Behavior
 
-1. **A log call that also writes the content of a configured value without a known use is never Protected.** When one value of the call has
-   a known use, and another has none and is written unchanged or after a call whose effect is not known, such as `json.dumps(url)`, the
-   derived facts of the record count as unknown content, as they do today when a limit left something out. The record stays in Review and
-   says why. A log line that runs more than once, in a helper, is one record, so all its runs count together. The rule looks at the log call alone. It needs no list of the ways in which a
-   send can be missed, so a new client or a new form of call cannot bring the error back. It lives in `parse/configured_logging.go` and
-   holds for JavaScript, TypeScript, Python and PHP.
-   A call that writes only `len(key)` stays Protected.
+1. **A log record of a configured value is Protected only when everything else in the line is visibly harmless.** In a line that writes
+   `len(key)`, each other part has to be one of these, in the source of the call:
+   - text, a number, a truth value or nothing: `"sent"`, `5`, `True`, `None`;
+   - a length, a comparison, or a truth value of any value: `len(url)`, `url == ""`, `not url`, `strlen($url)`, `url.length`;
+   - the host, port or scheme of an address, where the flow has recorded that projection: `urlparse(url).hostname`;
+   - these joined, formatted, put in a list or dictionary in the line itself, or chosen by a condition: `f"{len(key)} of {5}"`,
+     `"a" if url else "b"`, `{"n": len(key)}`. `str`, `json.dumps`, `String`, `JSON.stringify`, `sprintf` and `json_encode` of them count too;
+   - **a name that is set once**, to one of these and not to a list or dictionary: `n = len(key)`, `LIMIT = 5`, `const n = key.length`, the
+     counter of `for n in range(3)`.
 
-   **The same holds beside a value that Code Scan does not know at all**: a name that is not resolved, a table entry, an attribute, an
-   exception, or the result of a call that is not followed. Its gap says "also writes a value that is not known". Each adapter keeps one
-   state for a value, `parse.Content`: not stated, known, or unknown. A value that is built from others has the highest state of its
-   parts. A literal, a constant of the module that is set once, a length, a comparison and a boolean are known, whatever they are made
-   of. Content that only changes its form (`str`, `json.dumps`, `JSON.stringify`, `json_encode`, formats and joins) keeps the state of
-   its parts. Every other call that is not followed gives an unknown result. `ConfiguredLogging.UnknownContent` marks the log call, also
-   when that run of it writes no configured value. The state changes nothing but this mark.
+   Anything else counts as a value that is not known: a parameter, an attribute, an entry, the result of any other call, a request field, a
+   list in a variable. The record stays in Review and says "also writes a value that is not known". A line that also writes the content of a
+   configured value whose use is not known stays in Review as well, with its own note.
 
-   **A name is trusted only when the flow reads every write of it.** The flow reads plain assignments in order. Any other form leaves an
-   older value in place: a pattern, a walrus, `with … as`, `match`, a local import, `x[k] = v`, `x.update(v)`, a second name of a list, a
-   list that goes into a call, a write in an inner function or in a later round of a loop. A list of the missed forms can never be
-   complete, and each gap in it is a false Protected. So `parse.NameWrites` holds all writes of a function, and an adapter says for each
-   one whether its flow reads it. When one of the others can come before the log call, the name is unknown, unless all values that it
-   gets are built of literals and derived facts. A name whose every value is built so is known, for example the counter of a loop. A
-   change of the object counts only for a name that can hold a container, because text cannot change.
+   **No value is followed for this.** The check reads the arguments of the log call, and for a name its one assignment. It does not list the ways in which
+   code can change a value, so a missed way cannot cause a false Protected. It lives beside each adapter as `visiblyHarmless`.
 
-   **A part of the request is trusted only when it has a log record of its own**, such as `request.form["email"]`, or is one of a few facts:
-   method, path, address of the client, host. Everything else of the request object is unknown, for example `req.user.token`, the session
-   object of JavaScript, the whole request, and a field such as `request.json["id"]`. The URL is unknown too, because its query can hold a
-   token and it gives no record. The path can also hold one (`/reset/<token>`); it counts as harmless, because almost each access line
-   writes it.
+   **A name is set once** when each of its occurrences in the function, apart from one plain assignment, is in a place that only
+   reads it. The list holds the places that read (an argument, an operand, a condition), so a form that is not in the list counts as a second
+   write. A name that the function does not set is checked in the same way in the whole file. `parse.Bindings` holds the occurrences,
+   read once for each file. In JavaScript and TypeScript only `const` counts. **In PHP no variable counts**: a function can change
+   its argument, and `extract`, `$$x` and an included file can set any variable.
 
-   **What a logger is made with is content of each of its lines**: `bind` and `get_logger(token=…)` in Python; in JavaScript `child({…})`,
-   `base` and `mixin` of pino, and `defaultMeta` of winston.
+   **What a logger is made with is content of each of its lines**: `bind`, `new` and `get_logger(token=…)` in Python; in JavaScript `child({…})`,
+   `base` and `mixin` of pino, and `defaultMeta` of winston. It has to be visibly harmless too.
 
-   Options of the call (`level`, `stack_info`, `stacklevel`) are no content. **A traceback is**: `log.exception(...)` and a true
-   `exc_info` write the text of the exception, the same text as `log.info("%s", e)`. The exception of a failed request contains its
-   address, so `log.exception("%s", len(key))` can write a webhook address. A log call in an `except` block without them stays Protected.
-   `sep` and `end` of `print` and `args` of `logging` are content.
+   Options of the call (`level`, `stack_info`, `stacklevel`, `file` and `flush` of `print`) are no content. **A traceback is**:
+   `log.exception(...)`, a true `exc_info`, and `opt(exception=…)` of loguru write the text of the exception, for example the address of a
+   failed request. `extra`, `sep`, `end`, `msg` and `args` are content.
+
+   The rule decides about the records of configured values only. Records of request data keep their status.
 2. **A configured value that goes into project code which is not followed leaves a gap on the entry**, when the entry logs a configured
    value: at the helper depth, at the limit of helper calls, at a recursive call and at a helper with `*args`. It is the gap
    `work_limit` of `ConfiguredLogging.Incomplete`. It covers the case in which the address is logged in a call of its own, which has no
@@ -115,40 +111,36 @@ libraries. Asking the decision model "is this object a logger?" would find more.
   [objects](detection-parity/package-1-following-code/07-bindings-and-objects.md) and
   [visible stops](detection-parity/package-1-following-code/04-visible-stops.md). A log call there can be missed. After rule 1, a send there
   cannot make another record Protected.
-- **A record can still be Protected beside a raw secret** in these forms. Python: a value in `extra` of `logging` (the default format does
-  not write it), in `structlog.contextvars`, in `logger.configure(extra=…)`, and the traceback of `logger.opt(exception=True)`. JavaScript:
-  a value that the format function of winston adds, that `setBindings` or `log.defaultMeta = …` gives to a logger later, or that a
-  `toString` of an own object returns. PHP: a variable that an included file sets, when that file is not read.
-- The price: these lines are in Review although they can be harmless. A call result such as `uuid.uuid4()`, `time.time()`,
-  `response.status_code`, `type(e).__name__` or `isinstance(x, str)`; `int(x)` of an unknown `x`, because a number can be a credential; a
-  request field without a record of its own, such as a page number; a list or dictionary that went into a call which is not known to
-  leave it as it is, before the line; a name that a nested function binds as well.
-- The record of a request field speaks of that field only. `log("%s %s", url, len(request.form["email"]))` stays Protected for the field.
-- Rule 1 also puts a harmless mix in Review, for example a region name beside the length of a key. The scanner cannot know that the
-  region is harmless.
+- **A record can still be Protected beside a raw secret** that the line does not show. Python: `structlog.contextvars` and
+  `logger.configure(extra=…)`. JavaScript: a format function of winston, and `setBindings` or `log.defaultMeta = …` that give values to a logger
+  later. PHP: a processor of Monolog. An own class can also change what `==` or `len` returns, and another file can set a constant of this one
+  (`config.LIMIT = …`).
+- **The price: more lines in Review**, also harmless ones. Examples: `uuid.uuid4()`, `time.time()`, `response.status_code`, a request field, a parameter
+  of a helper that logs, the result of a project function, a dictionary that is built before the line, a counter of `while`, each variable
+  in PHP. The decision model gets a question for these lines in the next change; without the model they stay in Review.
 - A configured value that is logged in a call of its own and sent in a way that Code Scan does not see gives no record. Rule 2 covers only
   project code that is not followed.
 
 ## User page
 
-`sensitive-data-logging.md`: the rows `LOG-N04`, `LOG-N05` and `LOG-R01`, the verified bindings in the introduction, and the statement on
-Protected under "Limits for long code". New: a table of the clients that count as a use of a configured value, for each language. Every
+`sensitive-data-logging.md`: the rows `LOG-N04`, `LOG-N05` and `LOG-R01`, the verified bindings in the introduction, and which parts of a line keep
+it Protected. New: a table of the clients that count as a use of a configured value, for each language. Every
 statement about a form is checked with a small scan first.
 
 ## Tests and acceptance
 
-1. For each form of problem 1, in Python, and for a method and an unknown client in JavaScript and PHP: not Protected. With the rule
-   removed, each test fails. A call that logs only `len(key)` stays Protected.
-2. Rule 2: an entry gap for each of its four forms, and none in an entry that logs no configured value.
-3. A vulnerable and a safe case for each form of problem 2. Own class, own module named `logger`, Django `messages` and Streamlit: no record.
+1. Each visibly harmless form of rule 1 beside `len(key)` stays Protected, in Python, JavaScript and PHP.
+2. Each form of both reviews of [pull request 258](https://github.com/zazzcode/zazzles/pull/258) that writes a raw value: not Protected, with the note. With the
+   rule removed, the tests fail.
+3. Rule 2: an entry gap for each of its four forms, and none in an entry that logs no configured value.
+4. A vulnerable and a safe case for each form of problem 2. Own class, own module named `logger`, Django `messages` and Streamlit: no record.
    One package name that occurs nowhere in `scan/`: recorded.
-4. Rule 6: each container, through a variable, an f-string and `%s`; no record for `request.json["id"]`, `request.json[k]` and `len(request.json)`
+5. Rule 6: each container, through a variable, an f-string and `%s`; no record for `request.json["id"]`, `request.json[k]` and `len(request.json)`
    as content.
-5. The 13 saved applications before and after: no record lost. Each new record and each changed status is looked at and listed in the
-   pull request.
-6. 1,000 random handlers with sends and logs in the forms of problem 1, executed: no record is Protected on a line that writes a raw value.
-   The same with the values of rule 1 that are not known.
-7. Each form of a value that is not known, and each known form, beside `len(key)`, in Python, JavaScript and PHP.
+6. The 13 saved applications before and after: no record lost, none closer to Protected. Each new record and each changed status is looked at
+   and listed in the pull request.
+7. Random handlers, executed: no record is Protected on a line that writes a raw value.
+8. A file with 1,000 functions scans as fast as before the change.
 
 ## Change log
 
@@ -163,3 +155,7 @@ statement about a form is checked with a small scan first.
   known. A logger that a module makes from an imported one (`logger = logger.bind(…)`) and `getLogger("a").getChild("b")` are found.
   1,000 random handlers with these forms, executed: 60 Protected records on lines that write a raw value before, 0 after. 18 records moved
   to Review and 45 back to Protected on lines that write no raw value.
+- 2026-12-16, after review 2: rule 1 is replaced, by owner direction. The state of each value (`parse.Content`) and the list of all writes of a
+  function (`parse.NameWrites`), together about 1,900 lines, are removed. Both reviews had found one more way in which a value changes. The
+  check now reads the log call itself and, for a name, its one assignment. Lines that the check does not settle go to the decision model in a
+  change of its own.

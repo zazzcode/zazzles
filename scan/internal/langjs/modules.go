@@ -19,10 +19,10 @@ type importBinding struct {
 type sourceModule struct {
 	shadowQueries        map[shadowQuery]bool
 	interpreterMutations map[string]bool
+	// names is the lazily built index of the names that the file binds; see constant.
+	names *parse.Bindings
 	// recovered names the byte-preserving grammar workarounds that parsed this module.
 	recovered []string
-	// names is the lazily built list of name writes; see nameWrites.
-	names *moduleNames
 	// awaitedCalls are generic calls whose `await` was blanked for parsing.
 	awaitedCalls map[uint]bool
 	// commandNames holds CommonJS destructured child_process members. They are

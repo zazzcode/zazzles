@@ -1,95 +1,116 @@
 package langjs
 
 import (
-	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
-	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
-// contentOf returns what is known about the content of an expression with the
-// value v. A name, a property or a call result without any known origin has
-// unknown content: it can be a credential that the scan does not see.
-func (f *flow) contentOf(n *sitter.Node, v value) parse.Content {
-	src := f.module.src
-	if nonContentNode(n, src) {
-		return parse.ContentKnown
+// visiblyHarmless reports whether a logged expression is built only of literals,
+// lengths, comparisons, facts that the flow recorded, such as the host of an
+// address, and constants that are set to one of these. It reads the source of the
+// expression and follows no value. names counts the constants on the way. An array
+// or object in a constant can change, so it is not harmless there. See
+// .zazz/specifications/scan/python-log-calls.md, rule 1.
+func (m *sourceModule) visiblyHarmless(n *sitter.Node, paths parse.ConfigurationPaths, names int) bool {
+	n = unwrapTS(n)
+	if n == nil || names > 4 {
+		return false
+	}
+	if nonContentNode(n, m.src) || paths.FactAt(parse.Span(m.file, n)) {
+		return true
+	}
+	all := func(nodes ...*sitter.Node) bool {
+		for _, c := range nodes {
+			if c == nil || c.Kind() != "comment" && !m.visiblyHarmless(c, paths, names) {
+				return false
+			}
+		}
+		return true
+	}
+	children := func(n *sitter.Node) bool {
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			if !all(n.NamedChild(i)) {
+				return false
+			}
+		}
+		return true
 	}
 	switch n.Kind() {
-	case "string", "template_string", "number", "true", "false", "null", "undefined", "array", "object":
-		return max(v.content, parse.ContentKnown)
-	case "yield_expression":
-		return parse.ContentUnknown
-	case "new_expression":
-		if v.configuredURL {
-			return parse.ContentUnstated // the name URL is resolved, and its argument is a configured value
-		}
-		if ctor := n.ChildByFieldName("constructor"); ctor != nil && ctor.Utf8Text(src) == "Date" && !shadowed(n, "Date", src) && !moduleBinds(f.module, "Date") {
-			return parse.ContentKnown
-		}
-		return v.content
+	case "string", "number", "true", "false", "null", "string_fragment", "escape_sequence":
+		return true
+	case "undefined":
+		return true
+	case "template_string", "template_substitution", "parenthesized_expression":
+		return children(n)
+	case "array", "object":
+		return names == 0 && children(n)
+	case "pair":
+		key := n.ChildByFieldName("key")
+		return key != nil && (key.Kind() != "computed_property_name" || children(key)) && all(n.ChildByFieldName("value"))
+	case "unary_expression":
+		return all(n.ChildByFieldName("argument"))
+	case "binary_expression":
+		return all(n.ChildByFieldName("left"), n.ChildByFieldName("right"))
+	case "ternary_expression":
+		return all(n.ChildByFieldName("consequence"), n.ChildByFieldName("alternative"))
 	case "identifier", "shorthand_property_identifier":
-		name := n.Utf8Text(src)
-		if state := f.module.nameWrites(n).State(name, n.StartByte()); state != parse.ContentUnstated {
-			return state
+		return m.visiblyHarmless(m.constant(n), paths, names+1)
+	case "call_expression":
+		fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
+		name, _, _ := strings.Cut(fn.Utf8Text(m.src), ".")
+		if text := fn.Utf8Text(m.src); text != "String" && text != "JSON.stringify" {
+			return false
 		}
-		if _, local := f.env[name]; !local && f.module.knownName(name) && !shadowed(n, name, src) {
-			return parse.ContentKnown
-		}
-	case "member_expression":
-		if object := n.ChildByFieldName("object"); f.request != "" && object.Kind() == "identifier" && object.Utf8Text(src) == f.request && requestFacts[memberName(f.module, n)] {
-			return parse.ContentKnown
-		}
-	case "this", "subscript_expression", "call_expression":
-	default:
-		return v.content
+		return args != nil && args.Kind() == "arguments" && !shadowed(n, name, m.src) && !moduleBinds(m, name) && !bindingReassigned(m, name) && children(args)
 	}
-	recorded := slices.ContainsFunc(v.deps, func(d analysis.Dependency) bool {
-		class, _ := parse.LogDataClass(requestKey(d))
-		return class != "" && d.Source.Kind == "input_source"
-	})
-	if v.content != parse.ContentUnstated || len(v.configuration) > 0 || recorded {
-		return v.content
-	}
-	return parse.ContentUnknown
+	return false
 }
 
-// requestFacts are properties of a request that hold no text which a client
-// keeps secret. The address is not one of them: its query can hold a token.
-var requestFacts = map[string]bool{"method": true, "path": true, "ip": true, "ips": true, "protocol": true, "secure": true, "xhr": true, "hostname": true, "httpVersion": true}
+// constant returns the value of a name that is read at n, when one const
+// declaration in the function around it, or in the file, is all that binds it.
+func (m *sourceModule) constant(n *sitter.Node) *sitter.Node {
+	if m.names == nil {
+		m.names = parse.NewBindings(m.tree.RootNode(), m.src, jsBindingForms)
+	}
+	b := m.names.Once(n.Utf8Text(m.src), n.StartByte())
+	if b == nil || b.Parent.Kind() != "variable_declarator" || b.Field != "name" {
+		return nil
+	}
+	d := b.Parent.Parent()
+	if d == nil || d.Kind() != "lexical_declaration" || d.ChildCount() == 0 || d.Child(0).Kind() != "const" {
+		return nil
+	}
+	return b.Parent.ChildByFieldName("value")
+}
 
-// callContent returns the content state of the result of a call that is not
-// followed. joined is the state of the arguments and the receiver together.
-func (f *flow) callContent(call, fn *sitter.Node, values []value, joined parse.Content) parse.Content {
-	arguments := parse.ContentKnown
-	for _, v := range values {
-		arguments = max(arguments, v.content)
-	}
-	if f.configuredContentCall(call, fn) {
-		switch fn.Utf8Text(f.module.src) {
-		case "String", "JSON.stringify":
-			return arguments
+var jsBindingForms = parse.BindingForms{
+	Names: map[string]bool{"identifier": true, "shorthand_property_identifier_pattern": true},
+	Functions: map[string]bool{"function_declaration": true, "function_expression": true, "generator_function": true, "generator_function_declaration": true,
+		"arrow_function": true, "method_definition": true},
+	Scopes:  map[string]bool{"statement_block": true, "for_statement": true, "for_in_statement": true, "switch_body": true, "class_static_block": true, "class_body": true},
+	Through: map[string]bool{"parenthesized_expression": true, "array": true},
+	Reads: func(parent, field string) bool {
+		switch parent {
+		case "arguments", "binary_expression", "unary_expression", "ternary_expression", "template_substitution", "member_expression", "subscript_expression",
+			"call_expression", "new_expression", "pair", "return_statement", "spread_element", "await_expression", "expression_statement", "if_statement",
+			"while_statement", "do_statement", "switch_statement", "switch_case", "computed_property_name", "as_expression", "satisfies_expression",
+			"non_null_expression", "export_specifier", "throw_statement":
+			return true
+		case "variable_declarator":
+			return field == "value"
+		case "assignment_expression", "augmented_assignment_expression", "for_in_statement", "assignment_pattern":
+			return field == "right"
+		case "arrow_function":
+			return field == "body"
 		}
-		return max(joined, parse.ContentKnown)
-	}
-	if f.set != nil && f.independentCall(call) {
-		switch f.set.callResolution(f.module, call).Receiver {
-		case "builtin:Date", "builtin:Date#instance":
-			return parse.ContentKnown
-		case "builtin:Math":
-			return arguments
-		}
-	}
-	if fn.Kind() == "member_expression" && joined == parse.ContentKnown && !slices.ContainsFunc(argumentNodes(call), isFunctionNode) {
-		return parse.ContentKnown // a method of known text
-	}
-	return parse.ContentUnknown
+		return false
+	},
 }
 
 // loggerGiven reports whether a logger of a module is made with values that are
-// not known and that each of its lines writes: child({...}) of pino and winston,
+// not visibly harmless and that each of its lines writes: child({...}) of pino,
 // base and mixin of pino, and defaultMeta of winston.
 func (s *moduleSet) loggerGiven(m *sourceModule, n *sitter.Node, depth int) bool {
 	n = unwrapTS(n)
@@ -113,14 +134,15 @@ func (s *moduleSet) loggerGiven(m *sourceModule, n *sitter.Node, depth int) bool
 	if n.Kind() != "call_expression" {
 		return false
 	}
-	args := argumentNodes(n)
-	if fn := n.ChildByFieldName("function"); fn.Kind() == "member_expression" && memberName(m, fn) == "child" {
-		return len(args) > 0 && !m.plain(args[0], m.knownName) || s.loggerGiven(m, fn.ChildByFieldName("object"), depth+1)
-	}
-	if len(args) == 0 {
+	args := n.ChildByFieldName("arguments")
+	if args == nil || args.NamedChildCount() == 0 {
 		return false
 	}
-	options := unwrapTS(args[0])
+	first := args.NamedChild(0)
+	if fn := n.ChildByFieldName("function"); fn.Kind() == "member_expression" && memberName(m, fn) == "child" {
+		return !m.visiblyHarmless(first, nil, 0) || s.loggerGiven(m, fn.ChildByFieldName("object"), depth+1)
+	}
+	options := unwrapTS(first)
 	if options.Kind() == "identifier" {
 		options = unwrapTS(topConstInitializer(m, options.Utf8Text(m.src)))
 	}
@@ -138,7 +160,7 @@ func (s *moduleSet) loggerGiven(m *sourceModule, n *sitter.Node, depth int) bool
 		case c.Kind() == "spread_element", strings.HasPrefix(name, "mixin"):
 			return true
 		case name == "base" || name == "defaultMeta":
-			if c.Kind() != "pair" || !m.plain(c.ChildByFieldName("value"), m.knownName) {
+			if c.Kind() != "pair" || !m.visiblyHarmless(c.ChildByFieldName("value"), nil, 0) {
 				return true
 			}
 		}

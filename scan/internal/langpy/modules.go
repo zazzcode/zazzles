@@ -42,6 +42,8 @@ type pythonModule struct {
 	fills map[string][]string
 	// bindings is the lazily built write index; see python_binding_index.go.
 	bindings *pythonBindingIndex
+	// names is the lazily built list of name writes; see nameWrites.
+	names *pyNames
 }
 type pythonSet struct {
 	acquisition   *analysis.InputRecorder

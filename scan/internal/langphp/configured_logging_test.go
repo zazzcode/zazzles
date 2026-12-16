@@ -113,6 +113,25 @@ func TestLogOfAnUnknownValueBesideAFact(t *testing.T) {
 		{"result of an unknown class method", `error_log(Other::get('x') . strlen($key));`, false},
 		{"format", `error_log(sprintf('%s %d', $made, strlen($key)));`, false},
 		{"two runs of one log line", `note(strlen($key)); note($made);`, false},
+		{"configured value stored deep in an array", `$x = ['http' => []]; $x['http']['header'] = getenv('HOOK'); error_log(json_encode($x) . strlen($key));`, false},
+		{"configured value added to a list in an array", `$x = ['h' => []]; $x['h'][] = getenv('HOOK'); error_log(json_encode($x) . strlen($key));`, false},
+		{"property of an object", `$x = (object) ['a' => 1]; $x->hook = getenv('HOOK'); error_log(json_encode($x) . strlen($key));`, false},
+		{"list in foreach", `$x = 'a'; foreach (load() as [$k, $x]) { error_log($x . strlen($key)); }`, false},
+		{"list with a key in foreach", `$x = 'a'; foreach (load() as $k => ['t' => $x]) { error_log($x . strlen($key)); }`, false},
+		{"entry as the target of foreach", `$x = ['h' => null]; foreach (load() as $x['h']) { } error_log(json_encode($x) . strlen($key));`, false},
+		{"second name", `$x = 'a'; $y = &$x; $y = load(); error_log($x . strlen($key));`, false},
+		{"argument by reference", `$x = 'a'; fill($x); error_log($x . strlen($key));`, false},
+		{"closure that gets the name by reference", `$x = 'a'; $f = function () use (&$x) { $x = load(); }; $f(); error_log($x . strlen($key));`, false},
+		{"later round of a loop", `$x = 'a'; while (load()) { error_log($x . strlen($key)); $x = $made; }`, false},
+		{"GLOBALS", `$x = 'a'; $GLOBALS['x'] = load(); error_log($x . strlen($key));`, false},
+		{"function that sets a variable of the script", `$x = 'a'; change(); error_log($x . strlen($key));`, false},
+		{"method that sets a variable of the script", `$z = 'a'; (new S)->change(); error_log($z . strlen($key));`, false},
+		{"variable that a try sets before it fails", `$x = 'a'; try { $x = load(); load(); } catch (Exception $e) { error_log($x . strlen($key)); }`, false},
+		{"extract", `$x = 'a'; extract(load()); error_log($x . strlen($key));`, false},
+		{"name in a variable", `$x = 'a'; $n = 'x'; $$n = load(); error_log($x . strlen($key));`, false},
+		{"constant with two values", `error_log(HOOK . strlen($key));`, false},
+		{"request field without a record", `error_log($_GET['id'] . strlen($key));`, false},
+		{"address of the request", `error_log($_SERVER['REQUEST_URI'] . strlen($key));`, false},
 
 		{"length alone", `error_log(strlen($key));`, true},
 		{"literal and constant", `error_log('a' . VERSION . 5 . strlen($key));`, true},
@@ -123,15 +142,27 @@ func TestLogOfAnUnknownValueBesideAFact(t *testing.T) {
 		{"project function with a constant result", `error_log(fixed() . strlen($key));`, true},
 		{"array and json", `error_log(json_encode(['n' => strlen($key), 'v' => VERSION]));`, true},
 		{"options of the call", `error_log('a' . strlen($key), 3, $made);`, true},
+		{"constants of PHP", `error_log('a' . strlen($key) . PHP_EOL . PHP_VERSION . __LINE__);`, true},
+		{"counter of a loop", `for ($i = 0; $i < 3; $i++) { error_log($i . strlen($key)); }`, true},
+		{"key of a known list", `foreach (['a', 'b'] as $i => $v) { error_log($i . $v . strlen($key)); }`, true},
+		{"repeated text", `error_log(str_repeat('*', strlen($key)));`, true},
+		{"date", `error_log(date('c') . strlen($key));`, true},
+		{"array that gets known values", `$x = ['a' => []]; $x['a']['n'] = strlen($key); error_log(json_encode($x) . strlen($key));`, true},
+		{"array that changes after the line", `$x = ['a' => []]; error_log(json_encode($x) . strlen($key)); $x['a']['n'] = load();`, true},
+		{"text that a function gets", `$x = 'a'; note2($x); error_log($x . strlen($key));`, true},
 		{"request field", `error_log($_POST['email'] . $_SERVER['REQUEST_METHOD'] . strlen($key));`, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := phpFixture(t, map[string]string{"index.php": `<?php
 define('VERSION', '1.2');
-class S { public static $url; }
+class S { public static $url; function change() { global $z; $z = load(); } }
 function stored() { return load(); }
 function fixed() { return 'x'; }
 function note($v) { error_log($v); }
+function note2($v) { return strlen($v); }
+function fill(&$v) { $v = load(); }
+function change() { global $x; $x = load(); }
+if (load()) { define('HOOK', 'a'); } else { define('HOOK', getenv('HOOK')); }
 $key = getenv('API_KEY');
 hash_hmac('sha256', 'body', $key);
 ` + tc.body})

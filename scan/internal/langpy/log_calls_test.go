@@ -317,9 +317,16 @@ func TestPythonLogOfAWholeRequestPart(t *testing.T) {
 	}
 }
 
-const unknownContentHead = `import os, json, logging, requests, structlog
+const unknownContentHead = `import os, heapq, json, logging, requests, structlog
 from flask import Flask, request
 from settings import IMPORTED
+STARRED = ""
+from local import *
+REPLACED = ""
+try:
+    from conf import REPLACED
+except ImportError:
+    pass
 app = Flask(__name__)
 log = logging.getLogger(__name__)
 slog = structlog.get_logger()
@@ -329,6 +336,10 @@ LIMIT = -5
 TOKEN = ""
 TABLE = {"a": os.environ["HOOK"]}
 blog = structlog.get_logger().bind(hook=HOOK)
+clog = structlog.get_logger(hook=HOOK)
+WEEK = 60 * 60 * 24 * 7
+def fill(x):
+    x.append(HOOK)
 class S:
     url = os.environ["HOOK"]
 def init():
@@ -401,6 +412,45 @@ func TestPythonLogOfAnUnknownValueBesideAFact(t *testing.T) {
 		{"two runs of one log line", "note(len(key))\nnote(HOOK)", false},
 		{"default value", "optional(len(key))", false},
 		{"unpacked arguments", "pair(*[len(key), HOOK])", false},
+		{"configured value stored in a dictionary", "x = {'a': 'b'}\nx['hook'] = os.environ['HOOK']\nlog.info('%s %s', x, len(key))", false},
+		{"configured value stored deep in a dictionary", "x = {'a': {}}\nx['a']['hook'] = os.environ['HOOK']\nlog.info('%s %s', x, len(key))", false},
+		{"configured value added to an entry", "x = {}\nx['a'] = '1'\nx['a'] += os.environ['HOOK']\nlog.info('%s %s', x, len(key))", false},
+		{"configured value stored in a branch", "x = {}\nif request.args.get('q'):\n    x['hook'] = os.environ['HOOK']\nlog.info('%s %s', x, len(key))", false},
+		{"configured value stored in a loop", "x = {}\nfor i in range(3):\n    x['hook'] = os.environ['HOOK']\nlog.info('%s %s', x, len(key))", false},
+		{"configured value with update", "x = {}\nx.update({'hook': os.environ['HOOK']})\nlog.info('%s %s', x, len(key))", false},
+		{"configured value with a named argument of update", "x = {}\nx.update(hook=os.environ['HOOK'])\nlog.info('%s %s', x, len(key))", false},
+		{"configured value with setdefault", "x = {}\nx.setdefault('hook', os.environ['HOOK'])\nlog.info('%s %s', x, len(key))", false},
+		{"header that gets the key", "x = {'a': 'b'}\nx['Authorization'] = key\nlog.info('%s %s', x, len(key))", false},
+		{"whole request body that gets a value", "x = request.json\nx['hook'] = HOOK\nlog.info('%s %s', x, len(key))", false},
+		{"setattr", "x = {}\nsetattr(x, 'hook', HOOK)\nlog.info('%s %s', x, len(key))", false},
+		{"function of a library that fills a list", "x = []\nheapq.heappush(x, HOOK)\nlog.info('%s %s', x, len(key))", false},
+		{"project function that fills a list", "x = []\nfill(x)\nlog.info('%s %s', x, len(key))", false},
+		{"second name of a list", "x = []\ny = x\ny.append(HOOK)\nlog.info('%s %s', x, len(key))", false},
+		{"later round of a loop", "x = 'a'\nfor i in range(3):\n    log.info('%s %s', x, len(key))\n    x = HOOK", false},
+		{"inner function that sets the name", "x = 'a'\ndef inner():\n    nonlocal x\n    x = HOOK\ninner()\nlog.info('%s %s', x, len(key))", false},
+		{"walrus", "x = 'a'\nwhile (x := foreign()):\n    log.info('%s %s', x, len(key))", false},
+		{"list target", "x = 'a'\n[x, y] = foreign()\nlog.info('%s %s', x, len(key))", false},
+		{"star target", "x = 'a'\n*x, y = foreign()\nlog.info('%s %s', x, len(key))", false},
+		{"nested target", "x = 'a'\n(y, (x, z)) = foreign()\nlog.info('%s %s', x, len(key))", false},
+		{"tuple of with", "x = 'a'\nwith foreign() as (x, y):\n    log.info('%s %s', x, len(key))", false},
+		{"match capture", "x = 'a'\nmatch foreign():\n    case {'a': x}:\n        log.info('%s %s', x, len(key))", false},
+		{"one case of match", "x = 'a'\nmatch foreign():\n    case 1:\n        x = HOOK\n    case _:\n        x = 'b'\nlog.info('%s %s', x, len(key))", false},
+		{"import in the function", "x = 'a'\nfrom conf import x\nlog.info('%s %s', x, len(key))", false},
+		{"comprehension", "x = 'a'\n[log.info('%s %s', x, len(key)) for x in foreign()]", false},
+		{"parameter of a lambda", "x = 'a'\nforeign(lambda x: log.info('%s %s', x, len(key)))", false},
+		{"constant before an import with a star", "log.info('%s %s', STARRED, len(key))", false},
+		{"constant that globals can replace", "globals()['VERSION'] = HOOK\nlog.info('%s %s', VERSION, len(key))", false},
+		{"constant that an import can replace", "log.info('%s %s', REPLACED, len(key))", false},
+		{"the request", "log.info('%s %s', request, len(key))", false},
+		{"attribute of the request", "log.info('%s %s', request.user.token, len(key))", false},
+		{"password of the request", "log.info('%s %s', request.authorization.password, len(key))", false},
+		{"environment of the request", "log.info('%s %s', request.environ, len(key))", false},
+		{"address of the request", "log.info('%s %s', request.url, len(key))", false},
+		{"request field without a record", "log.info('%s %s', request.json['id'], len(key))", false},
+		{"request field with an unknown name", "log.info('%s %s', request.json[foreign()], len(key))", false},
+		{"value that a logger of the module is made with", "clog.info('x', n=len(key))", false},
+		{"separator of print", "print('a', len(key), sep=HOOK)", false},
+		{"args by name", "log.info(msg='%s ' + str(len(key)), args=HOOK)", false},
 
 		{"length alone", "log.info('%s', len(key))", true},
 		{"module logging", "logging.info('%s', len(key))", true},
@@ -421,6 +471,17 @@ func TestPythonLogOfAnUnknownValueBesideAFact(t *testing.T) {
 		{"dictionary and json", "log.info(json.dumps({'n': len(key), 'v': VERSION}))", true},
 		{"level", "log.log(HOOK, '%s', len(key))", true},
 		{"options of the call", "log.info('%s', len(key), exc_info=False, stack_info=HOOK, stacklevel=HOOK)", true},
+		{"counter of range", "for i in range(3):\n    log.info('%s %s', i, len(key))", true},
+		{"counter of enumerate", "for i, v in enumerate(foreign()):\n    log.info('%s %s', i, len(key))", true},
+		{"counter of while", "i = 0\nwhile i < 3:\n    log.info('%s %s', i, len(key))\n    i += 1", true},
+		{"smallest of numbers", "log.info('%s', min(len(key), 5))", true},
+		{"constant of numbers", "log.info('%s %s', WEEK, len(key))", true},
+		{"method of known text", "log.info('%s %s', 'a'.rjust(3), len(key))", true},
+		{"dictionary that gets known values", "x = {}\nx['a'] = len(key)\nx.update(v=VERSION)\nlog.info('%s %s', x, len(key))", true},
+		{"dictionary that changes after the line", "x = {'a': 'b'}\nlog.info('%s %s', x, len(key))\nx['a'] = HOOK\nforeign(x)", true},
+		{"text that a function gets", "x = 'a'\nforeign(x)\nlog.info('%s %s', x, len(key))", true},
+		{"dictionary that a request sends", "x = {'a': 'b'}\nrequests.post('https://h.io', json=x)\nlog.info('%s %s', x, len(key))", true},
+		{"facts of the request", "log.info('%s %s %s %s', request.method, request.path, request.remote_addr, len(key))", true},
 		{"request field", "log.info('%s %s', request.form['email'], len(key))", true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

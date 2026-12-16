@@ -2,6 +2,7 @@ package langphp
 
 import (
 	"slices"
+	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
@@ -23,10 +24,14 @@ func (f *phpFlow) contentOf(n *sitter.Node, v phpValue) parse.Content {
 	case "yield_expression":
 		return parse.ContentUnknown
 	case "name":
-		if v.constant {
+		if text := phpText(f.module, n); !f.set.openConstant(text) && (v.constant || strings.HasPrefix(text, "PHP_") || strings.HasPrefix(text, "__")) {
 			return parse.ContentKnown
 		}
-	case "variable_name", "subscript_expression", "member_access_expression", "nullsafe_member_access_expression",
+	case "variable_name":
+		if state := f.set.nameWrites(f.module, n).State(phpVarName(f.module, n), n.StartByte()); state != parse.ContentUnstated {
+			return state
+		}
+	case "subscript_expression", "member_access_expression", "nullsafe_member_access_expression",
 		"scoped_property_access_expression", "class_constant_access_expression", "function_call_expression",
 		"member_call_expression", "nullsafe_member_call_expression", "scoped_call_expression",
 		"object_creation_expression", "conditional_expression", "shell_command_expression", "include_expression", "include_once_expression",
@@ -34,9 +39,12 @@ func (f *phpFlow) contentOf(n *sitter.Node, v phpValue) parse.Content {
 	default:
 		return v.content
 	}
-	request := v.binding == "symfony_request" || v.binding == "symfony_bag" || v.binding == "symfony_body_array" ||
-		slices.ContainsFunc(v.deps, func(d phpDep) bool { return d.dep.Source.Kind == "input_source" })
-	if v.content == parse.ContentUnstated && len(v.configured) == 0 && !request {
+	recorded := slices.ContainsFunc(v.deps, func(d phpDep) bool {
+		container, key := phpLogOrigin(d)
+		class, _ := parse.LogDataClass(container, key)
+		return container == "session" || class != "" && d.dep.Source.Kind == "input_source"
+	})
+	if v.content == parse.ContentUnstated && len(v.configured) == 0 && !recorded {
 		return parse.ContentUnknown
 	}
 	return v.content
@@ -44,41 +52,16 @@ func (f *phpFlow) contentOf(n *sitter.Node, v phpValue) parse.Content {
 
 // callContent returns the content state of the result of a function that is not
 // followed. joined is the state of its arguments.
-func (f *phpFlow) callContent(name string, nodes []*sitter.Node, joined parse.Content) parse.Content {
-	if f.phpBuiltinEffectName(name) {
-		_, transform := analysispacks.PHPBuiltinContentEffect(name)
-		if transform || name == "json_encode" || name == "print_r" || name == "var_export" {
-			return joined // the text of the arguments in another form
-		}
-	}
-	for _, n := range nodes {
-		f.stored(n, parse.ContentUnknown) // it can be passed by reference
+func (f *phpFlow) callContent(name string, joined parse.Content) parse.Content {
+	if _, transform := analysispacks.PHPBuiltinContentEffect(name); (transform || phpTextCalls[name]) && f.phpBuiltinEffectName(name) {
+		return max(joined, parse.ContentKnown) // the text of the arguments in another form
 	}
 	return parse.ContentUnknown
 }
 
-// mergeContent gives each variable the highest content state that it has after the
-// branches. A variable that no branch writes does not join again.
-func (f *phpFlow) mergeContent(branches []*phpFlow) {
-	for _, b := range branches {
-		for name, v := range b.env {
-			if here, ok := f.env[name]; ok && here.content < v.content {
-				here.content = v.content
-				f.env[name] = here
-			}
-		}
-	}
-}
-
-// stored raises the content state of a local variable that now also holds a value
-// with this state.
-func (f *phpFlow) stored(target *sitter.Node, content parse.Content) {
-	if target == nil || target.Kind() != "variable_name" {
-		return
-	}
-	name := phpVarName(f.module, target)
-	if v, ok := f.env[name]; ok && v.content < content {
-		v.content = content
-		f.env[name] = v // no write for other analyses: mergeContent joins the state
-	}
-}
+// phpTextCalls return the text or the numbers of their arguments in another
+// form, or a fact of the time or the process.
+var phpTextCalls = map[string]bool{"json_encode": true, "print_r": true, "var_export": true, "implode": true, "join": true, "sprintf": true, "number_format": true,
+	"str_repeat": true, "str_pad": true, "strtoupper": true, "strtolower": true, "ucfirst": true, "trim": true, "substr": true, "round": true, "floor": true, "ceil": true,
+	"min": true, "max": true, "abs": true, "intval": true, "strval": true, "array_merge": true, "array_keys": true, "array_values": true, "range": true,
+	"date": true, "gmdate": true, "time": true, "microtime": true, "getmypid": true, "memory_get_usage": true}

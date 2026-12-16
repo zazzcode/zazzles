@@ -63,7 +63,15 @@ func (f *pythonFlow) packageLogger(n *sitter.Node, depth int) bool {
 		if offersLogger(f.installed(n)) {
 			return true
 		}
-		return !f.localName(pyText(m, n)) && f.packageLogger(m.vars[pyText(m, n)], depth+1)
+		name := pyText(m, n)
+		if f.localName(name) {
+			return false
+		}
+		// logger = logger.bind(...) after the import keeps the imported logger.
+		if imp, ok := m.imports[name]; ok && depth > 0 && offersLogger(f.outside(imp.module+"."+imp.name)) {
+			return true
+		}
+		return f.packageLogger(m.vars[name], depth+1)
 	case "attribute":
 		if pyText(m, n.ChildByFieldName("attribute")) != "logger" {
 			return false
@@ -115,7 +123,10 @@ func (f *pythonFlow) installed(n *sitter.Node) string {
 	if n == nil || n.Kind() != "identifier" && n.Kind() != "attribute" {
 		return ""
 	}
-	q := f.qualified(pyText(f.module, n))
+	return f.outside(f.qualified(pyText(f.module, n)))
+}
+
+func (f *pythonFlow) outside(q string) string {
 	if q == "" || q[0] == '.' || strings.ContainsAny(q, "()[] ") {
 		return ""
 	}

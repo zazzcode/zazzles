@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"slices"
+	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -25,53 +26,39 @@ func (f *flow) contentOf(n *sitter.Node, v value) parse.Content {
 		if v.configuredURL {
 			return parse.ContentUnstated // the name URL is resolved, and its argument is a configured value
 		}
-		return v.content
-	case "identifier", "shorthand_property_identifier":
-		if _, local := f.env[n.Utf8Text(src)]; !local && f.plainConstant(n) {
+		if ctor := n.ChildByFieldName("constructor"); ctor != nil && ctor.Utf8Text(src) == "Date" && !shadowed(n, "Date", src) && !moduleBinds(f.module, "Date") {
 			return parse.ContentKnown
 		}
-	case "this", "member_expression", "subscript_expression", "call_expression":
+		return v.content
+	case "identifier", "shorthand_property_identifier":
+		name := n.Utf8Text(src)
+		if state := f.module.nameWrites(n).State(name, n.StartByte()); state != parse.ContentUnstated {
+			return state
+		}
+		if _, local := f.env[name]; !local && f.module.knownName(name) && !shadowed(n, name, src) {
+			return parse.ContentKnown
+		}
+	case "member_expression":
+		if object := n.ChildByFieldName("object"); f.request != "" && object.Kind() == "identifier" && object.Utf8Text(src) == f.request && requestFacts[memberName(f.module, n)] {
+			return parse.ContentKnown
+		}
+	case "this", "subscript_expression", "call_expression":
 	default:
 		return v.content
 	}
-	if v.content != parse.ContentUnstated || len(v.configuration) > 0 || f.ofRequest(n) ||
-		slices.ContainsFunc(v.deps, func(d analysis.Dependency) bool { return d.Source.Kind == "input_source" }) {
+	recorded := slices.ContainsFunc(v.deps, func(d analysis.Dependency) bool {
+		class, _ := parse.LogDataClass(requestKey(d))
+		return class != "" && d.Source.Kind == "input_source"
+	})
+	if v.content != parse.ContentUnstated || len(v.configuration) > 0 || recorded {
 		return v.content
 	}
 	return parse.ContentUnknown
 }
 
-// plainConstant reports a constant of the module that is set to a literal.
-func (f *flow) plainConstant(n *sitter.Node) bool {
-	name := n.Utf8Text(f.module.src)
-	init := unwrapTS(topConstInitializer(f.module, name))
-	if init == nil || shadowed(n, name, f.module.src) {
-		return false
-	}
-	if init.Kind() == "unary_expression" {
-		init = init.ChildByFieldName("argument")
-	}
-	switch init.Kind() {
-	case "string", "number", "true", "false", "null":
-		return true
-	case "template_string":
-		for i := uint(0); i < init.NamedChildCount(); i++ {
-			if init.NamedChild(i).Kind() == "template_substitution" {
-				return false
-			}
-		}
-		return true
-	}
-	return false
-}
-
-// ofRequest reports the request object or a property of it.
-func (f *flow) ofRequest(n *sitter.Node) bool {
-	for n.Kind() == "member_expression" || n.Kind() == "subscript_expression" {
-		n = n.ChildByFieldName("object")
-	}
-	return f.request != "" && n.Kind() == "identifier" && n.Utf8Text(f.module.src) == f.request
-}
+// requestFacts are properties of a request that hold no text which a client
+// keeps secret. The address is not one of them: its query can hold a token.
+var requestFacts = map[string]bool{"method": true, "path": true, "ip": true, "ips": true, "protocol": true, "secure": true, "xhr": true, "hostname": true, "httpVersion": true}
 
 // callContent returns the content state of the result of a call that is not
 // followed. joined is the state of the arguments and the receiver together.
@@ -95,55 +82,66 @@ func (f *flow) callContent(call, fn *sitter.Node, values []value, joined parse.C
 			return arguments
 		}
 	}
-	// The object of the call can now hold the arguments.
-	if fn.Kind() == "member_expression" {
-		f.stored(fn.ChildByFieldName("object"), arguments)
+	if fn.Kind() == "member_expression" && joined == parse.ContentKnown && !slices.ContainsFunc(argumentNodes(call), isFunctionNode) {
+		return parse.ContentKnown // a method of known text
 	}
 	return parse.ContentUnknown
 }
 
-// stored raises the content state of a local name whose object now also holds a
-// value with this state.
-func (f *flow) stored(target *sitter.Node, content parse.Content) {
-	for target != nil && (target.Kind() == "member_expression" || target.Kind() == "subscript_expression") {
-		target = target.ChildByFieldName("object")
+// loggerGiven reports whether a logger of a module is made with values that are
+// not known and that each of its lines writes: child({...}) of pino and winston,
+// base and mixin of pino, and defaultMeta of winston.
+func (s *moduleSet) loggerGiven(m *sourceModule, n *sitter.Node, depth int) bool {
+	n = unwrapTS(n)
+	if n == nil || depth > 4 {
+		return n != nil
 	}
-	if target == nil || target.Kind() != "identifier" {
-		return
-	}
-	name := target.Utf8Text(f.module.src)
-	if v, ok := f.env[name]; ok && v.content < content {
-		v.content = content
-		f.env[name] = v
-	}
-}
-
-// rebound gives the names that a loop or a catch clause binds for this body
-// unknown content. The flow does not bind them, so an earlier value would stay.
-func (f *flow) rebound(body *sitter.Node) {
-	owner := body.Parent()
-	if owner == nil {
-		return
-	}
-	var name func(*sitter.Node)
-	name = func(n *sitter.Node) {
-		if n == nil {
-			return
+	if n.Kind() == "identifier" {
+		name := n.Utf8Text(m.src)
+		if imp, ok := m.imports[name]; ok && topVariable(m, name) == nil {
+			target := s.importModule(m, imp.module)
+			switch {
+			case target == nil || imp.name == "*":
+				return false
+			case imp.name == "default":
+				return s.loggerGiven(target, defaultExport(target), depth+1)
+			}
+			m, name = target, imp.name
 		}
-		if n.Kind() == "identifier" || n.Kind() == "shorthand_property_identifier_pattern" {
-			if v, ok := f.env[n.Utf8Text(f.module.src)]; ok {
-				v.content = parse.ContentUnknown
-				f.env[n.Utf8Text(f.module.src)] = v
+		return s.loggerGiven(m, topVariable(m, name), depth+1)
+	}
+	if n.Kind() != "call_expression" {
+		return false
+	}
+	args := argumentNodes(n)
+	if fn := n.ChildByFieldName("function"); fn.Kind() == "member_expression" && memberName(m, fn) == "child" {
+		return len(args) > 0 && !m.plain(args[0], m.knownName) || s.loggerGiven(m, fn.ChildByFieldName("object"), depth+1)
+	}
+	if len(args) == 0 {
+		return false
+	}
+	options := unwrapTS(args[0])
+	if options.Kind() == "identifier" {
+		options = unwrapTS(topConstInitializer(m, options.Utf8Text(m.src)))
+	}
+	if options == nil || options.Kind() != "object" {
+		return options == nil || options.Kind() != "call_expression" // pino(pino.destination(1)) has no options
+	}
+	for i := uint(0); i < options.NamedChildCount(); i++ {
+		c := options.NamedChild(i)
+		name := c.Utf8Text(m.src)
+		if c.Kind() == "pair" {
+			name = strings.Trim(c.ChildByFieldName("key").Utf8Text(m.src), "'\"")
+		}
+		switch {
+		case c.Kind() == "comment":
+		case c.Kind() == "spread_element", strings.HasPrefix(name, "mixin"):
+			return true
+		case name == "base" || name == "defaultMeta":
+			if c.Kind() != "pair" || !m.plain(c.ChildByFieldName("value"), m.knownName) {
+				return true
 			}
 		}
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			name(n.NamedChild(i))
-		}
 	}
-	switch owner.Kind() {
-	case "for_in_statement":
-		name(owner.ChildByFieldName("left"))
-	case "catch_clause":
-		name(owner.ChildByFieldName("parameter"))
-	}
+	return false
 }

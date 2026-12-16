@@ -229,11 +229,10 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	v.others, v.replaced = nil, f.route.dispatch != nil && !fromRequestPath(v)
 	v.configuration = v.configuration.Transfer(m.evidence("configuration_transform", n), analysis.ConfiguredUnknownContent)
 	v.content = parse.ContentUnknown
-	if q == "json.dumps" || (name == "repr" || name == "round") && f.builtin(name) {
+	if q == "json.dumps" || pyTextCalls[name] && f.builtin(name) {
 		v.content = all.content // the text of the arguments in another form
-	}
-	if method != "" {
-		f.stored(object, all.content)
+	} else if method != "" && receiver.content == parse.ContentKnown {
+		v.content = max(receiver.content, all.content) // a method of known text
 	}
 	if len(v.deps) > 0 {
 		// parse_qs decodes a query string and keeps its content: no effect on protection.

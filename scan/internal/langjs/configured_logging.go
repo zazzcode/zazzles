@@ -168,7 +168,7 @@ func (f *flow) configuredLogEmission(n *sitter.Node, binding analysis.Evidence, 
 		paths = parse.JoinConfiguration(paths, v.configuration.Transfer(operand, ""))
 	}
 	id := fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, f.module.file, n.StartByte())
-	if content == parse.ContentUnknown {
+	if content == parse.ContentUnknown || f.set != nil && f.set.loggerGiven(f.module, fn.ChildByFieldName("object"), 0) {
 		f.configuredLogs.UnknownContent(id)
 	}
 	sink := f.module.evidence("log_sink_candidate", n)

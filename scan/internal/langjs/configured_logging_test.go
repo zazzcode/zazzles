@@ -176,6 +176,29 @@ func TestLogOfAnUnknownValueBesideAFact(t *testing.T) {
 		{"json", "console.info(JSON.stringify(made), key.length)", false},
 		{"field of a logger", "logger.info('x', { n: key.length, hook: made })", false},
 		{"two runs of one log line", "note(key.length); note(made)", false},
+		{"configured value stored deep in an object", "const x = { a: {} }; x.a.hook = process.env.HOOK; console.info(x, key.length)", false},
+		{"Object.assign", "const x = {}; Object.assign(x, { hook: process.env.HOOK }); console.info(x, key.length)", false},
+		{"function of a library that fills an object", "const x = {}; _.merge(x, { hook: process.env.HOOK }); console.info(x, key.length)", false},
+		{"Reflect.set", "const x = {}; Reflect.set(x, 'hook', made); console.info(x, key.length)", false},
+		{"second name of a list", "const x = [], y = x; y.push(made); console.info(x, key.length)", false},
+		{"object target", "let x = 'a'; ({ x } = made); console.info(x, key.length)", false},
+		{"list target", "let y, x = 'a'; [y, x] = made; console.info(x, key.length)", false},
+		{"list target in a branch", "let y, x = 'a'; if (req.query.q) { [y, x] = made } console.info(x, key.length)", false},
+		{"target with a property", "const x = {}; ({ a: x.a } = made); console.info(x, key.length)", false},
+		{"inner function that sets the name", "let x = 'a'; const set = () => { x = made }; set(); console.info(x, key.length)", false},
+		{"later round of a loop", "let x = 'a'; while (load()) { console.info(x, key.length); x = made }", false},
+		{"name that a try sets before it fails", "let x = 'a'; try { x = made; load() } catch (e) { console.info(x, key.length) }", false},
+		{"names of a loop over a list", "let x = 'a'; for (const { x } of made) { console.info(x, key.length) }", false},
+		{"the request", "console.info(req, key.length)", false},
+		{"property of the request", "console.info(req.user.token, key.length)", false},
+		{"session of the request", "console.info(req.session.token, key.length)", false},
+		{"application of the request", "console.info(req.app.locals.secret, key.length)", false},
+		{"raw headers of the request", "console.info(req.rawHeaders, key.length)", false},
+		{"address of the request", "console.info(req.url, key.length)", false},
+		{"request field without a record", "console.info(req.params.id, key.length)", false},
+		{"values of a child logger", "child.info('sent ' + key.length)", false},
+		{"base values of a logger", "based.info('sent ' + key.length)", false},
+		{"default values of a logger", "meta.info('sent ' + key.length)", false},
 
 		{"length alone", "console.info(key.length)", true},
 		{"literal and constants", "console.info('a', VERSION, LIMIT, true, null, undefined, key.length)", true},
@@ -189,11 +212,25 @@ func TestLogOfAnUnknownValueBesideAFact(t *testing.T) {
 		{"time", "console.info(Date.now(), key.length)", true},
 		{"level", "logger.log(made, 'length ' + key.length)", true},
 		{"request field", "console.info(req.body.email, req.path, req.method, key.length)", true},
+		{"name that a closed loop has too", "for (const x of made) { load() } const x = 'a'; console.info(x, key.length)", true},
+		{"counter of a loop", "for (let i = 0; i < 3; i++) { console.info(i, key.length) }", true},
+		{"date", "console.info(new Date(), new Date().toISOString(), key.length)", true},
+		{"method of known text", "console.info('*'.repeat(key.length))", true},
+		{"constant of numbers", "console.info(WEEK, key.length)", true},
+		{"object that gets known values", "const x = {}; x.n = key.length; x.v = VERSION; console.info(x, key.length)", true},
+		{"object that changes after the line", "const x = { a: 'b' }; console.info(x, key.length); x.a = made; load(x)", true},
+		{"text that a function gets", "const x = 'a'; load(x); console.info(x, key.length)", true},
+		{"child logger with known values", "named.info('sent ' + key.length)", true},
+		{"facts of the request", "console.info(req.method, req.path, req.ip, key.length)", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
 			writeSource(t, root, "server.js", `import express from 'express'; import winston from 'winston'; import { IMPORTED } from 'other';
+import pino from 'pino'; import _ from 'lodash';
 const logger = winston.createLogger({});
+const base = pino({ level: process.env.LEVEL }), child = base.child({ hook: process.env.HOOK }), named = base.child({ module: 'a' });
+const based = pino({ base: { hook: process.env.HOOK } }), meta = winston.createLogger({ defaultMeta: { hook: process.env.HOOK } });
+const WEEK = 60 * 60 * 24 * 7;
 const URLS = { a: process.env.HOOK }, VERSION = '1.2', LIMIT = 5;
 const made = load();
 let token = '';

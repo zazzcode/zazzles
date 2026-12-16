@@ -51,9 +51,27 @@ JavaScript records the last one in Review, with the gap `log_request_container`.
    its parts. Every other call that is not followed gives an unknown result. `ConfiguredLogging.UnknownContent` marks the log call, also
    when that run of it writes no configured value. The state changes nothing but this mark.
 
+   **A name is trusted only when the flow reads every write of it.** The flow reads plain assignments in order. Any other form leaves an
+   older value in place: a pattern, a walrus, `with … as`, `match`, a local import, `x[k] = v`, `x.update(v)`, a second name of a list, a
+   list that goes into a call, a write in an inner function or in a later round of a loop. A list of the missed forms can never be
+   complete, and each gap in it is a false Protected. So `parse.NameWrites` holds all writes of a function, and an adapter says for each
+   one whether its flow reads it. When one of the others can come before the log call, the name is unknown, unless all values that it
+   gets are built of literals and derived facts. A name whose every value is built so is known, for example the counter of a loop. A
+   change of the object counts only for a name that can hold a container, because text cannot change.
+
+   **A part of the request is trusted only when it has a log record of its own**, such as `request.form["email"]`, or is one of a few facts:
+   method, path, address of the client, host. Everything else of the request object is unknown, for example `req.user.token`, the session
+   object of JavaScript, the whole request, and a field such as `request.json["id"]`. The URL is unknown too, because its query can hold a
+   token and it gives no record. The path can also hold one (`/reset/<token>`); it counts as harmless, because almost each access line
+   writes it.
+
+   **What a logger is made with is content of each of its lines**: `bind` and `get_logger(token=…)` in Python; in JavaScript `child({…})`,
+   `base` and `mixin` of pino, and `defaultMeta` of winston.
+
    Options of the call (`level`, `stack_info`, `stacklevel`) are no content. **A traceback is**: `log.exception(...)` and a true
    `exc_info` write the text of the exception, the same text as `log.info("%s", e)`. The exception of a failed request contains its
    address, so `log.exception("%s", len(key))` can write a webhook address. A log call in an `except` block without them stays Protected.
+   `sep` and `end` of `print` and `args` of `logging` are content.
 2. **A configured value that goes into project code which is not followed leaves a gap on the entry**, when the entry logs a configured
    value: at the helper depth, at the limit of helper calls, at a recursive call and at a helper with `*args`. It is the gap
    `work_limit` of `ConfiguredLogging.Incomplete`. It covers the case in which the address is logged in a call of its own, which has no
@@ -97,13 +115,14 @@ libraries. Asking the decision model "is this object a logger?" would find more.
   [objects](detection-parity/package-1-following-code/07-bindings-and-objects.md) and
   [visible stops](detection-parity/package-1-following-code/04-visible-stops.md). A log call there can be missed. After rule 1, a send there
   cannot make another record Protected.
-- **A record can still be Protected beside a raw secret when a variable gets the value where the flow does not see it**: in a later round
-  of the loop that logs it, through a second name of the same list, in an inner function that sets an outer variable, or in a project
-  function that changes a list that it gets. The flow has the same limit for configured values themselves. In Python also: a value in
-  `extra` of `logging` (the default format does not write it), in `structlog.contextvars`, and the traceback of
-  `logger.opt(exception=True)`.
-- A value that is not known but harmless puts the line in Review: `uuid.uuid4()`, `time.time()`, `response.status_code`,
-  `type(e).__name__`, `isinstance(x, str)`, or `int(x)` of an unknown `x`, because a number can be a credential.
+- **A record can still be Protected beside a raw secret** in these forms. Python: a value in `extra` of `logging` (the default format does
+  not write it), in `structlog.contextvars`, in `logger.configure(extra=…)`, and the traceback of `logger.opt(exception=True)`. JavaScript:
+  a value that the format function of winston adds, that `setBindings` or `log.defaultMeta = …` gives to a logger later, or that a
+  `toString` of an own object returns. PHP: a variable that an included file sets, when that file is not read.
+- The price: these lines are in Review although they can be harmless. A call result such as `uuid.uuid4()`, `time.time()`,
+  `response.status_code`, `type(e).__name__` or `isinstance(x, str)`; `int(x)` of an unknown `x`, because a number can be a credential; a
+  request field without a record of its own, such as a page number; a list or dictionary that went into a call which is not known to
+  leave it as it is, before the line; a name that a nested function binds as well.
 - The record of a request field speaks of that field only. `log("%s %s", url, len(request.form["email"]))` stays Protected for the field.
 - Rule 1 also puts a harmless mix in Review, for example a region name beside the length of a key. The scanner cannot know that the
   region is harmless.
@@ -138,3 +157,9 @@ statement about a form is checked with a small scan first.
 - 2026-12-16, after the first check by the lead: rule 1 also covers a value that is not known at all, in all three adapters, because a
   scan confirmed the error in each. It decides that a traceback is content. 2,400 random handlers, executed: 333 Protected records on lines
   that write a raw value before, 0 after. 88 more records moved from Protected to Review although their line wrote no raw value.
+- 2026-12-16, after review 1 of [pull request 258](https://github.com/zazzcode/zazzles/pull/258): the state of a name comes from all writes
+  of the function (`parse.NameWrites`) and no longer from single forms that were added to the flow. The request object, values given to a
+  JavaScript logger, and `sep` and `args` count as content. Counters, `min`, constants such as `60 * 5`, `PHP_EOL` and `new Date()` are
+  known. A logger that a module makes from an imported one (`logger = logger.bind(…)`) and `getLogger("a").getChild("b")` are found.
+  1,000 random handlers with these forms, executed: 60 Protected records on lines that write a raw value before, 0 after. 18 records moved
+  to Review and 45 back to Protected on lines that write no raw value.

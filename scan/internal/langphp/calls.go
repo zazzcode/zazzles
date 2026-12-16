@@ -358,7 +358,7 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		return phpTransfer(v, f.module.evidence("call_argument_dependency", n))
 	}
 
-	all.content = f.callContent(qname, nodes, all.content)
+	all.content = f.callContent(qname, all.content)
 	if len(all.deps) > 0 {
 		v := phpProtect(all, "unknown")
 		v = phpTransfer(v, f.module.evidence("call_argument_dependency", n))
@@ -585,7 +585,6 @@ func (f *phpFlow) methodCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 	// connection in $GLOBALS["___mysqli_ston"]) resolves member queries too.
 	if len(values) > 0 {
 		v := sliceFrom(values, 0)
-		f.stored(obj, v.content)
 		v.content = parse.ContentUnknown
 		if len(v.deps) > 0 {
 			v = phpTransfer(phpProtect(v, "unknown"), m.evidence("call_argument_dependency", n))

@@ -38,6 +38,9 @@ type phpModule struct {
 	classes         map[string]*sitter.Node
 	// constants maps define(name, literal) declarations in this file.
 	constants map[string]string
+	// names is the lazily built list of name writes; see nameWrites.
+	names     map[uint]*parse.NameWrites
+	functions [][2]uint
 }
 
 // phpSet owns the parsed PHP modules of one scan root.
@@ -49,6 +52,8 @@ type phpSet struct {
 	composers       map[string]*symfonyProject
 	symfony         []*symfonyProject
 	builtinEffects  map[string]bool
+	openConstants   map[string]bool
+	globalNames     map[string]bool
 	sqlHazard       *bool
 	summaries       map[string]*parse.ClosedCallable
 	root            string

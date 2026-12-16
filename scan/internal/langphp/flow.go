@@ -430,9 +430,6 @@ func (f *phpFlow) assignValue(n, left *sitter.Node, v phpValue) phpValue {
 				f.env[name] = updated
 			}
 		}
-	default:
-		// The names of a list are not bound here.
-		phpWalk(left, func(c *sitter.Node) { f.stored(c, parse.ContentUnknown) })
 	}
 	return v
 }
@@ -483,7 +480,11 @@ func (f *phpFlow) subscript(n *sitter.Node) phpValue {
 					return f.superglobalRead(n, state, container, origin, key)
 				}
 			}
-			return f.source(n, container, origin, key)
+			v := f.source(n, container, origin, key)
+			if container == "SERVER" && key == "REQUEST_METHOD" {
+				v.content = parse.ContentKnown
+			}
+			return v
 		}
 		if name == "GLOBALS" {
 			if v, ok := f.globals[key]; ok {

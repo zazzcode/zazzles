@@ -175,7 +175,7 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		if text, ok := pyStaticString(m, m.vars[pyText(m, n)]); ok {
 			return pythonValue{literal: text, constant: true, evidence: []analysis.Evidence{m.evidence("constant_binding", n)}}
 		}
-		if global := m.vars[pyText(m, n)]; global != nil && global.Kind() == "call" {
+		if global := pyFirstLogger(m, m.vars[pyText(m, n)]); global != nil && global.Kind() == "call" {
 			if q := f.qualified(pyText(m, global.ChildByFieldName("function"))); q == "logging.getLogger" {
 				return pythonValue{binding: "logger", evidence: []analysis.Evidence{m.evidence("logger_binding", global)}}
 			} else if q == "jinja2.Environment" || q == "jinja2.environment.Environment" || q == "jinja2.sandbox.SandboxedEnvironment" {
@@ -220,8 +220,6 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		v = pyTransfer(v, m.evidence("assignment", n))
 		if left != nil && left.Kind() == "identifier" {
 			f.env[pyText(m, left)] = f.keepLate(v)
-		} else if left != nil && (left.Kind() == "subscript" || left.Kind() == "attribute") {
-			f.stored(left, v.content)
 		} else if left != nil && n.Kind() == "assignment" && (left.Kind() == "pattern_list" || left.Kind() == "tuple_pattern") {
 			// Tuple unpacking: each target conservatively inherits the whole value.
 			for i := uint(0); i < left.NamedChildCount(); i++ {
@@ -288,7 +286,7 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 			v = pyCombine(v, value)
 			if ok {
 				v.fields[key] = value
-			} else if pair.Kind() != "comment" && !pyPlainConstant(m, pair.ChildByFieldName("key")) {
+			} else if pair.Kind() != "comment" && !pyPlain(m, pair.ChildByFieldName("key"), m.knownName) {
 				v.content = parse.ContentUnknown // the key is not read, or the part is not a pair
 			}
 		}

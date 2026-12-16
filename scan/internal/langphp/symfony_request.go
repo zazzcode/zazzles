@@ -42,9 +42,15 @@ func (f *phpFlow) requestCall(n *sitter.Node, receiver phpValue, method string, 
 		case "get":
 			return f.source(n, "any", "http.path_query_or_form", key), true
 		case "getUri", "getRequestUri", "getPathInfo", "getQueryString", "getSchemeAndHttpHost":
-			return f.source(n, "url", "http.url", method), true
+			v := f.source(n, "url", "http.url", method)
+			if method == "getPathInfo" || method == "getSchemeAndHttpHost" {
+				v.content = parse.ContentKnown
+			}
+			return v, true
 		case "getHost", "getClientIp", "getClientIps":
-			return f.source(n, "headers", "http.headers", method), true
+			v := f.source(n, "headers", "http.headers", method)
+			v.content = parse.ContentKnown
+			return v, true
 		case "getMethod", "isMethod":
 			return phpValue{unknown: true, content: parse.ContentKnown}, true
 		}
@@ -117,7 +123,7 @@ func (f *phpFlow) symfonyBagInput(n *sitter.Node, bag, key string) phpValue {
 		return f.source(n, bag, "http.headers", key)
 	case "server":
 		if phpServerDetermined(key) {
-			return phpValue{evidence: []analysis.Evidence{f.module.evidence("server_value", n)}}
+			return phpValue{evidence: []analysis.Evidence{f.module.evidence("server_value", n)}, content: parse.ContentKnown}
 		}
 		return f.source(n, "SERVER", serverKeyOrigin(key), key)
 	case "files":

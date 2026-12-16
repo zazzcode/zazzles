@@ -365,7 +365,6 @@ func (f *flow) branches(n *sitter.Node) {
 	run := func(body *sitter.Node, branch *analysis.Evidence) {
 		runs++
 		f.env = copyValues(saved)
-		f.rebound(body)
 		// Each body starts from the request/response identifiers and the context
 		// before the statement; one body's path controls never reach another.
 		f.request, f.response = request, response

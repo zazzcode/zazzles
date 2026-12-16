@@ -41,9 +41,14 @@ func (f *pythonFlow) configuredLogEmission(n *sitter.Node, levelArgument bool, l
 			content = max(content, v.content)
 			paths = parse.JoinConfiguration(paths, v.configuration.Transfer(m.evidence("log_argument", kwNodes[i]), ""))
 		}
-	} else if node, v := pythonKeywordValue(m, n, kwNodes, kwValues, "msg"); node != nil {
-		content = max(content, v.content)
-		paths = parse.JoinConfiguration(paths, v.configuration.Transfer(m.evidence("log_argument", node), ""))
+	} else {
+		for i, v := range kwValues {
+			switch pyText(m, kwNodes[i].Parent().ChildByFieldName("name")) {
+			case "msg", "args", "sep", "end":
+				content = max(content, v.content)
+				paths = parse.JoinConfiguration(paths, v.configuration.Transfer(m.evidence("log_argument", kwNodes[i]), ""))
+			}
+		}
 	}
 	id := fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, m.file, n.StartByte())
 	if content == parse.ContentUnknown || pyWritesTraceback(m, n) {

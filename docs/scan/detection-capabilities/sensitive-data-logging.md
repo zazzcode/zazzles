@@ -57,14 +57,20 @@ value whose use is not recognized, for example `logging.info("%s %s", url, len(k
 happens with a harmless value, such as the name of a region.
 
 **One log line with a value that Code Scan does not know:** the line is also in Review when it writes the length of a secret beside such a
-value: a name from the top of a Python file or from another file, a table entry, an attribute, an exception, or the result of a function
-that Code Scan does not follow. Any of them can be a secret. The record says that the call "also writes a value that is not known".
+value: a name from the top of a Python file or from another file, a table entry, an attribute, an exception, the result of a function
+that Code Scan does not follow, or a dictionary, list or object that got such a value or the secret itself. Any of them can be a secret. The record says that the call "also writes a value that is not known".
 In Python, `log.exception("failed, key length %s", len(key))` and `exc_info=True` count too, because the traceback contains the
 text of the exception, for example the address of a failed request.
 
-**A line can be Protected** when everything beside the length is known: a fixed text, a number, a constant of the same file such as
-`VERSION = "1.2"`, or a length or comparison of any value. A harmless value such as `uuid.uuid4()` puts the line in Review, because Code
-Scan does not know what the call returns.
+**Parts of the request count in the same way.** `req.user.token`, `req.session.token`, the whole request and its address (the query can hold
+a token) put the line in Review. So does a field without a record of its own, such as `request.args["page"]`. A field with a record of its
+own, such as `request.form["email"]`, does not change the record of the secret. The method, the path and the address of the client are
+harmless.
+
+**A line can be Protected** when everything beside the length is known: a fixed text, a number, the counter of a loop, a constant of the
+same file such as `VERSION = "1.2"`, or a length or comparison of any value. A harmless value such as `uuid.uuid4()` puts the line in
+Review, because Code Scan does not know what the call returns. So does a dictionary or list that went into a function before the line,
+because the function can change it.
 
 Only code that a route reaches is read. A log call in a nightly job or a command-line script is not found. In PHP every file counts as an
 entry, so its scripts are read.
@@ -127,9 +133,11 @@ The values of `LOG-N06`, `LOG-N07` and `LOG-N08` give no record of their own. Be
 **A line can still be Protected by mistake** when it writes the length of a secret, and also:
 
 - a field of the request. The record of the field and the record of the secret speak of their own value only
-- a variable that got its value where Code Scan does not see it: in a later round of the same loop, through a second name of the same
-  list, or inside your own function that changes a list
-- in Python, a value in `extra=...`, in `structlog.contextvars`, or the traceback of `logger.opt(exception=True)` of `loguru`
+- in Python, a value in `extra=...`, in `structlog.contextvars`, in `logger.configure(extra=...)` of `loguru`, or the traceback of its
+  `logger.opt(exception=True)`
+- in JavaScript and TypeScript, a value that the format function of `winston` adds, or that a logger gets after it is made, with
+  `setBindings` or `log.defaultMeta = ...`
+- in PHP, a variable that an included file sets, when Code Scan does not read that file
 
 <a id="limits"></a>
 

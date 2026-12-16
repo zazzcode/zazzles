@@ -58,7 +58,6 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 		b := f.clone()
 		b.gaps = append(b.gaps, f.gap("python_loop_unresolved", "loop execution and mutation are not fully modeled", n))
 		b.wsgiLoop(n)
-		b.rebound(n.ChildByFieldName("left"))
 		b.block(n.ChildByFieldName("body"))
 		f.merge(f.clone(), b)
 	case "import_statement", "import_from_statement":
@@ -286,7 +285,6 @@ func (f *pythonFlow) tryBlock(n *sitter.Node) bool {
 		}
 		branch := base.clone()
 		branch.context = append(branch.context, f.module.evidence("exception_precondition", c))
-		branch.rebound(c)
 		if branch.block(pyBody(c)) {
 			f.returns = pyCombine(f.returns, branch.returns)
 		} else {

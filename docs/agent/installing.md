@@ -38,10 +38,12 @@ Refresh the installation before sharing those guides.
 | `.gitignore` and `specs/` | Project rules, design decisions and review history | Track with the target |
 | `settings.yaml`, `policies/` and `standards/` | Editable logging policy and implementation rules | Track with the target |
 | Setup guide and `docs/remediation/` | Generated operating instructions | Review before sharing |
-| `runs/` | Per-run inputs, evidence and resumable state | Ignore |
+| `runs/` | Per-run inputs, evidence and resumable state, and the review log the lead creates with `remediate review init` | Ignore |
 | `ephemeral/` | Temporary experiments, scratch notes and local handoffs | Ignore |
 | `bin/` and `install-state/` | Executables, manifests and rollback state | Ignore |
 
+The installer never creates, changes or removes a review log. A fresh clone
+does not have one: the lead restores it before agents start on a new machine.
 New run and scratch directories use mode `0700`. Existing owner-controlled
 directories may be readable by others. Review permissions before saving
 private material. Never store credentials there. Ignore rules cannot protect
@@ -139,7 +141,7 @@ installer.
 
 Both guide copies hold the entry guide `SKILL.md` and its `references/`:
 the dependency and source guides, the shared-code guide `shared-code.md`,
-and in `references/strategies/` one card per Code Scan strategy, three
+the review log card `review-log.md`, and in `references/strategies/` one card per Code Scan strategy, three
 data-layer notes for JavaScript and TypeScript, Python and PHP, and the card
 index `index.md`. A Code Scan packet names each item's card by its path
 under the skill directory. Cards are managed files: a refresh updates them

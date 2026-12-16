@@ -93,7 +93,7 @@ files.
 | `finding_id`, `work_id`, `build`, `status` | From the packet at the time of the entry |
 | `kind`, `entry`, `operation` | Finding kind; the entry's kind, method, path and source file; the operation's file, name and text |
 | `strategy`, `model_answers` | From the packet |
-| `event` | `attempt_started`, `attempt_finished`, `outcome`, `note`, `verified`, `answer` |
+| `event` | `log_started` (first line only), `matched` (a decision on a possible match), `attempt_started`, `attempt_finished`, `outcome`, `note`, `verified`, `answer`, `reported` (a report was written) |
 | `outcome` | `repaired`, `no_change`, `needs_owner`, `attempts_used`; with `still_reported` true or false for `repaired` |
 | `attempt` | What changed, the approach, the test that failed or passed. One line each |
 | `evidence` | Protective lines with file and text, names of the tests that pin them, the inputs tried |
@@ -269,3 +269,25 @@ None.
   place of the log is decided once and restored first on a new machine; one failed attempt counts for every item it names
   and the lead decides again before the second; `repaired` and `no_change` need each listed caller's reach answer (D-8);
   after the third failure only the owner's answer reopens an item. AC-12 to AC-15 added.
+- 2026-12-15 · Implemented. Readings where the text left a choice, each keeping invariants 1 to 5 and never giving more
+  attempts:
+  - Lines carry three more events (4.3): `log_started`, `matched` for a `continues` or `different` decision, and
+    `reported`, which marks "since the last report". The outcome, its evidence, callers and question are one `outcome`
+    member. Every request has the schema ID `zazzles.agent.review/v1`; item requests add `application`, the directory
+    the packet's paths are relative to. `start` and `finish` return one row per named item.
+  - An item that already holds another finding of the same scan, listed in the same saved packet, is not a possible
+    match: two records of one scan are two items. Without that proof it stays possible. An item without an operation
+    file is possible for every item of its kind.
+  - With `previous_log_lost`, no item has attempts left until the owner answers `change` or `more_attempts`, and
+    `repaired` and `no_change` are refused until then. The report asks the owner per item. An answer may name an item
+    the log does not hold yet.
+  - A head one complete line behind its log is a write that ended before its head: the line counts and the next write
+    repairs the head. A cut line, a removed line, a head further behind or ahead is an error. A failed write is cut back.
+  - The operation's text is read only while its file has the digest the scanner recorded; otherwise it is unknown and
+    not compared. A protective line in a file that cannot be read means `recheck`. Go cannot run tests: `check` takes
+    `failing_tests` from the agent.
+  - `repaired` needs the item's latest attempt to have passed; `attempts_used` needs three failed attempts. A
+    verification applies to the latest `repaired` or `no_change`. `check` returns no `next` for a possible match and
+    `skip` while an attempt is open.
+  - The log needs a Unix file lock; other systems refuse. The report shows untrusted text only inside code spans and
+    lists items, not tables. "Not started" is reported as "no result yet", which includes work in progress.

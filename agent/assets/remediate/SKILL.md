@@ -113,6 +113,7 @@ card for package parents and branch management for draft parents. Before an impl
 | Dependency upgrade, lock refresh or package parent change | [Dependency upgrade strategy](references/strategy.md) |
 | Library substitution, removal or move to a platform API | [Replacement strategy](references/substitution.md) |
 | Code Scan remediation or source refactor | [Source handoff](references/sources.md) |
+| Attempts on any Code Scan repair or triage, outcomes and the owner's report at the end of an unattended run | [Review log](references/review-log.md) |
 | Code Scan item: check, repair and prove its pattern | The card at its packet's `finding.strategy.cards` path; without a strategy or card path, the [strategy index](references/strategies/index.md) |
 | An item whose packet lists `shared_places`, a fix in shared code, or a weak place with more than one caller | [Shared code](references/shared-code.md) |
 | Regression tests or PR evidence for any repair | [Behavior and delivery](references/behavior.md) |

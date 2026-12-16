@@ -23,7 +23,7 @@ package.
 | S12 | JavaScript: a member of `module.exports` that is replaced later | none | 20 | Open |
 
 S4 is not used: the helper depth in Python is owned by [04](package-1-following-code/04-visible-stops.md). Paid total, if all are open:
-180.
+150.
 
 ## S2 Password record protected against its own facts
 
@@ -124,9 +124,9 @@ Dockerfile, Apache, nginx, cron and deployed environment files are read only whe
 2026-12-15).
 
 - The deployment readers (`scan/internal/deployconf`) run once for each project from the pipeline, whatever the languages.
-- **Entry.** A record goes under the first entry whose file lies under the deployment file's directory, else under the first entry of
-  the report, as `configEntry` does today (`langphp/configuration.go:73-88`); with no entry, the gap `configuration_entry_missing`, as
-  today. Record IDs name the file, line and check (`use:configuration:<file>:<line>:<check>`), so PHP records keep their IDs and
+- **Entry**, as `configEntry` does today (`langphp/configuration.go:73-88`): the first entry under the project root, or under the
+  Symfony root where one exists, else the first entry of the report; with no entry, the gap `configuration_entry_missing`. The facts
+  that `emitDeploy(out, p.root, p)` adds for a Symfony project stay. Record IDs name the file, line and check (`use:configuration:<file>:<line>:<check>`), so PHP records keep their IDs and
   requests.
 - Tests: a JavaScript, a Python and a PHP project, each with a Dockerfile and an nginx file; a project with no entry. Pass: the same
   checks in all three; PHP records and requests byte-identical (`recorddiff --requests`).
@@ -144,8 +144,9 @@ although the `exports` name now holds an object that is no longer exported. The 
 - Tests: the order `module.exports` then `exports.x`, the reverse order, `exports = module.exports = {...}`, and an ES module.
 - **Also here: a member replaced where the reader does not look.** For `module.exports = { run: function ... }` the reader follows the
   first function, also when a function of the module, another name of the object (`const m = module.exports; m.run = ...`) or the
-  calling module replaces it later. The new function is not read and no gap is written (lead, 2026-12-15). Follow the members of the
-  literal and of such writes as alternatives; where a write cannot be resolved, keep the broad result and write a gap.
+  calling module replaces it later. The new function is not read and no gap is written (lead, 2026-12-15). Within the same module,
+  follow the members of the literal and of such writes as alternatives; where a write cannot be resolved, keep the broad result and
+  write a gap. A replacement from another module needs writes tracked across modules and stays a known miss.
 - Paid check: new and changed records, at most 20 requests, standard pass rule.
 
 ## Known misses without a plan
@@ -157,3 +158,7 @@ Recorded so that they are not lost. No work is proposed here.
 - One sink shown several times: two entries times two call ways, plus copies.
 - No test notices that a saved-report reader lacks the rule for Protected of a kind. It needs one saved protected record for each kind.
 - An unknown name after `--only-family` gives a message about excluded options and does not say that the name is unknown.
+- Neither saved-report reader checks the floor of 0.95 for Protected of the two database protocols (lead, 2026-12-15).
+- A member of `module.exports` replaced from another module (S12 covers the same module).
+- A saved report of an older format, or one whose `presentation_version` was lowered, is exported without the checks of a current
+  report, so its Protected results are shown unchecked (review of pull request 245, 2026-12-15).

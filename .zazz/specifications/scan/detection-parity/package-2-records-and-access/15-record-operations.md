@@ -1,6 +1,6 @@
 # 15 Operations on stored records
 
-Branch `scan-record-operations`, base `scan-operation-names`, after [14](14-statement-columns.md), [16](16-entry-access.md) (the origin type) and the result of [29](29-experiment-package-operations.md). Package 2, wave 2. Base for patterns 17, 19 to 21, 23, 26 and 39.
+Branch `scan-record-operations`, base `stage` after [12](12-operation-names.md), [14](14-statement-columns.md) and [16](16-entry-access.md) (the origin type) are merged, and after the result of [29](29-experiment-package-operations.md). Package 2, wave 2. Base for patterns 17, 19 to 21, 23, 26 and 39.
 Parent: [package 2](README.md) · [shared contract](../contract.md)
 
 The result of 29 decides one point of section 2.4.
@@ -43,7 +43,7 @@ selectors.
 No list of methods. A call whose receiver comes from a package ([12](12-operation-names.md), with the superclass step) and that receives a request value is a candidate `package_call`:
 
 - Object arguments give fields by structure: `{ where: { id } }`, `filter(id=id)`, `['id' => $id]`. Go states the names and values as written and does not say which is a selector.
-- What the call does is the question of [29](29-experiment-package-operations.md). If it passed for that kind, its answer fills `action`, and records built on it stay at most Review. If it did not, `action` is `unknown`, and the families may use the operation only for Review.
+- What the call does is the question `operation_kind` of [29](29-experiment-package-operations.md). **15 owns that request** if 29 passed: one request for each distinct package, version, member path and argument, in a new protocol that only these calls use. Its answer fills `action`, and records built on it stay at most Review. If 29 did not pass, no request is built, `action` is `unknown`, and the families may use the operation only for Review. [12](12-operation-names.md), [16](16-entry-access.md), [22](../package-3-check-families/22-settings.md) and [25](../package-3-check-families/25-service-replies.md) read the answer from this fact.
 - **Models are read in general**, whatever form declares them: a class that extends a package class and lists its fields (`class Note extends Model` with `Note.init({...})`, a Django or SQLAlchemy model), or a call on a package object that receives a name and a literal map of fields and returns the model (`sequelize.define('Note', {...})`, `mongoose.model('Note', schema)`). Both forms give the same model with the same fields. Today a model declared by a call gives no authorization and no mass assignment record in JavaScript (pattern 39).
 - A **reference** is a field whose definition names another model of the project. This replaces `belongsTo` and `ref` as fixed words.
 
@@ -53,7 +53,7 @@ A call that a contract, the SQL text and the package origin all recognize gives 
 
 ## 3. Cost and bounds
 
-Facts are built where the flow already is. At most 200 operations for each entry. The backwards origin search of JavaScript (`maxOriginWork` 1,500 for each receiver) is replaced by origins carried in values; its time on the largest saved application must go down. No requests are added by this specification alone.
+Facts are built where the flow already is. At most 200 operations for each entry. The backwards origin search of JavaScript (`maxOriginWork` 1,500 for each receiver) is replaced by origins carried in values; its time on the largest saved application must go down. Requests: only the `operation_kind` requests above, at most the count of step 1 of 29 for a saved application, if 29 passed.
 
 ## 4. Tests and acceptance
 
@@ -63,14 +63,16 @@ Facts are built where the flow already is. At most 200 operations for each entry
 | AC-2 | Origins: a path parameter, a session value, a value read from the database by the session value, a constant, a mix |
 | AC-3 | A result that is sent through a helper, an object field or a list is `sent` |
 | AC-4 | `cache.get(id)`, `array.find` on a local literal, `http.get(url)` and a query builder that is never run give no `change` or `delete` |
-| AC-5 | No record and no request changes |
+| AC-5 | No existing record and no existing request changes; the `operation_kind` requests are new |
 | AC-6 | The contract's limits hold; scan time of the largest application is not higher than before |
+| AC-7 | A model loaded in another file by `require` (`module.exports = User`), by an ES `import` and by a re-export gives the same facts as a model in the same file |
 
-AC-1 to AC-4 are package tests; AC-5 is `recorddiff --requests` on all saved applications with zero differences.
+AC-1 to AC-4 and AC-7 are package tests; AC-5 is `recorddiff --requests` on all saved applications with zero differences.
 
 ## 5. Measurement
 
-None here; the families measure.
+Only if 29 passed: the `operation_kind` requests of the saved applications, sent once, at most 100. Pass: the pass rule of 29 on the
+calls whose kind the lead labeled from the library's documentation before the run. Otherwise none; the families measure.
 
 ## 6. What stays specific, and why
 
@@ -84,4 +86,4 @@ Deciding whether the selection is allowed ([18](18-record-access.md)); row ident
 ## 8. Change log
 
 - 2026-12-15 · Drafted. About 40 counted files.
-- 2026-12-15 · Review 1 and docs audit: models declared by a call; 29 fills `action` with a Review cap only.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

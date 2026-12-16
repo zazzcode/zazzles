@@ -1,27 +1,30 @@
-# 03 Work budget
+# 03 Work budget and two walks
 
-Branch `scan-work-budget`, base `scan-parity-table`. Package 1, wave 2. Pattern 11, and fix 1c of the queue.
+Branch `scan-work-budget`, base `scan-parity-table`. Package 1, wave 2. Pattern 11, fix 1c of the queue, and the mechanism of
+[contract, rule 1.2](../contract.md#1-invariants) that every later specification of the plan uses.
 Parent: [package 1](README.md) · [shared contract](../contract.md)
 
 ## 1. Capability
 
-Every handler is analyzed within a fixed amount of counted work, in all three languages. A long or unusual handler gives the same
-records as today, or a record with a visible limit. It never makes a scan run for minutes. Later specifications follow more code only
-from an allowance of their own, so they never cut what is read today.
+- Joins no longer copy equal items, and code that today's walk cannot finish stops at a fixed budget with a visible gap.
+- **Two walks and an add-only merge.** Later specifications follow more code in a second walk of the entry. Its records are added to
+  those of today's walk, and it can never cut, settle or rename a record of today. Nothing in this specification switches new following
+  on: the second walk runs with test-only followers until 04, 05 and 06 add theirs.
 
 ## 2. Why
 
-A handler with 40 separate `if` statements that extend one string does not finish in two minutes in Python and PHP
-([pattern 11](../01-patterns.md#11-work-that-doubles)). That is an ordinary search page. Every later specification follows more code
-and would make this worse. The last JavaScript fix needed a new design because its first version took exponential time.
+A handler with 40 separate `if` statements does not finish in two minutes in Python and PHP
+([pattern 11](../01-patterns.md#11-work-that-doubles)). Three review passes then found, each time, one more place where new following
+inside today's walk cut or settled a result of today: a shared allowance, a shared helper counter, a choice statement walked
+differently, a call that today gets a fallback value. Rules against each single form do not end. Two walks make the guarantee
+mechanical.
 
 ## 3. Required reading
 
-[Shared contract, section 2](../contract.md#2-performance) · [testing, section 6](../../../../standards/testing.md#6-concurrency) ·
-[following a function called through its module](../../js-module-member-calls.md), change log entries on time. Code:
-`langpy/values.go:11-84`, `langpy/join.go`, `langpy/guards.go:30-46`, `langpy/control.go:43-60,170-225`, `langpy/flow.go:156-209`, `langpy/calls.go:225-250`; `langphp/values.go:170-345`,
-`langphp/control.go:23-96`, `langphp/calls.go:727-873`; `langjs/flow.go:916-973,1042-1351`, `langjs/conditional_flow.go:36-140,291-352`,
-`langjs/helper_flow.go:14-197`; `langjs/package_origin.go:41-45` (a step limit that works today).
+[Shared contract, rule 1.2 and section 2](../contract.md#1-invariants) · [testing, section 6](../../../../standards/testing.md#6-concurrency) ·
+[following calls](../../../../learnings/detection-generalization/following-calls.md) · [following a function called through its
+module](../../js-module-member-calls.md), change log (the shared export table that its new lookup wrote). Code: the joins of section
+4.1; the walks and their outside state of section 4.3; `langpy/calls.go:225-250`, `langphp/calls.go:727-873`, `langjs/helper_flow.go:14-197`.
 
 ## 4. Behavior
 
@@ -29,7 +32,7 @@ and would make this worse. The last JavaScript fix needed a new design because i
 
 Every list or map that a branch merge copies or joins keeps equal items **once**, in the order of first appearance, and each copied
 item costs one step. Equal means the same kind, detail and position for a gap, and the same kind and position for evidence. These are
-all the structures today (read on `origin/stage` at `85ba6329`):
+all such structures (read on `origin/stage` at `85ba6329`):
 
 | Language | Structure | Copied at | Joined at | Today | After 03 |
 | --- | --- | --- | --- | --- | --- |
@@ -41,76 +44,89 @@ all the structures today (read on `origin/stage` at `85ba6329`):
 | JavaScript | Flow: names, context, gaps, heap writes | `fork`, `langjs/conditional_flow.go:157-167` | `conditional`, `:63-130` | gaps kept once by key (`:66-75`); context joined once (`joinArmContext`, `:170-198`); equal values not joined (`:124-128`) | unchanged |
 | JavaScript | Value | | `joinConditionalValues`, `langjs/conditional_flow.go:291`; `combine`, `langjs/flow.go:924` | dependencies kept once; gaps kept once above 64 (`flow.go:916-973`); fields 8 levels | unchanged |
 
-- A value holds at most 64 different gaps and 128 different evidence items, in all three languages. The last gap says `gap_limit`,
-  as JavaScript does today. A value that reached a limit keeps `unknown`. `gap_limit` is added to the reading limits of every family
-  that lists `work_limit`, so it blocks Protected.
-- Dependency rules stay, including the limit of 64.
-- Evidence that a rule needs by role, such as the binding of a sink or a guard, is never dropped by the limit. Such items are kept
-  apart or first; the pull request lists the roles.
+- Dependencies: at most 64, as today, but one path for each distinct source is kept before a second path of any source, so the limit
+  never pushes out a source.
+- Gaps: at most 64 different ones on a value; the first gap of every kind is always kept, because code reads gaps by kind
+  (`langpy/guards.go:16-19`, `langpy/command.go:479,525`, `langpy/path_claims.go:58`, `langpy/deserialization.go:280`). Further gaps
+  fold into `gap_limit`, which every family that lists `work_limit` treats as a reading limit.
+- Evidence: at most 128 different items; items that a rule needs by role, such as the binding of a sink or a guard, are kept first.
+- A value that reached a limit keeps `unknown`.
 
-### 4.2 Two counters for each entry
+### 4.2 A budget for hostile code
 
-`parse.WorkBudget` (new, `scan/internal/parse/work_budget.go`), shared by the flows of the three languages. It holds two counters:
+`parse.WorkBudget` (new, `scan/internal/parse/work_budget.go`) counts steps: a syntax node evaluated, a statement walked, a field
+joined, a dependency or evidence item copied. Each walk of an entry has its own.
 
-| Method | Meaning |
-| --- | --- |
-| `Spend(n int) bool` | Count `n` steps. Outside a followed region it charges today's walk, which has the whole budget. Inside a followed region it charges the allowance. False when the counter it charges is used up |
-| `Follow() (end func(), ok bool)` | Opens a followed region, if the allowance is not used up. Every later specification calls it before it enters code that today's walk does not enter, and calls `end` when it leaves |
-| `Steps() (walk, followed int)` | For tests and the developer output |
+- **First walk.** Today's counters and limits stay as they are (24 helper calls in JavaScript and Python, 256 in PHP, the node limit of
+  JavaScript). The budget only stops code that today's walk itself cannot finish. Then the current expression returns its arguments'
+  dependencies with `unknown` and the gap `work_limit`; no further helper or callback is entered (records inside them are a named
+  loss, [contract, section 9](../contract.md#9-exceptions-and-replaced-code)); the remaining statements of the handler, with the
+  bodies of branches and loops, are read once without joining states, so operations written in the handler still give a record. The
+  entry gets one `work_limit` gap; it blocks Protected. Python and PHP already use `work_limit` for their helper limit
+  (`langpy/calls.go:243`, `langphp/calls.go:757`), and the families treat it as a reading limit; JavaScript gets the same kind.
+- **Second walk.** Its own budget of the same size and its own helper counters (256 calls, depth 8). At a limit, the followed code stops
+  and, from [04](04-visible-stops.md) on, leaves an `unfollowed` stop.
+- **The number.** The implementer measures the steps of each entry of all saved applications for each language. The budget is the larger
+  of 200,000 and four times the largest; if that is above 2,000,000, stop and ask, because the cause is then a slow walk. The constant
+  cites the measured figures.
 
-- One step: a syntax node evaluated, a statement walked, a field joined, a dependency or evidence item copied.
-- One budget belongs to one entry and invocation. It is created where the flow is created (`langjs/route_analysis.go:93-95` and the
-  other `flow{...}` literals, `langpy/flow.go:127-128`, `langphp/entries.go:70`) and shared by clones, forks, branches, helpers and
-  side walks.
-- **Today's walk** charges the whole budget. **New following**, from every later specification together, charges one shared
-  allowance of half the budget. When the allowance is used up inside a region, the region stops: the call keeps today's value and, from
-  [04](04-visible-stops.md) on, the entry gets an `unfollowed` stop with reason `work_limit`. Today's walk then goes on with its own
-  counter, so new following can never cut a record that today's walk gives.
-- The existing limits for helper calls (24 in JavaScript and Python, 256 in PHP) stay in this change.
+### 4.3 Two walks and the merge
 
-### 4.3 When the whole budget of today's walk is used up
+**Where the walks start.** One runner in each language wraps the creation of an entry's flow and calls it twice:
 
-This happens only for hostile code that today's walk itself cannot finish.
+| Language | Entry walks | Records written to |
+| --- | --- | --- |
+| JavaScript | `analyzeHTTPHandler` (`langjs/route_analysis.go:93-109`), and the entry flows of `graphql_inputs.go:40`, `grpc_inputs.go:50`, `next_handlers.go:454`, `next_gssp.go:120`, `next_stages.go:38` | `f.uses`, then the report |
+| Python | `analyze` (`langpy/flow.go:106-150`) | the report directly (`addUse`, `langpy/flow.go:200-208`) |
+| PHP | `analyzeEntry` (`langphp/entries.go:62-80`), Symfony controllers (`langphp/symfony_entry.go:18,29`) | the report directly (`langphp/flow.go:70-81`) |
 
-- The current expression returns the broad fallback: its arguments' dependencies, `unknown`, and the gap `work_limit`.
-- No further helper or callback is entered. Records inside helpers called after this point are lost; the entry's `work_limit` gap
-  says so. This is a named loss of [contract, rule 1.2](../contract.md#1-invariants).
-- The remaining statements of the handler are still read once, with the environment at the stop. The bodies of branches and loops are
-  read too, but without joining states: a name assigned in a branch gets its old value combined with the new one (dependencies of both,
-  `unknown`). Operations written in the handler, also inside an `if`, still give a record.
-- That last pass has its own allowance of one step for each syntax node of the handler.
-- The entry gets one `work_limit` gap. Records keep it; it blocks Protected as today.
+**The second walk runs** only for an entry in which the first walk noted a form that a later specification handles. Each later
+specification adds its forms to one list (a stop at a helper limit, a function passed as a value, a choice statement, a loop element,
+a method of a project class, a binding gap). The note changes nothing in the first walk.
 
-**Gap name.** Python and PHP already use `work_limit` for the helper limit (`langpy/calls.go:243`, `langphp/calls.go:757`), and the
-families treat it as a reading limit (for example `langphp/command.go:149`). 03 reuses that kind with a detail that names the entry
-budget. JavaScript gets the same kind; its `helper_call_limit` stays where it is.
+**State outside the flow.** The first walk is today's walk and writes as today. The second walk must not reach any of it:
 
-### 4.4 The number
+| State | Examples | Second walk |
+| --- | --- | --- |
+| Report: records, gaps, invocation inputs | `out.Uses`, `out.Gaps`; Python appends inputs to the invocation context (`langpy/input_adapters.go:21-33`) | a scratch report with a copy of the entry's invocation context; only the merge writes back |
+| Tables that finishing stages read across entries | JavaScript `storageWrites`, `pollutionWrites`, `owned`, `credentialDest`, `tokenMap`; Python and PHP `inputs`, `responses`, `sessionWrites`, `storedOnly`, `writes`, PHP `authzChanges` | a shadow copy that nothing reads. What the second walk would add there (a stored value written in a followed callback) is not used in this plan |
+| Caches and memo tables | JavaScript `witnessPlans`, model and origin caches; Python and PHP summary witnesses | keyed by walk, so the second walk of one entry never feeds the first walk of the next |
+| Entries, registrations, IDs | created before the walks | unchanged |
 
-The implementer measures the steps of each entry on all saved applications and reports median, 99th percentile and maximum for each
-language. The budget is the larger of 200,000 and four times the maximum. If four times the maximum is above 2,000,000, stop and ask:
-the cause is then a slow walk and not the size of the code. The value is one constant with the measured figures in its comment.
+The implementer lists every write outside the flow that the race detector or a read of the code finds, and the pull request shows the
+list. A test runs two entries whose second walks would change a shared table and checks that the first walks of both are unchanged.
 
-### 4.5 The slow helper calls in Python
+**The merge** (`parse.MergeWalks`, one function for the three languages). Record IDs are made of invocation, file, position and a
+suffix (`use:<invocation>:<file>:<byte>[:<kind or family>]`, for example `langpy/flow.go:206`, `langphp/flow.go:81`,
+`langjs/flow.go:1200`), so the same operation has the same ID in both walks.
 
-Five helpers that call each other four times each take over 40 seconds in Python. The cause was not isolated. Profile it first.
-Expected, not proven: the prepared helper plans evaluate arguments again at each level (`langpy/summary_witness.go`). Fix it there if
-so. The budget alone is not an accepted answer, because it would drop records.
+- A record of the first walk stays byte for byte.
+- A record of the second walk with the same ID and kind adds the sources that the first walk's record lacks to an optional saved list
+  `added_dependencies`. They are shown in the HTML report and the Agent packet and are not sent, so the request and the answer of the
+  record do not change. If an added source is a request source, the record cannot be Protected: one check in `applyPolicy` and in both
+  saved-report readers. It never lowers Confirmed. Reason: a value that carries more can move other answers
+  ([following calls](../../../../learnings/detection-generalization/following-calls.md)).
+- **A record without any source in the first walk** (no dependency, whatever its kind) takes the dependencies, gaps and evidence of the
+  second walk's record and is judged with them. Today such a record is Review or a practice finding by a scanner rule. The practice
+  finding stays whatever the model answers. Test: a record of each family without a source, with a request source added by the second
+  walk: it is sent, and a practice finding is never lost.
+- A record of the second walk with no match is added and judged as any record.
+- Entry gaps and `unfollowed` stops of the second walk are added to the entry; the first walk's gaps stay.
+- Nothing is removed, replaced or shortened.
 
 ## 5. Design decisions
 
 - **D-1. Steps, not seconds.** *Why:* the same source must give the same report on every machine. *Rejected:* a time limit.
-- **D-2. Remove copies first, then limit.** *Why:* with equal items kept once, the search page is cheap and no record changes.
-- **D-3. One budget for the entry, not for the function.** *Why:* the cost appears across helpers. A limit for each function
-  multiplies.
-- **D-4. One shared counter for new following, beside the counter of today's walk.** *Why:* with one budget for everything, later
-  following would use up the steps and cut records that today's walk gives later in the handler. A reserve that is only checked before
-  a region is entered does not help, because a region entered just below it can spend the rest. *Rejected:* one counter for each later
-  specification, which multiplies.
+- **D-2. Remove copies first, then limit.** *Why:* with equal items kept once, the forms of section 6 are cheap and no record changes.
+- **D-3. Two walks and a merge.** *Why:* three review passes found a new way for following inside today's walk to cut or settle a
+  result of today. A separate walk with its own state cannot. *Rejected:* a protected allowance inside one walk (review 2), rules for
+  each form (reviews 1 and 2).
+- **D-4. Added sources saved, not sent.** *Why:* a request that changes can lower a Confirmed record. *Rejected:* sending the merged
+  record.
 
 ## 6. Cost
 
-### Measured today
+### Times of the forms today
 
 Wall time of one offline scan, scanner built from `origin/stage` at `85ba6329`, one handler, *n* statements of the form in a row,
 each extending the operand of a command (in the second row: unrelated statements after one unresolved call). A dash means the form does
@@ -132,69 +148,75 @@ are appended at each merge: Python guards and value gaps and evidence, PHP value
 the code; pattern 11 used another `if` form and saw 7.4 seconds for Python at 24. A Python `match` is fast today only because it is not
 walked as a choice; after [05](05-branch-paths.md) it joins like `switch`, so 05 has its own step tests.
 
+### Share of the handler walk
+
+CPU profile of one offline scan, scanner built from `origin/stage` at `85ba6329`:
+
+| Application | Language | Scan | Handler walk | Of which the value walk |
+| --- | --- | ---: | ---: | ---: |
+| The largest saved application | JavaScript | 36.7 s | 31% (`analyzeHTTPHandler`, with the Express access chain) | 15% (`flow.statements`) |
+| A PHP application | PHP | 1.7 s | 46% (`analyzeEntry`) | 45% |
+| A Python application | Python | 3.8 s | 33% (`pythonSet.analyze`) | 32% |
+
+A second walk of every entry adds at most the value walk; the contract's time limits follow from that.
+
 ### After 03
 
 | Walk | Bound |
 | --- | --- |
-| *n* statements of any form above | at most *n* merges, each over lists of at most 64 gaps, 128 evidence items and the guards of each source once |
-| Helper calls | calls to the power of depth, up to the call limit, and at most the budget |
-| Removing equal items | one map for each merge |
+| *n* statements of any form above | at most *n* merges, each over at most 64 gaps, 128 evidence items and the guards of each source once |
+| Helper calls | as today in the first walk; at most the budget in both |
+| The second walk | at most once for each entry, only after a noted form |
 
 ## 7. Tests
 
-Each row at three sizes; steps grow at most 2.5 times for each doubling, and the record keeps all sources up to the limits.
+Each form at three sizes; steps of each walk grow at most 2.5 times for each doubling, and the record keeps all sources up to the limits.
 
 | Test | JavaScript/TypeScript | Python | PHP |
 | --- | --- | --- | --- |
-| 10, 20, 40 and 80 sequential `if` that extend the operand of a command; 40 `if` with nested `if`; an else-if chain of 40; 40 `if` that each assign a field | yes | yes, with `elif` | yes, with `elseif` |
-| One unresolved package call on the value, then 10, 20, 40 unrelated `if` | yes | yes | yes |
-| 16 and 32 `try` with `except` or `catch` | yes | yes | yes |
-| 16 and 32 `switch` with `default` | yes | does not exist | yes |
-| 16 and 32 `if` around a helper call; 16 loops over a request list | yes | yes | yes |
-| Five helpers, each calling the next 4 and 16 times | record kept | record kept | record kept |
-| A handler over the whole budget with one direct command at its end and one inside an `if` after the stop | both records, with `work_limit`, not Protected | same | same |
-| A test-only follower that opens a region, uses the whole allowance, then a direct command in the handler | the command's record equals the record with no follower | same | same |
-| Two branches that carry the same gap, evidence and guard | kept once | kept once | kept once |
-| A guard and a sink binding on a value at the limit | still there | still there | still there |
-
-Package tests: `work_budget_test.go` in `parse`, `work_test.go` in each language package. The race test covers a scan with the three
-languages at once.
+| 10, 20, 40, 80 sequential `if`; nested `if`; an else-if chain of 40; 40 `if` that each assign a field | yes | yes | yes |
+| One unresolved call on the value, then 10, 20, 40 unrelated `if` | yes | yes | yes |
+| 16 and 32 `try`; 16 and 32 `switch` with `default`; 16 and 32 `if` around a helper call; 16 loops over a request list | yes | yes, no `switch` | yes |
+| 70 dependencies, only the last from the request; 65 gaps with one `python_call_unresolved` at the end | source and gap kept | same | same |
+| A handler over the whole first-walk budget, with a direct command at its end and one inside an `if` after the stop | both records, `work_limit`, not Protected | same | same |
+| Second walk switched off | report equal to the parent commit, byte for byte | same | same |
+| A test-only follower that, in the second walk, cleans a value, drops a record, enters 24 helpers inside a callback, and walks a choice statement another way | every first-walk record unchanged; new records and `added_dependencies` only | same | same |
+| Two entries whose second walks write a shared table and a cache | first walks of both unchanged | same | same |
+| A record that gains a request source in the second walk, with stubbed answers at 0.99 | not Protected; a Confirmed stays Confirmed | same | same |
 
 ## 8. Acceptance criteria
 
 | AC | Criterion | Verified by |
 | --- | --- | --- |
-| AC-1 | Step growth for every form of section 7 at or under 2.5 for each doubling; no input exceeds the budget | Tests of section 7 |
-| AC-2 | Each form of the measured table at 24 finishes in at most 2 seconds; the pull request repeats the table with the new times | Measured, in the pull request |
-| AC-3 | Steps of every entry of all saved applications reported for each language; the budget constant cites them | Offline comparison, comment of the constant |
-| AC-4 | No record is lost. Records differ only in repeated gaps and evidence that are now kept once | `recorddiff` |
-| AC-5 | Requests whose text changes only by removed repetition are counted. If any judged request changes, section 9 applies | `recorddiff --requests` |
-| AC-6 | Scan time of the largest saved application is not higher than before | Offline comparison |
-| AC-7 | A record at a limit is never Protected | Tests with a stubbed judge |
-| AC-8 | With the allowance used up by a test-only follower, records of today's walk are equal to those with a budget that never ends | Section 7, test-only follower |
+| AC-1 | Step growth of every form of section 7 at or under 2.5 for each doubling | Tests of section 7 |
+| AC-2 | Each form of the table of section 6 at size 24 finishes in at most 2 seconds; the pull request repeats the table | Measured |
+| AC-3 | Steps of every entry of all saved applications reported for each language; the budget constant cites them | Offline comparison |
+| AC-4 | No record is lost. Records differ only in repeated gaps and evidence now kept once | `recorddiff` |
+| AC-5 | Requests whose text changes only by removed repetition are counted; section 9 applies if any judged request changes | `recorddiff --requests` |
+| AC-6 | Scan time of every saved application is not higher than before, with the second walk off | Offline comparison |
+| AC-7 | The property test of contract rule 1.2 holds for the test-only follower on all saved applications | Property test |
+| AC-8 | The list of writes outside the flow is in the pull request, and each is isolated as section 4.3 says | Review, test of section 7 |
 
 ## 9. Measurement
 
 Changed requests, if any, are sent once: at most 100, including a neutral control on 20. Pass: no finding becomes Review or Protected
-beyond the moves of the neutral control. If more than 100 change, keep the old order and repetition in the request projection and
-remove copies only inside the flow; then no request changes.
+beyond the moves of the neutral control. If more than 100 change, keep the old order and repetition in the request projection and remove
+copies only inside the flow; then no request changes.
 
 ## 10. Documents
 
 [Python support](../../../../../docs/scan/python-support.md) and [PHP support](../../../../../docs/scan/php-support.md): the limits.
 [Request size](../../../../architecture/request-size-and-evidence-relevance.md): one line in its ledger when bytes moved. Scan speed in
-[running scans](../../../../../docs/scan/running-scans.md#scan-speed).
+[running scans](../../../../../docs/scan/running-scans.md#scan-speed). [Interpreting results](../../../../../docs/scan/interpreting-results.md):
+what `added_dependencies` means. The findings schema and both readers accept the field.
 
-## 11. What stays specific, and why
+## 11. Size and what stays specific
 
-Nothing. No framework or library is named.
+About 36 counted files: 24 for the joins and the budget, 12 for the runner in three languages, the merge, the saved field, the policy
+check and both readers. Over the warning limit, the merge and the saved field go first in their own pull request. Nothing specific: no
+framework or library is named.
 
-## 12. Out of scope
-
-Deeper helpers and naming what was not read: [04](04-visible-stops.md). A budget for the whole scan.
-
-## 13. Change log
+## 12. Change log
 
 - 2026-12-15 · Drafted. Times measured with the scanner of `e888efd1`.
-- 2026-12-15 · Review 1: two tiers with a reserve; branch bodies read after the stop; `work_limit` reused.
-- 2026-12-15 · Review 2: two counters instead of a reserve; every structure a merge copies or joins listed; guards; measured table.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

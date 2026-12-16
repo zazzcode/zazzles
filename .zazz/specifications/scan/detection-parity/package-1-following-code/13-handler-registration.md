@@ -46,7 +46,7 @@ A **registration** binds a function or class of the project to a path. It has on
 | --- | --- | --- |
 | A decorator on the definition, whose call holds a literal path | `@app.route("/x")`, `@bp.get("/x")`, `@route("/x")` | does not exist in plain JavaScript; TypeScript decorators on class methods wait for issue 237 |
 | A call that receives a literal path and then the callable, by position or keyword | `app.add_url_rule("/x", view_func=f)`, `path("x/", views.show)`, `app.route("/x", "GET", f)` | `app.get('/x', h)`, `router.post('/x', mw, h)` |
-| A table: a list, tuple or mapping literal of such calls or of path and callable pairs, passed to a call, read by a loop that registers, or included under a prefix | `urlpatterns = [path(...), ...]`, `Application([(r"/", Main)])` | `ROUTES.forEach(r => app[r.method](r.path, r.handler))` |
+| A table: a module-level list, tuple or mapping literal whose items are calls into one package, each with a literal text and a project callable, or pairs of a literal text and a project callable; passed to a call, read by a loop that registers, or included under a prefix | `urlpatterns = [path(...), ...]`, `Application([(r"/", Main)])` | `ROUTES.forEach(r => app[r.method](r.path, r.handler))` |
 
 - The callee, decorator or receiver must come from a **package**, traced to its import. Calls of the standard library and functions of
   the project are never registrations. A project function that passes its own parameters on to a registration is followed instead,
@@ -77,8 +77,7 @@ of today.
 ### 4.4 Path, prefix and verb
 
 - **Path shape.** A literal counts as a path when it is empty, starts with `/` or `^`, contains `/`, or holds a placeholder. A text
-  without that shape (Django `path('about', v)`) counts only inside a table of registrations that is a module-level list or is
-  included or mounted elsewhere. This holds for every package, with or without a framework line (lead default, 2026-12-15, open to the
+  without that shape (Django `path('about', v)`) counts only inside a table of 4.1. This holds for every package, with or without a framework line (lead default, 2026-12-15, open to the
   owner's revision).
 - **Prefix.** The path is joined with every prefix on the way: a literal path given to the receiver when it is built
   (`Blueprint(..., url_prefix="/api")`, `APIRouter(prefix="/api")`), or when it or a table is mounted into another
@@ -94,9 +93,9 @@ of today.
   `{name}`, `{name:conv}`, `:name`, `(?P<name>...)`) is a request value from the path, of shape text. What a converter such as `int`
   means comes from the framework line.
 
-What the path shape costs: a registration with a text of another shape outside a table gives no entry by the general rule. Examples are
-Flask `@app.route("")` and Django `urlpatterns.append(path("about", v))`. A known reader of today still reads its own forms (4.7), so
-nothing is lost against today; the comparison lists such forms if they appear.
+What the path shape costs: a registration with a text of another shape outside a table gives no entry by the general rule, such as
+Django `urlpatterns.append(path("about", v))`; no reader finds it today either. Today's readers keep their own forms (4.7), so nothing
+is lost; the comparison lists such forms if they appear.
 
 ### 4.5 What a framework line supplies
 
@@ -144,7 +143,6 @@ module. Pass: all entries come out, with no other code than the line.
 
 | Form | Today | General rule | Stays specific, and why |
 | --- | --- | --- | --- |
-| Flask `@app.route` on an application at module level | entry | same entry | nothing |
 | Flask application built in `create_app()` | none, no gap | entry | nothing: the receiver is followed as a value |
 | Flask Blueprint in another module, with `url_prefix` at build or at `register_blueprint` | entry, correct | same entry | **Line**: in Flask the mount prefix replaces the blueprint's own |
 | Flask `app.add_url_rule("/x", view_func=f)` | none; gap `python_registration_unresolved` | entry | nothing |
@@ -184,7 +182,8 @@ An ordinary call with a text and a function is not a route. A registration needs
    `schedule(Handler(), "/var/log")` (callable first) or `@pytest.mark.parametrize("p", ["/a"])` (no path first).
 5. For a package without a line, the records stay in Review and the report lists such entries apart (13b), so a false entry is visible
    and closes nothing. Known false entries that the rule still gives: a cache `get_or_set("/k1", f)` used with two path-shaped keys, and
-   an event bus decorator `@bus.on("/topic")`. They are tests that expect a Review entry, and the comparison lists any that appear.
+   an event bus decorator `@bus.on("/topic")`, and a package that registers mock handlers for tests by path outside a test directory.
+  They are tests that expect a Review entry, and the comparison lists any that appear.
 
 Test directories are scanned, but no registration in them is an entry: the general rule skips the same paths in every language as the
 Python reader does today (`tests`, `test`, `__tests__`, `test_*`, `*_test.py`; `langpy/entry_adapters.go:419-426`).
@@ -293,8 +292,4 @@ middleware ran. No new connector is added. The fixed registry name in WSGI goes 
 ## 14. Change log
 
 - 2026-12-15 · Drafted.
-- 2026-12-15 · Review 1 and owner's direction: one general rule for entries; framework lines supply only the request object and path
-  parts; Flask, Django and Bottle table; invented framework test; false-entry rules; Bottle decorators; Django in 13c, which waits for
-  the owner's sample; the "nothing found" notice moved to standalone fix S9.
-- 2026-12-15 · Review 2: path shape instead of any literal (lead's decision); Flask mount prefix replaces; renamed entries are a named
-  loss; false-entry examples; conditional and imported tables; WSGI middleware; `on_` on the Falcon line; 13c after the plan.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

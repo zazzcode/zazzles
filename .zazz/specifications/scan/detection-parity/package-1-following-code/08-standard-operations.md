@@ -55,7 +55,7 @@ of a limit. The pull request lists them with counts.
 
 ### 4.3 Standard ways to read the request that are missing
 
-`req.get(name)`, `req.header(name)` and `req.param(name)` in Express; `request.url`, `path`, `full_path`, `view_args`, `data` and `get_data()` in Flask and Quart; `filter_input`,
+`req.get(name)`, `req.header(name)` and `req.param(name)` in Express; `request.url`, `path`, `full_path`, `view_args` and `get_data()` (`data` is a source already, `langpy/values.go:246`) in Flask and Quart; `filter_input`,
 `filter_input_array`, `getallheaders`, `apache_request_headers` in PHP. Each is a row in the input adapter of its connector, with its shape.
 
 ### 4.4 What keeps its limit
@@ -65,10 +65,20 @@ arguments. The gap text of today stays with the reason.
 
 ### 4.5 What changes in the result
 
-- What an inline function returns to `map`, `filter`, `find`, `reduce` or `then` becomes the value of the call, when the whole function was read and contains no call that is unknown. Names bound by the forms of [07](07-bindings-and-objects.md) that the language defines lose the gap `unsupported_binding`. A helper or method of the project keeps today's value.
+- The value of a call with an inline function, when the whole function was read and contains no unknown call. To read it, 08 reads the
+  inline function in the first walk for its return value only, with no records; this is part of the exception. The receiver's sources
+  stay in every case; only the gap and the shape change:
+
+  | Call | Value |
+  | --- | --- |
+  | `map`, `flatMap` | the join of the function's returns and the receiver's sources |
+  | `filter`, `find`, `findLast`, `filter(...)[0]` | the element of the receiver; the function returns a flag |
+  | `reduce`, `reduceRight` | the join of the initial value, the returns and the receiver's sources |
+  | `then` | as [06](06-functions-and-elements.md), section 4.4 |
+
+  A helper or method of the project keeps today's value.
 - A read function leaves no gap. So `judged_limits` becomes shorter, and an answer `data_only` at 0.95 or more can give Protected. That is the intended effect and the risk of this change.
-- Protected needs one more thing from Go: the shape of every request value at the operation is `text`, `number` or `flag`, or the names are limited and their values have such a shape. If a value of shape `any` or `structure`
-  reaches the place, the record stays in Review even with a strong answer. This rule only blocks; it never grants.
+- **Shape rule**, for document database operations only, where a structure can carry an operator: Protected needs the shape of every request value at the operation to be `text`, `number` or `flag`, or the names to be limited and their values to have such a shape. A value of shape `any` or `structure` keeps the record in Review even with a strong answer. SQL with bound parameters is not touched. This rule only blocks. The pull request lists every record that was Protected before and is Review after; pass: none outside document database operations.
 - Nothing is added to the request text. The shapes are saved as evidence and not sent ([standard](../../../../standards/decision-model-requests.md#keep-proven-facts-in-the-record)).
 
 ## 5. Cost and bounds
@@ -84,6 +94,7 @@ No more requests than today; the requests of records with removed limits get sho
 - `dict(request.args)` against `dict(request.json)`; `json_decode($x)` with and without `true`; `(string)` and `(array)` casts in PHP.
 - Document operations, SQL text, command, path and output each once, because all families use the flow.
 - Invented names: a package function called `parse` on an invented package is unknown.
+- Each row of the table of 4.5, with a request receiver and a constant callback.
 - **Vulnerable forms for each effect**: for every effect of 4.1 and each language, one form where the request still controls the operation after the function, such as `JSON.parse` into a document filter or `str.replace` that keeps a quote. These forms go into the paid check of section 8.
 
 ## 7. Acceptance criteria
@@ -93,8 +104,9 @@ No more requests than today; the requests of records with removed limits get sho
 | AC-1 | Every criterion of issue 224 is met: fixtures in both directions, nested names, callbacks (from 06), shadowed names and revivers, no lost evidence on a real application, the effect on other checks listed, a list for Python and PHP, the guide | One row for each in the pull request |
 | AC-2 | No finding of today becomes Review or Protected, and no known vulnerable route becomes Protected. Either blocks the work | Section 8 |
 | AC-3 | No record loses a source | `recorddiff` |
-| AC-4 | The shape rule of 4.5 blocks Protected when an `any` value arrives | Judge tests with stubbed answers at 0.99 |
+| AC-4 | The shape rule of 4.5 blocks Protected when an `any` value arrives at a document database operation, and never touches a SQL record | Judge tests with stubbed answers at 0.99 |
 | AC-5 | A test lists the table of each language and checks that no entry is a package function | Package test |
+| AC-6 | `arr.map(x => 'a')`, `arr.filter(x => x.ok)`, `arr.find(...)` and `arr.reduce(...)` keep the receiver's request sources | Package tests, three languages |
 
 ## 8. Measurement
 
@@ -115,4 +127,4 @@ The request readers of 4.3 belong to connectors: a framework defines what `req.g
 ## 12. Change log
 
 - 2026-12-15 · Drafted. About 28 counted files.
-- 2026-12-15 · Review 1: the application of issue 224 is in the measured set; vulnerable forms for each effect; cap 150.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

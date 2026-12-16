@@ -13,10 +13,10 @@ A password that is stored as one fast digest, or as plain text, is recorded in J
 
 1. **Digest** as a fact of the value: one call of a fast digest of the standard library (`crypto.createHash`, `hashlib`, `md5`, `sha1`, `hash`), also in separate statements (`h.update(x)`, `h.digest()`). It stays on the value through encoding and concatenation, as PHP's `digest` side fact does. Algorithm, salt and repetition as today.
 2. **Plain**: a request value reaches a credential column and passed no digest and no unread function.
-3. **Credential column or field.** Proven by use, in this order: a column that is compared with a digest, with a password check, or together with an account name in a statement whose empty result refuses the login; a field that a password check of the language reads (`password_verify`, `crypto.scrypt`, `crypto.timingSafeEqual`,
+3. **Credential column or field.** Proven by use, as [18](../package-2-records-and-access/18-record-access.md) does, in this order: a column that is compared with a digest, with a password check, or together with an account name in a statement whose empty result refuses the login; a field that a password check of the language reads (`password_verify`, `crypto.scrypt`, `crypto.timingSafeEqual`,
    `hmac.compare_digest`); a framework contract of today. A column name such as `password` is a hint: with a hint only, the record stays in Review.
 4. **Where**: a written or compared slot of 14, a written field of 15.
-5. **Questions**: the two of today. Digests use the contracts of today plus `python-password-digest-v1`. Plain text uses the new contract `plain-credential-v1`: the question `password_input` fits; `hash_strength` gets the answer `stored_as_text` in a new protocol version that only these records use.
+5. **Questions**: the two of today, with no new answer. Plain text is the existing weak-storage check applied to code: today a Symfony hasher `plaintext` is already a fast digest (`analysispacks/account.go:30-38`). A plain value is a `password_hash_candidate` with algorithm `plaintext`. Go settles that no digest was applied, so only `password_input` is asked; the policy treats `plaintext` as Symfony's `plaintext` hasher is treated today. These records take a protocol version of their own; other requests keep their bytes. Digests use the contracts of today plus `python-password-digest-v1`; plain values the contract of their language.
 6. `setDataValue` and the Mongoose `set` option are read as functions of the project's model (06, 07); their special code is removed when the records are equal.
 
 ## 3. Cost
@@ -45,4 +45,4 @@ Symfony's hasher configuration and hasher class: rules in a file and an interfac
 ## 7. Change log
 
 - 2026-12-15 · Drafted. About 26 counted files.
-- 2026-12-15 · Review 1: before 19.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

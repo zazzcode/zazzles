@@ -79,7 +79,7 @@ Linear in the text. At most 16 KB of text, 200 slots and 100 conditions; above t
 | --- | --- | --- |
 | AC-1 | Equal facts for the same statement in the three languages | `TestStatementFactsParity` |
 | AC-2 | What is not certain is `unknown`; no test statement gets a wrong column or table | `TestReadStatement` |
-| AC-3 | The three old readers are gone and their results are equal | Their tests, `recorddiff` with zero differences |
+| AC-3 | Each old reader whose results are equal is gone; a reader whose result differs stays, with the difference listed | Their tests, `recorddiff` with zero differences |
 | AC-4 | No request changes | `recorddiff --requests` |
 | AC-5 | The read is linear: doubling the text at most doubles the steps, plus a fixed part | Step test |
 
@@ -104,4 +104,4 @@ Using the facts in a family; schema files; stored procedures; query builders.
 About 18 counted files.
 
 - 2026-12-15 · Drafted.
-- 2026-12-15 · Review 1: package 2, base `stage`.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

@@ -45,4 +45,4 @@ None. At most 0 more requests in a scan.
 ## 7. Change log
 
 - 2026-12-15 · Drafted. About 16 counted files.
-- 2026-12-15 · Review 1: package 3, after package 1, so it no longer runs beside 10, which is cut.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

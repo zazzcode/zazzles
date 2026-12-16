@@ -35,9 +35,9 @@ package.
 | Package | Goal | Specifications | Pull requests | Paid requests, at most |
 | --- | --- | --- | ---: | ---: |
 | [1 Following code](package-1-following-code/README.md) | Records that vanish today because the scanner stops reading: choice statements, callbacks, loops, objects, helpers, entries registered in a function or another module, scan time | 02 to 09, 11, 13 | 13 | 800 |
-| [2 Records and access](package-2-records-and-access/README.md) | Who may act on a record that the request chooses, for any store and any library | 12, 14 to 18, 29 | 5, and 2 result pages of experiments | 1,000 |
+| [2 Records and access](package-2-records-and-access/README.md) | Who may act on a record that the request chooses, for any store and any library | 12, 14 to 18, 29 | 5, and 2 result pages of experiments | 1,100 |
 | [3 Check families](package-3-check-families/README.md) | The families that Python lacks, and the same rule in all three languages | 19 to 26, 28 | 9 | 810 |
-| [Standalone fixes](standalone-fixes.md) | Small fixes; some are needed before package 1 | S2 to S12 | 10, if none is done before | 180 |
+| [Standalone fixes](standalone-fixes.md) | Small fixes; some are needed before package 1 | S2 to S12 | 10, if none is done before | 150 |
 | [Final validation](90-final-validation.md) | All sample applications, two unseen ones, refreshed samples | 90 | 3 documents | 1,200 to 2,500 |
 
 Order: the standalone fixes that a package needs, then 1, 2 and 3. The experiments of package 2 (17 and 29) change no scanner file and
@@ -57,8 +57,8 @@ may run while package 1 is built, once the owner approves their counts. Each pac
 | 06b section 4.5 split into 06c | A change of its own: four producers read followed functions | Nothing |
 | The table of the earlier session's fix queue | Its items are now in the specifications and standalone fixes | Nothing |
 
-Together: 27 pull requests in the packages and 2,610 paid requests during their work, against 27 and 2,940 in the first draft. The
-standalone fixes add at most 10 pull requests and 180 paid requests; four of them (S9 to S12) are new, from the reviews, the docs audit
+Together: 27 pull requests in the packages and 2,710 paid requests during their work, against 27 and 2,940 in the first draft. The
+standalone fixes add at most 10 pull requests and 150 paid requests; four of them (S9 to S12) are new, from the reviews, the docs audit
 and the lead.
 
 ## Go or decision model?
@@ -80,7 +80,7 @@ Measured in [90](90-final-validation.md) on a frozen scanner. Pass rules are wri
 | Known weaknesses marked Protected | 0 | 0 |
 | Share of wrong findings | first round | not higher |
 | Specific entries in the register | 86 | at most 71 |
-| Scan time of the largest saved application | 38 to 57 seconds | at most 10% higher for each package |
+| Scan time of the largest saved application | 38 to 57 seconds | at most 20% higher for each package ([contract, section 2](contract.md#2-performance)) |
 | A handler with 40 optional filters | does not finish in Python and PHP | under 2 seconds |
 
 Not in this plan: checks that exist in no language, new precise framework connectors, and the topics
@@ -92,7 +92,7 @@ Each package README has its own decisions. These hold for the whole plan.
 
 | # | Decision | Recommendation |
 | --- | --- | --- |
-| 1 | Approve the split into three packages, the cuts above, and paid checks of at most 2,790 requests during the work (2,610 in the packages, 180 in standalone fixes), each specification under its own cap. The final validation (90) needs its own approval | Yes |
+| 1 | Approve the split into three packages, the cuts above, and paid checks of at most 2,860 requests during the work (2,710 in the packages, 150 in standalone fixes), each specification under its own cap. The final validation (90) needs its own approval | Yes |
 | 2 | Records of an unknown framework or library stop at Review | Yes. The source cannot show which value is request data |
 | 3 | Remove old framework code inside a package, once the comparison shows no loss | Yes. Otherwise both ways must be kept up |
 | 4 | One or two worktrees for each package | One: the repository rules want no extra worktree for steps of one task. Finish lane A of a wave, then lane B. Two lanes at once save time and need the owner's word |
@@ -103,7 +103,7 @@ Each package README has its own decisions. These hold for the whole plan.
 | Risk | Answer |
 | --- | --- |
 | A safe-looking conclusion from code that was half read | Contract rule 1.2 and its table of every step that could drop or settle something, tested with the change off and on |
-| Scan time | 03 comes first. Two counters keep today's walk whole. Each specification and each package has a time limit |
+| Scan time | 03 comes first. The second walk runs only where a noted form needs it; its cost is measured in 03. Each specification and each package has a time limit |
 | Too many new Review records | Counts are limited in each specification and reported. Records are not hidden |
 | An experiment fails | The record still shows, with the facts and without a request |
 | A request change moves other answers | A new protocol for each changed record; unchanged requests keep their bytes; neutral control |
@@ -113,7 +113,8 @@ Each package README has its own decisions. These hold for the whole plan.
 
 - 2026-12-15 · Package drafted at the owner's request. Analysis with synthetic offline scans; no paid request, no scanner change.
 - 2026-12-15 · Lead: one worktree as the default; findings of the documentation check and issues 237 to 239 added.
-- 2026-12-15 · Review 1 applied: split into three packages; two budget tiers; exceptions to "following only adds" listed with their
-  own pass rules; 16 writes a new field; 20 before 19; 10 and 27 cut; one general rule for Python entries; gaps of the docs audit
-  added (URL fetches in plain PHP, models declared by a call, Bottle decorators).
-- 2026-12-15 · Review 2: two counters; a table of every step that could settle or drop something; 13c after the plan; 06c; S11 and S12.
+- 2026-12-15 · Review 1: three packages; exceptions to "following only adds" named; 16 writes a new field; 20 before 19; 10 and 27 cut;
+  one general rule for Python entries; gaps of the docs audit added.
+- 2026-12-15 · Review 2: every merge structure listed and measured; 13a path shape (lead); 13c after the plan; 06c; S11, S12.
+- 2026-12-15 · Review 3, lead's decision: two walks and an add-only merge (contract rule 1.2, built in 03) replace the rules against
+  single forms; 15 owns the `operation_kind` request; one rule for old authorization contracts; counts corrected.

@@ -52,4 +52,4 @@ React's way to write raw HTML and the router functions of Next.js, as a connecto
 ## 7. Change log
 
 - 2026-12-15 · Drafted. About 30 counted files.
-- 2026-12-15 · Review 1: the not-applicable status is a named exception with its own pass rule; package 3, lane B.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

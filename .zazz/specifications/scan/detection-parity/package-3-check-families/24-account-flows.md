@@ -44,4 +44,4 @@ The Symfony user provider and Symfony Mailer, as contracts of today. Random sour
 ## 7. Change log
 
 - 2026-12-15 · Drafted. About 30 counted files.
-- 2026-12-15 · Review 1: access from the checks of 16; delivery found by structure.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

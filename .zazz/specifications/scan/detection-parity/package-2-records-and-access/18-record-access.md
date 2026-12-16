@@ -11,16 +11,20 @@ When a request value chooses the record that is read and sent, changed or delete
 
 ## 2. Behavior
 
-1. **When a record is made.** An operation of 15 with action `change` or `delete`, or `read` whose result is sent, and at least one selector with origin `request`. Not for `create`. Not when the only request selector is compared with a credential column together with an account name: that is a login. A search without a
-   selector on an identity, such as `name LIKE ?` on a list, is a record only if a selected or sent column is a credential.
+1. **When a record is made.** An operation of 15 with action `change` or `delete`, or `read` whose result is sent, and at least one selector with origin `request`. Not for `create`. Not when the only request selector is compared with a credential column together with an account name: that is a login. A search whose
+   request selectors are all compared with another operator than `=` or `IN`, such as `name LIKE ?` on a list, is a record only if a
+   selected or sent column is a credential. A **credential column** here is proven by use, without names: it is compared in the same
+   statement with an account name and an empty result refuses the request, or its value is passed to a password check of the language
+   (`password_verify`, `hmac.compare_digest`, `crypto.timingSafeEqual`). [20](../package-3-check-families/20-credential-storage.md) later
+   uses the same proof.
 2. **What Go can settle without a request.** No request selector: no record. An entry that can accept no request: no record. The same operation from several entries with equal checks: one request, shared by digest.
 3. **Kind and facts.** `authorization_candidate` with facet `object_level`, and `data_exposure` for a read. New optional facts: `selected_by`, `other_conditions`, `checks` (from `EntryFacts.Checks` of 16 and the checks inside), each with evidence. Guards of today are filled from them: `ownership_check` in the form `query_scope` for a condition with origin `caller` in the same
    `AND` list, or `result_comparison` for a comparison of the result with the caller.
-4. **Contract.** `record-access-v1`, neutral, with one semantics text that names no library. Records of `php-authorization-operation-v1` and `node-authorization-operation-v1` keep contract and request.
+4. **Contract.** New records take `record-access-v1`, neutral, with one semantics text that names no library.
 5. **Policy.** The table of 17, section 8. In every case: a limit that Go did not read bars Protected; answers that contradict the listed facts are Review; a `Checks` list of 16 that is missing or not `complete` bars Protected. This rule only blocks, and it applies only to the records of this specification. Records of today keep their policy and their reading of `Access`.
 6. **Two claims on one call** are linked as `linkIndependentClaims` does today, so that a repair sees both.
 7. **Moving the old code.** The Sequelize, Mongoose, collection and plain PHP recognizers (`langjs/authorization.go`, `authorization_reads.go`, `langphp/authorization_plain.go`, the Doctrine part of `langphp/authorization.go`) are compared record by record with the general operations. Where the general way finds the same operation with the same
-   guards, the old recognizer is removed and its records keep their old contract only if the measurement says so. Participation (`authorization_participation.go`) and generated endpoints stay.
+   guards, the old recognizer is removed; its records keep their contract (`php-authorization-operation-v1`, `node-authorization-operation-v1`) and request bytes. A move to `record-access-v1` is a later change with its own paid check. Participation (`authorization_participation.go`) and generated endpoints stay.
 
 ## 3. Cost
 
@@ -64,4 +68,4 @@ Ranking and comparison oracles (issue 207); filters of sibling entries; rows rea
 About 45 counted files; split the removal of old recognizers into 18b when it passes 50.
 
 - 2026-12-15 · Drafted.
-- 2026-12-15 · Review 1: the blocking rule for missing checks moved here from 16; models declared by a call; cap 120.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

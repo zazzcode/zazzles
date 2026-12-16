@@ -1,6 +1,7 @@
 # 16 What runs before an operation, and who the caller is
 
-Branch `scan-entry-access`, base `stage` after package 1. Package 2, wave 1, lane B. Pattern 18.
+Branch `scan-entry-access`, base `stage` after package 1. Package 2, wave 1, lane B. Pattern 18. Point 5 of section 3 needs the result of
+[29](29-experiment-package-operations.md); until then such values stay `unknown`.
 Parent: [package 2](README.md) · [shared contract](../contract.md)
 
 The facts are fixed here. How the model uses them is decided by [17](17-experiment-access-and-fields.md), and only
@@ -79,5 +80,4 @@ Whether a check is enough; roles and their order; configuration outside the proj
 ## 9. Change log
 
 - 2026-12-15 · Drafted. About 30 counted files.
-- 2026-12-15 · Review 1: a new field instead of `Access`, because `Access` is in requests and the policy; values from package calls are
-  `unknown` unless 29 classifies the call; moved to package 2.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

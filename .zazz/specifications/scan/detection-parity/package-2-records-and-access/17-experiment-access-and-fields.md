@@ -125,4 +125,4 @@ Nothing. The request names the statement and the project's own code. Records fro
 ## 11. Change log
 
 - 2026-12-15 · Drafted.
-- 2026-12-15 · Review 1: pooled check sets with a size that can decide the rule; its result gates 18 and 19 only; 490 requests.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

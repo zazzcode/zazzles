@@ -1,6 +1,6 @@
 # 07 Bindings, parts and objects
 
-Branch `scan-bindings-and-objects`, base `scan-function-values`. Package 1, wave 4, third. Patterns 4, 5 and 6.
+Branch `scan-bindings-and-objects`, base `scan-callback-producers` (06c also edits `langjs/flow.go`). Package 1, wave 4, last. Patterns 4, 5 and 6.
 Parent: [package 1](README.md) · [shared contract](../contract.md)
 
 ## 1. Capability
@@ -24,17 +24,20 @@ structure of larger applications, so whole layers are unread.
 
 ## 4. Behavior
 
+All of it runs in the second walk of [03](03-work-budget.md). The first walk notes the forms: a write into a part, a binding gap, a
+call on an object of a project class.
+
 ### 4.1 Places
 
 A **place** is a name followed by fields: `o`, `o.a`, `o["a"]`, `o[i]`, `this.a`, `self.a`, `$o->a`.
 
 - **Write**: the field gets the value; the whole gets the dependencies in addition, as `withField` does in JavaScript (`langjs/flow.go:1435-1448`). An index or a key that is
   not a literal writes the field `[]`, "some element".
-- **Read**: what today's reading gives, joined with the field if it is known, and with `[]` if a write with an unknown key happened. A read never gives less than today: a field that the code overwrote with a constant still carries the sources that today's reading gives ([contract, rule 1.2](../contract.md#1-invariants)).
+- **Read**: the field if it is known, joined with `[]` if a write with an unknown key happened. If the whole has no known fields, the dependencies of the whole.
 - A write through an unknown key never removes what is known about other fields.
 - **Methods that write into their receiver**, as the language defines them: `push unshift splice fill set add` and `Object.assign(target, …)`; `append extend insert update
   setdefault add`; `array_push array_unshift` and `$a[] =`. The argument joins the element `[]` or, for a key and value, the field.
-- **Two names for one object**: `b = o` copies the value today. A write through `b` then does not reach `o`. This change adds one step: a name assigned directly from another
+- **Two names for one object**: `b = o` copies the value today. A write through `b` then does not reach `o`. Here a name assigned directly from another
   name shares its place until one of them is assigned again. In PHP this holds for objects only, because arrays are copied by the language.
 
 ### 4.2 Taking apart
@@ -50,7 +53,7 @@ A **place** is a name followed by fields: `o`, `o.a`, `o["a"]`, `o[i]`, `this.a`
 - A bound name gets the known field or element; if unknown, the dependencies of the whole. A default joins.
 - A rest gets everything except the fields that are named beside it.
 - A computed name in a pattern gives all dependencies and the gap of today.
-- The special path for database operations (`noteStoreAlias`) is removed, because the main flow now binds these names. The gap `unsupported_binding` stays on the records that have it, also where the name is now bound: this change adds sources and takes no uncertainty away. [08](08-standard-operations.md) removes the gap for the forms that the language defines.
+- The special path for database operations (`noteStoreAlias`) is removed where the merged records are equal ([contract, section 9](../contract.md#9-exceptions-and-replaced-code)); otherwise it stays.
 - `req['query']['h']` is the same source as `req.query.h`.
 
 ### 4.3 Objects that the code creates
@@ -61,8 +64,7 @@ A **place** is a name followed by fields: `o`, `o.a`, `o["a"]`, `o[i]`, `this.a`
   reach the object of the caller.
 - An object created at module level and used in a handler, the usual service object, runs its constructor once with the values of the module. Request values never enter it: a write during one
   request is not visible to another entry. That stays a stated limit.
-- The **value of a method call** that is followed for the first time stays what it is today, with the sources that the method returns added. Records inside the method and writes to fields are new.
-- Entering a constructor or a method that today's walk does not enter is new following: only inside a followed region of [03](03-work-budget.md), while the allowance lasts; otherwise the stop `work_limit`.
+- The **value of a method call** is what the method returns.
 - **No target**: two classes that may be meant, a class from a package, a method that is replaced at run time, a decorator on the method that is not from the language, or a computed method name. The call
   stays unresolved and leaves the stop record `unresolved_method`.
 - Getters, setters and Python properties run as methods without arguments.
@@ -78,7 +80,7 @@ dependencies, as PHP does with `propsUnknown` (`langphp/calls.go:741-745`).
 | Walk | Cost | Bound | At the bound |
 | --- | --- | --- | --- |
 | Fields of one value | one step for each field copied | 64 fields at one level, 8 levels | later fields join `[]` |
-| Constructor and methods | as helpers | the allowance, depth 8, call limit | stop record |
+| Constructor and methods | as helpers | the second walk's budget, depth 8, call limit | stop record |
 | Superclasses | one look-up for each level | 8 levels | unresolved |
 | Shared places | one map for each function | names of the function | none |
 
@@ -98,7 +100,7 @@ Three languages, with command, SQL text and a file read; a form that does not ex
 | Form | Case |
 | --- | --- |
 | Literal key, variable key, nested key, index, append, then read of the same and of another key | vulnerable; other literal key: safe |
-| Constant written over the request value before use; in one branch only | today's result, no new source; vulnerable |
+| Constant written over the request value before use; in one branch only | no source in the second walk, today's record kept by the merge; vulnerable |
 | Each form of 4.2 in a statement, an expression and a parameter list | vulnerable |
 | Rest without the dangerous field | safe |
 | Value held in the constructor; passed to the method; set by a setter; inherited method; method that overrides | vulnerable |
@@ -113,10 +115,10 @@ Three languages, with command, SQL text and a file read; a form that does not ex
 | AC | Criterion | Verified by |
 | --- | --- | --- |
 | AC-1 | Rows of patterns 4 to 6 have no `now` | `TestParity` |
-| AC-2 | No record is lost. A changed record gains sources and keeps its gaps | Test with the change off and on, `recorddiff` |
-| AC-3 | A field overwritten with a constant on every path gains no new source and keeps the sources of today's reading | Package tests, test with the change off and on |
+| AC-2 | The property test of contract rule 1.2 holds | Property test, `recorddiff` |
+| AC-3 | In the second walk, a field overwritten with a constant on every path has no request source | Package tests |
 | AC-4 | The alias path is gone; its records are equal | `recorddiff` |
-| AC-5 | Steps, times and sizes of the contract hold; the allowance of 03 is not used up on any saved application | Step tests, offline comparison |
+| AC-5 | Steps, times and sizes of the contract hold | Step tests, offline comparison |
 
 ## 9. Measurement
 
@@ -142,4 +144,4 @@ About 34 counted files. Split if it passes 50: 4.1 and 4.2 first, 4.3 second.
 ## 14. Change log
 
 - 2026-12-15 · Drafted.
-- 2026-12-15 · Review 1: a read never gives less than today; constructors and methods spend from the reserve; base is 06b.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

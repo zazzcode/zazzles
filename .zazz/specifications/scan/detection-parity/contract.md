@@ -15,14 +15,26 @@ Every specification in this plan follows these rules. A specification states onl
 1. **Define once, bind per language.** A transfer, operation or fact has one neutral definition and one Go type or table in
    `scan/internal/parse` or `scan/internal/analysis`. Each language package binds its syntax to it. No question, policy or
    recommendation branches on a language, framework, driver or package.
-2. **Following more code only adds** ([standard](../../../standards/scan-design.md#following-more-code-only-adds-records)). Every
-   earlier record stays, with the same or more sources and its gaps, and none moves closer to Protected. A call that is followed for
-   the first time keeps the value it had while it was not followed; only what happens inside it is added. Where a specification
-   could make a value better known, it keeps today's result and adds to it.
-   Every step of this plan that could make a value better known, drop a source, rename an ID or remove a record is in the table of
-   [section 9](#9-steps-that-could-settle-or-drop-something). A step marked **exception** needs its own pass rule, its own paid check
-   and the owner's approval in the decisions of its package. A step marked **named loss** is accepted by `recorddiff` only in the form
-   the table names. Nothing else may make a value better known, remove a source, rename an ID or move a status toward Protected.
+2. **Following more code only adds: two walks and an add-only merge**
+   ([standard](../../../standards/scan-design.md#following-more-code-only-adds-records); lead default, 2026-12-15, open to the owner's
+   revision). [03](package-1-following-code/03-work-budget.md) builds it; every later specification that follows more code, in any package, uses it.
+   - **First walk**: today's walk, unchanged apart from the repairs of 03 that remove equal copies. Its records are today's records.
+   - **Second walk**: the same entry with the new following of later specifications switched on. It has its own counters, caches and a
+     scratch copy of the report and the invocation context, so nothing it does reaches the first walk. It runs only for an entry in
+     which the first walk noted a form that new code handles.
+   - **Merge**: a record of the first walk stays byte for byte, with its sources, gaps, kind and IDs. Sources that the second walk finds
+     in addition for the same operation go into an optional saved list `added_dependencies`: shown, not sent; an added request source
+     bars Protected and changes nothing else. **One case is judged anew:** a record for which the first walk found no source at all. It
+     has no judged result that could get lost, so it takes the sources of the second walk, is sent with them, and counts as a changed
+     record in the comparison and the paid check. A record of the second walk for an operation the first walk did not record is added and
+     judged as any record. What the second walk cannot finish is an `unfollowed` stop. Nothing is removed, replaced, settled or
+     shortened.
+   - The exceptions of [section 9](#9-exceptions-and-replaced-code) settle or rename on purpose, where they are specified, with their
+     own pass rule, paid check and the owner's approval. Code that is replaced is replaced only where the comparison shows equal
+     records and requests.
+   - **One property test** for every later specification: with the second walk switched off, every parity fixture and saved
+     application gives the parent commit's report byte for byte; switched on, every record of the first walk is still there, unchanged
+     apart from `added_dependencies` and from records that had no source.
 
 3. **Known safe forms only.** A rule lists forms whose effect the language or a verified contract defines. Everything else is unknown.
    No rule lists dangerous shapes.
@@ -35,31 +47,31 @@ Every specification in this plan follows these rules. A specification states onl
    chosen per record, and a paid check (section 5). A new saved fact is not sent unless its specification says so.
 7. **Saved reports stay readable** ([saved records](../../../standards/scan-design.md#saved-records-are-contracts)). New saved fields are
    optional. The scanner's report validation and the Agent reader in `agent/internal/codescan` accept them in the same change. Finding
-   IDs, Use IDs and work IDs do not move.
+   IDs, Use IDs and work IDs do not move, except for the renamed entries of section 9.
 8. **No sample in the design.** No application name, route, helper, field or expected label in code, prompt, guide, fixture or
    specification. Only [90](90-final-validation.md), run logs and results pages may name applications.
 
 ## 2. Performance
 
-[03](package-1-following-code/03-work-budget.md) builds the counter. No other specification that walks code is implemented before it
-is merged.
+[03](package-1-following-code/03-work-budget.md) builds the two walks, the merge and the budget. No other specification that walks code
+is implemented before it is merged.
 
 | Rule | Value |
 | --- | --- |
-| Work counter | Every evaluated syntax node, joined field and copied dependency or evidence item spends one step of the entry's budget |
-| Two counters | Code that the scanner walks today has the whole budget and is never cut by later work. New following, from all later specifications together, spends from one shared allowance of half the budget, also for every step inside the code it enters. When the allowance is used up, the followed code stops, the call keeps today's value, and the entry gets an `unfollowed` stop (from 04 on) |
-| Headroom | Each later specification reports, for all saved applications, the largest number of steps of today's walk and of the allowance for any entry. The allowance is not used up on any saved application |
-| Values | At most 64 dependencies, 64 different gaps and 128 different evidence items for one value. Equal items are kept once |
+| First walk | Today's counters and limits (helper calls, depth, node limits) stay as they are. The budget of 03 stops only hostile code that today's walk itself cannot finish |
+| Second walk | Counters of its own: 256 helper calls, depth 8, and its own budget of the same size. At a limit the followed code stops and leaves an `unfollowed` stop (from 04 on) |
+| Work counter | Every evaluated syntax node, joined field and copied dependency or evidence item spends one step |
+| Values | At most 64 dependencies, kept as one path for each distinct source before a second path of any source; at most 64 different gaps, keeping the first gap of every kind; at most 128 different evidence items. Equal items are kept once |
 | Joins | All arms of one statement join once. A join never copies a list without removing equal items |
 | Walks | Each specification names the cost of every new walk in nodes, calls or arms, its bound, and what happens at the bound |
 | Forbidden | A walk whose cost grows with the number of paths, of arm combinations or of nested copies of a value |
 | At a bound | Keep the broad fallback and the gap, continue with the next entry. No crash, no partial report |
-| Scan time | Each specification: at most 3% over its parent on the largest saved application, and at most 1 second more on any other. Each package: at most 10% over the commit it started from. Same machine, best of three |
+| Scan time | The handler walk is 15% of the CPU time of the largest saved application (JavaScript), 33% of a Python one and 46% of a PHP one (03, section 6); a second walk of every entry adds at most that. Each specification: at most 5% over its parent on the largest saved application, at most 1 second more on any other. Each package: at most 20% over the commit it started from on the largest application, and at most 50% or 2 seconds, whichever is larger, on any other. Same machine, best of three |
 | Request size | Median and largest request of each touched family: at most 5% over the commit the package started from, and no record newly over the request limit |
 
 Tests assert counted steps, not time, because [testing](../../../standards/testing.md#6-concurrency) forbids assertions on time. Each
-specification that walks code has a hostile input test: doubling the input raises the steps at most 2.5 times, and the steps stay
-under the budget. The measured wall time goes into the pull request, with a limit of 2 seconds for each hostile input.
+specification that walks code has a hostile input test: doubling the input raises the steps of each walk at most 2.5 times, and the
+steps stay under the budget. The measured wall time goes into the pull request, with a limit of 2 seconds for each hostile input.
 
 ## 3. Tests
 
@@ -71,13 +83,16 @@ under the budget. The measured wall time goes into the pull request, with a limi
 - **Invented names.** Each family has rows in which the framework, driver or ORM has a name that occurs nowhere in `scan/` outside
   test files. The operation is still recorded where the source shows it, at least as Review. A test checks that the invented names do
   not occur in `scan/` outside test files.
-- **Change off and on.** Each step that follows more code has a switch that only tests can set. A property test scans generated forms
-  with the switch off and on and checks rule 1.2 for every record. With the switch off, the result equals the parent commit.
-- A form that a language does not have is a row marked "does not exist", not a missing row.
-- Unit tests sit beside the code in the language package. The judge is stubbed. No test calls a model.
-- Negative tests prove rule 1.2: a shadowed name, a reassigned function, an unreadable part and a reached bound keep today's result.
+- **Change off and on.** The property test of rule 1.2 runs for every specification that adds following, on the parity table and the
+  saved applications.
+- Unit tests sit beside the code in the language package. The judge is stubbed. No test calls a model. A form that a language lacks is a
+  row marked "does not exist".
 
 ## 4. Offline comparison
+
+**Saved applications** are the pinned sources in `src/` of the evaluation folder ([90, section 2](90-final-validation.md#2-the-evaluation-folder)),
+scanned without a model with its `free.sh`. The two applications of [90, section 5](90-final-validation.md#5-applications-that-nobody-has-seen)
+are never opened or scanned before that section.
 
 Before the review, and again after the last fix:
 
@@ -85,8 +100,7 @@ Before the review, and again after the last fix:
 2. Scan all saved applications without a model. Compare with `tools/recorddiff` of [02](package-1-following-code/02-parity-table.md):
    lost, new, changed.
 3. **No record may be lost.** The only accepted losses are a field validation record whose field now reaches a query that names it,
-   and the exceptions and named losses of [section 9](#9-steps-that-could-settle-or-drop-something). Each new and changed record is
-   grouped by cause and explained.
+   and the exceptions of [section 9](#9-exceptions-and-replaced-code). Each new and changed record is grouped by cause and explained.
 4. Request digests of families and languages that the specification does not touch are equal.
 5. Report steps, scan time and request sizes against section 2.
 
@@ -148,44 +162,21 @@ and [measuring a change to a request](../../../standards/decision-model-requests
 A reader who finds that a cited line says something else opens the line, corrects the specification in place and adds a dated line to
 its change log. A correction that changes behavior, limits or a pass rule goes to the owner first.
 
-## 9. Steps that could settle or drop something
+## 9. Exceptions and replaced code
 
-Every specification was read once with one question: which step could make a value better known, drop a source, rename an ID or
-remove a record? "Equal only" means that old code is replaced only where the offline comparison shows equal records and requests;
-otherwise the old code stays.
+Every specification was read for steps that could make a value better known, drop a source, rename an ID or remove a record. Any
+following that a later specification adds runs in the second walk of rule 1.2 and cannot do so. The rest is here.
 
 | Spec | Step | Handling |
 | --- | --- | --- |
-| 02 | none (tests and a tool) | |
-| 03 | Equal gaps and evidence kept once: request bytes change, no source is dropped | counted; paid check of 03 |
-| 03 | At most 64 different gaps on a value: later gaps fold into `gap_limit`, which blocks Protected | named loss: folded gaps |
-| 03 | Today's walk uses up the whole budget: records inside helpers called after the stop are lost | named loss: hostile code only, entry gap `work_limit` |
-| 04 | Calls that today's walk does not enter (depth, call count) | none: they keep today's value |
-| 05 | The state before the statement leaves the join when a default exists | none: only in Python, where today's walk keeps no such state |
-| 05 | Code after arms that all leave | none: it keeps today's state |
-| 06a, 06b | Loop elements and callback bodies | none: sources only grow |
-| 06c | Guards found inside followed functions | none: added only to new records |
-| 06b, 07 | Mongoose callbacks (`modelCallback`), the database alias path (`noteStoreAlias`) removed | equal only |
-| 07 | A field overwritten with a constant | none: a read gives today's result plus the field |
-| 08 | Read standard functions get a known result and lose their gap; the shape rule | **exception** |
-| 09 | none (marks only add) | |
-| 11 | A value that can only be a listed literal loses its request source; the tested value of PHP `match` stops being a source | **exception** |
-| 12 | A local module with a package's name is no longer that package: records it gave are removed | named loss: each listed with its module |
-| 12 | Comparison of callee text replaced by references | equal only |
-| 13a | Entries whose path or verb is wrong today get the right one (Django `include`, Bottle verb text): entry name, IDs and requests change | **exception** and named loss: matched by handler position, records equal apart from IDs |
-| 13a | Today's readers replaced by the general rule | equal only |
-| 13b | none (new entries in Review) | |
-| 14, 15, 16 | none (no record and no request changes) | |
-| 17, 29 | none (no scanner change) | |
-| 18 | Old recognizers of record access replaced by the general operation | equal only; a record that moves to `record-access-v1` keeps its old contract unless the paid check of 18 passes |
-| 19, 20, 21, 22, 24 | ORM lists, model setters, whole-argument and ORM response readers, cookie readers, finder lists replaced | equal only |
-| 23 | none (JavaScript keeps its contract and bytes) | |
-| 25 | A path whose only source is a reply from a fixed or configured address is capped at Review; PHP stops treating the address of a request as the content of its reply | **exception** |
-| 26 | A guard for file name functions that can lead to Protected | **exception** |
-| 28 | Records on media attributes set to not applicable | **exception** |
-| S2 | Records move away from Protected | none: allowed direction |
-| S7 | `compile` records whose result is never run are removed | named loss: each listed |
-| S10 | Plain PHP URL functions record SSRF; the path record of a fixed remote address stays | none |
-| S11 | Deployment records in every project; PHP record IDs name file, line and check | none |
-| S12 | Records that came only from a dead `exports` write are removed | named loss: each listed |
-| S3, S5, S6, S8, S9 | none | |
+| 03 | Equal gaps and evidence kept once; limits on dependencies and gaps (section 2) | Request bytes change, no source is dropped; paid check of 03 |
+| 03 | The budget stops hostile code that today's walk cannot finish: records inside helpers called after the stop are lost | Named loss, entry gap `work_limit` |
+| 08 | Read standard functions give a known result and lose their gap; the shape rule | **Exception**, applied in the first walk |
+| 11 | A value that can only be a listed literal loses its request source; the tested value of PHP `match` stops being a source | **Exception**, applied in the first walk |
+| 12 | A local module with a package's name is no longer that package: records it gave are removed | Named loss, each listed |
+| 13a | Entries whose path or verb is wrong today get the right one: entry name, IDs and requests change | **Exception**; matched by handler position, records equal apart from IDs |
+| 25 | A path whose only source is a reply from a fixed or configured address is capped at Review; PHP stops treating a request's address as its reply | **Exception** |
+| 26 | A guard for file name functions that can lead to Protected | **Exception** |
+| 28 | Records on media attributes set to not applicable | **Exception** |
+| S7, S12 | `compile` records whose result is never run; records that came only from a dead `exports` write | Named loss, each listed |
+| 06, 07, 12, 13a, 14, 15, 18 to 22, 24, S6 | Old code replaced: `modelCallback`, `noteStoreAlias`, callee text comparisons, entry readers, the three column readers, the backwards origin search and owner words, record-access recognizers, ORM lists, setters, response readers, cookie readers, finder lists, the WSGI registry name | Only where records and requests are equal; otherwise the old code stays. A record of a removed recognizer keeps its contract and request bytes; a move to a new contract is a later change with its own paid check |

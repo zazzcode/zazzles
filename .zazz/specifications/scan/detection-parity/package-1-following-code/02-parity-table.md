@@ -42,7 +42,7 @@ script outside the repository; a separate session cannot rely on it.
 4. **First content.** Rows of patterns 1 to 9, 12 to 15, 29, 38 and 39 from the catalog's examples, each with a safe and an unclear
    case. Pattern 11 gets rows of the `if` form with at most 16 optional filters, which finish today in every language. Other forms
    take up to 12 seconds at 16 today (`try`, a loop, an unresolved call before unrelated `if`; see the table of
-   [03](03-work-budget.md#measured-today)); they and the hostile sizes belong to 03. Later specifications add the rows of their own patterns.
+   [03](03-work-budget.md#times-of-the-forms-today)); they and the hostile sizes belong to 03. Later specifications add the rows of their own patterns.
 5. **Register of specific entries.** `scan/internal/analysispacks/testdata/specific_entries.json` holds the table of
    [specific code](../specific-code.md): purpose, language, name, file, the literal that names it, and the reason to stay or the
    specification that replaces it. The header holds the total. Only the test reads the file; it is not part of the scanner.
@@ -115,5 +115,4 @@ Changing what the scanner finds. Judged comparisons.
 ## 11. Change log
 
 - 2026-12-15 · Drafted.
-- 2026-12-15 · Review 1: pattern 11 rows limited to 16 filters; how the register test finds names; criteria in order.
-- 2026-12-15 · Review 2: no assertion on time.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

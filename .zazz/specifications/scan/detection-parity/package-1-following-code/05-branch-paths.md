@@ -26,19 +26,17 @@ value is lost when it falls through ([pattern 1](../01-patterns.md#1-choice-stat
 
 ### 4.1 One neutral meaning
 
-A choice statement has a **subject**, ordered **arms** and an optional **default** at any place. Several labels may share one arm. The
-walk lives in each language package, with the same steps:
+The new walk runs in the second walk of [03](03-work-budget.md); the first walk keeps today's reading of choice statements, and a choice
+statement is a noted form. A choice statement has a **subject**, ordered **arms** and an optional **default** at any place. Several
+labels may share one arm. The walk lives in each language package, with the same steps:
 
 1. Evaluate the subject once.
 2. Walk the arms in source order. An arm starts from the state before the statement. If the arm before it can fall through, the arm
    starts from the join of that state and the end state of the arm before it.
 3. An arm ends by `break`, by `return` or `throw`, by leaving the loop around it, or by reaching its end.
 4. After the statement comes the join of: the state at each `break`; the end state of the last arm if it is reached; and the state
-   before the statement. JavaScript (`langjs/flow.go:440`) and PHP (`langphp/control.go:450`) always join that state today, so it
-   stays in the join, also with a default. Python leaves it out when a pattern that always matches exists, because today's walk
-   keeps no such state either (each arm overwrites the last).
-5. If no arm reaches the code after the statement, that code is still read with **today's state** for it, and the result of step 4 is
-   added. A value that is wrong at run time is then kept, never lost ([contract, rule 1.2](../contract.md#1-invariants)).
+   before the statement, unless a default or a pattern that always matches exists.
+5. If no arm reaches the code after the statement, the statement ends the path, as an `if` with two leaving branches does.
 6. All states join **once**, with the join that the language already uses for `if`.
 
 | Point | JavaScript/TypeScript | Python | PHP |
@@ -64,18 +62,14 @@ walk lives in each language package, with the same steps:
 | A literal, a dotted name | nothing is bound |
 | Anything else | every name in it gets all dependencies of the subject and the gap `python_pattern_unresolved` |
 
-### 4.3 What does not change here
+### 4.3 Details
 
-- The gap `unsupported_control_flow` and the evidence `control_statement` of JavaScript stay on the records that have them today. No
-  arm condition is sent, so no request of an unchanged record changes.
-- PHP keeps its arm conditions and `switchFeasible`. An arm that cannot be reached contributes nothing and passes nothing on.
-- The tested value of a PHP `match` is wrongly part of the result today. This change only adds, so the false source stays here, and
+- No arm condition is sent; evidence for each arm is out of scope.
+- PHP keeps its arm conditions and `switchFeasible`: an arm that cannot be reached contributes nothing and passes nothing on.
+- The tested value of a PHP `match` is wrongly part of today's result. The first walk keeps it, so the merged record keeps it, until
   [11](11-fixed-choices.md) removes it.
-
-### 4.4 When unsure
-
-A jump that the walk does not understand, such as `break label` to an outer statement, counts as both leaving and reaching the code
-after the statement, and leaves the gap of today. A syntax error inside keeps today's reading.
+- A jump that the walk does not understand, such as `break label` to an outer statement, counts as both leaving and reaching the code
+  after the statement, with a gap.
 
 ## 5. Cost and bounds
 
@@ -85,8 +79,8 @@ after the statement, and leaves the gap of today. A syntax error inside keeps to
 | Join after the statement | one join of at most 65 states | 64 arms with a state of their own | later arms are walked in one shared state that started before the statement; gap `choice_arm_limit` |
 | Fallthrough | one join for each arm that falls through | as above | as above |
 
-No walk goes over combinations of arms. Two statements in a row cost twice one statement. The arms are walked today too, so 05 spends
-from today's tier of the budget. More requests for a typical application: 0 to 2, for records that did not exist.
+No walk goes over combinations of arms. Two statements in a row cost twice one statement. A Python `match` joins in the second walk
+like `switch`; the forms of the table of 03 at 24 stay under 2 seconds. More requests for a typical application: 0 to 2, for records that did not exist.
 
 ## 6. Code places
 
@@ -105,17 +99,16 @@ Each row in three languages, and TypeScript once, with a command, SQL text and a
 | Falls through one arm, two arms, into the default, out of a default in the middle | vulnerable (JavaScript, PHP) |
 | `break` before the value is used | no new record |
 | An arm ends with `throw`, another with `return`; the value is used after the statement | vulnerable through the arm that continues |
-| Every arm returns or throws, and code follows | the code after keeps today's records |
 | No default and no match: the earlier value survives | vulnerable |
 | The request only selects the arm; every arm sets a constant | no new source from the subject |
-| An earlier request value, then every arm and the default set a constant | JavaScript and PHP: the earlier source is kept, as today |
+| An earlier request value, then every arm and the default set a constant | the earlier source stays on the merged record |
 | Same field in two arms, one with a request value | vulnerable, both fields kept |
 | Nested `switch` in an `if` and in a loop; `continue` inside | vulnerable |
 | `return` inside an arm of a helper: the helper's result joins all returns | vulnerable |
 | Python: each pattern of 4.2, a guard that calls a command, `case name` as the last arm | vulnerable |
 | PHP `match`: value in the result, a call inside an arm, `match(true)` | vulnerable |
 | Conversion to a number in one arm only | unclear: the other path stays open |
-| A selector that is not a literal label (`case f(x):`) | today's result plus the arm values, gap kept |
+| A selector that is not a literal label (`case f(x):`) | the arm values, gap kept |
 | 64 and 65 arms; 10, 20, 40 statements in a row; nesting of 8 | steps within the contract |
 
 Regression: `TestSwitchAndLoopBodies` and the PHP `switch` tests keep their results.
@@ -125,11 +118,10 @@ Regression: `TestSwitchAndLoopBodies` and the PHP `switch` tests keep their resu
 | AC | Criterion | Verified by |
 | --- | --- | --- |
 | AC-1 | Rows of pattern 1 have no `now` | `TestParity` |
-| AC-2 | A request value that only selects an arm does not become a source of the result | Package tests |
-| AC-3 | No record and no source is lost | Test with the change off and on, `recorddiff` |
-| AC-4 | IDs and requests of records outside choice statements do not change | `recorddiff --requests` |
-| AC-5 | The steps of section 7 stay within the contract | Step tests |
-| AC-6 | The analysis guide no longer says that case bodies are skipped | Review |
+| AC-2 | In the second walk, a request value that only selects an arm does not become a source of the result (PHP `match`: see 4.3) | Package tests |
+| AC-3 | The property test of contract rule 1.2 holds; the Python case `q = 'safe'`, an arm that sets `q` from the request, `case _: cmd = q`, `os.system(cmd)` keeps today's record | Property test, package test |
+| AC-4 | The steps of section 7 stay within the contract | Step tests |
+| AC-5 | The analysis guide no longer says that case bodies are skipped | Review |
 
 ## 9. Measurement
 
@@ -152,5 +144,4 @@ literal can reach in JavaScript and Python; loops ([06](06-functions-and-element
 ## 13. Change log
 
 - 2026-12-15 · Drafted. About 14 counted files.
-- 2026-12-15 · Review 1: shared labels and `throw`; code after arms that all leave keeps today's result; base is 03.
-- 2026-12-15 · Review 2: the state before the statement stays in the join in JavaScript and PHP.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

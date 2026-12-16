@@ -55,4 +55,4 @@ A candidate for each written cookie and the code that reads it back: issue 212 b
 ## 8. Change log
 
 - 2026-12-15 · Drafted. About 36 counted files.
-- 2026-12-15 · Review 1: cookie flags by structure, capped at Review outside a known connector; first in lane A.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

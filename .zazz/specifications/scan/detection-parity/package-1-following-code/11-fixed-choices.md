@@ -30,13 +30,16 @@ A **literal list** here is a list, tuple, set or array literal whose items are l
 | A membership test against a text literal (`x in "abc"`, `"abc".includes(x)`, `strpos`) | nothing proven |
 
 - The proof reads the list from its one definition. A name that is reassigned, or a list that is passed to an unread function, proves nothing.
-- The result is a constant with up to 64 alternatives. The selecting value is kept as `selected_by`, not as a source.
+- A list of at most 256 items is read. The result is a constant with its alternatives: up to 64 are kept by name; a list of 65 to 256
+  items gives a constant with the alternatives "one of N listed literals". The selecting value is saved as `selected_by`, not as a
+  source; it is not sent.
+- The gap `python_comprehension_unresolved` goes from a comprehension whose result this rule proves; any other comprehension keeps it.
 - A membership test as a guard uses the guard kinds that the families have (`finite_allowlist` for a path). Go lists the guard and the model judges it, as today.
 - An existing proof in Python (`langpy/finite_selection.go`) and the PHP tests (`langphp/guards.go`) are the base. JavaScript gets the same.
 
 The tested value of a PHP `match` also stops being a source of the result here (today the default case of `evalNative`, `langphp/flow.go:274`, combines all children): the language defines that only the arm values are returned.
 
-This is a **precision step**, one of the exceptions of [contract, rule 1.2](../contract.md#1-invariants), and the only specification in package 1 that takes sources away. It needs the owner's approval (decision 1 of [package 1](README.md#decisions-for-the-owner)). It is allowed because the whole way was read: the list, the selection and the result. Anything unread on that way keeps the source.
+This is a **precision step**, one of the exceptions of [contract, rule 1.2](../contract.md#1-invariants), and the only specification in package 1 that takes sources away. It needs the owner's approval (decision 1 of [package 1](README.md#decisions-for-the-owner)). It acts in the first walk. It is allowed because the whole way was read: the list, the selection and the result. Anything unread on that way keeps the source.
 
 ## 4. Cost
 
@@ -64,4 +67,4 @@ Nothing.
 ## 8. Change log
 
 - 2026-12-15 · Drafted. About 18 counted files.
-- 2026-12-15 · Review 1: a text literal is not a list.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

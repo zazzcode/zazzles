@@ -46,4 +46,4 @@ One table line for each package and one text for each query language. The method
 ## 7. Change log
 
 - 2026-12-15 · Drafted. About 24 counted files.
-- 2026-12-15 · Review 1: first in package 3.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

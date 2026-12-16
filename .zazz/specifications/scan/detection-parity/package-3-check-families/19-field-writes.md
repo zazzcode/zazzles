@@ -46,4 +46,4 @@ Three Symfony mappings whose rules live in metadata that is not read. finale-res
 ## 7. Change log
 
 - 2026-12-15 · Drafted. About 30 counted files.
-- 2026-12-15 · Review 1: after 20, which proves the credential fields; models declared by a call.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

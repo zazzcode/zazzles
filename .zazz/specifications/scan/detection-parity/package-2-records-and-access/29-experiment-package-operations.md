@@ -73,4 +73,4 @@ Cost if it passes: expected 5 to 25 more requests for a typical application, les
 ## 8. Change log
 
 - 2026-12-15 · Drafted.
-- 2026-12-15 · Review 1: the known-library measure is pooled; lists stay while the cap at Review holds.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

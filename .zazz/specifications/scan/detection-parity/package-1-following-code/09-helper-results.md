@@ -16,15 +16,17 @@ Reached by a destructured name or in the same file, such a helper gives a value 
 
 ## 3. Behavior
 
+Marks are carried in the second walk of [03](03-work-budget.md); the first walk notes a helper whose result comes from an unmodeled
+call. Code: JavaScript `langjs/flow.go:1351` (`unknown_call_result`), Python `langpy/calls.go:195-204` (`python_call_unresolved`, the
+arguments combined), PHP `langphp/calls.go:356-364` (`php_call_unresolved`).
+
 1. **Unknown result.** The result of a call that is neither modeled nor followed carries: the dependencies of its arguments and receiver, `unknown`, and the mark `unmodeled_result` with the position of the call. The mark is a fact about
    where the value comes from and not a claim that it is unsafe.
 2. **The mark travels** like a dependency: through assignment, fields, joins, `await`, promises, returns and callbacks. A value holds at most 16 marks, then one mark "more".
-3. **Helper return.** The result of a followed helper keeps today's value. The marks of its returns, and the sources of the marked calls, travel beside it as a flat set and not with the structure of the arguments.
+3. **Helper return.** The marks of its returns, and the sources of the marked calls, travel beside it as a flat set and not with the structure of the arguments.
 4. **Output of a marked value.** An output of a value that has a mark and no other source gives the record that a direct call gives today: origin `unmodeled_result`, Review, not sent to the model unless the family's evidence gate of today allows it.
 5. **No narrowing.** No rule lists what a callback or an argument may contribute. The only results without a mark are values the scanner read completely: constants, modeled operations, effects of 08.
-6. **Calls followed before keep their value** for records that exist today. If a value gains marks and an existing record would lose precision by them, the mark is kept beside the value and only used for outputs that have no
-   record today.
-7. **Python and PHP**: first settle by test whether the loss exists. Python and PHP combine the arguments of an unknown call into its result, so the case is a call without request arguments, such as `cursor.fetchall()` in a helper of another module. The same three rules apply.
+6. **Python and PHP**: first settle by test whether the loss exists. Python and PHP combine the arguments of an unknown call into its result, so the case is a call without request arguments, such as `cursor.fetchall()` in a helper of another module. The same three rules apply.
 
 ## 4. Cost
 
@@ -58,4 +60,4 @@ Linking the rows to the statement that wrote them.
 ## 9. Change log
 
 - 2026-12-15 · Drafted. About 16 counted files.
-- 2026-12-15 · Review 1: pull request 231 is merged; base and wave updated.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

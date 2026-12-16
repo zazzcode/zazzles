@@ -54,7 +54,7 @@ On `stage` after the last merge, against the commit where the package started:
 
 1. Offline comparison of all saved applications. Pass: no lost record except those the specifications name (old readers replaced record
    by record; records of 25, 26 and 28 that change status by their own rules); each new record grouped by cause.
-2. Scan time of the largest saved application at most 10% higher.
+2. Scan time within the package limits of the [contract](../contract.md#2-performance).
 3. Judged check of new and changed records only, at most 60 requests. Pass: the standard pass rule.
 4. The register of specific code has at most 71 entries, or the lead explains each extra one.
 
@@ -85,5 +85,5 @@ Start: tell me the state in five sentences with the agents table for wave 1, the
 
 ## Change log
 
-- 2026-12-15 · Package formed from review 1: 20 before 19; 22 and 23 first; 26 runs after package 1, and 10 is cut, so the two never
-  run together; 27 cut.
+
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

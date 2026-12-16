@@ -45,4 +45,4 @@ At most 80 requests, half of them safe forms, standard pass rule.
 ## 7. Change log
 
 - 2026-12-15 · Drafted. About 32 counted files.
-- 2026-12-15 · Review 1: package 3; the error message alone is not recorded, because no language has that check.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

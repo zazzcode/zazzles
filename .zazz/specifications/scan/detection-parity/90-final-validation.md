@@ -118,9 +118,9 @@ is the same as the scanned commit, it has its own attack tests, a licence and a 
 | AC-3 | Old and new are counted by the same rule, and each changed row has a cause |
 | AC-4 | `capital` was scanned once, with the frozen build, and its key is older than the scan |
 | AC-5 | Every claim names application, language, judge and number. What was not measured is listed |
-| AC-8 | The pass rules of section 4, step 6, are in the run log before the first request of step 3 |
 | AC-6 | Sample exports are equal to a second export from the same JSON |
 | AC-7 | The summary names the repair candidate and the owner's next decision |
+| AC-8 | The pass rules of section 4, step 6, are in the run log before the first request of step 3 |
 
 ## 10. Cost
 
@@ -129,4 +129,4 @@ About 1,200 to 2,200 requests for the twelve and up to 150 for each unseen appli
 ## 11. Change log
 
 - 2026-12-15 · Drafted at the owner's request to move the remaining sample work into this package.
-- 2026-12-15 · Review 1: last wave of the whole plan; each package has its own validation.
+- 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.

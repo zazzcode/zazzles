@@ -83,16 +83,40 @@ def application(environ, start_response):
     return page(environ, start_response)
 ```
 
-Each item of the table is one entry, and the handler of that item is followed. The application is a function at module level with two
-parameters that calls the second one or passes it on. The table may have any name. It stands in the same or an imported module, and is
+Each item of the table is one entry, and the handler of that item is followed. The application is a function at module level that can
+be called with two arguments: further parameters have a default. It calls the second parameter, under this or another name, or hands it
+to a handler, also as a keyword argument. The table may have any name. It stands in the same or an imported module, and is
 a dictionary of functions, or a dictionary whose values are dictionaries or lists of functions, or of names that a function of the
 project turns into a function. The path may be split, stripped or passed to a function of the project first. `environ["QUERY_STRING"]`,
-`environ["PATH_INFO"]` and the same names with `environ.get` are request values.
+`environ["PATH_INFO"]` and the same names with `environ.get` are request values. When another function can run instead, as in
+`PAGES.get(path, missing)`, it is followed in each entry too. If it cannot be followed, the entry has the gap
+`python_dispatch_unresolved`.
 
-Other WSGI applications give no entry but the report gap `python_wsgi_paths_unresolved`: for example one that only tests the path with
-`if`, or whose table is filled at run time. A table with a key or a value that cannot be read gives its other items and the same gap.
-Items that are added after the table's definition, and handlers that are decorated, lambdas or classes, are not read. An application
-class or a function inside another function gives neither an entry nor a gap.
+**The start of a path can be missing.** The path of an entry is the key of the table. A start such as `/api` is added only when the
+application compares it as a text in a condition around the read, or in an earlier `if` that returns: `path.startswith("/api/")`,
+`parts[0] == "api"`, `parts[0] != "api"` or `case "api"`. It is missing when:
+
+- a web server or another application adds it;
+- a function checks or removes it and returns the rest;
+- the code compares it with a value that is not a plain text;
+- it has two parts that are compared one after the other: only the first one is added.
+
+The report gap `python_wsgi_paths_unresolved` at the application says that paths have no entry:
+
+- No path is found: the application only tests the path with `if`, its table is filled at run time, is a list of pairs or a local
+  variable, or it reads the path with a library, as in `Request(environ)`. Its handlers have no gap of their own.
+- Only a part is listed: a key or a value of the table cannot be read, other code handles a path beside the table, such as
+  `if path == "/admin"`, a function that gets the path is more than four calls away, or one table is read under two starts.
+- The table can change after its definition, as with `PAGES["/show"] = other`. The change is not read, so a listed path can have another
+  function. The entries of this table have the same gap.
+
+Decorated functions, lambdas and classes as handlers are not read. These applications give neither an entry nor a gap:
+
+- an application class, or an application inside another function;
+- a function that takes both parameters as `*args`;
+- a function that gives `environ` to a library, when its file names neither `start_response` nor an environment key such as `PATH_INFO`;
+- a function that gives `environ` to a library and then calls `start_response` with values that are no status text and no list in the
+  code.
 
 A request value is read only under the names in the Sources row, and in a WSGI application under the two names above. Not read are Bottle's
 `request.query`, `request.forms` and `request.params`, Pyramid's `request.params`, `json_body` and

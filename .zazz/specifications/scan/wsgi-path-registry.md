@@ -39,45 +39,71 @@ item read by subscript loses the fact that the request path selected it.
 
 ## Behavior
 
-1. **The callback** is a module-level function of two parameters that calls the second one, as today, that passes both on in one call, or
-   that passes the second one alone to a function. The last two need a WSGI name that the function reads. A helper such as
-   `value(environ, name)`, which looks `name` up, is no callback.
+1. **The callback** is a module-level function that can be called with two arguments; further parameters have a default. It calls the
+   second parameter or hands it to a handler, by position or by keyword. Another name for it, and an inner function that calls it, count
+   as the parameter. Many functions have this form, so the first parameter must also be read with a name of the WSGI standard, and one of
+   these must hold: it reads `PATH_INFO`; it calls the second parameter with a status text or a list of headers; a handler gets both
+   parameters and the result is used. In a file that names the standard, a first parameter that is the only argument of an unread call,
+   as in `Request(environ)`, counts as read. A helper such as `value(environ, name)` is no callback.
 2. **The table is found by its use.** It is a mapping that the callback, or a function that it calls, reads with a value that comes from
    `PATH_INFO` of the first parameter. The value may pass through local names, string methods, a split and its elements, parameters and
    returns. Reads are `TABLE[key]`, `TABLE.get(key)`, `key in TABLE` and a comparison with its keys. The table may have any name, stand
-   in the callback's module or an imported one, and be a literal or a value that the static reader can list.
+   in the callback's module or an imported one, and be a literal or a value that the static reader can list. Comments in it are skipped.
 3. **Two shapes.** One level: each value is a function. Two levels: each value is a mapping or list whose items are functions or select
    one, through a selecting function as today or by a second read. The selecting function may be imported or local.
-4. **Entries.** One for each item, as today. A key that starts with `/` is the path. Other keys are joined with `/` after the literal
-   prefix that the callback, or a function that it calls, compares with the first part of the path. In the branch of
-   `path.startswith("/desk/")` that start is the prefix. A callback that reads two tables
-   gives the entries of both. The same path in both gives two entries, each with its own function.
-5. **The selected function is followed.** The item that the path selects is the item of this entry, whether it comes from a subscript,
+4. **Entries.** One for each item. An item that a table holds twice is one entry. A callback that reads two tables gives the entries of
+   both; the same path in both gives two entries, each with its own function. A callback that another one calls or names, and whose
+   tables that one reads too, gives no entries of its own, so each path comes once.
+5. **The start of a path** is a literal that the path is compared with: `path.startswith("/desk/")`, `parts[0] == "desk"`, `case "desk"`.
+   It holds in the branch where the comparison is true. For `!=` and `not` it holds in the other branch, and after an `if` that leaves
+   the function. A key gets the start when the part of the path that reads the table was cut, as `path[6:]` or `parts[1]` are. The whole
+   path and its first part get none.
+6. **The selected function is followed.** The item that the path selects is the item of this entry, whether it comes from a subscript,
    `get`, `items`, `values` or the selecting function. Calling it runs that function with the arguments of the call, so a handler that
-   receives `environ` reads its query string. `environ.get(name)` counts like `environ[name]` for the names that are read today.
-6. **Nothing silent.** A callback whose first parameter is read with a name that the WSGI standard defines, such as `PATH_INFO` or
-   `QUERY_STRING`, and that gives no entry, leaves the report gap `python_wsgi_paths_unresolved` at the function. A table that can be
-   listed only in part gives its entries and that gap. A function that an entry runs is no application of its own and leaves no gap. An
-   entry of a table of functions whose selected function is never run gets the gap `python_dispatch_unresolved`.
-7. **Evidence belongs to the module that owns the node.** No evaluation step names another module than the one its node comes from.
-8. **One failure does not end the scan.** A panic while one Python module is read for entries, or while one entry is followed, is
+   receives `environ` reads its query string. `environ.get(name)` counts like `environ[name]` for the names that are read today. Another
+   function that can replace it, from a branch, `or`, a conditional value or the default of `get`, is run in the same entry too.
+7. **Nothing silent.** The report gap `python_wsgi_paths_unresolved` stands at the callback, once for each reason:
+   - it has no entry. A function that it calls or names, for example in its table, has no gap of its own;
+   - only a part is listed: an item cannot be read, one table is read under two starts, a call with the request is more than four deep,
+     or a path is handled without a listed table. That is a branch for literal paths that answers or names a function, or a call of
+     something that the path selected from no table;
+   - the table can change after its definition. The text says that a listed path can have another function, and its entries have this
+     gap too.
+
+   An entry gets the gap `python_dispatch_unresolved` when its selected function is never run, or when a function that can replace it is
+   not known or not run.
+8. **Evidence belongs to the module that owns the node.** No evaluation step names another module than the one its node comes from.
+9. **One failure does not end the scan.** A panic while one Python module is read for entries, or while one entry is followed, is
    caught. The module or entry keeps what was complete before, and gets the gap `python_analysis_failed` with its position. Nothing that
    was half written for that entry stays in the report: records of the statement that failed are dropped. The gap names the kind of
    failure and no source text. The gap of an entry also stands in the report gaps, so a declared check of that file is not complete.
-9. **Nothing else changes.** Entries, records and requests that exist today stay byte for byte, also for the fixed name. The exceptions
-   are WSGI entries in which rule 5 now follows a function or reads `environ.get`. No record of them is lost, but a record that now
-   has its request input gets new inputs, context, gaps and completeness, so its ID and its request change. The prefix of rule 4 no longer comes from an
-   unrelated comparison elsewhere in the module.
+10. **Nothing else changes.** Entries, records and requests that exist today stay byte for byte, also for the fixed name. The
+    exceptions are WSGI entries in which rule 6 now follows a function or reads `environ.get`. No record of them is lost, but a record
+    that now has its request input gets new inputs, context, gaps and completeness, so its ID and its request change. The start of rule
+    5 no longer comes from an unrelated comparison elsewhere in the module.
 
 No question, choice, protocol, saved field or status rule changes.
 
 ## Out of scope
 
 A callback that has no table (`if path == "/x"`), a callback inside another function, class based callbacks, handlers that are classes,
-lambdas or decorated functions, a table that is a local variable of the callback, a fixed second key (`TABLE[path]["run"]`), items that
-are added after the definition of the table, ASGI, request bodies from `wsgi.input`, and tables of regular expressions. [Handler registration](detection-parity/package-1-following-code/13-handler-registration.md#46-server-callbacks) owns
-them. Until then rule 6 makes a module-level function with one of these forms visible. An application class and a callback inside
-another function stay silent.
+lambdas or decorated functions, a table that is a local variable of the callback or a list of pairs, a fixed second key
+(`TABLE[path]["run"]`), items that are added after the definition of the table, ASGI, request bodies from `wsgi.input`, and tables of
+regular expressions. [Handler registration](detection-parity/package-1-following-code/13-handler-registration.md#46-server-callbacks) owns
+them. Until then rule 7 makes a module-level function with one of these forms visible.
+
+These stay silent:
+
+- an application class, and a callback inside another function;
+- a callback that takes both parameters as `*args`;
+- a callback that gives its first parameter to a library, in a file that names neither `start_response` nor a key of the standard;
+- a callback that gives its first parameter to a library and calls the second one with values that are no status text and no list in the
+  code, such as `start_response(answer.status, answer.headers)`;
+- where the function of an entry comes from a selecting function: a lambda, or a function that is not in the project, that can replace it.
+
+The start of a path is missing, without a gap, when a function checks or removes it and returns the rest, when it is compared with a
+value that is no literal, and when the code outside the application adds it. Of two starts that are compared one after the other, only
+the first is added. A branch that only refuses a literal path, for example with status 404, counts as a path without an entry.
 
 ## Tests
 
@@ -92,8 +118,14 @@ In `scan/internal/langpy`, small sources with invented names. No name from a sav
 | A mapping read with a query value, a header or a constant | Not a path table, no entry |
 | A two-parameter function that calls its second parameter and reads no WSGI name | No entry, no gap |
 | Two tables that hold the same path | Two entries, each with its own function |
+| A start in one branch, after a refusal, with `else`, `match`, `and`; a key that equals the start; the uncut path | The start on the keys it belongs to, and on no other |
+| Another function from a branch, `get`, `or`; one that is not known; a lambda | The other function's records on the entry; else `python_dispatch_unresolved` |
+| Annotated, keyword and default parameters, another name for the callback | As the plain form |
+| Functions of two parameters that are no WSGI: a writer of values, a handler of an event, a copy | No gap |
+| An item listed twice; comments on both levels; a function around the application | Each path once, no gap |
+| A literal path, a local table or a deep call beside a table; a changed table | The entries, and the gap of rule 7 |
 | The path tests a table, a query value reads it; a selected function in an unknown wrapper | The entries with `python_dispatch_unresolved` |
-| A callback with `if path == ...` only; a table filled in a loop from unknown data | No entry, the gap of rule 6 |
+| A callback with `if path == ...` only; a table filled in a loop from unknown data | No entry, the gap of rule 7 |
 | Item A is safe, item B runs a command | The record is on B's entry only |
 | Callback module longer than the module of the selecting function, and the reverse | No panic; evidence text equals the source at its span |
 | A forced panic in one entry and in one module (test hook) | The gap, the other entries complete |

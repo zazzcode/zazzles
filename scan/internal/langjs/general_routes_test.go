@@ -43,6 +43,39 @@ func TestGeneralRoutes(t *testing.T) {
 	}
 }
 
+// TestGeneralRoutesWithoutHandler: a route whose handler is not read leaves a note.
+func TestGeneralRoutesWithoutHandler(t *testing.T) {
+	for _, source := range []string{
+		"export default (app, show) => { app.get('/a', show.list); };",
+		"export default (app, show) => app.get('/a', show.list);",
+		"export default (app, show) => { app.use(show.check).get('/b', show.one).get('/a', show.list); };",
+		"export default (app) => { app.get('/a', traced((req, res) => res.end())); };",
+		"export default (app) => { app.get(`/${NAME}/a`, (req, res) => res.end()); };",
+	} {
+		report := scanSources(t, map[string]string{"server.js": source + "\n"})
+		if len(report.Entries) == 0 && !gapKind(report.Gaps, "node_route_unresolved") {
+			t.Errorf("%s: silent", source)
+		}
+	}
+}
+
+// TestGeneralRoutesResponse: the second parameter is also the response, so what a page
+// shows is checked where the calls of the response are known ones.
+func TestGeneralRoutesResponse(t *testing.T) {
+	for _, source := range []string{
+		"import express from 'express'; class Server { constructor() { this.app = express(); this.app.get('/a', (req, res) => { res.send('<h1>' + req.query.f + '</h1>'); }); } }",
+		"export default (app) => { app.get('/a', (req, res) => { res.send('<h1>' + req.query.f + '</h1>'); }); };",
+	} {
+		kinds := []string{}
+		for _, u := range scanSources(t, map[string]string{"server.js": source + "\n"}).Uses {
+			kinds = append(kinds, u.Kind)
+		}
+		if !strings.Contains(strings.Join(kinds, " "), "xss_candidate") {
+			t.Errorf("%s: records %q", source, kinds)
+		}
+	}
+}
+
 // TestGeneralRoutesOfOtherThings: calls with the shape of a route that are none.
 func TestGeneralRoutesOfOtherThings(t *testing.T) {
 	for name, source := range map[string]string{
@@ -53,6 +86,7 @@ func TestGeneralRoutesOfOtherThings(t *testing.T) {
 		"class of the project":    "class Api { get(path, done) { done(path); } } new Api().get('/a', (x) => show(x));",
 		"object of the project":   "const api = { get(path, done) { done(path); } }; api.get('/a', (x) => show(x));",
 		"request that is awaited": "export const run = async (ctx) => { const token = await ctx.login(); const { res } = await ctx.get('/a', token); return res; };",
+		"request of a wrapper":    "import { make } from './make.js'; const api = make(); export const save = (o) => api.post('/a', o); export const load = (o) => api.post('/a', o).then((r) => r.data);",
 		"handler without a value": "export default (cache) => { cache.get('/a'); cache.set('/a', 1); };",
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -97,4 +131,26 @@ func TestGeneralRoutesAreNeverProtected(t *testing.T) {
 		}
 	}
 	t.Log(len(families), families)
+}
+
+// TestWrappedHandlers reads a handler inside a function that is not read itself.
+func TestWrappedHandlers(t *testing.T) {
+	const show = "async (req, res) => { exec('cat ' + req.query.f); }"
+	for _, source := range []string{
+		"import asyncHandler from 'express-async-handler'; app.get('/a', asyncHandler(" + show + "));",
+		"import asyncHandler from 'express-async-handler'; const show = " + show + "; app.get('/a', asyncHandler(show));",
+		"import { wrap } from './missing.js'; app.get('/a', wrap(" + show + "));",
+		"import { validate } from 'invented'; app.get('/a', validate({ f: 'string' }, " + show + "));",
+		"import asyncHandler from 'express-async-handler'; export default (x) => { x.get('/a', asyncHandler(" + show + ")); };",
+	} {
+		report := scanSources(t, map[string]string{"server.js": chainHeader + source + "\n"})
+		if got := commandRecords(report); got != "GET /a" {
+			t.Errorf("%s: records %q", source, got)
+		}
+		for _, u := range report.Uses {
+			if u.Kind == "command_execution_candidate" && !gapKind(u.Completeness.Blockers, "unresolved_wrapper") {
+				t.Errorf("%s: no limit unresolved_wrapper", source)
+			}
+		}
+	}
 }

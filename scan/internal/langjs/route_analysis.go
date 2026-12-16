@@ -97,7 +97,7 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 			inputs = generalInputs(hm, body)
 		}
 		response := handlerParameter(body, 1, hm.src)
-		if response != "" && !general {
+		if response != "" {
 			inputs = append(inputs, parse.HTTPInput("http.response", response, parameterEvidence(hm, body, 1)))
 		}
 		invocation := parse.RegisterInvocation(out, e, &evidence, mechanism, inputs, e.Gaps)

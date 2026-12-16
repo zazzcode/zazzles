@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -41,6 +42,28 @@ func (s *moduleSet) generalRoutes(out *analysis.AnalysisReport, selected []strin
 }
 
 func (s *moduleSet) generalModuleRoutes(out *analysis.AnalysisReport, m *sourceModule, known, told map[analysis.Span]bool) {
+	// One name means one thing in a block, so it is looked up once there.
+	type place struct {
+		receiver string
+		block    uintptr
+	}
+	type answer struct{ made, possible bool }
+	receivers := map[place]answer{}
+	serverLike := func(call, object *sitter.Node) answer {
+		key := place{receiver: textNode(object, m.src)}
+		for p := call.Parent(); p != nil; p = p.Parent() {
+			if k := p.Kind(); k == "statement_block" || k == "class_body" || isFunction(p) {
+				key.block = p.Id()
+				break
+			}
+		}
+		a, ok := receivers[key]
+		if !ok {
+			a.made, a.possible = s.serverLike(m, object)
+			receivers[key] = a
+		}
+		return a
+	}
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
 		fn := unwrapTS(call.ChildByFieldName("function"))
 		if fn == nil || fn.Kind() != "member_expression" && fn.Kind() != "subscript_expression" || s.servers.read[m][call.Id()] || known[m.callSpan(call)] {
@@ -49,10 +72,6 @@ func (s *moduleSet) generalModuleRoutes(out *analysis.AnalysisReport, m *sourceM
 		args := namedArgs(call.ChildByFieldName("arguments"))
 		method := textNode(fn.ChildByFieldName("property"), m.src)
 		if !s.looksLikeRoute(m, method, args) {
-			return
-		}
-		made, possible := s.serverLike(m, fn.ChildByFieldName("object"))
-		if !possible {
 			return
 		}
 		pathNode, handler, methods := args[0], args[len(args)-1], []string{httpMethod(method)}
@@ -67,31 +86,70 @@ func (s *moduleSet) generalModuleRoutes(out *analysis.AnalysisReport, m *sourceM
 			methods = nodeMethods(property(args[0], "method", m.src), m.src)
 		}
 		hm := m
-		if local, refs := s.localFunction(m, handler); handler.Kind() == "identifier" && local && len(refs) == 1 {
-			hm, handler = refs[0].m, refs[0].n
+		if handler.Kind() == "identifier" {
+			if local, refs := s.localFunction(m, handler); local && len(refs) == 1 {
+				hm, handler = refs[0].m, refs[0].n
+			}
 		}
 		_, body, _, _ := s.handler(hm, handler)
+		if body == nil && resultUsed(m, call) {
+			return // return api.post('/login', body): a request, not a route
+		}
+		receiver := serverLike(call, fn.ChildByFieldName("object"))
+		if !receiver.possible {
+			return
+		}
 		path, ok := stringLiteral(pathNode, m.src)
 		if body == nil || !ok || len(methods) == 0 || methods[0] == "" {
-			awaited := call.Parent() != nil && call.Parent().Kind() == "await_expression"
-			if (!made && !awaited || body != nil) && !told[m.callSpan(call)] {
-				// api.post('/login', body) on what a package made, and what the code waits
-				// for, is a request and not a route.
+			if (!receiver.made || body != nil) && !told[m.callSpan(call)] {
+				// api.post('/login', body) on what a package made is a request, not a route.
 				addNodeGap(out, analysis.Gap{Kind: "node_route_unresolved", Detail: "this looks like a route, but its handler, path or method is not read", At: m.callSpan(call)})
 			}
 			return
 		}
-		receiver := textNode(fn.ChildByFieldName("object"), m.src)
+		name := textNode(fn.ChildByFieldName("object"), m.src)
 		for _, verb := range methods {
-			r := analysis.Route{ID: fmt.Sprintf("%s:%s:%s:%s:%d", m.file, receiver, verb, path, call.StartByte()), Method: verb, PathPattern: path, Framework: generalFramework, Registration: m.callSpan(call),
+			r := analysis.Route{ID: fmt.Sprintf("%s:%s:%s:%s:%d", m.file, name, verb, path, call.StartByte()), Method: verb, PathPattern: path, Framework: generalFramework, Registration: m.callSpan(call),
 				Steps: []analysis.Step{{Kind: "registration", Symbol: analysis.Symbol{Name: textNode(handler, hm.src), Kind: "function", Span: parse.Span(hm.file, handler)}}}}
 			reg := routeRegistration{call: call, first: 1}
-			s.analyzeHTTPHandler(out, m, hm, r, reg, receiver, nil, path, "", nil, handler)
+			s.analyzeHTTPHandler(out, m, hm, r, reg, name, nil, path, "", nil, handler)
 			if method != "route" {
-				s.analyzePathChainHandlers(out, m, hm, r, reg, receiver, nil, path, "", nil)
+				s.analyzePathChainHandlers(out, m, hm, r, reg, name, nil, path, "", nil)
 			}
 		}
 	})
+}
+
+// resultUsed reports that the code does something with what a call returns: await, return,
+// an assignment, .then(). The result of a registration is used only for the next call of a
+// chain, or it is the body of a short function that gets the server: (app) => app.get(...).
+func resultUsed(m *sourceModule, call *sitter.Node) bool {
+	for n := call; ; {
+		p := n.Parent()
+		if p == nil || p.Kind() == "expression_statement" {
+			return false
+		}
+		if p.Kind() == "member_expression" && p.Parent() != nil && p.Parent().Kind() == "call_expression" {
+			switch verb := textNode(p.ChildByFieldName("property"), m.src); {
+			case httpMethod(verb) != "", verb == "all", verb == "use", verb == "route":
+				n = p.Parent()
+				continue
+			}
+			return true
+		}
+		if p.Kind() == "arrow_function" {
+			root := call
+			for root != nil && root.Kind() != "identifier" {
+				next := root.ChildByFieldName("function")
+				if next == nil {
+					next = root.ChildByFieldName("object")
+				}
+				root = next
+			}
+			return root == nil || !slices.ContainsFunc(defsOf(m, root, root.Utf8Text(m.src)), func(d originDef) bool { return d.param != nil && sameNode(d.param, p) })
+		}
+		return p.Kind() != "parenthesized_expression" && p.Kind() != "unary_expression"
+	}
 }
 
 // looksLikeRoute reports the shape of a route: a verb with a path and a last argument
@@ -103,11 +161,16 @@ func (s *moduleSet) looksLikeRoute(m *sourceModule, method string, args []*sitte
 	if len(args) < 2 || method != "" && method != "all" && httpMethod(method) == "" {
 		return false
 	}
-	path, ok := stringLiteral(args[0], m.src)
-	if !ok || !strings.HasPrefix(path, "/") {
+	if !strings.HasPrefix(strings.TrimLeft(textNode(args[0], m.src), "'\"`"), "/") {
+		return false // also `/${version}/a`, but no regular expression
+	}
+	if args[0].Kind() != "string" && args[0].Kind() != "template_string" {
 		return false
 	}
 	last := unwrapTS(args[len(args)-1])
+	if last.Kind() == "call_expression" && s.wrappedHandler(m, last.ChildByFieldName("function"), last.ChildByFieldName("arguments")) != nil {
+		return true
+	}
 	return isFunction(last) || last.Kind() == "member_expression" || last.Kind() == "identifier" && objectOf(m, last) == nil || last.Kind() == "object" && property(last, "handler", m.src) != nil
 }
 

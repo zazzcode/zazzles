@@ -246,14 +246,12 @@ func (s *moduleSet) handler(m *sourceModule, n *sitter.Node) (*sourceModule, *si
 	unwrapped := false
 	if n.Kind() == "call_expression" {
 		fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
-		if args != nil && args.NamedChildCount() == 1 {
-			if _, ok := s.transparentWrapper(m, n); ok {
-				n = args.NamedChild(0)
-				unwrapped = true
-			} else if fn != nil && fn.Kind() == "member_expression" && handlerArgument(args.NamedChild(0)) {
-				gaps = append(gaps, analysis.Gap{Kind: "unresolved_wrapper", Detail: "wrapper semantics not modeled", At: parse.Span(m.file, n)})
-				n = args.NamedChild(0)
-			}
+		if _, ok := s.transparentWrapper(m, n); ok {
+			n = args.NamedChild(0)
+			unwrapped = true
+		} else if inner := s.wrappedHandler(m, fn, args); inner != nil {
+			gaps = append(gaps, analysis.Gap{Kind: "unresolved_wrapper", Detail: "wrapper semantics not modeled", At: parse.Span(m.file, n)})
+			n = inner
 		}
 	}
 	factory := n.Kind() == "call_expression"

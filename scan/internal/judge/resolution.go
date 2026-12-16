@@ -160,9 +160,7 @@ func fixingBlockers(u analysis.CandidateUse) []analysis.Gap {
 	if u.Completeness == nil {
 		return nil
 	}
-	if limit, open := openFramework(u); open {
-		u = withoutBlocker(u, limit.Kind)
-	}
+	u = judgeUnreadAround(u)
 	if sqlTextOperation(u) {
 		// A SQL text record's limits bar Protected and fix nothing else: the
 		// request shows the code, so the record is sent.

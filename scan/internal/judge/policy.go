@@ -17,38 +17,52 @@ func finderRawSQL(text string) bool {
 // applyPolicy uses claim-scoped completeness when supplied. Legacy candidates
 // remain conservative until their dependency and binding evidence is assembled.
 func applyPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
-	limit, open := openFramework(use)
-	if open {
-		use = withoutBlocker(use, limit.Kind)
-	}
+	limits := unreadAround(use)
+	use = judgeUnreadAround(use)
 	applyFamilyPolicy(use, a)
-	if open && a.FindingStatus != "confirmed_vulnerability" {
+	if len(limits) > 0 && a.FindingStatus != "confirmed_vulnerability" {
 		// What runs before the handler was not read, so nothing is protected.
 		if a.Protection == "sufficient" {
-			a.Protection, a.FindingStatus, a.Reason = "uncertain", "needs_evidence", limit.Detail
+			a.Protection, a.FindingStatus, a.Reason = "uncertain", "needs_evidence", limits[0].Detail
 		}
-		a.BlockingGaps = append(a.BlockingGaps, limit)
-	}
-}
-
-// openFramework returns the limit of a record whose route is known by its shape only.
-// The request shows the code, so the model is asked; the limit bars Protected.
-func openFramework(use analysis.CandidateUse) (analysis.Gap, bool) {
-	if use.Completeness != nil {
-		for _, g := range slices.Concat(use.Completeness.Blockers, use.Completeness.Judged) {
-			if g.Kind == "framework_unknown" {
-				return g, true
+		for _, g := range limits {
+			if !slices.Contains(a.BlockingGaps, g) {
+				a.BlockingGaps = append(a.BlockingGaps, g)
 			}
 		}
 	}
-	return analysis.Gap{}, false
 }
 
-func withoutBlocker(use analysis.CandidateUse, kind string) analysis.CandidateUse {
+// unreadAround returns the limits that say: what runs around the handler was not read.
+// framework_unknown is a route that is known by its shape only, unresolved_wrapper a
+// handler inside a function that is not read. The request shows the handler, so the model
+// is asked; the limits bar Protected.
+func unreadAround(use analysis.CandidateUse) []analysis.Gap {
+	var out []analysis.Gap
+	if c := use.Completeness; c != nil {
+		for _, g := range slices.Concat(c.Blockers, c.Judged) {
+			if aroundHandler(g) && !slices.Contains(out, g) {
+				out = append(out, g)
+			}
+		}
+	}
+	return out
+}
+
+func aroundHandler(g analysis.Gap) bool {
+	return g.Kind == "framework_unknown" || g.Kind == "unresolved_wrapper"
+}
+
+// judgeUnreadAround moves these limits from what stops a record to what is left to the
+// model. The record itself is not changed.
+func judgeUnreadAround(use analysis.CandidateUse) analysis.CandidateUse {
+	limits := unreadAround(use)
+	if len(limits) == 0 {
+		return use
+	}
 	c := *use.Completeness
-	same := func(g analysis.Gap) bool { return g.Kind == kind }
-	c.Blockers = slices.DeleteFunc(slices.Clone(c.Blockers), same)
-	c.Judged = slices.DeleteFunc(slices.Clone(c.Judged), same)
+	c.Blockers = slices.DeleteFunc(slices.Clone(c.Blockers), aroundHandler)
+	c.Judged = append(slices.DeleteFunc(slices.Clone(c.Judged), aroundHandler), limits...)
 	use.Completeness = &c
 	return use
 }

@@ -100,6 +100,7 @@ var findingTypesByID = func() map[string]analysis.FindingType {
 	for _, t := range append(append(append(append(append([]analysis.FindingType{}, findingTypes...), interpreterFindingTypes...), applicationFindingTypes...), accountFindingTypes...), configurationFindingTypes...) {
 		index[t.ID] = t
 	}
+	index[pollutionFindingType.ID] = pollutionFindingType
 	return index
 }()
 

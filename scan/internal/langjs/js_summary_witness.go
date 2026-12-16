@@ -205,7 +205,7 @@ func (c *jsWitnessCompiler) expression(n *sitter.Node) *jsWitnessExpr {
 			p.reject("dynamic_callee", n)
 			break
 		}
-		if hm, helper := c.set.resolveCall(m, n); helper != nil && supportedCallee(helper) {
+		if hm, helper := c.set.resolveCallBase(m, n); helper != nil && supportedCallee(helper) {
 			if name := jsWitnessDeclarationName(helper, hm.src); name != "" && !jsWitnessStableName(hm, name) {
 				p.reject("dynamic_callee", n)
 				break

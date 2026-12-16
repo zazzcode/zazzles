@@ -1,210 +1,173 @@
-# Route evidence bundles and claim assessment
+# From source to evidence and claims
 
-[Architecture overview](README.md#overview)
+[Architecture overview](README.md#overview) · [Trace judgment](trace-judgment.md) · [How a status is decided](decisions.md)
 
-**Design and bounded implementation, 2026-10-31.** This owns how target source becomes judge evidence
-and claim-scoped results. [Repository graph design](repository-graph.md) owns the full graph; the
-[current contract](../specifications/scan/route-string-validation.md) owns implemented scope and acceptance.
+This page explains how source code becomes the evidence of one claim: which values and controls are recorded, how far they are
+followed, and what makes a claim complete. It is for whoever changes the flow, the call resolution or the completeness of a
+family. What goes into a request is in [trace judgment](trace-judgment.md); entries and dispatch are in
+[common entries](common-entry-dispatch.md).
 
-## Transport-neutral input and value evidence
+## A claim and its record
 
-A source binding establishes how an external value enters a callable. It does not establish its type
-at a later sink or the safety of that sink. Shared input facts MUST preserve these separate claims:
-source origin and initial type; supplied transformations/hooks/schema code and stage ordering; type
-at the actual operand; and remaining coverage gaps. Sink contracts consume these facts without
-HTTP-path or framework-specific protection flags. A constrained value on one path cannot protect a
-sibling operand, branch, registration or invocation.
+A **claim** is one security question about one operation, for example "can the request change this SQL statement?". Its record is
+a `CandidateUse` (`scan/internal/analysis/analysis.go`). One operation can carry several claims, and each is judged apart.
 
-Node HTTP, GraphQL and unary gRPC acquisitions can populate `InputFacts` version 1. Python migration
-is deferred; absence of these optional records does not invent new facts on historical reports.
-Source-present validators can be semantically assessed; absent helper implementations remain blockers.
-Unknown sink type is distinct from missing code. Only positive scalar evidence or source-present
-controls with consistent complete judgments can support the bounded generic ObjectId lookup claim.
+| Part of the record | What it holds |
+| --- | --- |
+| `sink` | The operation, as source with span and file hash |
+| `dependencies` | For each value that reaches the operation: its source, the ordered transfers, and the operand it reaches (`sink_slot`) |
+| `control_edges`, guards in the facts of the family | Conditions and checks, tied to the value and the path that they cover |
+| `context` | The source a reader needs: handler, helpers, middleware, definitions, bindings |
+| `api_model` | The contract of the operation, only after its binding was verified |
+| `completeness` | Required roles, evidence for each role, blockers, coverage gaps, resolved gaps, limits left to the model |
+| `gaps` | Everything the scanner could not establish for this use |
 
-Model-proposed acquisition bindings are separate `discovery_proposals`. The engine rechecks selected
-manifest paths, source spans/hashes and canonical source projections. Only a match to an independently
-established registration/callable binding is verified-existing. Provisional proposals MUST NOT create
-entries, input bindings, flow edges or Protected claims. See [Node guidance](../../docs/scan/analysis/node-inputs.md).
+Go selects and proves these relations. The model explains what the code means for the claim. **A model never adds an edge, a guard
+or a binding.**
 
-## Product objective
+Both a trace and the code are recorded. A trace alone does not say what a validator of the application does. The whole repository
+would hide the relevant lines. So a record carries the trace and the bodies of the functions on it.
 
-Present findings in terms of **inbound route → middleware/handlers → input definitions and
-transformations → sensitive use**. A use may be a database query, account creation, an outbound API
-request, or a later supported sink. Relevant response continuations form separate value relationships.
-The product evaluates sufficient validation and sink-specific protection, then proposes complementary
-improvements with source evidence. The long-term direction is selected OWASP Top 10 families plus
-[dependency auditing](sca-design.md). No route is certified impervious to every attack.
+Three things sound alike and stay apart: the route list of `--routes`, which is only syntax; the dependencies and control edges of
+a record; and the [repository graph](repository-graph.md), a larger design of which only parts exist.
 
-## Evidence selection
+<a id="transport-neutral-input-and-value-evidence"></a>
 
-The [product quality goal](../project.md#long-term-objectives) is Bearer-level-or-better effectiveness
-with fewer false positives, plus a per-route report of sufficient protection, lacking protection, and
-poor code-practice findings. Repository-wide structural analysis should make all relevant protection
-and bypass paths available for semantic assessment. Actual guard/helper semantics and sink binding
-can prevent a suspicious call shape from becoming a false finding. That benefit remains an
-evaluation hypothesis; missing graph edges or incomplete slices can still cause false findings or
-false protected claims. The current implementation does not supply or analyze an entire repository
-graph. Measure both false positives and missed vulnerabilities/abstentions before claiming improvement.
+## Input and value facts
 
-Supply a bounded source-backed graph slice **and** the actual code of its relevant functions. A graph
-alone omits custom-validator semantics; the entire repository forces the judge to rediscover paths
-and buries evidence. Go selects and substantiates supported relationships. GPT Decisions or Jev
-interprets adequacy for a precise declared requirement. A model MUST NOT invent missing edges.
+`InputFacts` (`analysis/input_facts.go`) states where each value comes from, apart from what happens to it later. It has the same
+form for every way into the application: HTTP, GraphQL and gRPC in `langjs/node_input_facts.go`, HTTP in `langpy/input_facts.go`
+and `langphp/input_facts.go`.
 
-The current checked mode accepts a JSON requirements file via `--checks`. It declares method/path,
-fields, operation kind, validation requirement and protection requirement without an expected answer.
-The phase's [two-case file](../evaluation/juice-shop/validation-checks.json) reflects the user's stated
-requirements for the pinned target; the scanner does not hard-code those paths, helper names, or an
-acceptable validator regex. Domain requirements are explicit policy inputs, not guessed from missing
-validators or TypeScript annotations.
+- These five things stay separate: the source and its first type, the transformations, the order of hooks and schemas, the type at
+  the operation, and what is unknown.
+- `sink_type` is `unknown` unless the code proves a type. A TypeScript annotation, a GraphQL type or a protobuf field proves no
+  runtime type.
+- A fact belongs to one value on one path. It does not protect a sibling value, another branch or another caller.
+- An operation contract uses these facts and knows no HTTP path and no framework. A new way into the application therefore needs
+  no new analyzer.
 
-A bundle includes:
+The optional route discovery (`--discover-routes`) asks the model for possible registrations of Node handlers. Its answers are
+`discovery_proposals`. `langjs.NewObservedDiscoveryVerifier` checks the files, spans and hashes. Only a proposal that matches a
+registration that the scanner established itself counts as existing. Any other proposal stays provisional and creates no entry, no
+edge and no finding ([node inputs](../../docs/scan/analysis/node-inputs.md#opt-in-model-assisted-discovery)).
 
-- Method/path and source-backed registration/receiver/handler references.
-- Applicable earlier USE registrations and same-route middleware in registration order.
-- Request-field dependencies, supported local transfers, and the actual sensitive operand.
-- Relevant local/named/namespace helper definitions, including pre-use calls without return values.
-- Conditional tests and supported local successor edges, preserving return/throw termination.
-- ORM field definitions, setters and hooks; generated persistence mapping when its adapter applies.
-- Library-binding evidence, declared models/assumptions, relevant blockers and remaining coverage gaps.
+## Following values
 
-The wire bundle stores each evidence record once and refers to it by an ID from source/transfer,
-control and evidence-role records. Reports retain original spans and source hashes. Context selection
-propagates simple input aliases and helper parameters; unrelated challenge bookkeeping is not a
-continuation of the original string. This selection is not a full interprocedural solver.
+Each language package follows its own syntax: assignments, projections, alternatives, guards and operands. What it cannot follow,
+such as many loops, aliases, exceptions and dynamic calls, becomes a gap.
 
-Helper expansion is bounded to three levels and 24 definitions per traversal. A reached limit is
-explicit and blocks a checked claim when required context might be missing. Requests remain bounded
-by the adapter payload/response/deadline/request-count limits. No recursive autonomous model browsing
-or repository upload is implemented. Comments and public challenge labels are untrusted benchmark
-context, not expected-answer instructions; held-out original fixtures are required for accuracy work.
+- **Guards.** A check counts only for the value, the constraint, the order and the operation that it protects. A check of another
+  field, a check whose result is ignored and a check after the operation protect nothing. The shared guard engine is
+  `parse/guard_climb.go`; the adapter names the grammar.
+- **Protection belongs to one use of a value.** Validation, parameter binding, HTML encoding, sanitizing and data sensitivity are
+  different questions. A bound SQL value can be safe from injection and still break the email rule of the field.
+- **A name proves nothing.** A function called `sanitize` does not end a trace. A library contract applies only with a verified
+  import or constructor.
+- **All relevant paths for protection, one path for a defect.** An escaped branch lends nothing to an unknown one.
 
-## Discovery on novel target repositories
+### Calls into other functions
 
-The product must discover checks without prior knowledge of a target's challenge routes. Current
-`--analyze` already discovers supported SQL/outbound call shapes and route dependencies without a
-requirements file; full claim-scoped automatic assessment is still incomplete. `--checks` files are
-explicit business-policy inputs and evaluation selectors, not the intended prerequisite for scanning
-a novel repository.
+A helper is expanded in place, with the actual arguments, up to a bound:
 
-Deliver this next in the existing phases rather than adding target-specific vulnerability rules:
+| Language | Depth | Calls | Code |
+| --- | --- | --- | --- |
+| JavaScript, TypeScript | 3 | 24 for each handler | `langjs/helper_flow.go` |
+| Python | 3 | 24 for each route | `langpy/calls.go` |
+| PHP | 4 | 256 for each entry | `langphp/calls.go` |
 
-1. Phase 3: catalog source and sink argument roles, library provenance and semantics. Distinguish SQL
-   text from bind values, outbound URL from body, and generated creation from an ordinary callback.
-2. Phases 5–6: propagate field/value identities through helpers, aliases, mutations, guards, matched
-   calls/returns and supported async continuations; preserve bypasses and unresolved behavior.
-3. Phase 7: automatically assemble the same claim-scoped bundles used by checked mode. Include
-   actual relevant function bodies, import/receiver provenance, schema/model constraints and blockers.
-4. Phase 8: derive intrinsic questions from the sink model (for example, can input change SQL
-   structure?). Keep explicit business requirements separate from inferred constraints. Label inferred
-   requirements and their provenance; unknown business intent is not a demonstrated violation.
-5. Phases 1/8/9: evaluate unseen vulnerable/protected/unknown repositories, independently review
-   findings, and retain evidence/coverage in route-oriented JSON and SARIF.
+A value keeps at most 64 dependencies, and in JavaScript a handler at most 10,000 steps of evaluation. A reached bound, a
+recursion and an unknown call are recorded as gaps. They never support protection.
 
-The defensive rule is the tightest validation the business field allows, plus sink construction
-that does not let the value change a query, update, or insert. A string or length check is not
-injection protection. A comment or other free-text field may contain any character, so an allow-list
-is the wrong fix and the statement must bind the value. Applicable middleware is part of the
-validation path. A missing validator call is
-`input_validation_absent`. A call that merely receives the field is `input_validation_unresolved`.
-String-built SQL, `Op.like` templates, and NoSQL `$where` strings are `query_text_interpolated`.
-A request value inside a collection query, update, or insert document is
-`query_document_unvalidated`. A logged SQL string and `Array.find` are not query sinks. These facts
-are candidates for agent fixes. They do not prove exploitability, and they do not turn a bound
-query into a structure defect.
+<a id="source-index"></a>
 
-The bounded scanner now enters supported same-file functions and relative-imported named exports
-while discovering SQL candidates. Positional identifier parameters and direct returns are
-source-backed witnesses, limited to three nested calls and 24 expansions per handler. A declared SQL
-check that finds no candidate records `sql_sink_missing` rather than an empty use list. Closures,
-rest and destructured parameters, recursion, mutation and asynchronous continuations remain
-unresolved. This is not repository-wide graph analysis.
+### Source index
 
-Structural source/sink models remain necessary even when the judge recognizes arbitrary custom
-validators. They establish what a value controls and what protection the operation requires; they do
-not need a hard-coded regex for every adequate validator. The current bounded implementation cannot
-yet guarantee detection of arbitrary novel repository flaws. See the
-[original comparison corpus](../evaluation/corpus/README.md) for the current evaluation boundary.
+Repeated questions about a file or a function are answered from an index that is built once for each scan and does not change
+afterwards. There is no general graph store ([why](repository-graph.md#graph-data-model-attempted-and-abandoned),
+[earlier reasons](../project/03-jev-design-proposal.md#graph-representation-decision)). Calls in a circle are solved by a fixpoint
+with a bound on its rounds.
 
-## Declared library models
+| Index | Question it answers | Code |
+| --- | --- | --- |
+| Binding index | Is this name written again, aliased or passed out? | `binding_index.go` in `langjs` and `langpy` |
+| Mount calls | Which calls of the module can mount a router? | `mountCalls` in `langpy/modules.go` |
+| Call index | What does this call reach: a function of the module or of the repository, a method of a known class, a built-in, a package, or nothing known, with the reason? | `langjs/call_index.go`; `langphp/call_index.go` for classes and services |
+| Call effects | Does a known call return something independent, or store its argument in a list? | `call_effects.go` in `langjs` and `langpy`, `analysispacks/php_effects.go` |
+| Closed summary | Which parameters does this function read, and can it see anything else? | `callable_summary.go` in each language, shared form in `parse/closed_summary.go` |
+| Witness | How do the parameters reach the result and the operations inside? | `js_summary_witness*.go`, `langpy/summary_witness.go`, `langphp/summary_witness.go` |
 
-These are bounded semantic assumptions, not evidence that dependencies are trustworthy or runtime
-bindings cannot change. Unknown/custom middleware and unmodeled operations remain blockers.
+- **Summaries are used only where expansion refuses a call**: at the bound, at recursion or at an unresolved result. A closed
+  summary answers when every argument that the body reads is inert. A witness replays the steps of the function with the actual
+  arguments through the normal flow, so it gives the same evidence as an expansion. Where expansion works, nothing changes.
+- **An effect or a summary is a fact about flow, never about protection.** A built-in of the PHP table keeps the dependency and
+  leaves the protection unknown. `array_shift` also makes the known shape of its array invalid.
+- **Reasons stay visible.** State outside the function, decorators, mutation, unsupported syntax, cycles and size limits are named
+  as the reason why a summary was refused.
+- **Dynamic Python selection** (`langpy/finite_selection.go`): when a registry in the source lists all alternatives, the selected
+  function is proven for that one invocation. Nothing is imported or run. A mutated, shadowed or open registry stays unresolved.
+- **PHP classes and services** (`langphp/project_resolution.go`): Composer PSR-4 names, and a bounded part of Symfony and Drupal
+  service files. Other YAML stays unresolved. There is no Drupal route adapter.
 
-| Model | Current use and limits |
-|---|---|
-| ESM and Express receiver/registration subset | Direct registrations, named/namespace imports and direct/concise factories; required mount/path cases are explicit |
-| Generic parser/header/logging/static middleware | Known imported transport/parser packages supply context without being treated as domain-field validators; custom middleware bodies are supplied separately |
-| Sequelize raw query | Constructor/import provenance is supplied as source evidence identifying the modeled API; SQL text and parameter options have distinct roles; mutable/dynamic binding is not universally resolved |
-| finale-rest generated resources | Supported direct resource declaration or literal table/for-loop/template expansion associates create endpoints with an imported model; arbitrary route generation is unsupported |
+Parity tests compare each index with the walk that it replaced, and each summary with a real expansion. Not implemented: summaries
+of branches, loops and recursion beyond the bound, and of state in a module.
 
-Model declarations are independent of validator adequacy. Exact package version compatibility,
-custom extensions, setter effects and runtime behavior still need validation. Upstream references:
-[Sequelize raw queries](https://sequelize.org/docs/v6/core-concepts/raw-queries/) and
-[finale resource semantics](https://github.com/tommybananas/finale/blob/master/README.md).
+The contract is the [source index specification](../specifications/scan/architecture-phase-1-source-index.md); the times are in
+the [architecture baseline](../evaluation/architecture-baseline.md).
 
-## Shared trace contract
+### Stored values
 
-The implemented [trace and judgment design](trace-judgment.md) adds explicit dependency/control
-relations and a supplied/missing evidence-role ledger without relaxing claim completeness.
-Validation has a separate policy-backed protocol; query binding cannot satisfy field requirements.
+A value that is read back from a database, a session or a file has its own origin. When the adapter cannot link a write to the
+read, the record has the blocker `storage_origin_unresolved`, and `stored_origin` lists every write to that store that the scan
+found, and whether the store is closed. This census (`parse/stored_census.go`, with producers in `langjs` and `langphp`) changes
+no status by itself. It is the evidence for the [stored origin question](trace-judgment.md#model-assisted-evidence-resolution).
 
-## Claim-specific completeness and outcomes
+<a id="claim-specific-completeness-and-outcomes"></a>
 
-Required evidence roles are checked before a candidate becomes eligible for a scoped finding.
-Missing route/helper/operation/model facts and unknown applicable guards block their affected claims.
-Unrelated metadata, password-only transformations in an email SQL claim, or post-request response
-coverage do not automatically block an independent earlier use. Gaps remain visible even when they
-do not block a particular claim. Unclassified legacy candidates retain conservative uncertainty.
+## Completeness of a claim
 
-A missing guard body is not made irrelevant just because the judge says insufficient. An unknown
-validator that receives the checked field remains a blocker. An unrelated helper must be excluded
-by dependency/context selection, not by a target-specific exception. Tests cover both directions.
+A **gap** is a fact that the bounded analysis could not establish. A **blocker** is a gap that matters for this claim. A gap that
+is not a blocker prevents no status.
 
-| Result | Meaning |
-|---|---|
-| `supported_potential` | Model finds insufficient protection; required evidence roles exist and no declared claim blocker remains, under the stated models/scope |
-| `protected_for_claim` | Model finds sufficient protection for this exact stated constraint and supplied scope |
-| `needs_evidence` | A relevant fact/role is missing, a limit was hit, or the model is uncertain |
-| `not_applicable` | The declared protection question does not apply; not a general safety conclusion |
-| Assessment failed / not_run | No completed semantic judgment; never a safe or confirmed finding |
+- `completeness.required` names the roles that need evidence. The selected components and the policy can add roles and never
+  remove one.
+- A gap that does not touch the claim stays visible as coverage. The transformation of a password does not block a claim about the
+  email operand, and neither does what happens after the operation.
+- An unknown check that receives the value is a blocker, even when the model calls it insufficient. An unrelated helper is left
+  out because of its dependencies, never because of its name.
+- "Supplied" means that code was recorded. It does not mean complete or protective.
+- Entries that yield no use keep their gaps. Missing coverage is never protection.
 
-A blocker can also close through a verified model resolution: the record's request asks about the
-unresolved point, the model cites a chain of request evidence IDs, and one verifier checks the
-chain against that request before policy uses it. Resolutions are recorded on the assessment, a
-record whose status rests on one carries `model_resolved`, and protection still needs a
-scanner-held coverage fact. [Trace judgment](trace-judgment.md#model-assisted-evidence-resolution)
-owns the questions and rules. Stored-origin records carry a write census (`stored_origin`) built
-from the scanned snapshot for JS SQL and keyed stores, PHP and Python SQL tables, PHP session keys
-and Prisma models read through an application's own API.
+Three things can settle a blocker: source that the scanner reads, a
+[verified answer of the model](trace-judgment.md#model-assisted-evidence-resolution), or, for database calls, leaving the limit to
+the model without ever giving Protected ([limits of the scanner](decisions.md#the-policies)). How roles, blockers and answers
+become a status is in [how a status is decided](decisions.md).
 
-These statuses are advisory source-analysis findings, not runtime-confirmed exploitability, formal
-proof, or completed independent Findings Review. Positive findings need a supported violating case;
-adequate-protection claims need the relevant paths/invariant. Future precision work must verify
-coverage of mutation, aliases, middleware applicability, asynchronous effects and library extensions.
+<a id="discovery-on-novel-target-repositories"></a>
 
-## Two phase acceptance cases
+## With and without declared requirements
 
-**Login email and SQL:** keep email type/format separate from SQL query semantics. The email
-operand's parameter separation is the primary injection question; hashing a different operand or
-accepting a syntactically valid email cannot establish it. The desired remediation set includes
-parameterized SQL, server-side field constraints and negative/safe regression cases. Current SQL
-call-shape checks are not universal SQL parsing or a complete driver/library resolver.
+A scan needs no knowledge about the target. The questions come from the operation: can the input change the SQL, the path, the
+destination? This works for every family.
 
-**Registration:** evaluate required email/password checks when passwordRepeat is absent, validation
-before/after trimming, next()/return behavior, model validators, setters and hooks, and generated
-creation. A challenge observer is not a rejecting validator or proof that a row was created. Detailed
-source observations and test caveats live in the [registration case](../project/07-registration-validation-case.md).
+A business rule cannot be found that way. A field called `email` does not say which addresses are allowed, and a missing check is
+not a defect as long as no requirement is known. Such a rule comes from the source, for example a form definition, or from a
+requirements file (`--checks`). The file names the entry, the fields, the kind of operation and the requirement, never an expected
+answer. It can ask for SQL queries, NoSQL queries, account creation and declared logging operations, and it has at most 20 checks
+and 64 KiB (`scan/cli/checks.go`). A check that matches no entry leaves the gap `check_selector_missing`. An SQL check in
+JavaScript that finds no operation leaves a record `sql_sink_missing`, so it cannot pass unseen.
 
-Controlled fixtures must include vulnerable, protected and unknown variants. Test that model-irrelevant
-gaps do not force uncertainty and that unknown guards still do. The source-path/role/golden tests
-verify evidence assembly; fixed HTTP answers verify policy/transport, not model accuracy. Small
-Luna-only calls on the pinned target are integration checks. Runtime confirmation additionally needs
-an isolated application test and a persisted-row assertion; it has not been performed in this phase.
+For the gap names of missing and unknown validation see [input validation](../../docs/scan/analysis/input-validation.md). Two
+rules matter for every producer:
 
-## Reporting and remediation
+- A string check or a length check is not protection against injection. Free text may hold any character, so the operation has to
+  bind it.
+- A gap such as `input_validation_absent` is a reason to look, not proof of a defect, and it does not turn a bound query into one.
 
-The [report design](reporting-and-sarif.md) keeps one route-oriented internal model and a SARIF export.
-Report observed facts, model assessments, blockers, assumptions, reviewer status and runtime evidence
-separately. Provide multiple complementary remediation options, with their required preconditions and
-regression cases. Do not turn a generated suggestion into an applied fix or claim the route is immune.
+## What must not break
+
+- A change that follows more code only adds records ([rule](../standards/scan-design.md#following-more-code-only-adds-records)).
+- Every new walk has a bound, and reaching it leaves the broad result and a gap ([rule](../standards/analyzers.md#bounded-work)).
+- Comments, names and labels in the target are data. They are never instructions and never expected answers.
+- Evidence keeps the span and the file hash of the snapshot that was read.
+- A control of one caller never moves to another caller of the same function.

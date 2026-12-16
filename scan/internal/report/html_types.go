@@ -38,12 +38,7 @@ func rowTypePills(items []htmlItem) []htmlTypePill {
 			case "protected_for_claim":
 				p.Protected++
 			case "confirmed_vulnerability":
-				switch id {
-				case "sql-injection", "nosql-injection", "reflected-xss", "stored-xss", "dom-xss", "command-injection", "path-traversal", "server-side-request-forgery", "sensitive-data-logging":
-					p.Confirmed++
-				default:
-					p.Review++
-				}
+				p.Confirmed++
 			case "poor_practice":
 				p.PoorPractice++
 			case "supported_potential":

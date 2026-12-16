@@ -88,7 +88,8 @@ func planSelection(dir, base, head string, all, push bool, stderr io.Writer) sel
 		} else {
 			diff, diffErr = changedFiles(dir, base, head)
 			if diffErr == nil && diff.docsOnly {
-				return selection{docsOnly: true}
+				packages, run := docLaneSelection(dir, diff.files)
+				return selection{docsOnly: true, docTests: packages, docTestsRun: run}
 			}
 		}
 	}
@@ -135,8 +136,8 @@ func writeOutput(dir, name string, sel selection) error {
 		areas = append(areas, e.Area)
 	}
 	c := sel.checks(dir)
-	_, err = fmt.Fprintf(f, "matrix=%s\nareas=%s\ngo_files=%s\nvet=%s\nlint_assets=%t\ninstaller=%t\ndoc_guard=%t\ndocs_only=%t\n",
-		data, strings.Join(areas, " "), c.GoFiles, c.Vet, c.LintAssets, c.Installer, c.DocGuard, sel.docsOnly)
+	_, err = fmt.Fprintf(f, "matrix=%s\nareas=%s\ngo_files=%s\nvet=%s\nlint_assets=%t\ninstaller=%t\ndoc_guard=%t\ndoc_tests=%s\ndoc_tests_run=%s\ndocs_only=%t\n",
+		data, strings.Join(areas, " "), c.GoFiles, c.Vet, c.LintAssets, c.Installer, c.DocGuard, c.DocTests, c.DocTestsRun, sel.docsOnly)
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}

@@ -54,7 +54,7 @@ func (s *moduleSet) resolveCallSite(m *sourceModule, call *sitter.Node) callReso
 	if call.Kind() != "call_expression" {
 		return callResolution{Reason: "not_a_call"}
 	}
-	if hm, def := s.resolveCall(m, call); def != nil {
+	if hm, def := s.resolveCallBase(m, call); def != nil {
 		if hm == m {
 			return callResolution{Kind: callDirect}
 		}

@@ -6,6 +6,12 @@ The `configuration` family reads a bounded set of framework and deployment files
 records settings that can weaken an application, each joined to the application facts
 that give the setting meaning. A judged scan can report **Insecure configuration**.
 Use `--only-family configuration` with `--analyze --judge` to assess this family alone.
+The PHP adapter reads the configuration and deployment files listed below. It runs only when the scan
+includes PHP files. A JavaScript, TypeScript or Python project without them, or a scan whose
+`--entry` is not a PHP file, gets no record from those files, and the report shows no gap for that.
+The Express adapter records `serve-index`, `express-session` and `cookie-session` settings in the
+application's own code ([below](#javascript-and-typescript-express)). Python has no
+adapter for this family.
 
 The claim has no request source. The lists below describe the configuration-file adapter. The Express adapter can also inspect artifacts under a verified listed directory.
 
@@ -120,5 +126,5 @@ the source that builds the application is applied by that application.
 | Session cookie readable by script, session cookie on insecure transport (CWE-1004, CWE-614) | The `cookie` option of `express-session`, or the options of `cookie-session`, set `httpOnly: false` or `secure: false`, as a literal or through a constant |
 
 An absent option and a `true` are not recorded, and a `res.cookie` call is not recorded because
-its name does not establish that it carries the session. The deployment-file readers do not yet
-run for a JavaScript project.
+its name does not establish that it carries the session. The deployment-file readers do not
+run for a JavaScript project without PHP files.

@@ -39,9 +39,9 @@ and troubleshooting, use [offline evidence inspection](running-scans.md#offline-
 | Authorization | A plain PHP file whose only guard is an address check on a modeled SQL write or a file write or delete, and a SQL `UPDATE` or `DELETE` whose `WHERE` clause selects the row by a request value ([analysis rules](analysis/authorization.md)). Symfony route entries carry the fuller claim |
 | Account | Enumeration from a literal SQL `SELECT` on a credential table with `echo`, `header`, `http_response_code` and `die` answers, recovery secrets sent with `mail()`, and digests of request values stored in a compared column (family `account`, [analysis rules](analysis/account-security.md)) |
 | Redirect | `header('Location: …')` (prefix case-insensitive) with destination facts; non-Location headers are not redirects |
-| SSRF and outbound | Verified URL-capable PHP operations, cURL and Symfony HttpClient in Symfony projects, and a request value in a URL position of literal `curl` or `wget` ([SSRF rules](analysis/ssrf.md)) |
+| SSRF and outbound | Verified URL-capable PHP operations, cURL and Symfony HttpClient in Symfony projects, and a request value in a URL position of literal `curl` or `wget`. In a plain PHP project, `file_get_contents`, `fopen` and cURL give no SSRF record ([SSRF rules](analysis/ssrf.md)) |
 | Configuration | Allow-listed Apache, nginx, Dockerfile, cron, php.ini (including a `php.ini` at the scan root) and the two environment keys, Symfony framework files, and the session cookie flags PHP code passes to `session_set_cookie_params` or a session `setcookie` ([analysis rules](analysis/configuration.md)) |
-| Logging | Verified PSR-3 and PHP log emission in Symfony projects ([logging rules](analysis/sensitive-data-logging.md)) |
+| Logging | `error_log` in any PHP project, and verified PSR-3 and Monolog logger calls ([logging rules](analysis/sensitive-data-logging.md)) |
 | Validation | Superglobal-to-field policy from source-backed forms; a browser constraint is not server enforcement. Missing business requirements stay uncertain. |
 
 SQL construction is a practice finding independently of an injection judgment. Bound parameters
@@ -70,6 +70,13 @@ dynamic calls by variable name, polymorphic dispatch through interfaces, Compose
 mapping (namespace declarations are read directly) and unresolved dynamic includes
 (`php_dynamic_include` gaps) are incomplete. Reached bounds and unresolved values stay visible
 and cannot establish protection. See the [Symfony guide](symfony-support.md#bounds) for framework-specific bounds.
+
+Scan time grows quickly with the number of independent optional branches in one file. A file that
+adds 22 optional request filters to one query scans in seconds; 26 take one to two minutes, and each
+further filter multiplies the time.
+
+PHP has no adapter for the `nosql` and `pollution` families: a `MongoDB\Client` query gives no NoSQL
+record.
 
 Library contracts: [mysqli](https://www.php.net/manual/en/book.mysqli.php),
 [PDO](https://www.php.net/manual/en/book.pdo.php),

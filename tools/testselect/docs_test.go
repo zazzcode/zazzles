@@ -1,8 +1,13 @@
 package main
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
+	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -151,5 +156,101 @@ func TestDocumentationLaneRunsGuard(t *testing.T) {
 	check, _, _ := strings.Cut(workflow, "\n  build:")
 	if !strings.Contains(check, step) {
 		t.Fatal("the guard must run in the check job, which the documentation-only lane keeps")
+	}
+}
+
+// TestRunDocumentationLaneRunsToolTests: a documentation-only change to a page
+// that a documentation test reads runs that test in the fast lane; a change to
+// any other page runs none.
+func TestRunDocumentationLaneRunsToolTests(t *testing.T) {
+	dir := t.TempDir() // No Go module: this lane must not load the package graph.
+	gitIn(t, dir, "init", "-q")
+	writeFile(t, dir, "scan/cli/automation_docs_test.go", "package cli\n\nconst guide = \"../../docs/automation.md\"\nconst ci = \"../../docs/scan/ci.md\"\n")
+	writeFile(t, dir, "audit/cli/automation_docs_test.go", "package cli\n\nvar pages = []string{\"../../docs/automation.md\", \"../../README.md\"}\n")
+	for _, page := range []string{"docs/automation.md", "docs/scan/ci.md", "README.md", "docs/other.md"} {
+		writeFile(t, dir, page, "# Page\n")
+	}
+	gitIn(t, dir, "add", ".")
+	gitIn(t, dir, "commit", "-q", "-m", "base")
+	for _, tc := range []struct{ page, tests, run string }{
+		{"docs/automation.md", "./scan/cli ./audit/cli", "^TestAutomation"},
+		{"docs/scan/ci.md", "./scan/cli", "^TestAutomation"},
+		{"README.md", "./audit/cli", "^TestAutomation"},
+		{"docs/other.md", "", ""},
+	} {
+		t.Run(tc.page, func(t *testing.T) {
+			writeFile(t, dir, tc.page, "# Page\n\nChanged "+tc.page+".\n")
+			gitIn(t, dir, "add", ".")
+			gitIn(t, dir, "commit", "-q", "-m", "change "+tc.page)
+			got := selectionOutput(t, dir, "-base", "HEAD^")
+			t.Logf("selection for a change to %s only:\n%s", tc.page, got)
+			for _, line := range []string{"docs_only=true", "doc_guard=true", "doc_tests=" + tc.tests, "doc_tests_run=" + tc.run, `matrix={"include":[]}`} {
+				if !strings.Contains("\n"+got, "\n"+line+"\n") {
+					t.Errorf("selection must include %q, got:\n%s", line, got)
+				}
+			}
+		})
+	}
+}
+
+// TestDocLaneTestsMatchTheirFiles holds the table to the repository: each file
+// exists, its -run pattern selects exactly that file's tests, and the guide
+// its tests read is found by the same parse the lane uses.
+func TestDocLaneTestsMatchTheirFiles(t *testing.T) {
+	root := "../.." // the module; TestRepositoryReads reviews this literal
+	for _, test := range docLaneTests {
+		pattern := regexp.MustCompile(test.run)
+		dir := filepath.Join(root, filepath.FromSlash(path.Dir(test.file)))
+		files, err := filepath.Glob(filepath.Join(dir, "*_test.go"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		own := 0
+		for _, name := range files {
+			file, err := parser.ParseFile(token.NewFileSet(), name, nil, parser.SkipObjectResolution)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, decl := range file.Decls {
+				fn, ok := decl.(*ast.FuncDecl)
+				if !ok || fn.Recv != nil || !isTestName(fn.Name.Name) {
+					continue
+				}
+				mine := filepath.ToSlash(name) == path.Join(root, test.file)
+				if pattern.MatchString(fn.Name.Name) != mine {
+					t.Errorf("%s: -run %s and %s in %s disagree", test.file, test.run, fn.Name.Name, name)
+				}
+				if mine {
+					own++
+				}
+			}
+		}
+		if own == 0 {
+			t.Errorf("%s has no tests", test.file)
+		}
+	}
+	if tests, _ := docLaneSelection(root, []string{"docs/automation.md"}); tests != "./scan/cli ./audit/cli" {
+		t.Errorf("a change to docs/automation.md runs %q", tests)
+	}
+	if tests, _ := docLaneSelection(root, []string{"docs/scan/running-scans.md"}); tests != "" {
+		t.Errorf("a change to a page no documentation test reads runs %q", tests)
+	}
+}
+
+// TestDocumentationLaneRunsToolTests: the check job, which the
+// documentation-only lane keeps, runs the selected documentation tests.
+func TestDocumentationLaneRunsToolTests(t *testing.T) {
+	data, err := os.ReadFile("../../.github/workflows/ci.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	check, _, _ := strings.Cut(string(data), "\n  build:")
+	_, step, ok := strings.Cut(check, "- name: Test documentation against the tools\n")
+	step, _, _ = strings.Cut(step, "- name:")
+	for _, line := range []string{"if: steps.select.outputs.doc_tests != ''", "PACKAGES: ${{ steps.select.outputs.doc_tests }}",
+		"RUN: ${{ steps.select.outputs.doc_tests_run }}", `run: go test -count=1 -run "$RUN" $PACKAGES`} {
+		if !ok || !strings.Contains(step, line) {
+			t.Fatalf("the check job does not run the documentation tests (%q):\n%s", line, step)
+		}
 	}
 }

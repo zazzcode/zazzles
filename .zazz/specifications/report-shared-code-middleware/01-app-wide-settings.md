@@ -1,0 +1,187 @@
+# 01 · App-wide settings and their scope
+
+Shared code in Code Scan results · A and B · 2026-12-16. The project owner is the deliverable
+owner. One tracked contract, one future draft from `report-settings` to `stage`, human merge
+only. Lead with bounded contributors, local series log, no tracker.
+
+## 0. Capability
+
+Separate settings that span a deployment, project or group from settings belonging to one entry.
+A reader sees “App-wide settings · 4” before routes in the Symfony example. The carrier
+`ANY /admin` links to the section and loses no evidence. A single registered directory
+listing remains at `USE /ftp`. The Agent reader accepts the scope. Packet display waits for 05.
+
+### Review model
+
+A sibling against `stage`. It can land before the other sibling. This change can be reviewed without introducing lexical function data or replacing shared-code navigation.
+Use the assigned sibling worktree for the whole lane. See [branch ownership](README.md#pull-requests)
+for the sequence diagram, bases, estimates and propagation rules. Reconcile common schema and fixture paths before the second sibling lands.
+
+## 1. Required reading
+
+Read this file through section 13. Use [delivery order](README.md#delivery-order),
+[implementation gates](README.md#implementation-gates) for the linked orientation, standards
+and repository checks, [performance](00-performance.md#7-test-strategy), [saved results](../../architecture/saved-results.md#the-two-readers)
+and [research](research-scan-data.md#1-where-does-each-fact-go).
+Check [the index](../../standards/index.yaml) again against section 3 before editing.
+Prior contracts · No preceding implementation.
+Read [adapter tenets](../../standards/analyzers.md#tenets).
+Read [scope JSON](design.md#21-settings-and-applications), [validation](design.md#25-identity-validation-and-compatibility)
+and [configuration evidence](../../../docs/scan/analysis/configuration.md#evidence).
+Inspect `wireConfiguration` in `scan/internal/judge/configuration.go` without changing it.
+Use section 3 for the source entry points and section 7 for existing examples.
+
+## 2. Invariants and cross-branch contract
+
+Preserve each entry, use, invocation and finding ID, raw status, judgment, evidence, fold,
+strategy and exact model request. Preserve verification per item. No paid calls, new detection,
+manifest keys or changes to comparison identity. Work IDs are stable on identical input bytes.
+Add `uses[].setting_scope` and optional `applications` per design 2.1. The existing
+`configuration.scope` and completeness scope remain byte-identical. Step 03 consumes the
+setting partition. Rule 1, native v4/p7 and packet v1 remain in effect.
+
+## 3. Scope
+
+**Approved shape** · Only this step's row of the [slice table](README.md#pull-requests).
+No other branch's implementation belongs here. Paths below are relative to the repository
+root. `A` means `scan/internal/analysis`, `R` means `scan/internal/report`, `C` means
+`agent/internal/codescan`. Braces enumerate files. Change only listed paths and their
+explicitly scoped fixtures. M means modify and N means new.
+
+| Change | Files | Purpose |
+| --- | --- | --- |
+| M | `scan/internal/langjs/configuration.go` and `scan/internal/langphp/{configuration,configuration_deploy,configuration_symfony,configuration_cookies,configuration_schedule}.go` | Attach provenance while registration, mapping and root are known. |
+| M | `A/{analysis,report_entries}.go`, `scan/internal/parse/assemble.go` | Add fields, merge and filter membership with the catalog. |
+| N | `A/{setting_scope,setting_scope_test}.go`, `C/{wire_setting_scope,wire_setting_scope_test}.go` | Validate scope and partition settings. |
+| M | `C/wire_descriptor.go` | Read existing raw scope without changing claim descriptors. |
+| M | `R/{review.go,html.go,report.html,report-sort.js,text.go,shared_code.go}` | First section, correct links, filters and retained entry details. |
+| N | `R/{settings,settings_test}.go`, `scan/cli/setting_scope_test.go`, `agent/cli/scan_setting_scope_test.go` | Projection and consumer checks. |
+| M | `docs/scan/interpreting-results.md` | Explain carriers, qualifiers and uncertainty. |
+| M | `A/{saved.go,saved_wire.go,saved_schema_test.go}`, `C/{wire_scan.go,wire_report.go,wire_shape_test.go}` | Native presence, reference accounting, schema and independent Agent validation. |
+| M | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md` | Optional fields, version conditions and legacy examples. |
+| M | `scan/cli/{shared_code_test.go,architecture_baseline_test.go,shared_helper_test.go,strategy_test.go}`, `scan/internal/judge/outbound_components_test.go` | Isolate additive bytes and keep old controls. Only affected captures in `scan/cli/testdata/{shared-code-capture/,strategy-capture/,architecture-baseline.json}` may change. |
+
+**Excluded** · Function extraction, middleware, new rules, SARIF regrouping and packet fields. No unrelated cleanup or refresh of published samples.
+
+## 4. Decisions
+
+- Scope is a separate sibling of configuration. For example `{"kind":"application","application_id":"app:v1:…" }`
+  qualifies the deployment item, while `{"kind":"entry","entry_ids":["e2"]}` names one registration.
+  Changing the judged object would invalidate replay.
+- Attach application membership only at a proven boundary. Normalize root-relative slash
+  paths and reject traversal. Two known projects get two rosters. An ambiguous root has
+  no ID. Never assign every entry to the first project found.
+- Preserve single mounts, broad settings and unknown scope separately. A known prefix group
+  may have no enumerable members. For selection, intersect a known roster with present IDs.
+  Omit a group roster reduced below two and retain the group qualifier. Never narrow its kind.
+- Unknown settings remain in a labelled subsection so an incidental entry does not inherit
+  the finding. Deduplicate by setting coordinates, primary type and effective target. Retain
+  every check, status and per-use claim behind the one setting, including folded members.
+
+## 5. Agent implementation rules
+
+Work from the verified repository root. Read `AGENTS.md` and apply `spec-driven`. Use the
+[series gates](README.md#implementation-gates) for checks, scope, tracking and base pinning.
+Check the account before a scoped green commit. Only publish a draft with owner permission.
+Never merge into integration or force-push. Only the owner accepts contract or review changes.
+
+| Assignment | Ownership and return |
+| --- | --- |
+| Lead | Contract, shared files, ordered integration, local log and final commands |
+| Contributor, if used | Settings view and its tests after the lead fixes the scope shape. Return paths, results and risks before integration. |
+| Independent verifier | Read-only check of section 6 against the integrated tip and its parent |
+
+Use explicit model labels and report the agent table. Serialize overlapping work in this checkout.
+Adapt helper names and test mechanics within scope. Stop for an unresolved decision, missing
+reference input, unmatched standard, out-of-scope need or diff, three consecutive failures of
+the same test, two failed formatting fixes, changed invariant, lost or duplicate home or
+contract drift. Record the issue. Obtain owner direction and update the affected section and
+change log before a material change. A cost signal alone calls for investigation.
+
+## 6. Acceptance criteria
+
+| ID | Observable result | Verifier |
+| --- | --- | --- |
+| 01.1 | Project, deployment, environment and session-cookie settings appear once before routes. A mapped directory or prefix is qualified. One explicit mount stays local. | `TestSettingScopeJourney` |
+| 01.2 | Four broad settings leave the carrier route. It links back. Two projects have disjoint lists. A setting on two entries appears once with both IDs. | `TestSettingsHomes` and Example 4 check |
+| 01.3 | Missing and empty legacy scope, unresolved mapping and contradictory evidence show unknown. Empty report distinguishes no settings. A partial selection cannot narrow a group. | `TestSettingsCompatibility` |
+| 01.4 | Both readers reject invalid kinds, duplicate or cross-project members, a scope on a non-setting, wrong single owner, bad app digest and null arrays. Old and new reports produce valid v1 packets. | `TestSettingScopeReaders`, `TestScanSettingScope` |
+| 01.5 | Identical IDs, requests, statuses and existing fold membership. No setting repeated in a legacy shared-place row as a second full finding. | `TestSettingScopeParity` and `TestSettingsHomes` |
+| 01.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
+| 01.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
+
+## 7. Test strategy
+
+Reuse `TestSymfonyConfiguration` and `TestDeployConfiguration` in `scan/internal/langphp`.
+Create two unrelated synthetic projects, a deployment job, directory, session option in a
+registration, an entry mount and a conflicting mapping. Exercise `emitConfig` when no
+carrier exists. Preserve the old gap, never invent a use. Include a broad setting with a
+carrier outside the known application. Assert app links by membership, keeping a generic
+link for unknown ownership. Test text and HTML, including script off and hostile scope labels.
+
+**Example 4 check** · Replay the published Symfony and Juice Shop captures identified in
+[research](research-scan-data.md#1-where-does-each-fact-go). Expect four settings including
+the scheduled job outside `ANY /admin`, and the recorded `/ftp` mount on its entry.
+Confirm legacy qualifier display even without new application facts. No fixture named after a sample.
+
+Start with a small synthetic application and the local stub pattern in `scan/cli/shared_code_test.go`. Pin a new capture alongside the legacy control. Feed identical bytes to `analysis.ReadSaved` and the Agent via `scan-inspect` and `scan-packet`, following `agent/cli/scan_packet_shared_test.go`. Mutate one relation at a time in an unpaired copy so a manifest digest failure cannot mask a reader bug. Also validate an intact pair. Reuse `TestSavedReportSchema`, `TestManifestClosedShapeAndAppliedScope` and the parity gates. Verify redacted diagnostics and no partial success.
+
+**Use and cost** · Build a membership index once. Compare one large project with two small ones and many settings, counting one roster per project. Inspect a no-settings page for extra markup. Run [00](00-performance.md#7-test-strategy) before and after.
+Record elapsed time, peak RSS and affected output sizes, compare an unchanged control and
+investigate improvements. Use `go test ./scan/internal/analysis ./scan/internal/report ./scan/cli ./agent/internal/codescan ./agent/cli -count=1` for the focused run.
+Names in section 6 are proposed tests unless identified as existing or manual.
+
+## 8. TDD entry point and prescriptive execution sequence
+
+1. Fail `TestSettingScopeJourney` on a broad setting carried by one invocation and an individual mount.
+2. Add the producer fields and closed kinds. Handle selected and merged language reports.
+3. Land both readers, schema and corruption matrix together. Verify the request stub against the parent.
+4. In `BuildReview` route affected callers into the settings projection before representative
+   attachment. Split mixed presentation groups without dropping claims. Use the same partition in `Text`.
+5. Check links, filters, old packets, paired publication and user guidance. Review cost and run gates.
+
+**Starting shapes** · `A/setting_scope.go` owns `SettingScope{Kind, ApplicationID, EntryIDs}`,
+`Application{ID, Root, EntryIDs}` and `PartitionSettings(report)` keyed by use.
+`C/wire_setting_scope.go` validates wire references against indexed entries.
+`R/settings.go` turns the partition and existing review callers into ordered setting rows. Internal names are adaptable. Section 2 is binding.
+
+## 9. Definition of done
+
+- [ ] Required reading and freshly matched standards recorded. No open scope question.
+- [ ] Every section 6 row has passing evidence, including the focused command and manual checks.
+- [ ] Lower-layer tests and combined contract pass. Diff, size report and all series gates reviewed.
+- [ ] Comparative measurements and deviations logged. A fresh verifier reports no unresolved defect.
+- [ ] Draft review text links this contract and names evidence by criterion. Human acceptance stays with the owner.
+
+## 10. Open questions
+
+None for this bounded step. Report any contradiction with an owner decision before proceeding.
+
+## 11. Run log protocol
+
+Read the entire ignored [series log convention](README.md#implementation-gates) and latest
+commits before resuming. Append under 01 after each phase. Include standards verification,
+dated decisions, phase commits and commands, deviations, evidence locations, QA and rework,
+issues and recoveries, contributor results and the verifier report. No tracking service.
+
+## 12. Agent implementation prompt
+
+```text
+Lead only 01 in the assigned sibling checkout at its root on report-settings.
+Read AGENTS.md, .zazz/specifications/report-shared-code-middleware/01-app-wide-settings.md,
+the linked prerequisites in section 1 and the full local report-shared-code-middleware
+series log. Confirm path, branch, parent, standards, scope and answers before editing.
+Use section 5 for halts and assignments. Give explicitly labelled helpers disjoint files
+in this same checkout. Serialize overlaps, integrate their evidence and record each phase.
+Run 00 before and after. Start with section 8's failing case. Verify every criterion on
+the combined tip. Dispatch a fresh, explicitly modelled verifier with this prompt.
+“Read this step, its prerequisites and private evidence. Inspect the parent-to-tip diff,
+repeat the focused checks and assess each acceptance row, compatibility, costs and scope.
+Return PASS or FAIL with evidence, effects and corrections per row. Change nothing.”
+Resolve findings. Return scoped work, test evidence, log updates and draft PR text.
+No paid calls, push, PR creation, merge or following step without owner instruction.
+```
+
+## 13. Implementation and review change log
+
+No changes recorded.

@@ -1,196 +1,144 @@
-# Source traces and claim judgments
+# Requests, answers and replay
 
-[Architecture overview](README.md#overview) · [Evidence bundle contract](README.md#7-evidence-bundle-contract) · [Evidence and claims](evidence-and-claims.md)
+[Architecture overview](README.md#overview) · [From source to evidence](evidence-and-claims.md) ·
+[How a status is decided](decisions.md)
 
-This document owns the implemented source-trace evidence bundles, evidence gates and exact-request
-replay behind claim judgments. [Request size and evidence relevance](request-size-and-evidence-relevance.md)
-owns how requests are kept small.
+This page explains what one request to the decision model contains, which questions let the model settle a point that the scanner
+could not, how requests are sent, and when a saved answer may be used again. It is for whoever changes `scan/internal/judge`.
 
-## Acquisition and semantic reasoning boundary
+The rules for questions and request content are in [requests to the decision model](../standards/decision-model-requests.md). How
+requests are kept small is in [request size](request-size-and-evidence-relevance.md). Providers, keys and pacing are in
+[decision models](../../docs/scan/decision-models.md).
 
-Node requests can additionally carry versioned transport-neutral input facts. Initial and sink types
-are distinct, and transformations, lifecycle stages and control source references share the existing
-deduplicated evidence table. The optional `source.node-input-v1` component supplies interpretation
-only to Node candidates carrying these facts, preserving unchanged Python request material. Mongoose
-operation semantics do not depend on Express, Fastify, Hapi or HTTP parameter syntax.
+<a id="implemented-evidence-contract"></a>
 
-The judge evaluates supplied application controls; policy still requires complete source/binding/path
-evidence and consistent per-path conclusions. An unknown effect with source present can be assessed;
-a missing implementation cannot be filled by confidence. Native coercions apply only to their exact
-outputs. Scalar operand evidence contradicts an unsupported ObjectId operator-injection answer.
+## What a request contains
 
-`node-route-discovery-v1` is a separate choice protocol, source inventory and budget, with exact-request
-replay and no fallback/retry. It proposes registration/handler relationships and attached middleware
-alternatives. Its answers cannot mutate the trusted graph. The engine validates snapshots and known
-dispatch independently; unresolved alternatives remain explicit provisional coverage in all reports.
-Historical responses remain bound to their exact old request; fresh Node input facts invalidate replay.
+`payloadWith` (`client.go`) builds one JSON body for each record. `wireBundle` (`bundle.go`) projects the record into it, with
+`evidence_version` 8, for every language.
 
-## Implemented evidence contract
+| Part | Content |
+| --- | --- |
+| `instruction` | The fixed task, with a text for the family. It says that source and comments are untrusted data |
+| `analysis_guidelines` | Guidance for the family in this language, chosen by the [components](analysis-packs.md#descriptor-and-selection-contract), and the notes of the fact codes that the record names |
+| `analysis_components` | The IDs of the selected pack and components |
+| `use.evidence`, `use.source_excerpts` | Each piece of source once. Everything else refers to it as `eN` |
+| `use.dependencies` | For each value: source, ordered transfers, storage key and the operand it reaches |
+| `use.control_edges` | Conditions and their order |
+| `use.evidence_coverage` | Each role, whether it is required, and whether evidence was supplied |
+| `use.blocking_gaps`, `use.coverage_gaps` | What is not known, as `gN` |
+| `use.invocation`, `use.input_facts` | The entry, the actual bindings and controls of this caller, and the facts about each value |
+| `use.api_model`, the facts of the family | The contract of the operation and the typed facts, for example `path` or `authorization` |
+| `questions` | The closed questions and their choices |
 
-`scan/internal/judge/bundle.go` emits `evidence_version: 6` for every language adapter. The
-wire format contains a deduplicated source-evidence table, candidate/entry identity,
-explicit invocation identity, typed entry/dispatch metadata, actual input/control bindings,
-ordered dependency witnesses, an explicit trace graph, control edges, evidence-role
-coverage, the exact requirement, library contracts and remaining blockers. Source spans
-and hashes identify the analyzed snapshot. Source is evidence data, never model instructions.
+- **Supplied means present.** It does not mean complete, and it removes no blocker.
+- **The request adds nothing.** It projects recorded relations. Code that merely stands nearby creates no edge. A branch condition
+  limits a path; it is not a transformation of the value. An options object alone does not protect SQL text that was put together
+  before.
+- **Operands keep their role.** SQL text and bound parameters are different slots. The contract says what each slot means.
+- **Templates** add `render_markup_context`: the tag and attribute around the output, which decide the HTML context.
+- **Comments are masked** in the source, and file hashes and byte positions stay in the report. Lines and columns locate the
+  evidence.
 
-The graph projects supplied dependencies; it does not discover new calls from nearby
-text. Edges distinguish argument-to-parameter binding, helper return, projection, other
-value transfers, sink use and path conditions. Branch conditions constrain a path and
-are not value transformations. Explicit control edges remain separate. Each dependency
-keeps its index, storage key and sink operand role. SQL text and separate value parameters
-are distinct roles; JavaScript query options remain options until their binding semantics
-are established. An options object alone cannot protect interpolated SQL.
+Two kinds of record have a small request of their own instead: [native MongoDB
+calls](query-judgment.md#database-package-operations-native-mongodb-driver) and
+[SQL text without a driver contract](query-judgment.md#sql-statement-text-records).
 
-Template adapters also supply a bounded `render_markup_context` source slice containing the
-actual surrounding tag/attribute, including multiline attributes. The shared judge indexes it
-as rendering context; a bare interpolation expression need not determine the DOM context.
+A registered family that has no valid component selection is not sent. There is no fallback to a general question. Only a record
+outside every family gets the whole guidance document of its language and the protocol `candidate-use-v11`. The protocols of the
+families are in the [analyzer table](analysis-packs.md#current-implementation-status).
 
-The coverage ledger says which required roles are supplied or missing. Additional role
-indexes expose actual helper bodies, path conditions and field policies already present
-in adapter evidence. **Supplied means present, not semantically complete or protective.**
-Indexing never changes canonical completeness or resolves a blocker. This distinction
-prevents richer context from becoming an unsupported claim of proof.
+**Where the trace starts and ends.** For a server entry it runs from the request field through assignments, helpers and conditions
+to the operand. For a browser entry it runs from a browser input, an event or a response field to the place where it is rendered.
+A server response is linked to a browser only when the route and the field are established. JSON output alone is not XSS.
 
-The model envelope supplies language Analysis Guidelines from `scan/internal/guidelines` under
-`analysis_guidelines`. This scanner-authored guidance is separate from source data and API contracts.
-Guideline versions and full text participate in exact-request identity; historical reports remain
-readable without making their old answers reusable for changed inputs. See
-[naming and compatibility](README.md#naming-and-compatibility).
+<a id="separate-judgments-and-gates"></a>
 
-Common source/handler roles are `input_source` and `invoked_callable`. Structural entry
-registration, dispatch and supported invocation-binding roles supplement claim-specific
-requirements; supplied evidence does not establish adequacy. Input witnesses remain distinct
-from caller argument bindings. Browser source-scope markers preserve offsets/hashes without
-uploading entire modules or claiming verified event exposure. The generic protocol is
-`candidate-use-v10`; SQL uses `sql-components-v2`, NoSQL `nosql-components-v1`, standalone
-validation `validation-components-v1` and XSS `xss-components-v1`. Logging retains `log-use-v1`;
-outbound observations select `pack.outbound` but have no model questionnaire or assessment protocol.
-They return `not_run` without a model call, remain Review and leave requested assessment incomplete;
-Preview rejects them without a request body. Logging is the remaining unmigrated existing family.
-Selected obligations extend the
-original source-required roles and mandatory evidence validation checks. Changed request context still rejects replay;
-old question versions remain historical on export.
+## Separate claims
 
-## Route and browser slices
+Each claim has its own question, its own evidence and its own outcome. None stands in for another.
 
-For API entries, the bounded slice follows the request field through assignments,
-projections, helper bindings, relevant conditions and operation operands. It includes
-actual helper implementations and import/constructor provenance when resolved. API
-contracts describe verified patterns such as driver value binding; Luna evaluates the
-actual call against the contract, including SQL construction before execution.
-
-For browser entries, the slice starts at a browser input/event or response field and
-ends at a DOM/framework sink in its output context. A server producer is linked only
-when route/response evidence establishes the relation. JSON output alone is not XSS.
-Stored-field correlation remains bounded; table/field matching is not proof of database,
-row or deployment identity. Unresolved origin and configuration facts remain explicit.
-
-## Separate judgments and gates
-
-| Claim | Positive evidence | Outcome distinction |
+| Claim | Evidence that it needs | What is told apart |
 | --- | --- | --- |
-| Injection | External source, actual text/selector slot, verified library and supported path | Syntax/operator control versus data separation |
-| Validation | Concrete named-field policy plus relevant enforcement implementation | Established unmet policy versus enforced policy versus missing requirements |
-| Rendering | Source, renderer/sink, context and relevant transformations/paths | Context-appropriate escaping versus raw output versus unknown behavior |
-| Logging | Emitted content, sensitivity and actual log/redaction behavior | Sensitive content exposure versus non-content fact versus unresolved sensitivity |
+| Injection | An outside source, the actual text or selector slot, a verified library, a supported path | Control over syntax or operators, or data only |
+| Validation | A concrete rule for a named field and the code that enforces it | Rule not enforced, rule enforced, or rule unknown |
+| Rendering | Source, renderer, output context, transformations | Encoded for this context, raw, or unknown |
+| Logging | What is written, how sensitive it is, what redaction does | Sensitive content, a fact without content, or unresolved |
 
-The selected `validation-components-v1` protocol asks whether a requirement is established, whether enforcement is
-sufficient, and whether relevant enforcement coverage is complete. Both canonical evidence
-roles and consistent answers are necessary. An established unmet policy becomes
-`poor_practice`; enforced policy becomes `protected_for_claim`; missing policy, helper,
-path or relevant downstream constraint stays `needs_evidence`. Form attributes can
-establish intended policy but never server enforcement. Field names cannot invent policy.
-Historical `validation-use-v2` answers remain exportable without being relabeled as fresh
-component assessments. This shared protocol can consume any adapter's validation completeness. The Python
-adapter currently emits named policy claims from matching Flask forms and HTTP methods; this is not
-universal schema/middleware inference across languages.
+The families that start from an operation instead of a value are in
+[application-security analyzers](application-security-analyzers.md). How answers and evidence become a status is in
+[how a status is decided](decisions.md).
 
-A construction defect can be definite while exploitability remains unresolved. Parameter
-binding and HTML escaping never establish business validation. Protection requires the
-relevant paths; a vulnerability may use one supported unsafe path with stated conditions.
-An unknown fallback cannot erase a separately supported raw path, and an escaped branch
-cannot lend protection to an unresolved sibling. Unsupported parameters, helper expansion
-limits, loops and unresolved applicable calls retain uncertainty instead of losing input.
+A form attribute can show that a rule was intended. It never shows that the server enforces it. A field name is not a rule.
 
-Rules and API models capture recommended protective techniques and their preconditions.
-They do not encode app names, challenge answers or arbitrary business restrictions. Luna
-judges the supplied implementation; its confidence cannot close static blockers. A blocker
-closes only through a verified model resolution (below). Complete source availability alone
-is not complete dispatch, heap, runtime or library knowledge.
+<a id="model-assisted-evidence-resolution"></a>
 
-## Model-assisted evidence resolution
+## Questions about what the scanner could not resolve
 
-The scanner asks the model specific questions about the points it could not resolve, and an
-answer counts only when the evidence the model cites verifies against the request it received.
-The [contract](../specifications/scan/model-assisted-evidence-resolution.md) owns the detail.
+Some blockers are points that a reader of the source could settle. The scanner asks the model about exactly that point, and the
+answer counts only when the evidence that it cites is checked against the request. The
+[contract](../specifications/scan/model-assisted-evidence-resolution.md) has the details. The code is `resolution.go`,
+`citation.go` and `followup.go`.
 
-| Question | Asked when | Answer that can change the outcome |
-|---|---|---|
-| Flow gap (`flow-gap-v2`) | A path or SQL flow blocker (comprehension, unresolved call or dispatch, PHP value or loop, transfer limit, unknown transfer) overlaps a dependency | `value_preserved` with a verified chain through the gap discharges the blocker |
-| Stored origin (`stored-origin-v2`) | A `storage_origin_unresolved` XSS or SQL record has a write census with at least one write | A verified cited request write discharges the blocker; `no_request_write_in_evidence` supports Protected only when every key's store is `closed` |
-| Witness (`witness-citation-v2`) | A path record whose facts hold no unsafe witness | A vulnerable verdict whose only contradiction is the missing witness stands with a verified chain along a flow with no containing control and no open gap |
-| Bypass (`bypass-citation-v2`) | A command record with a guarded path | `bypass_identified` needs a verified chain on a guarded path of the unsafe facet. On a shell path whose characters the scanner lists, those characters must also be able to carry command text ([command bypass support](../specifications/scan/command-bypass-support.md)) |
-| Needed evidence (`needed-evidence-v1`) | A path, SQL, command or XSS record whose gaps name an unresolved symbol | One follow-up carrying the symbol's single exact definition from the snapshot |
+| Question | Asked when | What the answer can change |
+| --- | --- | --- |
+| Flow gap, `flow-gap-v2` | A path or SQL record has a flow blocker on a dependency, such as an unresolved call, a PHP loop or a transfer limit. At most four for each record | `value_preserved` with a verified chain through the gap removes the blocker |
+| Stored origin, `stored-origin-v2` | An XSS or SQL record has `storage_origin_unresolved`, and a listed write is not literal or every store is closed | A cited request write removes the blocker. `no_request_write_in_evidence` gives Protected only when every store is closed |
+| Witness, `witness-citation-v2` | A path record has no unsafe path that the scanner proved | A vulnerable answer whose only contradiction is the missing path stands, with a verified chain without a containing control and without an open gap |
+| Bypass, `bypass-citation-v2` | A command record has guarded paths, unless its single guarded path names itself | `bypass_identified` needs a verified chain on a guarded path. On a shell path whose possible characters are known, these must be able to carry command text ([command bypass](../specifications/scan/command-bypass-support.md)) |
+| Needed evidence, `needed-evidence-v1` | A path, SQL, command or XSS record has a gap that names an unknown symbol | One follow-up request that carries the only exact definition of the symbol |
 
-The rules that bound it:
+- **Citations are checked, not trusted.** The choices of a `_cite` question are chains of `eN` and `gN` that the scanner built.
+  `verifyCitation` checks that each ID was in the request, that the chain runs from the source of a dependency to the operation,
+  and that each step is an edge of the scanner or crosses the gap that was asked about. Any other citation is recorded and changes
+  nothing.
+- **Protected needs proof of the scanner.** A resolved fact can lead from Review to a finding. It leads to Protected only when
+  every store is closed.
+- **No question, no request.** When a blocker fixes the outcome and no question can remove it, the record is not sent
+  (`blocker_unresolvable`).
+- **One follow-up for each record at most**, and only for a judged Review record. No share limits how many records get one. A
+  follow-up never asks for a second one.
+- **It stays visible.** Each answer is kept in `assessment.resolutions` with its citation and whether the policy used it. A
+  finding that rests on one is marked `model_resolved`.
 
-- **Citations are checked, not trusted.** The decision APIs accept choice questions only, so each
-  resolution question has a `_cite` companion whose choices are ordered `eN`/`gN` chains built
-  from the request. One verifier (`scan/internal/judge/citation.go`) checks that every cited ID was in
-  the request, the chain runs from a dependency source to the sink, and each hop is a scanner
-  edge or a bridge through the asked gap within a dependency that gap overlaps. A rejected,
-  missing or off-list citation changes nothing and is recorded.
-- **Protection needs scanner proof.** A model-resolved fact may move a record from Review to a
-  finding with the ordinary status. It moves a record to Protected only when the scanner holds
-  the coverage fact itself (for stored origin, every key closed).
-- **No request without a question.** A record whose outcome a scanner blocker fixes, and whose
-  blocker has no resolution question, is not sent (`blocker_unresolvable`).
-- **Bounded requests.** One assessment request and at most one follow-up per record; no share
-  limits follow-ups (owner, 2026-12-15). Transport retries are unchanged.
-- **Resolution is visible.** Each answer is an `assessment.resolutions` record (question,
-  version, blocker, answer, cited chain and spans, verification, whether policy used it), and a
-  record whose status rests on one carries `model_resolved` in JSON, HTML and SARIF.
+<a id="provider-boundary"></a>
 
-## Reporting and reproducibility
+## Sending a request
 
-Only a final `protected_for_claim` protection record uses green styling. Canonical
-blockers, missing required roles, failed assessments and inconclusive final statuses
-prevent a green protection claim even when a saved model answer says protected. Injection
-status cannot color a separate validation pill green. Raw answers remain auditable.
+`judge.Client` speaks to OpenAI, Gemini and Jev with the standard HTTP library. One run uses one provider and one model. There is
+no fallback to another. A key alone selects no provider. The HTTP transport of Jev is tested with stubs only.
 
-Guidance is derived from the record and source location. Protected records describe what
-to preserve; Review records name investigation blockers; defects name the operand and
-constraint to change. Narrow SQLite, Jinja and jQuery replacements are labeled unverified
-candidates with preconditions and regression cases. No generated remediation is applied
-or exported as a verified SARIF fix. JSON, HTML and SARIF use the same scoped guidance.
+- **Order.** `AssessScheduled` (`schedule.go`) works in three passes. The plan is offline: it applies the
+  [checks before sending](decisions.md#records-that-are-not-sent), groups equal records, and checks size and pacing. Then the
+  first record of each group is sent, at most `--judge-concurrency` at a time (4 unless set). If it does not complete, the next
+  record of the group is tried. The last pass walks the records in their fixed order, replays equal ones and writes the traces. So
+  the output never depends on which answer came first.
+- **Number.** A run has no cap. Every record that an answer can change is judged.
+- **Size.** A request has at most 64 KiB, a response 1 MiB. Evidence that is too large is never cut in the middle or sent silently
+  shortened.
+- **Failures.** A timeout, a dropped connection and the HTTP statuses 408, 429, 500, 502, 503, 504 and 529 are tried again, at
+  most three times. A rejected key or an exhausted account stops the run at once, and so do five failed requests in a row. Other
+  failures mark only their own record (`transport.go`, `limits.go`).
+- **Pacing.** Requests and estimated tokens per minute are shared by all workers. No lock is held while a request runs.
 
-Decision transport remains bounded to 64 KiB/request and 1 MiB/response, explicit per-run
-request limits, selected provider/model and no fallback. Oversized evidence remains
-unassessed; it is not silently truncated into protection. Exact requests/responses are
-retained locally during calibration. Replay requires byte-equivalent compact JSON and
-matching protocol; changed source, roles, questions or trace evidence needs a new judgment.
-Expected labels stay in independent evaluation files and never enter model bundles.
+Keys never go into evidence, traces or reports.
 
-Assessment scheduling (`scan/internal/judge/schedule.go`) has three passes. The plan pass is offline and
-sequential. It groups candidates by equivalence signature, runs `Preview` and the size and TPM
-preflight, and assigns request slots to group leaders in priority order; an ordinary scan has a slot
-for every leader, and only a limited test run has fewer. Dispatch sends
-leaders through at most `--judge-concurrency` workers, in waves. After a wave, a group whose leader
-did not complete promotes its next member into an unassigned slot. Finalization walks priority
-order alone: it replays equivalent members and applies cap and halt outcomes, then calls
-`SaveTrace` and writes limitations. Output therefore never depends on completion order. With
-concurrency 1 this matches the serial scheduler. One edge case differs: a leader fails without
-halting while the cap binds. A serial run gave the next member the freed slot; the plan gives
-that slot to the next leader in priority order. The limiter reserves a window entry under its lock
-and holds no lock across HTTP. Its `complete` reconciles that same entry, and the first failure
-halts new acquisitions.
+## Replay
 
-## Verification and limits
+A decision trace holds the exact request and response. `Replay` (`trace.go`) applies the present decoder and policy to a saved
+response without a network call. It does so only when the request that would be built today has the same compact JSON, the same
+protocol, the same digest and the same components.
 
-Regression pairs cover raw/bound SQL, real/shadowed drivers, escaped/raw/unknown dictionary
-alternatives, request aliases, variadic helper uncertainty and constant Jinja templates
-with autoescape on/off/unknown. Shared tests verify evidence references, graph edge roles,
-missing-role gates, validation outcomes, green-status consistency and scoped remediation.
-HTTP stubs test transport/policy, not model accuracy. Live sample calibration remains a
-bounded evaluation, not runtime exploitation, independent review or Semgrep/Bearer parity.
+A changed source, guideline, question, role or fact therefore needs a new answer, also when somebody forgot to raise a version.
+Equal records of one run share an answer through the same check. Old answers stay readable in old reports, under their old
+protocol ([saved results](saved-results.md#reading-a-saved-report)). There is no cache between runs.
+
+## What must not break
+
+- The same record gives the same bytes: no map order, no time.
+- Expected results, sample names and file names of an evaluation never enter a request.
+- A change of the content of a request takes a new version and a measurement
+  ([rule](../standards/decision-model-requests.md#keep-proven-facts-in-the-record)).
+- Local stubs test transport, decoding and policy. They say nothing about the accuracy of a model.
+- Tests: `TestExistingFamilyRequestsUnchanged` and the predecessor tests for request bytes, the judge fixtures for roles, edges
+  and replay.

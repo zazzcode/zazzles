@@ -4,7 +4,7 @@
 
 **Design direction, 2026-10-31.** This document owns the graph structure for analyzing a **target
 repository**: the application source under analysis, distinct from zazzles's own repository. It is a
-proposed semantic design; the current route-v1 artifact is only a syntax inventory. The
+proposed semantic design; the route inventory of `--routes` is only a syntax inventory. The
 [architecture](README.md) owns pipeline/provider contracts and the
 [implementation contract](../specifications/scan/route-string-validation.md) declares the implemented subset.
 
@@ -64,8 +64,8 @@ backed out before commit, for four reasons:
   explicit unknowns; successful old paths stay byte-identical.
 - **Built for the next features.** Library mode reads "parameter k reaches a sink" straight from an
   exported function's summary using the implemented witness machinery. Symfony and Drupal now have
-  source-only PSR-4 and bounded service-container resolution inputs in the PHP call index. Their route
-  adapters remain phases 6/9; they reuse PHP flow instead of adding analyzers.
+  source-only PSR-4 and bounded service-container resolution inputs in the PHP call index. The Symfony route
+  adapter exists and reuses PHP flow instead of adding analyzers. A Drupal route adapter does not exist.
 - **Same boundaries.** Indexes are immutable after build and deterministic by key. Each new layer
   runs beside the code it replaces until parity is proved, and protection is still never a stored bit.
 
@@ -78,7 +78,8 @@ policy enforces completeness/consistency. This boundary applies equally to HTTP,
 message consumers. Adding a framework or transport MUST NOT duplicate a security analyzer.
 
 The implemented Node slice uses this pattern for bounded Express/Fastify/Hapi HTTP contexts and
-existing GraphQL/gRPC records. Python adapters remain unchanged pending the root proposal. Each
+existing GraphQL/gRPC records. The Python and PHP adapters write the same `InputFacts` records
+([input and value facts](evidence-and-claims.md#transport-neutral-input-and-value-evidence)). Each
 acquisition adapter lives in its language package (`scan/internal/langjs`, `scan/internal/langpy`,
 `scan/internal/langphp`) and reaches shared registration and finalization only through `parse`'s language
 core API (`core_api.go`); route inventory is assembled by `pipeline.Routes`. The walk also

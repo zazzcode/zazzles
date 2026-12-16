@@ -1,0 +1,234 @@
+# How a status is decided
+
+[Architecture overview](README.md#overview) · [Evidence and claims](evidence-and-claims.md) · [Trace judgment](trace-judgment.md)
+· [Saved results](saved-results.md)
+
+This page explains how Code Scan turns evidence and the answers of the decision model into Confirmed, Poor practice, Review,
+Protected or Not Applicable, and which code does each step. It is for whoever changes a policy, a question, a status or a
+strategy.
+
+It does not repeat what other pages own:
+
+- The rules: [scan design](../standards/scan-design.md), and
+  [what Protected needs](../standards/analyzers.md#what-protected-needs).
+- The meaning for a user: [interpreting results](../../docs/scan/interpreting-results.md#how-a-result-is-decided).
+- The questions and outcomes of each weakness: the [analysis guides](../../docs/scan/analysis/README.md).
+
+## The steps and their code
+
+| Step | What happens | Code |
+| --- | --- | --- |
+| 1. Record | A language package records an operation, its values, its controls and its gaps | `langjs`, `langpy`, `langphp`; types in `scan/internal/analysis` |
+| 2. Send gate | A record whose status no answer can change is not sent | `sendGate` in `judge/schedule.go` |
+| 3. Request | The record's protocol is chosen, then its questions and its evidence | `protocolVersion` in `judge/validation.go`, `questionsFor` in `judge/injection.go`, `payloadWith` in `judge/client.go` |
+| 4. Answers | The answers are decoded. Only the listed choices are accepted, and every question of the family needs an answer. Resolution questions are optional | `decodeQuestions` in `judge/client.go`, `judge/gemini.go` |
+| 5. Policy | The answers and the evidence give `assessment.finding_status`, `protection`, `blocking_gaps` and `reason` | `applyPolicy` in `judge/policy.go` |
+| 6. Finding | The assessment and the scanner's own rules give the status that people see, `findings[].status` | `describe` in `report/findings.go` |
+| 7. Strategy | The repair pattern is chosen from the final status and the answers | `StrategyFor` in `report/strategy.go` |
+| 8. Saved check | A saved Protected result is checked again when it is read | [The two readers](saved-results.md#the-two-readers) |
+
+Paths are below `scan/internal/`. The policy is pure Go code. The model never names a status: it answers closed questions, and
+steps 5 and 6 decide.
+
+## The statuses
+
+A record has two statuses. `uses[].assessment.finding_status` is what the policy concluded from the answers. `findings[].status`
+is what is shown. They can differ, because a scanner rule can give a status without the model.
+
+| Shown as | `findings[].status` | `record_type` | Given when |
+| --- | --- | --- | --- |
+| Confirmed | `confirmed_vulnerability` | `finding` | The policy concluded it, no blocking gap is left and, for most kinds, the report knows the protocol |
+| Poor practice | `poor_practice` | `finding` | A scanner rule or a policy established a weak construction |
+| Review | `needs_review` | `analysis` | No assessment was completed and no scanner rule applies. Records that were not sent are here |
+| Review | `needs_evidence` | `analysis` | The record was judged and neither a problem nor a protection is established, or a protection was withheld |
+| Review | `supported_potential` | `analysis` | A record outside every family, such as `account_creation_candidate`, was answered `insufficient` |
+| Protected | `protected_for_claim` | `protection` | The policy concluded it, or a scanner rule established it for a record that was not judged |
+| Not Applicable | `not_applicable` | `analysis` | The claim does not apply to this operation |
+
+`assessment.status` is something else: `not_run`, `completed` or `failed`. A failed or missing assessment is never a safe result.
+
+## Records that are not sent
+
+A scan has no cap on the number of requests: every record whose status an answer can change is judged. Equal records are judged
+once: `EquivalenceSignature` (`judge/equivalence.go`) finds them, the saved answer is replayed on each of the others, and
+`deduplicated_from` names the origin. The policy still runs for each record.
+
+These records are settled without a request, and each saves its reason:
+
+| Check | Record | Result |
+| --- | --- | --- |
+| `familyExclusion` | The run excludes its family | Not run |
+| `analysis.StoredDocumentOnly` | A verified MarsDB insert, which has no selector | Not Applicable |
+| `validationGate` | A field-validation record without a field policy or another required role, unless `--checks` names it or `--only-family` names `input-validation` | Not run, `validation_evidence_missing` |
+| `configuredDestinationOnly` | A logged configuration value whose only known role is an outbound destination | Not run, `configured_destination_credential_role_unresolved` |
+| `resolutionGate` | A scanner blocker fixes the outcome, and no [resolution question](trace-judgment.md#model-assisted-evidence-resolution) can remove it | Review, `blocker_unresolvable` |
+| `AssessableUse` | An outbound observation, or JSON data with no rendering | Not run |
+| `overLimit` | The evidence that must be sent is over the request limit | Not run, `evidence_too_large` |
+
+A request that fails for good, or a judge that stops, also leaves the record unassessed. A failure never turns into a verdict.
+
+## The policies
+
+`applyPolicy` first looks at the contract (native MongoDB calls, SQL text with no driver contract), then at the kind. Every policy
+starts in Review. It stays there unless a rule for another status holds, and the last branch is always Review.
+
+| Records | Policy | Statuses it can give besides Review |
+| --- | --- | --- |
+| SQL and NoSQL with a driver contract | `applyPolicy` | Confirmed, Protected, Not Applicable |
+| Native MongoDB calls | `applyDocumentPolicy`, `document_operation.go` | Confirmed, Protected, Not Applicable |
+| SQL text with no driver contract | `applySQLTextPolicy`, `sql_text_operation.go` | Confirmed, Protected, Not Applicable |
+| XSS | `applyXSSPolicy`, `xss.go` | Confirmed, Protected |
+| Command | `applyCommandPolicy`, `command.go` | Confirmed, Protected |
+| Path, SSRF | `applyPathPolicy`, `applySSRFPolicy` | Confirmed, Poor practice, Protected |
+| Code, template, redirect | `applyInterpreterPolicy`, `code_redirect.go` | Confirmed, Poor practice, Protected |
+| Upload, deserialization, pollution | `upload.go`, `deserialization.go`, `pollution.go` | Confirmed, Protected |
+| Logging | `applyLogPolicy`, `logging.go` | Confirmed, Protected, Not Applicable |
+| Exposure | `applyExposurePolicy`, `exposure.go` | Confirmed, Protected; Not Applicable for a benign rendered document |
+| Authorization | `applyAuthorizationPolicy`, `authorization.go` | Confirmed, Protected; Not Applicable for a participant's own update |
+| Mass assignment, account, configuration | `mass_assignment.go`, `account.go`, `configuration.go` | Confirmed, Protected |
+| Field validation | `applyValidationPolicy`, `validation.go` | Poor practice, Protected |
+
+What a policy compares:
+
+- **Roles.** Evidence must exist for the roles of the record, of the selected components and of the policy itself. A missing role
+  is a blocking gap.
+- **Answers against facts.** An answer that contradicts a recorded fact gives Review with a gap whose kind ends in
+  `answers_inconsistent` or that names the conflict, such as `bound_parameters_only`.
+- **One unsafe path is enough for Confirmed; Protected needs all paths.** Command, path, SSRF, code and redirect judge each path
+  apart. A gap on a sibling path does not void a raw path, and a gap that touches no path blocks every status.
+- **Limits of the scanner.** `completeness.judged_limits` lists code that the scanner did not follow and that the model was shown.
+  Such a limit does not prevent Confirmed and always prevents Protected.
+- **Model-resolved facts.** A checked citation can remove a blocker and lead to Confirmed. It leads to Protected only when the
+  scanner itself knows that every store is closed ([rules](trace-judgment.md#model-assisted-evidence-resolution)).
+- **Path groups.** An XSS record that is too large is judged in several requests. `combinePathGroups` (`xss.go`) gives Confirmed
+  when one group is Confirmed, Protected when every group was judged and is Protected, otherwise Review.
+
+## From the assessment to the finding
+
+`describe` starts from the evidence alone and then applies the assessment. Two kinds of status need no model:
+
+- **Poor practice by a scanner rule:** a value with an external origin built into SQL text or a NoSQL `$where` expression; a
+  request credential written to a log; raw or ineffectively sanitized rendering; an upload that keeps the client's extension with
+  no type check on the server. An SQL value inside `Op.like` and a built query without an external origin stay in Review.
+- **Protected by a scanner rule:** rendering with a modeled encoder or sanitizer; a log line that holds only facts such as a
+  length.
+
+How the two sources combine:
+
+- An assessment that concludes Review, Protected or Not Applicable does not remove a poor practice. It answers another claim.
+- An assessment that concludes Confirmed replaces the poor practice. The record stays one finding.
+- A protection whose assessment failed, or that still has a blocker or a missing role, is shown as Review (`protectionBlocked`).
+- For most kinds `describe` and its helpers show Confirmed only for a protocol that they know. SQL, NoSQL and logging have no such
+  check. A new protocol that the report does not know leaves its records in Review without an error.
+
+`explainOutcomes` (`report/p5_explain.go`) then adds the reasons of a Review record (`blocking_evidence`), the links between
+independent claims on one operation (`linked_use_ids`) and the mark `model_resolved`. The title, the text and the recommendation
+are built from the final status. A recommendation is advice, not a tested patch.
+
+## Probability and confidence
+
+The provider reports two kinds of numbers with an answer. The probability belongs to one choice. The confidence is a separate
+figure for how sure the model was. `answer_details.go` and `gemini.go` check that they are in range, save them as received and
+never compare them between providers.
+
+- **Confidence decides nothing.** No code reads it to set, hide, skip, close or order a record.
+- **A probability decides in one place.** For native MongoDB calls and SQL text with no driver contract, Protected needs a
+  probability of at least 0.95 for `data_only` (`documentProtectedFloor`). A missing probability counts as below. It only
+  separates Protected from Review; a finding never depends on it.
+- **The readers do not check the floor.** A saved Protected record of these two kinds is checked for its contract, its protocol,
+  its answers and its roles, not for the probability.
+
+Both numbers are shown beside the answer in HTML and in the Agent packet. Why no other floor exists is in
+[confidence informs](../standards/scan-design.md#recall-first-confidence-informs).
+
+## Native MongoDB calls and stored documents
+
+The request asks `operation` (what the call is) and `request_control` (what the request can change in it). `applyDocumentPolicy`
+reads this table from the top and stops at the first row that fits.
+
+| Evidence and answers | Status |
+| --- | --- |
+| A blocker in the completeness record | Review, whatever the model answered |
+| `not_database_operation` | Not Applicable |
+| `stores_document` and `data_only`, and no limit of the scanner | Not Applicable |
+| `stores_document` and `data_only`, with a limit of the scanner | Review |
+| `stores_document` and `operator`, `expression_text`, `pattern` or `name` | Review: the two answers do not fit together |
+| `cannot_tell` for either question | Review |
+| `operator`, `expression_text`, `pattern`, `name` or `written_fields` for a query; `written_fields` for a stored document | Confirmed |
+| `data_only` with a limit of the scanner, or with a probability below 0.95 | Review |
+| `data_only` | Protected |
+
+**An unsure answer on a stored document stays in Review.** A call that only stores a document has no query that a request could
+change, so Not Applicable looks obvious. But the request can still choose the names of the stored fields, and a model that cannot
+tell, or code that the scanner did not follow, leaves that open. Not Applicable would hide it.
+
+SQL text with no driver contract (`applySQLTextPolicy`) differs in four points. A blocker does not prevent Confirmed, because the
+request shows the code. Only stored values at the call give Review. A finding answer gives Review when every request value is a
+separate argument (`bound_parameters_only`) or when the tag function of a tagged template is not in the source
+(`template_tag_unresolved`).
+
+## Answer meanings
+
+A reader sees an answer such as `request_control = operator` together with a sentence that says what the model claimed by it.
+
+- `analysispacks/answer_meanings.go` builds the catalog from the same functions that build the requests, one entry for each
+  question version, question and answer. `meaningSources` lists the versions. Written texts in `answer_meaning_texts.go` replace a
+  choice description where it says too little.
+- The texts are for display. They are never sent to the model and never saved in a report. HTML reads the catalog; the Agent has
+  its own copy, `agent/internal/codescan/answer_meanings.json`, which a test compares with the catalog.
+- `general_form` is true when the scanner can add text of one record to the question, such as a declared requirement.
+- A version, question or answer that the catalog does not know gets no sentence. There is no fallback to a similar entry.
+- `injection_protection` of the MongoDB and SQL text protocols is written by the policy, not by the model. Both views leave it out
+  (`scannerWrittenAnswers`).
+
+A meaning says what was claimed. It is not proof and closes nothing. The contract is
+[answer meanings](../specifications/scan/remediation-strategies/05-answer-meanings.md).
+
+## Repair strategies
+
+A finding names the pattern that repairs it, in `findings[].strategy`.
+
+- **Choice.** `SelectStrategy` (`analysispacks/strategies.go`) is a pure function. It reads the kind, the final status, the
+  answers of a completed assessment and three closed codes: `interpolated_query_text`, `response_fields` and `data_exposure`. It
+  reads no language, package, file, contract, source text or confidence.
+- **Order.** Selectors are tried by kind and order. The first match is the primary; up to two other strategies that match are
+  listed in `also`. Without a match the kind's default applies.
+- **Basis.** `answer`, `fact` (a code), `kind` (the default) or `practice_rule` (a scanner rule set the poor practice).
+- **Established.** True for Confirmed and Poor practice. For a Review record the strategy is the pattern to check. Protected, Not
+  Applicable and observations get no strategy, and `reason` says why.
+- **It changes nothing.** The strategy is chosen last. It sets no status, ID, order or request. The recommendation text is built
+  separately; for a Confirmed MongoDB or SQL text record it follows `request_control` (`report/answer_guidance.go`).
+- **IDs are permanent.** A published ID is never removed or given another meaning. Readers accept a well-formed ID that they do
+  not know.
+
+The catalog and the selector table are in the
+[strategy index](../specifications/scan/remediation-strategies/01-strategy-index.md). A test compares the code with a copy of that
+table. The Agent has a copy, `strategies.json`. Its packet also names a card file for each strategy,
+`references/strategies/<id>.md`. The cards themselves are not among the installed files in `agent/assets/remediate/`.
+
+<a id="what-does-not-exist"></a>
+
+## What does not exist
+
+- **An independent Findings Review.** It is planned: a second reviewer reads the evidence without the judge's conclusion, answers
+  supported, disputed or needs more evidence, and is then compared with the judge. It needs its own schema, size limits, model and
+  evaluation. No report may suggest that it ran. Review as a status does not mean that a person or a second model looked at the
+  record.
+- **Runtime confirmation.** Confirmed is a conclusion from source.
+- **Counting by claim.** One record can touch several concerns, and shared code repeats under several entries. Counts are records,
+  not unique vulnerabilities.
+- **Severity, and a severity gate in CI.**
+
+## What must not break
+
+- Every policy ends in Review when nothing else holds, and a new answer value is handled in the policy before it is sent.
+- The rule for Protected stands in three places: the policy, `analysis/saved_protection.go` and
+  `agent/internal/codescan/wire_protection.go`. Change them together.
+- A status is never changed after `describe` by the strategy, the meanings, the grouping or the shared code list.
+- Raw answers and the assessment stay as they were received, also when the shown status differs.
+- Tests that hold these rules: the policy tests in `scan/internal/judge`, `TestEveryConfirmedAnswerHasOneStrategy`,
+  `TestAnswerMeaningsComplete`, `TestAnswerMeaningsMatchRequests`, `TestStrategyCatalogFiles`, `TestAnswerMeaningCatalogFile`, and
+  `TestModelAnswersAgreeWithHTML` in `agent/cli`.
+
+The steps for changing a policy, a question or a protocol are in
+[analyzers](../standards/analyzers.md#change-an-existing-analyzer).

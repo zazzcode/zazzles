@@ -194,6 +194,12 @@ func (f *pythonFlow) conditional(n *sitter.Node) bool {
 		f.merge(branches...)
 		f.context, f.holds = shared, sharedHolds
 	}
+	if len(elifs) > 0 && !late {
+		// The first elif excludes nothing after the chain, as before: in another
+		// round of a loop or another call of this function its branch can run.
+		first := f.module.evidence("branch_false_precondition", elifs[0].ChildByFieldName("condition"))
+		f.holds = slices.DeleteFunc(slices.Clone(f.holds), func(e analysis.Evidence) bool { return e == first })
+	}
 	return false
 }
 

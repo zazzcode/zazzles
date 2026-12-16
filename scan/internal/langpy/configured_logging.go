@@ -15,7 +15,7 @@ func (f *pythonFlow) pythonConfigurationRead(n *sitter.Node) pythonValue {
 	if f.configuredLogs == nil {
 		return pythonValue{}
 	}
-	return pythonValue{configuration: parse.ConfigurationRead(f.module.evidence("environment_read", n), f.context)}
+	return pythonValue{configuration: parse.ConfigurationRead(f.module.evidence("environment_read", n), f.readConditions())}
 }
 
 func (f *pythonFlow) configuredLogEmission(n *sitter.Node, levelArgument bool, nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) {
@@ -57,6 +57,15 @@ func (f *pythonFlow) conditions() []analysis.Evidence {
 		}
 	}
 	return out
+}
+
+// readConditions is the context with the last conditions that hold where a
+// configured value is read. A value carries them, and it has room for 48 items.
+func (f *pythonFlow) readConditions() []analysis.Evidence {
+	holds := f.holds[max(0, len(f.holds)-16):]
+	return slices.DeleteFunc(slices.Clone(f.context), func(e analysis.Evidence) bool {
+		return (e.Kind == "branch_precondition" || e.Kind == "branch_false_precondition") && !slices.Contains(holds, e)
+	})
 }
 
 func pythonKeywordValue(m *pythonModule, call *sitter.Node, nodes []*sitter.Node, values []pythonValue, key string) (*sitter.Node, pythonValue) {

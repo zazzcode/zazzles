@@ -242,12 +242,20 @@ func TestPythonElifBranchesExcludeEachOther(t *testing.T) {
 // A helper that has returned excludes nothing: the log call after it also runs
 // when the helper sent the value.
 func TestPythonHelperBranchDoesNotExcludeALaterLog(t *testing.T) {
+	const sends = "    if kind == 'none':\n        return None\n    elif kind == 'hook':\n        return requests.post(url, json={})\n"
+	long := "    if k == '0':\n        return '0'\n"
+	for i := range 40 {
+		long += fmt.Sprintf("    elif k == 'n%d':\n        return 'n'\n", i)
+	}
 	for _, tt := range []struct {
 		name, helper, after string
 		logged              bool
 	}{
 		{"elif sends and returns", "    if kind == 'none':\n        return None\n    elif kind == 'hook':\n        return requests.post(url, json={})\n    return None\n", "    logging.warning(url)\n", true},
 		{"if sends and returns", "    if kind == 'hook':\n        return requests.post(url, json={})\n    return None\n", "    logging.warning(url)\n", true},
+		{"value read after the helper", sends, "    url = os.environ['HOOK_URL']\n    send(url, k)\n    logging.warning(url)\n", true},
+		{"first call sends, second logs", sends + "    logging.warning(url)\n", "    send(url, request.args.get('q'))\n", true},
+		{"value read after two long chains", sends, long + long + "    url = os.environ['HOOK_URL']\n    send(url, k)\n    logging.warning(url)\n", true},
 		{"excluded inside the helper", "    if kind == 'hook':\n        return requests.post(url, json={})\n    logging.warning(url)\n", "", false},
 		{"excluded inside, called twice", "    if kind == 'hook':\n        return requests.post(url, json={})\n    logging.warning(url)\n", "    send(url, k)\n", false},
 	} {

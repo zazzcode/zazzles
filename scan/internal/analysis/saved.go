@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
 )
 
 type savedIndex struct {
@@ -42,6 +44,14 @@ func ValidateSaved(r *AnalysisReport) error {
 	}
 	if err := validateSavedEvidence(r, index.uses); err != nil {
 		return err
+	}
+	if err := r.SensitiveFields.Validate(); err != nil {
+		return fmt.Errorf("sensitive_fields.%w", err)
+	}
+	for i, u := range r.Uses {
+		if err := sensitivefields.ValidateEntries(u.SensitiveFieldEntries); err != nil {
+			return fmt.Errorf("uses[%d].sensitive_field_entries: %w", i, err)
+		}
 	}
 	return validateSavedSharedCode(r)
 }

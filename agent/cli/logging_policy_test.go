@@ -32,7 +32,12 @@ func TestLoggingCheck(t *testing.T) {
 		{"version", strings.Replace(settings, "1", "2", 1), policy, req, ""},
 		{"multi", settings + "---\n" + settings, policy, req, ""},
 		{"duplicate key", settings + "version: 1\n", policy, req, ""},
-		{"missing", settings, "", req, ""},
+		{"missing settings", "", policy, req, ""},
+		{"foundation list", settings, "", req, event},
+		{"star", settings, strings.Replace(policy, "password", "'*word'", 1), req, event},
+		{"star without quotes", settings, strings.Replace(policy, "password", "*word", 1), req, ""},
+		{"other case", settings, strings.Replace(policy, "password", "PassWord", 1), req, event},
+		{"unreviewed name of the foundation list", settings, "version: 1\ncredentials: [password]\n", req, ""},
 		{"typo", settings + "typo: hidden\n", policy, req, ""},
 		{"unsafe", strings.Replace(settings, "[REDACTED]", "{{hidden}}", 1), policy, req, ""},
 		{"unknown member", settings, policy, strings.Replace(req, "{", `{"hidden":"hidden",`, 1), ""},
@@ -69,7 +74,7 @@ func TestLoggingCheck(t *testing.T) {
 			} else {
 				file(config, tc.config)
 			}
-			file(".zazzles/policies/redacted-fields.yaml", tc.keys)
+			file(".zazzles/policies/pii-redacted-fields.yaml", tc.keys)
 			request := file("request.json", tc.request)
 			if tc.name == "request symlink" {
 				link := filepath.Join(root, "link.json")

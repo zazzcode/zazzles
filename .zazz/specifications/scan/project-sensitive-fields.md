@@ -132,6 +132,19 @@ fields are optional, and both readers accept them in the same change. They are n
 8. No file: no record of the 13 saved applications is lost. Each new or changed record is looked at and listed here.
 9. The example of the user page is tested with a scan.
 
+### Records of the 13 applications
+
+Free scans without a project file, compared with `stage`: no record lost, 2 new, 3 with one more hint. Nothing else in a record changed,
+except the new saved entry on the 10 log records in which the list found a name.
+
+| Application | Log call | Change | Right? |
+| --- | --- | --- | --- |
+| nodejs-goof | `routes/index.js:71`, `POST /login` | New: `username` is logged | Yes |
+| nodejs-goof | `routes/users.js:37`, `POST /users` | New: the saved record with `address` is logged | Yes |
+| vulnerable-node | `routes/auth.js:23`, `POST /login/auth` | `username` beside `password` | Yes, both are in the text |
+| vulnerable-python-app | `app.py:76`, `POST /api/login` | `username` beside `password` | Yes, both are in the logged query |
+| vulnerable-typescript-app | `src/server.ts:74`, `POST /api/login` | `username` beside `password` | Yes, both are in the logged query |
+
 ## Places to change
 
 `internal/sensitivefields` (new); `agent/install/specs.go`, `agent/install/policies/`, `agent/install/testdata/installed-files.txt`,

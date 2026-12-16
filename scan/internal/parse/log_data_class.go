@@ -1,91 +1,61 @@
 package parse
 
 import (
+	"slices"
 	"strings"
-	"unicode"
+
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
 )
 
-// Field-key lexicons produce hints for judgment, never an established data class.
-var credentialTokens = map[string]bool{"password": true, "passwd": true, "pwd": true, "passphrase": true, "secret": true, "token": true, "otp": true, "totp": true, "mfa": true, "credential": true, "credentials": true, "jwt": true, "bearer": true, "apikey": true, "cvv": true}
-
-var credentialPairs = map[string]bool{"apikey": true, "privatekey": true, "sessionid": true, "accesskey": true}
-
-var credentialSubstrings = []string{"password", "passwd", "secret"}
-
-var personalTokens = map[string]bool{"email": true, "phone": true, "mobile": true, "ssn": true, "dob": true, "birthdate": true, "birthday": true, "iban": true, "passport": true}
-
-var personalPairs = map[string]bool{"creditcard": true, "cardnumber": true}
-
-// LogDataClass classifies a logged request container and key as credential, personal or container data, with a lexicon hint.
-func LogDataClass(container, key string) (string, string) {
+// LogDataClass classifies a logged request container and key as credential,
+// personal or container data, with a hint. When a name of the list gave the
+// hint, entry is that name. A hint is for judgment, never an established data class.
+func LogDataClass(fields *sensitivefields.List, container, key string) (class, hint, entry string) {
 	container = strings.ToLower(container)
 	if key == "" {
 		switch container {
 		case "body", "query", "headers", "cookies":
-			return "container", ""
+			return "container", "", ""
 		}
-		return "", ""
+		return "", "", ""
 	}
+	// The HTTP standard and the place decide these, not a name of the project.
 	if container == "headers" {
 		switch strings.ToLower(key) {
 		case "authorization", "proxy-authorization", "cookie":
-			return "protocol_credential", ""
+			return "protocol_credential", "", ""
 		}
 	}
-	if container == "cookies" {
-		return "hint", "cookie"
+	switch container {
+	case "cookies":
+		return "hint", "cookie", ""
+	case "literal":
+		// The text of a constant in the source has an email address.
+		return "hint", "personal-data", ""
 	}
-	if hint := LexiconHint(key); hint != "" {
-		return "hint", hint
+	if hint, entry := FieldHint(fields, key); hint != "" {
+		return "hint", hint, entry
 	}
-	return "", ""
+	return "", "", ""
 }
 
-// LexiconHint classifies a key name as credential or personal data by its name tokens, or returns "".
-func LexiconHint(key string) string {
-	tokens := nameTokens(key)
-	for i, t := range tokens {
-		pair := ""
-		if i+1 < len(tokens) {
-			pair = t + tokens[i+1]
-		}
-		if credentialTokens[t] || credentialPairs[pair] {
-			return "credential"
-		}
-		for _, sub := range credentialSubstrings {
-			if strings.Contains(t, sub) {
-				return "credential"
-			}
-		}
-		if personalTokens[t] || personalPairs[pair] {
-			return "personal-data"
-		}
+// FieldHint classifies a field name as credential or personal data by the
+// project's list, with the entry that found it, or returns "".
+func FieldHint(fields *sensitivefields.List, name string) (hint, entry string) {
+	m, ok := fields.Match(name)
+	switch {
+	case !ok:
+		return "", ""
+	case m.Group == sensitivefields.Credentials:
+		return "credential", m.Entry
 	}
-	return ""
+	return "personal-data", m.Entry
 }
 
-// nameTokens splits camelCase, snake_case and kebab-case keys into lower-case tokens.
-func nameTokens(s string) []string {
-	var out []string
-	var cur []rune
-	flush := func() {
-		if len(cur) > 0 {
-			out = append(out, strings.ToLower(string(cur)))
-			cur = nil
-		}
+// AddFieldEntry adds an entry to those of a record, once.
+func AddFieldEntry(entries []string, entry string) []string {
+	if entry == "" || slices.Contains(entries, entry) {
+		return entries
 	}
-	rs := []rune(s)
-	for i, r := range rs {
-		switch {
-		case r == '_' || r == '-' || r == '.' || r == ' ':
-			flush()
-		case unicode.IsUpper(r) && i > 0 && (unicode.IsLower(rs[i-1]) || unicode.IsDigit(rs[i-1])):
-			flush()
-			cur = append(cur, r)
-		default:
-			cur = append(cur, r)
-		}
-	}
-	flush()
-	return out
+	return append(entries, entry)
 }

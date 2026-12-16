@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
@@ -64,6 +65,7 @@ type sourceModule struct {
 }
 
 type moduleSet struct {
+	sensitiveFields         *sensitivefields.List // the list of names that counts for the target
 	inputs                  *analysis.InputRecorder
 	swaggerInitializerScope *bool
 	disclosurePending       []disclosureEmission

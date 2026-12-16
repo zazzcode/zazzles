@@ -17,6 +17,7 @@ func TestSQLDiscoveryBaseline(t *testing.T) {
 				t.Fatal(err)
 			}
 			r.SchemaVersion = 3
+			r.SensitiveFields = nil // which list of names was used is no SQL evidence
 			// Command-injection candidates are a later family: this baseline freezes the
 			// predecessor families, which must be byte-identical without them.
 			predecessors := r.Uses[:0:0]

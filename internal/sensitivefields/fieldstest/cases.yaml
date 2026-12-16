@@ -1,0 +1,200 @@
+# Files of a project and the expected result. The shared package, the Agent and
+# the scanner each have a test that reads this table, so no tool can have its own
+# rule. "new" is pii-redacted-fields.yaml and "old" is redacted-fields.yaml.
+# A problem case has the word unwantedmarker in its file: no message may show it.
+- name: no file
+  source: foundation
+  credentials: [password, userSSNToken, API_TOKEN]
+  personal: [email, ssNumber, dateOfBirth]
+  not_found: [name, member_pin, ip_address]
+- name: new file alone
+  new: |
+    version: 1
+    credentials: ["*_pin", "*password*"]
+    identifiers:
+      - member-code
+    tax_ids: ["*_fiscal_*"]
+  source: project_file
+  credentials: [memberPin, pin, newPasswordHash]
+  personal: [MEMBER_CODE, memberCode, myFiscalNumber]
+  not_found: [email, shoppin, token, old_member_code]
+- name: new file with empty groups
+  new: |
+    version: 1
+    credentials:
+    identifiers: [member]
+  source: project_file
+  personal: [member, Member]
+  not_found: [password]
+- name: old file alone
+  old: |
+    version: 1
+    credentials: [loginProof, email]
+    identifiers: [member_code, password]
+    tax_ids: []
+  source: foundation_and_old_file
+  credentials: [loginProof, login_proof, password, email]
+  personal: [member_code, phone]
+  not_found: [member]
+- name: both files
+  new: |
+    version: 1
+    identifiers: [member_code]
+  old: |
+    version: 1
+    credentials: [loginProof]
+  source: project_file
+  ignored: true
+  personal: [member_code]
+  not_found: [loginProof, password]
+- name: invalid new file with an old file
+  new: "version: 1\nunwantedmarker: [a]\n"
+  old: "version: 1\ncredentials: [loginProof]\n"
+  source: foundation
+  ignored: true
+  problem: it has an unknown key
+  credentials: [password]
+  not_found: [loginProof]
+- name: star without quotes
+  new: "version: 1\ncredentials:\n  - unwantedmarker\n  - *TOKEN\n"
+  source: foundation
+  problem: "put the name in quotes: a name that starts with a star needs them"
+  credentials: [password]
+- name: star without quotes in brackets
+  new: "version: 1\ncredentials: [unwantedmarker, *token*]\n"
+  source: foundation
+  problem: "put the name in quotes: a name that starts with a star needs them"
+  credentials: [password]
+- name: not YAML
+  new: "version: 1\ncredentials: [unwantedmarker\n"
+  source: foundation
+  problem: &form it is not valid YAML of the expected form, or it uses an anchor, an alias or a tag
+  credentials: [password]
+- name: empty file
+  new: "# unwantedmarker\n"
+  source: foundation
+  problem: *form
+  credentials: [password]
+- name: a list instead of keys
+  new: "- unwantedmarker\n"
+  source: foundation
+  problem: *form
+  credentials: [password]
+- name: a name instead of a list
+  new: "version: 1\ncredentials: unwantedmarker\n"
+  source: foundation
+  problem: *form
+  credentials: [password]
+- name: anchor
+  new: "version: 1\ncredentials: &unwantedmarker [a]\n"
+  source: foundation
+  problem: *form
+  credentials: [password]
+- name: alias
+  new: "version: 1\ncredentials: &unwantedmarker [a]\nidentifiers: *unwantedmarker\n"
+  source: foundation
+  problem: *form
+  credentials: [password]
+- name: tag
+  new: "version: 1\ncredentials: [!!str unwantedmarker]\n"
+  source: foundation
+  problem: *form
+  credentials: [password]
+- name: two documents
+  new: "version: 1\ncredentials: [unwantedmarker]\n---\nversion: 1\n"
+  source: foundation
+  problem: *form
+  credentials: [password]
+- name: key twice
+  new: "version: 1\ncredentials: [unwantedmarker]\ncredentials: [a]\n"
+  source: foundation
+  problem: *form
+  credentials: [password]
+- name: wrong version
+  new: "version: 2\ncredentials: [unwantedmarker]\n"
+  source: foundation
+  problem: its version is not 1
+  credentials: [password]
+- name: no version
+  new: "credentials: [unwantedmarker]\n"
+  source: foundation
+  problem: its version is not 1
+  credentials: [password]
+- name: name with another character
+  new: "version: 1\ncredentials: [\"<unwantedmarker>\"]\n"
+  source: foundation
+  problem: it has an invalid name
+  credentials: [password]
+- name: star inside
+  new: "version: 1\ncredentials: [\"unwanted*marker\"]\n"
+  source: foundation
+  problem: it has an invalid name
+  credentials: [password]
+- name: short name with a star
+  new: "version: 1\ncredentials: [\"*_id\", unwantedmarker]\n"
+  source: foundation
+  problem: it has an invalid name
+  credentials: [password]
+- name: number as a name
+  new: "version: 1\ncredentials: [unwantedmarker, 12345]\n"
+  source: foundation
+  problem: it has an invalid name
+  credentials: [password]
+- name: long name
+  new: "version: 1\ncredentials: [unwantedmarker_unwantedmarker_unwantedmarker_unwantedmarker_unwanted]\n"
+  source: foundation
+  problem: it has an invalid name
+  credentials: [password]
+- name: name twice
+  new: "version: 1\ncredentials: [unwantedmarker]\ntax_ids: [unwantedmarker]\n"
+  source: foundation
+  problem: it has the same name twice
+  credentials: [password]
+- name: spelling variants are not twice
+  new: "version: 1\ncredentials: [taxCode, tax_code, TAXCODE]\n"
+  source: project_file
+  credentials: [taxCode, tax_code]
+- name: large file
+  new: "version: 1\ncredentials: [unwantedmarker]\n"
+  form: large
+  source: foundation
+  problem: &large it is larger than 64 KiB or has more than 1,000 names
+  credentials: [password]
+- name: many names
+  form: many
+  source: foundation
+  problem: *large
+  credentials: [password]
+- name: link
+  new: "version: 1\ncredentials: [unwantedmarker]\n"
+  form: link
+  source: foundation
+  problem: &plain it is not a plain file, or a part of its path is a symbolic link
+  credentials: [password]
+- name: folder is a link
+  new: "version: 1\ncredentials: [unwantedmarker]\n"
+  form: folder link
+  source: foundation
+  problem: *plain
+  credentials: [password]
+- name: folder instead of a file
+  form: folder
+  source: foundation
+  problem: *plain
+  credentials: [password]
+- name: no permission
+  new: "version: 1\ncredentials: [unwantedmarker]\n"
+  form: no permission
+  source: foundation
+  problem: it cannot be read
+  credentials: [password]
+- name: invalid old file
+  old: "version: 1\ncredentials: [unwantedmarker, unwantedmarker]\n"
+  source: foundation
+  problem: it has the same name twice
+  credentials: [password]
+- name: star in the old file
+  old: "version: 1\ncredentials: [\"*unwantedmarker\"]\n"
+  source: foundation
+  problem: it has an invalid name
+  credentials: [password]

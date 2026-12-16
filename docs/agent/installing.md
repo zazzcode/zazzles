@@ -116,8 +116,18 @@ index lists it; its route serves tools that read only the index:
 An upgrade never replaces a standard that already exists, edited or not. No package is selected or installed by these templates.
 
 The installer seeds missing project settings, field names and standards.
-Existing regular files survive updates, rollback and removal. Verify checks
-the managed installation. Review project policy separately using the
+Existing regular files survive updates, rollback and removal.
+
+The sensitive field names are in `.zazzles/policies/pii-redacted-fields.yaml`.
+The Agent masks these fields, and Code Scan reports log calls that write them.
+[Add the names of your project](../scan/detection-capabilities/sensitive-data-logging.md#project-list)
+shows the form of an entry. An update never changes this file. A project that
+has only the older `redacted-fields.yaml` gets the new file with the Zazzles
+list and those of its names that this list does not find. The older file stays,
+and you can delete it. When the older file is not valid, the installer writes
+no new file and says why. Correct or delete the older file, then install again.
+
+Verify checks the managed installation. Review project policy separately using the
 [agent guide](../../agent/assets/remediate/references/project-settings.md)
 installed under `.zazzles/docs/remediation/references/`. Keep the generated
 guides intact. Edit the project files listed there.

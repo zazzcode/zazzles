@@ -2930,5 +2930,10 @@
   "shared_code": {
     "version": 1,
     "places": []
+  },
+  "sensitive_fields": {
+    "source": "foundation",
+    "entries": 54,
+    "sha256": "274a0e918cf0cdc31f537dfb0f795d2915ee2514630d9b44531bf464b2f779ea"
   }
 }

@@ -1,0 +1,163 @@
+package sensitivefields_test
+
+import (
+	"io/fs"
+	"os"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
+	"github.com/zazzcode/zazzles/internal/sensitivefields/fieldstest"
+)
+
+func openRoot(t *testing.T) *os.Root {
+	t.Helper()
+	root, err := os.OpenRoot(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { root.Close() })
+	return root
+}
+
+func TestWhichListCounts(t *testing.T) {
+	for _, tc := range fieldstest.Cases(t) {
+		t.Run(tc.Name, func(t *testing.T) {
+			root := openRoot(t)
+			tc.Write(t, root.Name())
+			list := sensitivefields.Load(root, nil)
+			s := list.Summary()
+			path := sensitivefields.File
+			if tc.New == "" && tc.Form == "" {
+				path = sensitivefields.OldFile
+			}
+			problem, wantPath, ignored := "", path, ""
+			if tc.Problem != "" {
+				problem = path + " was not used: " + tc.Problem
+			}
+			if tc.Source == sensitivefields.FromFoundation {
+				wantPath = ""
+			}
+			if tc.Ignored {
+				ignored = sensitivefields.OldFile
+			}
+			if s.Source != tc.Source || s.Path != wantPath || s.Problem != problem || s.IgnoredPath != ignored || len(s.SHA256) != 64 || s.Entries == 0 {
+				t.Errorf("summary %+v", s)
+			}
+			if err := s.Validate(); err != nil {
+				t.Errorf("the readers refuse this summary: %v", err)
+			}
+			if (len(s.Missing) > 0) != (tc.Source == sensitivefields.FromProject) {
+				t.Errorf("missing entries: %v", s.Missing)
+			}
+			for group, names := range map[bool][]string{true: tc.Credentials, false: tc.Personal} {
+				for _, name := range names {
+					if m, ok := list.Match(name); !ok || (m.Group == sensitivefields.Credentials) != group {
+						t.Errorf("%s: credential=%t expected, got %v", name, group, m)
+					}
+				}
+			}
+			for _, name := range append(tc.NotFound, fieldstest.Marker) {
+				if m, ok := list.Match(name); ok {
+					t.Errorf("%s is found by %v", name, m)
+				}
+			}
+		})
+	}
+}
+
+func TestMissingFoundationEntriesComparePatterns(t *testing.T) {
+	root := openRoot(t)
+	text := string(sensitivefields.FoundationFile())
+	text = strings.Replace(text, `"*_email_*"`, `"*-EMAIL-*"`, 1)
+	text = strings.Replace(text, "  - username\n", "", 1)
+	fieldstest.Case{New: text}.Write(t, root.Name())
+	if s := sensitivefields.Load(root, nil).Summary(); !slices.Equal(s.Missing, []string{"username"}) {
+		t.Fatalf("missing: %v (%s)", s.Missing, s.Problem)
+	}
+}
+
+func TestLoadReportsWhatItRead(t *testing.T) {
+	root := openRoot(t)
+	fieldstest.Case{New: "version: 1\nbad: 1\n", Old: "version: 1\n"}.Write(t, root.Name())
+	var read []string
+	sensitivefields.Load(root, func(name string, data []byte, before, after fs.FileInfo) {
+		read = append(read, name+" "+string(data))
+	})
+	if want := []string{sensitivefields.File + " version: 1\nbad: 1\n"}; !slices.Equal(read, want) {
+		t.Fatalf("read %q", read)
+	}
+}
+
+func TestNewFile(t *testing.T) {
+	for _, tc := range []struct {
+		name, old string
+		added     []string
+		fails     bool
+	}{
+		{name: "no old file"},
+		{name: "only known names", old: "version: 1\ncredentials: [password, accessToken]\n"},
+		{name: "own names", old: "version: 1\ncredentials: [loginProof, token]\nidentifiers: [member_code, memberCode, '123']\ntax_ids: [steuer_id]\n",
+			added: []string{"loginProof", "member_code", "memberCode", "123", "steuer_id"}},
+		{name: "invalid", old: "version: 1\ncredentials: [" + fieldstest.Marker + ", '<']\n", fails: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := openRoot(t)
+			fieldstest.Case{Old: tc.old}.Write(t, root.Name())
+			before := sensitivefields.Load(root, nil)
+			body, old, err := sensitivefields.NewFile(root)
+			if old != (tc.old != "") || (err != nil) != tc.fails {
+				t.Fatalf("old=%t err=%v", old, err)
+			}
+			if tc.fails {
+				if body != nil || strings.Contains(err.Error(), fieldstest.Marker) {
+					t.Fatalf("body %q, error %v", body, err)
+				}
+				return
+			}
+			if err := os.WriteFile(filepath.Join(root.Name(), sensitivefields.File), body, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			after := sensitivefields.Load(root, nil)
+			s := after.Summary()
+			if s.Source != sensitivefields.FromProject || s.Problem != "" || len(s.Missing) > 0 || s.Entries != sensitivefields.Foundation().Summary().Entries+len(tc.added) {
+				t.Fatalf("summary %+v", s)
+			}
+			for _, name := range tc.added {
+				was, _ := before.Match(name)
+				if now, ok := after.Match(name); !ok || !reflect.DeepEqual(was, now) {
+					t.Errorf("%s: %v before, %v after", name, was, now)
+				}
+			}
+		})
+	}
+}
+
+func TestSummaryValidation(t *testing.T) {
+	root := openRoot(t)
+	fieldstest.Case{New: "version: 1\ncredentials: [a]\n", Old: "version: 1\n"}.Write(t, root.Name())
+	good := sensitivefields.Load(root, nil).Summary()
+	for name, edit := range map[string]func(*sensitivefields.Summary){
+		"source":       func(s *sensitivefields.Summary) { s.Source = "other" },
+		"path":         func(s *sensitivefields.Summary) { s.Path = "other" },
+		"count":        func(s *sensitivefields.Summary) { s.Entries = -1 },
+		"digest":       func(s *sensitivefields.Summary) { s.SHA256 = "x" },
+		"problem":      func(s *sensitivefields.Summary) { s.Problem = "but the file was used" },
+		"ignored":      func(s *sensitivefields.Summary) { s.IgnoredPath = "other" },
+		"entry":        func(s *sensitivefields.Summary) { s.Missing[0] = "<b>" },
+		"entry twice":  func(s *sensitivefields.Summary) { s.Missing[0] = s.Missing[1] },
+		"unused lists": func(s *sensitivefields.Summary) { s.Source, s.Path = sensitivefields.FromFoundation, "" },
+	} {
+		s := good
+		s.Missing = slices.Clone(good.Missing)
+		if err := s.Validate(); err != nil {
+			t.Fatal(err)
+		}
+		if edit(&s); s.Validate() == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}

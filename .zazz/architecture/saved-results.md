@@ -153,6 +153,18 @@ can compute it again.
 The members and the rule are in [shared code](../../docs/scan/findings-schema.md#shared-code), the decision in
 [its specification](../specifications/scan/remediation-strategies/06-shared-code.md).
 
+## List of sensitive field names
+
+`sensitive_fields` says which list of names the scan used: the project's file or the foundation list, with path, number of entries,
+SHA-256, the problem of a file that was not used, and the foundation entries that the project's file does not have.
+`sensitive_field_entries` of a log record has the entries that found a name.
+
+- The summary never has a part of a file that is invalid. An entry can have only letters, digits, `_`, `-` and the star.
+- Both fields are optional, so an older report stays readable. They are not in the request to the decision model.
+- Both readers check the summary with `internal/sensitivefields`, the package that also makes it. It imports neither tool.
+
+The members are in [list of sensitive field names](../../docs/scan/findings-schema.md#list-of-sensitive-field-names).
+
 ## Finding types and groups
 
 A **finding type** names the risk that is looked at, such as SQL Injection. It is not a verdict: a Protected record has a type

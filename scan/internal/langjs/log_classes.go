@@ -4,6 +4,7 @@ import (
 	"regexp"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/internal/sensitivefields"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
@@ -11,10 +12,10 @@ import (
 var keyToken = regexp.MustCompile(`[A-Za-z0-9_$-]+`)
 
 // classifyLogDeps turns the classified request dependencies of a logger call into
-// claim gaps. Each dependency is judged on its own transfers.
-func (f *flow) classifyLogDeps(deps []analysis.Dependency, at *sitter.Node) []analysis.Gap {
+// claim gaps, with the entries of the list that found a name. Each dependency is
+// judged on its own transfers.
+func (f *flow) classifyLogDeps(deps []analysis.Dependency, at *sitter.Node) (out []analysis.Gap, entries []string) {
 	seen := map[string]bool{}
-	var out []analysis.Gap
 	add := func(kind, detail string) {
 		if seen[kind+"\x00"+detail] {
 			return
@@ -27,10 +28,11 @@ func (f *flow) classifyLogDeps(deps []analysis.Dependency, at *sitter.Node) []an
 			continue
 		}
 		container, key := requestKey(d)
-		class, hint := parse.LogDataClass(container, key)
+		class, hint, entry := parse.LogDataClass(f.sensitiveFields(), container, key)
 		if class == "" {
 			continue
 		}
+		entries = parse.AddFieldEntry(entries, entry)
 		label := "request " + container
 		if key != "" {
 			label += " field " + key
@@ -52,7 +54,16 @@ func (f *flow) classifyLogDeps(deps []analysis.Dependency, at *sitter.Node) []an
 			add("log_sensitive_field_hint", label+" has a "+hint+" field-name hint and its content is written to the log")
 		}
 	}
-	return out
+	return out, entries
+}
+
+// sensitiveFields is the list of the target; a flow without a module set uses
+// the foundation list.
+func (f *flow) sensitiveFields() *sensitivefields.List {
+	if f.set == nil {
+		return nil
+	}
+	return f.set.sensitiveFields
 }
 
 // requestKey returns the request container and field key of a dependency. A

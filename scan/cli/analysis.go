@@ -146,6 +146,7 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 			return exitError
 		}
 		reportpkg.SharedCodeConsoleLine(stderr, report)
+		reportpkg.SensitiveFieldsConsoleLine(stderr, report)
 		if asJSON || asSARIF {
 			fmt.Fprintf(stderr, "scan: findings saved to %s\n", bundleDir)
 		}

@@ -388,14 +388,16 @@ func (f *pythonFlow) logger(q, name string, v pythonValue, method string, n *sit
 }
 func (f *pythonFlow) log(n *sitter.Node, v pythonValue) {
 	var claims []analysis.Gap
+	var entries []string
 	for _, d := range v.deps {
-		class, hint := parse.LogDataClass(d.container, d.key)
+		class, hint, entry := parse.LogDataClass(f.set.sensitiveFields, d.container, d.key)
 		if d.container == "session" {
 			class = "container"
 		}
 		if class == "" {
 			continue
 		}
+		entries = parse.AddFieldEntry(entries, entry)
 		kind, detail := "log_sensitive_field_hint", hint+" field hint: "+d.key
 		switch {
 		case d.protection == "non_content":
@@ -425,6 +427,7 @@ func (f *pythonFlow) log(n *sitter.Node, v pythonValue) {
 		return
 	}
 	u := f.addUse("log_sink_candidate", n, v)
+	u.SensitiveFieldEntries = entries
 	u.Context = append(u.Context, f.module.evidence("logger_binding", n.ChildByFieldName("function")))
 	u.Gaps = append(u.Gaps, claims...)
 	u.Gaps = append(u.Gaps, f.gap("log_destination_unresolved", "logger handlers/formatters/retention not modeled", n))

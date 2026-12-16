@@ -1,5 +1,7 @@
 package analysis
 
+import "github.com/zazzcode/zazzles/internal/sensitivefields"
+
 // ReportSchemaVersion identifies fresh analysis reports with component provenance.
 const ReportSchemaVersion = 4
 
@@ -91,6 +93,10 @@ type CandidateUse struct {
 	Context             []Evidence         `json:"context"`
 	Gaps                []Gap              `json:"gaps"`
 	Assessment          Assessment         `json:"assessment"`
+
+	// SensitiveFieldEntries are the entries of the list of sensitive fields that
+	// found a name in a log record. They are never sent to the decision model.
+	SensitiveFieldEntries []string `json:"sensitive_field_entries,omitempty"`
 }
 
 // Assessment preserves the judge's result independently from structural evidence.
@@ -198,6 +204,8 @@ type AnalysisReport struct {
 	// SharedCode lists the places in the code that several entries reach,
 	// computed from the final statuses. Older reports have none.
 	SharedCode *SharedCodeReport `json:"shared_code,omitempty"`
+	// SensitiveFields says which list of sensitive field names was used.
+	SensitiveFields *sensitivefields.Summary `json:"sensitive_fields,omitempty"`
 }
 
 // GuidelinesRef identifies the embedded language analysis guidelines used for a report.

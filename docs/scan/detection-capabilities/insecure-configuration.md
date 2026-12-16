@@ -9,7 +9,8 @@ Use `--only-family configuration` with `--analyze --judge` to assess this family
 The PHP adapter reads the configuration and deployment files listed below. It runs only when the scan
 includes PHP files. A JavaScript, TypeScript or Python project without them, or a scan whose
 `--entry` is not a PHP file, gets no record from those files, and the report shows no gap for that.
-The JavaScript and TypeScript adapters record settings in the application's own code. Python has no
+The Express adapter records `serve-index`, `express-session` and `cookie-session` settings in the
+application's own code ([below](#javascript-and-typescript-express)). Python has no
 adapter for this family.
 
 The claim has no request source. The lists below describe the configuration-file adapter. The Express adapter can also inspect artifacts under a verified listed directory.

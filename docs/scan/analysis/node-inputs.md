@@ -32,11 +32,10 @@ as an `unsupported_binding` gap.
   helper flow follows it under its usual limits and the module binding is not an unknown value. The
   module object is a namespace import (`import * as ns`) or a `require` binding, and the export is
   `export { name }`, an exported function, `exports.name`, or an object literal assigned to
-  `module.exports` whose member is a function, a method or the name of a top-level function. A class
-  instance (`module.exports = new Store()`), a duplicate key, a spread or
-  computed key after the member, and a member that is written again by the calling module, inside a
-  function or through another name give no callee. A member written again by a top-level
-  `exports.name` or `module.exports.name` assignment is followed to its last write. A module outside the scan keeps both gaps.
+  `module.exports` whose member is a function, a method or the name of a top-level function. A module
+  outside the scan keeps both gaps. A module that replaces a member after it was exported, or exports
+  a class instance, is not followed reliably: the scanner can read the function that was replaced, or
+  none, and records no gap for it. Check the functions of such a module by hand.
   A handler reference `ns.obj.method` resolves when `obj` is an exported object literal and `method`
   is a shorthand method, a function-valued property or an arrow function of it. A computed key, a
   spread in the literal, a duplicate key, an accessor, or any later assignment of the export or of

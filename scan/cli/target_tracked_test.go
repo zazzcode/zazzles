@@ -77,7 +77,7 @@ func TestTrackedTreeIdentityUnrecorded(t *testing.T) {
 		setup             func(t *testing.T, root string)
 	}{
 		{"oversized file", "large.bin", "worktree_unrecorded", func(t *testing.T, root string) {
-			data := bytes.Repeat([]byte{'x'}, analysis.RunManifestMaxBytes+1)
+			data := bytes.Repeat([]byte{'x'}, targetFileMaxBytes+1)
 			if err := os.WriteFile(filepath.Join(root, "large.bin"), data, 0600); err != nil {
 				t.Fatal(err)
 			}

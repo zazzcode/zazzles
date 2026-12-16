@@ -157,7 +157,7 @@ path when disabled. Do not use process-global state or infer coverage from a cle
 status. Missing Git, unknown identity or unstable inputs allow inspection with limits.
 Keep `worktree_unrecorded`, `uncommitted_worktree` and `git_target_changed`
 with their corresponding final states. Preserve the 02 `report` branch.
-Continue to apply the approved 16 MiB manifest, 512 MiB findings, depth 80
+Continue to apply the approved 16 MiB manifest ([128 MiB later](../run-manifest-limit.md)), 512 MiB findings, depth 80
 and 1,000,000 indexed records or references ceilings. Count
 `eligible_entries`, `selected_entries` and each typed `check_ids` occurrence
 against that same aggregate wire budget. Retain the 01 handling of opaque

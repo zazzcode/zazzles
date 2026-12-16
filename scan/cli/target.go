@@ -242,7 +242,7 @@ func readTargetMetadata(root *os.Root, name string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !before.Mode().IsRegular() || before.Size() > analysis.RunManifestMaxBytes {
+	if !before.Mode().IsRegular() || before.Size() > targetFileMaxBytes {
 		return nil, fmt.Errorf("unsafe or oversized Git metadata")
 	}
 	file, err := root.Open(name)
@@ -254,7 +254,7 @@ func readTargetMetadata(root *os.Root, name string) ([]byte, error) {
 	if err != nil || !analysis.SameInputFile(before, opened) {
 		return nil, fmt.Errorf("Git metadata identity changed")
 	}
-	data, err := io.ReadAll(io.LimitReader(file, analysis.RunManifestMaxBytes+1))
+	data, err := io.ReadAll(io.LimitReader(file, targetFileMaxBytes+1))
 	if err != nil {
 		return nil, err
 	}
@@ -281,8 +281,8 @@ func targetGitCommand(git, dir string, args ...string) ([]byte, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
-	data, err := io.ReadAll(io.LimitReader(pipe, analysis.RunManifestMaxBytes+1))
-	if err != nil || len(data) > analysis.RunManifestMaxBytes {
+	data, err := io.ReadAll(io.LimitReader(pipe, targetFileMaxBytes+1))
+	if err != nil || len(data) > targetFileMaxBytes {
 		_ = cmd.Process.Kill()
 		_ = cmd.Wait()
 		return nil, fmt.Errorf("Git metadata command exceeded its read limit")
@@ -412,6 +412,8 @@ func targetMetadataChanged(before, after targetObservation) bool {
 // unrecorded. Each read adds one observation to the receipt, so a very large
 // analyzed tree can still reach the manifest size ceiling.
 const (
+	// targetFileMaxBytes is the most that is read of one file or Git object.
+	targetFileMaxBytes     = 16 << 20
 	targetIdentityMaxFiles = 20_000
 	targetIdentityMaxBytes = 512 << 20
 )
@@ -442,7 +444,7 @@ func recordTrackedFiles(root string, target targetObservation, recorder *analysi
 		}
 		path := filepath.Join(root, filepath.FromSlash(name))
 		info, err := os.Lstat(path)
-		if err != nil || !info.Mode().IsRegular() || info.Size() > analysis.RunManifestMaxBytes {
+		if err != nil || !info.Mode().IsRegular() || info.Size() > targetFileMaxBytes {
 			continue
 		}
 		total += info.Size()
@@ -452,7 +454,7 @@ func recordTrackedFiles(root string, target targetObservation, recorder *analysi
 		return
 	}
 	for _, path := range paths {
-		_, _ = recorder.ReadFileLimit(path, "tree_identity", analysis.RunManifestMaxBytes)
+		_, _ = recorder.ReadFileLimit(path, "tree_identity", targetFileMaxBytes)
 	}
 }
 

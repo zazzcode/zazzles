@@ -22,8 +22,9 @@ const Schema = "zazzles.agent.scan-intake/v1"
 const (
 	maxRequest    = 32 << 20
 	maxResponse   = 64 << 20
-	maxManifest   = 16 << 20
+	maxManifest   = 128 << 20 // RunManifestMaxBytes of the scanner
 	maxFindings   = 512 << 20
+	maxGitOutput  = 16 << 20
 	maxCaptures   = 64
 	maxPairBytes  = int64(2) << 30
 	maxReferences = 1_000_000

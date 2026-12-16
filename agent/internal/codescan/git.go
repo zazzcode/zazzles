@@ -32,7 +32,7 @@ func gitCommand(ctx context.Context, root string, input io.Reader, args ...strin
 	cmd := exec.CommandContext(ctx, tool, append(prefix, args...)...)
 	cmd.Env = []string{"PATH=/usr/bin:/bin", "LC_ALL=C", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null",
 		"GIT_OPTIONAL_LOCKS=0", "GIT_NO_REPLACE_OBJECTS=1", "GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL=", "GIT_TERMINAL_PROMPT=0"}
-	out := boundedGitOutput{limit: maxManifest}
+	out := boundedGitOutput{limit: maxGitOutput}
 	cmd.Stdout = &out
 	cmd.Stdin = input
 	if err := cmd.Run(); err != nil {

@@ -12,13 +12,16 @@ import (
 )
 
 const (
-	RunSchemaV1         = "zazzles.scan.run/v1"
-	RunReportProfile    = "report"
-	RunInputsProfile    = "inputs"
-	RunCoverageProfile  = "coverage"
-	RunManifestName     = "scan-run.json"
-	RunFindingsName     = "findings.json"
-	RunManifestMaxBytes = 16 << 20
+	RunSchemaV1        = "zazzles.scan.run/v1"
+	RunReportProfile   = "report"
+	RunInputsProfile   = "inputs"
+	RunCoverageProfile = "coverage"
+	RunManifestName    = "scan-run.json"
+	RunFindingsName    = "findings.json"
+	// The manifest has a row for each claim and entry, so it grows with the
+	// findings. The Agent reads a pair with the same two limits
+	// (agent/internal/codescan/wire.go).
+	RunManifestMaxBytes = 128 << 20
 	RunFindingsMaxBytes = 512 << 20
 )
 

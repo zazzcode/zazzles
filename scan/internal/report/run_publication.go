@@ -91,11 +91,13 @@ type runPublication struct {
 	findings hash.Hash
 	count    int64
 	limit    int64
-	before   func(stage, name string) error
+	// manifestLimit is RunManifestMaxBytes; a test lowers it.
+	manifestLimit int
+	before        func(stage, name string) error
 }
 
 func newRunPublication(m analysis.RunManifest) *runPublication {
-	return &runPublication{manifest: m, findings: sha256.New(), limit: analysis.RunFindingsMaxBytes}
+	return &runPublication{manifest: m, findings: sha256.New(), limit: analysis.RunFindingsMaxBytes, manifestLimit: analysis.RunManifestMaxBytes}
 }
 
 func (p *runPublication) check(stage, name string) error {
@@ -143,8 +145,10 @@ func (p *runPublication) prepare(dir string) (preparedRun, error) {
 	if err != nil {
 		return preparedRun{}, err
 	}
-	if len(manifest) > analysis.RunManifestMaxBytes {
-		return preparedRun{}, runFormat("size_limit", "encoded manifest exceeds byte limit")
+	if len(manifest) > p.manifestLimit {
+		return preparedRun{}, runFormat("size_limit", fmt.Sprintf("the run manifest needs %d bytes and the limit is %d; "+
+			"%s is complete, but without a manifest the run has no HTML or SARIF report and cannot be used for remediation; "+
+			"scan a part of the project with --entry or --only-family", len(manifest), p.manifestLimit, analysis.RunFindingsName))
 	}
 	files, err := openRunFiles(dir)
 	if err != nil {

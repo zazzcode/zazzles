@@ -16,11 +16,12 @@ package.
 | S5 | PHP fields at a branch join | 05 | 20 | May be done before a package starts; check stage |
 | S6 | WSGI: fixed registry name and a crash | 13a | 30 | May be done before a package starts; check stage |
 | S7 | Compiling code is not running it | none | 0 | May be done before a package starts; check stage |
-| S8 | Run manifest over its size limit | 90 | 0 | May be done before a package starts; check stage |
+| S8 | Run manifest over its size limit | 90 | 0 | Done on branch scan-manifest-limit |
 | S9 | A web project without entries says so | none | 0 | Open |
 | S10 | URL fetches by functions of PHP in every project | none | 30 | Open |
 | S11 | Deployment files read in every project | 22 | 20 | Open |
 | S12 | JavaScript: a member of `module.exports` that is replaced later | none | 20 | Open |
+| S17 | The Agent's limit of references | 90 | 0 | Open |
 
 S4 is not used: the helper depth in Python is owned by [04](package-1-following-code/04-visible-stops.md). Paid total, if all are open:
 150.
@@ -82,13 +83,7 @@ Python `compile(text, ...)` is recorded as code execution (`langpy/code_redirect
 
 ## S8 Run manifest over its size limit
 
-The run manifest is limited to 16 MiB. A scan of a large project writes its findings and then fails on the manifest, so remediation
-cannot use it.
-
-- A report with 5,000 entries gets a valid manifest, or the same information in a split form that both readers accept, or the limit is
-  raised with a measured reason.
-- A failed manifest says what was too large and does not hide that the findings were written.
-- The choice is written down. The manifest schema stays closed: a new form is a new version.
+Done on branch scan-manifest-limit, with its own [specification](../run-manifest-limit.md): the limit is now 128 MiB.
 
 ## S9 A web project without entries says so
 
@@ -162,3 +157,10 @@ Recorded so that they are not lost. No work is proposed here.
 - A member of `module.exports` replaced from another module (S12 covers the same module).
 - A saved report of an older format, or one whose `presentation_version` was lowered, is exported without the checks of a current
   report, so its Protected results are shown unchecked (review of pull request 245, 2026-12-15).
+
+## S17 The Agent's limit of references
+
+Found with S8. The Agent reads at most 1,000,000 references in one request (`agent/internal/codescan/wire.go`). One scan of the largest
+saved application has more than half of that, a comparison reads two scans, and a project with 5,000 entries and three records each is
+over it. The scanner counts for each file, the Agent for the whole request. Measure the time and memory of a higher limit, then set it.
+No paid requests.

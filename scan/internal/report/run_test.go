@@ -5,6 +5,7 @@ package report
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -246,6 +247,21 @@ func TestRunPublicationFailure(t *testing.T) {
 			}
 		})
 	}
+	t.Run("manifest over its limit", func(t *testing.T) {
+		p := newRunPublication(m)
+		p.manifestLimit = len(expected) - 1
+		dir, err := writeBundle(base, newRunTestReport(), p)
+		if err == nil || !strings.HasPrefix(err.Error(), "size_limit:") || !strings.Contains(err.Error(), "findings.json is complete") {
+			t.Fatalf("err = %v", err)
+		}
+		var saved analysis.AnalysisReport
+		if err := json.Unmarshal(readRunTestFile(t, dir, analysis.RunFindingsName), &saved); err != nil {
+			t.Fatalf("findings: %v", err)
+		}
+		if _, err := os.Stat(filepath.Join(dir, analysis.RunManifestName)); !os.IsNotExist(err) {
+			t.Fatalf("manifest: %v", err)
+		}
+	})
 	t.Run("interrupted temp is inert", func(t *testing.T) {
 		dir := t.TempDir()
 		writeRunTestFile(t, dir, ".scan-run-abandoned.tmp", expected)

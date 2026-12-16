@@ -60,7 +60,7 @@ app.use(`/admin`, login); app.get('/x', h)
    `[router]`, and a function that calls the router. Any other use of the router by name, such as `http.createServer(router)` or
    `server.use('/open', router)` on a server that is not read, can be one more mount, so the guard is then not sure. What is read are
    registrations on the router, its declaration, its export, and a function that gets it when each use in that function is read too.
-   `router.listen(80)` is no registration. A name means the receiver that its nearest definition
+   `router.listen(80)` is no registration, and a chain of registrations whose result is used, `router.get('/a', h).listen(80)`, is not read. A name means the receiver that its nearest definition
    gives. A parameter stands for the receiver that the calls of its function pass, at the place of that call, also from another module. A call that
    passes something that is not read counts as one more receiver. The `use` calls in the declaration of a router, `const r = express.Router().use(login)`, are its own.
 9. **The path of the `use` call has to be absent or read.** In front of other arguments, the first one is a path, unless it is known to be
@@ -93,6 +93,13 @@ Known gaps, in [issue 266](https://github.com/zazzcode/zazzles/issues/266) with 
   imports, `require('./routes')(app)`, `const api = app`, a field, and what a function returns.
 - **A router that two files mount, once behind a login and once without,** can show the login for both ways. The same holds when its own
   file mounts it and another file does too.
+- **A function with routes that another file calls with its own application** can show the login of the first application for both, when the other
+  file reaches it through `require('./r').routes(app)`, `routes.call(null, app)`, a `require` inside a function, or when the parameter has the
+  name of a variable of its file. The usual forms, a named or namespace import and a `require` at the top, are read.
+
+Accepted, because it reports too much and never too little: a use of a mounted application or router that is no registration makes its login unsure, also
+a setting such as `admin.set('views', dir)` or `admin.disable('x-powered-by')`, a mount in a helper that gets both, `mount(app, router)`, and a test that passes a
+mock. The application that listens itself is not affected. There is no list of settings.
 
 ## Tests
 

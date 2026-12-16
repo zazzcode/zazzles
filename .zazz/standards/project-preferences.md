@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-15
+last_updated_at: 2026-12-16
 ---
 
 # Project preferences
@@ -58,6 +58,10 @@ Write it with the change that passes, not before (owner direction, 2026-11-25).
   ([AGENTS.md](../../AGENTS.md#authorization-and-delivery); [spec hygiene](spec-hygiene.md)).
 - Review, stacking, drafts, merging and pushing follow [PR process](pr-process.md#review-before-stacking).
 - [Review passes run in series](pr-process.md#review-passes-run-in-series) (owner direction, 2026-12-15).
+- **A known gap is fixed or has an issue.** A limit that a pull request, a review or a specification names and does not fix gets a GitHub
+  issue before the pull request is called ready, and the pull request links it. The issue has the type Feature, or Bug when something
+  that should work does not, and the labels `enhancement` and `code scan`. It shows small examples that were checked with the current
+  scanner, what happens today, and what should happen (owner direction, 2026-12-16).
 
 ## Agents
 

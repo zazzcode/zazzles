@@ -125,6 +125,7 @@ Every row is an implemented subset on `stage`. What is read in which language an
 | Entry pages of 2026-12-16 | README, orientation, scope and this plan brought up to date | [#247](https://github.com/zazzcode/zazzles/pull/247) | [Orientation](../docs/zazzles-agent-orientation.md) |
 | Tests for new analyzers | A test fails when a new analyzer leaves one of its places empty | [#243](https://github.com/zazzcode/zazzles/pull/243) | [Analyzer standard](../standards/analyzers.md#create-a-new-analyzer) |
 | Small detection fixes of 2026-12-16 | Express route chains, WSGI path tables and every branch of a Python `elif` chain are read, and a password record is not cleared against its own evidence | [#251](https://github.com/zazzcode/zazzles/pull/251), [#252](https://github.com/zazzcode/zazzles/pull/252), [#253](https://github.com/zazzcode/zazzles/pull/253), [#255](https://github.com/zazzcode/zazzles/pull/255) | [Standalone fixes](../specifications/scan/detection-parity/standalone-fixes.md) |
+| Python log calls | More log calls are found, and no log line is Protected beside a raw secret | [#258](https://github.com/zazzcode/zazzles/pull/258) | [Contract](../specifications/scan/python-log-calls.md) |
 | Run manifest of a large project | The size limit is 128 MiB | [#254](https://github.com/zazzcode/zazzles/pull/254) | [Contract](../specifications/scan/run-manifest-limit.md) |
 | Specification index | The index and the status pages brought up to date | [#257](https://github.com/zazzcode/zazzles/pull/257) | [Index](../specifications/spec-index.md) |
 

@@ -8,7 +8,7 @@ roadmap and functionality status.
 **How the order was set.** Delivered work is ordered by the pull request that merged it into
 `stage`, as the implementation plan records, and by the date each specification was first
 committed where no pull request number is recorded. Planned work follows the plan's "Next up"
-order. **Reconciled 2026-12-16** against `stage` at `91ad4b81` for the rows that name a pull request.
+order. **Reconciled 2026-12-16** against `stage` at `b1287b42` for the rows that name a pull request.
 
 "State" is the state the implementation plan or the specification header gives.
 
@@ -109,6 +109,7 @@ Specifications live in [`scan/`](scan/).
 | 78.3 | [A password record is never cleared against its own evidence](scan/password-record-basis.md) | The answer "not a password" leaves the record in Review | 2026-12-15 | Merged (PR #253) |
 | 78.4 | [A large project gets its run manifest](scan/run-manifest-limit.md) | Run manifests up to 128 MiB | 2026-12-15 | Merged (PR #254) |
 | 78.5 | [Every branch of a Python elif chain is followed](scan/python-elif-chains.md) | Operations in the later branches of an `elif` chain are recorded | 2026-12-16 | Merged (PR #255) |
+| 78.6 | [Missed log calls in Python, and no false "Protected"](scan/python-log-calls.md) | More Python log calls are found, and only a harmless call itself is Protected | 2026-12-16 | Merged (PR #258) |
 
 ### Planned
 

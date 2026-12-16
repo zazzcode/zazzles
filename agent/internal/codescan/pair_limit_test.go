@@ -16,7 +16,7 @@ func TestManifestByteLimit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	match := regexp.MustCompile(`RunManifestMaxBytes = (\d+) << 20`).FindSubmatch(source)
+	match := regexp.MustCompile(`RunManifestMaxBytes\s*=\s*(\d+) << 20`).FindSubmatch(source)
 	if match == nil {
 		t.Fatal("the scanner's limit is not in its source")
 	}

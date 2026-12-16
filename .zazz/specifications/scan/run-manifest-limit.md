@@ -46,15 +46,15 @@ The Agent before this change refuses the 3,500 pages with `artifact exceeds byte
 2. Limits of other files that shared the number keep 16 MiB: one tracked file or Git object of the target, and the output of one Git
    command in the scanner and in the Agent.
 3. A manifest over the limit still ends the run with exit 1. The message gives the size and the limit, says that `findings.json` is
-   complete and can be exported, and names the way to a manifest: a scan of a part of the project with `--entry` or `--route`.
+   complete, and names the way to a manifest: a scan of a part of the project with `--entry` or `--route`.
 
 ## Limits
 
 Both readers also read at most 1,000,000 references. The scanner counts for each file, the Agent for the whole request, and a
 comparison has two scans in one request.
 
-- The scanner reaches it at about 6,700 of the generated pages. The scan then ends as before this change, with
-  `size_limit: … exceeds 1000000 indexed records or references`.
+- The scanner reaches it at about 6,700 of the generated pages. The scan then also ends with exit 1 and without a
+  manifest: `size_limit: … exceeds 1000000 indexed records or references`. Export of such findings is refused for the same reason.
 - The Agent reaches it below 5,000 of them, and refuses the run with `size_limit: indexed relations exceed limit`. The largest saved
   application has between 500,000 and 750,000.
 

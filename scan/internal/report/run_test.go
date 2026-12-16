@@ -254,7 +254,7 @@ func TestRunPublicationFailure(t *testing.T) {
 		if err == nil || !strings.HasPrefix(err.Error(), "size_limit:") {
 			t.Fatalf("err = %v", err)
 		}
-		for _, want := range []string{"findings.json is complete", "--export-html", "--export-sarif", "with --entry or --route"} {
+		for _, want := range []string{"findings.json is complete", "with --entry or --route"} {
 			if !strings.Contains(err.Error(), want) {
 				t.Errorf("the message lacks %q: %v", want, err)
 			}

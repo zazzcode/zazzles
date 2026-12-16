@@ -9,6 +9,12 @@ that claim and when the only honest answer is “unknown”.
 **Outline only.** This is a later scope decision after [01](01-app-wide-settings.md).
 Adding a finding would require a separate analysis contract and owner approval.
 
+The [Next.js guide](../../../docs/scan/nextjs-support.md#framework-practice-observations)
+already describes NX-BP-12 as a framework practice observation. It cannot establish
+the final response across deployments. A future proposal must explain the relationship
+to that observation, avoid double counting and include a public guide example of the
+evidence limit. Steps 01–07 leave it unchanged.
+
 ## Goal
 
 Give a header observation one [setting scope](design.md#21-settings-and-applications) with

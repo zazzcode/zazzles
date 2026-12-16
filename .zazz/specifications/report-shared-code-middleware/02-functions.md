@@ -118,10 +118,17 @@ change log before a material change. A cost signal alone calls for investigation
 | 02.4 | Both readers accept absence or an empty table and valid references. They reject unknown IDs, unused rows, conflicting holders, bad labels, wrong digest and a sink crossing the boundary. v1 packet caller stays the dispatched callable. | `TestFunctionReaders` and `TestScanFunctionCapture` |
 | 02.5 | Repeated input is deterministic. Editing above the declaration changes its snapshot ID. Existing records and exact request bodies match the same-source parent. | `TestOperationFunctionParity` |
 | 02.6 | A source inventory, the original scan and the candidate account for each expected, extra, missing and unresolved caller separately by language. No new or lost caller pair. Each supported named operation has the correct enclosing definition. | Caller coverage audit and `TestOperationFunctionJourney` |
+| 02.D | A reader can locate the definition behind two operations and explain a missing function reference. | [User guide walkthrough](README.md#user-guide-walkthrough) 02 |
 | 02.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 02.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 
 ## 7. Test strategy
+
+**User guide walkthrough 02.** Use the saved findings guide and the 02.3 capture. Resolve two
+use references to one method and compare its range with the route handler. Explain why
+matching names alone are insufficient and why an edit can change the ID. Verify the guide
+makes no promise of new UI yet.
+Record the [public guide check](README.md#user-guide-walkthrough) before sign-off.
 
 **Caller coverage audit.** Before implementation, review small neutral examples in
 JavaScript, TypeScript, Python and PHP. Use the existing [baseline](research-scan-data.md#how-well-does-code-scan-recognize-shared-code-today)
@@ -180,6 +187,7 @@ the independent representation by ID and coordinate. Internal names are adaptabl
 
 ## 9. Definition of done
 
+- [ ] Public guidance ships with this change. The walkthrough in 02.D matches actual output.
 - [ ] Required reading and freshly matched standards recorded. No open scope question.
 - [ ] Every section 6 row has passing evidence, including the focused command and manual checks.
 - [ ] Lower-layer tests and combined contract pass. Diff, size report and all series gates reviewed.
@@ -216,6 +224,8 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 ```
 
 ## 13. Implementation and review change log
+
+2026-12-16 · Owner guidance · Require a public guide walkthrough in 02.D.
 
 2026-12-16 · Owner guidance · Compare source callers to both scans before treating
 correct grouping as evidence of caller coverage.

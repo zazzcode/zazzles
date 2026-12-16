@@ -128,10 +128,17 @@ change log before a material change. A cost signal alone calls for investigation
 | 01.3 | Missing and empty legacy scope, unresolved mapping and contradictory evidence show unknown. Empty report distinguishes no settings. A partial selection cannot narrow a group. Removing its carrier drops the original use without reassignment. | `TestSettingsCompatibility` |
 | 01.4 | Both readers reject invalid kinds, duplicate or cross-project members, a scope on a non-setting, wrong single owner, bad app digest and null arrays. Old and new reports produce valid v1 packets. | `TestSettingScopeReaders`, `TestScanSettingScope` |
 | 01.5 | Identical IDs, requests, statuses and existing fold membership. No setting repeated in a legacy shared-place row as a second full finding. | `TestSettingScopeParity` and `TestSettingsHomes` |
+| 01.D | A reader can explain the difference between an application setting, a qualified group and one mount, including the filtered case. | [User guide walkthrough](README.md#user-guide-walkthrough) 01 |
 | 01.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 01.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 
 ## 7. Test strategy
+
+**User guide walkthrough 01.** In the results guide, explain why Code Scan reports a setting
+from the application and why its carrier route can be incidental. Follow the deployment and
+mount examples from 01.1 and the filtered selection in 01.3. Distinguish application files
+from the scanner's own options.
+Record the [public guide check](README.md#user-guide-walkthrough) before sign-off.
 
 Reuse `TestSymfonyConfiguration` and `TestDeployConfiguration` in `scan/internal/langphp`.
 Create two unrelated synthetic projects, a deployment job, directory, session option in a
@@ -177,6 +184,7 @@ Names in section 6 are proposed tests unless identified as existing or manual.
 
 ## 9. Definition of done
 
+- [ ] Public guidance ships with this change. The walkthrough in 01.D matches actual output.
 - [ ] Required reading and freshly matched standards recorded. No open scope question.
 - [ ] Every section 6 row has passing evidence, including the focused command and manual checks.
 - [ ] Lower-layer tests and combined contract pass. Diff, size report and all series gates reviewed.
@@ -213,6 +221,8 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 ```
 
 ## 13. Implementation and review change log
+
+2026-12-16 · Owner guidance · Require a public guide walkthrough in 01.D.
 
 2026-12-16 · Correctness recheck · Exercise selection with and without the carrier.
 

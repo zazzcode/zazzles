@@ -145,10 +145,16 @@ change log before a material change. A cost signal alone calls for investigation
 | 07c.5 | Both readers accept a complete case and reject the common corruptions. Old versions retain their behavior. v2 matches HTML and text for selected, no-work and omitted callers. | `TestSymfonyMiddlewareReaders` and `TestPacketSymfonyMiddleware` |
 | 07c.6 | No original ID, evidence, request, verdict, gap, SARIF or home drift. No extra file reads. Explain any changed capture or baseline hash. | [Parity checks](07-other-frameworks.md#acceptance-shared-by-07a-07b-and-07c) and `TestSymfonyMiddlewareParity` |
 | 07c.7 | Real registration sample, controls, script-off navigation, print and installed instructions agree with saved facts and limitations. | [Sample and reader audit](07-other-frameworks.md#acceptance-shared-by-07a-07b-and-07c) and `TestInstallSharedCodeGuidance` |
+| 07c.D | The Symfony guide explains the request and controller phases and unavailable order. | [User guide walkthrough](README.md#user-guide-walkthrough) 07c |
 | 07c.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 07c.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 
 ## 7. Test strategy
+
+**User guide walkthrough 07c.** Link the results guide to Symfony support. Use 07c.2 to locate
+a listener in both phases. Show how phase and priority affect the displayed order and why
+missing service evidence can leave a chain unrecorded.
+Record the [public guide check](README.md#user-guide-walkthrough) before sign-off.
 
 Start with two routes and explicit service tags. Include the same class in two projects,
 two listeners on one line, one with a multibyte prefix, a repeated callback in two phases,
@@ -185,6 +191,7 @@ span. The entry adapter emits ordered occurrences through the neutral 06 path. I
 
 ## 9. Definition of done
 
+- [ ] Public guidance ships with this change. The walkthrough in 07c.D matches actual output.
 - [ ] Required reading and freshly matched standards recorded. No open scope question.
 - [ ] Every section 6 row has passing evidence, including the focused command and manual checks.
 - [ ] Lower-layer tests and combined contract pass. Diff, size report and all series gates reviewed.
@@ -221,6 +228,8 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 ```
 
 ## 13. Implementation and review change log
+
+2026-12-16 · Owner guidance · Require a public guide walkthrough in 07c.D.
 
 2026-12-16 · Correctness recheck · Scope affected writer pins to the verified adapter delta.
 

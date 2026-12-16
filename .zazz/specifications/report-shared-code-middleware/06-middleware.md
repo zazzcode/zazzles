@@ -66,7 +66,7 @@ explicitly scoped fixtures. M means modify and N means new.
 | N | `A/{middleware,middleware_test}.go`, `C/{wire_middleware,wire_middleware_test}.go` | Relational constraints and roster indexing. |
 | M | `R/{review,homes,shared_code,text,shared_code_test}.go`, `R/report.html`, `R/report-sort.js` | Route rows, links and folded summaries. |
 | M | `C/{shared_code,shared_code_test,packet_shared,packet_v2,packet_context,packet_v2_test,wire_shape}.go`, `agent/cli/{scan_packet_v2,scan_packet_shared}_test.go` | Native reader, nullable packet fields and limits. |
-| M | `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/references/shared-code.md`, `agent/install/shared_code_guide_test.go`, `docs/scan/interpreting-results.md` | Explain support, registration uncertainty and version behavior. |
+| M | `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/references/shared-code.md`, `agent/install/shared_code_guide_test.go`, `docs/scan/{README,glossary,interpreting-results,running-scans,nextjs-support}.md` | Explain support, registration uncertainty and version behavior. |
 | M | `A/{saved.go,saved_wire.go,saved_schema_test.go}`, `C/{wire_scan.go,wire_report.go,wire_shape_test.go}` | Native presence, reference accounting, schema and independent Agent validation. |
 | M | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md` | Optional fields, version conditions and legacy examples. |
 | M | `scan/cli/{shared_code_test.go,architecture_baseline_test.go,shared_helper_test.go,strategy_test.go}`, `scan/internal/judge/outbound_components_test.go` | Isolate additive bytes and keep old controls. Only affected captures in `scan/cli/testdata/{shared-code-capture/,strategy-capture/,architecture-baseline.json}` may change. |
@@ -174,10 +174,19 @@ change log before a material change. A cost signal alone calls for investigation
 | 06.5 | Example 5 · `requireApiToken` lines 26 and 27 stay one ordinary card for three routes. Separately `GET /orders` and `GET /orders/:id` name `requireLogin` and its definition. Where proven comparable, both checkout entries show “requireLogin is not recorded for these routes”. No inferred protection. | `TestMiddlewareTwoViews` and Folder audit |
 | 06.6 | Selected item and no-work route retain registration, variant, definition and correct uncertainty in v2. Valid under the frozen 05 schema. No raw arguments, invented finding or change to SARIF entry properties or counts. | `TestPacketV2Middleware` and `TestMiddlewareOutputs` |
 | 06.7 | Integrated costs and held-out application recorded. No rule tied to example names. | Folder audit and [00 growth check](00-performance.md#7-test-strategy) |
+| 06.D | A reader can tell a registration from a finding and explain why an unrecorded chain is inconclusive. | [User guide walkthrough](README.md#user-guide-walkthrough) 06 |
 | 06.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 06.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 
 ## 7. Test strategy
+
+**User guide walkthrough 06.** From the scan index follow Middleware to a route and its
+registered callback. Compare 06.4 and 06.5 with an older report. Show how a callback can be
+registered without an associated finding or proof of execution. Explain order, unknown scope
+and the distinction between an empty and unavailable chain. Replace the obsolete blanket
+statement and CLI sample. Check the glossary, Next.js support and Agent guides against the
+same wording.
+Record the [public guide check](README.md#user-guide-walkthrough) before sign-off.
 
 **Replacement for 7.4.** Use neutral fixtures for Express route arguments, mounted router,
 app before and after, dynamic mount, two argument variants, repeated registrations, imported
@@ -229,6 +238,7 @@ references by definition and folder. The packet joins selected entries to that d
 
 ## 9. Definition of done
 
+- [ ] Public guidance ships with this change. The walkthrough in 06.D matches actual output.
 - [ ] Required reading and freshly matched standards recorded. No open scope question.
 - [ ] Every section 6 row has passing evidence, including the focused command and manual checks.
 - [ ] Lower-layer tests and combined contract pass. Diff, size report and all series gates reviewed.
@@ -265,6 +275,8 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 ```
 
 ## 13. Implementation and review change log
+
+2026-12-16 · Owner guidance · Require a public guide walkthrough in 06.D.
 
 2026-12-16 · Bundle review · Test the difference between registration and execution in 06.4.
 

@@ -166,10 +166,17 @@ change log before a material change. A cost signal alone calls for investigation
 | 05.7 | Installed guide teaches version choice, limits and individual checks. | Existing `TestInstallSharedCodeGuidance` and `TestInstallFileList` plus `TestInstalledPacketVersions` |
 | 05.8 | Save each packet version. Review check, record and report preserve selected items and entry fields. Reject dangling entries, duplicates and context-only selection. | `TestReviewPacketVersions` and installed review-log journey |
 | 05.9 | A selected local line returns its enclosing function and bounded other work with and without a shared card. Caller and home stay unchanged. Legacy, unknown and truncated cases are distinct. | `TestPacketV2LocalFunction` |
+| 05.D | A reader can separate packet context from assigned work and find omitted callers in the full result. | [User guide walkthrough](README.md#user-guide-walkthrough) 05 |
 | 05.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 05.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 
 ## 7. Test strategy
+
+**User guide walkthrough 05.** Follow the public Agent guide from a single selected item to a
+second caller and back. Compare both packet versions, an omission notice and the per-item
+verification instructions. Link back to the scan guide's Shared code section. Keep the
+installed guidance consistent.
+Record the [public guide check](README.md#user-guide-walkthrough) before sign-off.
 
 Use the small-application and local-stub pattern from `scan/cli/shared_code_test.go` for
 three neutral cases. Produce a paired capture, inspect, select one item then the full entry
@@ -210,6 +217,7 @@ the bounded encoding policy in `encodePacket`. Keep the v1 codec isolated. Inter
 
 ## 9. Definition of done
 
+- [ ] Public guidance ships with this change. The walkthrough in 05.D matches actual output.
 - [ ] Required reading and freshly matched standards recorded. No open scope question.
 - [ ] Every section 6 row has passing evidence, including the focused command and manual checks.
 - [ ] Lower-layer tests and combined contract pass. Diff, size report and all series gates reviewed.
@@ -246,6 +254,8 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 ```
 
 ## 13. Implementation and review change log
+
+2026-12-16 · Owner guidance · Require a public guide walkthrough in 05.D.
 
 2026-12-16 · Correctness recheck · Cover selection at scan time and packet time.
 

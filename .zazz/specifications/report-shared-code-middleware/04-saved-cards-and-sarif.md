@@ -61,7 +61,7 @@ explicitly scoped fixtures. M means modify and N means new.
 | M | `A/{analysis,shared_code,shared_code_check,homes,shared_code_test,homes_test}.go` | Emit compact links and verify known variants against the pure projection. |
 | M | `C/{shared_code,shared_code_test,packet_shared,wire_shape}.go`, `agent/cli/scan_packet_shared_test.go` | Validate coverage and handle versions independently. |
 | M | `R/{findings,shared_code,homes,saved,bundle,run_publication,sarif,text,flows,grouping,outbound_grouping}.go`, `scan/cli/{analysis,main_test}.go` | Preserve native membership, prepare a bundle once and index result provenance. |
-| M | `R/{bundle,sarif,shared_code,homes}_test.go`, `docs/scan/interpreting-results.md` | Identity migration, output and coverage. |
+| M | `R/{bundle,sarif,shared_code,homes}_test.go`, `docs/scan/{interpreting-results,running-scans}.md` | Identity migration, output and coverage. |
 | N | `C/card_index.go`, `C/card_index_test.go`, `R/sarif_homes_test.go` | Membership constraints and migration corpus. |
 | M | `A/{saved.go,saved_wire.go,saved_schema_test.go}`, `C/{wire_scan.go,wire_report.go,wire_shape_test.go}` | Native presence, reference accounting, schema and independent Agent validation. |
 | M | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md` | Optional fields, version conditions and legacy examples. |
@@ -139,10 +139,17 @@ change log before a material change. A cost signal alone calls for investigation
 | 04.4 | Prepared bundle and standalone export agree for identical final inputs. Native HTML never revises a saved outcome. Regeneration leaves original data intact and makes no request. | `TestCardBundlePreparedOnce`, existing `TestSavedSARIFExportMakesNoJudgeRequest` |
 | 04.5 | Mixed statuses yield one problem result with correct priority, members, proofs, flows and rule definitions. Settings and included pages agree with HTML. No registration-only result. | `TestSARIFHomeCoverage` and existing `TestSARIFStatusAndRouteEvidence` |
 | 04.6 | Changing caller or status keeps the new shared problem key. A moved file, other site, type or setting target differs. Ambiguous old keys carry no promise of continuity. | `TestSARIFProblemMigration` |
+| 04.D | A reader can reconcile a mixed-outcome example across HTML, text, saved JSON and SARIF and interpret a prior export. | [User guide walkthrough](README.md#user-guide-walkthrough) 04 |
 | 04.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 04.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 
 ## 7. Test strategy
+
+**User guide walkthrough 04.** Follow the SARIF export section in the running guide into the
+results and fields guides. Replace the old universal same-status grouping explanation. Locate
+both callers in an aggregate result, compare the saved individual records and explain the
+fingerprint change and legacy behavior without promising host deduplication.
+Record the [public guide check](README.md#user-guide-walkthrough) before sign-off.
 
 Separate `TestSinkGroups` and `assertComponentReportParity` renderer expectations from
 the unchanged JSON fold count. Compare represented member IDs, individual statuses and
@@ -182,6 +189,7 @@ builder keyed by home and problem, with independent per-member property and flow
 
 ## 9. Definition of done
 
+- [ ] Public guidance ships with this change. The walkthrough in 04.D matches actual output.
 - [ ] Required reading and freshly matched standards recorded. No open scope question.
 - [ ] Every section 6 row has passing evidence, including the focused command and manual checks.
 - [ ] Lower-layer tests and combined contract pass. Diff, size report and all series gates reviewed.
@@ -218,5 +226,7 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 ```
 
 ## 13. Implementation and review change log
+
+2026-12-16 · Owner guidance · Require a public guide walkthrough in 04.D.
 
 2026-12-16 · Independent design review · Sections 3, 4 and 7 pin renderer parity, missing fingerprint behavior and compatibility beyond the supported rules.

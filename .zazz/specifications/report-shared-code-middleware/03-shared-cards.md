@@ -63,7 +63,7 @@ explicitly scoped fixtures. M means modify and N means new.
 | N | `A/{homes,homes_test}.go`, `R/{homes,homes_test}.go` | Typed projection, display and parity checks. |
 | M | `R/{review,html,html_types,shared_code,text,findings}.go`, `R/report.html`, `R/report-sort.js` | Replace representative attachment, shared block, navigation and console counts. |
 | M | `R/{review,html,shared_code}_test.go`, `R/testdata/shared-code-section.html`, `scan/cli/shared_code_test.go` | Golden section, filters, text and entry paths. |
-| M | `docs/scan/{interpreting-results,running-scans}.md` | Explain totals, direct links, filters, status and partial coverage. |
+| M | `docs/scan/{README,glossary,interpreting-results,running-scans}.md` | Explain totals, direct links, filters, status and partial coverage. |
 
 **Excluded** · No saved rule upgrade, middleware inference or change to groupSinks, judgments or evidence. No unrelated cleanup or refresh of published samples.
 
@@ -133,10 +133,19 @@ change log before a material change. A cost signal alone calls for investigation
 | 03.10 | Native saved export, bundle and text agree on membership. Rule 1, old groups and SARIF bytes stay stable for the same input. | `TestHomeOutputParity` and existing `TestSharedCodeExportPaths` |
 | 03.11 | Two operations in different methods of one service have 20 and 10 distinct callers. Two aliases of one definition share a card. A single-caller line remains local. Unrelated same-named methods remain distinct. | `TestHomeServiceMethods` |
 | 03.12 | Distinct caller sets inside one function survive grouping. Disjoint one-entry lines stay local. Duplicate uses from one entry never establish sharing. Identical text at another location stays separate. | `TestHomeFunctionRoster` and Caller audit |
+| 03.D | From the scan index a reader can explain one shared problem, find the exceptional caller and return without losing its outcome. | [User guide walkthrough](README.md#user-guide-walkthrough) 03 |
 | 03.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 03.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 
 ## 7. Test strategy
+
+**User guide walkthrough 03.** Update the results guide's Shared code, HTML and counts
+sections together. From the scan index, use 03.2 to explain why 12 callers share one problem
+and why the Review caller still needs separate attention. Reverse the journey from the route.
+Reconcile the glossary and CLI example with actual output. Explain transfer and wrapper notes,
+local lines and the limits of a one-route selection. Keep the older SARIF behavior explicit
+until 04.
+Record the [public guide check](README.md#user-guide-walkthrough) before sign-off.
 
 Separate `TestSinkGroups` and `assertComponentReportParity` renderer expectations from
 the unchanged JSON fold count. Compare represented member IDs, individual statuses and
@@ -201,6 +210,7 @@ entry links and counts. A report adapter binds those indexes to evidence and saf
 
 ## 9. Definition of done
 
+- [ ] Public guidance ships with this change. The walkthrough in 03.D matches actual output.
 - [ ] Required reading and freshly matched standards recorded. No open scope question.
 - [ ] Every section 6 row has passing evidence, including the focused command and manual checks.
 - [ ] Lower-layer tests and combined contract pass. Diff, size report and all series gates reviewed.
@@ -237,6 +247,8 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 ```
 
 ## 13. Implementation and review change log
+
+2026-12-16 · Owner guidance · Require a public guide walkthrough in 03.D.
 
 2026-12-16 · Owner guidance · Check overlapping and disjoint callers separately from
 definition identity in 03.12.

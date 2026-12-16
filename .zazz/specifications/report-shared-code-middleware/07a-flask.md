@@ -136,10 +136,16 @@ change log before a material change. A cost signal alone calls for investigation
 | 07a.5 | Both readers accept a complete case and reject the common corruptions. Old versions retain their behavior. v2 matches HTML and text for selected, no-work and omitted callers. | `TestFlaskMiddlewareReaders` and `TestPacketFlaskMiddleware` |
 | 07a.6 | No original ID, evidence, request, verdict, gap, SARIF or home drift. No extra file reads. Explain any changed capture or baseline hash. | [Parity checks](07-other-frameworks.md#acceptance-shared-by-07a-07b-and-07c) and `TestFlaskMiddlewareParity` |
 | 07a.7 | Real registration sample, controls, script-off navigation, print and installed instructions agree with saved facts and limitations. | [Sample and reader audit](07-other-frameworks.md#acceptance-shared-by-07a-07b-and-07c) and `TestInstallSharedCodeGuidance` |
+| 07a.D | The Flask guide explains application and blueprint reach and a case where scope is uncertain. | [User guide walkthrough](README.md#user-guide-walkthrough) 07a |
 | 07a.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 07a.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 
 ## 7. Test strategy
+
+**User guide walkthrough 07a.** Link the results guide to Python support. Follow one
+application hook and one blueprint hook in 07a.1, then use an ambiguous mount in 07a.2 to
+explain why some links may be unavailable.
+Record the [public guide check](README.md#user-guide-walkthrough) before sign-off.
 
 Exercise a single module first, then the same names across two packages. Include a hook
 returning early, an empty app, a reused blueprint, two mounts with colliding labels and
@@ -173,6 +179,7 @@ blueprint ownership. A lookup returns occurrence references for an existing entr
 
 ## 9. Definition of done
 
+- [ ] Public guidance ships with this change. The walkthrough in 07a.D matches actual output.
 - [ ] Required reading and freshly matched standards recorded. No open scope question.
 - [ ] Every section 6 row has passing evidence, including the focused command and manual checks.
 - [ ] Lower-layer tests and combined contract pass. Diff, size report and all series gates reviewed.
@@ -209,6 +216,8 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 ```
 
 ## 13. Implementation and review change log
+
+2026-12-16 · Owner guidance · Require a public guide walkthrough in 07a.D.
 
 2026-12-16 · Correctness recheck · Scope affected writer pins to the verified adapter delta.
 

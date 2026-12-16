@@ -127,6 +127,7 @@ can assess on its own. A broader initiative can contain several work bundles.
 | Why does the Agent lose the scope or function name? | [Source-to-packet research](research-scan-data.md#1-where-does-each-fact-go) |
 | Who owns each fact, and how does it travel? | [Data contract](design.md#2-data-contract) and [assembly and lifetime](design.md#construction-and-lifetime) |
 | What does a reader see and where can they go? | [Report layout](design.md#4-the-report-for-people) and [route-to-card flow](design.md#reading-and-returning) |
+| What will the public guides explain? | [User documentation by step](#user-documentation-with-each-change) and the [walkthrough](#user-guide-walkthrough) |
 | How do we know the change helped? | [Measurement protocol](00-performance.md) and the acceptance tests in each linked specification |
 
 One draft from `report-shared-code-middleware` to `stage` contains the work bundle
@@ -162,6 +163,45 @@ packet would force a second migration. 06 then extends an established representa
 in any order after 06. This lets Django wait for a representative project without
 delaying Flask or Symfony. Only 08 remains an outline.
 
+## User documentation with each change
+
+**Why we need this.** A reader who sees one problem and twelve routes needs to know
+why the report counts it once, which callers to check and how much the scan could see.
+The current [results guide](../../../docs/scan/interpreting-results.md#shared-code)
+describes a list of places. It also says middleware is absent. Those instructions will
+become misleading as the individual features ship.
+
+Update the public guides **in the same implementation PR as the behavior**. The
+planning PR leaves today's user guides accurate for the released product. Make
+[Interpreting Code Scan results](../../../docs/scan/interpreting-results.md) the main
+explanation. Keep the existing `#shared-code` link working. Add a `#middleware` section
+when 06 lands. Link to these sections from the [Code Scan guide](../../../docs/scan/README.md#read-and-use-the-result).
+Keep field definitions in the [JSON reference](../../../docs/scan/findings-schema.md).
+Users should be able to answer the following questions without opening a specification.
+
+| Step | Reader question | What the guide must show |
+| --- | --- | --- |
+| 01 | Why did a setting move out of my route? | Show settings discovered in the scanned application, their scope and uncertainty. Contrast a deployment option with one directory mount and explain filtered scans. |
+| 02 | Why does the saved function differ from my route handler? | Show an enclosing method, its source range and an unknown definition in the JSON reference. Describe the current outputs accurately until 03 lands. |
+| 03 | Why is this shared and what do I check next? | Walk from totals to a card, a caller's different outcome and back. Show the reverse journey from a route. Explain the counts, filters, printed and script-free views, copies, wrappers and partial coverage. Update the index, glossary and CLI example. |
+| 04 | Why do I see fewer SARIF results than JSON records? | Follow the same two callers through HTML, text, JSON and SARIF. Show where to find the per-caller evidence and what older exports retain. |
+| 05 | Why does the repair packet mention other routes? | In the [Agent guide](../../../docs/agent/code-scan-evidence.md), distinguish selected work from context, omitted callers and individual verification. |
+| 06 | What does a middleware row mean? | Explain why a registered callback matters to a route. Show phase, order, source, uncertainty and links to other routes. Distinguish a registration from a problem inside it. Update the scan index, glossary, CLI example, Next.js and Agent guidance. |
+| 07a–c | Which registrations can my framework show? | Each adapter adds one supported example and one limit to its framework guide, with a link from the common explanation. Describe only adapters present on the merged branch. |
+
+### User guide walkthrough
+
+A matching heading alone cannot show that the instructions work. For each `.D` check,
+use `doc-check` and [documentation hygiene](../../standards/docs-hygiene.md). Start at the
+public guide for that slice, follow its links and reproduce its example with the slice's
+own test output. Record the guide section, input, expected and actual answer and evidence
+in the run log. Confirm the guide explains **what was recorded, why Code Scan shows it,
+what to do next and what remains unknown**. Check old output where the wording changes.
+Remove superseded instructions in the same change. Keep historical qualifications where
+older reports differ. Run the [documentation gates](#implementation-gates), including
+`go test ./tools/docguard -count=1`. Missing or misleading guidance fails the slice.
+Step 00 measures the work and 08 remains an outline. Neither ships new user behavior.
+
 ## Pull requests
 
 A reviewer needs to see the result of each change on its own, especially when a change
@@ -177,10 +217,10 @@ The rows after Documents describe future implementation only. Performance eviden
 | Documents | `report-shared-code-middleware` | `stage` | 19 | Owner review | 15 bundle documents, planning skill and two specification templates, links and lint | Design, contracts and measurement protocol only |
 | 01 | `report-settings` | `stage` | 38 | Documents and baseline | Scope round trip and request parity | Settings separated, rule 1 and packet v1 |
 | 02 | `report-functions` | `stage` | 33 | Documents and baseline | Four language forms, both readers | Definition references available independently of 01 |
-| 03 | `report-cards` | `stage` | 23 | 01 and 02 merged | ID partition and accessible links | New HTML and text, old JSON membership and SARIF |
-| 04 | `report-card-index` | `report-cards` | 48 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
+| 03 | `report-cards` | `stage` | 25 | 01 and 02 merged | ID partition and accessible links | New HTML and text, old JSON membership and SARIF |
+| 04 | `report-card-index` | `report-cards` | 49 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
 | 05 | `report-packet` | `report-card-index` | 29 | 04 | Old and compact packets, installed guidance | v2 available, no inferred middleware |
-| 06 | `report-middleware` | `report-packet` | 56 | 05 | Rule 3, old reports, uncertain chains | Both audiences get Express and Next.js registrations |
+| 06 | `report-middleware` | `report-packet` | 60 | 05 | Rule 3, old reports, uncertain chains | Both audiences get Express and Next.js registrations |
 | 07a | `report-flask-hooks` | `stage` | 12 | 06 merged and a pinned positive Flask sample for acceptance | App versus blueprint reach and mount ambiguity | Adds Flask request hooks to the report and v2 |
 | 07b | `report-django-middleware` | `stage` | 11 | 06 merged and a pinned positive Django sample from the owner for acceptance | Settings profile and URLconf binding | Adds configured Django request middleware |
 | 07c | `report-symfony-listeners` | `stage` | 11 | 06 merged and a pinned positive Symfony sample for acceptance | Listener phases and project boundary | Adds Symfony request and controller listeners |

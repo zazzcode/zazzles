@@ -82,8 +82,8 @@ item read by subscript loses the fact that the request path selected it.
    An entry gets the gap `python_dispatch_unresolved` when its selected function is never run, or when a function that can replace it is
    not known or not run. When the path itself selects that function from something else, the gap stands at the callback instead.
    The entry gets it too when the table is read with another value than the path, as in `PAGES[desk]["audit"]`, when an argument of the
-   selecting function does not come from the path, and when the result of a call that is not followed is called with the request. The gap
-   also stands when this happens in a branch that returns.
+   selecting function does not come from the path, and when the result of a call that is not followed is called directly with the request as a
+   positional argument. The gap also stands when this happens in a branch that returns.
 8. **Evidence belongs to the module that owns the node.** No evaluation step names another module than the one its node comes from.
 9. **One failure does not end the scan.** A panic while one Python module is read for entries, or while one entry is followed, is
    caught. The module or entry keeps what was complete before, and gets the gap `python_analysis_failed` with its position. Nothing that
@@ -117,7 +117,8 @@ starts that are compared one after the other, only the first is added.
 
 These gaps can stand where nothing is missing: a branch that only refuses a literal path, for example with status 404; an answer of a
 library beside the table, as in `NotFound()(environ, start_response)`; and `ready() and PAGES.get(path)`, where the first value is taken
-for one that can replace the function. A function of other code that gives a text and a list of such pairs to its second
+for one that can replace the function. A page for unknown paths, as in `if page is None: return NotFound()(environ, start_response)`,
+gives each entry the gap `python_dispatch_unresolved`. A function of other code that gives a text and a list of such pairs to its second
 parameter looks like a callback too.
 
 More limits:
@@ -126,6 +127,8 @@ More limits:
   table are followed in each entry of the listed one, so their records stand on a path that may not run them.
 - With the key in a constant (`PLACE = "PATH_INFO"`, then `environ[PLACE]`), the entries are listed, but their handlers are not followed.
   They have the gap `python_dispatch_unresolved`.
+- A selecting function that gets a value of a loop, as in `for name in DESKS[desk]: if name == wanted: return pick(desk, name)(...)`, is
+  not followed. The entry has the gap `python_dispatch_unresolved`.
 - A callback with other parameter names stays silent when only its headers could show the standard and they are built in another way,
   as `list(headers.items())` or with the name of a header in a constant.
 

@@ -111,7 +111,7 @@ The report gap `python_wsgi_paths_unresolved` at the application says that paths
 - Only a part is listed: a key or a value of the table cannot be read, other code handles a path beside the table, such as
   `if path == "/admin"`, a function that gets the path is more than four calls away, or one table is read under two starts. A library
   that gets both parameters beside the table counts too, as in `return NotFound()(environ, start_response)`, also when it only answers
-  that a page is missing.
+  that a page is missing. Each entry then has the gap `python_dispatch_unresolved` too.
 - The table can change after its definition, as with `PAGES["/show"] = other`. The change is not read, so a listed path can have another
   function. The entries of this table have the same gap.
 

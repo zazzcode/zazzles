@@ -42,12 +42,6 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 		return true
 	case "if_statement":
 		return f.conditional(n)
-	case "elif_clause":
-		// Treat an elif chain as an explicit bounded alternative, preserving its condition.
-		c := f.clone()
-		c.context = append(c.context, f.module.evidence("branch_precondition", n))
-		c.block(n.ChildByFieldName("consequence"))
-		f.merge(c, f.clone())
 	case "with_statement":
 		return f.withBlock(n)
 	case "try_statement":
@@ -86,50 +80,76 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 	}
 	return false
 }
-func (f *pythonFlow) conditional(n *sitter.Node) bool {
-	test := n.ChildByFieldName("condition")
-	f.eval(test)
 
-	if outcome, known := f.constantCondition(test); known {
-		if outcome {
-			f.context = append(f.context, f.module.evidence("branch_precondition", test))
-			return f.block(n.ChildByFieldName("consequence"))
+// pyAlternatives returns the elif clauses of an if statement in order, and its
+// else clause. The grammar lists them all as alternatives of the statement.
+func pyAlternatives(n *sitter.Node) (elifs []*sitter.Node, last *sitter.Node) {
+	for i := uint(0); i < n.ChildCount(); i++ {
+		if n.FieldNameForChild(uint32(i)) != "alternative" {
+			continue
 		}
-		f.context = append(f.context, f.module.evidence("branch_false_precondition", test))
-		alternative := n.ChildByFieldName("alternative")
-		if alternative == nil {
-			return false
-		}
-		if alternative.Kind() == "elif_clause" {
-			return f.conditional(alternative)
-		}
-		return f.block(pyBody(alternative))
-	}
-	yes := f.clone()
-	yes.context = append(yes.context, f.module.evidence("branch_precondition", test))
-	yt := yes.block(n.ChildByFieldName("consequence"))
-	branches := []*pythonFlow{}
-	if !yt {
-		branches = append(branches, yes)
-	} else {
-		f.returns = pyCombine(f.returns, pyTransfer(yes.returns, f.module.evidence("branch_precondition", test)))
-	}
-	alternative := n.ChildByFieldName("alternative")
-	no := f.clone()
-	no.context = append(no.context, f.module.evidence("branch_false_precondition", test))
-	nt := false
-	if alternative != nil {
-		no.context = append(no.context, f.module.evidence("branch_alternative", alternative))
-		if alternative.Kind() == "elif_clause" {
-			nt = no.stmt(alternative)
+		if c := n.Child(i); c.Kind() == "elif_clause" {
+			elifs = append(elifs, c)
 		} else {
-			nt = no.block(alternative.ChildByFieldName("body"))
+			last = c
 		}
 	}
-	if !nt {
-		branches = append(branches, no)
+	return elifs, last
+}
+
+// conditional walks an if statement with its elif and else clauses. It returns
+// true when no branch falls through. All open branches join at once, so a long
+// chain does not join the state before it again for each clause.
+func (f *pythonFlow) conditional(n *sitter.Node) bool {
+	elifs, last := pyAlternatives(n)
+	rest := f // the flow in which every condition so far does not hold
+	var branches []*pythonFlow
+	var failed *sitter.Node // the last condition that can go either way
+	ended, decided := false, false
+	for i, clause := range append([]*sitter.Node{n}, elifs...) {
+		test := clause.ChildByFieldName("condition")
+		rest.eval(test)
+		outcome, known := rest.constantCondition(test)
+		if known && outcome {
+			rest.context = append(rest.context, f.module.evidence("branch_precondition", test))
+			ended, decided = rest.block(clause.ChildByFieldName("consequence")), true
+			break
+		}
+		if !known {
+			if failed == nil {
+				rest = f.clone()
+			}
+			failed = test
+			holds := test
+			if i > 0 {
+				holds = clause
+			}
+			yes := rest.clone()
+			yes.context = append(yes.context, f.module.evidence("branch_precondition", holds))
+			if yes.block(clause.ChildByFieldName("consequence")) {
+				f.returns = pyCombine(f.returns, pyTransfer(yes.returns, f.module.evidence("branch_precondition", test)))
+			} else {
+				branches = append(branches, yes)
+			}
+		}
+		rest.context = append(rest.context, f.module.evidence("branch_false_precondition", test))
+		if i == 0 && len(elifs) > 0 && !known {
+			rest.context = append(rest.context, f.module.evidence("branch_alternative", elifs[0]))
+		}
+	}
+	if last != nil && !decided {
+		if failed != nil {
+			rest.context = append(rest.context, f.module.evidence("branch_alternative", last))
+		}
+		ended = rest.block(pyBody(last))
+	}
+	if failed == nil {
+		return ended
+	}
+	if ended {
+		f.returns = pyCombine(f.returns, pyTransfer(rest.returns, f.module.evidence("branch_false_precondition", failed)))
 	} else {
-		f.returns = pyCombine(f.returns, pyTransfer(no.returns, f.module.evidence("branch_false_precondition", test)))
+		branches = append(branches, rest)
 	}
 	if len(branches) > 0 {
 		f.merge(branches...)
@@ -137,7 +157,7 @@ func (f *pythonFlow) conditional(n *sitter.Node) bool {
 			f.context = branches[0].context
 		}
 	}
-	return yt && nt
+	return len(branches) == 0
 }
 
 func (f *pythonFlow) withBlock(n *sitter.Node) bool {

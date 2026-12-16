@@ -68,8 +68,13 @@ func (f *pythonFlow) pyAlwaysExits(n *sitter.Node) bool {
 			}
 		}
 	case "if_statement":
-		alt := n.ChildByFieldName("alternative")
-		return alt != nil && f.pyAlwaysExits(n.ChildByFieldName("consequence")) && f.pyAlwaysExits(alt.ChildByFieldName("body"))
+		elifs, last := pyAlternatives(n)
+		for _, clause := range append([]*sitter.Node{n}, elifs...) {
+			if !f.pyAlwaysExits(clause.ChildByFieldName("consequence")) {
+				return false
+			}
+		}
+		return last != nil && f.pyAlwaysExits(pyBody(last))
 	}
 	return false
 }

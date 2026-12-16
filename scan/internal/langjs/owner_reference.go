@@ -7,7 +7,6 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
-	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // Owner references (detection generalization 22). A field of a model that is
@@ -201,25 +200,13 @@ const overwriteNote = " A middleware registered for this endpoint overwrites som
 // assignment, an alias of the body and a computed key are not followed.
 func (s *moduleSet) handwrittenOverwrites(e analysis.EntryPoint, m *sourceModule, fn *sitter.Node, p handlerParams, write *sitter.Node, info modelInfo) (modelInfo, []analysis.Evidence, string) {
 	over := map[string]analysis.Evidence{}
-	if rm := s.modules[e.Location.Span.File]; rm != nil {
-		if reg := parse.NodeAt(rm.tree.RootNode(), e.Location.Span.StartByte, e.Location.Span.EndByte); reg != nil && reg.Kind() == "call_expression" {
-			var chain []*sitter.Node
-			if args := reg.ChildByFieldName("arguments"); args != nil {
-				for i := uint(1); i+1 < args.NamedChildCount(); i++ {
-					chain = append(chain, args.NamedChild(i))
-				}
-			}
-			predecessors, _ := s.httpPredecessors(rm, e, reg)
-			for _, call := range predecessors {
-				if args := call.ChildByFieldName("arguments"); args != nil {
-					for i := uint(0); i < args.NamedChildCount(); i++ {
-						chain = append(chain, args.NamedChild(i))
-					}
-				}
-			}
-			for name, ev := range s.overwrittenFields(rm, chain) {
-				over[name] = ev
-			}
+	if rm, reg, chain, ok := s.entryStages(e); ok {
+		predecessors, _ := s.httpPredecessors(rm, e, reg)
+		for _, earlier := range predecessors {
+			chain = append(chain, earlier.handlers()...)
+		}
+		for name, ev := range s.overwrittenFields(rm, chain) {
+			over[name] = ev
 		}
 	}
 	for name, ev := range handlerAssignments(m, fn, p, write) {

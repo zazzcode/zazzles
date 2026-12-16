@@ -13,23 +13,23 @@ func (s *moduleSet) stableExpressRouteParameters(c *nodeHTTPContext) bool {
 // Express resets req.params at each matched routing layer. Earlier handlers
 // within the selected layer share the same object and need a bounded proof.
 func (s *moduleSet) stableExpressParameterChain(c *nodeHTTPContext) bool {
-	if c.entry.HTTP.Framework != "express" || c.body == nil || c.call == nil ||
+	if c.entry.HTTP.Framework != "express" || c.body == nil || c.route.call == nil ||
 		c.registration == nil || hasParamRegistration(c.registration) {
 		return false
 	}
-	operands := namedArgs(c.call.ChildByFieldName("arguments"))
-	if len(operands) < 2 {
+	if _, literal := stringLiteral(c.route.path, c.registration.src); !literal {
 		return false
 	}
-	if _, literal := stringLiteral(operands[0], c.registration.src); !literal {
-		return false
-	}
-	for i, arg := range operands[1:] {
+	stages := c.route.stagesBefore(c.registration.src, c.route.last()+1)
+	for i, arg := range stages {
+		if arg.Kind() == "comment" {
+			continue
+		}
 		hm, body, req, gaps := s.handler(c.registration, arg)
 		if len(gaps) != 0 || body == nil {
 			return false
 		}
-		if hm == c.handler && body.Id() == c.body.Id() && i == len(operands)-2 {
+		if hm == c.handler && body.Id() == c.body.Id() && i == len(stages)-1 {
 			return true
 		}
 		if req == "" || !s.handlerPreservesParams(hm, body, req, 0) {

@@ -211,20 +211,14 @@ func isFunction(node *sitter.Node) bool {
 }
 
 func routesFromCall(file string, src []byte, call *sitter.Node, locals map[string]*sitter.Node) ([]analysis.Route, []analysis.Gap) {
-	fn := call.ChildByFieldName("function")
-	if fn == nil || fn.Kind() != "member_expression" {
-		return nil, nil
-	}
-	prop := fn.ChildByFieldName("property")
-	if prop == nil {
-		return nil, nil
-	}
-	method, ok := methods[prop.Utf8Text(src)]
+	reg, ok := readRegistration(src, call)
 	if !ok {
 		return nil, nil
 	}
+	fn, prop := call.ChildByFieldName("function"), reg.verb
+	method := methods[prop.Utf8Text(src)]
 	args := call.ChildByFieldName("arguments")
-	if args == nil || args.NamedChildCount() == 0 {
+	if len(reg.arguments()) == 0 {
 		return nil, nil
 	}
 	first := args.NamedChild(0)
@@ -233,50 +227,31 @@ func routesFromCall(file string, src []byte, call *sitter.Node, locals map[strin
 	if method == "USE" && first.Kind() != "string" && first.Kind() != "array" && first.Kind() != "identifier" {
 		return nil, nil
 	}
-	paths, dynamic, matched := pathArgs(first, src)
-	// receiver.route('/path').get(handler) keeps the path on route() and the
-	// handlers on the method. Any receiver works; this is not application-specific.
-	handlersFrom := uint(1)
-	if dynamic && method != "USE" {
-		if chained, ok := chainedRoutePaths(fn, src); ok {
-			paths = chained
-			dynamic = false
-			matched = true
-			handlersFrom = 0
-		}
-	}
-	if !matched {
+	paths, dynamic, matched := pathArgs(reg.path, src)
+	if reg.route == nil && !matched || reg.route != nil && first.Kind() == "string" {
 		return nil, nil
 	}
 	// A client call such as api.post("/path", body) or app.get("setting") is not
 	// a registration: a route needs a handler-shaped final argument.
-	chained := false
-	if obj := fn.ChildByFieldName("object"); obj != nil && obj.Kind() == "call_expression" {
-		chained = true // receiver.route(path).verb(...) keeps its own handling
-	}
-	if method != "USE" && handlersFrom == 1 && !chained && !handlerShaped(args.NamedChild(args.NamedChildCount()-1), args.NamedChildCount()) {
+	if method != "USE" && reg.route == nil && reg.receiver.Kind() != "call_expression" && !handlerShaped(args.NamedChild(args.NamedChildCount()-1), args.NamedChildCount()) {
 		return nil, nil
 	}
-	at := parse.Span(file, call)
-	regName := fn.Utf8Text(src)
-	regSpan := parse.Span(file, fn)
-	if handlersFrom == 0 {
-		// The call node starts at the receiver, so every verb in the chain
-		// would otherwise share one span. Point at the verb token instead.
-		regName = "route." + prop.Utf8Text(src)
-		regSpan = parse.Span(file, prop)
-		at.StartLine = regSpan.StartLine
-		at.StartByte = regSpan.StartByte
-	}
-	if dynamic {
+	if dynamic || !matched {
 		return nil, []analysis.Gap{{
 			Kind:   "dynamic_path",
 			Detail: "path is not a string literal starting with /",
-			At:     at,
+			At:     parse.Span(file, call),
 		}}
 	}
+	at := reg.span(file)
+	regName := fn.Utf8Text(src)
+	regSpan := parse.Span(file, fn)
+	if reg.route != nil {
+		regName = "route." + prop.Utf8Text(src)
+		regSpan = parse.Span(file, prop)
+	}
 
-	reg := analysis.Step{
+	registered := analysis.Step{
 		Kind: "registration",
 		Symbol: analysis.Symbol{
 			Name: regName,
@@ -286,8 +261,8 @@ func routesFromCall(file string, src []byte, call *sitter.Node, locals map[strin
 	}
 	var chain []analysis.Step
 	var gaps []analysis.Gap
-	for i := handlersFrom; i < args.NamedChildCount(); i++ {
-		steps, more := argumentSteps(file, src, args.NamedChild(i), locals)
+	for _, handler := range reg.handlers() {
+		steps, more := argumentSteps(file, src, handler, locals)
 		chain = append(chain, steps...)
 		gaps = append(gaps, more...)
 	}
@@ -303,7 +278,7 @@ func routesFromCall(file string, src []byte, call *sitter.Node, locals map[strin
 	routes := make([]analysis.Route, 0, len(paths))
 	for _, path := range paths {
 		steps := make([]analysis.Step, 0, 1+len(chain))
-		steps = append(steps, reg)
+		steps = append(steps, registered)
 		steps = append(steps, chain...)
 		routes = append(routes, analysis.Route{
 			ID:           fmt.Sprintf("route:%s:%d:%s:%s", file, at.StartByte, method, path),
@@ -345,32 +320,6 @@ func pathArgs(node *sitter.Node, src []byte) (paths []string, dynamic, matched b
 		return out, false, true
 	}
 	return nil, true, true
-}
-
-// chainedRoutePaths finds receiver.route(path).verb(...).verb(...).
-// The path belongs to the route() call. Each verb call is its own route.
-func chainedRoutePaths(member *sitter.Node, src []byte) ([]string, bool) {
-	obj := member.ChildByFieldName("object")
-	for obj != nil && obj.Kind() == "call_expression" {
-		fn := obj.ChildByFieldName("function")
-		if fn == nil || fn.Kind() != "member_expression" {
-			return nil, false
-		}
-		prop := fn.ChildByFieldName("property")
-		if prop != nil && prop.Utf8Text(src) == "route" {
-			args := obj.ChildByFieldName("arguments")
-			if args == nil || args.NamedChildCount() == 0 {
-				return nil, false
-			}
-			paths, dynamic, matched := pathArgs(args.NamedChild(0), src)
-			if !matched || dynamic || len(paths) == 0 {
-				return nil, false
-			}
-			return paths, true
-		}
-		obj = fn.ChildByFieldName("object")
-	}
-	return nil, false
 }
 
 func argumentSteps(file string, src []byte, node *sitter.Node, locals map[string]*sitter.Node) ([]analysis.Step, []analysis.Gap) {

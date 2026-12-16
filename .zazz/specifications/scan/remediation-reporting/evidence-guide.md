@@ -27,7 +27,7 @@ Actual model charges depend on which evidence a caller sends to a provider.
    Exercise the offline GraphQL example. Check one selected resolver and
    preserve the distinction between file scope, entry selection, binding
    and full integrated verification.
-3. The [benchmark](../../../../docs/scan/saved-evidence-benchmark.md) distinguishes
+3. The [benchmark](../../../evaluation/saved-evidence-benchmark.md) distinguishes
    measured bytes from model usage. Check reported values against the saved
    replay, including startup, preparation, repeated reads and scope checks.
    Distinguish the experimental index from the available commands.

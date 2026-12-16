@@ -105,6 +105,7 @@ type moduleSet struct {
 	ownAPI         map[string]ownAPICall
 	modelEvidence  map[string][]analysis.Evidence
 	mountedOrigins map[string]bool
+	routeObjects   map[string]bool // files whose route(path) calls are reported
 	text           *parse.TextSources
 	packageFiles   map[string]*packageFile
 	contextLimits  []analysis.Gap

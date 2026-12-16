@@ -32,6 +32,10 @@ type packetResponse struct {
 	EntriesWithoutItem []string
 	Packets            []packet
 	AnswerMeanings     packetAnswerMeanings
+	// Shared code (spec 06, 6.1): null places for a report without a list.
+	SharedCodeRecorded bool
+	SharedCodeNotes    []string
+	SharedPlaces       []packetSharedPlace
 }
 
 type captureHold struct {
@@ -75,6 +79,9 @@ type packet struct {
 	Linked               []packetLink        `json:"linked"`
 	SameOperation        []packetSibling     `json:"same_operation"`
 	SameOmitted          int                 `json:"same_operation_omitted"`
+	// SharedPlaces names the saved places this item's use is listed at; null
+	// when the report records no shared code list.
+	SharedPlaces []packetSharedRef `json:"shared_places"`
 }
 
 type packetEntry struct {
@@ -198,6 +205,9 @@ func RunPacket(path string, out io.Writer) (int, error) {
 		return 1, err
 	}
 	result.AnswerMeanings = responseAnswerMeanings(result.Packets)
+	if err := addSharedPlaces(&result, c, b); err != nil {
+		return 1, err
+	}
 	raw, err := encodePacket(result, maxResponse)
 	if err != nil {
 		return 1, err
@@ -479,6 +489,16 @@ func encodePacket(result packetResponse, limit int) ([]byte, error) {
 	b.value(result.Pins)
 	b.add(`,"schema":`)
 	b.value(packetSchema)
+	b.add(`,"shared_code_notes":`)
+	b.value(result.SharedCodeNotes)
+	b.add(`,"shared_code_recorded":`)
+	b.value(result.SharedCodeRecorded)
+	b.add(`,"shared_places":`)
+	if result.SharedPlaces == nil {
+		b.add("null")
+	} else {
+		responseRows(b, result.SharedPlaces)
+	}
 	b.add(`,"unassessed":`)
 	b.value(result.Unassessed)
 	b.add("}\n")

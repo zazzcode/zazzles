@@ -2,10 +2,11 @@
 
 [Analysis rules](README.md) · [Node input acquisition](node-inputs.md) · [Next.js support](../nextjs-support.md)
 
-This addendum to [Node input acquisition](node-inputs.md) governs the Next.js adapter. The adapter
-supplies entries, request bindings and origins only. Sink operand contracts, guard classification,
-questions and verdicts stay with the shared engine and the family guides. The user-facing summary
-and reference results are in [Next.js support](../nextjs-support.md).
+This page is for contributors. It has the rules that the Next.js adapter has to keep. Which entries, request values,
+libraries and practice checks are read is in [Next.js support](../nextjs-support.md) and is not repeated here.
+
+The adapter supplies entries, request bindings and origins only. Sink operand contracts, guard
+classification, questions and verdicts stay with the shared engine and the family guides.
 
 ## Rules
 
@@ -48,7 +49,7 @@ and reference results are in [Next.js support](../nextjs-support.md).
 The adapter adds these notes to [`facts.md`](../../../scan/internal/guidelines/facts.md): `scope_nextjs`,
 `zod_schema_supplied`, `sql_multi_statement`, `sql_single_statement`, `browser_navigation_sink`,
 `xss_via_fetched_content` and `script_reexecution`. `url_scheme_only_test` (SSRF) is
-framework-neutral and was added with the vuln-nextjs lab.
+framework-neutral.
 
 ## Regression evidence
 
@@ -63,7 +64,9 @@ offline answer key against the pinned reference sample when `ZAZZLES_NEXTJS_SAMP
 checkout at `2d530ef`. Every fixture record must pass judge component selection, so a record that a
 model request would reject fails the test offline.
 
-## Phase 2 flow and practice boundaries
+<a id="phase-2-flow-and-practice-boundaries"></a>
+
+## Flow and practice boundaries
 
 Pages handler try/catch/finally bodies retain separate normal and exceptional bindings; catch guards
 are never borrowed from the try arm. One imported JSX component hop transfers explicit props, including
@@ -82,7 +85,7 @@ adds a guard. Python percent-decoders and query-string parsers (`unquote`, `unqu
 `unquote_to_bytes`, `parse_qs`, `parse_qsl`) keep the argument's provenance; a raw value stays raw and
 an earlier protection becomes unknown after decoding.
 
-NX-BP-09/11/13/14/15/18/21/22 supplement the existing model-free practice checks. Cookie checks require
+These bounds hold for the practice checks NX-BP-09, 11, 13, 14, 15, 18, 21 and 22. Cookie checks require
 a verified receiver. Sensitive row exposure requires schema-established sensitive columns and honors
 literal select projections. Action writes/returns and explicit client props are browser boundaries.
 Message sender and client-only authorization checks are Review observations, not vulnerability claims.

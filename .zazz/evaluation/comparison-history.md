@@ -9,7 +9,7 @@ then: SQL, NoSQL and XSS analysis on three JavaScript samples. Current results a
 
 **2026-11-01.** First Semgrep Community Edition baseline on the three pinned sample apps, compared with
 Zazzles (hardening 10, commit `83aa7bd`) and the existing [Bearer results](bearer-results.md) on the
-source-reviewed XSS answer keys. How to repeat it: [Semgrep CE cheat sheet](../../docs/scan/semgrep-ce-cheat-sheet.md).
+source-reviewed XSS answer keys. How to repeat it: [Semgrep CE cheat sheet](semgrep-ce-cheat-sheet.md).
 
 ### Run
 

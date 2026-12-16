@@ -38,10 +38,12 @@ Refresh the installation before sharing those guides.
 | `.gitignore` and `specs/` | Project rules, design decisions and review history | Track with the target |
 | `settings.yaml`, `policies/` and `standards/` | Editable logging policy and implementation rules | Track with the target |
 | Setup guide and `docs/remediation/` | Generated operating instructions | Review before sharing |
-| `runs/` | Per-run inputs, evidence and resumable state | Ignore |
+| `runs/` | Per-run inputs, evidence and resumable state, and the review log the lead creates with `remediate review init` | Ignore |
 | `ephemeral/` | Temporary experiments, scratch notes and local handoffs | Ignore |
 | `bin/` and `install-state/` | Executables, manifests and rollback state | Ignore |
 
+The installer never creates, changes or removes a review log. A fresh clone
+does not have one: the lead restores it before agents start on a new machine.
 New run and scratch directories use mode `0700`. Existing owner-controlled
 directories may be readable by others. Review permissions before saving
 private material. Never store credentials there. Ignore rules cannot protect
@@ -83,16 +85,35 @@ own Git ignore rules before committing.
 
 ## Customize remediation policy
 
-Start with five editable standards for sensitive logging, input validation,
-SQL query binding, document database queries and text output. Set
-conventions for your architecture, tools, directories and tests under
-`.zazzles/standards/`. Add a file and route it by path or activity in
-`index.yaml` following the
+Installation seeds seven editable Markdown files and their `index.yaml`
+under `.zazzles/standards/`: a [README](../../agent/install/standards/README.md)
+that explains the folder to the team, the
+[team preferences](../../agent/install/standards/project-preferences.md)
+for how code is written in the application, and five topic standards for
+sensitive logging, input validation, SQL query binding, document database
+queries and text output. Agents read the preferences before every repair.
+An entry left `Not decided` sends the agent to the project's own code and
+never stops the work. No preference can close or skip a finding, lower a
+repair rule or switch off verification. Set conventions for your
+architecture, tools, directories and tests in these files. Add a file and
+route it by path or activity in `index.yaml` following the
 [customization example](../../agent/assets/remediate/references/project-settings.md#customize-project-standards).
 When an upgrade adds standards beside an existing index, the installer asks
 you to review the routes and leaves that index intact. Add a route for the
-new file yourself. An upgrade never replaces a standard that already exists,
-edited or not. No package is selected or installed by these templates.
+new file yourself. Agents read `project-preferences.md` whether or not the
+index lists it; its route serves tools that read only the index:
+
+```yaml
+  - file: project-preferences.md
+    applies_to:
+      paths: []
+      activities:
+        - Planning, making or reviewing any remediation change
+        - Writing a remediation specification or plan
+    purpose: How this team writes code. Read first. Not decided means follow the project.
+```
+
+An upgrade never replaces a standard that already exists, edited or not. No package is selected or installed by these templates.
 
 The installer seeds missing project settings, field names and standards.
 Existing regular files survive updates, rollback and removal. Verify checks
@@ -114,7 +135,19 @@ From the target root, open the installed setup guide. Agent hosts discover
 `.agents/skills/zazzles-spec-builder/SKILL.md`. Other hosts can read
 `.zazzles/docs/remediation/SKILL.md` and `.zazzles/docs/remediation/spec-builder.md`.
 Use the updated installer to verify, roll back or remove the bundle. Older
-installers cannot read the added paths in current or previous manifests.
+installers cannot read the added paths in current or previous manifests,
+such as the strategy cards: refresh, rollback and remove use the newest
+installer.
+
+Both guide copies hold the entry guide `SKILL.md` and its `references/`:
+the dependency and source guides, the shared-code guide `shared-code.md`,
+the review log card `review-log.md`, and in `references/strategies/` one card per Code Scan strategy, three
+data-layer notes for JavaScript and TypeScript, Python and PHP, and the card
+index `index.md`. A Code Scan packet names each item's card by its path
+under the skill directory. Cards are managed files: a refresh updates them
+and refuses to overwrite a local edit. Put project rules in
+`.zazzles/standards/` instead. The installer refuses any other directory
+below `references/`.
 
 ```sh
 ./.zazzles/bin/remediate --help

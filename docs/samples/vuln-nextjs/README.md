@@ -47,7 +47,7 @@ are static source judgments, not runtime exploit confirmation.
 - The practice finding is the lab's redirect control, `pages/secure/redirect.js`. It is a correct
   report: the guard `/^\/[^/]/` admits `/\host`, so the control needs a fix in the lab.
 
-[Comparison with Semgrep CE and Bearer](../../scan/scanner-comparison.md#vuln-nextjs)
+[Comparison with Semgrep CE and Bearer](../../../.zazz/evaluation/scanner-comparison.md#vuln-nextjs)
 
 <a id="current-report-rebuilt-2026-11-19"></a>
 

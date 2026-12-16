@@ -80,9 +80,10 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 		}
 		selected = []string{entry}
 	}
+	s.routeObjects = map[string]bool{}
 	out := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion, Root: root, Entries: []analysis.EntryPoint{}, Uses: []analysis.CandidateUse{}, Gaps: []analysis.Gap{}, Files: []analysis.Evidence{}, Limitations: []string{
 		"ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
-		"Verified Express receiver construction and direct registrations required; chained routes, mount composition and effective middleware are not resolved",
+		"Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object, mount composition and effective middleware are not resolved",
 		"Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
 		"SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
 	}}
@@ -114,23 +115,25 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 		}
 		locals := map[string]*sitter.Node{}
 		collectFuncs(m.tree.RootNode(), m.src, locals)
+		expanded := map[uintptr]bool{}
 		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-			fn := call.ChildByFieldName("function")
-			if fn == nil || fn.Kind() != "member_expression" {
+			reg, ok := readRegistration(m.src, call)
+			if !ok || reg.receiver.Kind() != "identifier" || !m.receivers[reg.receiver.Utf8Text(m.src)] {
 				return
 			}
-			obj := fn.ChildByFieldName("object")
-			if obj == nil || obj.Kind() != "identifier" || !m.receivers[obj.Utf8Text(m.src)] {
-				return
-			}
-			if s.finiteRoutes(out, m, call, obj.Utf8Text(m.src)) {
+			receiver := reg.receiver.Utf8Text(m.src)
+			if s.finiteRoutes(out, m, reg, receiver) {
+				if reg.route != nil {
+					expanded[reg.route.Id()] = true
+				}
 				return
 			}
 			routes, _ := routesFromCall(file, m.src, call, locals)
 			for _, r := range routes {
-				s.analyzeRoute(out, m, m, r, call, obj.Utf8Text(m.src), nil, r.PathPattern, "")
+				s.analyzeRoute(out, m, m, r, reg, receiver, nil, r.PathPattern, "")
 			}
 		})
+		s.routeObjectGaps(out, m, expanded)
 	}
 	s.mountedRoutes(out, selected)
 	s.pathConfiguredMounts(out, selected)

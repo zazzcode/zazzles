@@ -24,22 +24,17 @@ func literalRegistrationValue(n *sitter.Node) bool {
 	return false
 }
 
-func (s *moduleSet) finiteRoutes(out *analysis.AnalysisReport, m *sourceModule, call *sitter.Node, receiver string) bool {
-	return s.finiteRoutesAt(out, m, m, call, receiver, "", nil)
+func (s *moduleSet) finiteRoutes(out *analysis.AnalysisReport, m *sourceModule, reg routeRegistration, receiver string) bool {
+	return s.finiteRoutesAt(out, m, m, reg, receiver, "", nil)
 }
 
-func (s *moduleSet) finiteRoutesAt(out *analysis.AnalysisReport, m, owner *sourceModule, call *sitter.Node, receiver, prefix string, derived []analysis.Evidence) bool {
-	args := call.ChildByFieldName("arguments")
-	fn := call.ChildByFieldName("function")
-	if args == nil || args.NamedChildCount() < 2 || fn == nil {
-		return false
-	}
-	method := methods[textNode(fn.ChildByFieldName("property"), m.src)]
-	if method == "" || method == "USE" {
+func (s *moduleSet) finiteRoutesAt(out *analysis.AnalysisReport, m, owner *sourceModule, reg routeRegistration, receiver, prefix string, derived []analysis.Evidence) bool {
+	method := methods[reg.verb.Utf8Text(m.src)]
+	if reg.path == nil || len(reg.handlers()) == 0 || method == "USE" {
 		return false
 	}
 	var loop *sitter.Node
-	for p := call.Parent(); p != nil; p = p.Parent() {
+	for p := reg.call.Parent(); p != nil; p = p.Parent() {
 		if isFunction(p) || p.Kind() == "function_declaration" {
 			break
 		}
@@ -51,19 +46,24 @@ func (s *moduleSet) finiteRoutesAt(out *analysis.AnalysisReport, m, owner *sourc
 	if loop == nil {
 		return false
 	}
-	_, literalPath := stringLiteral(args.NamedChild(0), m.src)
+	_, literalPath := stringLiteral(reg.path, m.src)
 	dynamicPath := !literalPath
 	gap := func(detail string) {
-		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "dynamic_registration_unresolved", Detail: detail, At: parse.Span(m.file, call)})
+		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "dynamic_registration_unresolved", Detail: detail, At: reg.span(m.file)})
+	}
+	unresolved := func(detail string) bool {
+		// The unread path of a chain is reported once, at its route() call.
+		if reg.route == nil || !dynamicPath {
+			gap(detail)
+		}
+		return dynamicPath && reg.route == nil
 	}
 	if !strings.Contains(loop.Utf8Text(m.src), " of ") {
-		gap("Only finite for-of registration is modeled")
-		return dynamicPath
+		return unresolved("Only finite for-of registration is modeled")
 	}
 	left, right := loop.ChildByFieldName("left"), loop.ChildByFieldName("right")
 	if left == nil || right == nil {
-		gap("Unsupported finite loop binding")
-		return dynamicPath
+		return unresolved("Unsupported finite loop binding")
 	}
 	table := right
 	if right.Kind() == "identifier" {
@@ -84,8 +84,7 @@ func (s *moduleSet) finiteRoutesAt(out *analysis.AnalysisReport, m, owner *sourc
 	}
 	state := newBrowserEvents(out, m)
 	if table == nil || table.Kind() != "array" || state.mutated(right.Utf8Text(m.src), true) {
-		gap("Registration table is not an immutable local literal array")
-		return dynamicPath
+		return unresolved("Registration table is not an immutable local literal array")
 	}
 	invalid := false
 	walkCalls(m.tree.RootNode(), func(n *sitter.Node) {
@@ -95,8 +94,7 @@ func (s *moduleSet) finiteRoutesAt(out *analysis.AnalysisReport, m, owner *sourc
 		}
 	})
 	if invalid {
-		gap("Registration table has unsupported method calls")
-		return dynamicPath
+		return unresolved("Registration table has unsupported method calls")
 	}
 	for i := uint(0); i < table.NamedChildCount(); i++ {
 		row := table.NamedChild(i)
@@ -136,7 +134,7 @@ func (s *moduleSet) finiteRoutesAt(out *analysis.AnalysisReport, m, owner *sourc
 			gap("Loop binding is mutated; closure projection unresolved")
 			continue
 		}
-		pathNode := args.NamedChild(0)
+		pathNode := reg.path
 		if pathNode.Kind() == "identifier" {
 			pathNode = seeds[pathNode.Utf8Text(m.src)]
 		}
@@ -149,15 +147,15 @@ func (s *moduleSet) finiteRoutesAt(out *analysis.AnalysisReport, m, owner *sourc
 			gap("Finite path does not resolve to a literal URL")
 			continue
 		}
-		r := analysis.Route{ID: fmt.Sprintf("route:%s:%d:%s:%s:%d", m.file, call.StartByte(), method, path, i), Method: method, PathPattern: path, Framework: "express", Registration: parse.Span(m.file, call)}
+		r := analysis.Route{ID: fmt.Sprintf("route:%s:%d:%s:%s:%d", m.file, reg.span(m.file).StartByte, method, path, i), Method: method, PathPattern: path, Framework: "express", Registration: reg.span(m.file)}
 		provenance := []analysis.Evidence{m.evidence("generation_site", loop), m.evidence("generation_row", row)}
 		if prefix != "" {
-			s.mountedOrigins[parse.HTTPEntry(r, m.evidence("entry_registration", call), m.file+":"+m.hash+":"+receiver).ID] = true
+			s.mountedOrigins[parse.HTTPEntry(r, m.registrationEvidence("entry_registration", reg), m.file+":"+m.hash+":"+receiver).ID] = true
 			r.PathPattern = strings.TrimRight(prefix, "/") + "/" + strings.TrimLeft(path, "/")
 			r.ID += ":mount:" + owner.file + ":" + prefix
 		}
 		provenance = append(provenance, derived...)
-		s.analyzeSeededRoute(out, m, owner, r, call, receiver, provenance, path, prefix, seeds)
+		s.analyzeSeededRoute(out, m, owner, r, reg, receiver, provenance, path, prefix, seeds)
 	}
 	return true
 }

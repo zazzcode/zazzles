@@ -45,10 +45,12 @@ item read by subscript loses the fact that the request path selected it.
    - it calls the second parameter with a status and headers, or gives it away. Another name for it, and an inner function that calls it,
      count as the parameter. One that is not named `start_response` must be given away together with the first one;
    - something shows the standard: the second parameter has the name `start_response`, the first one is read with a key that PEP 3333
-     names, or the second one is called with the text of a status or a list. Request headers (`HTTP_`) do not count.
+     names, or the second one is called with the text of a status, or with a list that holds a pair starting with a text, as
+     `[("Content-Type", kind)]`. Any other list, also an empty one, and request headers (`HTTP_`) do not count.
 
    To give away means to hand it to code that is not read, in any argument, or to store it in an object. `print` does not count. A
-   helper such as `value(environ, name)` is no callback. A function that is too long to be read counts when its file names the standard.
+   helper such as `value(environ, name)` is no callback. A function that is too long to be read counts when its own text has
+   `start_response` or a key that PEP 3333 names.
 2. **The table is found by its use.** It is a mapping that the callback, or a function that it calls, reads with a value that comes from
    `PATH_INFO` of the first parameter. The value may pass through local names, string methods, a split and its elements, parameters and
    returns. Reads are `TABLE[key]`, `TABLE.get(key)`, `key in TABLE` and a comparison with its keys. The table may have any name, stand
@@ -79,6 +81,9 @@ item read by subscript loses the fact that the request path selected it.
 
    An entry gets the gap `python_dispatch_unresolved` when its selected function is never run, or when a function that can replace it is
    not known or not run. When the path itself selects that function from something else, the gap stands at the callback instead.
+   The entry gets it too when the table is read with another value than the path, as in `PAGES[desk]["audit"]`, when an argument of the
+   selecting function does not come from the path, and when the result of a call that is not followed is called with the request. The gap
+   also stands when this happens in a branch that returns.
 8. **Evidence belongs to the module that owns the node.** No evaluation step names another module than the one its node comes from.
 9. **One failure does not end the scan.** A panic while one Python module is read for entries, or while one entry is followed, is
    caught. The module or entry keeps what was complete before, and gets the gap `python_analysis_failed` with its position. Nothing that
@@ -112,14 +117,17 @@ starts that are compared one after the other, only the first is added.
 
 These gaps can stand where nothing is missing: a branch that only refuses a literal path, for example with status 404; an answer of a
 library beside the table, as in `NotFound()(environ, start_response)`; and `ready() and PAGES.get(path)`, where the first value is taken
-for one that can replace the function.
+for one that can replace the function. A function of other code that gives a text and a list of such pairs to its second
+parameter looks like a callback too.
 
-Two more limits:
+More limits:
 
 - A table that is a variable of the callback gives no entries. When the callback has a listed table too, the functions of the local
   table are followed in each entry of the listed one, so their records stand on a path that may not run them.
 - With the key in a constant (`PLACE = "PATH_INFO"`, then `environ[PLACE]`), the entries are listed, but their handlers are not followed.
   They have the gap `python_dispatch_unresolved`.
+- A callback with other parameter names stays silent when only its headers could show the standard and they are built in another way,
+  as `list(headers.items())` or with the name of a header in a constant.
 
 ## Tests
 
@@ -136,8 +144,9 @@ In `scan/internal/langpy`, small sources with invented names. No name from a sav
 | Two tables that hold the same path | Two entries, each with its own function |
 | A start in one branch, after a refusal, with `else`, `match`, `and`; a key that equals the start; the uncut path; a path with its first slash | The start on the keys it belongs to, and on no other |
 | Another function from a branch, `get`, `or`; one that is not known, a lambda, an object of a class; the same after a selecting function | The other function's records on the entry; else `python_dispatch_unresolved` |
+| A fixed second key or name, a name from another table, an unknown wrapper, each beside the selected function and in a branch that returns | `python_dispatch_unresolved` on each entry |
 | Annotated, keyword and default parameters, another name for the callback | As the plain form |
-| Functions of two parameters that are no WSGI: a writer of values, a handler of an event, a copy, a reader of headers, a value with a default | No gap |
+| Functions of two parameters that are no WSGI: a writer of values, a handler of an event, a copy, a reader of headers, a value with a default, one that gives a list on, many that call each other | No gap |
 | `environ` read with `pop`, `setdefault`, `items`, a constant or another key; given to a library in any argument or in an object | The gap of rule 7 |
 | A library or a wrapped application beside a table; three callbacks that name each other | The entries, and the gap of rule 7; a gap for each of the three |
 | A dictionary of 9,000 texts beside the table; a callback that is too long to be read | The entries; the gap of rule 7 |

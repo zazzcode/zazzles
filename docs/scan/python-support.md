@@ -90,7 +90,8 @@ a dictionary of functions, or a dictionary whose values are dictionaries or list
 project turns into a function. The path may be split, stripped or passed to a function of the project first. `environ["QUERY_STRING"]`,
 `environ["PATH_INFO"]` and the same names with `environ.get` are request values. When another function can run instead, as in
 `PAGES.get(path, missing)`, it is followed in each entry too. If it cannot be followed, for example an object of a class, a lambda or a
-function of a library, the entry has the gap `python_dispatch_unresolved`.
+function of a library, the entry has the gap `python_dispatch_unresolved`. It has the same gap when the application also calls a
+function that the path does not select, as in `PAGES[desk]["audit"](environ, start_response)`.
 
 **The start of a path can be missing.** The path of an entry is the key of the table. A start such as `/api` is added only when the
 application compares it as a text in a condition around the read, or in an earlier `if` that returns: `path.startswith("/api/")`,
@@ -118,8 +119,8 @@ Decorated functions, lambdas and classes as handlers are not read.
 
 A function counts as a WSGI application only when it uses both parameters and something shows the WSGI standard: the second parameter has
 the name `start_response`, the first one is read with a key of the standard such as `PATH_INFO`, or the second one is called with a status
-such as `"200 OK"` or a list of headers. A request header (`HTTP_...`) shows nothing. An application without such a sign gives neither an
-entry nor a gap. For example:
+such as `"200 OK"` or a list of headers such as `[("Content-Type", "text/html")]`. Another list, an empty one and a request header
+(`HTTP_...`) show nothing. An application without such a sign gives neither an entry nor a gap. For example:
 
 - an application class, or an application inside another function;
 - a function that takes both parameters as `*args`;

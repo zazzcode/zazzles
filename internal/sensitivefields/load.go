@@ -157,7 +157,8 @@ func missing(entries []entry) []string {
 }
 
 // NewFile returns the contents of File for a project that does not have it: the
-// foundation list with the names of the old file that it does not find. It
+// foundation list with the names of the old file that it does not find, or does not
+// find as the credential that the old file says they are. It
 // returns an error, and no contents, when the old file cannot be used. Old says
 // whether the project has an old file.
 func NewFile(root *os.Root) (body []byte, old bool, err error) {
@@ -170,7 +171,7 @@ func NewFile(root *os.Root) (body []byte, old bool, err error) {
 	}
 	names := map[Group][]string{}
 	for _, e := range entries {
-		if _, found := Foundation().Match(e.text); !found {
+		if m, found := Foundation().Match(e.text); !found || e.group == Credentials && m.Group != Credentials {
 			names[e.group] = append(names[e.group], e.text)
 		}
 	}
@@ -189,6 +190,9 @@ func NewFile(root *os.Root) (body []byte, old bool, err error) {
 			flush()
 			group = Group(key)
 		}
+		if item, ok := strings.CutPrefix(strings.TrimSpace(line), "- "); ok && slices.Contains(names[Credentials], strings.Trim(item, `"`)) {
+			continue // the project has this name as a credential
+		}
 		out.WriteString(line)
 	}
 	flush()
@@ -199,17 +203,24 @@ func NewFile(root *os.Root) (body []byte, old bool, err error) {
 }
 
 // Keeps reports whether the list of a later scan still has the names that found a
-// record with an earlier list, each in its group or as a credential. A credential
-// is found in more places than another name.
+// record with an earlier list. A credential has to stay one, because it is found in
+// more places than another name.
 func (s *Summary) Keeps(earlier *Summary, names []string) bool {
 	return len(names) == 0 || s != nil && earlier != nil && !slices.ContainsFunc(names, func(name string) bool {
-		for _, group := range []Group{Credentials, Identifiers, TaxIDs} {
-			if slices.Contains(earlier.Entries[group], name) {
-				return !slices.Contains(s.Entries[group], name) && !slices.Contains(s.Entries[Credentials], name)
-			}
+		if slices.Contains(earlier.Entries[Credentials], name) {
+			return !slices.Contains(s.Entries[Credentials], name)
 		}
-		return true
+		return !earlier.has(name) || !s.has(name)
 	})
+}
+
+func (s *Summary) has(name string) bool {
+	for _, names := range s.Entries {
+		if slices.Contains(names, name) {
+			return true
+		}
+	}
+	return false
 }
 
 var (

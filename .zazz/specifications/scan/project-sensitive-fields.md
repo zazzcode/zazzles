@@ -72,9 +72,9 @@ project's file does not have. It also lists one that the file moved out of `cred
 The Agent compares with the same code. Every name that it accepts today stays accepted.
 
 A name that is taken out between two scans could look like a repair. So the scan report saves the names in use with their group, and the
-comparison of the Agent holds a log record with `sensitive_fields_changed` when a name that found it is in the later list neither in the same
-group nor under `credentials`. No other record and no whole verification is held. Putting the name back ends the hold. Adding a name, taking
-out another one or editing a comment holds nothing.
+comparison of the Agent holds a log record with `sensitive_fields_changed` when a name that found it is not in the later list, or was a
+credential and is none now. The text of the name is compared. No other record and no whole verification is held. Putting the name back as it
+was ends the hold. Adding a name, taking out another one or editing a comment holds nothing.
 
 ### 4. Foundation list
 
@@ -97,17 +97,16 @@ No message and no report has a part of an invalid file. One package, `internal/s
 
 ### 6. The report says what was used
 
-`findings.json`, the text output and the HTML report say which list was used, its path, number of entries and SHA-256, the problem of an
+`findings.json`, the text output and the HTML report say which list was used, its path and SHA-256, the number or the list of its names, the problem of an
 invalid file, and the missing foundation entries. A record of a matched name has the entry that matched, such as `*token`. The saved
 fields are optional, and both readers accept them in the same change. They are not sent to the decision model.
-`findings.json` also has the names in use, by group.
 
 ### 7. Install and update
 
 - A new installation gets `pii-redacted-fields.yaml`.
 - An update never changes an existing `pii-redacted-fields.yaml`.
 - An update of a project with only the old file writes the new file: the foundation list, and in each group the names of the old file that
-  the foundation list does not match. The old file stays, and the output says when it can be deleted: when the project will not go back to the
+  the foundation list does not match, or does not have as the credential that they are in the old file. The old file stays, and the output says when it can be deleted: when the project will not go back to the
   earlier version. An old file that is not valid stays
   alone: nothing is written, and the output says why.
 - Rollback and removal treat the new file like the other project files that belong to the maintainer.

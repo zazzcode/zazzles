@@ -123,7 +123,8 @@ The Agent masks these fields, and Code Scan reports log calls that write them.
 [Add the names of your project](../scan/detection-capabilities/sensitive-data-logging.md#project-list)
 shows the form of an entry. An update never changes this file. A project that
 has only the older `redacted-fields.yaml` gets the new file with the Zazzles
-list and those of its names that this list does not find. The older file stays.
+list and those of its names that this list does not find, or has outside
+`credentials` although the older file has them there. The older file stays.
 Delete it only when you will not go back to the earlier version, which needs it. When the older file is not valid, the installer writes
 no new file and says why. Correct or delete the older file, then install again.
 

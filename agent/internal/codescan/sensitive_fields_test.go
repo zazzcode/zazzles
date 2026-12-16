@@ -103,6 +103,7 @@ func TestComparisonHoldsARecordOfARemovedName(t *testing.T) {
 		{"name taken out", project, list("*password* pass_key", "*_email_*"), "member_code", true},
 		{"one of two names taken out", project, list("*password*", "*_email_*"), "*password* pass_key", true},
 		{"moved to the credentials", project, list("*password* member_code", ""), "member_code", false},
+		{"moved to the tax IDs", project, &sensitivefields.Summary{Entries: map[sensitivefields.Group][]string{sensitivefields.TaxIDs: {"member_code"}}}, "member_code", false},
 		{"moved out of the credentials", project, list("*password*", "pass_key"), "pass_key", true},
 		{"record that no name found", project, list("", ""), "", false},
 		{"name that the first list does not have", project, project, "other", true},

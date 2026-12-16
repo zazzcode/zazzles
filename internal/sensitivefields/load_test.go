@@ -102,12 +102,14 @@ func TestNewFile(t *testing.T) {
 	for _, tc := range []struct {
 		name, old string
 		added     []string
+		replaces  int // foundation names with the same text
 		fails     bool
 	}{
 		{name: "no old file"},
 		{name: "only known names", old: "version: 1\ncredentials: [password, accessToken]\n"},
 		{name: "own names", old: "version: 1\ncredentials: [loginProof, token]\nidentifiers: [member_code, memberCode, '123']\ntax_ids: [steuer_id]\n",
 			added: []string{"loginProof", "member_code", "memberCode", "123", "steuer_id"}},
+		{name: "credentials that are personal data in the foundation list", old: "version: 1\ncredentials: [email, username]\n", added: []string{"email", "username"}, replaces: 1},
 		{name: "invalid", old: "version: 1\ncredentials: [" + fieldstest.Marker + ", '<']\n", fails: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -129,7 +131,7 @@ func TestNewFile(t *testing.T) {
 			}
 			after := sensitivefields.Load(root, nil)
 			s, foundation := after.Summary(), sensitivefields.Foundation().Summary()
-			if s.Source != sensitivefields.FromProject || s.Problem != "" || len(s.Missing) > 0 || s.Count() != foundation.Count()+len(tc.added) {
+			if s.Source != sensitivefields.FromProject || s.Problem != "" || len(s.Missing) > 0 || s.Count() != foundation.Count()+len(tc.added)-tc.replaces {
 				t.Fatalf("summary %+v", s)
 			}
 			for _, name := range tc.added {

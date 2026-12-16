@@ -82,10 +82,10 @@ func (st *state) describe(t target, app *application, failing []string) itemRepo
 		case st.lost() && st.logLeaves(t.p.FindingsSHA256):
 			r.AttemptsLeft, next = 0, "skip"
 			r.Reasons = append(r.Reasons, leftReason)
-		case st.lost() && !st.logAllows():
+		case st.lost() && !st.logAllows(t.p.FindingsSHA256):
 			r.AttemptsLeft, next = 0, "skip"
 			r.Reasons = append(r.Reasons, lostReason)
-		case st.logAllows():
+		case st.lost() && st.logAllows(t.p.FindingsSHA256):
 			r.Reasons = append(r.Reasons, allowedReason)
 		}
 		r.Next = &next
@@ -367,7 +367,7 @@ func start(s *store, st *state, file string) (any, error) {
 // mayStart refuses an attempt the limit, an open attempt or the owner forbids.
 func (st *state) mayStart(t target) error {
 	if t.it == nil {
-		if st.lost() && !st.logAllows() {
+		if st.lost() && !st.logAllows(t.p.FindingsSHA256) {
 			return fmt.Errorf("%s: %s", t.p.WorkID, lostReason)
 		}
 		return nil

@@ -23,7 +23,8 @@ func TestReviewLogIsTheSource(t *testing.T) {
 	other := writeScanPacket(t, f.app, strings.Repeat("d", 64), synthItem{"sc-x", "finding-x", c.kind, c.status, "GET", "/c", c.file, c.line})
 	report := reportText(t, f.dir, other)
 	head, _, _ := strings.Cut(report, "\n## 1.")
-	for _, want := range []string{"**Needs you:** 2 of 4 items", "1 rejected by the verifier", "1 scan results that may be earlier items"} {
+	for _, want := range []string{"**Needs you:** 2 items wait for your answer (sections 2 and 3).", "1 item was rejected by the verifier",
+		"1 scan result is still to be matched to an earlier item", "**Done:** Nothing is done yet."} {
 		if !strings.Contains(head, want) {
 			t.Errorf("opening lines omit %q:\n%s", want, head)
 		}
@@ -103,9 +104,10 @@ func TestReviewClaimedAgain(t *testing.T) {
 }
 
 // TestReviewMove is finding 4: the same directory under another path is
-// the same log; a moved log is refused with its own message until `move`
-// records old and new place, who and why, and the report shows it; a copy
-// beside the original is refused.
+// the same log; a copy beside the original is refused, names the original
+// and cannot be made a second log with move; once the original is gone from
+// its recorded place, move records the new place, who and why, and the
+// report shows it. Back and forth, only one place is ever the log.
 func TestReviewMove(t *testing.T) {
 	f := newFixture(t, "first_log", cmdItem("a", "/a"))
 	link := filepath.Join(t.TempDir(), "link")
@@ -113,27 +115,43 @@ func TestReviewMove(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkNext(t, filepath.Join(link, "review"), f.packet, f.app, "sc-a")
+	why := map[string]any{"reason": "the checkout moved to a new disk", "by": engineer}
 
 	copied := copyLog(t, f.dir)
-	if _, msg := runReview(t, 1, "check", copied, f.at("sc-a")); strings.Contains(msg, "damaged") || !strings.Contains(msg, "review move") {
+	if _, msg := runReview(t, 1, "check", copied, f.at("sc-a")); strings.Contains(msg, "damaged") || strings.Contains(msg, "move") || !strings.Contains(msg, f.dir) {
 		t.Fatalf("a copy: %s", msg)
 	}
-	moved := filepath.Join(t.TempDir(), "review")
-	if err := os.Rename(f.dir, moved); err != nil {
+	if _, msg := runReview(t, 1, "move", copied, why); !strings.Contains(msg, "is a copy") {
+		t.Fatalf("move of a copy beside the original: %s", msg)
+	}
+	away := filepath.Join(t.TempDir(), "review")
+	if err := os.Rename(f.dir, away); err != nil {
 		t.Fatal(err)
 	}
-	if _, msg := runReview(t, 1, "check", moved, f.at("sc-a")); strings.Contains(msg, "damaged") || !strings.Contains(msg, "review move") {
-		t.Fatalf("a moved log: %s", msg)
+	if _, msg := runReview(t, 1, "check", copied, f.at("sc-a")); strings.Contains(msg, "damaged") || !strings.Contains(msg, "review move") {
+		t.Fatalf("a log whose original place is empty: %s", msg)
 	}
-	runReview(t, 0, "move", moved, map[string]any{"reason": "the checkout moved to a new disk", "by": engineer})
-	if _, msg := runReview(t, 1, "move", moved, map[string]any{"reason": "again", "by": engineer}); !strings.Contains(msg, "already recorded") {
+	runReview(t, 0, "move", copied, why)
+	if _, msg := runReview(t, 1, "move", copied, why); !strings.Contains(msg, "already recorded") {
 		t.Fatalf("a second move to the same place: %s", msg)
 	}
-	if !strings.Contains(reportText(t, moved, f.packet), "the log was moved from") {
+	if !strings.Contains(reportText(t, copied, f.packet), "the log was moved from") {
 		t.Error("the report does not show the move")
 	}
-	if _, msg := runReview(t, 1, "check", copied, f.at("sc-a")); !strings.Contains(msg, "review move") {
-		t.Fatalf("the copy after the move: %s", msg)
+	// Back: the log returns to its first place and is moved back there.
+	if err := os.Rename(copied, f.dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, msg := runReview(t, 1, "check", f.dir, f.at("sc-a")); !strings.Contains(msg, "review move") {
+		t.Fatalf("after moving back: %s", msg)
+	}
+	runReview(t, 0, "move", f.dir, why)
+	checkNext(t, f.dir, f.packet, f.app, "sc-a")
+	if _, msg := runReview(t, 1, "check", away, f.at("sc-a")); !strings.Contains(msg, "is a copy") || strings.Contains(msg, "move") {
+		t.Fatalf("the old directory is not refused as a copy: %s", msg)
+	}
+	if _, msg := runReview(t, 1, "move", away, why); !strings.Contains(msg, "is a copy") {
+		t.Fatalf("the old directory became a second log: %s", msg)
 	}
 }
 
@@ -205,4 +223,58 @@ func TestReviewAutoDecisionLogged(t *testing.T) {
 	if s := reportSection(reportText(t, f.dir, f.packet), "9. Answers"); !strings.Contains(s, "item-2 was taken as another item than item-1 by the tool") {
 		t.Errorf("the report omits the automatic decision:\n%s", s)
 	}
+}
+
+// TestReviewLogAnswersPerScan: log-wide answers are kept per scan, in both
+// orders: more_attempts covers its own scan and later findings, never a scan
+// the owner said to leave; a new answer for the same scan replaces the old.
+func TestReviewLogAnswersPerScan(t *testing.T) {
+	for _, order := range [][]string{{"leave", "more_attempts"}, {"more_attempts", "leave"}} {
+		t.Run(order[0]+" first", func(t *testing.T) {
+			f := newFixture(t, "previous_log_lost", cmdItem("a", "/a"))
+			scanB := writeScanPacket(t, f.app, strings.Repeat("b", 64), cmdItem("b", "/b"))
+			later := writeScanPacket(t, f.app, strings.Repeat("d", 64), cmdItem("c", "/c"))
+			scans := map[string]string{"leave": f.packet, "more_attempts": scanB}
+			for _, d := range order {
+				runReview(t, 0, "answer", f.dir, map[string]any{"scope": "log", "packet": scans[d], "decision": d,
+					"words": "Owner: " + d, "entered_by": "lead", "by": owner})
+			}
+			if next, _, _ := checkNext(t, f.dir, f.packet, f.app, "sc-a"); next != "skip" {
+				t.Errorf("the left scan is open: %s", next)
+			}
+			for _, p := range []string{scanB, later} {
+				work := map[string]string{scanB: "sc-b", later: "sc-c"}[p]
+				if next, _, _ := checkNext(t, f.dir, p, f.app, work); next != "work" {
+					t.Errorf("%s is not covered by more_attempts: %s", work, next)
+				}
+			}
+			report := reportText(t, f.dir, f.packet)
+			if s := reportSection(report, "9. Answers"); !strings.Contains(s, "`aaaaaaaaaaaa`") && !strings.Contains(s, "`ffffffffffff`") || !strings.Contains(s, "`bbbbbbbbbbbb`") {
+				t.Errorf("the report does not name each answer's scan:\n%s", s)
+			}
+		})
+	}
+	f := newFixture(t, "previous_log_lost", cmdItem("a", "/a"))
+	for _, d := range []string{"leave", "more_attempts"} {
+		runReview(t, 0, "answer", f.dir, map[string]any{"scope": "log", "packet": f.packet, "decision": d, "words": d, "entered_by": "lead", "by": owner})
+	}
+	if next, _, _ := checkNext(t, f.dir, f.packet, f.app, "sc-a"); next != "work" {
+		t.Errorf("a new answer for the same scan does not replace the old one: %s", next)
+	}
+}
+
+// TestReviewStaleVerification: a verification of an outcome that no longer
+// stands exits with an error and leaves the log usable.
+func TestReviewStaleVerification(t *testing.T) {
+	f := newFixture(t, "first_log", cmdItem("a", "/a"))
+	f.repair(t, "sc-a")
+	stale := standingOutcome(t, f.dir, f.at("sc-a"))
+	runReview(t, 0, "start", f.dir, startRequest(f.packet, f.app, "sc-a"))
+	before := readFixtureFile(t, filepath.Join(f.dir, "log.jsonl"))
+	runReview(t, 1, "record", f.dir, f.at("sc-a", "verified", map[string]any{"agrees": true, "reason": "ok", "outcome_seq": stale}, "by", namedVerifier))
+	if readFixtureFile(t, filepath.Join(f.dir, "log.jsonl")) != before {
+		t.Fatal("a refused verification was written")
+	}
+	runReview(t, 0, "finish", f.dir, finishRequest(f.packet, "failed", "sc-a"))
+	checkNext(t, f.dir, f.packet, f.app, "sc-a")
 }

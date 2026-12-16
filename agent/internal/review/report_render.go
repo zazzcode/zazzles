@@ -104,17 +104,7 @@ func (st *state) render(sel []selected, now time.Time) string {
 	w := &writer{}
 	w.line("# Security repair report")
 	w.line("")
-	accepted := 0
-	for _, x := range filter(sel, catRepaired, catUnchanged) {
-		if x.it.accepted() {
-			accepted++
-		}
-	}
-	w.line("- **Needs you:** %d of %d items wait for your answer (sections 2 and 3).", count(sel, waitingCats...), len(sel))
-	w.line("- **Still open:** %d rejected by the verifier (%d of them claimed again, not yet verified), %d without a result yet and %d scan results that may be earlier items. The scanner keeps reporting every item until an independent verifier accepts it.",
-		count(sel, catRejected, catReclaimed), count(sel, catReclaimed), count(sel, catNoResult), count(sel, catPossible))
-	w.line("- **Done:** %d repaired or found safe, %d of them accepted by an independent verifier; %d left as they are by your decision.", count(sel, catRepaired, catUnchanged), accepted, count(sel, catLeft))
-	w.line("- **How to answer:** reply to the person or agent who runs the repairs, with the item number and your decision: change it, leave it as it is, or allow three more attempts.")
+	st.renderOpening(w, sel)
 	w.line("")
 	start := st.started
 	why := "no log existed before"
@@ -326,7 +316,13 @@ func (st *state) renderDecisions(w *writer) {
 		if l.Seq <= st.reported {
 			continue
 		}
-		target := "every item of the lost log"
+		target := ""
+		if l.Scope == "log" {
+			target = "the lost-log question about the scan whose results file has digest " + code(l.Scan[:12])
+			if l.Answer.Decision == "more_attempts" {
+				target += ", and findings that appear later"
+			}
+		}
 		if l.Scope == "" {
 			var ids []string
 			for _, e := range l.Items {
@@ -416,4 +412,100 @@ func compact(raw json.RawMessage) string {
 	}
 	out, _ := json.Marshal(v)
 	return string(out)
+}
+
+// many writes a count with the singular or plural noun.
+func many(n int, one, more string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return fmt.Sprintf("%d %s", n, more)
+}
+
+// joinParts joins parts as "a", "a and b" or "a, b and c".
+func joinParts(parts []string) string {
+	if len(parts) < 2 {
+		return strings.Join(parts, "")
+	}
+	return strings.Join(parts[:len(parts)-1], ", ") + " and " + parts[len(parts)-1]
+}
+
+// renderOpening writes the four plain lines for an owner who reads nothing
+// else: what needs them, what is open, what is done and how to answer.
+func (st *state) renderOpening(w *writer, sel []selected) {
+	asked, gaveUp := count(sel, catQuestion, catLost), count(sel, catGaveUp)
+	if waiting := asked + gaveUp; waiting == 0 {
+		w.line("- **Needs you:** Nothing waits for you.")
+	} else {
+		where := "section 2"
+		switch {
+		case asked == 0:
+			where = "section 3"
+		case gaveUp > 0:
+			where = "sections 2 and 3"
+		}
+		verb := " waits"
+		if waiting != 1 {
+			verb = " wait"
+		}
+		w.line("- **Needs you:** %s%s for your answer (%s).", many(waiting, "item", "items"), verb, where)
+	}
+	var open []string
+	if n := count(sel, catRejected); n > 0 {
+		open = append(open, many(n, "item was rejected by the verifier and is to be done again", "items were rejected by the verifier and are to be done again"))
+	}
+	if n := count(sel, catReclaimed); n > 0 {
+		open = append(open, many(n, "item was rejected and claimed again, not yet verified", "items were rejected and claimed again, not yet verified"))
+	}
+	if n := count(sel, catNoResult); n > 0 {
+		open = append(open, many(n, "item has no result yet", "items have no result yet"))
+	}
+	if n := count(sel, catPossible); n > 0 {
+		open = append(open, many(n, "scan result is still to be matched to an earlier item", "scan results are still to be matched to earlier items"))
+	}
+	if len(open) == 0 {
+		w.line("- **Still open:** Nothing else is open.")
+	} else {
+		w.line("- **Still open:** %s.", strings.Join(open, "; "))
+	}
+	repaired, safe, left := count(sel, catRepaired), count(sel, catUnchanged), count(sel, catLeft)
+	accepted := 0
+	for _, x := range filter(sel, catRepaired, catUnchanged) {
+		if x.it.accepted() {
+			accepted++
+		}
+	}
+	var done []string
+	if repaired > 0 {
+		done = append(done, fmt.Sprintf("%d repaired", repaired))
+	}
+	if safe > 0 {
+		done = append(done, fmt.Sprintf("%d found safe", safe))
+	}
+	text := joinParts(done)
+	switch checked := repaired + safe; {
+	case checked == 0:
+	case accepted == checked:
+		text += ", accepted by an independent verifier"
+	case accepted == 0:
+		text += ", not yet checked by an independent verifier"
+	default:
+		text += fmt.Sprintf("; %d accepted by an independent verifier, %d not yet checked by one", accepted, checked-accepted)
+	}
+	if left > 0 {
+		if text != "" {
+			text += "; "
+		}
+		text += many(left, "item left as it is by your decision", "items left as they are by your decision")
+	}
+	if text == "" {
+		w.line("- **Done:** Nothing is done yet.")
+	} else {
+		w.line("- **Done:** %s.", text)
+	}
+	if asked+gaveUp > 0 {
+		w.line("- **How to answer:** reply to the person or agent who runs the repairs, with the item number and your decision: change it, leave it as it is, or allow three more attempts.")
+	}
+	w.line("")
+	w.line("The scanner keeps reporting every item until an independent verifier accepts it.")
 }

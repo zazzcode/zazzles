@@ -134,7 +134,7 @@ func (st *state) category(it *itemState, p codescan.SavedItem) string {
 		switch {
 		case st.lost() && st.logLeaves(p.FindingsSHA256):
 			return catLeft
-		case st.lost() && !st.logAllows():
+		case st.lost() && !st.logAllows(p.FindingsSHA256):
 			return catLost
 		}
 		return catNoResult

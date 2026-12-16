@@ -65,20 +65,20 @@ type itemState struct {
 // state is the replay of a log. Lines are applied in sequence order only, so
 // the writers' clocks never matter.
 type state struct {
-	started   line
-	items     map[string]*itemState
-	order     []string
-	byFind    map[string]string
-	reported  int // sequence of the last reported line
-	answers   []line
-	logAnswer *line  // the owner's latest answer for the items of a lost log
-	events    []line // moves and removed unfinished writes, shown in the report
+	started    line
+	items      map[string]*itemState
+	order      []string
+	byFind     map[string]string
+	reported   int // sequence of the last reported line
+	answers    []line
+	logAnswers map[string]*line // the owner's latest log-wide answer per scan of a lost log
+	events     []line           // moves and removed unfinished writes, shown in the report
 }
 
 // remaining is the attempts an item has left. After a lost log no item has
 // any until the owner allows them, for the item or for the whole log.
 func (s *state) remaining(it *itemState) int {
-	if it.Unknown && it.Granted == 0 && !s.logAllows() {
+	if it.Unknown && it.Granted == 0 && !s.logAllows(it.FirstScan) {
 		return 0
 	}
 	return max(0, limit-it.Failed)
@@ -86,14 +86,25 @@ func (s *state) remaining(it *itemState) int {
 
 func (s *state) lost() bool { return s.started.Reason == "previous_log_lost" }
 
-func (s *state) logAllows() bool {
-	return s.logAnswer != nil && s.logAnswer.Answer.Decision == "more_attempts"
+// logAllows reports whether a log-wide more_attempts covers a scan: its own
+// scan and later findings, never a scan the owner said to leave.
+func (s *state) logAllows(scan string) bool {
+	if s.logLeaves(scan) {
+		return false
+	}
+	for _, l := range s.logAnswers {
+		if l.Answer.Decision == "more_attempts" {
+			return true
+		}
+	}
+	return false
 }
 
 // logLeaves reports whether the owner's log-wide answer leaves the results of
 // a scan: only the scan the question was asked about, never later findings.
 func (s *state) logLeaves(scan string) bool {
-	return s.logAnswer != nil && s.logAnswer.Answer.Decision == "leave" && s.logAnswer.Scan == scan
+	l := s.logAnswers[scan]
+	return l != nil && l.Answer.Decision == "leave"
 }
 
 // files lists the files that the item's attempts named, in order.
@@ -128,9 +139,9 @@ func (it *itemState) live() *outcomeView {
 
 // waitsForOwner holds while only the owner's answer can move the item: the
 // limit is used, earlier attempts are unknown, or the agent asked or gave up.
-func (s *state) waitsForOwner(it *itemState) bool {
+func (s *state) waitsForOwner(it *itemState, scan string) bool {
 	if it == nil {
-		return s.lost() && !s.logAllows()
+		return s.lost() && !s.logAllows(scan)
 	}
 	if it.open() != nil {
 		return false
@@ -143,7 +154,7 @@ func (s *state) waitsForOwner(it *itemState) bool {
 }
 
 func replay(lines []line) (*state, error) {
-	s := &state{items: map[string]*itemState{}, byFind: map[string]string{}}
+	s := &state{items: map[string]*itemState{}, byFind: map[string]string{}, logAnswers: map[string]*line{}}
 	for _, l := range lines {
 		if err := s.apply(l); err != nil {
 			return nil, fmt.Errorf("damaged log: line %d: %v", l.Seq, err)
@@ -190,7 +201,7 @@ func (s *state) apply(l line) error {
 		if !s.lost() {
 			return errors.New("an answer for the whole log needs a lost log")
 		}
-		s.logAnswer = &l
+		s.logAnswers[l.Scan] = &l
 		s.answers = append(s.answers, l)
 		return nil
 	}

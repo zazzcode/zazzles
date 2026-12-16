@@ -256,7 +256,7 @@ func TestReviewLostLogScope(t *testing.T) {
 	}
 	runReview(t, 0, "start", f.dir, startRequest(later, f.app, "sc-c"))
 	report = reportText(t, f.dir, f.packet, later)
-	if strings.Contains(report, "May agents try again") || strings.Count(reportSection(report, "9. Answers"), "every item of the lost log") != 2 {
+	if strings.Contains(report, "May agents try again") || strings.Count(reportSection(report, "9. Answers"), "the lost-log question about the scan") != 2 {
 		t.Errorf("after the log answers:\n%s", report)
 	}
 }

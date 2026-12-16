@@ -116,7 +116,7 @@ func (st *state) mayRecord(t target, outcome string) error {
 	}
 	switch outcome {
 	case "repaired", "no_change":
-		if it == nil && st.lost() && !st.logAllows() || it != nil && st.remaining(it) == 0 {
+		if it == nil && st.lost() && !st.logAllows(t.p.FindingsSHA256) || it != nil && st.remaining(it) == 0 {
 			return fmt.Errorf("%s: no attempts are left or earlier attempts are unknown; record attempts_used or needs_owner, and the owner decides", t.p.WorkID)
 		}
 		if outcome == "repaired" && (it == nil || len(it.Attempts) == 0 || it.Attempts[len(it.Attempts)-1].Result != "passed") {
@@ -171,7 +171,7 @@ func answerCmd(s *store, st *state, file string) (any, error) {
 		if t.it != nil && t.it.open() != nil {
 			return nil, fmt.Errorf("%s: finish the open attempt first", t.p.WorkID)
 		}
-		if req.Decision != "leave" && !st.waitsForOwner(t.it) {
+		if req.Decision != "leave" && !st.waitsForOwner(t.it, t.p.FindingsSHA256) {
 			return nil, fmt.Errorf("%s: change and more_attempts are accepted only while the item waits for the owner", t.p.WorkID)
 		}
 	}

@@ -125,6 +125,9 @@ func move(dir, file string, now func() time.Time) (any, error) {
 	if from == s.resolved {
 		return nil, fmt.Errorf("the log is already recorded at %s", from)
 	}
+	if sameLogAt(from, s.lines[0].LogID) {
+		return nil, fmt.Errorf("log %s is still at %s, so %s is a copy; use the original, or move the original away first", s.lines[0].LogID, from, s.resolved)
+	}
 	if err := s.append(line{Event: eventMoved, Dir: s.resolved, From: from, Reason: req.Reason, By: req.By}); err != nil {
 		return nil, err
 	}

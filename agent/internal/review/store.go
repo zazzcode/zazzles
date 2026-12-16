@@ -1,6 +1,7 @@
 package review
 
 import (
+	"bufio"
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
@@ -227,7 +228,10 @@ func (s *store) load() error {
 		prev = digest(raw)
 	}
 	if where := s.place(); where != s.resolved && !s.elsewhere {
-		return fmt.Errorf("the log directory %s holds log %s, which is recorded at %s. If it was moved or restored in another place, record that with `review move`; if it is a copy beside the original, use the original", s.resolved, s.lines[0].LogID, where)
+		if sameLogAt(where, s.lines[0].LogID) {
+			return fmt.Errorf("the log directory %s is a copy of log %s; the original is at %s. Use the original", s.resolved, s.lines[0].LogID, where)
+		}
+		return fmt.Errorf("the log directory %s holds log %s, which is recorded at %s, where it no longer is. If it was moved or restored in another place, record that with `review move`", s.resolved, s.lines[0].LogID, where)
 	}
 	h, err := s.readHead()
 	if err != nil {
@@ -391,4 +395,24 @@ func strictDecode(raw []byte, v any) error {
 		return errors.New("trailing data")
 	}
 	return nil
+}
+
+// sameLogAt reports whether dir still holds a log whose first line has id.
+// A place whose log cannot be read counts as holding it, so a copy is never
+// promoted by mistake; only a missing log or another log's ID frees it.
+func sameLogAt(dir, id string) bool {
+	f, err := os.Open(filepath.Join(dir, logFile))
+	if errors.Is(err, os.ErrNotExist) {
+		return false
+	}
+	if err != nil {
+		return true
+	}
+	defer f.Close()
+	first, _ := bufio.NewReader(io.LimitReader(f, 1<<16)).ReadBytes('\n')
+	var l line
+	if json.Unmarshal(bytes.TrimSuffix(first, []byte("\n")), &l) != nil {
+		return true
+	}
+	return l.LogID == id
 }

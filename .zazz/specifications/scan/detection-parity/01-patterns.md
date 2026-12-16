@@ -269,7 +269,7 @@ the code, in PHP more than elsewhere: an `if` that assigns a field doubles diffe
 ### 12. Registration in a function, a chain or a table
 
 ```js
-app.route('/x').get(h).put(h)                                     // no entry (S3)
+app.route('/x').get(h).put(h)                                     // no entry before S3, now one per verb
 async function main() { const app = express(); app.get('/x', h); app.listen(1) } main()    // no entry
 ROUTES.forEach(r => app[r.method](r.path, r.handler))             // no entry
 ```
@@ -310,8 +310,9 @@ leaves an entry without a body.
 
 ### 14. A server callback without a framework
 
-A WSGI function that reads `environ` itself has no entry. The reader wants a registry under one fixed name
-(`langpy/entry_adapters.go:348`; S6 removes the name and a crash). A callback of Node's `http.createServer` gave none in the probe.
+A WSGI function that reads `environ` itself and picks no function from a table has no entry; since S6 it leaves the gap
+`python_wsgi_paths_unresolved`, and a table has entries under any name (`langpy/wsgi_entries.go`).
+A callback of Node's `http.createServer` gave none in the probe.
 
 ### 15. An operation under another name
 
@@ -473,7 +474,7 @@ it changes judged PHP records and needs its own measurement.
 ### 35, 36, 37. Three small ones
 
 - `compile()` builds a code object and runs nothing (`langpy/code_redirect.go:22`). S7.
-- "Not a password" gives Protected, also for a setting whose only purpose is to hash passwords (`judge/account.go:193-196`). S2.
+- "Not a password" gave Protected, also for a setting whose only purpose is to hash passwords. Done in S2.
 - Every loop in a PHP handler blocks a deserialization claim, also one that never touches the value
   (`langphp/deserialization.go:123`). Other families weigh such a limit. Cut from this plan: a fix would move records toward Protected,
   and the record stays visible in Review.

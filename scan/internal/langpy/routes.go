@@ -31,7 +31,11 @@ type pythonRoute struct {
 	// dispatch is the registry callable a request-path-selected call resolves to
 	// in this finite-registry context (WSGI path routing).
 	dispatch *pythonBoundCallable
-	gaps     []analysis.Gap
+	// table is the path table that holds dispatch itself, selecting the function that
+	// returns dispatch. One of them is nil.
+	table     *wsgiTable
+	selecting *pythonBoundCallable
+	gaps      []analysis.Gap
 }
 
 func (s *pythonSet) receiver(m *pythonModule, name string, depth int) pythonReceiver {
@@ -122,7 +126,7 @@ func (s *pythonSet) routeEntries() []pythonRoute {
 		if m == nil || m.tree.RootNode().HasError() {
 			continue
 		}
-		pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
+		s.walkModule("route discovery", m, func(n *sitter.Node) {
 			if n.Kind() == "call" {
 				fn := n.ChildByFieldName("function")
 				if fn != nil && fn.Kind() == "attribute" && pyText(m, fn.ChildByFieldName("attribute")) == "add_url_rule" {

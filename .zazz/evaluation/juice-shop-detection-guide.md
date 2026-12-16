@@ -46,7 +46,7 @@ evidence for each is in the
 ### Added for hardening 3 (2026-11-24)
 
 Rows of [hardening 3 §3](../specifications/scan/juiceshop-nextjs-hardening-3.md#3-key-rows). The first
-seven are the documented vulnerabilities the [scanner comparison](../../docs/scan/scanner-comparison.md)
+seven are the documented vulnerabilities the [scanner comparison](scanner-comparison.md)
 listed outside the key; each was read against the source at the pin.
 
 | ID | Kind | Anchor | Evidence |

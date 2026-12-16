@@ -197,7 +197,7 @@ func TestReadSharedCode(t *testing.T) {
 		t.Fatalf("newer rule version rejected: %v", err)
 	}
 	places, skipped := knownSharedPlaces(newer.SharedCode)
-	if !skipped || len(places) != len(newer.SharedCode.Places)-1 || sharedNewerVersionNote != "Places of a newer rule version are not shown." {
+	if !skipped || len(places) != len(newer.SharedCode.Places)-1 || !strings.HasSuffix(sharedNewerVersionNote, "Places of a role this build does not know are not shown.") {
 		t.Fatalf("middleware place not skipped: %d of %d", len(places), len(newer.SharedCode.Places))
 	}
 	if places, skipped := knownSharedPlaces(r.SharedCode); skipped || len(places) != len(r.SharedCode.Places) {

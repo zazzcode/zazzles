@@ -104,27 +104,22 @@ func (s *moduleSet) chainEvidence(report *analysis.AnalysisReport, check analysi
 		if m == nil {
 			continue
 		}
-		call := parse.NodeAt(m.tree.RootNode(), r.Registration.StartByte, r.Registration.EndByte)
-		if call == nil {
+		reg, ok := m.registrationAt(r.Registration)
+		if !ok {
 			continue
 		}
 		if !middlewareFiles[m.file] {
 			middlewareFiles[m.file] = true
-			global, missing := s.middlewareContext(m, r)
+			global, missing := s.middlewareContext(m, r, reg)
 			context = append(context, global...)
 			gaps = append(gaps, missing...)
 		}
-		calls, priorGaps := s.httpPredecessors(m, entry, call)
+		calls, priorGaps := s.httpPredecessors(m, entry, reg)
 		gaps = append(gaps, priorGaps...)
-		calls = append(calls, call)
-		for _, call := range calls {
-			context = append(context, m.evidence("route_registration", call))
-			args := call.ChildByFieldName("arguments")
-			if args == nil {
-				continue
-			}
-			for i := uint(1); i < args.NamedChildCount(); i++ {
-				arg := args.NamedChild(i)
+		calls = append(append(calls, reg.earlier(m.src)...), reg)
+		for _, reg := range calls {
+			context = append(append(context, m.routeCallEvidence(reg)...), m.registrationEvidence("route_registration", reg))
+			for _, arg := range reg.handlers() {
 				if adapter := s.authenticationAdapter(m, arg); len(adapter) > 0 {
 					context = append(context, adapter...)
 					continue

@@ -25,9 +25,14 @@ type pythonBoundCallable struct {
 }
 
 type pythonValue struct {
-	configuration   parse.ConfigurationPaths
-	finite          *pythonFiniteValue
-	callable        *pythonBoundCallable
+	configuration parse.ConfigurationPaths
+	finite        *pythonFiniteValue
+	callable      *pythonBoundCallable
+	// others are functions that this value can be instead of callable; replaced: it
+	// can also be one that is not known. Only an entry of a path table sets them.
+	others   []*pythonBoundCallable
+	replaced bool
+
 	deps            []pythonDep
 	gaps            []analysis.Gap
 	fields          map[string]pythonValue
@@ -77,6 +82,7 @@ type pythonFlow struct {
 	gaps            []analysis.Gap
 	depth           int
 	work            *int
+	followed        *wsgiFollowed
 	// late is set in the branches after the first elif of a chain. They have
 	// their own limit of helper calls, so that they take none from the code that
 	// follows the chain.
@@ -154,7 +160,8 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 		out.Registrations[len(out.Registrations)-1].DerivedFrom = r.provenance
 	}
 	work, lateWork := 0, 0
-	f := &pythonFlow{set: s, module: m, route: r, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append([]analysis.Evidence{handler, m.evidence("route_registration", r.decorator)}, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, lateWork: &lateWork, entryGaps: &[]analysis.Gap{}, stack: map[string]bool{}}
+	followed := wsgiFollowed{}
+	f := &pythonFlow{set: s, module: m, route: r, followed: &followed, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append([]analysis.Evidence{handler, m.evidence("route_registration", r.decorator)}, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, lateWork: &lateWork, entryGaps: &[]analysis.Gap{}, stack: map[string]bool{}}
 	f.configuredLogs = &parse.ConfiguredLogging{}
 	f.guards = map[string][]analysis.Gap{}
 	f.inputs = map[string]pythonValue{}
@@ -177,6 +184,10 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	out.Uses = append(out.Uses, f.configuredLogs.Uses()...)
 	f.keepGaps(f.configuredLogs.Gaps())
 	f.finishValidation()
+	f.gaps = append(f.gaps, followed.gaps...)
+	if r.dispatch != nil && !followed.run {
+		f.gaps = append(f.gaps, analysis.Gap{Kind: "python_dispatch_unresolved", Detail: "The call of the function that the request path selects is not followed", At: r.route.Registration})
+	}
 	for i := range out.Entries {
 		if out.Entries[i].ID == entry.ID {
 			out.Entries[i].Gaps = pythonMergeGaps(pythonMergeGaps(out.Entries[i].Gaps, f.gaps), *f.entryGaps)

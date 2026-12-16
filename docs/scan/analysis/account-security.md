@@ -42,8 +42,15 @@ and a known `secret_bits` below 64, `weak` contradicts `secret_strength` `csprng
 `account_bound` contradicts a request-value recipient. 64 is the OWASP session-identifier
 entropy minimum. Unknown bits add no contradiction.
 
-Hashing is confirmed for `password` and `fast_digest`, protected for `not_password`.
+Hashing is confirmed for `password` and `fast_digest`. No answer makes it Protected. With
+`not_password` the record stays in Review with the gap `account_answers_inconsistent`,
+because the answer does not fit `password_hash.basis`. A hasher class, a hasher setting and a
+PHP credential field are strong evidence of a password. A compared SQL column and a
+JavaScript setter show only that a digest is stored or compared, so there the answer can be
+right: check the value.
 `adaptive` contradicts one call of a fast digest. `password_digest_unmodeled` blocks it.
+A saved report of an earlier version that shows such a record as Protected is refused; scan
+the project again.
 
 ## Fact codes
 

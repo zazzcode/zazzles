@@ -110,6 +110,15 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		}
 		return v
 	}
+	if receiver.binding == "flask_request" && method == "get" && f.route.route.Framework == "wsgi" && len(nodes) > 0 {
+		if key, _ := pyLiteral(m, nodes[0]); wsgiInput(key) {
+			v := f.source(n, "environ", key)
+			for _, fallback := range values[1:] {
+				v = pyCombine(v, fallback)
+			}
+			return v
+		}
+	}
 	if callable := receiver.methods[method]; callable != nil && object != nil && object.Kind() == "identifier" {
 		// self.<method>(...) in a class-based handler resolves to the registered class's method.
 		return f.boundHelper(n, callable, append([]pythonValue{{}}, values...))
@@ -124,6 +133,12 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		return pythonValue{}
 	}
 	if method == "get" && len(values) > 0 {
+		if v, ok := f.wsgiSelect(receiver, values[0], n); ok {
+			for _, fallback := range values[1:] {
+				v = pyCombine(v, fallback)
+			}
+			return v
+		}
 		key, _ := pyLiteral(m, nodes[0])
 		if len(receiver.deps) > 0 || receiver.fields != nil {
 			v := f.projectValue(receiver, key, n)
@@ -169,15 +184,15 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if method == "getLogger" && strings.HasPrefix(q, "logging.") {
 		return pythonValue{binding: "logger", evidence: []analysis.Evidence{m.evidence("logger_binding", n)}}
 	}
-	if v, ok := f.env[name]; ok && v.callable != nil {
-		return f.boundHelper(n, v.callable, values)
+	called := f.env[name]
+	if f.route.dispatch != nil && fn.Kind() != "identifier" && fn.Kind() != "attribute" {
+		called = f.eval(fn)
+		if called.callable == nil && len(called.others) == 0 && called.replaced && slices.ContainsFunc(values, func(v pythonValue) bool { return v.binding == "flask_request" }) {
+			f.unfollowed("A function that gets the request is not followed", n)
+		}
 	}
-	if v, ok := f.env[name]; ok && f.route.dispatch != nil && len(v.deps) > 0 && len(v.methods) == 0 && !strings.Contains(name, ".") {
-		// A callable selected by request path from a finite registry: this context
-		// is one registry item, so the call resolves to that item's callable.
-		bound := *f.route.dispatch
-		bound.evidence = append(append([]analysis.Evidence{}, bound.evidence...), m.evidence("registry_dispatch", n))
-		return f.boundHelper(n, &bound, values)
+	if called.callable != nil || len(called.others) > 0 {
+		return f.wsgiCall(n, called, values)
 	}
 	if target, key := f.set.resolve(m, name, 0); target != nil && target.funcs[key] != nil {
 		// Local assignments/parameters override helper declarations and imported helpers.
@@ -193,6 +208,11 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 
 	v := pyCombine(receiver, all)
+	if v.binding == wsgiItemBinding {
+		// What an unknown call makes of the selected function is not that function.
+		v.binding, v.callable = "", nil
+	}
+	v.others, v.replaced = nil, f.route.dispatch != nil && !fromRequestPath(v)
 	v.configuration = v.configuration.Transfer(m.evidence("configuration_transform", n), analysis.ConfiguredUnknownContent)
 	if len(v.deps) > 0 {
 		// parse_qs decodes a query string and keeps its content: no effect on protection.
@@ -221,7 +241,15 @@ func (f *pythonFlow) builtin(name string) bool {
 	return !local && f.module.vars[name] == nil && f.module.funcs[name] == nil && f.module.imports[name].node == nil
 }
 func (f *pythonFlow) helper(call *sitter.Node, m *pythonModule, fn *sitter.Node, values []pythonValue) pythonValue {
-	return f.boundHelper(call, &pythonBoundCallable{module: m, fn: fn}, values)
+	v := f.boundHelper(call, &pythonBoundCallable{module: m, fn: fn}, values)
+	if s := f.route.selecting; s != nil && s.same(&pythonBoundCallable{module: m, fn: fn}) {
+		if len(values) != 2 || !fromRequestPath(values[0]) || !fromRequestPath(values[1]) {
+			f.unfollowed("The selecting function is called with a value that is not from the request path", call)
+			return v
+		}
+		v.binding, v.callable = wsgiItemBinding, f.route.dispatch
+	}
+	return v
 }
 func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallable, values []pythonValue) pythonValue {
 	m, fn := callable.module, callable.fn
@@ -252,6 +280,9 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 	*calls++
 	f.stack[key] = true
 	defer delete(f.stack, key)
+	if bound := f.route.dispatch; bound != nil && f.followed != nil && bound.module == m && bound.fn.Id() == fn.Id() {
+		f.followed.run = true
+	}
 	return f.helperFrame(call, callable, values, nil)
 }
 

@@ -1,6 +1,6 @@
 # Saved Code Scan evidence lookup benchmark
 
-[Code Scan guide](README.md) · [Query saved evidence privately](../agent/code-scan-evidence.md#navigate-and-query-privately)
+[Code Scan guide](../../docs/scan/README.md) · [Query saved evidence privately](../../docs/agent/code-scan-evidence.md#navigate-and-query-privately)
 
 Use paired native evidence for review and verification. The compact private
 intake from `remediate scan-inspect` helps find the caller, status and evidence
@@ -70,7 +70,7 @@ subsequent in-memory loops over about 2.3 million lookup requests per
 worker took about 187 ms, 245 ms and 1.17 s respectively. Those timings
 exclude initial trust verification, and standalone SARIF returned fewer
 direct caller records.
-[Published sample reports](../samples/README.md)
+[Published sample reports](../../docs/samples/README.md)
 
 These measurements cover local reads and processing of saved evidence.
 The experimental projections are lookup aids. The full native report and

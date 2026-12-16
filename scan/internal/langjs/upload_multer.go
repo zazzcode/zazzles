@@ -31,8 +31,6 @@ import (
 // Type controls are the conditions inside the storage callbacks and the
 // fileFilter option. Controls are evidence, never a filter.
 
-var uploadRouteMethods = map[string]bool{"get": true, "post": true, "put": true, "patch": true, "delete": true, "all": true, "use": true}
-
 // uploadCandidates records the D-10 operations of every selected module. It
 // runs after entries exist and before input facts are assembled.
 func (s *moduleSet) uploadCandidates(out *analysis.AnalysisReport, selected []string) {
@@ -44,36 +42,31 @@ func (s *moduleSet) uploadCandidates(out *analysis.AnalysisReport, selected []st
 			continue
 		}
 		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-			fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
-			if fn == nil || args == nil || fn.Kind() != "member_expression" {
+			reg, ok := readRegistration(m.src, call)
+			if !ok || reg.receiver.Kind() != "identifier" || !receiverUsable(m, call, reg.receiver.Utf8Text(m.src)) {
 				return
 			}
-			obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-			if obj == nil || prop == nil || obj.Kind() != "identifier" || !uploadRouteMethods[prop.Utf8Text(m.src)] ||
-				!receiverUsable(m, call, obj.Utf8Text(m.src)) {
-				return
-			}
-			for i := uint(0); i < args.NamedChildCount(); i++ {
-				b, ok := multerMiddleware(m, args.NamedChild(i))
+			for i, arg := range reg.arguments() {
+				b, ok := multerMiddleware(m, arg)
 				if !ok || b.method == "none" { // none() accepts text fields only
 					continue
 				}
 				if !mountsRead {
 					mounts, mountsRead = s.servedDirectories(selected), true
 				}
-				s.recordUpload(out, m, call, i, b, mounts)
+				s.recordUpload(out, m, reg, i, b, mounts)
 			}
 		})
 	}
 }
 
-func (s *moduleSet) recordUpload(out *analysis.AnalysisReport, m *sourceModule, route *sitter.Node, index uint, b multerBinding, mounts []servedDirectory) {
-	entries := s.entriesFor(out, m, route)
+func (s *moduleSet) recordUpload(out *analysis.AnalysisReport, m *sourceModule, reg routeRegistration, index int, b multerBinding, mounts []servedDirectory) {
+	entries := s.entriesFor(out, reg.span(m.file))
 	if len(entries) == 0 {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "upload_entry_missing", Detail: "a multer middleware was read and no HTTP entry carries it", At: parse.Span(m.file, b.call)})
 		return
 	}
-	args := route.ChildByFieldName("arguments")
+	args := reg.arguments()
 	entry := s.uploadEntry(m, args, entries)
 
 	facts := &analysis.UploadFacts{Operation: "multer." + b.storage + "Storage." + b.method, ContractID: analysispacks.NodeMulterMemory,
@@ -110,9 +103,9 @@ func (s *moduleSet) recordUpload(out *analysis.AnalysisReport, m *sourceModule, 
 	}
 
 	context := append(append([]analysis.Evidence{}, binding...), operands...)
-	registration := m.evidence("route_registration", route)
+	registration := m.registrationEvidence("route_registration", reg)
 	flow := []analysis.Evidence{m.evidence("operation", b.call), registration}
-	context = append(context, registration)
+	context = append(append(context, registration), m.routeCallEvidence(reg)...)
 	for _, c := range conditions {
 		facts.TypeControls = append(facts.TypeControls, analysis.UploadControl{Kind: c.kind, Context: len(context), ClientControlled: c.kind == analysis.UploadClientDeclaredType})
 		context = append(context, asEvidenceKind(c.at, "upload_type_test"))
@@ -124,12 +117,12 @@ func (s *moduleSet) recordUpload(out *analysis.AnalysisReport, m *sourceModule, 
 	// The handlers after the middleware receive the upload: they are the
 	// callables this request invokes, and with memory storage the only place a
 	// write can be.
-	for i := index + 1; i < args.NamedChildCount(); i++ {
-		hm, body, gaps := s.uploadHandler(m, args.NamedChild(i))
+	for _, arg := range args[index+1:] {
+		hm, body, gaps := s.uploadHandler(m, arg)
 		if body == nil {
 			for _, g := range gaps {
 				if g.At.File == "" {
-					g.At = parse.Span(m.file, args.NamedChild(i))
+					g.At = parse.Span(m.file, arg)
 				}
 				coverage = append(coverage, g)
 			}
@@ -172,9 +165,9 @@ func (s *moduleSet) recordUpload(out *analysis.AnalysisReport, m *sourceModule, 
 
 // uploadEntry picks the entry of the route's last handler when it resolved,
 // otherwise the first entry that has a request context, otherwise the first.
-func (s *moduleSet) uploadEntry(m *sourceModule, args *sitter.Node, entries []analysis.EntryPoint) analysis.EntryPoint {
-	if n := args.NamedChildCount(); n > 0 {
-		if hm, body, _ := s.uploadHandler(m, args.NamedChild(n-1)); body != nil {
+func (s *moduleSet) uploadEntry(m *sourceModule, args []*sitter.Node, entries []analysis.EntryPoint) analysis.EntryPoint {
+	if len(args) > 0 {
+		if hm, body, _ := s.uploadHandler(m, args[len(args)-1]); body != nil {
 			for _, e := range entries {
 				if c := s.nodeHTTP[e.ID]; c != nil && c.handler == hm && c.body != nil && c.body.StartByte() == body.StartByte() {
 					return e

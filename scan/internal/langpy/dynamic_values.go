@@ -81,13 +81,18 @@ func (f *pythonStatic) eval(n *sitter.Node) *pythonStaticValue {
 	case "list", "tuple", "expression_list":
 		v := &pythonStaticValue{known: true, tainted: new(bool), items: []*pythonStaticValue{}}
 		for i := uint(0); i < n.NamedChildCount(); i++ {
-			v.items = append(v.items, f.eval(n.NamedChild(i)))
+			if child := n.NamedChild(i); !f.noComments || child.Kind() != "comment" {
+				v.items = append(v.items, f.eval(child))
+			}
 		}
 		return v
 	case "dictionary":
 		v := &pythonStaticValue{known: true, tainted: new(bool), fields: map[string]*pythonStaticValue{}, keys: map[string][]analysis.Evidence{}}
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			p := n.NamedChild(i)
+			if f.noComments && p.Kind() == "comment" {
+				continue
+			}
 			k := f.eval(p.ChildByFieldName("key"))
 			if !k.known {
 				return staticUnknown()
@@ -532,8 +537,8 @@ func (f *pythonStatic) libraryCall(n *sitter.Node, q string, args []*pythonStati
 			h.env = map[string]*pythonStaticValue{}
 			var v *pythonStaticValue
 			if m.imports[name].node != nil && m.funcs[name] == nil {
-				// An imported variable is not evaluated per enumeration (a registry such as
-				// TRIGGER_MAP is costly); imported functions and modules still resolve.
+				// An imported variable is not evaluated per enumeration (a registry that
+				// a function builds is costly); imported functions and modules still resolve.
 				target, key := f.set.resolve(m, name, 0)
 				if target != nil && (key == "" || target.funcs[key] != nil) {
 					v = h.lookup(name)

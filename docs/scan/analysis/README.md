@@ -2,13 +2,13 @@
 
 [Documentation index](../../README.md) · [Coverage by weakness](../detection-capabilities.md) · [Result interpretation](../interpreting-results.md)
 
-These product documents explain how zazzles evaluates code and how contributors and coding agents
-should improve its analysis. They belong outside `.zazz/`, alongside user documentation.
+These pages explain how Code Scan evaluates code, for contributors and coding agents that improve its
+analysis. What is found, in which language, is in [detection capabilities](../detection-capabilities.md).
 
 | Guide | Scope |
 |---|---|
-| [Node input acquisition](node-inputs.md) | Transport-neutral value facts, bounded Express/Fastify/Hapi adapters and provisional model-assisted discovery |
-| [Next.js acquisition and practice](nextjs.md) | Addendum: file-system entries, Web Request API origins, wrappers as authorization context, client/server rendering rules and NX-BP practice checks |
+| [Node input acquisition](node-inputs.md) | Entries and request values in Express, Fastify, Hapi, Apollo GraphQL and unary gRPC, shared value facts and model-assisted route discovery |
+| [Next.js acquisition and practice](nextjs.md) | Rules for the Next.js adapter and bounds of the NX-BP practice checks. What is read is in [Next.js support](../nextjs-support.md) |
 | [Database injection](database-injection.md) | SQL/NoSQL library contracts, source flow, branch constraints, and verdicts |
 | [Command injection](command-injection.md) | Verified Node, Python and PHP process APIs, shell/executable/argument facets, guards and outcomes |
 | [Server-side request forgery](ssrf.md) | Verified `fetch`/`axios`/Python HTTP clients and, in Symfony projects, PHP URL functions, cURL and HttpClient, destination-operand origin, restrictions, grouped outbound observations and outcomes |
@@ -34,8 +34,7 @@ not change a running binary or load a new model prompt. Keep implementation, tes
 aligned when changing a rule. Analysis decisions preserve the raw source and provider answers.
 
 Sensitive-data logging analysis covers explicit logger calls in analyzed route handlers and morgan
-request logging of URL query credentials, with a logging judgment protocol. Scoped live calibration and its limits are recorded in the
-[Python evaluation](../../../.zazz/evaluation/python-support-results.md).
+request logging of URL query credentials, with a logging judgment protocol.
 
 `.zazz/` owns internal architecture, specifications, project planning, evaluation history, and SDLC
 standards. User instructions, product philosophy, analysis rules, and zazzles operation guides live in
@@ -90,16 +89,15 @@ becomes an invocation control: `conditional_test` when true, `conditional_false_
 
 ## Entry adapters
 
-The [bounded Apollo GraphQL adapter](../running-scans.md#bounded-apollo-graphql-analysis) adds
+The [bounded Apollo GraphQL adapter](node-inputs.md#bounded-apollo-graphql-analysis) adds
 resolver-specific argument sources to these existing analysis rules. Parent/context/info provenance,
 SDL syntax coverage and application policy remain separate from SQL protection and claim status.
 
-The [bounded Node.js gRPC adapter](../running-scans.md#bounded-nodejs-unary-grpc-analysis) joins
+The [bounded Node.js gRPC adapter](node-inputs.md#bounded-nodejs-unary-grpc-analysis) joins
 source-visible unary registrations to request-field inputs and existing SQL claims. Proto field
 types/decoding do not establish validation or protection; metadata/context/callback roles remain
 separate. Streaming and unresolved descriptor/handler bindings retain visible coverage gaps.
 
 The [cross-entry acceptance record](../../../.zazz/evaluation/common-entry-dispatch-results.md#cross-entry-acceptance-2026-11-05)
-checks these same claim policies across actual parsed entry adapters. Synthetic local-stub answers
-cannot override unknown guards/transforms, transfer protection between invocations, or turn coverage
-gaps into protection. This verification changes no analysis rule or historical model answer.
+checks these same claim policies across the entry adapters. A model answer never overrides an unknown guard or
+transformation, transfers protection between invocations, or turns a coverage gap into protection.

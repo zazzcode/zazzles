@@ -62,7 +62,7 @@ The tools also work independently.
   and [run a scan](scan/running-scans.md#run). Add `--run-manifest` for remediation and keep
   the complete run folder, including the manifest.
 - [Interpret results](scan/interpreting-results.md) explains what each result means.
-  [Finding categories](scan/glossary.md) explains the labels in a report.
+  [Glossary](scan/glossary.md) explains the labels in a report.
 - The [saved evidence workflow](agent/code-scan-evidence.md) lets a coding agent inspect each caller,
   compare rescans and prepare evidence for an independent review.
 - [Detection capabilities](scan/detection-capabilities.md) lists what is found in which language and
@@ -92,8 +92,8 @@ The tools also work independently.
   decision model, why it avoids [lists of libraries](technical-approach.md#generalize-detection), and how
   it compares with other tools. How it works inside is in the [architecture](../.zazz/architecture/README.md).
 - [Scanner comparison](scan/scanner-comparison.md) scores Code Scan, Semgrep CE and Bearer against
-  known vulnerabilities in sample applications, in runs of 2026-11-24 to 2026-12-03. [Semgrep CE comparison](scan/semgrep-ce-cheat-sheet.md)
-  explains how to run a local comparison.
+  known vulnerabilities in sample applications, in runs of 2026-11-24 to 2026-12-03. The
+  [Semgrep CE cheat sheet](../.zazz/evaluation/semgrep-ce-cheat-sheet.md) explains how to run a local comparison.
 
 ## Contribute
 

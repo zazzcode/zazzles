@@ -7,31 +7,37 @@ import (
 	"sort"
 )
 
-func (s *moduleSet) analyzeRoute(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, call *sitter.Node, receiver string, context []analysis.Evidence, sourcePath, mount string) {
-	s.analyzeSeededRoute(out, m, owner, r, call, receiver, context, sourcePath, mount, nil)
+func (s *moduleSet) analyzeRoute(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, reg routeRegistration, receiver string, context []analysis.Evidence, sourcePath, mount string) {
+	s.analyzeSeededRoute(out, m, owner, r, reg, receiver, context, sourcePath, mount, nil)
 }
 
-func (s *moduleSet) analyzeSeededRoute(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, call *sitter.Node, receiver string, context []analysis.Evidence, sourcePath, mount string, seeds registrationSeeds) {
-	args := call.ChildByFieldName("arguments")
+func (s *moduleSet) analyzeSeededRoute(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, reg routeRegistration, receiver string, context []analysis.Evidence, sourcePath, mount string, seeds registrationSeeds) {
 	var h *sitter.Node
-	if args != nil && args.NamedChildCount() > 1 {
-		h = args.NamedChild(args.NamedChildCount() - 1)
+	if handlers := reg.handlers(); len(handlers) > 0 {
+		h = handlers[len(handlers)-1]
 	}
 	if h != nil && h.Kind() == "identifier" && seeds[h.Utf8Text(m.src)] != nil {
 		h = seeds[h.Utf8Text(m.src)]
 	}
-	s.analyzeHTTPHandler(out, m, owner, r, call, receiver, context, sourcePath, mount, seeds, h)
-	s.analyzePathChainHandlers(out, m, owner, r, call, receiver, context, sourcePath, mount, seeds)
+	s.analyzeHTTPHandler(out, m, owner, r, reg, receiver, context, sourcePath, mount, seeds, h)
+	s.analyzePathChainHandlers(out, m, owner, r, reg, receiver, context, sourcePath, mount, seeds)
 }
 
-func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, call *sitter.Node, receiver string, context []analysis.Evidence, sourcePath, mount string, seeds registrationSeeds, h *sitter.Node, pathPass ...pathHandlerTarget) {
+func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, reg routeRegistration, receiver string, context []analysis.Evidence, sourcePath, mount string, seeds registrationSeeds, h *sitter.Node, pathPass ...pathHandlerTarget) {
 	chainStage := len(pathPass) > 0
-	e := parse.HTTPEntry(r, m.evidence("entry_registration", call), owner.file+":"+owner.hash+":"+receiver)
+	// A handler before the last one is guarded by what runs before it. The direct
+	// form credits it with every middleware argument of its call, and keeps that.
+	stage := reg.last()
+	if chainStage && reg.route != nil {
+		stage = uint(pathPass[0].index)
+	}
+	context = append(m.routeCallEvidence(reg), context...)
+	e := parse.HTTPEntry(r, m.registrationEvidence("entry_registration", reg), owner.file+":"+owner.hash+":"+receiver)
 	e.HTTP.Receiver = receiver
 	e.HTTP.SourcePath = sourcePath
 	e.HTTP.Mount = mount
 	e.Gaps = []analysis.Gap{}
-	if shadowed(call, receiver, m.src) && !parameterReceiver(m, call, receiver) {
+	if shadowed(reg.call, receiver, m.src) && !parameterReceiver(m, reg.call, receiver) {
 		e.Gaps = append(e.Gaps, analysis.Gap{Kind: "ambiguous_receiver", Detail: "receiver is shadowed in enclosing scope", At: r.Registration})
 		parse.RegisterInvocation(out, e, nil, "direct_registration", nil, e.Gaps)
 		noteHTTPDeclaration(out, r, context)
@@ -65,7 +71,7 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 			r.Handler = analysis.Symbol{Name: textNode(h, m.src), Kind: "function", Span: parse.Span(hm.file, body.Parent())}
 		}
 		evidence := hm.evidence("handler", body)
-		s.rememberNodeHTTP(e, m, hm, call, body, req, receiver, context)
+		s.rememberNodeHTTP(e, m, hm, reg, body, req, receiver, context)
 		if chainStage {
 			// pathOnly marks Express middleware-chain sibling stages for chain evidence.
 			s.nodeHTTP[e.ID].pathOnly = true
@@ -91,7 +97,7 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 		invocation.Closures = registrationClosures(m, seeds)
 		out.InvocationContexts[len(out.InvocationContexts)-1] = invocation
 		f := flow{loggingReport: out, module: hm, set: s, entry: e, invocation: invocation, registration: owner,
-			constants: seeds, env: map[string]value{}, context: append([]analysis.Evidence{m.evidence("registration", call), evidence}, context...),
+			constants: seeds, env: map[string]value{}, context: append([]analysis.Evidence{m.registrationEvidence("registration", reg), evidence}, context...),
 			gaps: append([]analysis.Gap{}, e.Gaps...), helpers: &helperExpansion{budget: 24, stack: map[string]bool{}}, facts: newInputFacts(), parts: parts}
 		f.configuredLogs = &parse.ConfiguredLogging{}
 		f.seedInvocation()
@@ -103,11 +109,11 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 		}
 		f.gaps = append(f.gaps, analysis.Gap{Kind: "middleware_unresolved", Detail: "effective middleware/guard chain is not modeled", At: r.Registration})
 		if r.Framework == "express" {
-			s.noteMiddlewareFields(&f, m, call)
+			s.noteMiddlewareFields(&f, m, reg, stage)
 		}
 		f.statements(body)
 		f.finishValidation()
-		s.requestLineLogs(&f, m, call, receiver)
+		s.requestLineLogs(&f, m, reg.call, receiver)
 		out.Uses = append(out.Uses, f.uses...)
 		out.Uses = append(out.Uses, f.configuredLogs.Uses()...)
 		e.Gaps = append(e.Gaps, f.gaps[len(e.Gaps):]...)
@@ -124,7 +130,7 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 		}
 		// A result of none is stored as no record (see expressEntryAccess), so
 		// the serialized report of an unguarded Express entry is unchanged.
-		if access := s.expressAccess(m, call, rel, context); access.Authentication != analysis.AccessNone {
+		if access := s.expressAccess(m, reg, stage, rel, context); access.Authentication != analysis.AccessNone {
 			out.Entries[len(out.Entries)-1].Access = &access
 		}
 	}

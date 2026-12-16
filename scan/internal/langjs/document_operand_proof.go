@@ -654,13 +654,15 @@ func (p *operandProof) routeMiddleware() bool {
 				}
 				n = n.Parent()
 			}
-			if n == nil || n.Kind() != "call_expression" {
-				continue
+			var args []*sitter.Node
+			if n != nil && n.Kind() == "call_expression" {
+				args = namedArgs(n.ChildByFieldName("arguments"))
+			} else if reg, ok := m.registrationAt(e.Span); ok {
+				args = reg.stagesBefore(m.src, reg.last()+1)
 			}
-			args := namedArgs(n.ChildByFieldName("arguments"))
 			for i := 0; i+1 < len(args); i++ {
 				switch unwrapParens(args[i]).Kind() {
-				case "string", "template_string", "array", "object", "number", "regex":
+				case "comment", "string", "template_string", "array", "object", "number", "regex":
 				default:
 					return true
 				}

@@ -187,12 +187,14 @@ func passwordHashPolicy(use analysis.CandidateUse, a *analysis.Assessment, gap f
 		gap("answers_inconsistent", "adaptive contradicts a single call of a fast digest.")
 		return
 	}
-	if accountBlocking(use, a, func(kind string) bool { return kind == analysis.PasswordDigestUnmodeled }) {
+	if input == "not_password" {
+		// The record rests on a credential field, column, hasher class or setting.
+		// A field or column can hold something else, so a person decides: a missed
+		// weak hash is worse than one more record in Review.
+		gap("answers_inconsistent", "not_password does not fit password_basis "+f.Basis+", on which this record rests. Check whether the digest input is a password.")
 		return
 	}
-	if input == "not_password" {
-		a.FindingStatus, a.Protection = "protected_for_claim", "sufficient"
-		a.Reason = "The assessment supports that the digest input is not a password."
+	if accountBlocking(use, a, func(kind string) bool { return kind == analysis.PasswordDigestUnmodeled }) {
 		return
 	}
 	if input == "password" && strength == "fast_digest" {

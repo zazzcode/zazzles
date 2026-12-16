@@ -38,7 +38,10 @@ type pythonStaticValue struct {
 	evidence        []analysis.Evidence
 }
 type pythonStatic struct {
-	proof      bool
+	proof bool
+	// noComments skips comments in a dictionary or a list. Without it a comment is
+	// an unknown item.
+	noComments bool
 	set        *pythonSet
 	module     *pythonModule
 	env        map[string]*pythonStaticValue
@@ -71,22 +74,27 @@ func (s *pythonSet) dynamicRouteEntries() []pythonRoute {
 		if m == nil || m.tree.RootNode().HasError() {
 			continue
 		}
-		count := 0
-		f := &pythonStatic{set: s, module: m, env: map[string]*pythonStaticValue{}, stack: map[string]bool{}, work: &count, routes: &out, sites: sites}
-		f.block(m.tree.RootNode())
+		s.contain("generated route discovery", m, func() {
+			count := 0
+			f := &pythonStatic{set: s, module: m, env: map[string]*pythonStaticValue{}, stack: map[string]bool{}, work: &count, routes: &out, sites: sites}
+			f.block(m.tree.RootNode())
+		})
 	}
 	s.adapterEntries(&out, sites)
-	s.wsgiEntries(&out, sites)
+	s.wsgiEntries(&out)
 	return out
 }
 func (f *pythonStatic) evidence(kind string, n *sitter.Node) analysis.Evidence {
 	return f.module.evidence(kind, n)
 }
-func (f *pythonStatic) gap(n *sitter.Node, detail string) {
+func (f *pythonStatic) gap(n *sitter.Node, detail string) { f.gapIn(f.module, n, detail) }
+
+// gapIn is gap for a node of another module than the one being evaluated.
+func (f *pythonStatic) gapIn(m *pythonModule, n *sitter.Node, detail string) {
 	if f.proof {
 		return
 	}
-	f.set.gaps = append(f.set.gaps, analysis.Gap{Kind: "python_dynamic_unresolved", Detail: detail, At: parse.Span(f.module.file, n)})
+	f.set.gaps = append(f.set.gaps, analysis.Gap{Kind: "python_dynamic_unresolved", Detail: detail, At: parse.Span(m.file, n)})
 }
 func (f *pythonStatic) tick(n *sitter.Node) bool {
 	*f.work++
@@ -263,7 +271,7 @@ func (s *pythonSet) dynamicMounts(m *pythonModule, name string, recv pythonRecei
 // Preserve separate registration contexts instead of colliding or sharing controls.
 func (f *pythonStatic) appendRoute(r pythonRoute) {
 	if len(*f.routes) >= 3333 {
-		f.gap(r.decorator, "Derived record scan limit (10000) reached; remainder unexpanded")
+		f.gapIn(r.module, r.decorator, "Derived record scan limit (10000) reached; remainder unexpanded")
 		return
 	}
 	occurrence := 0

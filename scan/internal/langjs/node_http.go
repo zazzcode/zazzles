@@ -14,23 +14,24 @@ type nodeHTTPContext struct {
 	pathIndex             int
 	entry                 analysis.EntryPoint
 	registration, handler *sourceModule
-	call, body            *sitter.Node
+	route                 routeRegistration
+	body                  *sitter.Node
 	request, receiver     string
 	stages                []analysis.InputStage
 	controls              []analysis.Evidence
 	gaps                  []analysis.Gap
 }
 
-func (s *moduleSet) rememberNodeHTTP(e analysis.EntryPoint, m, hm *sourceModule, call, body *sitter.Node, req, receiver string, context []analysis.Evidence) {
+func (s *moduleSet) rememberNodeHTTP(e analysis.EntryPoint, m, hm *sourceModule, route routeRegistration, body *sitter.Node, req, receiver string, context []analysis.Evidence) {
 	if e.HTTP == nil {
 		return
 	}
 	if s.nodeHTTP == nil {
 		s.nodeHTTP = map[string]*nodeHTTPContext{}
 	}
-	c := &nodeHTTPContext{entry: e, registration: m, handler: hm, call: call, body: body, request: req, receiver: receiver}
+	c := &nodeHTTPContext{entry: e, registration: m, handler: hm, route: route, body: body, request: req, receiver: receiver}
 	if e.HTTP.Framework != "express" && !nextFramework(e.HTTP.Framework) {
-		c.controls, c.gaps, c.stages = s.nodeHTTPControls(m, call, receiver, e.HTTP.Framework)
+		c.controls, c.gaps, c.stages = s.nodeHTTPControls(m, route.call, receiver, e.HTTP.Framework)
 	}
 	s.nodeHTTP[e.ID] = c
 }
@@ -146,7 +147,7 @@ func (s *moduleSet) nodeFrameworkEntries(out *analysis.AnalysisReport, m *source
 		}
 		for _, verb := range methods {
 			r := analysis.Route{ID: m.file + ":" + receiver + ":" + verb + ":" + path, Method: verb, PathPattern: path, Framework: framework, Registration: parse.Span(m.file, call)}
-			s.analyzeHTTPHandler(out, m, m, r, call, receiver, binding, path, "", nil, h)
+			s.analyzeHTTPHandler(out, m, m, r, routeRegistration{call: call, first: 1}, receiver, binding, path, "", nil, h)
 		}
 	})
 }

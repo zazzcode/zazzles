@@ -273,8 +273,6 @@ func supportedProtection(u scanUse, access *entryAccess) bool {
 			a.Answers["mitigation"] == "adequate" && len(u.Configuration.Mitigations) > 0)
 	case "account_enumeration_candidate":
 		return u.Enumeration != nil && (a.Answers["response_difference"] == "indistinguishable" || a.Answers["existence_disclosure"] == "does_not_disclose")
-	case "password_hash_candidate":
-		return u.PasswordHash != nil && a.Answers["password_input"] == "not_password"
 	case "recovery_delivery_candidate":
 		return u.Recovery != nil && a.Answers["validation_coverage"] == "complete" && a.Answers["secret_quality"] == "adequate" &&
 			adequateRecordedSecretBits(u.Recovery.SecretBits) && !(a.Answers["recipient_control"] == "account_bound" && u.Recovery.RecipientOrigin == "request_value")

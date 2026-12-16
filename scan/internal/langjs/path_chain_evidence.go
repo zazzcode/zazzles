@@ -11,14 +11,11 @@ func (s *moduleSet) pathChainEvidence(report *analysis.AnalysisReport, check ana
 	}
 	m := c.registration
 	r := c.entry.HTTPRoute()
-	context, gaps := s.middlewareContext(m, r)
-	context = append(context, m.evidence("route_registration", c.call))
-	args := c.call.ChildByFieldName("arguments")
-	if args == nil {
-		return context, gaps
+	context, gaps := s.middlewareContext(m, r, c.route)
+	for _, reg := range append(c.route.earlier(m.src), c.route) {
+		context = append(append(context, m.routeCallEvidence(reg)...), m.registrationEvidence("route_registration", reg))
 	}
-	for i := uint(1); i < args.NamedChildCount() && i <= uint(c.pathIndex); i++ {
-		arg := args.NamedChild(i)
+	for _, arg := range c.route.stagesBefore(m.src, uint(c.pathIndex)+1) {
 		if adapter := pathUploadAdapter(m, arg); len(adapter) > 0 {
 			context = append(context, adapter...)
 			continue

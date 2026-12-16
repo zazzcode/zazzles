@@ -32,14 +32,11 @@ var authMiddlewareContracts = map[string]map[string]bool{
 const maxAuthWrapperDepth = 3
 
 // expressAccess builds the EntryAccess record of one Express route
-// registration. rel is the route path relative to the registering receiver;
-// mounts are the router mount calls (outermost first) that carry the route.
-func (s *moduleSet) expressAccess(m *sourceModule, call *sitter.Node, rel string, context []analysis.Evidence) analysis.EntryAccess {
-	from, to := uint(1), uint(0)
-	if args := call.ChildByFieldName("arguments"); args != nil && args.NamedChildCount() > 1 {
-		to = args.NamedChildCount() - 1
-	}
-	return s.expressAccessFor(m, call, rel, context, from, to)
+// registration, for its handler at argument index stage. rel is the route path
+// relative to the registering receiver; mounts are the router mount calls
+// (outermost first) that carry the route.
+func (s *moduleSet) expressAccess(m *sourceModule, reg routeRegistration, stage uint, rel string, context []analysis.Evidence) analysis.EntryAccess {
+	return s.expressAccessForNodes(m, reg.call, rel, context, 0, 0, reg.stagesBefore(m.src, stage))
 }
 
 // expressAccessFor is expressAccess with the middleware arguments of the

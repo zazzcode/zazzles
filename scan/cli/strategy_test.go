@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -282,15 +283,55 @@ app.get('/ping',(req,res)=>{exec('ping -c 1 '+req.query.host,()=>{});res.end()})
 app.get('/item',(req,res)=>{db.query('SELECT * FROM item WHERE id = '+req.query.id,(e,rows)=>res.json(rows))});
 `}
 
+// strategyCaptureLanguages are the same command and SQL statement text in
+// Python and PHP, pinned beside the JavaScript capture so that an installed
+// tool can be checked on a saved pair from each language.
+var strategyCaptureLanguages = map[string]map[string]string{
+	"testdata/strategy-capture/python/findings.json": {"app.py": `import os
+import sqlite3
+from flask import Flask, request
+app = Flask(__name__)
+db = sqlite3.connect('app.db')
+@app.route('/ping')
+def ping():
+    os.system('ping -c 1 ' + request.args.get('host'))
+    return 'ok'
+@app.route('/item')
+def item():
+    return str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())
+`},
+	"testdata/strategy-capture/php/findings.json": {"item.php": `<?php
+system('ping -c 1 ' . $_GET['host']);
+$db = mysqli_connect('localhost', 'app', '', 'app');
+$rows = mysqli_query($db, 'SELECT * FROM item WHERE id = ' . $_GET['id']);
+`},
+}
+
 // TestStrategyCapture pins a judged report of the current scanner for the
 // Agent's reader and packet tests, which cannot import the scanner. It fails
 // when the scanner's output moves; -update-strategy-capture rewrites it.
 func TestStrategyCapture(t *testing.T) {
-	path, err := filepath.Abs(strategyCaptureFile)
-	if err != nil {
-		t.Fatal(err)
+	// Each scan changes the working directory, so resolve every path first.
+	files := append([]string{strategyCaptureFile}, slices.Sorted(maps.Keys(strategyCaptureLanguages))...)
+	paths := map[string]string{}
+	for _, file := range files {
+		path, err := filepath.Abs(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		paths[file] = path
 	}
-	raw := judgedStrategyReport(t, strategyCaptureApp)
+	pinStrategyCapture(t, strategyCaptureFile, paths[strategyCaptureFile], strategyCaptureApp)
+	for _, file := range files[1:] {
+		t.Run(filepath.Base(filepath.Dir(file)), func(t *testing.T) {
+			pinStrategyCapture(t, file, paths[file], strategyCaptureLanguages[file])
+		})
+	}
+}
+
+func pinStrategyCapture(t *testing.T, file, path string, app map[string]string) {
+	t.Helper()
+	raw := judgedStrategyReport(t, app)
 	saved, err := analysis.ReadSaved(raw)
 	if err != nil {
 		t.Fatal(err)
@@ -315,7 +356,7 @@ func TestStrategyCapture(t *testing.T) {
 	}
 	want, err := os.ReadFile(path)
 	if err != nil || !bytes.Equal(want, raw) {
-		t.Fatalf("%s differs from the scanner's output; run go test ./scan/cli -run TestStrategyCapture -update-strategy-capture", strategyCaptureFile)
+		t.Fatalf("%s differs from the scanner's output; run go test ./scan/cli -run TestStrategyCapture -update-strategy-capture", file)
 	}
 }
 

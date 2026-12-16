@@ -11,6 +11,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // Configuration for Express (lane decision D-9). Existing check identifiers
@@ -192,7 +193,7 @@ func resolvedProperty(m *sourceModule, obj *sitter.Node, name string) *sitter.No
 
 // recordConfiguration emits one candidate riding the entry of the registration.
 func (s *moduleSet) recordConfiguration(out *analysis.AnalysisReport, m *sourceModule, use *sitter.Node, receiver string, facts *analysis.ConfigurationFacts, scope analysis.Evidence) {
-	entries := s.entriesFor(out, m, use)
+	entries := s.entriesFor(out, parse.Span(m.file, use))
 	if len(entries) == 0 {
 		entries = s.mountEntry(out, m, use, receiver)
 	}

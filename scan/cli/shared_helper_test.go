@@ -346,7 +346,11 @@ func sharedHelperWithoutStrategies(t *testing.T, findings []byte, bothCallers bo
 	if err := enc.Encode(saved); err != nil {
 		t.Fatal(err)
 	}
-	return out.Bytes()
+	// The pinned capture predates the reading of Express route chains and holds
+	// the limitation text of its build.
+	return bytes.Replace(out.Bytes(),
+		[]byte("Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object, mount composition"),
+		[]byte("Verified Express receiver construction and direct registrations required; chained routes, mount composition"), 1)
 }
 
 func sharedHelperEvidenceLimits(limits []string) []string {

@@ -119,7 +119,8 @@ the list of entries of a scan:
   that does not start with `/`, and the verbs `options` and `head`, give neither. A handler from another file gives an `unresolved_handler`
   gap. A file that cannot be parsed gives `parse_error`.
 - It can list a route that `--analyze` does not analyze, such as
-  [`app.route('/path').get(...)`](analysis/node-inputs.md#supported-http-boundary) in Express.
+  [`app.use(a).route('/path').get(...)`](analysis/node-inputs.md#supported-http-boundary) in Express. A chain
+  directly on the application or a router is analyzed.
 
 The JSON has `schema_version` 1 with `root`, `routes` and `gaps`. A route has `id`, `method`,
 `path_pattern`, `framework`, `registration`, `handler` and `steps`. Positions are the file, lines from

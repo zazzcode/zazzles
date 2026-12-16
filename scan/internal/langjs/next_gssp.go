@@ -114,7 +114,7 @@ func (s *moduleSet) pagesPageEntries(out *analysis.AnalysisReport, m *sourceModu
 	context := append([]analysis.Evidence{}, res.wrappers...)
 	context = append(context, res.auth...)
 	evidence := hm.evidence("handler", body)
-	s.rememberNodeHTTP(e, m, hm, gssp.decl, body, req, "", context)
+	s.rememberNodeHTTP(e, m, hm, routeRegistration{call: gssp.decl}, body, req, "", context)
 	invocation := parse.RegisterInvocation(out, e, &evidence, "filesystem_route", inputs, e.Gaps)
 	entryIndex := len(out.Entries) - 1
 	f := flow{report: out, module: hm, set: s, entry: e, invocation: invocation, registration: m,

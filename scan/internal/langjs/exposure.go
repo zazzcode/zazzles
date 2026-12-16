@@ -25,15 +25,14 @@ import (
 // A condition on process.env.NODE_ENV that dominates the operation is recorded
 // as a guard. Guards are evidence, never a filter.
 
-var exposureRegistrationMethods = map[string]bool{"use": true, "get": true, "post": true, "put": true, "patch": true, "delete": true, "all": true}
 var exposureResponseMethods = map[string]bool{"send": true, "end": true, "json": true, "jsonp": true, "write": true}
 var processStateCalls = map[string]bool{"memoryUsage": true, "cpuUsage": true, "resourceUsage": true}
 
 type exposureOp struct {
 	operation, subject string
 	at                 *sitter.Node // the operation node (evidence "diagnostic_operation")
-	sink               *sitter.Node // the sink anchor
-	receiver           string       // the registering receiver, for a middleware registration
+	// The call that is the sink: a registration, or with no receiver a response.
+	sink routeRegistration
 }
 
 // exposureCandidates records the D-8 operations of every selected module.
@@ -53,29 +52,25 @@ func (s *moduleSet) exposureCandidates(out *analysis.AnalysisReport, selected []
 }
 
 func (s *moduleSet) exposureOps(m *sourceModule, call *sitter.Node) []exposureOp {
-	fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
-	if fn == nil || args == nil || fn.Kind() != "member_expression" {
+	fn, prop := memberCall(call)
+	if prop == nil {
 		return nil
 	}
-	obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-	if obj == nil || prop == nil {
-		return nil
-	}
-	name := prop.Utf8Text(m.src)
-	var ops []exposureOp
-	if exposureRegistrationMethods[name] && obj.Kind() == "identifier" && receiverUsable(m, call, obj.Utf8Text(m.src)) {
+	args := call.ChildByFieldName("arguments")
+	if reg, ok := readRegistration(m.src, call); ok && reg.receiver.Kind() == "identifier" && receiverUsable(m, call, reg.receiver.Utf8Text(m.src)) {
+		var ops []exposureOp
 		for i := uint(0); i < args.NamedChildCount(); i++ {
 			arg := args.NamedChild(i)
 			switch {
 			case libraryCall(m, arg, "errorhandler", ""):
-				ops = append(ops, exposureOp{"errorhandler", analysis.ExposureStack, arg, call, obj.Utf8Text(m.src)})
+				ops = append(ops, exposureOp{"errorhandler", analysis.ExposureStack, arg, reg})
 			case libraryCall(m, arg, "swagger-ui-express", "setup"):
-				ops = append(ops, exposureOp{"swagger-ui-express.setup", analysis.ExposureRenderedDocument, arg, call, obj.Utf8Text(m.src)})
+				ops = append(ops, exposureOp{"swagger-ui-express.setup", analysis.ExposureRenderedDocument, arg, reg})
 			}
 		}
 		return ops
 	}
-	if exposureResponseMethods[name] && args.NamedChildCount() > 0 {
+	if exposureResponseMethods[prop.Utf8Text(m.src)] && args.NamedChildCount() > 0 {
 		handler := enclosingFunction(call)
 		if handler == nil {
 			return nil
@@ -89,7 +84,7 @@ func (s *moduleSet) exposureOps(m *sourceModule, call *sitter.Node) []exposureOp
 			arg = arg.NamedChild(0)
 		}
 		if op, ok := s.stateOperand(m, call, arg); ok {
-			op.at, op.sink = arg, call
+			op.at, op.sink = arg, routeRegistration{call: call}
 			return []exposureOp{op}
 		}
 	}
@@ -272,17 +267,18 @@ func expressEnvSetting(m *sourceModule, call *sitter.Node) bool {
 
 // recordExposure emits one candidate per operation per entry.
 func (s *moduleSet) recordExposure(out *analysis.AnalysisReport, m *sourceModule, op exposureOp) {
-	entries := s.entriesFor(out, m, op.sink)
-	if len(entries) == 0 && op.receiver != "" {
-		entries = s.mountEntry(out, m, op.sink, op.receiver)
+	entries := s.entriesFor(out, op.sink.span(m.file))
+	// A chain is never a mount: one without an entry has an unread path.
+	if len(entries) == 0 && op.sink.receiver != nil && op.sink.route == nil {
+		entries = s.mountEntry(out, m, op.sink.call, op.sink.receiver.Utf8Text(m.src))
 	}
 	if len(entries) == 0 {
-		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "exposure_entry_missing", Detail: "a diagnostic operation was read and no HTTP entry carries it", At: m.evidence("diagnostic_operation", op.sink).Span})
+		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "exposure_entry_missing", Detail: "a diagnostic operation was read and no HTTP entry carries it", At: op.sink.span(m.file)})
 		return
 	}
-	sink := m.evidence(analysis.ExposureKind, op.sink)
+	sink := m.registrationEvidence(analysis.ExposureKind, op.sink)
 	operation := m.evidence("diagnostic_operation", op.at)
-	guards := environmentGuards(m, op.sink)
+	guards := environmentGuards(m, op.sink.call)
 	var document documentOutput
 	if op.subject == analysis.ExposureRenderedDocument {
 		document = s.renderedDocumentation(m, op)
@@ -343,17 +339,17 @@ func asEvidenceKind(e analysis.Evidence, kind string) analysis.Evidence {
 	return e
 }
 
-// entriesFor returns the HTTP entries that carry a node: the entries a
-// registration call created, or the entries whose handler callable contains
-// the node. The result is sorted by entry ID.
-func (s *moduleSet) entriesFor(out *analysis.AnalysisReport, m *sourceModule, node *sitter.Node) []analysis.EntryPoint {
+// entriesFor returns the HTTP entries that carry a place: the entries that the
+// registration there created, or the entries whose handler callable contains
+// it. The result is sorted by entry ID.
+func (s *moduleSet) entriesFor(out *analysis.AnalysisReport, at analysis.Span) []analysis.EntryPoint {
 	byID := map[string]analysis.EntryPoint{}
 	for _, e := range out.Entries {
 		if e.Kind != "http" {
 			continue
 		}
 		span := e.Location.Span
-		if span.File == m.file && span.StartByte == int(node.StartByte()) && span.EndByte == int(node.EndByte()) {
+		if span.File == at.File && span.StartByte == at.StartByte && span.EndByte == at.EndByte {
 			byID[e.ID] = e
 		}
 	}
@@ -361,7 +357,7 @@ func (s *moduleSet) entriesFor(out *analysis.AnalysisReport, m *sourceModule, no
 		callables := map[string]analysis.Callable{}
 		for _, c := range out.Callables {
 			def := c.Definition.Span
-			if def.File == m.file && def.StartByte <= int(node.StartByte()) && int(node.EndByte()) <= def.EndByte {
+			if def.File == at.File && def.StartByte <= at.StartByte && at.EndByte <= def.EndByte {
 				callables[c.ID] = c
 			}
 		}
@@ -400,7 +396,8 @@ func (s *moduleSet) mountEntry(out *analysis.AnalysisReport, m *sourceModule, ca
 	e := parse.HTTPEntry(route, reg, m.file+":"+m.hash+":"+receiver)
 	e.HTTP.Receiver, e.HTTP.SourcePath = receiver, "/"
 	e.Gaps = []analysis.Gap{}
-	if access := s.expressAccess(m, call, "/", nil); access.Authentication != analysis.AccessNone {
+	mount := routeRegistration{call: call, first: 1}
+	if access := s.expressAccess(m, mount, mount.last(), "/", nil); access.Authentication != analysis.AccessNone {
 		e.Access = &access
 	}
 	parse.RegisterInvocation(out, e, nil, "direct_registration", nil, e.Gaps)

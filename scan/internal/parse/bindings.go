@@ -32,7 +32,9 @@ type Binding struct {
 
 // BindingForms names the node kinds of a language.
 type BindingForms struct {
-	Names, Functions, Scopes, Open map[string]bool
+	// Names reports whether a node of a kind, in a parent of a kind, is a name.
+	Names                   func(kind, parent string) bool
+	Functions, Scopes, Open map[string]bool
 	// Through are the kinds that only group: (n) and [n] are used like n, so the
 	// place that counts is the one around them.
 	Through map[string]bool
@@ -63,7 +65,7 @@ func NewBindings(root *sitter.Node, src []byte, forms BindingForms) *Bindings {
 			if !through {
 				field = cursor.FieldName()
 			}
-			if forms.Names[kind] && !forms.Reads(holder, field) {
+			if forms.Names(kind, holder) && !forms.Reads(holder, field) {
 				scope.At, scope.Parent, scope.Field, scope.inner = n.StartByte(), parent, field, inFunction && forms.Inner(holder, field)
 				name := n.Utf8Text(src)
 				b.names[name] = append(b.names[name], scope)

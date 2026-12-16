@@ -146,6 +146,7 @@ The values of `LOG-N06`, `LOG-N07` and `LOG-N08` give no record of their own. Be
 - the logger is configured or changed after it was made, or a function that formats or sends its lines adds a value. Examples:
   `structlog.contextvars`, `logging.basicConfig(format=...)`, `setBindings` of `pino`, a `format` function of `winston`, a processor of Monolog
 - code changes what a name in the line means without binding it in this file, such as a constant that another file sets again
+- the file gives `urlparse` or `URL` a second meaning and the line writes the host of an address
 
 The record of a request field speaks of that field only: `log.info("%s %s", url, len(request.form["email"]))` can be Protected for the email.
 

@@ -100,7 +100,10 @@ func (m *sourceModule) nameBindings() *parse.Bindings {
 }
 
 var jsBindingForms = parse.BindingForms{
-	Names: map[string]bool{"identifier": true, "shorthand_property_identifier_pattern": true, "type_identifier": true},
+	Names: func(kind, parent string) bool { // a type is no value, but a class in TypeScript is one
+		return kind == "identifier" || kind == "shorthand_property_identifier_pattern" ||
+			kind == "type_identifier" && (parent == "class" || parent == "class_declaration" || parent == "abstract_class_declaration")
+	},
 	Functions: map[string]bool{"function_declaration": true, "function_expression": true, "generator_function": true, "generator_function_declaration": true,
 		"arrow_function": true, "method_definition": true},
 	Scopes:  map[string]bool{"statement_block": true, "for_statement": true, "for_in_statement": true, "switch_body": true, "class_static_block": true, "class_body": true},
@@ -111,7 +114,7 @@ var jsBindingForms = parse.BindingForms{
 			"call_expression", "new_expression", "pair", "return_statement", "spread_element", "await_expression", "expression_statement", "if_statement",
 			"while_statement", "do_statement", "switch_statement", "switch_case", "computed_property_name", "as_expression", "satisfies_expression",
 			"non_null_expression", "export_specifier", "throw_statement", "yield_expression", "sequence_expression", "type_query",
-			"type_annotation", "generic_type", "type_arguments", "union_type", "array_type":
+			"nested_type_identifier", "nested_identifier":
 			return true
 		case "variable_declarator", "required_parameter", "optional_parameter", "public_field_definition", "field_definition", "export_statement":
 			return field == "value"
@@ -173,8 +176,8 @@ func (m *sourceModule) harmlessLogger(n *sitter.Node, names int) bool {
 	return false
 }
 
-// boundOnce reports whether the file binds the name that a call starts with only
-// once, as winston in winston.createLogger().
+// boundOnce reports whether only the import binds the name that a call starts
+// with, such as winston in winston.createLogger().
 func (m *sourceModule) boundOnce(n *sitter.Node) bool {
 	for n.Kind() == "call_expression" || n.Kind() == "member_expression" {
 		next := n.ChildByFieldName("function")
@@ -183,7 +186,7 @@ func (m *sourceModule) boundOnce(n *sitter.Node) bool {
 		}
 		n = next
 	}
-	return len(m.nameBindings().All(n.Utf8Text(m.src))) <= 1 // none for require
+	return len(m.nameBindings().All(n.Utf8Text(m.src))) == 1
 }
 
 // unwrittenLoggerOptions are the options of pino and winston that a line does not

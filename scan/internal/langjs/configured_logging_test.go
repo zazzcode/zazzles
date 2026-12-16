@@ -221,6 +221,7 @@ func TestLogOfAnUnknownValueBesideAFact(t *testing.T) {
 		{"function with the name of a builtin", "{ const { String } = made; console.info(String('a'), key.length) }", false},
 		{"class with the name of a builtin", "{ const Boolean = made; console.info(Boolean(made), key.length) }", false},
 		{"console with a second binding", "class console {} console.info(key.length)", false},
+		{"TypeScript: type with the name of a builtin object", "type String = number; type T = [String, keyof JSON]; console.info(String(1), key.length)", true},
 		{"class with the name of a builtin object", "class JSON { static stringify(x) { return made } } console.info(JSON.stringify(1), key.length)", false},
 		{"options that another package makes", "routed.info('sent ' + key.length)", false},
 		{"prefix of a child logger", "renamed.info('sent ' + key.length)", false},
@@ -245,6 +246,9 @@ func TestLogOfAnUnknownValueBesideAFact(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			for _, file := range []string{"server.js", "server.ts"} {
+				if file == "server.js" && strings.HasPrefix(tc.name, "TypeScript") {
+					continue
+				}
 				root := t.TempDir()
 				writeSource(t, root, file, `import express from 'express'; import winston from 'winston'; import { IMPORTED } from 'other';
 import pino from 'pino'; import _ from 'lodash';
@@ -306,13 +310,18 @@ func TestLoggerThatAnotherFileMakes(t *testing.T) {
 		{"logger of another file", "import { log } from './log';", "import pino from 'pino'; export const log = pino();"},
 		{"child of a logger of another file", "import { base } from './log'; const log = base.child({ module: 'a' });", "import pino from 'pino'; export const base = pino();"},
 		{"logger of the package", "const log = require('winston');", ""},
+		{"TypeScript: harmless logger with its type", "import pino from 'pino'; const log: pino.Logger = pino(); type L = pino.LoggerOptions; export function f(l: pino.Logger): pino.Logger { return l }", ""},
 		{"maker with a second binding", "var { createLogger } = require('winston'); var make = createLogger; var createLogger = () => make({ defaultMeta: { hook: process.env.HOOK } }); const log = createLogger();", ""},
 		{"second logger with the name", "import pino from 'pino'; var log = pino(); var log = pino({ base: { hook: process.env.HOOK } });", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
 			writeSource(t, root, "log.js", tc.log)
-			writeSource(t, root, "server.js", "import express from 'express'; "+tc.imported+`
+			file, harmless := "server.js", strings.HasPrefix(tc.name, "TypeScript")
+			if harmless {
+				file = "server.ts"
+			}
+			writeSource(t, root, file, "import express from 'express'; "+tc.imported+`
 const app = express();
 app.post('/event', (req, res) => {
   const key = process.env.API_KEY;
@@ -320,7 +329,7 @@ app.post('/event', (req, res) => {
   log.info('sent ' + key.length);
   res.end();
 })`)
-			report, err := Analyze(root, "server.js")
+			report, err := Analyze(root, file)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -331,8 +340,8 @@ app.post('/event', (req, res) => {
 				}
 				found++
 				fact := !slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return d.SinkSlot == analysis.ConfiguredUnknownContent })
-				if fact {
-					t.Error("a logger whose making is not read counts as harmless")
+				if fact != harmless {
+					t.Errorf("the logger counts as harmless: %t, want %t", fact, harmless)
 				}
 			}
 			if found != 1 {

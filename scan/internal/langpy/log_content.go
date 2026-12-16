@@ -50,7 +50,10 @@ func (l pyLine) visiblyHarmless(call *sitter.Node, levelArgument bool) bool {
 		}
 	}
 	if fn.Kind() == "identifier" { // print, or a function of the module logging
-		return l.builtin(pyText(m, fn)) || l.imported(fn)
+		if name := pyText(m, fn); name == "print" {
+			return l.builtin(name)
+		}
+		return l.imported(fn)
 	}
 	return l.harmlessLogger(pyField(fn, "object"), 0)
 }
@@ -182,7 +185,8 @@ func (l pyLine) imported(n *sitter.Node) bool {
 		return true
 	}
 	return len(all) > 0 && !slices.ContainsFunc(all, func(b parse.Binding) bool {
-		return b.Parent.Kind() != "dotted_name" || len(all) > 1 && b.Parent.Parent().Kind() != "import_statement"
+		statement := b.Parent.Parent().Kind()
+		return b.Parent.Kind() != "dotted_name" || statement != "import_statement" && (len(all) > 1 || statement != "import_from_statement")
 	})
 }
 
@@ -211,7 +215,7 @@ func (l pyLine) once(n *sitter.Node) *parse.Binding {
 }
 
 var pyBindingForms = parse.BindingForms{
-	Names:     map[string]bool{"identifier": true},
+	Names:     func(kind, _ string) bool { return kind == "identifier" },
 	Functions: map[string]bool{"function_definition": true, "lambda": true},
 	Scopes:    map[string]bool{"class_definition": true},
 	Open:      map[string]bool{"wildcard_import": true},

@@ -502,6 +502,8 @@ func TestPythonLogOfAnUnknownValueBesideAFact(t *testing.T) {
 		{"builtin that is also an annotation", "def w(n: str, b: list[str]) -> str:\n    return n\nlog.info('%s', str(len(key)))", true},
 		{"print that a loop binds", "for print in [foreign]:\n    print(len(key))", false},
 		{"import under another name", "import logging as lg\nlg.info('%s', len(key))", true},
+		{"print of another module", "global print\nfrom ext import print\nprint(len(key))", false},
+		{"print of another module in the function", "from ext import print\nprint(len(key))", false},
 		{"print with a second binding", "global print\nprint(len(key))\nprint = foreign", false},
 		{"imported function with a second binding", "from json import dumps\nfor dumps in [foreign]:\n    log.info('%s %s', dumps(5), len(key))", false},
 		{"function of the module logging", "from logging import info\ninfo('%s', len(key))", true},

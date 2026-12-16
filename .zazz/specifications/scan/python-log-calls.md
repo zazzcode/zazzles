@@ -125,7 +125,8 @@ libraries. Asking the decision model "is this object a logger?" would find more.
   - a logger that is configured or changed after it was made, or by functions that format or send its lines. Examples: `structlog.contextvars`,
     `logging.basicConfig(format=…)`, `log.name = …`, `setBindings`, a `format` function of winston, a processor of Monolog;
   - code that changes what `==`, `len` or a constant of this file means without binding the name in this file: an own class, another file (`config.LIMIT = …`),
-    `sys.modules`, `builtins.len = …`, `globalThis.String = …`, a star import that brings its own `len`.
+    `sys.modules`, `builtins.len = …`, `globalThis.String = …`, a star import that brings its own `len`;
+  - a second binding of `urlparse`, `URL` or `undefined` in the file: the host of an address is taken from the first two without this check.
 - **The price: more lines in Review**, also harmless ones. Examples: `uuid.uuid4()`, `time.time()`, `response.status_code`, a request field, a parameter
   of a helper that logs, the result of a project function, a dictionary that is built before the line, a counter of `while`, each variable
   in PHP. The decision model gets a question for these lines in the next change; without the model they stay in Review.
@@ -183,5 +184,6 @@ statement about a form is checked with a small scan first.
   Random handlers, executed, with three generators: 0 of about 2,100 Protected records on a line that wrote a secret.
 - 2026-12-16, after review 5: the same rule for a logger in every language: one call in the same file makes it. Before, a logger of another
   JavaScript file was read there, and each review found one more way in which that file can give another logger than the one that was read.
-- 2026-12-16, after review 6: in Python only the module `logging` makes a harmless logger. Each name that the check trusts has only its own
-  import or no binding in the file.
+- 2026-12-16, after review 6: in Python only the module `logging` makes a harmless logger. The name of a trusted function or logger has
+  only its own import or no binding in the file.
+- 2026-12-16, after review 7: a name in a type is no binding, except the name of a class. `print` is trusted only as the builtin.

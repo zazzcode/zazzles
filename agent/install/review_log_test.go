@@ -44,14 +44,14 @@ var reviewRules = map[string]string{
 // reviewCardRules are what the installed review-log card must hold.
 var reviewCardRules = []string{
 	"`.zazzles/runs/review`", "a fresh clone does not have it", "restore the whole directory before any agent starts", "`previous_log_lost`",
-	"`finish` and `failed`", "`files`: every file the attempt edits", "A neighbor's change in the same file stays.",
-	"the copy that the start of the failed attempt took", "needs no `start` when it is restored in the same step",
+	"`finish` and `failed`", "`files`: every file the attempt edits", "a neighbor's change in the same file stays.",
+	"the copy that the failed attempt's start took", "needs no `start` when it is restored in the same step",
 	"`.env`, key and certificate files are never copied", "It keeps the operation's lines", "`scope: \"log\"`",
 	"\"result\": \"failed\"", "\"outcome\": {\"outcome\": \"repaired\"", "`corrects`", "\"outcome_seq\": 41", "\"unlisted_files\"",
 	"\"failing_tests\": [", "Settle every `possible` before `report`.", "Start one repair at a shared place for all its items together.",
 	"`review move DIR REQUEST.json`", "\"reason\": \"first_log\"", "\"files\": [\"src/files.js\"]",
 	"The verifier uses the engineer's packet, because a rescan after the repair gives new IDs.",
-	"compares the branch with the base it started from", "the other directory is a copy", "`leave` only that scan's results", "A later answer replaces it.", "Never merge their lines.",
+	"compares the branch with the base it started from", "the other directory is a copy", "`more_attempts` also later findings, never a scan to be left", "A new answer for that scan replaces it.", "two moved copies, or an original that returns, count apart", "Never merge their lines.",
 }
 
 func reviewGuidanceProblems(sources string) []string {

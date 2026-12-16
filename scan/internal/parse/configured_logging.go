@@ -161,7 +161,24 @@ type ConfiguredLogging struct {
 	logs  []configuredEmission
 	// gaps name the limits that left out a path or a send of a value.
 	gaps []analysis.Gap
+	// unknown holds the IDs of the log calls that also write content that is not known.
+	unknown map[string]bool
 }
+
+// Content is what an adapter knows about the text of a value. A value that is
+// built from others has the highest of their states.
+type Content uint8
+
+const (
+	// ContentUnstated is the state of a value whose other facts tell its origin,
+	// for example a request field or a configured value.
+	ContentUnstated Content = iota
+	// ContentKnown is the state of a literal, and of a fact such as a length.
+	ContentKnown
+	// ContentUnknown is the state of a name, an entry, an exception or a call
+	// result that the adapter cannot follow. It can be a credential.
+	ContentUnknown
+)
 
 type configuredRole struct {
 	path                 configurationPath
@@ -239,6 +256,18 @@ func (l *ConfiguredLogging) role(late bool, paths ConfigurationPaths, slot strin
 	return complete
 }
 
+// UnknownContent records that a log call writes content that is not known. The use
+// is the one that Emission gets; a run of the call without a configured value counts.
+func (l *ConfiguredLogging) UnknownContent(use string) {
+	if l == nil {
+		return
+	}
+	if l.unknown == nil {
+		l.unknown = make(map[string]bool)
+	}
+	l.unknown[use] = true
+}
+
 func (l *ConfiguredLogging) Emission(use analysis.CandidateUse, paths ConfigurationPaths) {
 	if l != nil && len(paths) > 0 {
 		l.logs = append(l.logs, configuredEmission{use, paths})
@@ -278,7 +307,7 @@ func (l *ConfiguredLogging) Uses() []analysis.CandidateUse {
 	for _, log := range l.logs {
 		for _, path := range log.paths {
 			derived := path.dependency.SinkSlot != analysis.ConfiguredContent
-			if derived && (len(l.gaps) > 0 || unused[log.use.ID]) {
+			if derived && (len(l.gaps) > 0 || unused[log.use.ID] || l.unknown[log.use.ID]) {
 				path.dependency.SinkSlot = analysis.ConfiguredUnknownContent
 			}
 			for _, role := range l.rolesOf(log, path) {
@@ -290,8 +319,14 @@ func (l *ConfiguredLogging) Uses() []analysis.CandidateUse {
 					out[i].Gaps = append(slices.Clone(log.use.Gaps), analysis.Gap{Kind: analysis.ConfiguredLoggingEvidence, Detail: "Configured value reaches both a verified credential-relevant operand and the logger", At: log.use.Sink.Span})
 				}
 				u := &out[i]
-				if note := (analysis.Gap{Kind: analysis.ConfiguredLoggingEvidence, Detail: "The same call also writes a configured value without a known use, which can be a credential too", At: log.use.Sink.Span}); derived && unused[log.use.ID] && !slices.Contains(u.Gaps, note) {
-					u.Gaps = append(u.Gaps, note)
+				for _, also := range []struct {
+					written bool
+					what    string
+				}{{unused[log.use.ID], "a configured value without a known use"}, {l.unknown[log.use.ID], "a value that is not known"}} {
+					note := analysis.Gap{Kind: analysis.ConfiguredLoggingEvidence, Detail: "The same call also writes " + also.what + ", which can be a credential too", At: log.use.Sink.Span}
+					if derived && also.written && !slices.Contains(u.Gaps, note) {
+						u.Gaps = append(u.Gaps, note)
+					}
 				}
 				addConfiguredDependency(u, path.dependency)
 				d := role.path.dependency

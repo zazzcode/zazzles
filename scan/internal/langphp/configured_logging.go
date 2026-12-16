@@ -85,16 +85,23 @@ func (f *phpFlow) phpConfiguredAuthorization(call, operand *sitter.Node, headers
 	}
 }
 
-func (f *phpFlow) configuredLogEmission(n *sitter.Node, paths parse.ConfigurationPaths) {
-	if f.configuredLogs == nil || len(paths) == 0 {
+func (f *phpFlow) configuredLogEmission(n *sitter.Node, value phpValue) {
+	if f.configuredLogs == nil {
 		return
 	}
 	m := f.module
+	id := fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, m.file, n.StartByte())
+	if value.content == parse.ContentUnknown {
+		f.configuredLogs.UnknownContent(id)
+	}
+	if len(value.configured) == 0 {
+		return
+	}
 	sink := m.evidence("log_sink_candidate", n)
 	f.configuredLogs.Emission(analysis.CandidateUse{
-		ID:      fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, m.file, n.StartByte()),
+		ID:      id,
 		EntryID: f.entry.ID, InvocationContextID: f.invocation.ID, Kind: sink.Kind, Sink: sink,
 		Context:    append(phpDedupeEvidence(f.context), m.evidence("logger_binding", phpCallee(n))),
 		Assessment: analysis.Assessment{Status: "not_run"},
-	}, paths)
+	}, value.configured)
 }

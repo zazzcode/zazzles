@@ -154,20 +154,26 @@ func (f *flow) configuredLogEmission(n *sitter.Node, binding analysis.Evidence, 
 	args := n.ChildByFieldName("arguments")
 	fn := n.ChildByFieldName("function")
 	var paths parse.ConfigurationPaths
+	content := parse.ContentUnstated
 	for i, v := range values {
-		if len(v.configuration) == 0 {
-			continue
-		}
 		if i == 0 && len(values) > 1 && memberName(f.module, fn) == "log" &&
 			fn.ChildByFieldName("object").Utf8Text(f.module.src) != "console" {
 			continue // Winston's first argument in the multi-argument form is a level.
 		}
+		content = max(content, v.content)
+		if len(v.configuration) == 0 {
+			continue
+		}
 		operand := f.module.evidence("log_argument", args.NamedChild(uint(i)))
 		paths = parse.JoinConfiguration(paths, v.configuration.Transfer(operand, ""))
 	}
+	id := fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, f.module.file, n.StartByte())
+	if content == parse.ContentUnknown {
+		f.configuredLogs.UnknownContent(id)
+	}
 	sink := f.module.evidence("log_sink_candidate", n)
 	f.configuredLogs.Emission(analysis.CandidateUse{
-		ID:      fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, f.module.file, n.StartByte()),
+		ID:      id,
 		EntryID: f.entry.ID, EntryKind: f.entry.Kind, InvocationContextID: f.invocation.ID,
 		Kind: sink.Kind, Sink: sink, Context: append(append([]analysis.Evidence{}, f.context...), binding),
 		Assessment: analysis.Assessment{Status: "not_run"},

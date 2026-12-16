@@ -42,6 +42,18 @@ JavaScript records the last one in Review, with the gap `log_request_container`.
    send can be missed, so a new client or a new form of call cannot bring the error back. It lives in `parse/configured_logging.go` and
    holds for JavaScript, TypeScript, Python and PHP.
    A call that writes only `len(key)` stays Protected.
+
+   **The same holds beside a value that Code Scan does not know at all**: a name that is not resolved, a table entry, an attribute, an
+   exception, or the result of a call that is not followed. Its gap says "also writes a value that is not known". Each adapter keeps one
+   state for a value, `parse.Content`: not stated, known, or unknown. A value that is built from others has the highest state of its
+   parts. A literal, a constant of the module that is set once, a length, a comparison and a boolean are known, whatever they are made
+   of. Content that only changes its form (`str`, `json.dumps`, `JSON.stringify`, `json_encode`, formats and joins) keeps the state of
+   its parts. Every other call that is not followed gives an unknown result. `ConfiguredLogging.UnknownContent` marks the log call, also
+   when that run of it writes no configured value. The state changes nothing but this mark.
+
+   Options of the call (`level`, `stack_info`, `stacklevel`) are no content. **A traceback is**: `log.exception(...)` and a true
+   `exc_info` write the text of the exception, the same text as `log.info("%s", e)`. The exception of a failed request contains its
+   address, so `log.exception("%s", len(key))` can write a webhook address. A log call in an `except` block without them stays Protected.
 2. **A configured value that goes into project code which is not followed leaves a gap on the entry**, when the entry logs a configured
    value: at the helper depth, at the limit of helper calls, at a recursive call and at a helper with `*args`. It is the gap
    `work_limit` of `ConfiguredLogging.Incomplete`. It covers the case in which the address is logged in a call of its own, which has no
@@ -85,9 +97,13 @@ libraries. Asking the decision model "is this object a logger?" would find more.
   [objects](detection-parity/package-1-following-code/07-bindings-and-objects.md) and
   [visible stops](detection-parity/package-1-following-code/04-visible-stops.md). A log call there can be missed. After rule 1, a send there
   cannot make another record Protected.
-- **A record can still be Protected beside a raw secret when Code Scan does not know the logged value at all:** a Python name set from the
-  environment at the top of the file, a table entry, an attribute of an object, or the text of an exception, in
-  `log("%s %s", HOOK, len(key))`. Rule 1 sees only values that it knows as configured.
+- **A record can still be Protected beside a raw secret when a variable gets the value where the flow does not see it**: in a later round
+  of the loop that logs it, through a second name of the same list, in an inner function that sets an outer variable, or in a project
+  function that changes a list that it gets. The flow has the same limit for configured values themselves. In Python also: a value in
+  `extra` of `logging` (the default format does not write it), in `structlog.contextvars`, and the traceback of
+  `logger.opt(exception=True)`.
+- A value that is not known but harmless puts the line in Review: `uuid.uuid4()`, `time.time()`, `response.status_code`,
+  `type(e).__name__`, `isinstance(x, str)`, or `int(x)` of an unknown `x`, because a number can be a credential.
 - The record of a request field speaks of that field only. `log("%s %s", url, len(request.form["email"]))` stays Protected for the field.
 - Rule 1 also puts a harmless mix in Review, for example a region name beside the length of a key. The scanner cannot know that the
   region is harmless.
@@ -112,8 +128,13 @@ statement about a form is checked with a small scan first.
 5. The 13 saved applications before and after: no record lost. Each new record and each changed status is looked at and listed in the
    pull request.
 6. 1,000 random handlers with sends and logs in the forms of problem 1, executed: no record is Protected on a line that writes a raw value.
+   The same with the values of rule 1 that are not known.
+7. Each form of a value that is not known, and each known form, beside `len(key)`, in Python, JavaScript and PHP.
 
 ## Change log
 
 - 2026-12-16, while building: rule 1 also counts content after an unknown call, and all runs of one log line; rule 2 names its cost and
   the lost result at the limits; rule 3 says which forms work across files; rule 6 and the limits name what stays missed.
+- 2026-12-16, after the first check by the lead: rule 1 also covers a value that is not known at all, in all three adapters, because a
+  scan confirmed the error in each. It decides that a traceback is content. 2,400 random handlers, executed: 333 Protected records on lines
+  that write a raw value before, 0 after. 88 more records moved from Protected to Review although their line wrote no raw value.

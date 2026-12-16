@@ -84,7 +84,9 @@ lend each other evidence. The analysis recognizes specific non-content reduction
 verified URL metadata projections independently of raw values. An unmodeled transformation
 keeps the content question open. When one log call also writes the content of a configured value
 without a known use, its derived facts count as unknown content: that value can be a credential
-too, so the record is not Protected. The configured assessment uses the same four facets and the
+too, so the record is not Protected. The same holds when the call also writes a value of unknown
+origin: a name, entry, attribute, exception or call result that the adapter cannot follow. Literals,
+module constants, and lengths or booleans of any value are known. The configured assessment uses the same four facets and the
 `configured_secret` data-class choice.
 
 ## Controls

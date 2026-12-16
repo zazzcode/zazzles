@@ -54,7 +54,17 @@ gives no record. These are the clients and calls that count:
 
 **One log line with two configured values:** the line is in Review when it writes the length of one secret and the whole text of another
 value whose use is not recognized, for example `logging.info("%s %s", url, len(key))`. The other value can be a secret too. This also
-happens with a harmless value, such as the name of a region. A line that writes only the length can be Protected.
+happens with a harmless value, such as the name of a region.
+
+**One log line with a value that Code Scan does not know:** the line is also in Review when it writes the length of a secret beside such a
+value: a name from the top of a Python file or from another file, a table entry, an attribute, an exception, or the result of a function
+that Code Scan does not follow. Any of them can be a secret. The record says that the call "also writes a value that is not known".
+In Python, `log.exception("failed, key length %s", len(key))` and `exc_info=True` count too, because the traceback contains the
+text of the exception, for example the address of a failed request.
+
+**A line can be Protected** when everything beside the length is known: a fixed text, a number, a constant of the same file such as
+`VERSION = "1.2"`, or a length or comparison of any value. A harmless value such as `uuid.uuid4()` puts the line in Review, because Code
+Scan does not know what the call returns.
 
 Only code that a route reaches is read. A log call in a nightly job or a command-line script is not found. In PHP every file counts as an
 entry, so its scripts are read.
@@ -111,8 +121,15 @@ do not count either.
 | `LOG-N09` | Python logger from your own module | `log = structlog.get_logger()` or `logging.getLogger("shop")` in `project/log.py`, used in another file | Following a logger through a name of another module. `from loguru import logger` in that file is found |
 | `LOG-N10` | Python logger in an attribute or under another name | `self.logger.info(email)`, `from shop_log import audit` | Following attributes of an object. A package logger is recognized only by the name `logger` |
 
-**One line can still be Protected by mistake.** When a log line writes the length of a secret and also one of the values of `LOG-N06`,
-`LOG-N07` or `LOG-N08`, the record speaks only of the length. The other value is not mentioned.
+The values of `LOG-N06`, `LOG-N07` and `LOG-N08` give no record of their own. Beside the length of a secret they put the line
+[in Review](#unknown-use).
+
+**A line can still be Protected by mistake** when it writes the length of a secret, and also:
+
+- a field of the request. The record of the field and the record of the secret speak of their own value only
+- a variable that got its value where Code Scan does not see it: in a later round of the same loop, through a second name of the same
+  list, or inside your own function that changes a list
+- in Python, a value in `extra=...`, in `structlog.contextvars`, or the traceback of `logger.opt(exception=True)` of `loguru`
 
 <a id="limits"></a>
 

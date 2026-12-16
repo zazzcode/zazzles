@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 const symfonyRequestClass = `Symfony\Component\HttpFoundation\Request`
@@ -45,7 +46,7 @@ func (f *phpFlow) requestCall(n *sitter.Node, receiver phpValue, method string, 
 		case "getHost", "getClientIp", "getClientIps":
 			return f.source(n, "headers", "http.headers", method), true
 		case "getMethod", "isMethod":
-			return phpValue{unknown: true}, true
+			return phpValue{unknown: true, content: parse.ContentKnown}, true
 		}
 	case "symfony_bag":
 		switch method {

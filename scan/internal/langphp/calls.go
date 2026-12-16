@@ -268,6 +268,7 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			v := phpTransfer(values[0], f.module.evidence("file_read", n))
 			v.literals = nil
 			v.constant = false
+			v.content = parse.ContentUnknown
 			if len(v.deps) == 0 {
 				v.unknown = true
 			}
@@ -357,6 +358,7 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		return phpTransfer(v, f.module.evidence("call_argument_dependency", n))
 	}
 
+	all.content = f.callContent(qname, nodes, all.content)
 	if len(all.deps) > 0 {
 		v := phpProtect(all, "unknown")
 		v = phpTransfer(v, f.module.evidence("call_argument_dependency", n))
@@ -583,6 +585,8 @@ func (f *phpFlow) methodCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 	// connection in $GLOBALS["___mysqli_ston"]) resolves member queries too.
 	if len(values) > 0 {
 		v := sliceFrom(values, 0)
+		f.stored(obj, v.content)
+		v.content = parse.ContentUnknown
 		if len(v.deps) > 0 {
 			v = phpTransfer(phpProtect(v, "unknown"), m.evidence("call_argument_dependency", n))
 			v.gaps = append(v.gaps, f.gap("php_call_unresolved", "unmodeled method effect: "+method, n))
@@ -597,8 +601,10 @@ func (f *phpFlow) methodCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 func (f *phpFlow) staticCall(n *sitter.Node, nodes []*sitter.Node, values []phpValue) phpValue {
 	m := f.module
 	fn := phpField(n, "name")
+	unresolved := sliceFrom(values, 0)
+	unresolved.content = parse.ContentUnknown
 	if fn == nil {
-		return sliceFrom(values, 0)
+		return unresolved
 	}
 	method := phpText(m, fn)
 	scope := phpField(n, "scope")
@@ -632,7 +638,7 @@ func (f *phpFlow) staticCall(n *sitter.Node, nodes []*sitter.Node, values []phpV
 			return v
 		}
 	}
-	return sliceFrom(values, 0)
+	return unresolved
 }
 
 func findClassMethod(m *phpModule, class *sitter.Node, name string) *sitter.Node {
@@ -747,6 +753,7 @@ func (f *phpFlow) boundHelper(call *sitter.Node, callable *phpBoundCallable, val
 			return phpValue{}
 		}
 		if v, ok := f.applyPHPWitness(call, callable, values); ok {
+			v.content = parse.ContentUnknown
 			return v
 		}
 		v := phpValue{}
@@ -754,6 +761,7 @@ func (f *phpFlow) boundHelper(call *sitter.Node, callable *phpBoundCallable, val
 			v = phpCombine(v, a)
 		}
 		v = phpProtect(v, "unknown")
+		v.content = parse.ContentUnknown
 		v.gaps = append(v.gaps, f.gap("work_limit", "PHP helper expansion depth/cycle/work limit", call))
 		return v
 	}
@@ -942,7 +950,7 @@ func (s *phpSet) indexBuiltinEffects() {
 // that a transform or a reindexed container can no longer justify.
 func phpContentValue(v phpValue) phpValue {
 	v = phpProtect(v, "unknown")
-	return phpValue{deps: v.deps, gaps: v.gaps, evidence: v.evidence, unknown: v.unknown, built: v.built}
+	return phpValue{content: v.content, deps: v.deps, gaps: v.gaps, evidence: v.evidence, unknown: v.unknown, built: v.built}
 }
 func (f *phpFlow) invalidateContentReceiver(n *sitter.Node) {
 	for n != nil && n.Kind() == "subscript_expression" {

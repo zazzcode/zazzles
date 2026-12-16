@@ -228,6 +228,13 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 	v.others, v.replaced = nil, f.route.dispatch != nil && !fromRequestPath(v)
 	v.configuration = v.configuration.Transfer(m.evidence("configuration_transform", n), analysis.ConfiguredUnknownContent)
+	v.content = parse.ContentUnknown
+	if q == "json.dumps" || (name == "repr" || name == "round") && f.builtin(name) {
+		v.content = all.content // the text of the arguments in another form
+	}
+	if method != "" {
+		f.stored(object, all.content)
+	}
 	if len(v.deps) > 0 {
 		// parse_qs decodes a query string and keeps its content: no effect on protection.
 		if q != "urllib.parse.parse_qs" {
@@ -248,7 +255,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		v.binding = "" // what a call makes of a logger is no logger
 	}
 	if makesPackageLogger(f.installed(fn)) {
-		v.binding = pyPackageLogger
+		v.binding, v.content = pyPackageLogger, all.content
 	}
 	if strings.HasPrefix(q, "tarfile.") && pyArchiveOpens[q] != "" {
 		// Opened TarFile carries archive provenance into extractall.
@@ -284,6 +291,7 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 			return pythonValue{}
 		}
 		if v, ok := f.applyWitness(call, callable, values); ok {
+			v.content = parse.ContentUnknown
 			return v
 		}
 
@@ -293,6 +301,7 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 			v = pyCombine(v, a)
 		}
 		v = pyProtect(v, "unknown")
+		v.content = parse.ContentUnknown
 		limited := f.gap("work_limit", "Python helper expansion depth/cycle/work limit", call)
 		v.gaps = append(v.gaps, limited)
 		if f.late && *calls >= limit {
@@ -332,6 +341,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 			for _, arg := range values {
 				v = pyCombine(v, arg)
 			}
+			v.content = parse.ContentUnknown
 			return pyTransfer(pyProtect(v, "unknown"), f.module.evidence("call_argument_dependency", call))
 		}
 	}

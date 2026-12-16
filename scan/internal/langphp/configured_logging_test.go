@@ -1,6 +1,7 @@
 package langphp
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -79,6 +80,84 @@ hash_hmac('sha256', 'body', $key);
 			}
 			if fact != tc.onlyFact {
 				t.Errorf("only a derived fact = %v, want %v", fact, tc.onlyFact)
+			}
+		})
+	}
+}
+
+// A log call of a derived fact that also writes a value that is not known is never
+// recorded as a log of derived facts only, and the record says why.
+func TestLogOfAnUnknownValueBesideAFact(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		onlyFact   bool
+	}{
+		{"variable without a value", `error_log($made . strlen($key));`, false},
+		{"constant of another file", `error_log(OTHER . strlen($key));`, false},
+		{"table entry", `error_log($made['a'] . strlen($key));`, false},
+		{"property", `error_log(S::$url . $made->url . strlen($key));`, false},
+		{"exception", `try { load(); } catch (Exception $e) { error_log($e->getMessage() . strlen($key)); }`, false},
+		{"exception with a name that had a value", `$e = 1; try { load(); } catch (Exception $e) { error_log($e . strlen($key)); }`, false},
+		{"result of an unknown function", `error_log(load('x') . strlen($key));`, false},
+		{"result of an unknown method", `error_log($made->get('x') . strlen($key));`, false},
+		{"result of a project function", `error_log(stored() . strlen($key));`, false},
+		{"content of a file", `error_log(file_get_contents('/x') . strlen($key));`, false},
+		{"local variable", `$x = $made; error_log($x . strlen($key));`, false},
+		{"loop variable with a name that had a value", `$x = 1; foreach ($made as $x) { error_log($x . strlen($key)); }`, false},
+		{"list with a name that had a value", `$x = 1; [$x, $y] = $made; error_log($x . strlen($key));`, false},
+		{"array that gets the value", `$x = []; array_push($x, $made); error_log(implode(',', $x) . strlen($key));`, false},
+		{"array that gets the value in one branch", `$x = []; if ($_GET['q']) { array_push($x, $made); } error_log(implode(',', $x) . strlen($key));`, false},
+		{"array key", `error_log(json_encode([$made => 1]) . strlen($key));`, false},
+		{"text with a variable", `$n = strlen($key); error_log("$made $n");`, false},
+		{"text with a variable that one branch sets", `$x = 'a'; if ($_GET['q']) { $x = $made; } error_log("$x " . strlen($key));`, false},
+		{"result of an unknown class method", `error_log(Other::get('x') . strlen($key));`, false},
+		{"format", `error_log(sprintf('%s %d', $made, strlen($key)));`, false},
+		{"two runs of one log line", `note(strlen($key)); note($made);`, false},
+
+		{"length alone", `error_log(strlen($key));`, true},
+		{"literal and constant", `error_log('a' . VERSION . 5 . strlen($key));`, true},
+		{"text with known parts", `$n = strlen($key); $v = 'b'; error_log("a $v $n");`, true},
+		{"length of an unknown value", `error_log(strlen($made) . count($made) . strlen($key));`, true},
+		{"boolean of an unknown value", `error_log(isset($made) . ($made === 'a') . (!$made) . ((bool) $made) . strlen($key));`, true},
+		{"choice by an unknown value", `error_log(($made ? 'a' : 'b') . strlen($key));`, true},
+		{"project function with a constant result", `error_log(fixed() . strlen($key));`, true},
+		{"array and json", `error_log(json_encode(['n' => strlen($key), 'v' => VERSION]));`, true},
+		{"options of the call", `error_log('a' . strlen($key), 3, $made);`, true},
+		{"request field", `error_log($_POST['email'] . $_SERVER['REQUEST_METHOD'] . strlen($key));`, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := phpFixture(t, map[string]string{"index.php": `<?php
+define('VERSION', '1.2');
+class S { public static $url; }
+function stored() { return load(); }
+function fixed() { return 'x'; }
+function note($v) { error_log($v); }
+$key = getenv('API_KEY');
+hash_hmac('sha256', 'body', $key);
+` + tc.body})
+			report, err := Analyze(root, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			found := 0
+			for _, u := range report.Uses {
+				if !analysis.ConfiguredLog(u) {
+					continue
+				}
+				found++
+				fact, noted := true, false
+				for _, d := range u.Dependencies {
+					fact = fact && d.SinkSlot != analysis.ConfiguredContent && d.SinkSlot != analysis.ConfiguredUnknownContent
+				}
+				for _, g := range u.Gaps {
+					noted = noted || strings.Contains(g.Detail, "a value that is not known")
+				}
+				if fact != tc.onlyFact || noted == tc.onlyFact {
+					t.Errorf("only a derived fact = %v, gap of the value that is not known = %v, want %v and %v", fact, noted, tc.onlyFact, !tc.onlyFact)
+				}
+			}
+			if found != 1 {
+				t.Errorf("%d log records of the key, want 1", found)
 			}
 		})
 	}

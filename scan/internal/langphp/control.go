@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // markDirty records an environment write for branch merge efficiency.
@@ -93,6 +94,7 @@ func (f *phpFlow) merge(branches ...*phpFlow) {
 		// branch clone, its own merge must carry the nested change outward.
 		f.markDirty(key)
 	}
+	f.mergeContent(branches)
 }
 
 // phpGlobalsKeyPrefix namespaces $GLOBALS['name'] writes in the dirty set.
@@ -536,6 +538,7 @@ func (f *phpFlow) tryStatement(n *sitter.Node) bool {
 		if c.Kind() == "catch_clause" {
 			h := f.clone()
 			h.context = append(h.context, f.module.evidence("exception_precondition", c))
+			h.stored(phpField(c, "name"), parse.ContentUnknown) // the flow does not bind the exception
 			if !h.body(phpField(c, "body")) {
 				branches = append(branches, h)
 			}

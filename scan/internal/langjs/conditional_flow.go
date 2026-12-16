@@ -123,6 +123,8 @@ func (f *flow) conditional(n *sitter.Node) bool {
 	for _, key := range ordered {
 		a, aok := yes.env[key]
 		b, bok := no.env[key]
+		content := max(a.content, b.content)
+		a.content, b.content = content, content // the state alone makes no other value
 		if aok == bok && reflect.DeepEqual(a, b) {
 			merged[key] = a
 			continue
@@ -285,6 +287,7 @@ func zeroValue(v value) bool {
 	}
 	v.deps, v.gaps, v.pathObjectClosed = nil, nil, false
 	v.outboundLiterals, v.outboundUnresolved = nil, false
+	v.content = parse.ContentUnstated
 	return reflect.DeepEqual(v, value{})
 }
 

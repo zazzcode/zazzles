@@ -46,6 +46,7 @@ type phpLiteral struct {
 
 type phpValue struct {
 	configured    parse.ConfigurationPaths
+	content       parse.Content
 	configuration bool
 	// superglobalFresh marks tracked request-element state that some joined
 	// path left unwritten and unchecked: a read also yields fresh input.
@@ -219,9 +220,12 @@ func phpCombine(a, b phpValue) phpValue {
 	if phpSideChannel(a) || phpSideChannel(b) {
 		return phpJoinSide(a, b, phpCombine, true)
 	}
+	content := max(a.content, b.content)
 	if phpEmpty(a) {
+		b.content = content
 		return b
 	}
+	a.content = content
 	if phpEmpty(b) {
 		return a
 	}
@@ -291,11 +295,8 @@ func phpJoin(a, b phpValue) phpValue {
 	if phpSideChannel(a) || phpSideChannel(b) {
 		return phpJoinSide(a, b, phpJoin, false)
 	}
-	if phpEmpty(a) {
-		return b
-	}
-	if phpEmpty(b) {
-		return a
+	if phpEmpty(a) || phpEmpty(b) {
+		return phpCombine(a, b)
 	}
 	out := phpCombine(a, b)
 	out.deps = phpMergeDeps(a.deps, b.deps)
@@ -369,6 +370,9 @@ func phpConcatTransfer(v phpValue, e analysis.Evidence) phpValue {
 
 func phpProtect(v phpValue, p string) phpValue {
 	v.configured = v.configured.ClassifyTransform(p)
+	if p == "non_content" {
+		v.content = parse.ContentKnown
+	}
 	v.deps = append([]phpDep{}, v.deps...)
 	for i := range v.deps {
 		v.deps[i].protection = p

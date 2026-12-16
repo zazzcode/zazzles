@@ -23,18 +23,31 @@ func (f *pythonFlow) configuredLogEmission(n *sitter.Node, levelArgument bool, l
 		return
 	}
 	m := f.module
-	paths := logger.configuration
+	paths, content := logger.configuration, parse.ContentUnstated
+	if logger.binding == pyPackageLogger {
+		content = logger.content // what bind gave it; the name logging has no binding
+	}
 	for i, v := range values {
-		if len(v.configuration) > 0 && !(i == 0 && levelArgument) {
+		if i == 0 && levelArgument {
+			continue
+		}
+		content = max(content, v.content)
+		if len(v.configuration) > 0 {
 			paths = parse.JoinConfiguration(paths, v.configuration.Transfer(m.evidence("log_argument", nodes[i]), ""))
 		}
 	}
 	if logger.binding == pyPackageLogger {
 		for i, v := range pyLogFields(m, kwNodes, kwValues) {
+			content = max(content, v.content)
 			paths = parse.JoinConfiguration(paths, v.configuration.Transfer(m.evidence("log_argument", kwNodes[i]), ""))
 		}
 	} else if node, v := pythonKeywordValue(m, n, kwNodes, kwValues, "msg"); node != nil {
+		content = max(content, v.content)
 		paths = parse.JoinConfiguration(paths, v.configuration.Transfer(m.evidence("log_argument", node), ""))
+	}
+	id := fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, m.file, n.StartByte())
+	if content == parse.ContentUnknown || pyWritesTraceback(m, n) {
+		f.configuredLogs.UnknownContent(id)
 	}
 	if len(paths) == 0 {
 		return
@@ -42,7 +55,7 @@ func (f *pythonFlow) configuredLogEmission(n *sitter.Node, levelArgument bool, l
 	sink := m.evidence("log_sink_candidate", n)
 	f.configuredLimit(paths, sink.Span)
 	f.configuredLogs.Emission(analysis.CandidateUse{
-		ID:      fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, m.file, n.StartByte()),
+		ID:      id,
 		EntryID: f.invocation.EntryID, InvocationContextID: f.invocation.ID, Kind: sink.Kind, Sink: sink,
 		Context:    append(f.conditions(), m.evidence("logger_binding", n.ChildByFieldName("function"))),
 		Assessment: analysis.Assessment{Status: "not_run"},

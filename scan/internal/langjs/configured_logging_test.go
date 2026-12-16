@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 func TestConfiguredSecretLogging(t *testing.T) {
@@ -139,6 +140,98 @@ app.post('/event', (req, res) => {
 			}
 			if fact != tc.onlyFact {
 				t.Errorf("only a derived fact = %v, want %v", fact, tc.onlyFact)
+			}
+		})
+	}
+}
+
+// What is known about the content of a value does not change how branches join.
+func TestContentStateIsNoBindingOfItsOwn(t *testing.T) {
+	if !zeroValue(value{content: parse.ContentKnown}) {
+		t.Error("a literal without other facts takes part in the binding agreement of a join")
+	}
+}
+
+// A log call of a derived fact that also writes a value that is not known is never
+// recorded as a log of derived facts only, and the record says why.
+func TestLogOfAnUnknownValueBesideAFact(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		onlyFact   bool
+	}{
+		{"name of the module", "console.info(made, key.length)", false},
+		{"name that a function sets again", "console.info(token, key.length)", false},
+		{"imported name", "console.info(IMPORTED, key.length)", false},
+		{"table entry", "console.info(URLS[req.query.k], key.length)", false},
+		{"property", "console.info(S.url, key.length)", false},
+		{"exception", "try { load() } catch (e) { console.info(e.message, key.length) }", false},
+		{"exception with a name that had a value", "const e = 1; try { load() } catch (e) { console.info(e, key.length) }", false},
+		{"result of an unknown call", "console.info(load('x'), key.length)", false},
+		{"result of a project function", "console.info(stored(), key.length)", false},
+		{"local variable", "const x = made; console.info(x, key.length)", false},
+		{"loop variable with a name that had a value", "let x = 'a'; for (x of made) { console.info(x, key.length) }", false},
+		{"list that gets the value", "const x = []; x.push(made); console.info(x, key.length)", false},
+		{"object that gets the value", "const x = { a: 'b' }; x.a = made; console.info(x.a, key.length)", false},
+		{"template", "console.info(`${made} ${key.length}`)", false},
+		{"json", "console.info(JSON.stringify(made), key.length)", false},
+		{"field of a logger", "logger.info('x', { n: key.length, hook: made })", false},
+		{"two runs of one log line", "note(key.length); note(made)", false},
+
+		{"length alone", "console.info(key.length)", true},
+		{"literal and constants", "console.info('a', VERSION, LIMIT, true, null, undefined, key.length)", true},
+		{"template with known parts", "console.info(`a ${VERSION} ${key.length}`)", true},
+		{"local number", "const n = 5; console.info(n, key.length)", true},
+		{"length of an unknown value", "console.info(made.length, key.length)", true},
+		{"boolean of an unknown value", "console.info(Boolean(made), !made, made === 'a', typeof made, key.length)", true},
+		{"choice by an unknown value", "console.info(made ? 'a' : 'b', key.length)", true},
+		{"project function with a constant result", "console.info(fixed(), key.length)", true},
+		{"object and json", "console.info(JSON.stringify({ n: key.length, v: VERSION }))", true},
+		{"time", "console.info(Date.now(), key.length)", true},
+		{"level", "logger.log(made, 'length ' + key.length)", true},
+		{"request field", "console.info(req.body.email, req.path, req.method, key.length)", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			writeSource(t, root, "server.js", `import express from 'express'; import winston from 'winston'; import { IMPORTED } from 'other';
+const logger = winston.createLogger({});
+const URLS = { a: process.env.HOOK }, VERSION = '1.2', LIMIT = 5;
+const made = load();
+let token = '';
+export function init() { token = process.env.HOOK }
+class S { static url = process.env.HOOK }
+function stored() { return made }
+function fixed() { return 'x' }
+function note(x) { console.info(x) }
+const app = express();
+app.post('/event', (req, res) => {
+  const key = process.env.API_KEY;
+  fetch('https://api.example', { headers: { Authorization: key } });
+  `+tc.body+`;
+  res.end();
+})`)
+			report, err := Analyze(root, "server.js")
+			if err != nil {
+				t.Fatal(err)
+			}
+			found := 0
+			for _, u := range report.Uses {
+				if !analysis.ConfiguredLog(u) {
+					continue
+				}
+				found++
+				fact, noted := true, false
+				for _, d := range u.Dependencies {
+					fact = fact && d.SinkSlot != analysis.ConfiguredContent && d.SinkSlot != analysis.ConfiguredUnknownContent
+				}
+				for _, g := range u.Gaps {
+					noted = noted || strings.Contains(g.Detail, "a value that is not known")
+				}
+				if fact != tc.onlyFact || noted == tc.onlyFact {
+					t.Errorf("only a derived fact = %v, gap of the value that is not known = %v, want %v and %v", fact, noted, tc.onlyFact, !tc.onlyFact)
+				}
+			}
+			if found != 1 {
+				t.Errorf("%d log records of the key, want 1", found)
 			}
 		})
 	}

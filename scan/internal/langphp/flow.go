@@ -97,6 +97,12 @@ func (f *phpFlow) eval(n *sitter.Node) phpValue {
 	if n == nil {
 		return phpValue{}
 	}
+	v := f.evalNode(n)
+	v.content = f.contentOf(n, v)
+	return v
+}
+
+func (f *phpFlow) evalNode(n *sitter.Node) phpValue {
 	m := f.module
 	switch n.Kind() {
 	case "variable_name":
@@ -148,6 +154,7 @@ func (f *phpFlow) eval(n *sitter.Node) phpValue {
 			}
 			interpolated = true
 			part := f.eval(c)
+			v.content = max(v.content, part.content)
 			pieces = append(pieces, phpPiecesOf(part, m, c)...)
 			if len(part.deps) > 0 || len(part.literals) == 0 {
 				allLiteral = false
@@ -250,6 +257,9 @@ func (f *phpFlow) eval(n *sitter.Node) phpValue {
 			}
 			value := f.eval(valueNode)
 			v = phpCombine(v, value)
+			if key == "" && pair.NamedChildCount() > 1 {
+				v.content = parse.ContentUnknown // the key is not read
+			}
 			if key != "" {
 				v.fields[key] = value
 			}
@@ -283,6 +293,8 @@ func (f *phpFlow) castValue(n *sitter.Node, v phpValue) phpValue {
 		return phpTransfer(phpNumeric(v, analysis.CommandValueNumber, at), at)
 	case "string":
 		return phpTransfer(v, f.module.evidence("string_conversion", n))
+	case "bool", "boolean":
+		v.content = parse.ContentKnown
 	}
 	return phpTransfer(v, f.module.evidence("type_cast", n))
 }
@@ -418,6 +430,9 @@ func (f *phpFlow) assignValue(n, left *sitter.Node, v phpValue) phpValue {
 				f.env[name] = updated
 			}
 		}
+	default:
+		// The names of a list are not bound here.
+		phpWalk(left, func(c *sitter.Node) { f.stored(c, parse.ContentUnknown) })
 	}
 	return v
 }
@@ -459,7 +474,7 @@ func (f *phpFlow) subscript(n *sitter.Node) phpValue {
 			if container == "SERVER" {
 				if phpServerDetermined(key) {
 					// The server, not the request, chooses this value.
-					return phpValue{evidence: []analysis.Evidence{m.evidence("server_value", n)}}
+					return phpValue{evidence: []analysis.Evidence{m.evidence("server_value", n)}, content: parse.ContentKnown}
 				}
 				origin = serverKeyOrigin(key)
 			}
@@ -498,6 +513,7 @@ func (f *phpFlow) projectValue(v phpValue, key string, n *sitter.Node) phpValue 
 		}
 	}
 	if field, ok := v.fields[key]; ok {
+		field.content = max(field.content, v.content)
 		return phpTransfer(field, f.module.evidence("field_projection", n))
 	}
 	if v.binding == "db_row" && v.table != "" {

@@ -147,7 +147,7 @@ evidence omission describes what was withheld from a bounded request. A
 | `assessment.status`, `assessment.path_groups[].status`, `findings[].assessment_state` | `not_run`, `completed`, `failed`. Reflect the same assessment completion state. |
 | `assessment.answers` | Raw versioned model choices when present. Keep question version and request digest with the answers. |
 | `assessment.finding_status`, `assessment.path_groups[].finding_status` | Recorded assessment outcome when present. It uses the status vocabulary below and can differ from supported presentation. |
-| `findings[].status` | `confirmed_vulnerability`, `poor_practice`, `needs_review`, `needs_evidence`, `protected_for_claim`, `not_applicable`, `supported_potential`. |
+| `findings[].status` | One of the [saved statuses](interpreting-results.md#current-presentation-statuses). |
 | `findings[].record_type` | `finding` for vulnerability and practice outcomes, `protection` for scoped protection, and `analysis` for review and advisory outcomes. |
 
 `findings[].strategy` is optional. A report from a build before strategies has

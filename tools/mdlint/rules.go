@@ -12,9 +12,13 @@ import (
 )
 
 var (
-	commentMarker  = regexp.MustCompile(`<!--|-->`)
-	conflictMarker = regexp.MustCompile(`^(?:<{7}|\|{7}|>{7})(?:[ \t]|$)`)
-	promptRules    = []struct {
+	commentMarker = regexp.MustCompile(`<!--|-->`)
+	// generatedMarker is the one comment allowed: a whole line that opens or
+	// closes a block a test generates (scan/internal/docblock). Its grammar
+	// holds a block name and a go test command, never prose.
+	generatedMarker = regexp.MustCompile(`^<!-- (?:begin generated [a-z0-9-]+: go test \./[A-Za-z0-9_./-]+ -run \^?[A-Za-z0-9_]+\$? -update|end generated [a-z0-9-]+) -->$`)
+	conflictMarker  = regexp.MustCompile(`^(?:<{7}|\|{7}|>{7})(?:[ \t]|$)`)
+	promptRules     = []struct {
 		pattern *regexp.Regexp
 		message string
 	}{
@@ -42,7 +46,7 @@ func lintProse(kind inputKind, blob []byte, spans []lineSpan, advisory bool, rep
 	inComment := false
 	for i, line := range lines {
 		commented := inComment
-		if kind == markdown {
+		if kind == markdown && (inComment || !generatedMarker.Match(line.raw)) {
 			for _, marker := range commentMarker.FindAll(line.raw, -1) {
 				inComment = marker[0] == '<'
 				commented = commented || inComment

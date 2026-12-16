@@ -23,6 +23,8 @@ type docLaneTest struct {
 var docLaneTests = []docLaneTest{
 	{"scan/cli/automation_docs_test.go", "^TestAutomation"},
 	{"audit/cli/automation_docs_test.go", "^TestAutomation"},
+	{"scan/internal/report/docs_lists_test.go", "^TestGeneratedLists"},
+	{"scan/cli/flags_docs_test.go", "^TestGeneratedFlags"},
 }
 
 // docLaneSelection returns the packages and the -run pattern of the

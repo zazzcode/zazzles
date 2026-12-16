@@ -232,7 +232,16 @@ func TestDocLaneTestsMatchTheirFiles(t *testing.T) {
 	if tests, _ := docLaneSelection(root, []string{"docs/automation.md"}); tests != "./scan/cli ./audit/cli" {
 		t.Errorf("a change to docs/automation.md runs %q", tests)
 	}
-	if tests, _ := docLaneSelection(root, []string{"docs/scan/running-scans.md"}); tests != "" {
+	for page, want := range map[string]string{
+		"docs/scan/detection-capabilities.md": "./scan/internal/report",
+		"docs/scan/interpreting-results.md":   "./scan/internal/report",
+		"docs/scan/running-scans.md":          "./scan/internal/report ./scan/cli",
+	} {
+		if tests, run := docLaneSelection(root, []string{page}); tests != want || !strings.Contains(run, "^TestGenerated") {
+			t.Errorf("a change to %s runs %q with -run %q, want %q", page, tests, run, want)
+		}
+	}
+	if tests, _ := docLaneSelection(root, []string{"docs/scan/getting-started.md"}); tests != "" {
 		t.Errorf("a change to a page no documentation test reads runs %q", tests)
 	}
 }

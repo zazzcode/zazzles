@@ -219,7 +219,8 @@ operation protocols leave out `injection_protection`, which the scanner writes i
 Confidence changes no status, count or order. A probability takes part only in the database calls
 described in [How Code Scan decides a result](#how-a-result-is-decided). Use confidence to decide what
 to check first and how hard to look, never to skip or close a finding. The technical section keeps every option probability. The
-[Agent packet](../agent/code-scan-evidence.md#hand-one-item-to-an-implementer) carries the same rows.
+[Agent packet](../agent/code-scan-evidence.md#hand-one-item-to-an-implementer) carries the same rows,
+and the meaning of each answer under `answer_meanings`.
 
 <a id="repair-strategy"></a>
 
@@ -238,6 +239,35 @@ strategy.
 - "also" names up to two other strategies that fit the same record.
 - A Protected or Not Applicable record, and an observation such as an outbound request, has none.
 - A strategy ID that this build does not know, from a report of another build, is shown as written.
+
+The strategies and the families whose findings can name them:
+
+<!-- begin generated repair-strategies: go test ./scan/internal/report -run TestGeneratedLists -update -->
+
+| ID | Title | Families |
+|---|---|---|
+| `bind-values` | Bind outside values apart from the statement | `sql` |
+| `build-structure-in-code` | Build query structure in code | `nosql` |
+| `constrain-the-process-call` | Constrain the process call | `command` |
+| `contain-file-paths` | Contain file paths under a fixed root | `path` |
+| `copy-named-fields` | Copy only named fields | `mass-assignment`, `nosql` |
+| `encode-for-the-output` | Encode for the output context | `xss` |
+| `enforce-the-field-policy` | Enforce the field policy on the server | `input-validation` |
+| `escape-or-compare-patterns` | Escape patterns or compare plain values | `nosql` |
+| `guard-object-keys` | Keep outside keys away from object prototypes | `pollution` |
+| `hide-account-existence` | Answer the same whether an account exists | `account` |
+| `keep-secrets-out-of-output` | Keep secrets and personal data out of logs and responses | `authorization`, `exposure`, `logging` |
+| `limit-records-to-the-caller` | Limit records and functions to the caller | `authorization` |
+| `map-names-to-a-list` | Map names to a fixed list | `nosql`, `sql` |
+| `parse-plain-data` | Parse outside bytes as plain data | `deserialization` |
+| `protect-account-recovery` | Protect account recovery | `account` |
+| `remove-dynamic-code` | Keep outside values out of evaluated code and expressions | `code`, `nosql` |
+| `restrict-destination` | Restrict where outbound requests and redirects go | `redirect`, `ssrf` |
+| `restrict-stored-files` | Restrict stored upload types and names | `upload` |
+| `secure-the-setting` | Secure the deployed setting | `configuration` |
+| `store-passwords-with-a-slow-hash` | Store passwords with a slow hash | `account` |
+
+<!-- end generated repair-strategies -->
 
 The recommendation is unchanged and stays the short version for a reader. The saved `strategy` field,
 SARIF's `scan.strategy` property and the Agent packet carry the same choice; the
@@ -357,15 +387,30 @@ See [SSRF analysis](analysis/ssrf.md).
 
 ### Current presentation statuses
 
-| JSON status | Display | Placement |
+Each saved status, the label the HTML report shows and the column it counts in.
+
+<!-- begin generated finding-statuses: go test ./scan/internal/report -run TestGeneratedLists -update -->
+
+| Saved value | Label | Column |
 |---|---|---|
-| `confirmed_vulnerability` | Confirmed vulnerability · static analysis | Findings; requires injection-specific judgment and claim evidence |
-| `poor_practice` | Poor practice · remediate | Findings; current rules recognize string-built SQL and executable NoSQL `$where` construction when at least one built-in value has an external origin |
-| `needs_review` | Analysis needs review | Review; e.g. unmodeled document types, unclear validators, unknown APIs |
-| `needs_evidence` | Inconclusive | Review unless a separate deterministic poor-practice conclusion already holds |
-| `supported_potential` | Potential vulnerability · review | Review; preserve the model's answer without presenting it as an established vulnerability |
-| `protected_for_claim` | Protection supported for this claim | Protected, scoped to the named claim |
-| `not_applicable` | Not applicable to this claim | Claim-specific analysis record with its own HTML total and SARIF level `none` |
+| `confirmed_vulnerability` | Confirmed vulnerability · static analysis | Findings |
+| `poor_practice` | Poor practice · remediate | Findings |
+| `needs_review` | Analysis needs review | Review |
+| `needs_evidence` | Inconclusive | Review |
+| `supported_potential` | Potential vulnerability · review | Review |
+| `protected_for_claim` | Protection supported for this claim | Protected |
+| `not_applicable` | Not applicable to this claim | Not Applicable |
+
+<!-- end generated finding-statuses -->
+
+- `confirmed_vulnerability` needs judgment specific to the weakness and the claim's evidence.
+- `poor_practice` comes from a scanner rule, such as string-built SQL or an executable NoSQL `$where`
+  built from at least one value with an outside origin.
+- `needs_review` covers cases such as unmodeled document types, unclear validators and unknown APIs.
+- `needs_evidence` stays in Review unless a separate poor-practice conclusion already holds.
+- `supported_potential` keeps the model's answer without presenting it as an established vulnerability.
+- `protected_for_claim` is scoped to the named claim.
+- `not_applicable` has its own HTML total and SARIF level `none`.
 
 The renderer preserves the evidence-gated scanner judgment; an advisory practice answer alone
 does not establish a vulnerability. See the [analysis rules](analysis/database-injection.md).

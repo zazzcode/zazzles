@@ -16,7 +16,7 @@ project's own code and never stops the work.
 - [08 skills](framework-rebuild/08-skills.md), the paragraph that adds `document-queries.md`: the last starter added the
   same way, with its refresh test.
 - [Testing](../../standards/testing.md) and [docs hygiene](../../standards/docs-hygiene.md).
-- Draft PR #232 adds `.zazz/specifications/agent/source-remediation-workflow/03-team-settings.md` (not yet merged). Its
+- [Team settings](source-remediation-workflow/03-team-settings.md) of the source remediation workflow. Its
   table names `project-preferences.md` as the starter of this slice: how code is written (record access, data layer,
   dependencies and who approves them, validation, tests, style, compatibility), read by every repair agent and the lead.
   Its `remediation-workflow.md` holds runs, drafts and people and is not part of this slice.

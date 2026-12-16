@@ -1,6 +1,6 @@
 # Detection generalization — series index
 
-**Draft for owner review. Nothing here is approved or implemented.**
+**17, 19, 21, 22 and 23 are merged. 20 was closed unmerged. The others are drafts for owner review: not approved, not implemented.**
 
 Ways to improve Code Scan's detection in general, one specification per capability, ordered by expected
 value.

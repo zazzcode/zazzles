@@ -48,7 +48,7 @@ Each item starts when the owner assigns it.
 | Work | Not started |
 |---|---|
 | [Strategy series](../specifications/scan/remediation-strategies/README.md#where-things-stand) | Middleware definitions and the design test |
-| [Source workflow](../specifications/agent/source-remediation-workflow/README.md#slices) | The installed workflow guide, after the design test, and the page for owners |
+| [Source workflow](../specifications/agent/source-remediation-workflow/README.md#slices) | The installed workflow guide, after the design test, with the [open points of the review log](../specifications/agent/source-remediation-workflow/README.md#what-spec-04-must-add), and the page for owners |
 
 <a id="detection-plan"></a>
 
@@ -153,7 +153,7 @@ Pull request 225 also carries the commits of 213 to 222, which were closed and n
 | Functionality | Pull requests | Reference |
 |---|---|---|
 | Audit for npm, pnpm, Python and Composer, with advisory data from OSV, NVD, KEV and EPSS | [#59](https://github.com/zazzcode/zazzles/pull/59), [#60](https://github.com/zazzcode/zazzles/pull/60), [#62](https://github.com/zazzcode/zazzles/pull/62), [#63](https://github.com/zazzcode/zazzles/pull/63) | [Audit guide](../../docs/audit/README.md) |
-| Update candidates, digest, queries, workspaces, comparison, runtime lifecycle | [#70](https://github.com/zazzcode/zazzles/pull/70) to [#148](https://github.com/zazzcode/zazzles/pull/148) | [Audit series](../specifications/audit/README.md) |
+| Update candidates, digest, queries, workspaces, comparison, runtime lifecycle | [#70](https://github.com/zazzcode/zazzles/pull/70) to [#148](https://github.com/zazzcode/zazzles/pull/148), [#159](https://github.com/zazzcode/zazzles/pull/159) | [Audit series](../specifications/audit/README.md) |
 | Signed dependency workflow, installer, review units | [#66](https://github.com/zazzcode/zazzles/pull/66) to [#147](https://github.com/zazzcode/zazzles/pull/147) | [Framework contracts](../specifications/agent/README.md) |
 
 <a id="future-capability-branches"></a>
@@ -165,8 +165,8 @@ These are goals, not approved work. Where the detection plan covers one, that pl
 
 | Goal | What remains |
 |---|---|
-| Scope of MongoDB queries | Who may reach the chosen record: specifications [1](../specifications/scan/document-scope-1-filter-facts.md), [2](../specifications/scan/document-scope-2-authorization.md) and [3](../specifications/scan/document-scope-3-filter-peers.md), not implemented |
-| Evidence for repair agents | Operand positions, protection forms for each finding, other callers, route usage: the open slices of the [series](../specifications/scan/remediation-evidence/README.md) |
+| Scope of MongoDB queries | Who may reach the chosen record: specifications [1](../specifications/scan/document-scope-1-filter-facts.md), [2](../specifications/scan/document-scope-2-authorization.md) and [3](../specifications/scan/document-scope-3-filter-peers.md), stopped; a new attempt needs a [new proposal](../specifications/scan/remediation-strategies/README.md#effect-on-earlier-work) |
+| Evidence for repair agents | Other callers, route usage, repair inventory: the open slices of the [series](../specifications/scan/remediation-evidence/README.md). Operand positions are [parked](../specifications/scan/remediation-strategies/README.md#effect-on-earlier-work) |
 | Drupal | Routes and render arrays ([phase 9](../specifications/scan/architecture-phase-9-drupal.md)) |
 | Authorization and mass assignment | Symfony voters, custom authenticators, forms and the serializer; ownership in plain PHP |
 | Upload adapters | `express-fileupload` and Starlette |

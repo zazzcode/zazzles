@@ -236,8 +236,8 @@ The product should explain findings by inbound route and source-to-use graph, se
 validation from sink/API semantics and proposing multiple complementary improvements. A valid email
 format does not establish SQL parameter separation. Keep the canonical internal evidence model and
 provide the bounded SARIF 2.1.0 export; see [report design](architecture/reporting-and-sarif.md).
-After the code-path foundation, add [SCA dependency auditing](architecture/sca-design.md) using
-language/package-manager tools, with advisory evidence separate from reachability.
+Dependency Audit ([design](architecture/sca-design.md)) uses language and package-manager tools and keeps advisory
+evidence separate from reachability.
 
 ## Delivery and evidence
 

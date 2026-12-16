@@ -1,6 +1,6 @@
 # Detection generalization — series contract
 
-**Draft for owner review. Nothing here is approved or implemented.**
+**State:** the [series index](README.md#1-index) names the merged specifications. The others are drafts, not approved.
 
 This document owns what the specifications of the series share: the rules, the gates, the held-out protocol
 and the stop procedure. Each capability has its own specification, small enough to implement, test, review

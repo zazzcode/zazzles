@@ -86,7 +86,8 @@ removal of the judge limit ([no hard caps](../../scan/no-judge-cap.md)). Not in 
 
 ## What spec 04 must add
 
-From the review of this series. 04 is merged. Compare it with these points before slice 3 starts.
+From the review of this series. 04 is merged without points 1, 3 and 4. Instead of 1, its log has an ID
+and records its directory. Before slice 3 starts, decide on these three and check 2 and 5.
 
 1. **Repository identity (B4).** `review init` records the repository identity in the log, and every command refuses a
    log of another repository.

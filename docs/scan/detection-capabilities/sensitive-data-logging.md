@@ -61,7 +61,8 @@ harmless, in the source of the line itself:
 
 - a fixed text or number: `"sent"`, `5`
 - a length or a comparison of any value: `len(url)`, `url == ""`, `$made === 'a'`, `made.length`
-- the host, port or scheme of a configured address, such as `urlparse(url).hostname`
+- the host, port or scheme of a configured address, such as `urlparse(url).hostname`, when Code Scan sees no use of that address. With a recognized
+  use, such as `requests.post(url)`, the line is in Review
 - in PHP, a hash such as `md5($url)` or `hash('sha256', $key)`
 - these joined or formatted, also in a list or dictionary that stands in the line: `f"{len(key)} of {5}"`, `{"n": len(key)}`
 - a name that is set only once, to one of these: `n = len(key)`, `VERSION = "1.2"`, the counter of `for attempt in range(3)`, and in JavaScript
@@ -80,7 +81,8 @@ In Python, `log.exception("failed, key length %s", len(key))` and `exc_info=True
 text of the exception, for example the address of a failed request.
 
 **What a logger was made with counts too**, because each of its lines can write it. `pino({ base: { hook } })`, `log.child({ token })` and
-`logging.getLogger(name)` with an unknown name put their lines in Review. So does a logger whose options are not visible where it is made.
+`logging.getLogger(name)` with an unknown name put their lines in Review. In Python the call that makes the logger has to be in the same
+file, so lines of `app.logger` and of `from loguru import logger` are in Review as well.
 
 <a id="python-loggers"></a>
 
@@ -140,11 +142,9 @@ The values of `LOG-N06`, `LOG-N07` and `LOG-N08` give no record of their own. Be
 
 **A line can still be Protected by mistake** when it writes the length of a secret, and also:
 
-- in Python, a value in `structlog.contextvars` or in `logger.configure(extra=...)` of `loguru`
-- in JavaScript and TypeScript, a value that a `format` function of `winston` or a `timestamp` function of `pino` adds, or that a logger gets after
-  it is made, with `setBindings`, `log.defaultMeta = ...` or `winston.configure(...)`
-- in PHP, a value that a processor of Monolog adds
-- in all languages, a constant of the file that another file sets again
+- the logger is configured or changed after it was made, or a function that formats or sends its lines adds a value. Examples:
+  `structlog.contextvars`, `logging.basicConfig(format=...)`, `setBindings` of `pino`, a `format` function of `winston`, a processor of Monolog
+- code outside the file changes what a name in the line means, such as a constant that another file sets again
 
 The record of a request field speaks of that field only: `log.info("%s %s", url, len(request.form["email"]))` can be Protected for the email.
 

@@ -26,6 +26,8 @@ type Binding struct {
 	// Scope is the kind of the innermost scope around it, From and To its range.
 	Scope    string
 	From, To uint
+	// inner marks an occurrence that binds a name of the function around it only.
+	inner bool
 }
 
 // BindingForms names the node kinds of a language.
@@ -36,6 +38,9 @@ type BindingForms struct {
 	Through map[string]bool
 	// Reads reports whether a name at this field of a node of this kind is only read.
 	Reads func(parent, field string) bool
+	// Inner reports whether a name at this field, in a function, is a name of that
+	// function for sure, such as a parameter. It says nothing about the file.
+	Inner func(parent, field string) bool
 }
 
 // NewBindings walks a file once.
@@ -59,7 +64,7 @@ func NewBindings(root *sitter.Node, src []byte, forms BindingForms) *Bindings {
 				field = cursor.FieldName()
 			}
 			if forms.Names[kind] && !forms.Reads(holder, field) {
-				scope.At, scope.Parent, scope.Field = n.StartByte(), parent, field
+				scope.At, scope.Parent, scope.Field, scope.inner = n.StartByte(), parent, field, inFunction && forms.Inner(holder, field)
 				name := n.Utf8Text(src)
 				b.names[name] = append(b.names[name], scope)
 			}
@@ -86,7 +91,8 @@ func NewBindings(root *sitter.Node, src []byte, forms BindingForms) *Bindings {
 
 // Once returns the binding of a name that is read at a place, when it is the only
 // one: in the outermost function around the place or, when that does not bind
-// the name, in the whole file. The place has to be in the scope of the binding.
+// the name, in the file without the names of other functions. The place has to be
+// in the scope of the binding.
 func (b *Bindings) Once(name string, at uint) *Binding {
 	all := b.names[name]
 	var local []Binding
@@ -98,11 +104,33 @@ func (b *Bindings) Once(name string, at uint) *Binding {
 			}
 		}
 	}
-	if len(local) == 0 {
-		local = all
-	}
-	if len(local) != 1 || at < local[0].From || at >= local[0].To || local[0].At < b.open {
+	one := b.InFile(name)
+	if len(local) == 1 && local[0].At >= b.open {
+		one = &local[0]
+	} else if len(local) > 0 {
 		return nil
 	}
-	return &local[0]
+	if one == nil || at < one.From || at >= one.To {
+		return nil
+	}
+	return one
 }
+
+// InFile returns the binding of a name outside the functions, when it is the only
+// one that is not a name of a function alone.
+func (b *Bindings) InFile(name string) *Binding {
+	var one *Binding
+	for i, x := range b.names[name] {
+		if x.inner {
+			continue
+		}
+		if one != nil || x.At < b.open {
+			return nil
+		}
+		one = &b.names[name][i]
+	}
+	return one
+}
+
+// Bound reports whether the file binds the name anywhere in sight.
+func (b *Bindings) Bound(name string) bool { return len(b.names[name]) > 0 }

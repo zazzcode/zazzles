@@ -71,10 +71,7 @@ func (m *sourceModule) visiblyHarmless(n *sitter.Node, paths parse.Configuration
 // constant returns the value of a name that is read at n, when one const
 // declaration in the function around it, or in the file, is all that binds it.
 func (m *sourceModule) constant(n *sitter.Node) *sitter.Node {
-	if m.names == nil {
-		m.names = parse.NewBindings(m.tree.RootNode(), m.src, jsBindingForms)
-	}
-	b := m.names.Once(n.Utf8Text(m.src), n.StartByte())
+	b := m.nameBindings().Once(n.Utf8Text(m.src), n.StartByte())
 	if b == nil || b.Parent.Kind() != "variable_declarator" || b.Field != "name" {
 		return nil
 	}
@@ -83,6 +80,14 @@ func (m *sourceModule) constant(n *sitter.Node) *sitter.Node {
 		return nil
 	}
 	return b.Parent.ChildByFieldName("value")
+}
+
+// nameBindings returns the bindings of the names of the file, read once.
+func (m *sourceModule) nameBindings() *parse.Bindings {
+	if m.names == nil {
+		m.names = parse.NewBindings(m.tree.RootNode(), m.src, jsBindingForms)
+	}
+	return m.names
 }
 
 var jsBindingForms = parse.BindingForms{
@@ -96,14 +101,27 @@ var jsBindingForms = parse.BindingForms{
 		case "arguments", "binary_expression", "unary_expression", "ternary_expression", "template_substitution", "member_expression", "subscript_expression",
 			"call_expression", "new_expression", "pair", "return_statement", "spread_element", "await_expression", "expression_statement", "if_statement",
 			"while_statement", "do_statement", "switch_statement", "switch_case", "computed_property_name", "as_expression", "satisfies_expression",
-			"non_null_expression", "export_specifier", "throw_statement":
+			"non_null_expression", "export_specifier", "throw_statement", "yield_expression", "sequence_expression", "type_query":
 			return true
-		case "variable_declarator":
+		case "variable_declarator", "required_parameter", "optional_parameter", "public_field_definition", "field_definition", "export_statement":
 			return field == "value"
 		case "assignment_expression", "augmented_assignment_expression", "for_in_statement", "assignment_pattern":
 			return field == "right"
 		case "arrow_function":
 			return field == "body"
+		}
+		return false
+	},
+	Inner: func(parent, field string) bool {
+		switch parent {
+		case "formal_parameters":
+			return true
+		case "required_parameter", "optional_parameter":
+			return field == "pattern"
+		case "arrow_function":
+			return field == "parameter"
+		case "variable_declarator":
+			return field == "name"
 		}
 		return false
 	},
@@ -143,7 +161,7 @@ func (s *moduleSet) harmlessLogger(m *sourceModule, n *sitter.Node, depth int) b
 }
 
 func (s *moduleSet) harmlessLoggerName(m *sourceModule, name string, depth int) bool {
-	if bindingReassigned(m, name) {
+	if bindingReassigned(m, name) || depth > 0 && renamedExport(m, name) || m.nameBindings().InFile(name) == nil && name != "console" {
 		return false
 	}
 	value := unwrapTS(topVariable(m, name))
@@ -175,7 +193,8 @@ func (m *sourceModule) harmlessLoggerOptions(n *sitter.Node) bool {
 	n = unwrapTS(n)
 	if n.Kind() == "call_expression" { // pino(pino.destination(1)) has no options
 		fn := n.ChildByFieldName("function")
-		return fn.Kind() == "member_expression" && (memberName(m, fn) == "destination" || memberName(m, fn) == "transport")
+		return fn.Kind() == "member_expression" && (memberName(m, fn) == "destination" || memberName(m, fn) == "transport") &&
+			m.imports[fn.ChildByFieldName("object").Utf8Text(m.src)].module == "pino"
 	}
 	if n.Kind() != "object" {
 		return false
@@ -191,4 +210,21 @@ func (m *sourceModule) harmlessLoggerOptions(n *sitter.Node) bool {
 		}
 	}
 	return true
+}
+
+// renamedExport reports export { other as name }: the importer does not get the
+// value that this file calls name.
+func renamedExport(m *sourceModule, name string) bool {
+	root := m.tree.RootNode()
+	for i := uint(0); i < root.NamedChildCount(); i++ {
+		for j := uint(0); j < root.NamedChild(i).NamedChildCount(); j++ {
+			clause := root.NamedChild(i).NamedChild(j)
+			for k := uint(0); clause.Kind() == "export_clause" && k < clause.NamedChildCount(); k++ {
+				if alias := clause.NamedChild(k).ChildByFieldName("alias"); alias != nil && alias.Utf8Text(m.src) == name {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }

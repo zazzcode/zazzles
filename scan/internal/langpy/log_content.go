@@ -17,7 +17,7 @@ type pyLine struct {
 // pyCallOptions are named arguments of a log call that it does not write.
 var pyCallOptions = map[string]bool{"exc_info": true, "stack_info": true, "stacklevel": true}
 
-func (l pyLine) visiblyHarmless(call *sitter.Node, levelArgument, packaged bool) bool {
+func (l pyLine) visiblyHarmless(call *sitter.Node, levelArgument bool) bool {
 	m := l.f.module
 	fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
 	if args == nil || args.Kind() != "argument_list" || l.writesTraceback(call) {
@@ -48,7 +48,7 @@ func (l pyLine) visiblyHarmless(call *sitter.Node, levelArgument, packaged bool)
 			return false
 		}
 	}
-	return fn.Kind() == "identifier" || l.harmlessLogger(pyField(fn, "object"), packaged, 0)
+	return fn.Kind() == "identifier" || l.harmlessLogger(pyField(fn, "object"), 0)
 }
 
 // harmless reports a literal, a length, a comparison, a recorded part of an address
@@ -82,7 +82,7 @@ func (l pyLine) harmless(n *sitter.Node, names int) bool {
 		return l.paths.FactAt(parse.Span(m.file, n))
 	case "identifier":
 		name := pyText(m, n)
-		if (name == "__name__" || name == "__file__") && l.f.builtin(name) {
+		if (name == "__name__" || name == "__file__") && l.builtin(name) {
 			return true
 		}
 		b := l.once(n)
@@ -94,7 +94,7 @@ func (l pyLine) harmless(n *sitter.Node, names int) bool {
 			return l.harmless(b.Parent.ChildByFieldName("right"), names+1)
 		case "for_statement":
 			right := b.Parent.ChildByFieldName("right")
-			return right != nil && right.Kind() == "call" && pyText(m, right.ChildByFieldName("function")) == "range" && l.f.builtin("range")
+			return right != nil && right.Kind() == "call" && pyText(m, right.ChildByFieldName("function")) == "range" && l.builtin("range")
 		}
 	case "call":
 		fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
@@ -115,9 +115,9 @@ func (l pyLine) harmless(n *sitter.Node, names int) bool {
 		}
 		switch name := pyText(m, fn); {
 		case name == "len" || name == "bool" || name == "isinstance":
-			return l.f.builtin(name)
+			return l.builtin(name)
 		case name == "str":
-			return l.f.builtin(name) && arguments()
+			return l.builtin(name) && arguments()
 		case fn.Kind() == "attribute" && pyText(m, fn.ChildByFieldName("attribute")) == "format":
 			object := fn.ChildByFieldName("object")
 			return object.Kind() == "string" && l.harmless(object, names) && arguments()
@@ -128,31 +128,22 @@ func (l pyLine) harmless(n *sitter.Node, names int) bool {
 	return false
 }
 
-// harmlessLogger checks that the making of a logger is visible, and that it got
-// only harmless values: each of its lines can write them. The default format of
-// the module logging writes the name of the logger.
-func (l pyLine) harmlessLogger(n *sitter.Node, packaged bool, names int) bool {
+// harmlessLogger checks that the call which makes a logger is in this file, and
+// that the logger got only harmless values: each of its lines can write them. The
+// default format of the module logging writes the name of the logger. How an
+// attribute (app.logger) or an imported logger was made is not read.
+func (l pyLine) harmlessLogger(n *sitter.Node, names int) bool {
 	if n == nil || names > 4 {
 		return false
 	}
 	m := l.f.module
 	switch n.Kind() {
-	case "attribute":
-		return packaged // the attribute logger of an application or a package
 	case "identifier":
 		if l.f.qualified(pyText(m, n)) == "logging" {
 			return true
 		}
 		b := l.once(n)
-		if b == nil {
-			return false
-		}
-		switch b.Parent.Kind() {
-		case "dotted_name", "aliased_import":
-			return true
-		case "assignment":
-			return b.Field == "left" && l.harmlessLogger(b.Parent.ChildByFieldName("right"), packaged, names+1)
-		}
+		return b != nil && b.Field == "left" && b.Parent.Kind() == "assignment" && l.harmlessLogger(b.Parent.ChildByFieldName("right"), names+1)
 	case "call":
 		fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
 		if args.Kind() != "argument_list" {
@@ -172,18 +163,27 @@ func (l pyLine) harmlessLogger(n *sitter.Node, packaged bool, names int) bool {
 			}
 		}
 		made := l.f.installed(fn)
-		return made == "logging.getLogger" || makesPackageLogger(made) || l.harmlessLogger(pyField(fn, "object"), packaged, names+1)
+		return made == "logging.getLogger" || makesPackageLogger(made) || l.harmlessLogger(pyField(fn, "object"), names+1)
 	}
 	return false
 }
 
-// once returns the one binding of a name that is read at n.
-func (l pyLine) once(n *sitter.Node) *parse.Binding {
+// bindings returns the bindings of the names of the file, read once.
+func (l pyLine) bindings() *parse.Bindings {
 	m := l.f.module
 	if m.names == nil {
 		m.names = parse.NewBindings(m.tree.RootNode(), m.src, pyBindingForms)
 	}
-	b := m.names.Once(pyText(m, n), n.StartByte())
+	return m.names
+}
+
+// builtin reports a builtin whose name this file binds nowhere.
+func (l pyLine) builtin(name string) bool { return l.f.builtin(name) && !l.bindings().Bound(name) }
+
+// once returns the one binding of a name that is read at n.
+func (l pyLine) once(n *sitter.Node) *parse.Binding {
+	m := l.f.module
+	b := l.bindings().Once(pyText(m, n), n.StartByte())
 	if b == nil || b.Scope == "class_definition" || b.Scope == "module" && m.bindingIndex().dynamic {
 		return nil // a name in a class body is no name of its methods; globals() can set one of the module
 	}
@@ -200,14 +200,25 @@ var pyBindingForms = parse.BindingForms{
 		switch parent {
 		case "argument_list", "binary_operator", "boolean_operator", "comparison_operator", "not_operator", "unary_operator", "interpolation",
 			"conditional_expression", "return_statement", "set", "pair", "subscript", "slice", "if_statement",
-			"elif_clause", "while_statement", "assert_statement", "attribute", "call", "keyword_argument":
+			"elif_clause", "while_statement", "assert_statement", "attribute", "call", "keyword_argument", "yield", "list_splat", "expression_statement":
 			return true
 		case "assignment", "augmented_assignment", "for_statement", "for_in_clause":
 			return field == "right"
-		case "named_expression":
+		case "named_expression", "default_parameter", "typed_default_parameter":
 			return field == "value"
 		case "lambda":
 			return field == "body"
+		}
+		return false
+	},
+	Inner: func(parent, field string) bool {
+		switch parent {
+		case "parameters", "lambda_parameters", "typed_parameter":
+			return true
+		case "default_parameter", "typed_default_parameter":
+			return field == "name"
+		case "assignment": // a name that is global there has one more occurrence
+			return field == "left"
 		}
 		return false
 	},

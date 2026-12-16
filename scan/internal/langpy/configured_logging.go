@@ -48,7 +48,7 @@ func (f *pythonFlow) configuredLogEmission(n *sitter.Node, levelArgument bool, l
 	if len(paths) == 0 {
 		return
 	}
-	if !paths.WritesContent() && !(pyLine{f, paths}).visiblyHarmless(n, levelArgument, logger.binding == pyPackageLogger) {
+	if !paths.WritesContent() && !(pyLine{f, paths}).visiblyHarmless(n, levelArgument) {
 		f.configuredLogs.UnknownContent(id)
 	}
 	sink := m.evidence("log_sink_candidate", n)

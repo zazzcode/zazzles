@@ -217,9 +217,11 @@ func TestLogOfAnUnknownValueBesideAFact(t *testing.T) {
 		{"entry of a list with a length", "const x = [made, key.length]; console.info(x[0], key.length)", false},
 		{"key that is computed", "console.info({ [made]: 1 }, key.length)", false},
 		{"prefix of a logger", "prefixed.info('sent ' + key.length)", false},
+		{"options that another package makes", "routed.info('sent ' + key.length)", false},
 		{"prefix of a child logger", "renamed.info('sent ' + key.length)", false},
 		{"options of a logger that can change", "late.info('sent ' + key.length)", false},
 
+		{"host of an address", "console.info(new URL(process.env.HOOK).hostname, key.length)", true},
 		{"local length", "const n = key.length; console.info(`${n}`, { n })", true},
 		{"length among two choices", "console.info(made === 'a' ? key.length : 0)", true},
 
@@ -244,7 +246,7 @@ const logger = winston.createLogger({});
 const base = pino({ level: process.env.LEVEL }), child = base.child({ hook: process.env.HOOK }), named = base.child({ module: 'a' });
 const based = pino({ base: { hook: process.env.HOOK } }), meta = winston.createLogger({ defaultMeta: { hook: process.env.HOOK } });
 const prefixed = pino({ msgPrefix: process.env.HOOK }), renamed = base.child({}, { msgPrefix: process.env.HOOK });
-const options = { level: 'info' }, late = pino(options);
+const options = { level: 'info' }, late = pino(options), routed = pino(_.transport({ base: made }));
 options.base = { hook: process.env.HOOK };
 const WEEK = 60 * 60 * 24 * 7;
 const URLS = { a: process.env.HOOK }, VERSION = '1.2', LIMIT = 5;
@@ -255,6 +257,7 @@ class S { static url = process.env.HOOK }
 function stored() { return made }
 function fixed() { return 'x' }
 function note(x) { console.info(x) }
+function other(VERSION, n = LIMIT) { return n }
 const app = express();
 app.post('/event', (req, res) => {
   const key = process.env.API_KEY;
@@ -303,6 +306,7 @@ func TestLoggerThatAnotherFileMakes(t *testing.T) {
 		{"logger with a value", "import { log } from './log';", "import pino from 'pino'; " + given, "", false},
 		{"logger that is exported again", "import { log } from './log';", "import { log } from './base'; export { log };", "import pino from 'pino'; " + given, false},
 		{"child of an imported logger", "import { log as base } from './log'; const log = base.child({ module: 'a' });", "import pino from 'pino'; " + given, "", false},
+		{"logger that is exported under another name", "import { log } from './log';", "import pino from 'pino'; const log = pino(); const other = pino({ base: { hook: process.env.HOOK } }); export { other as log };", "", false},
 		{"package with require", "const log = require('winston');", "", "", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

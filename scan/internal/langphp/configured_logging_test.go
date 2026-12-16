@@ -144,6 +144,7 @@ func TestLogOfAnUnknownValueBesideAFact(t *testing.T) {
 		{"name that finally sets", `$x = 'a'; try { load(); } finally { $x = load(); } error_log($x . strlen($key));`, false},
 		{"own function with the name of a builtin", `error_log(\App\strlen($made) . strlen($key));`, false},
 
+		{"host of an address", `error_log(parse_url(getenv('HOOK'), PHP_URL_HOST) . strlen($key));`, true},
 		{"format of known parts", `error_log(sprintf('%d of %s', strlen($key), 'a'));`, true},
 		{"hash of the key", `error_log('a' . hash('sha256', $key));`, true},
 

@@ -42,7 +42,8 @@ JavaScript records the last one in Review, with the gap `log_request_container`.
    - text, a number, a truth value or nothing: `"sent"`, `5`, `True`, `None`;
    - a length, a comparison, or a truth value of any value: `len(url)`, `url == ""`, `not url`, `strlen($url)`, `url.length`;
    - the host, port or scheme of an address, where the flow has recorded that projection: `urlparse(url).hostname`. A part of any other object
-     does not count, also when the object was made with a length: `vault.open(len(key)).token`;
+     does not count, also when the object was made with a length: `vault.open(len(key)).token`. When the address itself is sent in a
+     recognized way, its host is recorded as a part of a configured address, and the line stays in Review as before;
    - in PHP, a hash that the flow records as a fact of its argument: `md5($url)`, `crc32($key)`, `hash('sha256', $key)`;
    - these joined, formatted, put in a list or dictionary in the line itself, or chosen by a condition: `f"{len(key)} of {5}"`,
      `"a" if url else "b"`, `{"n": len(key)}`. `str`, `json.dumps`, `String`, `JSON.stringify`, `sprintf` and `json_encode` of them count too;
@@ -58,14 +59,16 @@ JavaScript records the last one in Review, with the gap `log_request_container`.
 
    **A name is set once** when each of its occurrences in the function, apart from one plain assignment, is in a place that only
    reads it. The list holds the places that read (an argument, an operand, a condition), so a form that is not in the list counts as a second
-   write. A name that the function does not set is checked in the same way in the whole file. `parse.Bindings` holds the occurrences,
+   write. A name that the function does not set is checked in the same way in the
+   file, without the names that belong to other functions, such as their parameters. A builtin such as `len` counts only when the file binds its name nowhere. `parse.Bindings` holds the occurrences,
    read once for each file. In JavaScript and TypeScript only `const` counts. **In PHP no variable counts**: a function can change
    its argument, and `extract`, `$$x` and an included file can set any variable.
 
    **What a logger is made with is content of each of its lines**: the name in `getLogger(name)`, `bind`, `new` and `get_logger(token=…)` in Python;
-   in JavaScript `child({…})` and the options of `pino(…)` and `createLogger(…)`. The making has to be visible, also through files that
-   pass the logger on, and harmless. Options that a line does not write, such as `level` and `transports`, may hold any value. They are a
-   list, and an option that is not in it has to be harmless. `format` and `timestamp` are in it, see the limits.
+   in JavaScript `child({…})` and the options of `pino(…)` and `createLogger(…)`. The call that makes the logger has to be read, and what it
+   gets has to be harmless. In Python the call is in the same file, so a line of `app.logger`, of `from loguru import logger` or of any
+   other logger that is an attribute or an import stays in Review. In JavaScript the making is also read in a file that exports the logger. Options
+   that a line does not write, such as `level` and `transports`, may hold any value. Each other option has to be harmless.
 
    The level of a winston call is content, because the line writes it. Options of the call in Python (`level`, `stack_info`, `stacklevel`, `file` and `flush` of `print`) are no content. **A traceback is**:
    `log.exception(...)`, also as `from logging import exception`, a true `exc_info`, and `opt(exception=…)` of loguru write the text of the exception, for example the address of a
@@ -116,10 +119,11 @@ libraries. Asking the decision model "is this object a logger?" would find more.
   [objects](detection-parity/package-1-following-code/07-bindings-and-objects.md) and
   [visible stops](detection-parity/package-1-following-code/04-visible-stops.md). A log call there can be missed. After rule 1, a send there
   cannot make another record Protected.
-- **A record can still be Protected beside a raw secret** that the line does not show. Python: `structlog.contextvars` and
-  `logger.configure(extra=…)`. JavaScript: a function given as `format` or `timestamp`, and `setBindings`, `log.defaultMeta = …` or `winston.configure(…)` that give
-  values to a logger later. PHP: a processor of Monolog. An own class can also change what `==` or `len` returns, and another file can set a constant of this one
-  (`config.LIMIT = …`).
+- **A record can still be Protected beside a raw secret** that neither the line nor the making of its logger shows:
+  - a logger that is configured or changed after it was made, or by functions that format or send its lines. Examples: `structlog.contextvars`,
+    `logging.basicConfig(format=…)`, `log.name = …`, `setBindings`, a `format` function of winston, a processor of Monolog;
+  - code that changes what `==`, `len` or a constant of this file means from outside it: an own class, another file (`config.LIMIT = …`), a star
+    import that brings its own `len`.
 - **The price: more lines in Review**, also harmless ones. Examples: `uuid.uuid4()`, `time.time()`, `response.status_code`, a request field, a parameter
   of a helper that logs, the result of a project function, a dictionary that is built before the line, a counter of `while`, each variable
   in PHP. The decision model gets a question for these lines in the next change; without the model they stay in Review.
@@ -171,3 +175,7 @@ statement about a form is checked with a small scan first.
   the recorded parts of an address count now. A logger has to be visibly harmless, where before only named options were looked at. The level
   of winston is content. `getLogger(name)`, an imported `exception`, a logger that a file passes on, `require('winston')` and an own `strlen` in a
   PHP namespace are covered by tests.
+- 2026-12-16, after review 4: a Python logger is harmless only when the call that makes it is read in the file; before, an attribute or imported
+  logger counted without a look. A name of a builtin that the file binds in any form is no builtin. Parameters of other functions and default
+  values no longer make a constant unknown. The limits name one cause each, not a list of forms.
+  Random handlers, executed, with three generators: 0 of about 2,100 Protected records on a line that wrote a secret.

@@ -40,6 +40,14 @@ Begin each detailed slice with its reason before describing its scope or impleme
 For each full deliverable use the applicable `spec-builder` workflow and template. Label
 outlines separately and say what evidence is needed before expanding them.
 
+## User documentation
+
+{{Which existing instructions will become misleading? For each user-facing slice name
+the guide, the question it must answer and the walkthrough that proves a reader can
+follow it. Explain what the product shows, why it matters and what remains unknown.
+Schedule the update with the behavior it describes. Omit this section for work with
+no change to the user experience or public interfaces.}}
+
 ## Shared design and decisions
 
 {{Link the authoritative design. Identify the owner of each shared rule and the first

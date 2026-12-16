@@ -93,6 +93,10 @@ production performance or accessibility.
   first slice that owns each shared contract and how later slices preserve it.
 - Follow the repository's PR sizing and review rules. Keep documentation review separate
   from the future implementation map. A single documentation PR may describe many slices.
+- When users will see a change, name the public guides and the slice that will update
+  each one. Explain what users will see, why it matters, what to do next and the limits
+  of the result. Include a named check that follows the instructions against actual
+  output. Keep the current guides accurate until the corresponding change ships.
 - For a data change trace the writer, every reader, validation, old and missing data,
   invalid and future versions, and any user or machine output. Give an example at the
   boundary where meaning could be lost. Test disagreement between consumers.

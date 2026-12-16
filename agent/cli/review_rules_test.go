@@ -59,7 +59,7 @@ func TestReviewLogStart(t *testing.T) {
 			t.Errorf("report top omits %q:\n%s", want, head)
 		}
 	}
-	if !strings.Contains(report, "attempts before this log are unknown") || !strings.Contains(report, "May agents try again?") {
+	if !strings.Contains(report, "Attempts made before this log began are unknown.") || !strings.Contains(report, "May agents try again") {
 		t.Errorf("items do not say that earlier attempts are unknown:\n%s", report)
 	}
 }

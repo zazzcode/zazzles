@@ -35,7 +35,12 @@ type store struct {
 	raw   [][]byte
 	size  int64
 	now   func() time.Time
+	// notice tells the caller that load removed the bytes of an unfinished write.
+	notice string
 }
+
+// writeLine writes one encoded line; tests replace it to make a write fail.
+var writeLine = func(f *os.File, b []byte) (int, error) { return f.Write(b) }
 
 type head struct {
 	Seq    int    `json:"seq"`
@@ -171,8 +176,13 @@ func (s *store) load() error {
 	if len(data) == 0 {
 		return errors.New("damaged log: the log is empty")
 	}
+	var unfinished []byte
 	if data[len(data)-1] != '\n' {
-		return errors.New("damaged log: the last line is cut")
+		end := bytes.LastIndexByte(data, '\n') + 1
+		if end == 0 {
+			return errors.New("damaged log: the last line is cut")
+		}
+		data, unfinished = data[:end], data[end:]
 	}
 	s.size = int64(len(data))
 	prev := zeroDigest
@@ -193,6 +203,9 @@ func (s *store) load() error {
 		s.lines, s.raw = append(s.lines, l), append(s.raw, raw)
 		prev = digest(raw)
 	}
+	if s.lines[0].Dir != s.dir {
+		return fmt.Errorf("damaged log: this log %s was created at %s; a copy cannot be used from another directory", s.lines[0].LogID, s.lines[0].Dir)
+	}
 	h, err := s.readHead()
 	if err != nil {
 		return err
@@ -200,10 +213,36 @@ func (s *store) load() error {
 	last := len(s.lines)
 	switch {
 	case h.Seq == last && h.SHA256 == prev:
-	case h.Seq == last-1 && h.Seq > 0 && h.SHA256 == s.lines[last-1].Prev:
+	case h.Seq == last-1 && h.Seq > 0 && h.SHA256 == s.lines[last-1].Prev && unfinished == nil:
 	default:
+		if unfinished != nil {
+			return errors.New("damaged log: the last line is cut")
+		}
 		return errors.New("damaged log: the head does not match the last line")
 	}
+	if unfinished != nil {
+		return s.dropUnfinished(len(unfinished))
+	}
+	return nil
+}
+
+// dropUnfinished removes the bytes after the line the head names. They have
+// no line end, so their write never completed, its head was never written and
+// no command reported it as done: removing them gives back nothing that was
+// counted.
+func (s *store) dropUnfinished(n int) error {
+	f, err := openRegular(filepath.Join(s.dir, logFile), os.O_WRONLY)
+	if err != nil {
+		return fmt.Errorf("damaged log: %s: %w", logFile, err)
+	}
+	defer f.Close()
+	if err := f.Truncate(s.size); err != nil {
+		return fmt.Errorf("damaged log: cannot remove an unfinished write: %w", err)
+	}
+	if err := f.Sync(); err != nil {
+		return err
+	}
+	s.notice = fmt.Sprintf("removed %d bytes of an unfinished write after line %d; no command had reported it as done", n, len(s.lines))
 	return nil
 }
 
@@ -235,11 +274,14 @@ func (s *store) append(l line) error {
 	if err != nil {
 		return err
 	}
+	if s.size+int64(len(raw))+1 > maxLog {
+		return errors.New("the log would grow past 64 MiB, so nothing was recorded; ask the owner how to continue")
+	}
 	f, err := openRegular(filepath.Join(s.dir, logFile), os.O_WRONLY|os.O_APPEND)
 	if err != nil {
 		return fmt.Errorf("damaged log: %s: %w", logFile, err)
 	}
-	_, werr := f.Write(append(raw, '\n'))
+	_, werr := writeLine(f, append(raw, '\n'))
 	if werr == nil {
 		werr = f.Sync()
 	}

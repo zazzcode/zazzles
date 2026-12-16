@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -25,6 +26,7 @@ const (
 	eventVerified        = "verified"
 	eventAnswer          = "answer"
 	eventReported        = "reported"
+	eventTestFailed      = "test_failed"
 )
 
 const (
@@ -35,8 +37,11 @@ const (
 	maxList      = 32
 )
 
+// by names who wrote a line. Name is optional; without it a verifier and an
+// engineer cannot be told apart.
 type by struct {
 	Role   string `json:"role"`
+	Name   string `json:"name,omitempty"`
 	Branch string `json:"branch"`
 	Commit string `json:"commit"`
 }
@@ -45,6 +50,7 @@ type by struct {
 // read from the application only while its file still has the scanned digest.
 type entry struct {
 	Item           string          `json:"item"`
+	Title          *string         `json:"title"`
 	FindingID      string          `json:"finding_id"`
 	WorkID         string          `json:"work_id"`
 	FindingsSHA256 string          `json:"findings_sha256"`
@@ -130,6 +136,7 @@ type answer struct {
 }
 
 type match struct {
+	Corrects  string   `json:"corrects,omitempty"`
 	Continues string   `json:"continues,omitempty"`
 	Different bool     `json:"different,omitempty"`
 	Declined  []string `json:"declined,omitempty"`
@@ -142,7 +149,11 @@ type line struct {
 	Time      string         `json:"time"`
 	Event     string         `json:"event"`
 	Reason    string         `json:"reason,omitempty"`
+	LogID     string         `json:"log_id,omitempty"`
+	Dir       string         `json:"dir,omitempty"`
+	Scope     string         `json:"scope,omitempty"`
 	Items     []entry        `json:"items,omitempty"`
+	Tests     []string       `json:"tests,omitempty"`
 	AttemptID int            `json:"attempt_id,omitempty"`
 	Result    string         `json:"result,omitempty"`
 	Attempt   *attemptDetail `json:"attempt,omitempty"`
@@ -160,6 +171,7 @@ var (
 	hexDigest = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	commitID  = regexp.MustCompile(`^(?:[0-9a-f]{40}|[0-9a-f]{64})$`)
 	itemID    = regexp.MustCompile(`^item-[1-9][0-9]{0,8}$`)
+	logID     = regexp.MustCompile(`^[0-9a-f]{32}$`)
 )
 
 // text accepts one line of at most max characters: no control or
@@ -172,11 +184,31 @@ func text(s string, max int, multiline bool) error {
 		if r == '\n' && multiline {
 			continue
 		}
-		if r < 0x20 || r == 0x7f || r >= 0x80 && r < 0xa0 || r >= 0x202a && r <= 0x202e || r >= 0x2066 && r <= 0x2069 || r == 0x200e || r == 0x200f {
+		if hidden(r) {
 			return errors.New("text holds a control character")
 		}
 	}
 	return nil
+}
+
+// hidden reports control, invisible and direction-changing characters, which
+// are refused in requests and escaped from packets before the log and report.
+func hidden(r rune) bool {
+	return r < 0x20 || r == 0x7f || r >= 0x80 && r < 0xa0 || r == 0x061c || r == 0x180e || r >= 0x200b && r <= 0x200f ||
+		r >= 0x2028 && r <= 0x202e || r >= 0x2060 && r <= 0x206f || r == 0xfeff || r >= 0xfff9 && r <= 0xfffb
+}
+
+// visible replaces hidden characters by a written escape such as \u{061C}.
+func visible(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if hidden(r) && r != '\n' {
+			fmt.Fprintf(&b, "\\u{%04X}", r)
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
 }
 
 // relPath accepts a clean relative slash path inside the application.
@@ -199,6 +231,9 @@ func (b *by) valid(roles ...string) error {
 	}
 	if err := text(b.Branch, 255, false); err != nil {
 		return fmt.Errorf("by.branch: %v", err)
+	}
+	if b.Name != "" && text(b.Name, 255, false) != nil {
+		return errors.New("by.name is invalid")
 	}
 	if !commitID.MatchString(b.Commit) {
 		return errors.New("by.commit must be a full lowercase commit ID")
@@ -302,9 +337,10 @@ func (l line) valid() error {
 	has := map[string]bool{"reason": l.Reason != "", "items": len(l.Items) > 0, "attempt_id": l.AttemptID != 0,
 		"result": l.Result != "", "attempt": l.Attempt != nil, "copies": len(l.Copies) > 0, "outcome": l.Outcome != nil,
 		"note": l.Note != nil, "verified": l.Verified != nil, "answer": l.Answer != nil, "match": l.Match != nil,
-		"selected": l.Selected != nil, "by": l.By != nil}
+		"selected": l.Selected != nil, "by": l.By != nil, "log_id": l.LogID != "", "dir": l.Dir != "", "scope": l.Scope != "",
+		"tests": len(l.Tests) > 0}
 	need := map[string][]string{
-		eventStarted:         {"reason", "by"},
+		eventStarted:         {"reason", "log_id", "dir", "by"},
 		eventMatched:         {"items", "match", "by"},
 		eventAttemptStarted:  {"items", "attempt", "copies", "by"},
 		eventAttemptFinished: {"items", "attempt_id", "result", "attempt", "by"},
@@ -313,10 +349,14 @@ func (l line) valid() error {
 		eventVerified:        {"items", "verified", "by"},
 		eventAnswer:          {"items", "answer", "by"},
 		eventReported:        {"selected"},
+		eventTestFailed:      {"items", "tests", "by"},
 	}
 	want, ok := need[l.Event]
 	if !ok {
 		return errors.New("unknown event")
+	}
+	if l.Event == eventAnswer && l.Scope != "" {
+		want = []string{"scope", "answer", "by"}
 	}
 	for k, v := range has {
 		if v != slices.Contains(want, k) {
@@ -345,6 +385,9 @@ func (l line) validParts() error {
 		if l.Reason != "first_log" && l.Reason != "previous_log_lost" {
 			return errors.New("reason must be first_log or previous_log_lost")
 		}
+		if !logID.MatchString(l.LogID) || !filepath.IsAbs(l.Dir) || filepath.Clean(l.Dir) != l.Dir || text(l.Dir, 4096, false) != nil {
+			return errors.New("the first line needs the log ID and the log's directory")
+		}
 		return l.By.valid("engineer", "owner")
 	case eventMatched:
 		m := l.Match
@@ -353,6 +396,9 @@ func (l line) validParts() error {
 		}
 		if m.Different && (text(m.Reason, maxText, false) != nil || len(m.Declined) == 0) {
 			return errors.New("different needs a reason and the declined items")
+		}
+		if m.Corrects != "" && (!m.Different || !slices.Equal(m.Declined, []string{m.Corrects})) {
+			return errors.New("a correction declines exactly the item it corrects")
 		}
 		if m.Continues != "" && (m.Continues != l.Items[0].Item || m.Reason != "" || len(m.Declined) != 0) {
 			return errors.New("continues names the item of the line")
@@ -398,7 +444,17 @@ func (l line) validParts() error {
 			text(a.Words, maxWords, true) != nil || text(a.EnteredBy, 255, false) != nil {
 			return errors.New("an answer needs change, leave or more_attempts, the owner's words and who entered them")
 		}
+		if l.Scope != "" && (l.Scope != "log" || a.Decision == "change") {
+			return errors.New("an answer for the whole log is more_attempts or leave, for the lost-log question only")
+		}
 		return l.By.valid("owner")
+	case eventTestFailed:
+		for _, test := range l.Tests {
+			if err := text(test, maxText, false); err != nil {
+				return err
+			}
+		}
+		return l.By.valid("engineer", "verifier")
 	case eventReported:
 		if *l.Selected < 0 {
 			return errors.New("selected must not be negative")

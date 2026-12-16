@@ -17,9 +17,10 @@ import (
 const reviewSchemaID = "zazzles.agent.review/v1"
 
 var (
-	engineer = map[string]any{"role": "engineer", "branch": "fix/review", "commit": strings.Repeat("a", 40)}
-	verifier = map[string]any{"role": "verifier", "branch": "fix/review", "commit": strings.Repeat("b", 40)}
-	owner    = map[string]any{"role": "owner", "branch": "fix/review", "commit": strings.Repeat("c", 40)}
+	engineer      = map[string]any{"role": "engineer", "branch": "fix/review", "commit": strings.Repeat("a", 40)}
+	verifier      = map[string]any{"role": "verifier", "branch": "fix/review", "commit": strings.Repeat("b", 40)}
+	namedVerifier = map[string]any{"role": "verifier", "name": "second reviewer", "branch": "fix/review", "commit": strings.Repeat("b", 40)}
+	owner         = map[string]any{"role": "owner", "branch": "fix/review", "commit": strings.Repeat("c", 40)}
 )
 
 // reviewRequests collects every request a test sent, with its command, so
@@ -95,7 +96,7 @@ func writeScanPacket(t *testing.T, app, findings string, items ...synthItem) str
 			"entry": map[string]any{"kind": "http", "method": it.method, "path": it.route, "source_path": nil},
 			"operation": map[string]any{"name": "exec", "location": map[string]any{"path": it.file, "file_id": "sf-x",
 				"start_line": it.line, "end_line": it.line, "sha256": sha}},
-			"finding":       map[string]any{"strategy": map[string]any{"primary": "constrain-the-process-call", "also": []any{}, "basis": "kind", "matched": map[string]any{}, "established": false, "reason": nil}},
+			"finding":       map[string]any{"title": synthTitles[it.kind], "strategy": map[string]any{"primary": "constrain-the-process-call", "also": []any{}, "basis": "kind", "matched": map[string]any{}, "established": false, "reason": nil}},
 			"model_answers": []any{map[string]any{"question": "input_control", "answer": "external"}},
 		})
 	}
@@ -161,3 +162,14 @@ func reviewCode(t *testing.T, cmd, dir string, request map[string]any) (int, str
 }
 
 var timestamp = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z`)
+
+// synthTitles are scanner-style titles of the synthetic findings.
+var synthTitles = map[string]any{
+	"command_execution_candidate": "Command injection supported by source analysis",
+	"path_traversal_candidate":    "Path traversal supported by source analysis",
+	"code_injection_candidate":    "Code injection supported by source analysis",
+	"open_redirect_candidate":     "Open redirect needs review",
+	"xss_candidate":               "Cross-site scripting supported by source analysis",
+	"ssrf_candidate":              "Server-side request forgery is poor practice",
+	"sql_injection_candidate":     "SQL injection supported by source analysis",
+}

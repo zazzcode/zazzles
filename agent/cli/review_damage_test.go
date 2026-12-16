@@ -53,19 +53,23 @@ func editFile(t *testing.T, name string, change func([]byte) []byte) {
 
 // TestReviewLogDamaged is AC-4: an absent directory, a missing file, an
 // empty file, a cut line, a removed last line and a changed line are each an
-// error in every command that reads the log. A linked or shared directory is
-// refused too.
+// error in every command that reads the log. A linked or shared directory,
+// and a copy of the log used from another directory, are refused too.
 func TestReviewLogDamaged(t *testing.T) {
 	app := synthApp(t, map[string]string{"src/app.js": appSource})
 	packet := writeSynthPacket(t, app,
 		synthItem{"sc-one", "finding-one", "command_execution_candidate", "confirmed_vulnerability", "GET", "/run", "src/app.js", 3})
-	good := newReviewLog(t, "first_log")
-	runReview(t, 0, "start", good, startRequest(packet, app, "sc-one"))
-	runReview(t, 0, "finish", good, finishRequest(packet, "failed", "sc-one"))
-	runReview(t, 0, "start", good, startRequest(packet, app, "sc-one"))
+	good := func(t *testing.T) string {
+		dir := newReviewLog(t, "first_log")
+		runReview(t, 0, "start", dir, startRequest(packet, app, "sc-one"))
+		runReview(t, 0, "finish", dir, finishRequest(packet, "failed", "sc-one"))
+		runReview(t, 0, "start", dir, startRequest(packet, app, "sc-one"))
+		return dir
+	}
 
 	damages := map[string]func(t *testing.T, dir string) string{
 		"absent directory": func(t *testing.T, dir string) string { return filepath.Join(dir, "missing") },
+		"copied log":       func(t *testing.T, dir string) string { return copyLog(t, dir) },
 		"linked directory": func(t *testing.T, dir string) string {
 			link := filepath.Join(t.TempDir(), "link")
 			if err := os.Symlink(dir, link); err != nil {
@@ -113,7 +117,7 @@ func TestReviewLogDamaged(t *testing.T) {
 	for damage, apply := range damages {
 		for cmd, request := range reviewCommands(packet, app) {
 			t.Run(damage+"/"+cmd, func(t *testing.T) {
-				dir := apply(t, copyLog(t, good))
+				dir := apply(t, good(t))
 				_, msg := runReview(t, 1, cmd, dir, request)
 				if !strings.Contains(msg, "damaged log") && !strings.Contains(msg, "log directory") {
 					t.Fatalf("error does not name the log: %s", msg)

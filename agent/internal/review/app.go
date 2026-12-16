@@ -9,7 +9,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"strconv"
 	"strings"
 
 	"github.com/zazzcode/zazzles/agent/internal/codescan"
@@ -104,10 +103,32 @@ func (a *application) contains(rel, want string) bool {
 	return err == nil && strings.Contains(string(data), want)
 }
 
-// copyFiles copies the named files into DIR/copies/SEQ before the attempt
-// line is written. A crash leaves at most an unreferenced copy that the next
-// start with this number replaces.
-func copyFiles(a *application, dir string, seq int, files []string) ([]copyRef, error) {
+// copyExt is a fixed extension that no scanner reads as source.
+const copyExt = ".review-copy"
+
+// copyPath names a copy by its content digest; the original path is only in
+// the log line, so a scan of a checkout that holds DIR never reads a copy as
+// application code.
+func copyPath(dir, sum string) string { return filepath.Join(dir, copiesDir, sum+copyExt) }
+
+// secretFile reports names that hold credentials: environment files, keys
+// and certificates. They are never copied into the log.
+func secretFile(rel string) bool {
+	base := strings.ToLower(path.Base(rel))
+	if base == ".env" || strings.HasPrefix(base, ".env.") || strings.HasPrefix(base, "id_rsa") || strings.HasPrefix(base, "id_dsa") ||
+		strings.HasPrefix(base, "id_ecdsa") || strings.HasPrefix(base, "id_ed25519") {
+		return true
+	}
+	switch path.Ext(base) {
+	case ".pem", ".key", ".crt", ".cer", ".der", ".p12", ".pfx", ".p8", ".jks", ".keystore", ".gpg", ".asc", ".kdbx":
+		return true
+	}
+	return false
+}
+
+// copyFiles copies the named files into DIR/copies before the attempt line
+// is written. A crash leaves at most a copy that no line names.
+func copyFiles(a *application, dir string, files []string) ([]copyRef, error) {
 	if len(files) == 0 || len(files) > maxCopyFiles {
 		return nil, fmt.Errorf("start names 1 to %d application files to copy", maxCopyFiles)
 	}
@@ -126,13 +147,17 @@ func copyFiles(a *application, dir string, seq int, files []string) ([]copyRef, 
 	if info, err := os.Lstat(base); err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 		return nil, errors.New("damaged log: copies is not a directory")
 	}
-	target := filepath.Join(base, strconv.Itoa(seq))
-	if err := os.RemoveAll(target); err != nil {
-		return nil, err
-	}
 	var refs []copyRef
 	total := 0
+	seen := map[string]bool{}
 	for _, rel := range files {
+		if seen[rel] {
+			return nil, fmt.Errorf("%s is named twice", rel)
+		}
+		seen[rel] = true
+		if secretFile(rel) {
+			return nil, fmt.Errorf("%s may hold credentials and is never copied", rel)
+		}
 		inLog, _ := filepath.Rel(realLog, filepath.Join(realApp, filepath.FromSlash(rel)))
 		if inLog != ".." && !strings.HasPrefix(inLog, ".."+string(filepath.Separator)) {
 			return nil, fmt.Errorf("%s is inside the log directory", rel)
@@ -144,15 +169,33 @@ func copyFiles(a *application, dir string, seq int, files []string) ([]copyRef, 
 		if total += len(data); total > maxCopyBytes {
 			return nil, errors.New("the copies exceed 64 MiB")
 		}
-		dest := filepath.Join(target, filepath.FromSlash(rel))
-		if err := os.MkdirAll(filepath.Dir(dest), 0o700); err != nil {
-			return nil, err
-		}
-		if err := writeNew(dest, data); err != nil {
-			return nil, err
-		}
 		sum := sha256.Sum256(data)
-		refs = append(refs, copyRef{Path: rel, SHA256: hex.EncodeToString(sum[:]), Bytes: int64(len(data))})
+		ref := copyRef{Path: rel, SHA256: hex.EncodeToString(sum[:]), Bytes: int64(len(data))}
+		if err := keepCopy(copyPath(dir, ref.SHA256), data, ref.SHA256); err != nil {
+			return nil, err
+		}
+		refs = append(refs, ref)
 	}
 	return refs, nil
+}
+
+// keepCopy writes a copy unless one with the same content exists already.
+func keepCopy(name string, data []byte, sum string) error {
+	if f, err := openRegular(name, os.O_RDONLY); err == nil {
+		have, rerr := io.ReadAll(io.LimitReader(f, maxAppFile+1))
+		f.Close()
+		if rerr == nil && digest(have) == sum {
+			return nil
+		}
+		if err := os.Remove(name); err != nil {
+			return err
+		}
+	}
+	tmp := name + ".tmp"
+	os.Remove(tmp)
+	if err := writeNew(tmp, data); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	return os.Rename(tmp, name)
 }

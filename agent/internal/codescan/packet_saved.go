@@ -27,8 +27,7 @@ type SavedItem struct {
 	OperationSHA   *string
 	Strategy       json.RawMessage
 	ModelAnswers   json.RawMessage
-	// PacketFindings holds the finding IDs of every item of the saved packet.
-	PacketFindings map[string]bool
+	Title          *string
 }
 
 // ReadSavedPacket reads one scan-packet response that an agent saved and
@@ -60,10 +59,6 @@ func ReadSavedPacket(path string, ids []string) ([]SavedItem, error) {
 	}
 	byWork := map[string]SavedItem{}
 	var all []SavedItem
-	findings := map[string]bool{}
-	for _, p := range doc.Packets {
-		findings[p.FindingID] = true
-	}
 	for _, p := range doc.Packets {
 		if p.WorkID == "" || p.FindingID == "" || p.Kind == "" || p.Status == "" {
 			return nil, errors.New("invalid_schema: saved packet item without IDs, kind or status")
@@ -72,7 +67,6 @@ func ReadSavedPacket(path string, ids []string) ([]SavedItem, error) {
 			return nil, errors.New("invalid_schema: duplicate work ID in saved packet")
 		}
 		item := savedItem(p, doc.Pins)
-		item.PacketFindings = findings
 		byWork[p.WorkID] = item
 		all = append(all, item)
 	}
@@ -103,6 +97,7 @@ type savedPacket struct {
 		Location *location `json:"location"`
 	} `json:"operation"`
 	Finding struct {
+		Title    *string `json:"title"`
 		Strategy *struct {
 			Primary *string           `json:"primary"`
 			Also    []string          `json:"also"`
@@ -120,7 +115,7 @@ func savedItem(p savedPacket, pins Pins) SavedItem {
 	s := SavedItem{WorkID: p.WorkID, FindingID: p.FindingID, Status: p.Status, Kind: p.Kind,
 		FindingsSHA256: pins.FindingsSHA256, ScannerSHA256: pins.ScannerSHA256,
 		EntryKind: p.Entry.Kind, EntryMethod: p.Entry.Method, EntryPath: p.Entry.Path, EntrySource: p.Entry.SourcePath,
-		OperationName: p.Operation.Name}
+		OperationName: p.Operation.Name, Title: p.Finding.Title}
 	if l := p.Operation.Location; l != nil {
 		s.OperationPath, s.OperationStart, s.OperationEnd, s.OperationSHA = &l.Path, l.StartLine, l.EndLine, l.SHA256
 	}

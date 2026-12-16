@@ -74,7 +74,8 @@ func readFixtureFile(t *testing.T, name string) string {
 }
 
 // TestReviewCopies checks the copies start takes: inside the application and
-// DIR, refused for links, paths that leave and the log's own files.
+// DIR, named by content digest with a neutral extension, refused for links,
+// paths that leave, the log's own files and files that may hold credentials.
 func TestReviewCopies(t *testing.T) {
 	parent := t.TempDir()
 	app := filepath.Join(parent, "app")
@@ -90,23 +91,26 @@ func TestReviewCopies(t *testing.T) {
 	runReview(t, 0, "init", dir, map[string]any{"reason": "first_log", "by": engineer})
 	packet := writeSynthPacket(t, app,
 		synthItem{"sc-one", "finding-one", "command_execution_candidate", "confirmed_vulnerability", "GET", "/run", "src/app.js", 3})
-	for _, bad := range []string{"src/link.js", "up/secret.txt", "../secret.txt", "/etc/hosts", "src/../src/app.js", ".zazzles/runs/review/log.jsonl", "src/missing.js"} {
+	os.WriteFile(filepath.Join(app, "src", ".env"), []byte("TOKEN=synthetic"), 0o600)
+	os.WriteFile(filepath.Join(app, "src", "server.key"), []byte("synthetic"), 0o600)
+	for _, bad := range []string{"src/link.js", "up/secret.txt", "../secret.txt", "/etc/hosts", "src/../src/app.js",
+		".zazzles/runs/review/log.jsonl", "src/missing.js", "src/.env", "src/server.key"} {
 		req := startRequest(packet, app, "sc-one")
 		req["files"] = []any{bad}
 		if code, msg := reviewCode(t, "start", dir, req); code != 1 {
 			t.Errorf("start copied %s: %s", bad, msg)
 		}
 	}
-	stale := filepath.Join(dir, "copies", "2", "stale.txt")
-	os.MkdirAll(filepath.Dir(stale), 0o700)
-	os.WriteFile(stale, []byte("from a start that did not finish"), 0o600)
 	result, _ := runReview(t, 0, "start", dir, startRequest(packet, app, "sc-one"))
-	copies := result["copies"].(string)
-	if copies != filepath.Join(dir, "copies", "2") || readFixtureFile(t, filepath.Join(copies, "src", "app.js")) != appSource {
-		t.Fatalf("copies at %s", copies)
+	copies := result["copies"].([]any)
+	first := copies[0].(map[string]any)
+	name := first["copy"].(string)
+	if first["path"] != "src/app.js" || name != filepath.Join(dir, "copies", sha256Hex([]byte(appSource))+".review-copy") ||
+		readFixtureFile(t, name) != appSource {
+		t.Fatalf("copies = %v", copies)
 	}
-	if _, err := os.Stat(stale); !os.IsNotExist(err) {
-		t.Errorf("a stale copy survived: %v", err)
+	if strings.Contains(readFixtureFile(t, filepath.Join(dir, "log.jsonl")), "app.js.review-copy") {
+		t.Error("a copy's name holds the original path")
 	}
 }
 
@@ -159,6 +163,10 @@ func TestReviewSchema(t *testing.T) {
 	}
 	sc := runScenario(t)
 	readReport(t, sc)
+	runReview(t, 0, "check", sc.dir, map[string]any{"packet": sc.packet, "work_ids": []any{"sc-1-repaired"}, "application": sc.app,
+		"failing_tests": []any{"rejects a shell operator"}, "by": engineer})
+	lost := newReviewLog(t, "previous_log_lost")
+	runReview(t, 0, "answer", lost, map[string]any{"scope": "log", "decision": "leave", "words": "Leave them.", "entered_by": "lead", "by": owner})
 	commands := map[string]bool{}
 	for _, r := range reviewRequests {
 		cmd := r["command"].(string)
@@ -185,7 +193,15 @@ func TestReviewSchema(t *testing.T) {
 			t.Errorf("a line without seq validates")
 		}
 	}
-	if len(events) != 9 {
+	for _, raw := range strings.Split(strings.TrimSpace(readFixtureFile(t, filepath.Join(lost, "log.jsonl"))), "\n") {
+		var l map[string]any
+		json.Unmarshal([]byte(raw), &l)
+		events[l["event"].(string)+"-lost"] = true
+		if !valid("line", l) {
+			t.Errorf("lost-log line does not validate: %s", raw)
+		}
+	}
+	if len(events) != 12 {
 		t.Errorf("the scenario wrote events %v", events)
 	}
 	for _, bad := range []map[string]any{
@@ -199,5 +215,44 @@ func TestReviewSchema(t *testing.T) {
 		if valid(def, bad) {
 			t.Errorf("schema accepts %v", bad)
 		}
+	}
+}
+
+// TestReviewUnfinishedWrite: bytes without a line end after the line the
+// head names are a write that never completed and that no command reported.
+// The next command removes them and says so, and the failed attempts stay as
+// they were. Cut bytes after a head that is behind stay an error.
+func TestReviewUnfinishedWrite(t *testing.T) {
+	dir := newReviewLog(t, "first_log")
+	app := synthApp(t, map[string]string{"src/app.js": appSource})
+	packet := writeSynthPacket(t, app,
+		synthItem{"sc-one", "finding-one", "command_execution_candidate", "confirmed_vulnerability", "GET", "/run", "src/app.js", 3})
+	runReview(t, 0, "start", dir, startRequest(packet, app, "sc-one"))
+	runReview(t, 0, "finish", dir, finishRequest(packet, "failed", "sc-one"))
+	logFile := filepath.Join(dir, "log.jsonl")
+	complete := readFixtureFile(t, logFile)
+	partial := `{"seq":4,"prev":"` + strings.Repeat("0", 20)
+	os.WriteFile(logFile, []byte(complete+partial), 0o600)
+
+	request := filepath.Join(t.TempDir(), "check.json")
+	os.WriteFile(request, scanJSON(t, map[string]any{"schema": reviewSchemaID, "packet": packet, "work_ids": []any{"sc-one"}, "application": app}), 0o600)
+	var stdout, stderr bytes.Buffer
+	if cli.Run([]string{"review", "check", dir, request}, strings.NewReader(""), &stdout, &stderr) != 0 ||
+		!strings.Contains(stderr.String(), "removed 37 bytes of an unfinished write after line 3") {
+		t.Fatalf("check after an unfinished write: %s", &stderr)
+	}
+	if readFixtureFile(t, logFile) != complete {
+		t.Fatal("the unfinished bytes were not removed")
+	}
+	if next, _, item := checkNext(t, dir, packet, app, "sc-one"); item["failed"] != float64(1) || next != "work" {
+		t.Fatalf("the failed attempt changed: %v", item)
+	}
+
+	lines := bytes.Split(bytes.TrimSuffix([]byte(complete), []byte("\n")), []byte("\n"))
+	behind := fmt.Sprintf("{\"seq\":%d,\"sha256\":\"%x\"}\n", len(lines)-1, sha256.Sum256(lines[len(lines)-2]))
+	os.WriteFile(filepath.Join(dir, "head"), []byte(behind), 0o600)
+	os.WriteFile(logFile, []byte(complete+partial), 0o600)
+	if _, msg := runReview(t, 1, "check", dir, map[string]any{"packet": packet, "work_ids": []any{"sc-one"}, "application": app}); !strings.Contains(msg, "cut") {
+		t.Fatalf("cut bytes after a head that is behind: %s", msg)
 	}
 }

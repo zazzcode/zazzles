@@ -80,20 +80,29 @@ func TestReviewReport(t *testing.T) {
 			total += n
 		}
 	}
-	if total != 6 || !strings.Contains(section("1. Totals"), "| Total | 6 |") {
-		t.Errorf("totals add up to %d, want the 6 selected items", total)
+	if total != 7 || !strings.Contains(section("1. Totals"), "| Total | 7 |") {
+		t.Errorf("totals add up to %d, want the 7 selected items", total)
 	}
-	if v := section("4. Safe according to the verifier"); !strings.Contains(v, "item-1") || strings.Contains(v, "item-2") {
+	if v := section("5. Safe according to the verifier"); !strings.Contains(v, "item-1") || strings.Contains(v, "item-2") || strings.Contains(v, "item-8") {
 		t.Errorf("verified section:\n%s", v)
 	}
-	if v := section("4b. Safe according to the agent, not yet verified"); !strings.Contains(v, "item-2") || strings.Contains(v, "item-1") {
+	if v := section("6. Safe according to the agent, not yet verified"); !strings.Contains(v, "item-2") || strings.Contains(v, "item-1") || strings.Contains(v, "item-8") {
 		t.Errorf("unverified section:\n%s", v)
 	}
-	if v := section("7. Earlier items not in this report"); !strings.Contains(v, "item-6") || !strings.Contains(v, "item-7") {
+	if v := section("4. Rejected by the verifier, to be done again"); !strings.Contains(v, "item-8") || !strings.Contains(v, "two dots") || !strings.Contains(v, "second reviewer") {
+		t.Errorf("rejected section:\n%s", v)
+	}
+	if !strings.Contains(section("1. Totals"), "| Rejected by the verifier, to be done again | 1 |") {
+		t.Error("the rejection has no row in the totals")
+	}
+	if !strings.Contains(section("6. Safe according to the agent, not yet verified"), "earlier attempts on this item changed code") {
+		t.Error("no_change after a code change is not marked")
+	}
+	if v := section("10. Earlier items not in this report"); !strings.Contains(v, "item-6") || !strings.Contains(v, "item-7") {
 		t.Errorf("section 7 does not list the items no packet selected:\n%s", v)
 	}
 	plain := outsideCode(t, report)
-	for _, bad := range []string{"<", "](", "![", "http", "www.", "\n# Not"} {
+	for _, bad := range []string{"<", "](", "![", "http", "www.", "\n# Not", "verified: false", "4b", "build unknown", "Scanner build"} {
 		if strings.Contains(plain, bad) {
 			t.Errorf("report text outside code spans holds %q", bad)
 		}

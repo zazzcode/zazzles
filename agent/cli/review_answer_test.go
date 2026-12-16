@@ -65,8 +65,8 @@ func TestReviewAnswer(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, answers, _ := strings.Cut(string(raw), "## 6.")
-		answers, _, _ = strings.Cut(answers, "## 7.")
+		_, answers, _ := strings.Cut(string(raw), "## 9.")
+		answers, _, _ = strings.Cut(answers, "## 10.")
 		return answers
 	}
 	first := report()

@@ -3,6 +3,7 @@ package cli_test
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -48,7 +49,8 @@ func runScenario(t *testing.T) scenario {
 		item("3-gave-up", "confirmed_vulnerability", "code_injection_candidate", "/eval"),
 		item("4-question", "needs_review", "open_redirect_candidate", "/go"),
 		item("5-left", "confirmed_vulnerability", "xss_candidate", "/page"),
-		item("6-new", "poor_practice", "ssrf_candidate", "/fetch"))
+		item("6-new", "poor_practice", "ssrf_candidate", "/fetch"),
+		item("9-rejected", "confirmed_vulnerability", "path_traversal_candidate", "/download"))
 	sc.earlier = writeScanPacket(t, sc.app, strings.Repeat("e", 64),
 		item("7-earlier", "confirmed_vulnerability", "sql_injection_candidate", "/find"),
 		item("8-moved", "confirmed_vulnerability", "command_execution_candidate", "/run"))
@@ -67,6 +69,8 @@ func runScenario(t *testing.T) scenario {
 	runReview(t, 0, "record", sc.dir, with(at("sc-1-repaired"), "outcome", safeOutcome("repaired"), "by", engineer))
 	runReview(t, 0, "record", sc.dir, with(at("sc-1-repaired"), "verified", map[string]any{"agrees": true, "reason": "attack input refused, listing works"}, "by", verifier))
 
+	runReview(t, 0, "start", sc.dir, startRequest(sc.packet, sc.app, "sc-2-safe"))
+	runReview(t, 0, "finish", sc.dir, finishRequest(sc.packet, "failed", "sc-2-safe"))
 	runReview(t, 0, "record", sc.dir, with(at("sc-2-safe"), "outcome", safeOutcome("no_change"), "by", engineer))
 	runReview(t, 0, "record", sc.dir, with(at("sc-2-safe"), "note", map[string]any{"kind": "strategy_gap", "text": "The card did not name a fixed list check"}, "by", engineer))
 
@@ -89,6 +93,12 @@ func runScenario(t *testing.T) scenario {
 	runReview(t, 0, "record", sc.dir, with(earlier, "outcome", safeOutcome("repaired"), "by", engineer))
 	runReview(t, 0, "check", sc.dir, map[string]any{"packet": sc.earlier, "work_ids": []any{"sc-8-moved"}, "application": sc.app,
 		"different": true, "reason": "Another route calls its own command", "by": engineer})
+
+	runReview(t, 0, "start", sc.dir, startRequest(sc.packet, sc.app, "sc-9-rejected"))
+	runReview(t, 0, "finish", sc.dir, finishRequest(sc.packet, "passed", "sc-9-rejected"))
+	runReview(t, 0, "record", sc.dir, with(at("sc-9-rejected"), "outcome", safeOutcome("repaired"), "by", engineer))
+	runReview(t, 0, "record", sc.dir, with(at("sc-9-rejected"), "verified", map[string]any{"agrees": false,
+		"reason": "a name with two dots still reads the parent folder"}, "by", namedVerifier))
 	return sc
 }
 
@@ -101,5 +111,7 @@ func readReport(t *testing.T, sc scenario) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return timestamp.ReplaceAllString(string(raw), "TIME")
+	text := strings.ReplaceAll(string(raw), sc.dir, "DIR")
+	text = regexp.MustCompile("`[0-9a-f]{32}`").ReplaceAllString(text, "`LOG-ID`")
+	return timestamp.ReplaceAllString(text, "TIME")
 }

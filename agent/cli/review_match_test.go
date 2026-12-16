@@ -152,7 +152,8 @@ func requirePossible(t *testing.T, dir, packet, root string, works []string) {
 }
 
 // rebuildPacket is a packet of the same code by a build that names every
-// item anew: other finding and work IDs and another scanner digest.
+// item anew: other finding and work IDs, another scanner digest and so
+// another findings digest.
 func rebuildPacket(t *testing.T, path string) string {
 	t.Helper()
 	raw, err := os.ReadFile(path)
@@ -164,6 +165,7 @@ func rebuildPacket(t *testing.T, path string) string {
 		t.Fatal(err)
 	}
 	doc["pins"].(map[string]any)["scanner_sha256"] = strings.Repeat("e", 64)
+	doc["pins"].(map[string]any)["findings_sha256"] = strings.Repeat("d", 64)
 	for _, v := range doc["packets"].([]any) {
 		p := v.(map[string]any)
 		p["work_id"], p["finding_id"] = "rebuilt-"+p["work_id"].(string), "rebuilt-"+p["finding_id"].(string)
@@ -173,4 +175,44 @@ func rebuildPacket(t *testing.T, path string) string {
 		t.Fatal(err)
 	}
 	return out
+}
+
+// findingIDs scans root offline and returns the sorted finding IDs.
+func findingIDs(t *testing.T, root string) []string {
+	t.Helper()
+	_, doc := scanPacket(t, root)
+	var ids []string
+	for _, v := range doc["packets"].([]any) {
+		ids = append(ids, v.(map[string]any)["finding_id"].(string))
+	}
+	slices.Sort(ids)
+	return ids
+}
+
+// TestReviewCopiesNotScanned is finding 3: with the log in its default place
+// inside the checkout, a real offline scan finds the same findings before and
+// after start copied the application's files.
+func TestReviewCopiesNotScanned(t *testing.T) {
+	for _, app := range reviewApps {
+		t.Run(app.language, func(t *testing.T) {
+			root := synthApp(t, map[string]string{app.file: app.source, "lib/" + app.file: app.source})
+			if err := os.MkdirAll(filepath.Join(root, ".zazzles", "runs"), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			dir := filepath.Join(root, ".zazzles", "runs", "review")
+			runReview(t, 0, "init", dir, map[string]any{"reason": "first_log", "by": engineer})
+			packet, doc := scanPacket(t, root)
+			before := findingIDs(t, root)
+			start := startRequest(packet, root, doc["packets"].([]any)[0].(map[string]any)["work_id"].(string))
+			start["files"] = []any{app.file, "lib/" + app.file}
+			runReview(t, 0, "start", dir, start)
+			copies, err := filepath.Glob(filepath.Join(dir, "copies", "*"))
+			if err != nil || len(copies) != 1 {
+				t.Fatalf("copies: %v %v", copies, err)
+			}
+			if after := findingIDs(t, root); !slices.Equal(before, after) {
+				t.Fatalf("the scan reads the copies: %d findings before, %d after", len(before), len(after))
+			}
+		})
+	}
 }

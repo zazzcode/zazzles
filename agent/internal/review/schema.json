@@ -69,6 +69,13 @@
         "commit": {
           "type": "string",
           "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+          "description": "Who acted, so that a verifier can be told apart from the engineer."
         }
       },
       "description": "Who wrote the line: an engineer, a verifier or the owner, with the branch and commit of the work."
@@ -78,6 +85,7 @@
       "additionalProperties": false,
       "required": [
         "item",
+        "title",
         "finding_id",
         "work_id",
         "findings_sha256",
@@ -211,6 +219,13 @@
         },
         "model_answers": {
           "type": "array"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The scanner's title of the finding."
         }
       },
       "description": "An item's packet fields at the time of the line."
@@ -534,6 +549,9 @@
         },
         "reason": {
           "$ref": "#/$defs/text"
+        },
+        "corrects": {
+          "$ref": "#/$defs/item"
         }
       },
       "oneOf": [
@@ -549,7 +567,8 @@
             "reason"
           ]
         }
-      ]
+      ],
+      "description": "continues joins a finding to an earlier item; different makes it its own item; corrects with different undoes a wrong continues, and the new item keeps the failed attempts."
     },
     "line": {
       "type": "object",
@@ -584,7 +603,8 @@
             "note",
             "verified",
             "answer",
-            "reported"
+            "reported",
+            "test_failed"
           ]
         },
         "reason": {
@@ -643,6 +663,23 @@
         },
         "by": {
           "$ref": "#/$defs/by"
+        },
+        "log_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "dir": {
+          "$ref": "#/$defs/absolutePath"
+        },
+        "scope": {
+          "const": "log"
+        },
+        "tests": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
         }
       },
       "allOf": [
@@ -657,13 +694,25 @@
           "then": {
             "required": [
               "reason",
+              "log_id",
+              "dir",
               "by"
             ],
             "not": {
               "anyOf": [
                 {
                   "required": [
+                    "scope"
+                  ]
+                },
+                {
+                  "required": [
                     "items"
+                  ]
+                },
+                {
+                  "required": [
+                    "tests"
                   ]
                 },
                 {
@@ -743,6 +792,26 @@
                 },
                 {
                   "required": [
+                    "log_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "dir"
+                  ]
+                },
+                {
+                  "required": [
+                    "scope"
+                  ]
+                },
+                {
+                  "required": [
+                    "tests"
+                  ]
+                },
+                {
+                  "required": [
                     "attempt_id"
                   ]
                 },
@@ -814,6 +883,26 @@
                 },
                 {
                   "required": [
+                    "log_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "dir"
+                  ]
+                },
+                {
+                  "required": [
+                    "scope"
+                  ]
+                },
+                {
+                  "required": [
+                    "tests"
+                  ]
+                },
+                {
+                  "required": [
                     "attempt_id"
                   ]
                 },
@@ -881,6 +970,26 @@
                 },
                 {
                   "required": [
+                    "log_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "dir"
+                  ]
+                },
+                {
+                  "required": [
+                    "scope"
+                  ]
+                },
+                {
+                  "required": [
+                    "tests"
+                  ]
+                },
+                {
+                  "required": [
                     "copies"
                   ]
                 },
@@ -937,6 +1046,26 @@
                 {
                   "required": [
                     "reason"
+                  ]
+                },
+                {
+                  "required": [
+                    "log_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "dir"
+                  ]
+                },
+                {
+                  "required": [
+                    "scope"
+                  ]
+                },
+                {
+                  "required": [
+                    "tests"
                   ]
                 },
                 {
@@ -1011,6 +1140,26 @@
                 },
                 {
                   "required": [
+                    "log_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "dir"
+                  ]
+                },
+                {
+                  "required": [
+                    "scope"
+                  ]
+                },
+                {
+                  "required": [
+                    "tests"
+                  ]
+                },
+                {
+                  "required": [
                     "attempt_id"
                   ]
                 },
@@ -1081,6 +1230,26 @@
                 },
                 {
                   "required": [
+                    "log_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "dir"
+                  ]
+                },
+                {
+                  "required": [
+                    "scope"
+                  ]
+                },
+                {
+                  "required": [
+                    "tests"
+                  ]
+                },
+                {
+                  "required": [
                     "attempt_id"
                   ]
                 },
@@ -1132,76 +1301,6 @@
           "if": {
             "properties": {
               "event": {
-                "const": "answer"
-              }
-            }
-          },
-          "then": {
-            "required": [
-              "items",
-              "answer",
-              "by"
-            ],
-            "not": {
-              "anyOf": [
-                {
-                  "required": [
-                    "reason"
-                  ]
-                },
-                {
-                  "required": [
-                    "attempt_id"
-                  ]
-                },
-                {
-                  "required": [
-                    "result"
-                  ]
-                },
-                {
-                  "required": [
-                    "attempt"
-                  ]
-                },
-                {
-                  "required": [
-                    "copies"
-                  ]
-                },
-                {
-                  "required": [
-                    "outcome"
-                  ]
-                },
-                {
-                  "required": [
-                    "note"
-                  ]
-                },
-                {
-                  "required": [
-                    "verified"
-                  ]
-                },
-                {
-                  "required": [
-                    "match"
-                  ]
-                },
-                {
-                  "required": [
-                    "selected"
-                  ]
-                }
-              ]
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "event": {
                 "const": "reported"
               }
             }
@@ -1219,7 +1318,27 @@
                 },
                 {
                   "required": [
+                    "log_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "dir"
+                  ]
+                },
+                {
+                  "required": [
+                    "scope"
+                  ]
+                },
+                {
+                  "required": [
                     "items"
+                  ]
+                },
+                {
+                  "required": [
+                    "tests"
                   ]
                 },
                 {
@@ -1270,6 +1389,202 @@
                 {
                   "required": [
                     "by"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "test_failed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "items",
+              "tests",
+              "by"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "reason"
+                  ]
+                },
+                {
+                  "required": [
+                    "log_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "dir"
+                  ]
+                },
+                {
+                  "required": [
+                    "scope"
+                  ]
+                },
+                {
+                  "required": [
+                    "attempt_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "result"
+                  ]
+                },
+                {
+                  "required": [
+                    "attempt"
+                  ]
+                },
+                {
+                  "required": [
+                    "copies"
+                  ]
+                },
+                {
+                  "required": [
+                    "outcome"
+                  ]
+                },
+                {
+                  "required": [
+                    "note"
+                  ]
+                },
+                {
+                  "required": [
+                    "verified"
+                  ]
+                },
+                {
+                  "required": [
+                    "answer"
+                  ]
+                },
+                {
+                  "required": [
+                    "match"
+                  ]
+                },
+                {
+                  "required": [
+                    "selected"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "answer"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "answer",
+              "by"
+            ],
+            "oneOf": [
+              {
+                "required": [
+                  "items"
+                ],
+                "not": {
+                  "required": [
+                    "scope"
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "scope"
+                ],
+                "not": {
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "reason"
+                  ]
+                },
+                {
+                  "required": [
+                    "log_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "dir"
+                  ]
+                },
+                {
+                  "required": [
+                    "tests"
+                  ]
+                },
+                {
+                  "required": [
+                    "attempt_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "result"
+                  ]
+                },
+                {
+                  "required": [
+                    "attempt"
+                  ]
+                },
+                {
+                  "required": [
+                    "copies"
+                  ]
+                },
+                {
+                  "required": [
+                    "outcome"
+                  ]
+                },
+                {
+                  "required": [
+                    "note"
+                  ]
+                },
+                {
+                  "required": [
+                    "verified"
+                  ]
+                },
+                {
+                  "required": [
+                    "match"
+                  ]
+                },
+                {
+                  "required": [
+                    "selected"
                   ]
                 }
               ]
@@ -1343,9 +1658,12 @@
         },
         "by": {
           "$ref": "#/$defs/by"
+        },
+        "corrects": {
+          "$ref": "#/$defs/item"
         }
       },
-      "description": "review check DIR REQUEST.json. With continues, or different and a reason, it records the decision on a possible match for one work ID.",
+      "description": "review check DIR REQUEST.json. With continues, or different and a reason, it records the decision on a possible match for one work ID; corrects with different undoes a wrong continues. failing_tests with by logs a failing pinning test.",
       "allOf": [
         {
           "if": {
@@ -1377,12 +1695,12 @@
               "anyOf": [
                 {
                   "required": [
-                    "by"
+                    "reason"
                   ]
                 },
                 {
                   "required": [
-                    "reason"
+                    "corrects"
                   ]
                 }
               ]
@@ -1406,6 +1724,30 @@
           "then": {
             "required": [
               "reason"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "corrects"
+            ]
+          },
+          "then": {
+            "required": [
+              "different"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "failing_tests"
+            ]
+          },
+          "then": {
+            "required": [
+              "by"
             ]
           }
         }
@@ -1580,8 +1922,6 @@
       "additionalProperties": false,
       "required": [
         "schema",
-        "packet",
-        "work_ids",
         "decision",
         "words",
         "entered_by",
@@ -1614,9 +1954,52 @@
         },
         "by": {
           "$ref": "#/$defs/by"
+        },
+        "scope": {
+          "const": "log"
         }
       },
-      "description": "review answer DIR REQUEST.json. Only the owner's own words for these items; by.role is owner."
+      "description": "review answer DIR REQUEST.json. Only the owner's own words; by.role is owner. change and more_attempts only while the item waits for the owner. scope log answers the lost-log question once for every item.",
+      "oneOf": [
+        {
+          "required": [
+            "packet",
+            "work_ids"
+          ],
+          "not": {
+            "required": [
+              "scope"
+            ]
+          }
+        },
+        {
+          "required": [
+            "scope"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "packet"
+                ]
+              },
+              {
+                "required": [
+                  "work_ids"
+                ]
+              }
+            ]
+          },
+          "properties": {
+            "decision": {
+              "enum": [
+                "more_attempts",
+                "leave"
+              ]
+            }
+          }
+        }
+      ]
     },
     "report_request": {
       "type": "object",
@@ -1650,7 +2033,7 @@
           }
         }
       },
-      "description": "review report DIR REQUEST.json. Without work_ids a packet selects all its items."
+      "description": "review report DIR REQUEST.json. Without work_ids a packet selects all its items. When two packets name one item, the later packet in the list is the newer and its facts are shown."
     }
   }
 }

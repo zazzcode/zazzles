@@ -12,11 +12,12 @@ func checkNext(t *testing.T, dir, packet, app, work string, failing ...string) (
 	t.Helper()
 	req := map[string]any{"packet": packet, "work_ids": []any{work}, "application": app}
 	if len(failing) > 0 {
-		req["failing_tests"] = failing
+		req["failing_tests"], req["by"] = failing, engineer
 	}
 	result, _ := runReview(t, 0, "check", dir, req)
 	got := itemsOf(result)[0]
-	return got["next"].(string), scanJSONText(t, got["reasons"]), got
+	next, _ := got["next"].(string)
+	return next, scanJSONText(t, got["reasons"]), got
 }
 
 func rewriteApp(t *testing.T, app, old, new string) {
@@ -82,10 +83,10 @@ func TestReviewCheck(t *testing.T) {
 			t.Errorf("%s: next %s, want %s (%s, %v)", n, got, next, why, item)
 		}
 	}
-	if _, why, item := checkNext(t, dir, packet, app, "sc-a"); item["failed"] != float64(1) || !strings.Contains(why, "verifier disagreed") {
+	if _, why, item := checkNext(t, dir, packet, app, "sc-a"); item["failed"] != float64(1) || !strings.Contains(why, "verifier rejected") {
 		t.Errorf("a disputed repair is not a failed attempt: %v", item)
 	}
-	if _, why, item := checkNext(t, dir, packet, app, "sc-b"); item["failed"] != float64(1) || !strings.Contains(why, "verifier disagreed") {
+	if _, why, item := checkNext(t, dir, packet, app, "sc-b"); item["failed"] != float64(1) || !strings.Contains(why, "verifier rejected") {
 		t.Errorf("a disputed no_change does not use an attempt: %v", item)
 	}
 	if _, msg := runReview(t, 1, "record", dir, at("sc-a", "outcome", safeOutcome("repaired"), "by", engineer)); !strings.Contains(msg, "passed attempt") {
@@ -100,7 +101,7 @@ func TestReviewCheck(t *testing.T) {
 	if got, _, _ := checkNext(t, dir, lower, app, "sc-d3"); got != "skip" {
 		t.Errorf("a lower status reopens the item: %s", got)
 	}
-	if got, why, _ := checkNext(t, dir, packet, app, "sc-e", "rejects a shell operator"); got != "recheck" || !strings.Contains(why, "fails") {
+	if got, why, _ := checkNext(t, dir, packet, app, "sc-e", "rejects a shell operator"); got != "recheck" || !strings.Contains(why, "pins the latest outcome failed") {
 		t.Errorf("a failing pinning test: %s %s", got, why)
 	}
 

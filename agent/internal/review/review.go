@@ -4,6 +4,8 @@
 package review
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -44,7 +46,7 @@ func Run(args []string, out, diag io.Writer, now func() time.Time) int {
 		fmt.Fprintln(diag, "usage:\n"+Usage)
 		return 1
 	}
-	result, err := run(args[0], args[1], args[2], now)
+	result, err := run(args[0], args[1], args[2], now, diag)
 	if err == nil {
 		enc := json.NewEncoder(out)
 		enc.SetEscapeHTML(false)
@@ -57,7 +59,7 @@ func Run(args []string, out, diag io.Writer, now func() time.Time) int {
 	return 0
 }
 
-func run(cmd, dir, file string, now func() time.Time) (any, error) {
+func run(cmd, dir, file string, now func() time.Time, diag io.Writer) (any, error) {
 	if cmd == "init" {
 		var req struct {
 			Schema string `json:"schema"`
@@ -67,11 +69,15 @@ func run(cmd, dir, file string, now func() time.Time) (any, error) {
 		if err := readRequest(file, &req); err != nil {
 			return nil, err
 		}
-		first := line{Event: eventStarted, Reason: req.Reason, By: req.By}
+		var id [16]byte
+		if _, err := rand.Read(id[:]); err != nil {
+			return nil, err
+		}
+		first := line{Event: eventStarted, Reason: req.Reason, LogID: hex.EncodeToString(id[:]), Dir: dir, By: req.By}
 		if err := create(dir, first, now); err != nil {
 			return nil, err
 		}
-		return map[string]any{"log": dir, "reason": req.Reason}, nil
+		return map[string]any{"log": dir, "log_id": first.LogID, "reason": req.Reason}, nil
 	}
 	handlers := map[string]func(*store, *state, string) (any, error){
 		"check": check, "start": start, "finish": finish, "record": record, "answer": answerCmd, "report": report,
@@ -85,6 +91,9 @@ func run(cmd, dir, file string, now func() time.Time) (any, error) {
 		return nil, err
 	}
 	defer s.close()
+	if s.notice != "" {
+		fmt.Fprintln(diag, "review log:", s.notice)
+	}
 	st, err := replay(s.lines)
 	if err != nil {
 		return nil, err
@@ -126,12 +135,63 @@ func packetItems(ref items) ([]codescan.SavedItem, error) {
 	if len(slices.Compact(sorted)) != len(ref.WorkIDs) {
 		return nil, errors.New("work IDs must be unique")
 	}
-	return codescan.ReadSavedPacket(ref.Packet, ref.WorkIDs)
+	ps, err := codescan.ReadSavedPacket(ref.Packet, ref.WorkIDs)
+	return sanitize(ps), err
+}
+
+// sanitize writes hidden characters of packet text as visible escapes, so
+// that neither the log nor the report carries them.
+func sanitize(ps []codescan.SavedItem) []codescan.SavedItem {
+	str := func(p *string) *string {
+		if p == nil {
+			return nil
+		}
+		v := visible(*p)
+		return &v
+	}
+	for n := range ps {
+		p := &ps[n]
+		p.WorkID, p.FindingID, p.Status, p.Kind = visible(p.WorkID), visible(p.FindingID), visible(p.Status), visible(p.Kind)
+		p.Title, p.EntryKind, p.EntryMethod, p.EntryPath, p.EntrySource = str(p.Title), str(p.EntryKind), str(p.EntryMethod), str(p.EntryPath), str(p.EntrySource)
+		p.OperationName, p.OperationPath = str(p.OperationName), str(p.OperationPath)
+		p.Strategy, p.ModelAnswers = visibleJSON(p.Strategy), visibleJSON(p.ModelAnswers)
+	}
+	return ps
+}
+
+func visibleJSON(raw json.RawMessage) json.RawMessage {
+	var v any
+	if raw == nil || json.Unmarshal(raw, &v) != nil {
+		return raw
+	}
+	var walk func(any) any
+	walk = func(v any) any {
+		switch x := v.(type) {
+		case string:
+			return visible(x)
+		case []any:
+			for i := range x {
+				x[i] = walk(x[i])
+			}
+		case map[string]any:
+			out := map[string]any{}
+			for k, e := range x {
+				out[visible(k)] = walk(e)
+			}
+			return out
+		}
+		return v
+	}
+	out, err := json.Marshal(walk(v))
+	if err != nil {
+		return raw
+	}
+	return out
 }
 
 // entryOf copies an item's packet fields into a log entry.
 func entryOf(id string, p codescan.SavedItem, app *application) entry {
-	e := entry{Item: id, FindingID: p.FindingID, WorkID: p.WorkID, FindingsSHA256: p.FindingsSHA256, Build: p.ScannerSHA256,
+	e := entry{Item: id, Title: p.Title, FindingID: p.FindingID, WorkID: p.WorkID, FindingsSHA256: p.FindingsSHA256, Build: p.ScannerSHA256,
 		Status: p.Status, Kind: p.Kind, Entry: entryRef{p.EntryKind, p.EntryMethod, p.EntryPath, p.EntrySource},
 		Operation: operationRef{Name: p.OperationName, File: p.OperationPath, StartLine: p.OperationStart, EndLine: p.OperationEnd},
 		Strategy:  p.Strategy, ModelAnswers: p.ModelAnswers}
@@ -144,10 +204,11 @@ func entryOf(id string, p codescan.SavedItem, app *application) entry {
 
 // target is one packet item with its log item, if any.
 type target struct {
-	p     codescan.SavedItem
-	match string
-	it    *itemState
-	cands []*itemState
+	p        codescan.SavedItem
+	match    string
+	it       *itemState
+	cands    []*itemState
+	excluded []*itemState
 }
 
 // targets resolves every named item. Unless allowNew, each must already be
@@ -155,14 +216,14 @@ type target struct {
 func targets(st *state, ps []codescan.SavedItem, allowNew bool) ([]target, error) {
 	var out []target
 	for _, p := range ps {
-		m, it, cands := st.resolve(p)
+		m, it, cands, excluded := st.resolve(p)
 		switch {
 		case m == matchPossible:
 			return nil, fmt.Errorf("%s may be an earlier item; run check with continues or different first", p.WorkID)
 		case m == matchNew && !allowNew:
 			return nil, fmt.Errorf("%s is not in the log", p.WorkID)
 		}
-		out = append(out, target{p, m, it, cands})
+		out = append(out, target{p, m, it, cands, excluded})
 	}
 	return out, nil
 }

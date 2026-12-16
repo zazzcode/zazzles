@@ -35,43 +35,38 @@ func keys(e entry) []string {
 // resolve finds the log item of a packet item. A finding ID recorded before is
 // the same item. Otherwise items of the same kind on an entry or operation
 // file that any of their lines recorded are possible. Without an operation
-// file on either side, every item of the kind is possible.
-func (s *state) resolve(p codescan.SavedItem) (string, *itemState, []*itemState) {
+// file on either side, every item of the kind is possible. An item whose first
+// entry came from this same scan under another finding ID is certainly
+// another record of that scan and is returned as excluded; an item that
+// reached this scan only through continues stays possible.
+func (s *state) resolve(p codescan.SavedItem) (string, *itemState, []*itemState, []*itemState) {
 	if id, ok := s.byFind[p.FindingID]; ok {
-		return matchSame, s.items[id], nil
+		return matchSame, s.items[id], nil, nil
 	}
 	want := map[string]bool{p.Kind + "\x00" + entryKey(p.EntryKind, p.EntryMethod, p.EntryPath): true}
 	if p.OperationPath != nil {
 		want[p.Kind+"\x00file\x00"+*p.OperationPath] = true
 	}
-	var possible []*itemState
+	var possible, excluded []*itemState
 	for _, id := range s.order {
 		it := s.items[id]
-		if it.Last.Kind != p.Kind || otherRecord(it, p) {
+		if it.Last.Kind != p.Kind {
 			continue
 		}
 		hit := p.OperationPath == nil || it.Keys[p.Kind+"\x00anyfile"]
 		for k := range it.Keys {
 			hit = hit || want[k]
 		}
-		if hit {
+		switch {
+		case !hit:
+		case it.FirstScan == p.FindingsSHA256 && it.FirstFinding != p.FindingID:
+			excluded = append(excluded, it)
+		default:
 			possible = append(possible, it)
 		}
 	}
 	if len(possible) > 0 {
-		return matchPossible, nil, possible
+		return matchPossible, nil, possible, excluded
 	}
-	return matchNew, nil, nil
-}
-
-// otherRecord reports that an item holds another finding of the same scan
-// that the same saved packet lists: two records of one scan are two items.
-// Without that proof the item stays possible.
-func otherRecord(it *itemState, p codescan.SavedItem) bool {
-	for f, scan := range it.Scans {
-		if f != p.FindingID && scan == p.FindingsSHA256 && p.PacketFindings[f] {
-			return true
-		}
-	}
-	return false
+	return matchNew, nil, nil, excluded
 }

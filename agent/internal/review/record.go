@@ -54,20 +54,11 @@ func record(s *store, st *state, file string) (any, error) {
 	case req.Note != nil:
 		l.Event, l.Note = eventNote, req.Note
 	default:
-		if req.Verified.OutcomeSeq != 0 {
-			return nil, errors.New("outcome_seq is set by the log")
+		v, err := verification(ts, req.Verified, req.By)
+		if err != nil {
+			return nil, err
 		}
-		seq := 0
-		for _, t := range ts {
-			o := t.it.Outcome
-			if o == nil || seq != 0 && o.Seq != seq {
-				return nil, errors.New("a verification names items that share their latest outcome")
-			}
-			seq = o.Seq
-		}
-		v := *req.Verified
-		v.OutcomeSeq = seq
-		l.Event, l.Verified = eventVerified, &v
+		l.Event, l.Verified = eventVerified, v
 	}
 	if err := commit(s, st, l); err != nil {
 		return nil, err
@@ -80,9 +71,32 @@ func record(s *store, st *state, file string) (any, error) {
 	return map[string]any{"recorded": len(s.lines), "items": out}, nil
 }
 
+// verification checks a verifier's request against the outcome that stands.
+// A verifier with the engineer's name is refused; without both names the
+// report says that they cannot be told apart.
+func verification(ts []target, v *verdict, b *by) (*verdict, error) {
+	if v.OutcomeSeq != 0 {
+		return nil, errors.New("outcome_seq is set by the log")
+	}
+	seq := 0
+	for _, t := range ts {
+		o := t.it.live()
+		if o == nil || seq != 0 && o.Seq != seq {
+			return nil, fmt.Errorf("%s: a verification names items whose outcome stands and is shared", t.p.WorkID)
+		}
+		if b != nil && b.Name != "" && b.Name == o.By.Name {
+			return nil, fmt.Errorf("%s: the verifier %q recorded this outcome as the engineer; another verifier checks it", t.p.WorkID, b.Name)
+		}
+		seq = o.Seq
+	}
+	out := *v
+	out.OutcomeSeq = seq
+	return &out, nil
+}
+
 // mayRecord applies the rules of an outcome to one item. An open attempt
 // must end first; repaired needs a passed attempt; after the third failure
-// only the owner's answer reopens repaired and no_change (D-8, lead decision 5).
+// only the owner's answer reopens repaired and no_change.
 func (st *state) mayRecord(t target, outcome string) error {
 	it := t.it
 	if it != nil && it.open() != nil {
@@ -90,7 +104,7 @@ func (st *state) mayRecord(t target, outcome string) error {
 	}
 	switch outcome {
 	case "repaired", "no_change":
-		if it == nil && st.started.Reason == "previous_log_lost" || it != nil && st.remaining(it) == 0 {
+		if it == nil && st.lost() && !st.logAllows() || it != nil && st.remaining(it) == 0 {
 			return fmt.Errorf("%s: no attempts are left or earlier attempts are unknown; record attempts_used or needs_owner, and the owner decides", t.p.WorkID)
 		}
 		if outcome == "repaired" && (it == nil || len(it.Attempts) == 0 || it.Attempts[len(it.Attempts)-1].Result != "passed") {
@@ -107,6 +121,7 @@ func (st *state) mayRecord(t target, outcome string) error {
 func answerCmd(s *store, st *state, file string) (any, error) {
 	var req struct {
 		items
+		Scope     string `json:"scope"`
 		Decision  string `json:"decision"`
 		Words     string `json:"words"`
 		EnteredBy string `json:"entered_by"`
@@ -114,6 +129,16 @@ func answerCmd(s *store, st *state, file string) (any, error) {
 	}
 	if err := readRequest(file, &req); err != nil {
 		return nil, err
+	}
+	ans := &answer{Decision: req.Decision, Words: req.Words, EnteredBy: req.EnteredBy}
+	if req.Scope != "" {
+		if req.Packet != "" || req.WorkIDs != nil || req.Scope != "log" || !st.lost() || st.logAnswer != nil {
+			return nil, errors.New("scope log answers the lost-log question once, for every item, without a packet")
+		}
+		if err := commit(s, st, line{Event: eventAnswer, Scope: "log", Answer: ans, By: req.By}); err != nil {
+			return nil, err
+		}
+		return map[string]any{"recorded": len(s.lines), "scope": "log"}, nil
 	}
 	ps, err := packetItems(req.items)
 	if err != nil {
@@ -127,9 +152,11 @@ func answerCmd(s *store, st *state, file string) (any, error) {
 		if t.it != nil && t.it.open() != nil {
 			return nil, fmt.Errorf("%s: finish the open attempt first", t.p.WorkID)
 		}
+		if req.Decision != "leave" && !st.waitsForOwner(t.it) {
+			return nil, fmt.Errorf("%s: change and more_attempts are accepted only while the item waits for the owner", t.p.WorkID)
+		}
 	}
-	l := line{Event: eventAnswer, Items: entries(st, ts, nil), By: req.By,
-		Answer: &answer{Decision: req.Decision, Words: req.Words, EnteredBy: req.EnteredBy}}
+	l := line{Event: eventAnswer, Items: entries(st, ts, nil), By: req.By, Answer: ans}
 	if err := commit(s, st, l); err != nil {
 		return nil, err
 	}

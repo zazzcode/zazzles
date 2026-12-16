@@ -158,7 +158,7 @@ change log before a material change. A cost signal alone calls for investigation
 | ID | Observable result | Verifier |
 | --- | --- | --- |
 | 05.1 | A selected `notify` item shows one named card, line 18 and 40, 42 unique entries once, 112 memberships with status and only requested work selected. | `TestPacketV2Function` |
-| 05.2 | `allow_url_include=on` is application-wide with qualifier preserved. Two conditional cookies retain distinct effective qualifiers. Single mounts, groups, unknown scope, multiple applications and included pages retain their proper owners. | `TestPacketV2Scope` |
+| 05.2 | `allow_url_include=on` is application-wide with qualifier preserved. Two conditional cookies retain distinct effective qualifiers. Single mounts, groups, unknown scope, multiple applications and included pages retain their proper owners. No setting item is fabricated for a filtered-out carrier. | `TestPacketV2Scope` |
 | 05.3 | `GET /orders` includes recorded `requireLogin` access source when present. No inferred definition, order or verdict. No-item entries and unavailable access remain distinguishable. | `TestPacketV2Access` |
 | 05.4 | Both versions handle legacy, rule 1, rule 2, future and absent data correctly. v1 output and inspection stay byte-stable on pinned input. Each schema rejects the other's envelope and stray keys. | `TestPacketVersions`, existing `TestScanPacketSchema` and `TestScanPacketSharedPlaces` |
 | 05.5 | Exact-limit and one-over selection, context and hard resource cases give deterministic valid indexes, totals and notices or one bounded error with no partial response. Codes 0, 2 and 1 retain success, held and error meaning. | `TestPacketV2Limits` |
@@ -178,6 +178,10 @@ repeated links, a selected member past each cutoff, duplicate labels, an empty s
 result and a held capture. In `TestPacketV2Scope` include two applications, 129 additional
 members, one selected member beyond the cutoff and two settings reusing one group.
 Expand references and verify reach totals, omitted counts and unchanged selection.
+In `TestPacketV2Scope` replay [01's carrier selection](01-app-wide-settings.md#7-test-strategy)
+with unrelated work retained on B. Distinguish a scan restricted to B from a full scan
+with only B's work requested. Preserve capture scope and item selection. No inferred
+setting, new work item or claim about unobserved settings is permitted.
 In `TestPacketV2LocalFunction` use the [two-method service](design.md#shared-code-across-languages).
 A single-item selection includes same-definition context. Merely sharing the service
 never adds the second method's callers. Keep any independently recorded links intact. Repeat with pinned old inputs and compare v1 via `checkSharedResponse`.
@@ -242,5 +246,7 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 ```
 
 ## 13. Implementation and review change log
+
+2026-12-16 · Correctness recheck · Cover selection at scan time and packet time.
 
 2026-12-16 · Independent design review · Sections 3–7 now cover the saved review reader, bounded setting targets, peer cutoffs and a v2 schema that can accept 06.

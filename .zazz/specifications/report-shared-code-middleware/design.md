@@ -413,7 +413,11 @@ route count. Example · “90 problems to check · 2 settings · 6 shared · 82 
 one priority rank known counts first, descending, then unknown reach. Break remaining ties
 by file, byte offset, primary type and unique ID. For settings count distinct proven members
 only. Say “Reach not recorded” for missing or empty rosters and “N recorded in this selection”
-for a known partial selection. A carrier is never proof of reach. With no active problems
+for a known partial selection. A carrier is never proof of reach. When `SelectEntries` in
+`analysis/report_entries.go` excludes the carrier, its use is no longer present. Preserve
+that selection. If no settings remain, HTML and text say “No settings recorded in this
+selection”. The Agent sees only retained records and the existing scope information.
+Absence in a filtered capture cannot establish absence elsewhere. With no active problems
 state that alongside limitations and unjudged work. Disclose record and group totals, gaps
 and definitions separately.
 

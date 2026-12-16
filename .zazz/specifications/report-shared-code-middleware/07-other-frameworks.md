@@ -88,6 +88,17 @@ Each specification names the tests that run this matrix. Perform every row on it
 | Sample audit | Pin revision, input files and options. Count registered forms, supported sites, ambiguous sites, distinct definitions, actual route edges, unknown chains, ordered chains and folder comparisons. Reconcile all in a small sample, or the first, last and one of each form and uncertainty in a large one. Explain missed and unexpected links. |
 | Cost | Follow [00](00-performance.md#7-test-strategy) for parent and candidate, unchanged control, doubled entries and doubled chain length separately. Report file reads, elapsed time, peak RSS and artifact sizes, including the no-hook case. Record any safe improvement attempted and the result. |
 
+**Why existing captures can change.** A Flask application with no hooks can acquire
+an explicit empty list. Even that changes exact writer bytes. In 07a compare the Python
+captures in `TestSharedCodeCapture` and `TestStrategyCapture` and the Python digest in
+`TestOutboundComponentEvidenceParity`. For every adapter check `TestArchitectureBaseline`,
+which pins the report and shared-code hashes separately. Keep earlier capture bytes for
+reader replay in the adapter's fixture directory. Compare the parent and candidate
+records before updating any affected pin. Isolate just the new application and
+registration facts, including empty lists. Assert them separately and require parity
+of everything else. Leave unchanged pins alone. A changed request, strategy, SARIF
+result or other unexplained difference fails the check.
+
 Use the [series gates](README.md#implementation-gates) and the three contracts' named tests.
 Keep raw evidence private. Missing live or sample evidence must be recorded as outstanding.
 The last sibling repeats the integrated cost check and all landed adapter journeys.

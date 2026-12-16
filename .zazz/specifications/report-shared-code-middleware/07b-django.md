@@ -70,6 +70,7 @@ explicitly scoped fixtures. M means modify and N means new.
 | M | `docs/scan/python-support.md`, `docs/scan/interpreting-results.md` | Supported profiles, configured order and limits. |
 | N | `scan/cli/django_middleware_test.go`, `agent/cli/scan_packet_django_test.go` | Round trips, paired and unpaired reader cases, outputs and parity. |
 | N | `scan/cli/testdata/shared-code/django-middleware/` | Small neutral source and capture fixtures. |
+| M | `scan/cli/testdata/architecture-baseline.json` | Only affected report and shared-code hashes after the adapter parity check. |
 | M | `agent/assets/remediate/references/shared-code.md`, `agent/install/shared_code_guide_test.go` | Record supported forms, limits and installed guidance. |
 
 **Excluded** · No executing settings, environment reads, URL expansion, imported-view support, legacy middleware classes or request control decisions. No unrelated cleanup or refresh of published samples.
@@ -143,7 +144,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 07b.3 | Literal empty, omitted, repeated, mutated and partly unresolved lists retain the specified nullability, order and counts. The view and class hook never masquerade as the request callable. | `TestDjangoMiddlewareOrder` |
 | 07b.4 | URL patterns outside existing support, imported views, view decorators and legacy settings create no extra route, occurrence or decision. | `TestDjangoMiddlewareRouteParity` |
 | 07b.5 | Both readers accept a complete case and reject the common corruptions. Old versions retain their behavior. v2 matches HTML and text for selected, no-work and omitted callers. | `TestDjangoMiddlewareReaders` and `TestPacketDjangoMiddleware` |
-| 07b.6 | No original ID, evidence, request, verdict, gap, SARIF or home drift. No extra file reads. | `TestDjangoMiddlewareParity` |
+| 07b.6 | No original ID, evidence, request, verdict, gap, SARIF or home drift. No extra file reads. Explain any changed capture or baseline hash. | [Parity checks](07-other-frameworks.md#acceptance-shared-by-07a-07b-and-07c) and `TestDjangoMiddlewareParity` |
 | 07b.7 | Real registration sample, controls, script-off navigation, print and installed instructions agree with saved facts and limitations. | [Sample and reader audit](07-other-frameworks.md#acceptance-shared-by-07a-07b-and-07c) and `TestInstallSharedCodeGuidance` |
 | 07b.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 07b.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -227,6 +228,8 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 ```
 
 ## 13. Implementation and review change log
+
+2026-12-16 · Correctness recheck · Scope affected writer pins to the verified adapter delta.
 
 2026-12-16 · Bundle review · Clarify when the real registration sample is required.
 

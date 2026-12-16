@@ -181,7 +181,7 @@ The rows after Documents describe future implementation only. Performance eviden
 | 04 | `report-card-index` | `report-cards` | 48 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
 | 05 | `report-packet` | `report-card-index` | 29 | 04 | Old and compact packets, installed guidance | v2 available, no inferred middleware |
 | 06 | `report-middleware` | `report-packet` | 56 | 05 | Rule 3, old reports, uncertain chains | Both audiences get Express and Next.js registrations |
-| 07a | `report-flask-hooks` | `stage` | 11 | 06 merged and a pinned positive Flask sample for acceptance | App versus blueprint reach and mount ambiguity | Adds Flask request hooks to the report and v2 |
+| 07a | `report-flask-hooks` | `stage` | 12 | 06 merged and a pinned positive Flask sample for acceptance | App versus blueprint reach and mount ambiguity | Adds Flask request hooks to the report and v2 |
 | 07b | `report-django-middleware` | `stage` | 11 | 06 merged and a pinned positive Django sample from the owner for acceptance | Settings profile and URLconf binding | Adds configured Django request middleware |
 | 07c | `report-symfony-listeners` | `stage` | 11 | 06 merged and a pinned positive Symfony sample for acceptance | Listener phases and project boundary | Adds Symfony request and controller listeners |
 
@@ -367,6 +367,11 @@ directed to other dispatchers. The sample audit is still future implementation e
 The cross-document review separated the settings total from its app-wide subtotal,
 made registration wording consistent even when a callback may never run, and clarified
 when all three framework samples are required. The six example checks remain in place.
+
+The final correctness review confirmed the six capture counts. It found that even
+empty middleware lists can change saved test fixtures and that selection can remove a
+setting's carrier. Step 07 now permits only verified fixture changes. Steps 01 and 05
+cover both selections and prohibit inventing a replacement record.
 
 All material findings have been addressed in the contracts. These reviews cover the
 documentation. Runtime checks and before-and-after results belong to implementation.

@@ -93,6 +93,8 @@ explicitly scoped fixtures. M means modify and N means new.
 - Preserve single mounts, broad settings and unknown scope separately. A known prefix group
   may have no enumerable members. For selection, intersect a known roster with present IDs.
   Omit a group roster reduced below two and retain the group qualifier. Never narrow its kind.
+  If selection drops the record's carrier, respect `SelectEntries`. Never recreate the use
+  on a remaining entry. Qualify an empty settings section in a filtered scan.
 - Unknown settings remain in a labelled subsection so an incidental entry does not inherit
   the finding. Deduplicate by setting coordinates, primary type and effective target. Retain
   every check, status and per-use claim behind the one setting, including folded members.
@@ -123,7 +125,7 @@ change log before a material change. A cost signal alone calls for investigation
 | --- | --- | --- |
 | 01.1 | Project, deployment, environment and session-cookie settings appear once before routes. A mapped directory or prefix is qualified. One explicit mount stays local. | `TestSettingScopeJourney` |
 | 01.2 | Four broad settings leave the carrier route. It links back. Two projects have disjoint lists. A setting on two entries appears once with both IDs. | `TestSettingsHomes` and Example 4 check |
-| 01.3 | Missing and empty legacy scope, unresolved mapping and contradictory evidence show unknown. Empty report distinguishes no settings. A partial selection cannot narrow a group. | `TestSettingsCompatibility` |
+| 01.3 | Missing and empty legacy scope, unresolved mapping and contradictory evidence show unknown. Empty report distinguishes no settings. A partial selection cannot narrow a group. Removing its carrier drops the original use without reassignment. | `TestSettingsCompatibility` |
 | 01.4 | Both readers reject invalid kinds, duplicate or cross-project members, a scope on a non-setting, wrong single owner, bad app digest and null arrays. Old and new reports produce valid v1 packets. | `TestSettingScopeReaders`, `TestScanSettingScope` |
 | 01.5 | Identical IDs, requests, statuses and existing fold membership. No setting repeated in a legacy shared-place row as a second full finding. | `TestSettingScopeParity` and `TestSettingsHomes` |
 | 01.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
@@ -139,6 +141,12 @@ judged configuration and rejection of empty, duplicate-raw or invalid qualifiers
 carrier exists. Preserve the old gap, never invent a use. Include a broad setting with a
 carrier outside the known application. Assert app links by membership, keeping a generic
 link for unknown ownership. Test text and HTML, including script off and hostile scope labels.
+
+In `TestSettingsCompatibility` let a deployment setting ride A and also apply to B.
+Select A alone, then B alone. With A present retain the broad scope. With only B,
+compare against the parent's filtered records and requests. Expect no synthetic use,
+link or replacement request. For this otherwise empty settings section, HTML and text
+say “No settings recorded in this selection”. Verify the same saved subset on intake.
 
 **Example 4 check** · Replay the published Symfony and Juice Shop captures identified in
 [research](research-scan-data.md#1-where-does-each-fact-go). Expect four settings including
@@ -205,6 +213,8 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 ```
 
 ## 13. Implementation and review change log
+
+2026-12-16 · Correctness recheck · Exercise selection with and without the carrier.
 
 2026-12-16 · Bundle review · Count qualified settings separately in the legacy replay.
 

@@ -72,6 +72,7 @@ explicitly scoped fixtures. M means modify and N means new.
 | M | `docs/scan/{symfony-support,interpreting-results}.md` | Supported event vocabulary and limitations. |
 | N | `scan/cli/symfony_middleware_test.go`, `agent/cli/scan_packet_symfony_test.go` | Round trips, paired and unpaired reader cases, outputs and parity. |
 | N | `scan/cli/testdata/shared-code/symfony-middleware/` | Small neutral source and capture fixtures. |
+| M | `scan/cli/testdata/architecture-baseline.json` | Only affected report and shared-code hashes after the adapter parity check. |
 | M | `agent/assets/remediate/references/shared-code.md`, `agent/install/shared_code_guide_test.go` | Record supported forms, limits and installed guidance. |
 
 **Excluded** · No container build, implicit autoconfiguration, broader config discovery, controller attributes as middleware, firewall interpretation, subrequest or response phase support. No unrelated cleanup or refresh of published samples.
@@ -142,7 +143,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 07c.3 | Missing configuration, overrides, dynamic subscribers, ambiguous classes, unrelated events, ordinary PHP, unresolved controllers and access-only attributes never manufacture positive registrations. | `TestSymfonyListenerLimits` |
 | 07c.4 | Original YAML and PHP coordinates resolve on Unicode and CRLF input. File reads, registered routes, access records and protected claim evidence stay stable. | `TestSymfonyListenerSites` and existing `TestSymfonyRoutes` and `TestSymfonyAccess` |
 | 07c.5 | Both readers accept a complete case and reject the common corruptions. Old versions retain their behavior. v2 matches HTML and text for selected, no-work and omitted callers. | `TestSymfonyMiddlewareReaders` and `TestPacketSymfonyMiddleware` |
-| 07c.6 | No original ID, evidence, request, verdict, gap, SARIF or home drift. No extra file reads. | `TestSymfonyMiddlewareParity` |
+| 07c.6 | No original ID, evidence, request, verdict, gap, SARIF or home drift. No extra file reads. Explain any changed capture or baseline hash. | [Parity checks](07-other-frameworks.md#acceptance-shared-by-07a-07b-and-07c) and `TestSymfonyMiddlewareParity` |
 | 07c.7 | Real registration sample, controls, script-off navigation, print and installed instructions agree with saved facts and limitations. | [Sample and reader audit](07-other-frameworks.md#acceptance-shared-by-07a-07b-and-07c) and `TestInstallSharedCodeGuidance` |
 | 07c.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 07c.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -220,6 +221,8 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 ```
 
 ## 13. Implementation and review change log
+
+2026-12-16 · Correctness recheck · Scope affected writer pins to the verified adapter delta.
 
 2026-12-16 · Bundle review · Clarify when the real registration sample is required.
 

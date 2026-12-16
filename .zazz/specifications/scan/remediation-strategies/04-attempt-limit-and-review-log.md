@@ -215,6 +215,35 @@ restores it before any agent starts. A fresh clone does not have it, because `.z
 The reason and the time are the first log line, and every report shows when and why the log began, so a wrong choice is
 seen. When a log existed and is not there, the lead stops and asks the owner, and never chooses `first_log`.
 
+### 4.9 The log is the source of the report
+
+The packets only add to the report; nothing the log knows disappears because a packet does not match it.
+
+- Every log item is a row with the category its log state gives. A selected result without a log item is "not
+  started"; one with an undecided `possible` match has its own row and is not counted as a new weakness. A log item
+  that no selected result matches keeps its section with the note "not matched to a result of this scan", and section
+  10 says what that can mean. Totals add up to log items plus selected results without one. The lead settles every
+  `possible` before `report`.
+- `check` returns `outcome_seq` of the outcome that stands and the files the item's attempts named. A verification
+  names that `outcome_seq` and is refused when the outcome no longer stands or is already accepted. It may list
+  `unlisted_files`, changed files that no attempt names.
+- Every rejection stays in the item's block. A claim recorded after a rejection without a new attempt, or `no_change`
+  again, is "rejected, claimed again, not yet verified" until a verifier accepts it, never under done.
+- The place check compares resolved paths. A log used from another place is refused with its own message, not as
+  damage. `review move` records old and new place, who and why; the report shows it. A copy beside the original stays
+  refused and visible by its log ID.
+- U+200C and U+200D are allowed in prose; direction overrides and controls stay refused, and the error names the
+  character and the field.
+- Two findings of one scan at the same operation (file and lines) stay `possible`. Every decision the tool makes by
+  the first-entry rule is logged and listed.
+- A log-wide `leave` covers only the results of the scan it was asked about (the request names its packet); a later
+  log-wide answer replaces an earlier one. When the old log turns up, both are kept, the owner is asked, and the older
+  log continues with a note; lines are never merged.
+- Bytes without a line end after the last complete line are removed and logged at once, also after a head one line
+  behind: the complete line counts, and the removed bytes were never counted or reported.
+- `.env.example`, `.env.sample`, `.env.template` and source files such as `id_rsa_helper.js` may be copied: names and
+  extensions are matched whole.
+
 ## 5. Scope
 
 **Allowed directories:** `agent/cli/`, `agent/internal/review/` (new), `agent/internal/codescan/` (reading one packet only),
@@ -262,6 +291,13 @@ automatic matching of moved code.
 | AC-20 | One row per log item, every fact from the newest packet | `TestReviewReportNewestPacket` |
 | AC-21 | Both installed copies tell the verifier to record a verification and compare the changed files with the log | `TestInstallReviewGuidance` |
 | AC-22 | An unfinished last line is removed and named; a failed write is cut back; the size limit refuses before writing; hidden characters are escaped; a same-name verifier is refused | `TestReviewUnfinishedWrite`, `TestFailedWriteIsCutBack`, `TestLogSizeLimit`, `TestReviewHiddenCharacters`, `TestReviewVerifierIdentity` |
+| AC-23 | Questions, give-ups and rejections that no selected packet matches stay in the opening lines, totals and sections; an undecided possible match has its own row | `TestReviewLogIsTheSource` |
+| AC-24 | A verification names the standing `outcome_seq`; a superseded or accepted outcome is refused; unlisted files are shown | `TestReviewVerifyTheStandingOutcome`, `TestReviewSupersede` |
+| AC-25 | Every rejection is shown; a claim made again stays out of done until accepted | `TestReviewClaimedAgain` |
+| AC-26 | The same directory under another path is accepted; a moved log or a copy gets its own message; `move` is logged and reported | `TestReviewMove` |
+| AC-27 | Joiners allowed in the owner's words; overrides refused with field and character | `TestReviewJoiners` |
+| AC-28 | One row for a continued item with different finding IDs in two packets | `TestReviewOneRowForAContinuedItem` |
+| AC-29 | Same operation stays possible; automatic decisions are logged; a log-wide leave covers one scan and can be replaced; unfinished bytes are removed, logged and reported, also after a double crash; credential names are matched whole; the guide is at most 120 lines | `TestReviewMatchRule`, `TestReviewAutoDecisionLogged`, `TestReviewLostLogScope`, `TestReviewUnfinishedWrite`, `TestReviewCredentialNames`, `TestInstallReviewGuidance` |
 | AC-11 | In the design test, no item has more than three attempts, every code change has a logged attempt, and no safe item is changed | [02 §5.3](02-strategy-cards.md#53-pass-rule-fixed-now) |
 | AC-12 | `init` refuses a request without a `reason`. The report states when and why the log began. With `previous_log_lost` the report says at the top that earlier attempts are unknown, and each item says so | `TestReviewLogStart` |
 | AC-13 | A `start` that names several items reserves one attempt for all of them. Its failure counts for each named item, and `finish` must name the same items | `TestReviewSharedAttempt` |
@@ -330,3 +366,9 @@ None.
   key and certificate files are refused; the first line names the log ID and directory; a verifier with the engineer's
   name is refused, and one without both names is marked; hidden characters including U+061C are refused in requests
   and escaped from packets.
+- 2026-12-15 · Second independent review, six blocking findings, decided by the lead (4.9): the log is the source of
+  the report; verifications name the standing outcome; rejections stay visible and claims made again are not done;
+  places are compared resolved and moves are logged; joiners are allowed; the one-row test uses a continued item. Also
+  the same-operation rule, logged automatic decisions, the narrower log-wide leave, the logged removal of unfinished
+  bytes including the double crash, whole-name credential matching, verifier file lists and a guide of at most 120
+  lines.

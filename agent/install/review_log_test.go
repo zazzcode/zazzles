@@ -38,15 +38,18 @@ var reviewRules = map[string]string{
 	"answer per item":    "A question needs an answer per item, or one sentence that names several",
 	"verifier records":   "The verifier records each result with `review record` and `verified`",
 	"verifier compares":  "compares the files the branch changed with the files the log's `start` lines name.",
+	"settle matches":     "Settle every possible match before `review report`.",
 }
 
 // reviewCardRules are what the installed review-log card must hold.
 var reviewCardRules = []string{
-	"`.zazzles/runs/review`", "a fresh clone does not have it", "at the same absolute path", "`previous_log_lost`",
+	"`.zazzles/runs/review`", "a fresh clone does not have it", "restore the whole directory before any agent starts", "`previous_log_lost`",
 	"`finish` and `failed`", "`files`: every file the attempt edits", "A neighbor's change in the same file stays.",
 	"the copy that the start of the failed attempt took", "needs no `start` when it is restored in the same step",
 	"`.env`, key and certificate files are never copied", "It keeps the operation's lines", "`scope: \"log\"`",
-	"\"result\": \"failed\"", "\"outcome\": {\"outcome\": \"repaired\"", "`corrects`", "`verified` (`agrees`, `reason`)",
+	"\"result\": \"failed\"", "\"outcome\": {\"outcome\": \"repaired\"", "`corrects`", "\"outcome_seq\": 41", "\"unlisted_files\"",
+	"\"failing_tests\": [", "Settle every `possible` before `report`.", "Start one repair at a shared place for all its items together.",
+	"`review move DIR REQUEST.json`", "`leave` only that scan's results", "A later answer replaces it.", "Never merge their lines.",
 }
 
 func reviewGuidanceProblems(sources string) []string {
@@ -89,6 +92,9 @@ func TestInstallReviewGuidance(t *testing.T) {
 			t.Errorf("%s: %v", dir, problems)
 		}
 		card := readFixture(t, target, dir+"/references/review-log.md")
+		if n := strings.Count(card, "\n"); n > 120 {
+			t.Errorf("%s/references/review-log.md has %d lines, at most 120", dir, n)
+		}
 		for _, want := range reviewCardRules {
 			if !strings.Contains(strings.Join(strings.Fields(card), " "), want) {
 				t.Errorf("%s/references/review-log.md omits %s", dir, want)

@@ -31,10 +31,11 @@ type pythonRoute struct {
 	// dispatch is the registry callable a request-path-selected call resolves to
 	// in this finite-registry context (WSGI path routing).
 	dispatch *pythonBoundCallable
-	// table is the path table that holds dispatch itself. Nil when a selecting
-	// function returns dispatch.
-	table *wsgiTable
-	gaps  []analysis.Gap
+	// table is the path table that holds dispatch itself, selecting the function that
+	// returns dispatch. One of them is nil.
+	table     *wsgiTable
+	selecting *pythonBoundCallable
+	gaps      []analysis.Gap
 }
 
 func (s *pythonSet) receiver(m *pythonModule, name string, depth int) pythonReceiver {

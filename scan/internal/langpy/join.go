@@ -3,11 +3,8 @@ package langpy
 // pyJoin combines alternative values, including their field projections. Ordinary
 // expression aggregation must not discard a raw field behind an escaped sibling.
 func pyJoin(a, b pythonValue, depth int) pythonValue {
-	if pyEmpty(a) {
-		return b
-	}
-	if pyEmpty(b) {
-		return a
+	if pyEmpty(a) || pyEmpty(b) {
+		return pyCombine(a, b)
 	}
 	result := pyCombine(a, b)
 	result.finite = joinPythonFinite(a.finite, b.finite)

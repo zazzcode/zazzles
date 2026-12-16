@@ -1,6 +1,7 @@
 package langpy
 
 import (
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -32,11 +33,9 @@ func (c *wsgiCallback) eval(f *wsgiFrame, n *sitter.Node) wsgiMark {
 	case "subscript":
 		base, key := c.eval(f, n.ChildByFieldName("value")), n.ChildByFieldName("subscript")
 		if base.environ {
-			return c.environmentRead(m, key)
+			return c.environmentRead(f, key)
 		}
-		v := c.item(base, c.eval(f, key))
-		v.cut = v.cut || v.path && cutsStart(pyText(m, key))
-		return v
+		return c.item(base, c.eval(f, key)).part(pyText(m, key))
 	case "call":
 		return c.call(f, n)
 	case "comparison_operator":
@@ -91,34 +90,29 @@ func (c *wsgiCallback) eval(f *wsgiFrame, n *sitter.Node) wsgiMark {
 		c.eval(f, n.ChildByFieldName("body"))
 		return c.eval(f, n.ChildByFieldName("alternative"))
 	case "list_comprehension", "set_comprehension", "dictionary_comprehension", "generator_expression":
-		saved := f.env
-		f.env = f.copyEnv()
+		saved, filtered := f.env, false
+		f.env = maps.Clone(f.env)
 		for i := uint(1); i < n.NamedChildCount(); i++ {
 			if clause := n.NamedChild(i); clause.Kind() == "for_in_clause" {
 				c.bindItems(f, clause.ChildByFieldName("left"), c.eval(f, clause.ChildByFieldName("right")))
 			} else {
 				c.eval(f, clause)
+				filtered = true // the empty part before the first slash too
 			}
 		}
 		v := c.eval(f, n.NamedChild(0))
 		f.env = saved
-		out := wsgiMark{path: v.path, cut: v.cut, list: n.Kind() == "list_comprehension"}
-		for _, ref := range v.refs {
-			if ref.form == "key" {
-				out.refs = append(out.refs, ref)
-			}
-		}
-		return out
-	case "dictionary", "list", "tuple":
-		// Functions in a literal are selected from something that is no table here.
+		v.raw, v.list, v.environ, v.start = v.raw && !filtered, n.Kind() == "list_comprehension", false, false
+		v.refs = slices.DeleteFunc(slices.Clone(v.refs), func(ref wsgiRef) bool { return ref.form != "key" })
+		return v
+	case "dictionary", "list", "tuple", "binary_operator", "string":
+		// A value made of both parameters is neither. Functions in a literal are
+		// selected from something that is no table here.
 		names := c.names
 		v := c.children(f, n)
+		c.gives(v)
 		v.list, v.environ, v.start = n.Kind() == "list", false, false
 		v.unlisted = v.unlisted || c.names > names
-		return v
-	case "binary_operator", "string":
-		v := c.children(f, n)
-		v.environ = false // a value made of it is no environment
 		return v
 	case "return_statement":
 		f.result = f.result.union(c.children(f, n))
@@ -126,7 +120,7 @@ func (c *wsgiCallback) eval(f *wsgiFrame, n *sitter.Node) wsgiMark {
 	case "block":
 		// A block may not run: what its names meant before stays possible, and what
 		// it tells about the start of the path ends with it.
-		before, within, rest := f.copyEnv(), c.within, c.rest
+		before, within, rest := maps.Clone(f.env), c.within, c.rest
 		c.rest = 0
 		c.children(f, n)
 		c.incomplete = c.incomplete || c.rest == c.uses+1
@@ -137,7 +131,7 @@ func (c *wsgiCallback) eval(f *wsgiFrame, n *sitter.Node) wsgiMark {
 		c.within = within
 		return wsgiMark{}
 	case "function_definition", "lambda":
-		inner := &wsgiFrame{module: m, env: f.copyEnv(), depth: f.depth}
+		inner := &wsgiFrame{module: m, env: maps.Clone(f.env), depth: f.depth}
 		for _, name := range pyParameterNames(m, n.ChildByFieldName("parameters")) {
 			inner.env[name] = wsgiMark{}
 		}
@@ -191,16 +185,11 @@ func (c *wsgiCallback) assignment(f *wsgiFrame, n *sitter.Node) wsgiMark {
 	if n.Kind() == "augmented_assignment" {
 		v = v.union(c.eval(f, target))
 	}
+	if target != nil && (target.Kind() == "attribute" || target.Kind() == "subscript") {
+		c.gives(v) // an object keeps it
+	}
 	f.bind(target, v)
 	return v
-}
-
-// cutsStart reports an index that gives a part of the path without its start:
-// any but [0], [:n] and [0:n].
-func cutsStart(index string) bool {
-	first, _, slice := strings.Cut(index, ":")
-	first = strings.TrimSpace(first)
-	return first != "0" && !(slice && first == "")
 }
 
 // startsWith is the start of the path that a literal tells about this part of it.
@@ -328,44 +317,56 @@ func (c *wsgiCallback) call(f *wsgiFrame, n *sitter.Node) wsgiMark {
 	}
 	var nodes []*sitter.Node
 	var args []wsgiMark
-	var all wsgiMark
-	for _, a := range named(arguments) {
-		if a.Kind() != "keyword_argument" {
+	var all, handed wsgiMark // without and with the keyword arguments
+	keywords, given := map[string]wsgiMark{}, named(arguments)
+	for i, a := range given {
+		if a.Kind() == "keyword_argument" {
+			given[i] = a.ChildByFieldName("value")
+			v := c.eval(f, given[i])
+			keywords[pyText(m, a.ChildByFieldName("name"))], handed = v, handed.union(v)
+		} else {
 			nodes, args = append(nodes, a), append(args, c.eval(f, a))
 			all = all.union(args[len(args)-1])
 		}
 	}
+	handed = handed.union(all)
 	name := pyText(m, fn)
 	root := strings.Split(name, ".")[0]
 	if !f.shadows(name) && !c.set.staticInvalid[m.file+":"+root] {
 		target, key := c.set.resolve(m, name, 0)
 		if target != nil && target.funcs[key] != nil && !c.set.staticInvalid[target.file+":"+key] {
-			return c.helper(f, n, target, target.funcs[key], args)
+			return c.helper(f, target, target.funcs[key], args, keywords)
 		}
 	}
-	handed := all
-	for _, a := range named(arguments) {
-		if a.Kind() == "keyword_argument" {
-			handed = handed.union(c.eval(f, a.ChildByFieldName("value")))
-		}
+	var base, callee wsgiMark
+	if fn.Kind() == "attribute" {
+		base = c.eval(f, fn.ChildByFieldName("object"))
+		callee.chosen = base.chosen
+	} else {
+		callee = c.eval(f, fn)
 	}
-	callee := c.callee(f, n, handed)
 	if callee.start {
-		status := ""
+		text, literal := "", false
 		if len(nodes) > 0 {
-			status, _ = f.literal(nodes[0])
+			text, literal = f.literal(nodes[0])
 		}
-		c.callback, c.pair = true, c.pair || len(args) == 2
-		c.answers = c.answers || len(args) > 1 && (args[1].list || wsgiStatus.MatchString(status))
+		status := wsgiStatus.MatchString(text)
+		c.callback = c.callback || (status || !literal) && (len(given) > 1 || len(given) == 1 && given[0].Kind() == "list_splat")
+		c.standard = c.standard || len(args) > 1 && (args[1].list || status)
 		return wsgiMark{}
 	}
+	if name == "print" {
+		handed = wsgiMark{} // it answers no request
+	}
+	c.gives(handed)
+	c.incomplete = c.incomplete || callee.unlisted || handed.environ && handed.start && !callee.chosen
 	all.start, all.environ = false, all.environ && wsgiPassThrough[name]
 	if fn.Kind() == "attribute" {
-		base := c.eval(f, fn.ChildByFieldName("object"))
 		method := pyText(m, fn.ChildByFieldName("attribute"))
+		c.environment = c.environment || base.environ
 		switch {
-		case base.environ && method == "get" && len(nodes) > 0:
-			return c.environmentRead(m, nodes[0]).union(args[len(args)-1])
+		case base.environ && (method == "get" || method == "pop" || method == "setdefault") && len(nodes) > 0:
+			return c.environmentRead(f, nodes[0]).union(args[len(args)-1])
 		case base.path || method == "format" || method == "join":
 			return c.pathMethod(f, fn, method, nodes, base, all)
 		case (method == "get" || method == "pop") && len(args) > 0:
@@ -381,107 +382,105 @@ func (c *wsgiCallback) call(f *wsgiFrame, n *sitter.Node) wsgiMark {
 		}
 	}
 	if !f.shadows(name) && (wsgiPassThrough[name] || wsgiPassThrough[c.set.qualified(m, name)]) {
-		all.list = name == "list"
+		all.list, all.raw = name == "list", all.raw && name != "filter"
 		return all
 	}
-	return wsgiMark{unlisted: all.path && name == "getattr" && !f.shadows(name)}
-}
-
-// callee reads what a call runs that is no function of the project, and records
-// what the call gives it.
-func (c *wsgiCallback) callee(f *wsgiFrame, n *sitter.Node, handed wsgiMark) wsgiMark {
-	fn := n.ChildByFieldName("function")
-	var v wsgiMark
-	_, imported := f.module.imports[pyText(f.module, fn)]
-	single := len(named(n.ChildByFieldName("arguments"))) == 1
-	switch fn.Kind() {
-	case "attribute": // call reads the object
-	case "identifier":
-		v = f.env[pyText(f.module, fn)]
-		c.callback = c.callback || handed.start && (f.shadows(pyText(f.module, fn)) || imported && single)
-	default:
-		v = c.eval(f, fn)
-		c.callback = c.callback || handed.start
+	for _, a := range given {
+		if a.Kind() == "identifier" || a.Kind() == "attribute" {
+			c.wrapped[c.function(m, pyText(m, a))] = true
+		}
 	}
-	c.incomplete = c.incomplete || v.unlisted
-	if handed.environ && handed.start {
-		c.callback = true
-		c.handed = c.handed || n.Parent() != nil && n.Parent().Kind() != "expression_statement"
-	}
-	c.given = c.given || handed.environ && !handed.start && single
-	return v
+	return wsgiMark{unlisted: all.path, chosen: all.chosen}
 }
 
 // pathMethod is a string method, also the test of a key such as path.startswith(key).
 func (c *wsgiCallback) pathMethod(f *wsgiFrame, fn *sitter.Node, method string, nodes []*sitter.Node, base, all wsgiMark) wsgiMark {
 	c.compare(base, all)
 	v := base.union(all)
-	first, last := "", ""
-	literal := false
+	var first, last *sitter.Node
 	if len(nodes) > 0 {
-		first, literal = f.literal(nodes[0])
-		last, _ = f.literal(nodes[len(nodes)-1])
+		first, last = nodes[0], nodes[len(nodes)-1]
 	}
+	text, literal := f.literal(first)
 	switch method {
 	case "startswith":
 		if literal {
-			v.test.yes = base.startsWith(first)
+			v.test.yes = base.startsWith(text)
 		}
+	case "strip", "lstrip", "rsplit", "partition", "rpartition":
+		v.raw = false
 	case "removeprefix":
-		v.cut = true
+		v.cut, v.raw = v.cut || text != "/", false
 	case "replace":
-		v.cut = v.cut || len(nodes) > 1 && last == ""
+		text, _ = f.literal(last)
+		v.cut = v.cut || len(nodes) > 1 && text == ""
 	case "pop":
-		v.cut = v.cut || len(nodes) == 0 || pyText(f.module, nodes[0]) != "0"
+		v = v.part(pyText(f.module, first))
 		if object := pyText(f.module, fn.ChildByFieldName("object")); f.shadows(object) {
-			rest := f.env[object]
-			rest.cut = true
-			f.env[object] = rest
+			f.env[object] = f.env[object].part("1:")
 		}
 	}
 	return v
 }
 
 // helper reads a function of the project when an argument carries a mark.
-func (c *wsgiCallback) helper(f *wsgiFrame, call *sitter.Node, m *pythonModule, fn *sitter.Node, args []wsgiMark) wsgiMark {
+func (c *wsgiCallback) helper(f *wsgiFrame, m *pythonModule, fn *sitter.Node, args []wsgiMark, keywords map[string]wsgiMark) wsgiMark {
 	names := pyParameterNames(m, fn.ChildByFieldName("parameters"))
 	selector := len(args) == 2 && len(names) == 2 && args[0].selects() && args[1].selects()
 	if selector {
 		// A function that only passes both parts on comes after the one that selects.
 		defer c.addSelector(m, fn)
 	}
-	for len(args) < len(names) {
-		args = append(args, c.eval(f, pyKeywordIn(f.module, call, names[len(args)])))
+	defaults := &wsgiFrame{module: m, env: map[string]wsgiMark{}}
+	for i := len(args); i < len(names); i++ {
+		v, found := keywords[names[i]]
+		if !found {
+			v = c.eval(defaults, named(fn.ChildByFieldName("parameters"))[i].ChildByFieldName("value"))
+		}
+		args = append(args, v)
 	}
-	request, marked := false, false
+	var all wsgiMark
 	for _, a := range args {
-		request = request || a.environ || a.path || len(a.refs) > 0
-		marked = marked || a.start
+		all = all.union(a)
 	}
-	if !request && !marked {
+	request := all.environ || all.path || all.chosen || len(all.refs) > 0
+	if !request && !all.start {
+		c.nameReturns(m, fn)
 		return wsgiMark{}
 	}
-	if marked {
+	if all.start {
 		c.names++ // a handler, as if it were named
 	}
 	if f.depth >= 4 {
-		c.limited++
-		c.incomplete, c.callback = c.incomplete || request, c.callback || marked
+		c.gives(all)
+		c.incomplete, c.callback = c.incomplete || request, c.callback || all.start
 		return wsgiMark{}
 	}
 	v := c.follow(m, fn, args, f.depth+1)
-	v.unlisted = v.unlisted && !selector // register finds what it selects
+	v.unlisted, v.chosen = v.unlisted && !selector, v.chosen || selector // register finds what it selects
 	return v
+}
+
+// nameReturns names the functions that a function returns. It is not read: no
+// argument has a mark.
+func (c *wsgiCallback) nameReturns(m *pythonModule, fn *sitter.Node) {
+	names, key := c.names, functionKey(m, fn)
+	if !c.named[key] {
+		c.named[key] = true
+		pyWalk(fn.ChildByFieldName("body"), func(n *sitter.Node) {
+			if n.Kind() == "return_statement" {
+				c.nameValues(m, n)
+			}
+		})
+	}
+	c.names = names
 }
 
 func (c *wsgiCallback) addSelector(m *pythonModule, fn *sitter.Node) {
 	if parent := fn.Parent(); parent != nil && parent.Kind() == "decorated_definition" {
 		return
 	}
-	for _, old := range c.selectors {
-		if old.fn.Id() == fn.Id() {
-			return
-		}
+	if !slices.ContainsFunc(c.selectors, func(old *pythonStaticValue) bool { return old.fn.Id() == fn.Id() }) {
+		c.selectors = append(c.selectors, &pythonStaticValue{module: m, fn: fn})
 	}
-	c.selectors = append(c.selectors, &pythonStaticValue{module: m, fn: fn})
 }

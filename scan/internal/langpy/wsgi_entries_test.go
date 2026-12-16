@@ -265,7 +265,7 @@ def application(environ, start_response):
         page = PAGES[environ["QUERY_STRING"]]
         return page(environ, start_response)
     return missing(environ, start_response)
-`}, []string{"GET /files not followed", "GET /quiet not followed", "GET /rows not followed"}, 0},
+`}, []string{"GET /files not followed", "GET /quiet not followed", "GET /rows not followed"}, 1},
 		{"a table of titles beside the path table", map[string]string{"app.py": imports + table + "TITLES = {\"/files\": \"Files\"}\n" + app + `    title = TITLES.get(environ["PATH_INFO"])
     return PAGES[environ["PATH_INFO"]](environ, start_response)
 `}, one, 0},

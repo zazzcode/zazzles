@@ -3,6 +3,7 @@ package langpy
 import (
 	"bytes"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -34,24 +35,20 @@ type wsgiCallback struct {
 	set    *pythonSet
 	module *pythonModule
 	fn     *sitter.Node
-	// environment: a name of the WSGI standard is read from the first parameter.
-	environment bool
-	// given: the first parameter is the only argument of a call that is not read,
-	// such as the request class of a library.
-	given bool
-	// callback: the second parameter is called or handed to a handler. path: the
-	// request path is read. answers: the call has a status and a list of headers.
-	// pair: it has two arguments that are not known. handed: a handler gets both
-	// parameters and its result is used. See isWSGI.
-	callback, path, answers, pair, handed bool
+	// environment: the first parameter is read or given to code that is not read.
+	// callback: the second one is called with a status and headers, or given to such
+	// code. official: it has the name of the WSGI standard. standard: a
+	// name of the standard is read from the first one, or the second one is called
+	// with the text of a status or a list.
+	environment, callback, official, standard bool
 	// incomplete: a path is handled that no listed table holds.
 	incomplete bool
 	// within is the literal start of the path in the code that is being read.
 	within string
 	tables []*wsgiTable
 	// uses counts the reads and tests of a table, names the functions that the code
-	// names or gives the callback, limited the calls that are too deep to be read.
-	uses, names, limited int
+	// names or gives the callback.
+	uses, names int
 	// rest is set while the rest of a block runs for single paths only: uses+1 at
 	// its start.
 	rest int
@@ -60,21 +57,21 @@ type wsgiCallback struct {
 	selectors []*pythonStaticValue
 	variables map[string]*wsgiTable
 	// followed holds the functions read, named those that are only named, also in a
-	// table; results holds what each function read gave for its arguments.
-	followed, named map[string]bool
-	results         map[string]wsgiResult
-	frozen          *pythonStaticValue
+	// table, wrapped those that code which is not read gets; results holds what each
+	// function read gave for its arguments.
+	followed, named, wrapped map[string]bool
+	results                  map[string]wsgiResult
+	frozen                   *pythonStaticValue
 	// ids holds the table and the function of each entry ID.
-	ids  map[string]string
-	work int
+	ids map[string]string
+	// work counts the code that is read, listed the items of the tables.
+	work, listed int
 }
 
-// wsgiResult is what a function gave when it was read at this depth. A limited
-// result says nothing about a call that is less deep.
+// wsgiResult is what a function gave when it was read. uses is 1 when it used a table.
 type wsgiResult struct {
-	mark          wsgiMark
-	depth         int
-	limited, uses bool
+	mark wsgiMark
+	uses int
 }
 
 // wsgiMark is what one value means for the search. A zero mark means nothing.
@@ -82,8 +79,12 @@ type wsgiMark struct {
 	environ, path bool
 	// start is the callback that sends the status and the headers; list is a list.
 	start, list bool
-	// cut: this part of the path lacks the start of the path.
-	cut bool
+	// cut: this part of the path lacks the start of the path. raw: it still has the
+	// first slash, so a split gives the first part of the path as its item 1.
+	cut, raw bool
+	// chosen: the path selected this value from a table, or a selecting function
+	// returned it.
+	chosen bool
 	// unlisted: the path selected this value, or a loop gave it, from something that
 	// is no table here, such as a local dictionary.
 	unlisted bool
@@ -126,10 +127,6 @@ var wsgiPassThrough = map[string]bool{"str": true, "int": true, "list": true, "t
 var wsgiStandardNames = []string{"PATH_INFO", "QUERY_STRING", "REQUEST_METHOD", "SCRIPT_NAME", "CONTENT_TYPE", "CONTENT_LENGTH", "SERVER_NAME", "SERVER_PORT", "SERVER_PROTOCOL",
 	"HTTP_", "wsgi.version", "wsgi.url_scheme", "wsgi.input", "wsgi.errors", "wsgi.multithread", "wsgi.multiprocess", "wsgi.run_once"}
 
-func wsgiStandardName(key string) bool {
-	return slices.Contains(wsgiStandardNames, key) || strings.HasPrefix(key, "HTTP_")
-}
-
 // namesWSGI reports a name of the standard in the source of a module. It is also
 // the cheap test before any function is read: without such a name in some module
 // there is neither an entry nor a gap.
@@ -143,25 +140,20 @@ func (a wsgiMark) union(b wsgiMark) wsgiMark {
 	a.start = a.start || b.start
 	a.list = a.list || b.list
 	a.cut = a.cut || b.cut
+	a.raw = a.raw || b.raw
+	a.chosen = a.chosen || b.chosen
 	a.unlisted = a.unlisted || b.unlisted
 	a.test = wsgiTest{}
 	if len(b.refs) == 0 {
 		return a
 	}
-	refs := append([]wsgiRef{}, a.refs...)
+	a.refs = slices.Clone(a.refs)
 	for _, ref := range b.refs {
-		if !slices.Contains(refs, ref) {
-			refs = append(refs, ref)
+		if !slices.Contains(a.refs, ref) {
+			a.refs = append(a.refs, ref)
 		}
 	}
-	a.refs = refs
 	return a
-}
-
-// read walks the callback. It only follows names, so it costs one walk of each
-// function that receives the environment, the callback or a part of the path.
-func (c *wsgiCallback) read() {
-	c.follow(c.module, c.fn, []wsgiMark{{environ: true}, {start: true}}, 0)
 }
 
 // pyParameterNames returns the name of each parameter, "" for a form without one.
@@ -187,33 +179,28 @@ func pyParameterNames(m *pythonModule, params *sitter.Node) []string {
 // follow reads a function with the marks of its arguments and returns the mark
 // of its result.
 func (c *wsgiCallback) follow(m *pythonModule, fn *sitter.Node, args []wsgiMark, depth int) wsgiMark {
-	key := functionKey(m, fn)
-	c.followed[key] = true
-	key += " " + c.within
-	for _, a := range args {
-		key += fmt.Sprintf(" %t%t%t%t%t%t", a.environ, a.path, a.start, a.list, a.cut, a.unlisted)
-		for _, ref := range a.refs {
-			key += " " + ref.table.id() + ":" + ref.form + strconv.FormatBool(ref.group)
+	c.followed[functionKey(m, fn)] = true
+	running := fmt.Sprint(functionKey(m, fn), c.within, args)
+	key := fmt.Sprint(depth, running)
+	for _, k := range []string{running, key} {
+		if r, done := c.results[k]; done {
+			c.uses += r.uses
+			return r.mark
 		}
-		key += ","
 	}
-	if r, done := c.results[key]; done && (!r.limited || r.depth <= depth) {
-		if r.uses {
-			c.uses++
-		}
-		return r.mark
-	}
-	c.results[key] = wsgiResult{depth: depth} // a recursive call adds nothing
-	uses, limited := c.uses, c.limited
+	c.results[running] = wsgiResult{} // a recursive call adds nothing
+	defer delete(c.results, running)
+	uses := c.uses
 	f := &wsgiFrame{module: m, env: map[string]wsgiMark{}, depth: depth}
 	for i, name := range pyParameterNames(m, fn.ChildByFieldName("parameters")) {
 		f.env[name] = wsgiMark{}
 		if i < len(args) {
 			f.env[name] = args[i]
+			c.official = c.official || args[i].start && name == "start_response"
 		}
 	}
 	c.eval(f, fn.ChildByFieldName("body"))
-	c.results[key] = wsgiResult{f.result, depth, c.limited > limited, c.uses > uses}
+	c.results[key] = wsgiResult{f.result, min(c.uses-uses, 1)}
 	return f.result
 }
 
@@ -255,26 +242,17 @@ func (c *wsgiCallback) compare(a, b wsgiMark) {
 // selects reports a value that the path chose: a part of the path itself, or a
 // key of a table whose keys were tested against the path.
 func (v wsgiMark) selects() bool {
-	for _, ref := range v.refs {
-		if ref.form == "key" && ref.table.used {
-			return true
-		}
-	}
-	return v.path
+	return v.path || slices.ContainsFunc(v.refs, func(ref wsgiRef) bool { return ref.form == "key" && ref.table.used })
 }
 
 // item is what a read with this index gives.
 func (c *wsgiCallback) item(base, index wsgiMark) wsgiMark {
-	out := wsgiMark{path: base.path, cut: base.cut, unlisted: base.unlisted || index.path && !base.path && len(base.refs) == 0}
+	out := wsgiMark{path: base.path, cut: base.cut, raw: base.raw, chosen: base.chosen, unlisted: base.unlisted || index.path && !base.path && len(base.refs) == 0}
 	for _, ref := range base.refs {
 		if ref.form == "key" {
 			out.refs = append(out.refs, ref) // an element of a list of keys
 		}
-		selected := index.path
-		for _, key := range index.refs {
-			selected = selected || key.form == "key" && key.table == ref.table && key.group == ref.group
-		}
-		if !selected || ref.form != "map" {
+		if ref.form != "map" || !index.path && !slices.Contains(index.refs, wsgiRef{ref.table, ref.group, "key"}) {
 			continue
 		}
 		if index.path {
@@ -284,6 +262,7 @@ func (c *wsgiCallback) item(base, index wsgiMark) wsgiMark {
 			c.use(ref, index, false)
 			ref.table.read = ref.table.read || ref.group
 		}
+		out.chosen = true
 		if !ref.group {
 			out.refs = append(out.refs, wsgiRef{ref.table, true, "map"})
 		}
@@ -291,22 +270,47 @@ func (c *wsgiCallback) item(base, index wsgiMark) wsgiMark {
 	return out
 }
 
-func (c *wsgiCallback) environmentRead(m *pythonModule, key *sitter.Node) wsgiMark {
-	name, _ := pyLiteral(m, key)
-	c.environment = c.environment || wsgiStandardName(name)
-	c.path = c.path || name == "PATH_INFO"
-	return wsgiMark{path: name == "PATH_INFO"}
+// environmentRead reads a key of the environment. A request header is no sign of
+// the standard: other code has mappings of them too.
+func (c *wsgiCallback) environmentRead(f *wsgiFrame, key *sitter.Node) wsgiMark {
+	name, _ := f.literal(key)
+	c.environment = true
+	c.standard = c.standard || slices.Contains(wsgiStandardNames, name)
+	return wsgiMark{path: name == "PATH_INFO", raw: name == "PATH_INFO"}
+}
+
+// gives records that code which is not read gets a value. A second parameter that
+// has not the name of the standard must be given together with the first one.
+func (c *wsgiCallback) gives(v wsgiMark) {
+	c.environment = c.environment || v.environ
+	c.callback = c.callback || v.start && (v.environ || c.official)
+}
+
+// part is an item, or a slice, of a part of the path. Any but [0], [:n] and [0:n]
+// lacks the start of the path; with the first slash still there, 1 is its start.
+func (v wsgiMark) part(index string) wsgiMark {
+	first, _, slice := strings.Cut(index, ":")
+	switch first = strings.TrimSpace(first); {
+	case !v.path || first == "0" || slice && first == "":
+	case v.raw && first == "1":
+		v.raw = false
+	default:
+		v.cut, v.raw = true, false
+	}
+	return v
 }
 
 // bindItems binds the target of a loop over a value.
 func (c *wsgiCallback) bindItems(f *wsgiFrame, target *sitter.Node, v wsgiMark) {
-	key, value := wsgiMark{path: v.path, cut: v.cut, unlisted: v.unlisted}, wsgiMark{path: v.path, cut: v.cut, unlisted: v.unlisted}
+	c.gives(v)
+	key := wsgiMark{path: v.path, cut: v.cut, raw: v.raw, unlisted: v.unlisted}
+	value := key
 	for _, ref := range v.refs {
 		if ref.form != "values" {
 			key.refs = append(key.refs, wsgiRef{ref.table, ref.group, "key"})
 		}
 		if (ref.form == "values" || ref.form == "items") && !ref.group {
-			value.refs = append(value.refs, wsgiRef{ref.table, true, "map"})
+			value.refs, value.chosen = append(value.refs, wsgiRef{ref.table, true, "map"}), true
 		}
 	}
 	if target != nil && target.NamedChildCount() == 2 {
@@ -328,27 +332,13 @@ func (f *wsgiFrame) bind(target *sitter.Node, v wsgiMark) {
 		f.env[pyText(f.module, target)] = v
 	}
 	for i := uint(0); i < target.NamedChildCount(); i++ {
-		v.cut = v.cut || v.path && i > 0
-		f.bind(target.NamedChild(i), v)
+		f.bind(target.NamedChild(i), v.part(strconv.Itoa(int(i))))
 	}
-}
-
-func (f *wsgiFrame) copyEnv() map[string]wsgiMark {
-	out := make(map[string]wsgiMark, len(f.env))
-	for k, v := range f.env {
-		out[k] = v
-	}
-	return out
 }
 
 // answers reports a function that has the callback, so it can answer a request.
 func (f *wsgiFrame) answers() bool {
-	for _, v := range f.env {
-		if v.start {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(slices.Collect(maps.Values(f.env)), func(v wsgiMark) bool { return v.start })
 }
 
 func (f *wsgiFrame) shadows(name string) bool {
@@ -370,7 +360,9 @@ func (c *wsgiCallback) variable(m *pythonModule, name string) wsgiMark {
 	if c.variables[id] == nil {
 		c.variables[id] = &wsgiTable{module: target, name: key}
 		names := c.names
-		c.nameItems(target, key)
+		for _, statement := range target.fillings(key) {
+			c.nameValues(target, statement)
+		}
 		c.names = names
 	}
 	return wsgiMark{list: target.vars[key].Kind() == "list", refs: []wsgiRef{{c.variables[id], false, "map"}}}
@@ -378,22 +370,36 @@ func (c *wsgiCallback) variable(m *pythonModule, name string) wsgiMark {
 
 // name records a function that is named and not called.
 func (c *wsgiCallback) name(m *pythonModule, name string) {
-	if target, key := c.set.resolve(m, name, 0); target != nil && target.funcs[key] != nil {
-		c.named[functionKey(target, target.funcs[key])] = true
+	if key := c.function(m, name); key != "" {
+		c.named[key] = true
 		c.names++
 	}
 }
 
-// nameItems reads the statements that fill a module variable for the functions
-// and the other variables in them.
-func (c *wsgiCallback) nameItems(m *pythonModule, name string) {
-	for _, statement := range m.fillings(name) {
-		pyWalk(statement, func(n *sitter.Node) {
-			c.work++
-			if c.work <= staticWorkLimit && (n.Kind() == "identifier" || n.Kind() == "attribute") {
-				c.variable(m, pyText(m, n))
+// function returns the key of the project function that a name stands for, or "".
+func (c *wsgiCallback) function(m *pythonModule, name string) string {
+	if target, key := c.set.resolve(m, name, 0); target != nil && target.funcs[key] != nil {
+		return functionKey(target, target.funcs[key])
+	}
+	return ""
+}
+
+// nameValues records the functions, and the other variables, in a statement that
+// fills a variable. It passes over keys and texts: data of any size costs little.
+func (c *wsgiCallback) nameValues(m *pythonModule, n *sitter.Node) {
+	if c.listed++; c.listed > staticWorkLimit {
+		return
+	}
+	switch n.Kind() {
+	case "string":
+	case "identifier", "attribute":
+		c.variable(m, pyText(m, n))
+	default:
+		for _, child := range named(n) {
+			if n.Kind() != "pair" || child.Id() == n.ChildByFieldName("value").Id() {
+				c.nameValues(m, child)
 			}
-		})
+		}
 	}
 }
 

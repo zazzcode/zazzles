@@ -2,6 +2,7 @@ package langpy
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -183,19 +184,14 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if method == "getLogger" && strings.HasPrefix(q, "logging.") {
 		return pythonValue{binding: "logger", evidence: []analysis.Evidence{m.evidence("logger_binding", n)}}
 	}
-	if f.route.dispatch != nil && (fn.Kind() == "subscript" || fn.Kind() == "call" || fn.Kind() == "parenthesized_expression") {
-		if v := f.quiet(fn); v.binding == wsgiItemBinding || f.route.table == nil && fn.Kind() != "subscript" && fromRequestPath(v) {
+	called := f.env[name]
+	if f.route.dispatch != nil && fn.Kind() != "identifier" && fn.Kind() != "attribute" {
+		if called = f.quiet(fn); called.callable != nil || len(called.others) > 0 {
 			f.eval(fn)
-			return f.wsgiCall(n, f.wsgiItem(v, n), values)
 		}
 	}
-	if v, ok := f.env[name]; ok && (v.callable != nil || len(v.others) > 0 && (f.route.table != nil || len(v.deps) == 0)) {
-		return f.wsgiCall(n, v, values)
-	}
-	if v, ok := f.env[name]; ok && f.route.dispatch != nil && len(v.deps) > 0 && f.route.table == nil && len(v.methods) == 0 && !strings.Contains(name, ".") {
-		// A callable selected by request path from a finite registry: this context
-		// is one registry item, so the call resolves to that item's callable.
-		return f.wsgiCall(n, f.wsgiItem(v, n), values)
+	if called.callable != nil || len(called.others) > 0 {
+		return f.wsgiCall(n, called, values)
 	}
 	if target, key := f.set.resolve(m, name, 0); target != nil && target.funcs[key] != nil {
 		// Local assignments/parameters override helper declarations and imported helpers.
@@ -215,7 +211,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		// What an unknown call makes of the selected function is not that function.
 		v.binding, v.callable = "", nil
 	}
-	v.others, v.replaced = nil, false
+	v.others, v.replaced = nil, f.route.dispatch != nil && !fromRequestPath(v)
 	v.configuration = v.configuration.Transfer(m.evidence("configuration_transform", n), analysis.ConfiguredUnknownContent)
 	if len(v.deps) > 0 {
 		// parse_qs decodes a query string and keeps its content: no effect on protection.
@@ -244,7 +240,11 @@ func (f *pythonFlow) builtin(name string) bool {
 	return !local && f.module.vars[name] == nil && f.module.funcs[name] == nil && f.module.imports[name].node == nil
 }
 func (f *pythonFlow) helper(call *sitter.Node, m *pythonModule, fn *sitter.Node, values []pythonValue) pythonValue {
-	return f.boundHelper(call, &pythonBoundCallable{module: m, fn: fn}, values)
+	v := f.boundHelper(call, &pythonBoundCallable{module: m, fn: fn}, values)
+	if s := f.route.selecting; s != nil && s.same(&pythonBoundCallable{module: m, fn: fn}) && slices.ContainsFunc(values, fromRequestPath) {
+		v.binding, v.callable = wsgiItemBinding, f.route.dispatch
+	}
+	return v
 }
 func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallable, values []pythonValue) pythonValue {
 	m, fn := callable.module, callable.fn

@@ -1,6 +1,7 @@
 package langpy
 
 import (
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -13,9 +14,6 @@ const (
 	wsgiTableBinding = "wsgi_table"
 	wsgiGroupBinding = "wsgi_group"
 	wsgiItemBinding  = "wsgi_item"
-	// What the path selects from another table. That item has its own entry, or the
-	// application has a gap.
-	wsgiOtherBinding = "wsgi_other"
 )
 
 // wsgiInput reports an environment key that is read as a request value.
@@ -32,22 +30,22 @@ func fromRequestPath(v pythonValue) bool {
 
 // wsgiTableName returns wsgiTableBinding when n names the path table of this entry.
 func (f *pythonFlow) wsgiTableName(n *sitter.Node) string {
-	table := f.route.table
-	if table == nil {
-		return ""
-	}
-	name := pyText(f.module, n)
-	root := strings.Split(name, ".")[0]
-	if _, local := f.env[root]; local {
-		return ""
-	}
-	if _, local := f.imports[root]; local {
+	table, name := f.route.table, pyText(f.module, n)
+	if table == nil || f.hidden(name) {
 		return ""
 	}
 	if m, key, ok := f.set.moduleVariable(f.module, name); ok && m == table.module && key == table.name {
 		return wsgiTableBinding
 	}
 	return ""
+}
+
+// hidden reports a name that this function binds or imports.
+func (f *pythonFlow) hidden(name string) bool {
+	root := strings.Split(name, ".")[0]
+	_, local := f.env[root]
+	_, imported := f.imports[root]
+	return local || imported
 }
 
 // wsgiSelect reads the path table. In the entry of one item, an index from the
@@ -60,15 +58,13 @@ func (f *pythonFlow) wsgiSelect(base, index pythonValue, n *sitter.Node) (python
 		f.gaps = append(f.gaps, f.gap("python_dispatch_unresolved", "The item of the path table is not selected by the request path", n))
 		return pythonValue{unknown: true}, true
 	}
-	return f.wsgiItem(base, n), true
+	return f.wsgiItem(base), true
 }
 
-func (f *pythonFlow) wsgiItem(base pythonValue, n *sitter.Node) pythonValue {
+func (f *pythonFlow) wsgiItem(base pythonValue) pythonValue {
 	v := pythonValue{binding: wsgiGroupBinding, others: base.others, replaced: base.replaced}
 	if base.binding != wsgiTableBinding || !f.route.table.nested {
-		item := *f.route.dispatch
-		item.evidence = append(append([]analysis.Evidence{}, item.evidence...), f.module.evidence("registry_dispatch", n))
-		v.binding, v.callable = wsgiItemBinding, &item
+		v.binding, v.callable = wsgiItemBinding, f.route.dispatch
 	}
 	return v
 }
@@ -81,98 +77,92 @@ func (f *pythonFlow) wsgiLoop(n *sitter.Node) {
 		return
 	}
 	fn := pyField(right, "function")
-	switch pyText(f.module, pyField(fn, "attribute")) {
-	case "items":
-		if target.NamedChildCount() != 2 {
-			return
-		}
+	method := pyText(f.module, pyField(fn, "attribute"))
+	if method == "items" && target.NamedChildCount() == 2 {
 		target = target.NamedChild(1)
-	case "values":
-	default:
+	} else if method != "values" {
 		return
 	}
 	if base := f.eval(pyField(fn, "object")); target.Kind() == "identifier" && (base.binding == wsgiTableBinding || base.binding == wsgiGroupBinding) {
-		f.env[pyText(f.module, target)] = f.wsgiItem(base, right)
+		f.env[pyText(f.module, target)] = f.wsgiItem(base)
 	}
 }
 
 // wsgiCombine returns the binding and the functions of a value that is one of two.
 // When one holds what the path selected, the value keeps it: the entry stands for
-// a request that selects it. The function of the other one stays beside it.
+// a request that selects it. The functions of the other one stay beside it.
 func wsgiCombine(a, b *pythonValue) (out pythonValue) {
-	out.others, out.replaced = a.others, a.replaced || b.replaced
-	for _, other := range b.others {
-		out.others = addFunction(out.others, other)
-	}
-	other := b
 	if b.binding == wsgiItemBinding || b.binding == wsgiGroupBinding {
-		a, other = b, a
+		a, b = b, a
 	}
-	if a.binding != wsgiItemBinding && a.binding != wsgiGroupBinding {
-		return out
+	out.replaced = a.replaced || b.replaced
+	others := b.others
+	if a.binding == wsgiItemBinding || a.binding == wsgiGroupBinding {
+		out.binding, out.callable = a.binding, a.callable
+		if b.callable != nil {
+			others = append([]*pythonBoundCallable{b.callable}, others...)
+		}
 	}
-	out.binding, out.callable = a.binding, a.callable
-	switch {
-	case other.binding == a.binding || other.binding == wsgiOtherBinding:
-	case other.callable != nil:
-		out.others = addFunction(out.others, other.callable)
-	case len(other.others) == 0 && other.unknown && len(other.gaps) > 0 && !fromRequestPath(*other):
-		out.replaced = true
+	out.others = a.others[:len(a.others):len(a.others)]
+	for _, fn := range others {
+		if !slices.ContainsFunc(out.others, fn.same) {
+			out.others = append(out.others, fn)
+		}
 	}
 	return out
 }
 
-func sameFunction(a, b *pythonBoundCallable) bool {
+func (a *pythonBoundCallable) same(b *pythonBoundCallable) bool {
 	return a.module == b.module && a.fn.Id() == b.fn.Id()
 }
 
-func addFunction(list []*pythonBoundCallable, fn *pythonBoundCallable) []*pythonBoundCallable {
-	for _, old := range list {
-		if sameFunction(old, fn) {
-			return list
-		}
-	}
-	return append(list[:len(list):len(list)], fn)
-}
-
 // wsgiFunction adds to a value what it can be as a function: the project function
-// that a name stands for, a lambda, or an item of another table.
+// that a name stands for, or one that is not known. What the path selects from
+// something else is a gap of the application, and the result of a call is marked
+// where the call is read.
 func (f *pythonFlow) wsgiFunction(v pythonValue, n *sitter.Node) pythonValue {
-	if n == nil || v.binding != "" || v.callable != nil {
+	if n == nil || v.binding != "" || v.callable != nil || len(v.others) > 0 || v.constant {
 		return v
 	}
 	switch n.Kind() {
 	case "lambda":
-		v.unknown = true
-		v.gaps = append(v.gaps, f.gap("python_value_unresolved", "The function of a lambda is not followed", n))
+		v.replaced = true
 	case "subscript":
-		if f.route.table != nil && len(v.deps) == 0 && fromRequestPath(f.quiet(n.ChildByFieldName("subscript"))) {
-			v.binding = wsgiOtherBinding
-		}
+		v.replaced = !fromRequestPath(v) && !fromRequestPath(f.quiet(n.ChildByFieldName("subscript")))
 	case "identifier", "attribute":
 		name := pyText(f.module, n)
 		root := strings.Split(name, ".")[0]
-		_, local := f.env[root]
-		_, imported := f.imports[root]
-		if local || imported || f.set.staticInvalid[f.module.file+":"+root] {
+		if _, local := f.env[root]; local {
+			v.replaced = v.replaced || n.Kind() == "attribute" && !fromRequestPath(v)
 			return v
 		}
-		if m, key := f.set.resolve(f.module, name, 0); m != nil && m.funcs[key] != nil && !f.set.staticInvalid[m.file+":"+key] {
-			v.others = []*pythonBoundCallable{{module: m, fn: m.funcs[key]}}
+		m, key := f.set.resolve(f.module, name, 0)
+		known := !f.hidden(name) && m != nil && !f.set.staticInvalid[f.module.file+":"+root] && !f.set.staticInvalid[m.file+":"+key]
+		if known && m.funcs[key] != nil {
+			v.others, v.replaced = []*pythonBoundCallable{{module: m, fn: m.funcs[key]}}, false
+		} else {
+			v.replaced = !known || key != "" && (m.vars[key] == nil || !plainValue[m.vars[key].Kind()])
 		}
 	}
 	return v
 }
+
+// plainValue holds the literals that are no function and hold none.
+var plainValue = map[string]bool{"none": true, "true": true, "false": true, "integer": true, "float": true, "string": true}
 
 // wsgiCall runs the function of a value, and each other function that the value
 // can be instead. One that is not run leaves a gap.
 func (f *pythonFlow) wsgiCall(n *sitter.Node, v pythonValue, values []pythonValue) pythonValue {
 	var out pythonValue
 	if v.callable != nil {
-		out = f.boundHelper(n, v.callable, values)
+		callable := *v.callable
+		if v.binding == wsgiItemBinding {
+			callable.evidence = append(append([]analysis.Evidence{}, callable.evidence...), f.module.evidence("registry_dispatch", n))
+		}
+		out = f.boundHelper(n, &callable, values)
 	}
 	for _, other := range v.others {
-		if v.callable != nil && sameFunction(other, v.callable) {
+		if v.callable != nil && other.same(v.callable) {
 			continue
 		}
 		branch, work := f.clone(), *f.work

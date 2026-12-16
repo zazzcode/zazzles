@@ -155,7 +155,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	f.block(r.fn.ChildByFieldName("body"))
 	out.Uses = append(out.Uses, f.configuredLogs.Uses()...)
 	f.finishValidation()
-	if r.table != nil && !followed {
+	if r.dispatch != nil && !followed {
 		f.gaps = append(f.gaps, analysis.Gap{Kind: "python_dispatch_unresolved", Detail: "The call of the function that the request path selects is not followed", At: r.route.Registration})
 	}
 	for i := range out.Entries {

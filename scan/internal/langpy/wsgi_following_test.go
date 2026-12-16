@@ -84,6 +84,11 @@ func TestWSGIPathStart(t *testing.T) {
 		{"a test and a read in one condition", two + wsgiPath + "    if path.startswith(\"/api/\") and path[5:] in API:\n        return API[path[5:]]" + wsgiGive + "    return WEB[path[1:]]" + wsgiGive, []string{"GET /api/files command", "GET /quiet"}, 0},
 		{"two names for the parts", wsgiImports + wsgiNames + wsgiApp + "    head, rest = environ[\"PATH_INFO\"].strip(\"/\").split(\"/\", 1)\n    if head == \"api\":\n        return PAGES[rest]" + wsgiGive + "    return []\n", api, 0},
 		{"match", two + wsgiParts + "    match parts[0]:\n        case \"api\":\n            return API[parts[1]]" + wsgiGive + "    return WEB[parts[0]]" + wsgiGive, []string{"GET /api/files command", "GET /quiet"}, 0},
+		{"the path is not stripped, so part 1 is the first", two + wsgiPath + "    parts = path.split(\"/\")\n    if parts[1] == \"api\":\n        return API[parts[2]]" + wsgiGive + "    return WEB[parts[1]]" + wsgiGive, []string{"GET /api/files command", "GET /quiet"}, 0},
+		{"three names for the parts of an unstripped path", two + "    _, head, rest = environ[\"PATH_INFO\"].split(\"/\", 2)\n    if head == \"api\":\n        return API[rest]" + wsgiGive + "    return WEB[head]" + wsgiGive, []string{"GET /api/files command", "GET /quiet"}, 0},
+		{"the parts after the first slash", two + "    parts = environ[\"PATH_INFO\"].split(\"/\")[1:]\n    if parts[0] == \"api\":\n        return API[parts[1]]" + wsgiGive + "    return WEB[parts[0]]" + wsgiGive, []string{"GET /api/files command", "GET /quiet"}, 0},
+		{"the path without its first slash", wsgiImports + `PAGES = {"api/files": files, "api/quiet": quiet}` + "\n" + wsgiApp + wsgiPath + "    if path.startswith(\"/api/\"):\n        return PAGES[path[1:]]" + wsgiGive + "    return []\n", api, 0},
+		{"the last part of an unstripped path", wsgiImports + wsgiNames + wsgiApp + "    folder, name = environ[\"PATH_INFO\"].rsplit(\"/\", 1)\n    if folder != \"/api\":\n" + wsgiRefuse + "    return PAGES[name]" + wsgiGive, api, 0},
 		{"one table under two starts", wsgiImports + wsgiNames + wsgiApp + wsgiPath + "    if path.startswith(\"/api/\"):\n        return PAGES[path[5:]]" + wsgiGive + "    if path.startswith(\"/web/\"):\n        return PAGES[path[5:]]" + wsgiGive + "    return []\n", api, 1},
 		{"a function called under two starts", wsgiImports + "API = {\"files\": files}\nWEB = {\"quiet\": quiet}\ndef find(table, name):\n    return table[name]\n" + wsgiApp + wsgiParts + "    if parts[0] == \"api\":\n        return find(API, parts[1])" + wsgiGive + "    if parts[0] == \"web\":\n        return find(WEB, parts[1])" + wsgiGive + "    return []\n",
 			[]string{"GET /api/files command", "GET /web/quiet"}, 0},
@@ -95,6 +100,7 @@ func TestWSGIPathStart(t *testing.T) {
 func TestWSGIOtherFunction(t *testing.T) {
 	const run = "import os\nimport other\ndef run(environ, start_response):\n    os.system(\"run \" + environ[\"QUERY_STRING\"])\n    start_response(\"200 OK\", [])\n    return []\n" + wsgiImports + `PAGES = {"/quiet": quiet}` + "\n" + wsgiApp + wsgiPath
 	const call = "    return page" + wsgiGive
+	const home = "class Home:\n    def __call__(self, environ, start_response):\n        return []\n"
 	replaced := func(r *analysis.AnalysisReport) int {
 		n := 0
 		for _, g := range r.Entries[0].Gaps {
@@ -116,10 +122,15 @@ func TestWSGIOtherFunction(t *testing.T) {
 		{"no other function", "    page = PAGES.get(path, None)\n    if page is None:\n" + wsgiRefuse + call, "GET /quiet", 0},
 		{"a function that is not known", "    page = PAGES.get(path) or other.page\n" + call, "GET /quiet", 1},
 		{"a lambda", "    page = PAGES.get(path, lambda e, s: [])\n" + call, "GET /quiet", 1},
+		{"an object of a class", "    page = PAGES.get(path) or Home()\n" + call, "GET /quiet", 1},
+		{"an object of a class in a branch", "    page = PAGES[path]\n    if environ[\"REQUEST_METHOD\"] == \"POST\":\n        page = Home()\n" + call, "GET /quiet", 1},
+		{"an object of a library", "    page = PAGES.get(path, other.Home())\n" + call, "GET /quiet", 1},
+		{"an item of another table by a constant", "    page = PAGES.get(path) or globals()[\"run\"]\n" + call, "GET /quiet", 1},
+		{"a function that a module names", "    page = PAGES.get(path, jobs.files)\n" + call, "GET /quiet command", 0},
 		{"a named expression", "    if (page := PAGES.get(path, run)):\n        return page" + wsgiGive + "    return []\n", "GET /quiet command", 0},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			r := wsgiReport(t, map[string]string{"jobs.py": wsgiJobs, "app.py": run + tt.body})
+			r := wsgiReport(t, map[string]string{"jobs.py": wsgiJobs, "app.py": "import jobs\n" + home + run + tt.body})
 			if got := wsgiSummary(r); len(got) != 1 || got[0] != tt.want {
 				t.Fatalf("entries: %v want %s", got, tt.want)
 			}
@@ -128,13 +139,28 @@ func TestWSGIOtherFunction(t *testing.T) {
 			}
 		})
 	}
-	t.Run("a selecting function", func(t *testing.T) {
-		r := wsgiReport(t, map[string]string{"jobs.py": wsgiJobs, "app.py": "import os\nfrom importlib import import_module\nDESKS = {\"jobs\": [\"quiet\"]}\ndef pick(desk, name):\n    return getattr(import_module(desk), name)\n" +
-			"def run(environ, start_response):\n    os.system(\"run \" + environ[\"QUERY_STRING\"])\n    return []\n" + wsgiApp + wsgiParts + "    page = run\n    if parts[0] in DESKS:\n        page = pick(parts[0], parts[1])\n" + call})
-		if got := wsgiSummary(r); len(got) != 1 || got[0] != "GET /jobs/quiet command" {
-			t.Errorf("entries: %v", got)
-		}
-	})
+	// The same holds when a separate function selects the first one.
+	for _, tt := range []struct {
+		name, other, want string
+		gaps              int
+	}{
+		{"a selecting function", "run", "GET /jobs/quiet command", 0},
+		{"a selecting function or none", "None", "GET /jobs/quiet", 0},
+		{"a selecting function or a lambda", "lambda e, s: []", "GET /jobs/quiet", 1},
+		{"a selecting function or a library", "other.page", "GET /jobs/quiet", 1},
+		{"a selecting function or an object", "Home()", "GET /jobs/quiet", 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			r := wsgiReport(t, map[string]string{"jobs.py": wsgiJobs, "app.py": "import os\nimport other\nfrom importlib import import_module\nDESKS = {\"jobs\": [\"quiet\"]}\ndef pick(desk, name):\n    return getattr(import_module(desk), name)\n" + home +
+				"def run(environ, start_response):\n    os.system(\"run \" + environ[\"QUERY_STRING\"])\n    return []\n" + wsgiApp + wsgiParts + "    page = " + tt.other + "\n    if parts[0] in DESKS:\n        page = pick(parts[0], parts[1])\n" + call})
+			if got := wsgiSummary(r); len(got) != 1 || got[0] != tt.want {
+				t.Fatalf("entries: %v want %s", got, tt.want)
+			}
+			if got := replaced(r); got != tt.gaps {
+				t.Errorf("gaps=%d want %d: %+v", got, tt.gaps, r.Entries[0].Gaps)
+			}
+		})
+	}
 }
 
 func TestWSGICallableForms(t *testing.T) {
@@ -155,6 +181,19 @@ func TestWSGICallableForms(t *testing.T) {
 		{"an answer of a library", "from lib import Request, work\n" + wsgiApp + "    answer = work(Request(environ))\n    start_response(answer.status, answer.headers)\n    return [answer.body]\n", []string{}, 1},
 		{"a library that takes the path off", "from lib import first\n" + wsgiImports + wsgiNames + wsgiApp + "    return PAGES[first(environ)]" + wsgiGive, []string{}, 1},
 		{"code around an application of a library", "from lib import site\ndef timed(environ, start_response):\n    print(environ[\"REQUEST_METHOD\"])\n    return site" + wsgiGive, []string{}, 1},
+		{"a request object with a second argument", "from lib import Request, work\n" + wsgiApp + "    work(Request(environ, \"utf8\").args)\n    start_response(\"200 OK\", [])\n    return []\n", []string{}, 1},
+		{"both parameters for a library", "from lib import site\n" + wsgiApp + "    return site" + wsgiGive, []string{}, 1},
+		{"both parameters for a method, result not used", "from lib import answer\n" + wsgiApp + "    answer.prepare" + wsgiGive + "    return answer.body\n", []string{}, 1},
+		{"both parameters in an object", "from lib import Answer\n" + wsgiApp + "    answer = Answer()\n    answer.environ = environ\n    answer.start = start_response\n    return answer.run()\n", []string{}, 1},
+		{"pop", run + wsgiApp + "    start_response(\"200 OK\", [])\n    return run(environ.pop(\"QUERY_STRING\"))\n", []string{}, 1},
+		{"setdefault", run + wsgiApp + "    start_response(\"200 OK\", [])\n    return run(environ.setdefault(\"QUERY_STRING\", \"\"))\n", []string{}, 1},
+		{"a loop over the values", run + wsgiApp + "    for name, value in environ.items():\n        run(value)\n    start_response(\"200 OK\", [])\n    return []\n", []string{}, 1},
+		{"a key in a constant", run + "QUERY = \"QUERY_STRING\"\n" + wsgiApp + "    start_response(\"200 OK\", [])\n    return run(environ[QUERY])\n", []string{}, 1},
+		{"a key that the standard does not name", run + wsgiApp + "    start_response(\"200 OK\", [])\n    return run(environ[\"REMOTE_USER\"])\n", []string{}, 1},
+		{"a key in a constant that selects", wsgiImports + wsgiPages + "PLACE = \"PATH_INFO\"\n" + wsgiApp + "    return PAGES[environ[PLACE]]" + wsgiGive, []string{"GET /files not followed", "GET /quiet not followed"}, 0},
+		{"a function that does not read the first parameter", wsgiApp + "    start_response(\"200 OK\", [])\n    return [b\"ok\"]\n", []string{}, 0},
+		{"a header of a request with a library", "from lib import clean\ndef header(meta, name):\n    return clean(meta, name) or meta.get(\"HTTP_HOST\")\n", []string{}, 0},
+		{"a value with a default", "from lib import clean\ndef host(meta, default):\n    return clean(meta.get(\"SERVER_NAME\"), default)\ndef method(scope, name):\n    return scope.get(\"REQUEST_METHOD\", name)\n", []string{}, 0},
 		{"a function that writes values", "def audit(meta, write):\n    write(meta[\"REMOTE_ADDR\"])\n    write(\"host\", meta[\"HTTP_HOST\"])\n", []string{}, 0},
 		{"a function of an event and a context", "def handler(event, context):\n    note(event, context)\n    return event[\"REQUEST_METHOD\"]\ndef note(event, context):\n    print(event, context)\n", []string{}, 0},
 		{"a program that prints its answer", "import os\ndef main(env, out):\n    out(\"Content-Type: text/plain\")\n    os.system(env[\"QUERY_STRING\"])\nmain(os.environ, print)\n", []string{}, 0},
@@ -181,16 +220,28 @@ func TestWSGIOneApplication(t *testing.T) {
 		{"a handler that calls it again", wsgiImports + "def again(environ, start_response):\n    environ[\"PATH_INFO\"] = \"/files\"\n    return application" + wsgiGive + "PAGES = {\"/files\": files, \"/again\": again}\n" + wsgiApp + read, []string{"GET /again", "GET /files command"}, 0},
 		{"handlers in a table that is not read", wsgiImports + "PAGES = [(\"/files\", files), (\"/rows\", rows)]\n" + wsgiApp + "    for path, page in PAGES:\n        if path == environ[\"PATH_INFO\"]:\n            return page" + wsgiGive + "    return []\n", []string{}, 1},
 		{"handlers that a branch calls", wsgiImports + wsgiApp + wsgiPath + "    if path == \"/files\":\n        return files" + wsgiGive + "    return rows" + wsgiGive, []string{}, 1},
+		{"the result of a function that replaces one", "import jobs\n" + wsgiImports + wsgiPages + "def other():\n    return jobs.rows\n" + wsgiApp + wsgiPath + "    page = PAGES.get(path) or other()\n    return page" + wsgiGive, []string{"GET /files command sql", "GET /quiet sql"}, 0},
+		{"the default of a parameter", "import jobs\n" + wsgiImports + wsgiPages + "def find(path, other=jobs.rows):\n    return PAGES.get(path, other)\n" + wsgiApp + "    return find(environ[\"PATH_INFO\"])" + wsgiGive, []string{"GET /files command sql", "GET /quiet sql"}, 0},
+		{"three functions that name each other", "import lib\n" + ring("one", "two") + ring("two", "three") + ring("three", "one"), []string{}, 3},
 		{"handlers in a table that is filled later", wsgiImports + "PAGES = {}\nPAGES[\"/files\"] = files\nPAGES.update({\"/rows\": rows})\n" + wsgiApp + read, []string{}, 1},
 	})
 }
 
+// ring is an application that gives another one to a library.
+func ring(name, next string) string {
+	return "def " + name + "(environ, start_response):\n    if environ[\"PATH_INFO\"] == \"/" + name + "\":\n        start_response(\"200 OK\", [])\n        return []\n    return lib.run(" + next + ")" + wsgiGive
+}
+
 func TestWSGIPathsBesideATable(t *testing.T) {
+	const admin = "import lib\ndef admin(environ, start_response):\n    start_response(\"200 OK\", [(\"a\", environ[\"QUERY_STRING\"])])\n    return []\n"
 	const deep = "def a(path, e, s):\n    return b(path, e, s)\ndef b(path, e, s):\n    return c(path, e, s)\ndef c(path, e, s):\n    return d(path, e, s)\ndef d(path, e, s):\n    return found(path, e, s)\ndef found(path, e, s):\n    return EXTRA[path](e, s)\n"
 	const last = "    return PAGES[path]" + wsgiGive
 	wsgiCases(t, []wsgiCase{
 		{"a path in a condition", wsgiImports + wsgiPages + wsgiApp + wsgiPath + "    if path == \"/rows\":\n        return rows" + wsgiGive + last, []string{"GET /files command sql", "GET /quiet sql"}, 1},
 		{"paths in a condition", wsgiImports + wsgiPages + wsgiApp + wsgiPath + "    if path in (\"/a\", \"/b\"):\n        return quiet" + wsgiGive + last, wsgiBoth, 1},
+		{"an application of a library for one host", admin + wsgiImports + wsgiPages + wsgiApp + wsgiPath + "    if environ[\"HTTP_HOST\"] == \"admin\":\n        return lib.site" + wsgiGive + last, wsgiBoth, 2},
+		{"a wrapped application for other paths", admin + wsgiImports + wsgiPages + wsgiApp + wsgiPath + "    if path in PAGES:\n    " + last + "    return lib.login(admin)" + wsgiGive, wsgiBoth, 2},
+		{"an application that a library gets", admin + wsgiImports + wsgiPages + wsgiApp + wsgiPath + "    lib.mount(\"/admin\", admin)\n" + last, wsgiBoth, 1},
 		{"a path with a method", wsgiImports + wsgiPages + wsgiApp + wsgiPath + "    if environ[\"REQUEST_METHOD\"] == \"POST\" and path == \"/a\":\n        return quiet" + wsgiGive + last, wsgiBoth, 1},
 		{"a path that gets another value", wsgiImports + wsgiPages + wsgiApp + wsgiPath + "    if path == \"/\":\n        path = \"/quiet\"\n" + last, wsgiBoth, 0},
 		{"a local table", wsgiImports + wsgiPages + wsgiApp + wsgiPath + "    extra = {\"/more\": quiet}\n    if path in extra:\n        return extra[path]" + wsgiGive + last, wsgiBoth, 1},
@@ -220,5 +271,32 @@ func TestWSGIChangedTable(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// Data of any size beside the path table takes no entry away. A function that is
+// too long to be read leaves a gap.
+func TestWSGIWorkLimit(t *testing.T) {
+	rows := func(n int) string {
+		var out strings.Builder
+		for i := range n {
+			fmt.Fprintf(&out, "    \"%d\": \"n%d\",\n", i, i)
+		}
+		return "{\n" + out.String() + "}\n"
+	}
+	wsgiCases(t, []wsgiCase{
+		{"a large dictionary of texts", wsgiImports + wsgiPages + "NAMES = " + rows(9000) + wsgiApp + "    name = NAMES.get(environ[\"REMOTE_ADDR\"])\n    return PAGES[environ[\"PATH_INFO\"]]" + wsgiGive, wsgiBoth, 0},
+		{"a large dictionary in the function", wsgiImports + wsgiPages + wsgiApp + "    names = " + rows(14000) + "    return PAGES[environ[\"PATH_INFO\"]]" + wsgiGive, []string{}, 2},
+	})
+}
+
+// Each replacing function runs in a copy of the flow. Equal gaps of the copies
+// must not add up.
+func TestPythonMergeGuardsKeepsEqualGapsOnce(t *testing.T) {
+	gap := analysis.Gap{Kind: "input_helper_unresolved"}
+	f := &pythonFlow{guards: map[string][]analysis.Gap{"a": {gap}}}
+	f.mergeGuards(&pythonFlow{guards: map[string][]analysis.Gap{"a": {gap}, "b": {gap, gap}}})
+	if len(f.guards["a"]) != 1 || len(f.guards["b"]) != 1 {
+		t.Errorf("%+v", f.guards)
 	}
 }

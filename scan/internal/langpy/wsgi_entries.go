@@ -20,7 +20,7 @@ func (s *pythonSet) wsgiEntries(out *[]pythonRoute) {
 	if !slices.ContainsFunc(s.files, names) {
 		return
 	}
-	var callbacks, others []*wsgiCallback
+	var callbacks []*wsgiCallback
 	for _, file := range s.files {
 		m := s.modules[file]
 		if m == nil || m.tree.RootNode().HasError() || testHarnessFile(file) {
@@ -28,29 +28,19 @@ func (s *pythonSet) wsgiEntries(out *[]pythonRoute) {
 		}
 		s.contain("WSGI entry discovery", m, func() {
 			for _, fn := range m.wsgiCallables() {
-				c := &wsgiCallback{set: s, module: m, fn: fn, followed: map[string]bool{}, named: map[string]bool{}, results: map[string]wsgiResult{}, variables: map[string]*wsgiTable{}, ids: map[string]string{}}
-				if c.read(); c.isWSGI() {
+				c := &wsgiCallback{set: s, module: m, fn: fn, followed: map[string]bool{}, named: map[string]bool{}, wrapped: map[string]bool{}, results: map[string]wsgiResult{}, variables: map[string]*wsgiTable{}, ids: map[string]string{}}
+				c.follow(m, fn, []wsgiMark{{environ: true}, {start: true}}, 0)
+				if c.isWSGI() {
 					callbacks = append(callbacks, c)
-				} else if c.handed {
-					others = append(others, c)
 				}
 			}
 		})
-	}
-	for _, c := range others {
-		// It gives both parameters to a handler, and names a WSGI callable as one.
-		if slices.ContainsFunc(callbacks, func(d *wsgiCallback) bool { return c.named[d.key()] }) {
-			callbacks = append(callbacks, c)
-		}
 	}
 	// covered holds the functions that an entry runs: they are no application of
 	// their own, so they leave no gap of their own.
 	covered := map[string]bool{}
 	var unresolved []*wsgiCallback
-	for _, c := range callbacks {
-		if c.partOf(callbacks) {
-			continue
-		}
+	for _, c := range applications(callbacks) {
 		s.contain("WSGI entry discovery", c.module, func() {
 			before := len(*out)
 			complete := c.register(out, covered)
@@ -68,11 +58,11 @@ func (s *pythonSet) wsgiEntries(out *[]pythonRoute) {
 	}
 }
 
-// isWSGI reports the use of both parameters that makes a function a WSGI callable.
-// When code that is not read gets the environment, the module must name the standard.
+// isWSGI reports a WSGI callable: it reads its first parameter or gives it away,
+// it calls the second one or gives it away, and something names the standard. A
+// walk that stopped at its limit can have missed all three.
 func (c *wsgiCallback) isWSGI() bool {
-	used := c.path || c.answers || c.handed
-	return c.callback && (c.environment && used || c.given && (used || c.pair) && c.module.namesWSGI())
+	return c.environment && c.callback && (c.official || c.standard) || c.work > staticWorkLimit && c.module.namesWSGI()
 }
 
 func functionKey(m *pythonModule, fn *sitter.Node) string {
@@ -81,42 +71,57 @@ func functionKey(m *pythonModule, fn *sitter.Node) string {
 
 func (c *wsgiCallback) key() string { return functionKey(c.module, c.fn) }
 
-// partOf reports a callable that another one calls, or names for example in its
-// table, and whose tables the other one reads too. The other one stands for both.
-func (c *wsgiCallback) partOf(callbacks []*wsgiCallback) bool {
-	for _, d := range callbacks {
-		if !d.named[c.key()] && (!d.followed[c.key()] || c.followed[d.key()]) || d == c || c.named[d.key()] {
-			continue
-		}
-		missing := func(t *wsgiTable) bool {
-			return !slices.ContainsFunc(d.tables, func(u *wsgiTable) bool { return u.id() == t.id() })
-		}
-		if !slices.ContainsFunc(c.tables, missing) {
-			return true
+// covers reports another callable that this one calls, or names for example in its
+// table, and whose tables this one reads too. This one stands for both, unless the
+// other one does the same: then a name counts more than a call. What code that is
+// not read does with a function it gets is not known, so that function stays.
+func (c *wsgiCallback) covers(d *wsgiCallback) bool {
+	covers := c.named[d.key()] && !c.wrapped[d.key()] || c.followed[d.key()] && !d.followed[c.key()]
+	return c != d && covers && !d.named[c.key()] && !slices.ContainsFunc(d.tables, func(t *wsgiTable) bool {
+		return !slices.ContainsFunc(c.tables, func(u *wsgiTable) bool { return u.id() == t.id() })
+	})
+}
+
+// applications leaves out each callable that a remaining one stands for, directly
+// or through others. Callables that only stand for each other all remain.
+func applications(callbacks []*wsgiCallback) []*wsgiCallback {
+	covered := map[*wsgiCallback]bool{}
+	var cover func(*wsgiCallback)
+	cover = func(c *wsgiCallback) {
+		for _, d := range callbacks {
+			if !covered[d] && c.covers(d) {
+				covered[d] = true
+				cover(d)
+			}
 		}
 	}
-	return false
+	for _, c := range callbacks {
+		if !slices.ContainsFunc(callbacks, func(d *wsgiCallback) bool { return d.covers(c) }) {
+			cover(c)
+		}
+	}
+	return slices.DeleteFunc(slices.Clone(callbacks), func(c *wsgiCallback) bool { return covered[c] })
 }
 
 // wsgiCallables returns, in source order, the functions that can be called with
-// two arguments and that call the second one, hand it on or give it another name.
-// Many functions do: what they read and how they call it, found later, makes one a
-// WSGI callable.
+// two arguments and that read both of them or give them away. Many functions do:
+// how they use them, found later, makes one a WSGI callable.
 func (m *pythonModule) wsgiCallables() []*sitter.Node {
 	var out []*sitter.Node
+	tests := []string{"comparison_operator", "if_statement", "not_operator", "return_statement"}
 	for _, fn := range m.funcs {
-		second := secondOfTwo(m, fn.ChildByFieldName("parameters"))
-		used := false
+		first, second := firstTwo(m, fn.ChildByFieldName("parameters"))
+		read, given := false, false
 		pyWalk(fn.ChildByFieldName("body"), func(n *sitter.Node) {
-			if second == "" || n.Kind() != "identifier" || pyText(m, n) != second || n.Parent() == nil {
+			if second == "" || n.Kind() != "identifier" {
 				return
 			}
-			switch n.Parent().Kind() {
-			case "call", "argument_list", "keyword_argument", "assignment", "expression_list":
-				used = true
+			name, parent := pyText(m, n), n.Parent()
+			if kind := parent.Kind(); !slices.Contains(tests, kind) && (kind != "attribute" || parent.Parent().Kind() == "call") {
+				read, given = read || name == first, given || name == second
 			}
 		})
-		if used {
+		if read && given {
 			out = append(out, fn)
 		}
 	}
@@ -124,20 +129,17 @@ func (m *pythonModule) wsgiCallables() []*sitter.Node {
 	return out
 }
 
-// secondOfTwo returns the name of the second parameter of a function that can be
+// firstTwo returns the names of the first two parameters of a function that can be
 // called with two arguments: further ones have a default.
-func secondOfTwo(m *pythonModule, params *sitter.Node) string {
-	names := pyParameterNames(m, params)
+func firstTwo(m *pythonModule, params *sitter.Node) (string, string) {
+	names := append(pyParameterNames(m, params), "", "")
 	for i, p := range named(params) {
 		plain := p.Kind() == "identifier" || p.Kind() == "typed_parameter" && p.NamedChild(0).Kind() == "identifier"
 		if i < 2 && !plain && !strings.Contains(p.Kind(), "default") || i >= 2 && plain {
-			return ""
+			return "", ""
 		}
 	}
-	if len(names) < 2 {
-		return ""
-	}
-	return names[1]
+	return names[0], names[1]
 }
 
 func (c *wsgiCallback) gap(detail string) analysis.Gap {
@@ -165,42 +167,38 @@ func (c *wsgiCallback) register(out *[]pythonRoute, covered map[string]bool) boo
 		for _, key := range keys {
 			value := values.fields[key.text]
 			items, group := staticItems(value)
-			switch {
-			case !pathKey(key):
-				complete = false
-			case value.fn != nil && value.module != nil:
-				complete = c.entry(out, covered, table, key, nil, value, nil) && complete
-			case group:
-				for i, item := range items {
-					target := item
-					if value.fields != nil {
+			if !group {
+				items = []*pythonStaticValue{nil}
+			}
+			for i, item := range items {
+				target := value
+				var selector, selected *pythonStaticValue
+				if group {
+					if target = item; value.fields != nil {
 						target = value.fields[item.text]
 					} else if item.fn != nil {
 						item = staticText(strconv.Itoa(i))
 					}
-					direct := target.fn != nil && target.module != nil
-					var selector, selected *pythonStaticValue
-					if !direct || !table.read {
+					if !target.function() || !table.read {
 						selector, selected = c.selection(f, key, item)
 					}
-					switch {
-					case selector != nil:
-						complete = c.entry(out, covered, table, key, item, selected, selector) && complete
-					case direct && table.nested:
-						complete = c.entry(out, covered, table, key, item, target, nil) && complete
-					case direct || !staticScalar(target):
-						complete = false
-					default:
-						unselected = true
-					}
 				}
-			default:
-				complete = complete && staticScalar(value)
+				switch {
+				case !pathKey(key):
+					complete = false
+				case selector != nil:
+					complete = c.entry(out, covered, table, key, item, selected, selector) && complete
+				case target.function() && (!group || table.nested):
+					complete = c.entry(out, covered, table, key, item, target, nil) && complete
+				case target.function() || !staticScalar(target):
+					complete = false
+				default:
+					unselected = unselected || group
+				}
 			}
 		}
 		// Names that nothing selects matter only in a table that selects functions.
-		complete = complete && (!unselected || len(*out) == before)
-		complete = complete && (!changed || len(*out) > before)
+		complete = complete && (!unselected || len(*out) == before) && (!changed || len(*out) > before)
 		if changed && len(*out) > before {
 			gap := c.gap("The path table of this WSGI function can change after its definition: a listed path can have another function, and other paths have no entry")
 			c.set.gaps = append(c.set.gaps, gap)
@@ -211,6 +209,8 @@ func (c *wsgiCallback) register(out *[]pythonRoute, covered map[string]bool) boo
 	}
 	return complete && count <= staticWorkLimit
 }
+
+func (v *pythonStaticValue) function() bool { return v.fn != nil && v.module != nil }
 
 // pathKey reports a key that a part of a path can equal. Other keys, such as a
 // tuple, have no text of their own here.
@@ -228,7 +228,7 @@ func staticScalar(v *pythonStaticValue) bool {
 // path until one of them returns the function for this key and item.
 func (c *wsgiCallback) selection(f *pythonStatic, key, item *pythonStaticValue) (selector, selected *pythonStaticValue) {
 	for _, sel := range c.selectors {
-		if v := f.invoke(c.fn, sel, []*pythonStaticValue{staticText(key.text), staticText(item.text)}); v.fn != nil && v.module != nil {
+		if v := f.invoke(c.fn, sel, []*pythonStaticValue{staticText(key.text), staticText(item.text)}); v.function() {
 			return sel, v
 		}
 	}
@@ -261,9 +261,10 @@ func (c *wsgiCallback) entry(out *[]pythonRoute, covered map[string]bool, table 
 	if selector == nil {
 		route.table = table
 	} else {
+		route.selecting = &pythonBoundCallable{module: selector.module, fn: selector.fn}
 		route.dispatch.evidence = append([]analysis.Evidence{selector.module.evidence("registry_selector", selector.fn)}, route.dispatch.evidence...)
 		if c.frozen != nil && key.proofString && item.proofString {
-			route.selector = &pythonSelectorBinding{selector: &pythonBoundCallable{module: selector.module, fn: selector.fn}, arguments: []string{key.text, item.text}, target: route.dispatch, registry: c.frozen, registryModule: table.module, registryName: table.name}
+			route.selector = &pythonSelectorBinding{selector: route.selecting, arguments: []string{key.text, item.text}, target: route.dispatch, registry: c.frozen, registryModule: table.module, registryName: table.name}
 		}
 	}
 	route.provenance = append([]analysis.Evidence{m.evidence("entry_registration", fn)}, key.evidence...)

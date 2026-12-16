@@ -9,13 +9,14 @@ import (
 )
 
 func pyCombine(a, b pythonValue) pythonValue {
-	if pyEmpty(a) {
-		return b
-	}
-	if pyEmpty(b) {
+	choice := wsgiCombine(&a, &b)
+	if pyEmpty(a) || pyEmpty(b) {
+		if pyEmpty(a) {
+			a = b
+		}
+		a.others, a.replaced = choice.others, choice.replaced
 		return a
 	}
-	choice := wsgiCombine(&a, &b)
 	a.configuration = parse.JoinConfiguration(a.configuration, b.configuration)
 	a.finite = nil
 	if !a.constant || !b.constant || a.literal != b.literal {

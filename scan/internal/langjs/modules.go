@@ -20,6 +20,8 @@ type importBinding struct {
 type sourceModule struct {
 	shadowQueries        map[shadowQuery]bool
 	interpreterMutations map[string]bool
+	// names is the lazily built index of the names that the file binds; see constant.
+	names *parse.Bindings
 	// recovered names the byte-preserving grammar workarounds that parsed this module.
 	recovered []string
 	// awaitedCalls are generic calls whose `await` was blanked for parsing.

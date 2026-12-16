@@ -121,7 +121,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 	if callable := receiver.methods[method]; callable != nil && object != nil && object.Kind() == "identifier" {
 		// self.<method>(...) in a class-based handler resolves to the registered class's method.
-		return f.boundHelper(n, callable, append([]pythonValue{{}}, values...))
+		return f.boundHelper(n, callable, append([]pythonValue{{}}, values...), kwValues...)
 	}
 	if q == "threading.Thread" {
 		return f.threadValue(n)
@@ -152,16 +152,30 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		return f.outboundCall(n, q, fn, nodes, values, kwNodes, kwValues)
 	}
 
-	if f.logger(q, name, receiver, method, n) {
-		f.recordLoggingPrivacy(n, append(append([]*sitter.Node{}, nodes...), kwNodes...), append(append([]pythonValue{}, values...), kwValues...), len(kwNodes) != 0 || method == "log" || q == "logging.log")
-		if len(all.configuration) > 0 {
-			f.configuredLogEmission(n, method == "log" || q == "logging.log", nodes, values, kwNodes, kwValues)
+	if f.logger(q, name, receiver, method) {
+		packaged := receiver.binding == pyPackageLogger
+		given := len(receiver.deps) > 0 || len(receiver.configuration) > 0
+		// A package logger can have a form of its own, and it can hold more values.
+		f.recordLoggingPrivacy(n, append(append([]*sitter.Node{}, nodes...), kwNodes...), append(append([]pythonValue{}, values...), kwValues...), packaged || given || len(kwNodes) != 0 || method == "log" || q == "logging.log")
+		written := values
+		if packaged {
+			all = pythonValue{}
+			written = append(slices.Clone(values), pyLogFields(m, kwNodes, kwValues)...)
 		}
-		for _, v := range values {
+		if given {
+			bound := receiver
+			bound.binding = ""
+			written = append(slices.Clone(written), bound)
+		}
+		f.configuredLogEmission(n, method == "log" || q == "logging.log", receiver, nodes, values, kwNodes, kwValues)
+		for _, v := range written {
 			all = pyCombine(all, f.logValue(n, v))
 		}
 		f.log(n, all)
 		return pythonValue{}
+	}
+	if receiver.binding == "logger" || receiver.binding == pyPackageLogger {
+		return f.givenLogger(n, receiver, slices.Concat(nodes, kwNodes), slices.Concat(values, pyLogFields(m, kwNodes, kwValues)))
 	}
 	if (name == "len" || name == "bool") && f.builtin(name) {
 		return pyTransfer(pyProtect(all, "non_content"), m.evidence("non_content", n))
@@ -181,7 +195,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	if method == "strip" || method == "lower" || method == "upper" || method == "split" {
 		return pyTransfer(pyCombine(receiver, all), m.evidence("string_transform", n))
 	}
-	if method == "getLogger" && strings.HasPrefix(q, "logging.") {
+	if q == "logging.getLogger" {
 		return pythonValue{binding: "logger", evidence: []analysis.Evidence{m.evidence("logger_binding", n)}}
 	}
 	called := f.env[name]
@@ -192,7 +206,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		}
 	}
 	if called.callable != nil || len(called.others) > 0 {
-		return f.wsgiCall(n, called, values)
+		return f.wsgiCall(n, called, values, kwValues)
 	}
 	if target, key := f.set.resolve(m, name, 0); target != nil && target.funcs[key] != nil {
 		// Local assignments/parameters override helper declarations and imported helpers.
@@ -200,7 +214,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 			if callable := f.staticCallable(n); callable != nil {
 				return pythonValue{callable: callable}
 			}
-			return f.helper(n, target, target.funcs[key], values)
+			return f.helper(n, target, target.funcs[key], values, kwValues)
 		}
 	}
 	if v, ok := f.finiteCall(n, name, q, values, all); ok {
@@ -230,6 +244,12 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		// read or write method carries the effective path.
 		v.binding = "pathlib_path"
 	}
+	if v.binding == pyPackageLogger {
+		v.binding = "" // what a call makes of a logger is no logger
+	}
+	if makesPackageLogger(f.installed(fn)) {
+		v.binding = pyPackageLogger
+	}
 	if strings.HasPrefix(q, "tarfile.") && pyArchiveOpens[q] != "" {
 		// Opened TarFile carries archive provenance into extractall.
 		v.binding = "tarfile_archive"
@@ -240,8 +260,8 @@ func (f *pythonFlow) builtin(name string) bool {
 	_, local := f.env[name]
 	return !local && f.module.vars[name] == nil && f.module.funcs[name] == nil && f.module.imports[name].node == nil
 }
-func (f *pythonFlow) helper(call *sitter.Node, m *pythonModule, fn *sitter.Node, values []pythonValue) pythonValue {
-	v := f.boundHelper(call, &pythonBoundCallable{module: m, fn: fn}, values)
+func (f *pythonFlow) helper(call *sitter.Node, m *pythonModule, fn *sitter.Node, values, named []pythonValue) pythonValue {
+	v := f.boundHelper(call, &pythonBoundCallable{module: m, fn: fn}, values, named...)
 	if s := f.route.selecting; s != nil && s.same(&pythonBoundCallable{module: m, fn: fn}) {
 		if len(values) != 2 || !fromRequestPath(values[0]) || !fromRequestPath(values[1]) {
 			f.unfollowed("The selecting function is called with a value that is not from the request path", call)
@@ -251,7 +271,9 @@ func (f *pythonFlow) helper(call *sitter.Node, m *pythonModule, fn *sitter.Node,
 	}
 	return v
 }
-func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallable, values []pythonValue) pythonValue {
+
+// boundHelper runs a project function. named are the values of its named arguments.
+func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallable, values []pythonValue, named ...pythonValue) pythonValue {
 	m, fn := callable.module, callable.fn
 	f.context = append(f.context, callable.evidence...)
 	key := fmt.Sprintf("%s:%d", m.file, fn.StartByte())
@@ -265,6 +287,7 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 			return v
 		}
 
+		f.configuredUnfollowed(call, values, named)
 		v := pythonValue{}
 		for _, a := range values {
 			v = pyCombine(v, a)
@@ -283,10 +306,10 @@ func (f *pythonFlow) boundHelper(call *sitter.Node, callable *pythonBoundCallabl
 	if bound := f.route.dispatch; bound != nil && f.followed != nil && bound.module == m && bound.fn.Id() == fn.Id() {
 		f.followed.run = true
 	}
-	return f.helperFrame(call, callable, values, nil)
+	return f.helperFrame(call, callable, values, named, nil)
 }
 
-func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallable, values []pythonValue, plan *pythonWitnessPlan) pythonValue {
+func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallable, values, named []pythonValue, plan *pythonWitnessPlan) pythonValue {
 	m, fn := callable.module, callable.fn
 	f.context = append(f.context, m.evidence("helper_definition", fn), f.module.evidence("call_binding", call))
 	usesBefore := len(f.report.Uses)
@@ -304,6 +327,7 @@ func (f *pythonFlow) helperFrame(call *sitter.Node, callable *pythonBoundCallabl
 	for i := uint(0); params != nil && i < params.NamedChildCount(); i++ {
 		p := params.NamedChild(i)
 		if strings.Contains(p.Kind(), "splat") || strings.Contains(pyText(m, p), "*") {
+			f.configuredUnfollowed(call, values, named)
 			v := pythonValue{unknown: true, gaps: []analysis.Gap{{Kind: "python_parameter_unresolved", Detail: "variadic helper binding is not modeled", At: parse.Span(m.file, p)}}}
 			for _, arg := range values {
 				v = pyCombine(v, arg)
@@ -370,9 +394,12 @@ func (f *pythonFlow) outbound(q string) bool {
 	}
 	return q == "urllib.request.urlopen"
 }
-func (f *pythonFlow) logger(q, name string, v pythonValue, method string, n *sitter.Node) bool {
+func (f *pythonFlow) logger(q, name string, v pythonValue, method string) bool {
 	if name == "print" && f.builtin("print") {
 		return true
+	}
+	if v.binding == pyPackageLogger {
+		return pyPackageLogMethods[method]
 	}
 	if strings.HasPrefix(q, "logging.") || v.binding == "logger" {
 		switch method {
@@ -390,7 +417,7 @@ func (f *pythonFlow) log(n *sitter.Node, v pythonValue) {
 	var claims []analysis.Gap
 	var entries []string
 	for _, d := range v.deps {
-		class, hint, entry := parse.LogDataClass(f.set.sensitiveFields, d.container, d.key)
+		class, hint, entry := parse.LogDataClass(f.set.sensitiveFields, pyLogContainer(d), d.key)
 		if d.container == "session" {
 			class = "container"
 		}

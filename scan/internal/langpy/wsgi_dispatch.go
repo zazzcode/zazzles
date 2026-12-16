@@ -169,14 +169,14 @@ var plainValue = map[string]bool{"none": true, "true": true, "false": true, "int
 
 // wsgiCall runs the function of a value, and each other function that the value
 // can be instead. One that is not run leaves a gap.
-func (f *pythonFlow) wsgiCall(n *sitter.Node, v pythonValue, values []pythonValue) pythonValue {
+func (f *pythonFlow) wsgiCall(n *sitter.Node, v pythonValue, values, named []pythonValue) pythonValue {
 	var out pythonValue
 	if v.callable != nil {
 		callable := *v.callable
 		if v.binding == wsgiItemBinding {
 			callable.evidence = append(append([]analysis.Evidence{}, callable.evidence...), f.module.evidence("registry_dispatch", n))
 		}
-		out = f.boundHelper(n, &callable, values)
+		out = f.boundHelper(n, &callable, values, named...)
 	}
 	for _, other := range v.others {
 		if v.callable != nil && other.same(v.callable) {
@@ -184,7 +184,7 @@ func (f *pythonFlow) wsgiCall(n *sitter.Node, v pythonValue, values []pythonValu
 		}
 		calls, _ := f.calls()
 		branch, work := f.clone(), *calls
-		out = pyJoin(out, branch.boundHelper(n, other, values), 0)
+		out = pyJoin(out, branch.boundHelper(n, other, values, named...), 0)
 		f.mergeGuards(branch)
 		f.gaps = pythonMergeGaps(f.gaps, branch.gaps)
 		v.replaced = v.replaced || *calls == work

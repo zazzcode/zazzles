@@ -111,5 +111,5 @@ func (f *pythonFlow) closedSummaryCall(call *sitter.Node, target *pythonBoundCal
 var pythonSummaryShadow func(*pythonFlow, *sitter.Node, *pythonBoundCallable, []pythonValue, pythonValue, int)
 
 func inertPython(v pythonValue) bool {
-	return len(v.deps) == 0 && len(v.gaps) == 0 && v.fields == nil && v.binding == "" && v.table == "" && v.driver == "" && v.templateEscape == "" && !v.unknown && !v.built && !v.rendered && v.callable == nil && v.methods == nil && v.thread == nil
+	return len(v.configuration) == 0 && len(v.deps) == 0 && len(v.gaps) == 0 && v.fields == nil && v.binding == "" && v.table == "" && v.driver == "" && v.templateEscape == "" && !v.unknown && !v.built && !v.rendered && v.callable == nil && v.methods == nil && v.thread == nil
 }

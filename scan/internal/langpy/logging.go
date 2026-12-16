@@ -1,10 +1,13 @@
 package langpy
 
 import (
+	"path"
+	"regexp"
+	"slices"
+	"strings"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
-	"regexp"
-	"strings"
 )
 
 var pythonEmailLiteral = regexp.MustCompile(`\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b`)
@@ -35,4 +38,154 @@ func (f *pythonFlow) logValue(n *sitter.Node, v pythonValue) pythonValue {
 		}
 	}
 	return v
+}
+
+// pyPackageLogger is the binding of a logger that an installed package offers. A
+// logger of the standard module logging has the binding "logger".
+const pyPackageLogger = "package_logger"
+
+// pyPackageLogMethods are the methods with which such a logger writes. Any other
+// method gives a logger again.
+var pyPackageLogMethods = map[string]bool{"debug": true, "info": true, "warning": true, "warn": true, "error": true, "exception": true, "critical": true, "log": true,
+	"fatal": true, "trace": true, "success": true, "notice": true}
+
+// packageLogger reports whether a name or an attribute is a logger that an
+// installed package offers: its name in the package is logger, or it is the
+// attribute logger of an object that the package made. A name of the module
+// counts through the expression that sets it.
+func (f *pythonFlow) packageLogger(n *sitter.Node, depth int) bool {
+	if n == nil || depth > 4 {
+		return false
+	}
+	m := f.module
+	switch n.Kind() {
+	case "identifier":
+		if offersLogger(f.installed(n)) {
+			return true
+		}
+		name := pyText(m, n)
+		if f.localName(name) {
+			return false
+		}
+		// logger = logger.bind(...) after the import keeps the imported logger.
+		if imp, ok := m.imports[name]; ok && depth > 0 && offersLogger(f.outside(imp.module+"."+imp.name)) {
+			return true
+		}
+		return f.packageLogger(m.vars[name], depth+1)
+	case "attribute":
+		if pyText(m, n.ChildByFieldName("attribute")) != "logger" {
+			return false
+		}
+		return offersLogger(f.installed(n)) || f.packageObject(n.ChildByFieldName("object"))
+	case "call":
+		fn := n.ChildByFieldName("function")
+		return makesPackageLogger(f.installed(fn)) ||
+			fn.Kind() == "attribute" && !pyPackageLogMethods[pyText(m, fn.ChildByFieldName("attribute"))] && f.packageLogger(fn.ChildByFieldName("object"), depth+1)
+	}
+	return false
+}
+
+// packageObject reports whether a name of this module, or of one that it imports,
+// is set to what a call of an installed package returns.
+func (f *pythonFlow) packageObject(n *sitter.Node) bool {
+	name := pyText(f.module, n)
+	if f.localName(strings.Split(name, ".")[0]) {
+		return false
+	}
+	m, key := f.set.resolve(f.module, name, 0)
+	if m == nil || m.vars[key] == nil || m.vars[key].Kind() != "call" {
+		return false
+	}
+	other := pythonFlow{set: f.set, module: m}
+	return other.installed(m.vars[key].ChildByFieldName("function")) != ""
+}
+
+func (f *pythonFlow) localName(name string) bool {
+	_, local := f.env[name]
+	_, imported := f.imports[name]
+	return local || imported
+}
+
+func offersLogger(q string) bool { return strings.HasSuffix(q, ".logger") }
+
+// makesPackageLogger reports whether a function of a package makes a logger, for
+// example get_logger or getLogger. The module logging has its own binding.
+func makesPackageLogger(q string) bool {
+	name := strings.ToLower(strings.ReplaceAll(q[strings.LastIndex(q, ".")+1:], "_", ""))
+	return strings.Contains(q, ".") && !strings.HasPrefix(q, "logging.") && strings.HasSuffix(name, "logger")
+}
+
+// installed returns the full name of an imported name or attribute when its
+// package is installed. It is empty when the import is a file of the project.
+// Python looks for a file beside the program first, so the folders above this
+// module count as places of the project.
+func (f *pythonFlow) installed(n *sitter.Node) string {
+	if n == nil || n.Kind() != "identifier" && n.Kind() != "attribute" {
+		return ""
+	}
+	return f.outside(f.qualified(pyText(f.module, n)))
+}
+
+func (f *pythonFlow) outside(q string) string {
+	if q == "" || q[0] == '.' || strings.ContainsAny(q, "()[] ") {
+		return ""
+	}
+	file := ""
+	for _, part := range strings.Split(q, ".") {
+		file = path.Join(file, part)
+		for dir := path.Dir(f.module.file); ; dir = path.Dir(dir) {
+			for _, own := range []string{path.Join(dir, file+".py"), path.Join(dir, file, "__init__.py")} {
+				if f.set.modules[own] != nil && own != f.module.file {
+					return ""
+				}
+			}
+			if dir == "." {
+				break
+			}
+		}
+	}
+	return q
+}
+
+// givenLogger is the logger that a method such as bind returns. Each later call
+// of it writes the values that the method got.
+func (f *pythonFlow) givenLogger(n *sitter.Node, logger pythonValue, nodes []*sitter.Node, values []pythonValue) pythonValue {
+	v := pythonValue{binding: logger.binding, evidence: logger.evidence, deps: logger.deps, configuration: logger.configuration}
+	if len(v.deps) > 0 {
+		v.gaps = logger.gaps
+	}
+	for i, value := range values {
+		value.binding, value.callable, value.fields = "", nil, nil
+		v = pyCombine(v, pyTransfer(value, f.module.evidence("log_argument", nodes[i])))
+	}
+	v.binding = logger.binding
+	return v
+}
+
+// pyLogFields returns the values of the named arguments that a log call writes.
+// An option of the call itself keeps its place without a value.
+func pyLogFields(m *pythonModule, nodes []*sitter.Node, values []pythonValue) []pythonValue {
+	out := append([]pythonValue{}, values...)
+	for i, n := range nodes {
+		switch pyText(m, n.Parent().ChildByFieldName("name")) {
+		case "exc_info", "stack_info", "stacklevel":
+			out[i] = pythonValue{}
+		}
+	}
+	return out
+}
+
+// pyLogContainer names the part of a request that a logged value comes from with
+// the words of LogDataClass. A field with an unknown name is not the whole part;
+// only a header or cookie of unknown name is recorded like all of them, as before.
+func pyLogContainer(d pythonDep) string {
+	switch d.container {
+	case "body", "query", "headers", "cookies":
+		return d.container
+	}
+	part := map[string]string{"http.query": "query", "http.form": "body", "http.body": "body", "http.query_or_form": "body", "http.headers": "headers"}[pythonInputOrigin(d.container, d.key)]
+	if part == "" || d.key == "" && slices.ContainsFunc(d.dep.Transfers, func(e analysis.Evidence) bool { return e.Kind == "field_projection" }) {
+		return d.container
+	}
+	return part
 }

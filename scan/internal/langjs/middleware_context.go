@@ -19,17 +19,17 @@ func (s *moduleSet) middlewareContext(m *sourceModule, route analysis.Route, reg
 	if reg.receiver != nil {
 		receiver = reg.receiver.Utf8Text(m.src)
 	}
-	for _, use := range m.usesBefore(reg.call, receiver) {
+	for _, use := range s.usesBefore(m, reg.call, receiver) {
 		call := use.call
-		args := namedArgs(call.ChildByFieldName("arguments"))
-		path, read := usePath(m, args)
+		args := unwrappedArgs(call)
+		path, read := s.usePath(m, call)
 		first := 0
 		switch {
 		case read == unreadPath:
 			gaps = append(gaps, analysis.Gap{Kind: "middleware_mount_unresolved", Detail: "the path of the middleware is not read", At: m.callSpan(call)})
 			continue
 		case read == readPath && path == "":
-			paths, _, _ := pathArgs(unwrapTS(args[0]), m.src)
+			paths, _, _ := pathArgs(args[0], m.src)
 			if !slices.ContainsFunc(paths, func(path string) bool {
 				return path == "/" || path == "*" || route.PathPattern == path || strings.HasPrefix(route.PathPattern, path+"/")
 			}) {

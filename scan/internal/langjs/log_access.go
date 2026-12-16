@@ -270,7 +270,7 @@ func (s *moduleSet) requestLogger(m *sourceModule, route *sitter.Node, receiver,
 		if !runsBefore(call, route) || textNode(registrationReceiver(m.src, call), m.src) != receiver {
 			continue
 		}
-		for i, a := range use.args {
+		for i, a := range unwrappedArgs(call) {
 			if prefix, ok := pathLiteral(a, m.src); ok && i == 0 {
 				if prefix != "*" && !strings.HasPrefix(path, prefix) {
 					break

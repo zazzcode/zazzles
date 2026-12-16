@@ -315,8 +315,10 @@ func (s *moduleSet) registrationGap(out *analysis.AnalysisReport, m *sourceModul
 		return
 	}
 	loop := inLoop(reg.call, m.src)
-	if _, path := usePath(m, reg.arguments()); use && !loop && !spread && (path == noPath || len(reg.arguments()) < 2) {
-		return // middleware for every path
+	if use && !loop && !spread {
+		if _, path := s.usePath(m, reg.call); path == noPath || len(reg.arguments()) < 2 {
+			return // middleware for every path
+		}
 	}
 	if !m.behindReceiver(reg.call, reg.receiver) {
 		return
@@ -364,34 +366,112 @@ const (
 	unreadPath                    // a path whose text is not read
 )
 
-// usePath reads the path of a use call. A name counts as a path only when its
-// value in this file is one; any other name is taken for middleware.
-func usePath(m *sourceModule, args []*sitter.Node) (string, usePathKind) {
-	if len(args) == 0 {
-		return "", noPath
+type usePathResult struct {
+	path string
+	kind usePathKind
+}
+
+// unwrappedArgs returns the arguments without comments, parentheses and TypeScript
+// assertions.
+func unwrappedArgs(call *sitter.Node) []*sitter.Node {
+	args := namedArgs(call.ChildByFieldName("arguments"))
+	for i, arg := range args {
+		args[i] = unwrapTS(arg)
 	}
-	first := unwrapTS(args[0])
-	if text, ok := pathLiteral(first, m.src); ok {
-		if strings.HasPrefix(text, "/") || text == "*" {
-			return text, readPath
+	return args
+}
+
+// usePath reads the path of a use call. In front of other arguments, everything
+// that is not known to be middleware counts as a path that is not read.
+func (s *moduleSet) usePath(m *sourceModule, call *sitter.Node) (string, usePathKind) {
+	if r, ok := m.usePaths[call.Id()]; ok {
+		return r.path, r.kind
+	}
+	r := usePathResult{}
+	if args := unwrappedArgs(call); len(args) > 0 {
+		text, literal := pathLiteral(args[0], m.src)
+		switch {
+		case literal && (strings.HasPrefix(text, "/") || text == "*"):
+			r = usePathResult{text, readPath}
+		case literal:
+			r.kind = unreadPath
+		case args[0].Kind() == "array":
+			r.kind = unreadPath // also a list of middleware
+			if paths, dynamic, _ := pathArgs(args[0], m.src); len(paths) > 0 && !dynamic {
+				r.kind = readPath
+			}
+		case len(args) > 1 && !s.isMiddleware(m, args[0], 0):
+			r.kind = unreadPath
 		}
-		return "", unreadPath
 	}
-	if len(args) > 1 && first.Kind() == "identifier" && !shadowed(first, first.Utf8Text(m.src), m.src) {
-		if v := unwrapTS(topVariable(m, first.Utf8Text(m.src))); v != nil {
-			first = v
+	if m.usePaths == nil {
+		m.usePaths = map[uintptr]usePathResult{}
+	}
+	m.usePaths[call.Id()] = r
+	return r.path, r.kind
+}
+
+// isMiddleware reports an expression that is known to be a function: one of the
+// project, what a call of one returns, or middleware of a package that this
+// analysis knows. Another package call can make a path: config.get('adminPath').
+func (s *moduleSet) isMiddleware(m *sourceModule, n *sitter.Node, depth int) bool {
+	n = unwrapTS(n)
+	if n == nil || depth > 4 {
+		return false
+	}
+	if isFunction(n) || n.Kind() == "function_declaration" || transportMiddleware(m, n) {
+		return true
+	}
+	if slices.ContainsFunc(s.chainItems(m, n, n), func(item chainItem) bool { return item.kind == chainAuth }) {
+		return true
+	}
+	switch n.Kind() {
+	case "call_expression":
+		for _, f := range s.functionsOf(m, n.ChildByFieldName("function")) {
+			for _, r := range returnedValues(f.n) {
+				if s.isMiddleware(f.m, r, depth+1) {
+					return true
+				}
+			}
+		}
+	case "identifier", "member_expression":
+		if len(s.functionsOf(m, n)) > 0 {
+			return true
+		}
+		for _, r := range s.resolveRefs(m, n, nil, 0) {
+			if r.n.Kind() == "call_expression" && s.isMiddleware(r.m, r.n, depth+1) {
+				return true
+			}
 		}
 	}
-	switch first.Kind() {
-	case "string", "template_string", "regex", "binary_expression":
-		return "", unreadPath
-	case "array":
-		if paths, dynamic, _ := pathArgs(first, m.src); len(paths) > 0 && !dynamic {
-			return "", readPath
-		}
-		return "", unreadPath // also a list of middleware
+	return false
+}
+
+// returnedValues lists what a function returns itself.
+func returnedValues(fn *sitter.Node) []*sitter.Node {
+	body := fn.ChildByFieldName("body")
+	if body == nil {
+		return nil
 	}
-	return "", noPath
+	if body.Kind() != "statement_block" {
+		return []*sitter.Node{body}
+	}
+	var out []*sitter.Node
+	var walk func(*sitter.Node)
+	walk = func(n *sitter.Node) {
+		if n.Kind() == "return_statement" && n.NamedChildCount() > 0 {
+			out = append(out, n.NamedChild(0))
+			return
+		}
+		if n != body && scopeFunction(n) {
+			return
+		}
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			walk(n.NamedChild(i))
+		}
+	}
+	walk(body)
+	return out
 }
 
 // inLoop reports a statement of a loop, or of the function that forEach or map gets.

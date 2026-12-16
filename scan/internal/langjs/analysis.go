@@ -384,16 +384,16 @@ func parameterReceiver(m *sourceModule, call *sitter.Node, receiver string) bool
 	return len(parameterReceivers(m, call, receiver)) > 0
 }
 
-// parameterReceivers lists the receivers that calls pass for the parameter. One
-// that another module passes is known by its function only.
+// parameterReceivers lists the receivers that calls pass for the parameter, in
+// this module or in another one.
 func parameterReceivers(m *sourceModule, call *sitter.Node, receiver string) []receiverPlace {
 	for p := call.Parent(); p != nil; p = p.Parent() {
 		params := p.ChildByFieldName("parameters")
 		if params == nil {
 			continue
 		}
-		if m.passedReceivers[p.Id()][receiver] {
-			return []receiverPlace{{fmt.Sprintf("%s:%d", receiver, p.StartByte()), call}}
+		if places := m.passedReceivers[p.Id()][receiver]; len(places) > 0 {
+			return places
 		}
 		name := p.ChildByFieldName("name")
 		if p.Kind() != "function_declaration" || name == nil {
@@ -425,7 +425,7 @@ func parameterReceivers(m *sourceModule, call *sitter.Node, receiver string) []r
 			}
 			arg := args.NamedChild(uint(pos))
 			if arg.Kind() == "identifier" && m.receivers[arg.Utf8Text(m.src)] && !shadowed(site, arg.Utf8Text(m.src), m.src) {
-				found = append(found, receiverPlace{arg.Utf8Text(m.src), site})
+				found = append(found, placeOf(m, arg.Utf8Text(m.src), site))
 			}
 		})
 		return found

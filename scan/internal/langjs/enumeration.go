@@ -43,7 +43,7 @@ func (s *moduleSet) enumerationCandidates(out *analysis.AnalysisReport) {
 	seen := map[string]bool{}
 	for _, e := range entries {
 		access, ok := expressEntryAccess(e)
-		if !ok || access.Authentication != analysis.AccessNone || e.HTTP.Method == "USE" {
+		if !ok || !perhapsOpen(access) || e.HTTP.Method == "USE" {
 			continue
 		}
 		def := callables[bindings[e.ID]].Definition.Span
@@ -444,6 +444,7 @@ func (s *moduleSet) recordEnumeration(out *analysis.AnalysisReport, e analysis.E
 			}
 		}
 	}
+	blockers = append(blockers, access.Gaps...) // a login that perhaps runs
 	facts := &analysis.EnumerationFacts{
 		Lookup:   analysis.EnumerationLookup{Class: l.class, Method: l.method, CriteriaFields: l.criteria, Evidence: sink, Branch: branchAt},
 		Found:    foundResp,

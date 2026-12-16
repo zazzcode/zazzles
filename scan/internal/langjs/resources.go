@@ -375,7 +375,7 @@ func (s *moduleSet) generatedAccess(m *sourceModule, call *sitter.Node, app stri
 			return
 		}
 		earlier := receiverCall{call: reg, places: receiverPlaces(m, reg, r.receiver.Utf8Text(m.src))}
-		if m.guardsPlaces(earlier, call, places, 0) {
+		if s.guardsPlaces(m, earlier, call, places, 0) {
 			extra = append(extra, r.handlers()...)
 		}
 	})

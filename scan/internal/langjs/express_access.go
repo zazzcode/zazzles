@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -84,9 +85,17 @@ func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, re
 			note(item)
 		}
 	}
-	for _, use := range m.usesBefore(call, receiver) {
+	for _, use := range s.usesBefore(m, call, receiver) {
 		for _, item := range s.useChain(m, use.call, rel, false) {
 			note(item)
+		}
+	}
+	for _, use := range s.usesPerhapsBefore(m, call, receiver) {
+		for _, item := range s.useChain(m, use.call, rel, false) {
+			if len(item.evidence) > 0 {
+				guarded = append(guarded, item.evidence...)
+				gaps = append(gaps, analysis.Gap{Kind: uncertainGuard, Detail: "Middleware is registered in a condition or in a function; whether it runs before this route is not known", At: item.evidence[0].Span})
+			}
 		}
 	}
 	if args := call.ChildByFieldName("arguments"); args != nil {
@@ -119,6 +128,16 @@ func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, re
 	return access
 }
 
+// uncertainGuard is the gap of a login that stands before a route and perhaps does
+// not run.
+const uncertainGuard = "access_guard_uncertain"
+
+// perhapsOpen reports an entry without a login, or with one that perhaps does not run.
+func perhapsOpen(access analysis.EntryAccess) bool {
+	return access.Authentication == analysis.AccessNone || access.Authentication == analysis.AccessUnresolved && len(access.Gaps) > 0 &&
+		!slices.ContainsFunc(access.Gaps, func(g analysis.Gap) bool { return g.Kind != uncertainGuard })
+}
+
 type chainKind int
 
 const (
@@ -137,10 +156,10 @@ type chainItem struct {
 // unconditional set the mount path always applies (the route was reached
 // through it). Otherwise the literal path must cover rel.
 func (s *moduleSet) useChain(m *sourceModule, use *sitter.Node, rel string, unconditional bool) []chainItem {
-	args := namedArgs(use.ChildByFieldName("arguments"))
+	args := unwrappedArgs(use)
 	first := 0
 	kind := chainAuth // the kind a covering mount keeps; pattern mounts downgrade it
-	path, read := usePath(m, args)
+	path, read := s.usePath(m, use)
 	switch {
 	case read == unreadPath && !unconditional:
 		// Middleware of a path that is not read is never credited to another path.

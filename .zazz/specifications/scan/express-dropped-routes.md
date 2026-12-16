@@ -48,8 +48,7 @@ app.use(`/admin`, login); app.get('/x', h)
    for `use` with a path. `dynamic_registration_unresolved` in a loop, in the function of `forEach` and `map`, for a computed verb
    `app[verb](path, h)`, and when the calls in front of it start at the application but are not all registrations, such as
    `app.disable(name).get('/x', h)`. There is no list of such calls.
-5. **Silent as before:** a setting, plain middleware outside a loop, and each object that is not a verified receiver. `use` with a path
-   from an object or another file, `app.use(config.base, h)`, looks like middleware and stays silent.
+5. **Silent as before:** a setting, plain middleware outside a loop, and each object that is not a verified receiver.
 6. **`--routes`** checks no receiver, so it does not list `head` and `options`: such calls belong more often to a client.
 
 ## Behavior: guards
@@ -58,8 +57,15 @@ app.use(`/admin`, login); app.get('/x', h)
    `use` calls of rule 8. The same holds for the middleware that a request to the model shows.
 8. **A `use` call counts when it is on the receiver of the route and runs before the route, or on a receiver that mounts this router in
    the same file and runs before the mount.** With two mounts it has to run before both. A parameter stands for the receiver that the calls of
-   its function pass, at the place of that call.
-9. **The path of the `use` call has to be absent or read.** Through a mount with a path, only a `use` call without a path counts.
+   its function pass, at the place of that call, also from another module. A mount counts in each form: `(router)`, `[router]`, and a function
+   that calls the router. The `use` calls in the declaration of a router, `const r = express.Router().use(login)`, are its own.
+9. **The path of the `use` call has to be absent or read.** In front of other arguments, the first one is a path, unless it is known to be
+   middleware: a function of the project, what a call of one returns, or middleware of a package that the scanner knows. So
+   `app.use(config.adminPath, login)` is credited to no route and leaves the gap `dynamic_path`. There is no list of the ways to write a
+   path. Through a mount with a path, only a `use` call without a path counts.
+   A `use` call that stands before the route but perhaps does not run is not credited: one in a condition or a callback, or in a function
+   that is called later or never. The access is then `unresolved`, with the gap `access_guard_uncertain`. An account lookup behind such a login
+   keeps its enumeration record. Behind a login of the project that surely runs there is none, as before.
 10. **A generated endpoint** has the guards of the application that `initialize({ app })` names.
 11. **Records move only away from Protected.** A guard that was not credited before is not credited now, although it can be right: the
     guards in a mount call, `app.use('/v1', login, router)` in the same file, and a `use` call that stands after the route and before the mount.
@@ -70,12 +76,15 @@ being called complete, as that gap does everywhere.
 ## Out of scope
 
 Reading the loops and tables, and an application that is created in a function: [handler
-registration](detection-parity/package-1-following-code/13-handler-registration.md).
+registration](detection-parity/package-1-following-code/13-handler-registration.md). So is a receiver that a function takes under a name that
+no receiver of the file has: `function add(x) { x.get('/a', h) } add(app)` gives no entry. A router that is mounted behind a login in its own file, and
+exported and mounted without one in another file, shows the login for both.
 
 ## Tests
 
-`express_dropped_routes_test.go` in `scan/internal/langjs`: each form with its records and gaps; handlers that are not read; the order of
-guards for one statement, paths, other routers, mounts and functions; a handler before the last one; generated endpoints; the evidence of one
+`express_dropped_routes_test.go` and `account_express_test.go` in `scan/internal/langjs`: each form with its records and gaps; handlers that are not read; the order of
+guards for one statement, paths, other routers, mounts and functions; a guard that perhaps runs; a first argument that is middleware or a path; two functions of another module;
+a handler before the last one; generated endpoints; the evidence of one
 registration; a file that is selected and mounted twice.
 
 ## Results

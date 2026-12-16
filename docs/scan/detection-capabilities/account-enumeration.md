@@ -32,7 +32,7 @@ when the two lists differ in a literal, a status, a redirect target or a templat
 | Gap | Why it is in Review |
 | --- | --- |
 | `response_unresolved` | A response on one side is not reduced to literals, for example a message built in another service |
-| Entry-access gaps | The entry's access rule is unresolved (`access_rule_unresolved`, `access_rule_condition_unmodeled`, `voter_unmodeled`, `access_expression_unmodeled`, `authenticator_unmodeled`, `symfony_config_unread`) |
+| Entry-access gaps | The entry's access rule is unresolved (`access_rule_unresolved`, `access_rule_condition_unmodeled`, `voter_unmodeled`, `access_expression_unmodeled`, `authenticator_unmodeled`, `symfony_config_unread`), or an Express login perhaps does not run (`access_guard_uncertain`) |
 
 ## Not recorded
 

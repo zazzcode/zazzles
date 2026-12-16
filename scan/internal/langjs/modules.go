@@ -52,6 +52,12 @@ type sourceModule struct {
 	// uses caches the use calls on verified receivers; see guard_order.go.
 	uses     []receiverCall
 	usesRead bool
+	// mounts lists the use calls that get a router, by router.
+	mounts map[string][]receiverCall
+	// callsByName lists the calls of a plain name.
+	callsByName map[string][]*sitter.Node
+	// usePaths caches usePath by call.
+	usePaths map[uintptr]usePathResult
 	// generatedOn names the application that generated endpoints are registered
 	// on, empty when it is not known; see resources.go.
 	generatedOn string
@@ -64,9 +70,9 @@ type sourceModule struct {
 	refsUnstable map[string]bool
 	// origins is the lazily built index of assignments and calls; see package_origin.go.
 	origins *originIndex
-	// passedReceivers names, by function node, the parameters that a call in a
+	// passedReceivers gives, by function node, the parameters that calls in a
 	// scanned module binds to a verified Express receiver; see express_passed_receiver.go.
-	passedReceivers map[uintptr]map[string]bool
+	passedReceivers map[uintptr]map[string][]receiverPlace
 }
 
 type moduleSet struct {

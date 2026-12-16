@@ -74,7 +74,7 @@ explicitly scoped fixtures. M means modify and N means new.
   first-route placement even if its group spans homes.
 - Follow design section 4 for sort keys, quiet groups, coverage, language and navigation.
   One shared roster per identical ordered set within a card. Use a labelled CSS checkbox
-  after ten links. Keep membership targets in document flow outside closed disclosures.
+  after ten links. Keep distinct line and outcome targets inside the deduplicated roster. Keep membership targets in document flow outside closed disclosures.
   Use native disclosure for evidence. Ensure each target exposes its problem, caller-specific
   outcome and return link. Keep the first ten usable without any initialization.
 - Keep one escaped offline document. Preserve the script hash and content policy. Adapt sorting
@@ -139,8 +139,14 @@ entries against the exact input, listing any difference in historical counting. 
 a judged split from an offline open scan or make product logic depend on these numbers.
 
 **Navigation audit.** Start from the file with no previous state. Find the worst problem and
-its first line, then `/about.php`, every local and linked effect, and all routes of a function.
-Return directly from caller 11. Reload the deep link. Repeat with quiet filters, keyboard
+its first line, then `/about.php`, every local and linked effect, and all routes of a function. In the example `/about.php`
+has no local work, a Confirmed reflected output at line 388 and a link to two settings.
+Never treat the two session-cookie records on that carrier as evidence of its reach.
+Verify the total of 90 on the example, unknown setting reach despite two carrier records
+and exact partial counts. Check all 25 distinct callers across overlapping groups, including
+quiet outcomes. Test a card with 120 different origin groups for a compact initial view.
+Visit caller 11 at both lines of a shared roster and return directly from each status.
+Reload both deep links. Repeat with quiet filters, keyboard
 alone and a screen reader. Record announced names, focus, Back, task outcomes and browser.
 Repeat at 320 CSS pixels and 200% zoom and without script. Inspect print preview for missing
 or clipped memberships. Check code-only horizontal scrolling and no network requests.

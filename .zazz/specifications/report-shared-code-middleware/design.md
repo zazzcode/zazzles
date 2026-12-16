@@ -291,13 +291,19 @@ read-back verification. A regenerated view must rebuild its derived membership f
 
 ### First screen and order
 
-Keep the report title, run identity, limitations and limited-run warning prominent. Follow with a plain sentence explaining the three homes, a linked count for each
-part and a count of routes. Show “Start here” with the worst active problem, its location and how many entries reach it. Resolve ties by distinct reach descending,
-file, byte offset, primary type and unique ID. With no active problems report that fact alongside coverage limits and any unjudged work. Keep record totals, old
-group totals, gaps and the meaning of counts in a disclosure.
+Keep the report title, run identity, limitations and limited-run warning prominent. Explain
+the three homes in one sentence. Lead with the active sum, then part links and a separate
+route count. Example · “90 problems to check · 2 settings · 6 shared · 82 local · 174 routes”.
+“Start here” links to the worst active problem with location and recorded reach. Within
+one priority rank known counts first, descending, then unknown reach. Break remaining ties
+by file, byte offset, primary type and unique ID. For settings count distinct proven members
+only. Say “Reach not recorded” for missing or empty rosters and “N recorded in this selection”
+for a known partial selection. A carrier is never proof of reach. With no active problems
+state that alongside limitations and unjudged work. Disclose record and group totals, gaps
+and definitions separately.
 
-1. **App-wide settings** lists known applications separately, with qualified groups and
-   unknown scope clearly headed. Give each setting its location, scope, status, reason and
+1. **Settings** has separate counts for “App-wide settings”, “For this scope” and “Scope
+   not recorded”. List known applications separately. Give each setting its location, scope, status, reason and
    evidence. Link to an exact member roster where known. List application membership once.
 2. **Shared code** shows one summary per function or fallback operation, highest priority
    first. Use reach as the next sort key. A summary shows name, file and lines, unique routes
@@ -331,11 +337,18 @@ ANY /reset
   Settings in this scan                           [Go to settings]
 ```
 
-Show at most ten route links initially per list. Use one shared roster for identical ordered route sets within a card. Refer to it as “All 42 routes” from either
-line. Subsets and different statuses have their own memberships. Expand in place with a native disclosure and a remainder count. Keep route-specific outcomes in the
-route summary and link even for an entry with mixed statuses. An included file links to its owning page with the direct caller's own status. One click reaches the
-relevant problem and one click on its route link returns. With a script, add “Back to [originating route]” beside the target for a route beyond ten. Keep ordinary
-fragment history and Back working.
+Give each card one “All N recorded routes” roster, deduplicated by entry ID across lines,
+origins and statuses, including quiet outcomes. Opening the card reveals up to ten route
+names. Use a labelled checkbox and a remainder count for the rest. Keep origin and subset
+lists collapsed initially, with their counts. Link identical sets to the same roster.
+
+Under each roster name provide separately addressable contexts for each problem and outcome,
+with line, status, link to proof and direct return to the entry. The target identifies the
+problem **and** the caller and outcome, even for two lines sharing a roster. Refer to these
+contexts from subsets. Keep route-specific outcomes in the route summary and links even
+for mixed statuses. An included file links to its owning page with the direct caller's own
+status. One click from the route reveals the relevant problem and its membership. One click
+returns. Use the same return link with or without script. Preserve fragment history and Back.
 
 Use deterministic `review-` anchors from opaque IDs for routes, cards, problems and individual findings. Keep unique member anchors, linked claims, glossary and
 caller evidence. The existing `report-sort.js` only visits articles within entry rows. Extend filtering to all homes, links and disclosures. Show folded quiet

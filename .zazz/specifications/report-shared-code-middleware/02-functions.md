@@ -195,4 +195,5 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 
 ## 13. Implementation and review change log
 
-No changes recorded.
+2026-12-16 · Owner guidance · Sections 4 and 7 distinguish enclosing methods from
+entry handlers and cover service members across the current language adapters.

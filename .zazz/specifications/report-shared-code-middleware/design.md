@@ -15,6 +15,11 @@ function should see which lines, values and routes need separate checks. Both vi
 
 ## 1. What changes
 
+The scanner already records individual uses and decisions. This design changes the
+algorithms that associate those records with source definitions, compute membership,
+validate references and prepare the outputs. The analysis rules that identify findings,
+the decision model inputs and the interpretation of answers are unchanged.
+
 A card is a way to read related records. Each record retains its finding, use, entry, invocation, status, decision, request bytes, evidence, links, strategy and
 verification history. No card confers protection or closes work. No additional model request is needed.
 
@@ -245,9 +250,9 @@ Use proven application roots even in the absence of settings, following [06](06-
 Neighbors require the same recorded framework and use the same directory of `entry.location.span.file` within a compatible known application boundary. Compare only entries with recorded chains covering the same supported registration family.
 Limit comparisons to definite, fully ordered or explicitly empty chains. Never
 compare a partial phase against a complete chain. Exclude uncertain chains from negative
-lists. Distinguish “No middleware recorded” from “Other middleware recorded”. For request
-and controller phases use “Registered · prepare” with the phase. Use “Runs prepare” only
-for a resolved handler-chain registration. Say “prepare is not recorded for these routes”
+lists. Distinguish “No middleware recorded” from “Other middleware recorded”. Use “Registered · prepare” with the phase for every
+resolved registration, including “Handler chain”. An earlier callback can end the request.
+Say “prepare is not recorded for these routes”
 for the comparison. Include “What it checks is not established”. Give no status. When the application is unknown, show
 the folder roster without a comparison. Index directory rosters once and refer to them from summaries. Show at most ten examples per comparison with an exact
 remainder and a link to the complete folder roster, where each entry lists its own chain. No per-entry `sibling_of` fan-out. Use a stable

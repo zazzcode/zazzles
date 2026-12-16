@@ -38,8 +38,10 @@ within the specified subset. It says nothing about runtime middleware coverage.
 None of these observations proves a positive end-to-end registration. Each implementation
 must exercise neutral positive fixtures and record a separate pinned real example with an
 independently reconciled registration. The owner plans to supply a Django project. The
-current mixed-framework sample cannot substitute for that check. Record pending evidence
-and proceed with independent parts when a sample is unavailable. Do not report a pass for it.
+current mixed-framework sample cannot substitute for that check. Positive Flask and Symfony
+projects still need to be selected and pinned. For each adapter a missing real sample blocks
+its sample audit and final acceptance only. Record pending evidence, proceed with independent
+fixtures and keep other adapters moving. Do not report a pass for a pending audit.
 
 ## Common contract for every adapter
 

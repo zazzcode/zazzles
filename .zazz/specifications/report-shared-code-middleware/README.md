@@ -19,6 +19,24 @@ work together and still check each caller separately.
 | A · Saved scan results and repair Agent | Record the enclosing function or method, its shared operations and their callers. Carry those relationships into a compact repair packet. | [Research](research-scan-data.md), [data contract](design.md#2-data-contract) and [packet](design.md#agent-packet) |
 | B · Report for people | Explain each problem once. Show which problems belong to the route and which it shares. Keep the same membership in HTML, text and SARIF. | [Page design](design.md#4-the-report-for-people) and [other outputs](design.md#5-other-outputs) |
 
+### What changes inside the scanner?
+
+The current scan can record the same operation for many callers without preserving
+which method contains it. **The scanner changes how it relates, saves and checks those
+records. The rules that decide whether a problem exists stay the same.**
+
+- **Record relationships.** Capture definition locations, setting scope and middleware
+  registrations while the language adapter still has the source open.
+- **Build the result once.** Index recorded operations and callers, choose one place to
+  explain each problem, and reuse that result across outputs. Validate the saved links
+  independently in the scanner and the Agent.
+- **Measure the cost.** Compare elapsed time, peak memory and output sizes before and
+  after each change. Look for repeated work that can be removed.
+- **Keep detection stable.** With the same source and inputs, steps 01–07 preserve the
+  existing findings, judgments and model requests. A new caller relationship or a change
+  in the number of displayed problems does not mean a new finding. Step 08 remains an
+  outline for a separate decision.
+
 ### What counts as shared code?
 
 Start with the **operation**, the exact place in the source that a record describes.
@@ -35,7 +53,8 @@ that all 20 routes send receipts. A line reached by only one route stays with th
 even if it is in the same method.
 
 The same rule works for a utility function, a method on an object, a service method or
-a callback. The [language design](design.md#shared-code-across-languages) explains how
+a callback. Current adapters cover JavaScript, TypeScript, Python and PHP. Go, Java,
+Rust and Ruby are future design examples only. The [language design](design.md#shared-code-across-languages) explains how
 adapters supply those facts and how future languages fit.
 
 ### Why settings and middleware appear in this plan
@@ -143,9 +162,14 @@ The rows after Documents describe future implementation only. Performance eviden
 | 04 | `report-card-index` | `report-cards` | 48 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
 | 05 | `report-packet` | `report-card-index` | 29 | 04 | Old and compact packets, installed guidance | v2 available, no inferred middleware |
 | 06 | `report-middleware` | `report-packet` | 56 | 05 | Rule 3, old reports, uncertain chains | Both audiences get Express and Next.js registrations |
-| 07a | `report-flask-hooks` | `stage` | 11 | 06 merged | App versus blueprint reach and mount ambiguity | Adds Flask request hooks to the report and v2 |
-| 07b | `report-django-middleware` | `stage` | 11 | 06 merged and a pinned Django sample for acceptance | Settings profile and URLconf binding | Adds configured Django request middleware |
-| 07c | `report-symfony-listeners` | `stage` | 11 | 06 merged | Listener phases and project boundary | Adds Symfony request and controller listeners |
+| 07a | `report-flask-hooks` | `stage` | 11 | 06 merged and a pinned positive Flask sample for acceptance | App versus blueprint reach and mount ambiguity | Adds Flask request hooks to the report and v2 |
+| 07b | `report-django-middleware` | `stage` | 11 | 06 merged and a pinned positive Django sample from the owner for acceptance | Settings profile and URLconf binding | Adds configured Django request middleware |
+| 07c | `report-symfony-listeners` | `stage` | 11 | 06 merged and a pinned positive Symfony sample for acceptance | Listener phases and project boundary | Adds Symfony request and controller listeners |
+
+Each adapter needs a real project demonstrating a supported registration. The current
+controls do not demonstrate one. Select Flask and Symfony examples and use the planned
+owner-provided Django project. Until each is pinned, continue independent fixture work
+and leave that adapter's sample audit and acceptance pending.
 
 Each 07 row adds only its own support to whatever siblings have landed. No sibling
 changes the common wire format. Reconcile overlapping adapter files and guides against
@@ -191,7 +215,7 @@ sequenceDiagram
 | 1 | Two distinct entries at the same operation constitute sharing. |
 | 2 | A card holds all shared problems at its place. |
 | 3 | Give a shared problem its full explanation once. Each route links with its own outcome. |
-| 4 | A known function is the card. Retain separate lines inside it. |
+| 4 | A known function or method is the card. Retain separate lines inside it. |
 | 5 | Present app-wide settings, shared code, then routes. |
 | 6 | Similar mistakes at different sites remain separate. |
 | 7 | Protected callers remain accessible, folded and labelled by claim. |
@@ -320,6 +344,10 @@ The independent follow-up review of step 07 found that two assignments to a Djan
 URL list can both produce entries. Require the effective registration before attaching
 middleware. It also tightened external package evidence and excluded Symfony tags
 directed to other dispatchers. The sample audit is still future implementation evidence.
+
+The cross-document review separated the settings total from its app-wide subtotal,
+made registration wording consistent even when a callback may never run, and clarified
+when all three framework samples are required. The six example checks remain in place.
 
 All material findings have been addressed in the contracts. These reviews cover the
 documentation. Runtime checks and before-and-after results belong to implementation.

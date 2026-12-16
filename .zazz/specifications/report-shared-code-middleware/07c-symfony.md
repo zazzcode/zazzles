@@ -125,8 +125,10 @@ Never merge into integration or force-push. Only the owner accepts contract or r
 | Independent verifier | Read-only check of section 6 against the integrated tip and its parent |
 
 Use explicit model labels and report the agent table. Serialize overlapping work in this checkout.
-Adapt helper names and test mechanics within scope. Stop for an unresolved decision, missing
-reference input, unmatched standard, out-of-scope need or diff, three consecutive failures of
+A missing positive real project blocks the sample audit and final acceptance only.
+Record that gap and continue independent fixture work. Adapt helper names and test mechanics
+within scope. Stop for an unresolved decision, other missing reference input,
+unmatched standard, out-of-scope need or diff, three consecutive failures of
 the same test, two failed formatting fixes, changed invariant, lost or duplicate home or
 contract drift. Record the issue. Obtain owner direction and update the affected section and
 change log before a material change. A cost signal alone calls for investigation.
@@ -172,7 +174,7 @@ Names in section 6 are proposed tests unless identified as existing or manual.
 
 ## 8. TDD entry point and prescriptive execution sequence
 
-1. Pin samples. Fail `TestSymfonyListenerOrder` on opposing priorities across phases.
+1. Pin available inputs. Using a neutral fixture, fail `TestSymfonyListenerOrder` on opposing priorities across phases.
 2. Index explicitly loaded sites, class bindings and callback definitions per project.
 3. Bind only existing controller entries, order proven phases and verify unknown cases.
 4. Exercise reader parity, packet and route returns, installed guide, sample and cost audits.
@@ -218,5 +220,7 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 ```
 
 ## 13. Implementation and review change log
+
+2026-12-16 · Bundle review · Clarify when the real registration sample is required.
 
 2026-12-16 · Owner expanded step 07 into full framework contracts. Implementation pending.

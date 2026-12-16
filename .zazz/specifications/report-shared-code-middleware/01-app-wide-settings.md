@@ -22,7 +22,7 @@ requires no new YAML file. See [how settings reach the packet](research-scan-dat
 ### What changes
 
 Separate settings that span a deployment, project or group from settings belonging to one entry.
-A reader sees “App-wide settings · 4” before routes in the Symfony example. The carrier
+A reader sees “Settings · 4” before routes in the Symfony example. The carrier
 `ANY /admin` links to the section and loses no evidence. A single registered directory
 listing remains at `USE /ftp`. The Agent reader accepts the scope. Packet display waits for 05.
 
@@ -143,7 +143,8 @@ link for unknown ownership. Test text and HTML, including script off and hostile
 **Example 4 check** · Replay the published Symfony and Juice Shop captures identified in
 [research](research-scan-data.md#1-where-does-each-fact-go). Expect four settings including
 the scheduled job outside `ANY /admin`, and the recorded `/ftp` mount on its entry.
-Confirm legacy qualifier display even without new application facts. No fixture named after a sample.
+Check that the legacy `directory_listing` retains its `public` qualifier. Without proof of
+application-wide reach, exclude it from the app-wide subtotal. No fixture named after a sample.
 
 Start with a small synthetic application and the local stub pattern in `scan/cli/shared_code_test.go`. Pin a new capture alongside the legacy control. Feed identical bytes to `analysis.ReadSaved` and the Agent via `scan-inspect` and `scan-packet`, following `agent/cli/scan_packet_shared_test.go`. Mutate one relation at a time in an unpaired copy so a manifest digest failure cannot mask a reader bug. Also validate an intact pair. Reuse `TestSavedReportSchema`, `TestManifestClosedShapeAndAppliedScope` and the parity gates. Verify redacted diagnostics and no partial success.
 
@@ -204,5 +205,7 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 ```
 
 ## 13. Implementation and review change log
+
+2026-12-16 · Bundle review · Count qualified settings separately in the legacy replay.
 
 2026-12-16 · Independent design review · Preserve an environment or mount on qualified settings, including session cookies. Sections 4 and 7 add the evidence and tests.

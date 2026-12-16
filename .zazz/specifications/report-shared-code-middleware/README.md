@@ -1,28 +1,63 @@
-# Shared code in Code Scan results
+# Shared code in Code Scan results and reports
 
 ## Why we need this
 
-Code Scan already reads settings from the application it scans. The problem is where
-the results appear. For example, four settings from one Symfony project are attached
-to `ANY /admin` because it was the first available route. The person reading that route
-can mistake a project setting for an admin-only problem. The repair Agent gets the source
-location without a clear statement of reach.
+**Show a shared problem once. From any route, show how that problem affects this caller.**
 
-| Today | With this plan |
-| --- | --- |
-| A project option from `framework.yaml` appears under `/admin`. | Show it once under application settings, with the environment if known. Keep the original record and link from the route. |
-| A directory listing is enabled at `/ftp` only. | Keep it at `/ftp`. Reading a setting from configuration does not make it global. |
-| Forty-two routes reach two operations in one function. | Show both lines on one card. Each route links to its own outcome. |
-| A route names only its handler. | Show recorded middleware separately, with the definition when known and uncertainty where evidence ends. |
+In one saved scan, 42 routes reach the same function, `notify()`. Code Scan records 70
+uses at line 18 and 42 at line 40. A reader has to work out that those 112 records describe
+two problems in one function. The repair Agent can receive repeated lists of callers
+without the name that connects the two lines.
 
-There is no new settings file to maintain. Steps 01–07 use the findings Code Scan
-already produces. They add information about where those records belong and how routes
-are connected. They leave the original findings, decisions and model requests intact.
+With this design a reader opens one card for `notify()`, sees both problems and follows
+one list of 42 routes. Starting from a route, the reader can jump to its own evidence
+and back. A different outcome on one route stays visible. The Agent can plan related
+work together and still check each caller separately.
 
-A reader should find the worst problem, see what affects one route and reach every recorded
-caller of a function. The repair Agent needs the same facts to plan work and check callers
-individually. [Research](research-scan-data.md) traces the current data. The [design](design.md)
-defines the contract for both audiences.
+| Part | What changes | Where to review it |
+| --- | --- | --- |
+| A · Saved scan results and repair Agent | Record the enclosing function, its shared operations and their callers. Carry those relationships into a compact repair packet. | [Research](research-scan-data.md), [data contract](design.md#2-data-contract) and [packet](design.md#agent-packet) |
+| B · Report for people | Explain each problem once. Show which problems belong to the route and which it shares. Keep the same membership in HTML, text and SARIF. | [Page design](design.md#4-the-report-for-people) and [other outputs](design.md#5-other-outputs) |
+
+### Why settings and middleware appear in this plan
+
+Both can affect several routes. The report needs to distinguish a setting's reach,
+a callback's registration and a problem in the callback itself.
+
+- **Settings.** Code Scan already reads application configuration. Four settings in a
+  Symfony scan appear under `ANY /admin` because that route was available to carry
+  the records. A project option from `framework.yaml` belongs with application settings.
+  A directory listing enabled only at `/ftp` stays there. No new settings file is needed.
+- **Middleware.** A registration tells us which routes share a callback. If the callback
+  itself has a recorded problem, it gets the same treatment as other shared code.
+  Registration alone creates no finding.
+
+Steps 02–05 deliver shared functions, cards, exports and repair context. Step 01 handles
+the settings exception before assigning records to cards. Steps 06–07 add middleware.
+The original finding IDs, statuses, evidence and decision requests stay intact.
+
+## What the six examples should prove
+
+Counting cards alone could hide a caller or give it another caller's outcome. Use these
+examples to review the design. The linked acceptance points name the checks to run during
+implementation. The counts describe the reference examples, never matching rules.
+
+| Example | Expected result | Acceptance points |
+| --- | --- | --- |
+| 1 · One helper, different outcomes | `getFromCookie()` has 12 callers. Keep 11 Confirmed and one Review. From `ANY /reset` go directly to its own Review evidence. | [03.2 and 03.9](03-shared-cards.md#6-acceptance-criteria) |
+| 2 · Two lines in one function | `notify()` has one definition, two problems and 42 callers listed once. Selecting one item in the Agent reveals both lines without selecting other work. | [02.3](02-functions.md#6-acceptance-criteria), [03.3](03-shared-cards.md#6-acceptance-criteria), [05.1](05-agent-packet.md#6-acceptance-criteria) |
+| 3 · Different values at one line | `dvwaHtmlEcho()` keeps 83 records for 25 routes, including overlapping origins and outcomes. `/about.php` links to its own result. | [03.4, 03.8 and 03.9](03-shared-cards.md#6-acceptance-criteria) |
+| 4 · Settings | Move four broad settings out of `/admin`. Keep `/ftp` local and carry the deployment qualifier to the Agent. | [01.1–01.4](01-app-wide-settings.md#6-acceptance-criteria), [05.2](05-agent-packet.md#6-acceptance-criteria) |
+| 5 · Middleware | Keep the two lines in `requireApiToken` together. Show where `requireLogin` is registered and defined without claiming what it checks. | [05.3](05-agent-packet.md#6-acceptance-criteria), [06.5–06.6](06-middleware.md#6-acceptance-criteria) |
+| 6 · Wrapper | `asyncHandler` wraps 64 routes. The 118 handler records keep their own homes. | [03.6](03-shared-cards.md#6-acceptance-criteria) |
+
+**Check the whole journey.** For example 2, trace the saved uses through the two
+[reader checks](04-saved-cards-and-sarif.md#6-acceptance-criteria). Reconcile the same
+112 IDs across HTML, text and SARIF. Expand the packet references for those two lines.
+Only the requested item is selected. A different result for one caller must survive the
+round trip. Repeat the reader checks with missing legacy data and a damaged current index.
+Use [00](00-performance.md#6-acceptance-criteria) to compare elapsed time, peak memory
+and output sizes without dropping a single record.
 
 ## How to read this work bundle
 
@@ -53,7 +88,7 @@ and caller membership.
 | [00 · Performance](00-performance.md) | A smaller file can still take longer to open. Measure both. | Establish cost before 01 and 02, repeat for every change and compare the integrated build with the original. | Measure opening and navigating the page and reading the exports. No product change. |
 | [01 · Scope of application settings](01-app-wide-settings.md) | Four project settings look like problems in one admin route. | Add normalized scope and proven project membership. Both readers validate. The packet still has its old shape. | Settings come first in HTML and text. Individual mounts stay local. |
 | [02 · Functions](02-functions.md) | Two lines in one function can look unrelated. | Save one named definition and references from its uses. Both readers validate it. | JSON readers can identify the enclosing function. Existing pages and packets are unchanged by this step. |
-| [03 · Cards](03-shared-cards.md) | A caller with a different outcome disappears under the first route. | Compute homes in memory using the first two steps. Keep the saved shared rule at 1. | HTML and text show the three totals, cards, caller evidence and route links. |
+| [03 · Cards](03-shared-cards.md) | A different outcome can be hard to find under the first route. | Compute homes in memory using the first two steps. Keep the saved shared rule at 1. | HTML and text show the three totals, cards, caller evidence and route links. |
 | [04 · Saved cards](04-saved-cards-and-sarif.md) | Tools need the same membership and counts as the page. | Rule 2 publishes the same memberships. Both readers reject broken references and incomplete cards. | SARIF groups across outcomes and preserves caller detail. HTML uses validated saved membership. |
 | [05 · Packet](05-agent-packet.md) | Repeated peers obscure which callers need separate checks. | A v2 request brings homes, callers, scope and existing access facts into a compact response. Keep v1. | Installed guidance explains the evidence, limits and one-by-one checks. |
 | [06 · Middleware](06-middleware.md) | The handler alone does not explain which middleware is registered. | Rule 3 adds Express and Next.js registration facts and carries them into v2. | A route shows its recorded chain. Shared registrations link to callers and, where supported, folder comparisons. |

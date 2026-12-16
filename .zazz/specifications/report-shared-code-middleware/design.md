@@ -1,11 +1,11 @@
-# One home for each Code Scan problem
+# Shared code in Code Scan results and reports · Detailed design
 
 ## Why we need this
 
-A configuration record needs a route ID in today's report. That can make a whole-project
-setting look local to the first route. A function can have the opposite problem. Its
-evidence is spread over many callers, each with a different outcome. Readers need to
-tell where a problem belongs without losing the exceptions.
+When many routes use the same function, the report can scatter its evidence across
+callers or fold it under one route. Neither view makes it easy to see all the work in
+the function and the differences between callers. The saved results, report and repair
+Agent need one answer to which records belong together.
 
 A reader starting at a route should see what needs attention there, including links to everything recorded elsewhere that concerns it. A reader starting at a
 function should see which lines, values and routes need separate checks. Both views and the repair packet use the same membership.

@@ -5,6 +5,9 @@
 These pages explain how Code Scan evaluates code, for contributors and coding agents that improve its
 analysis. What is found, in which language, is in [detection capabilities](../detection-capabilities.md).
 
+**Before you add support for a framework or library,** read [the general rule first](../../../.zazz/standards/scan-design.md#frameworks-and-libraries-the-general-rule-first):
+find the pattern without the name, and let the name only add precision.
+
 | Guide | Scope |
 |---|---|
 | [Node input acquisition](node-inputs.md) | Entries and request values in Express, Fastify, Hapi, Apollo GraphQL and unary gRPC, shared value facts and model-assisted route discovery |
@@ -88,6 +91,9 @@ For GraphQL and gRPC, a precondition that every use carries and that holds at th
 becomes an invocation control: `conditional_test` when true, `conditional_false_test` when false.
 
 ## Entry adapters
+
+**Before you add support for a framework or library,** read [the general rule first](../../../.zazz/standards/scan-design.md#frameworks-and-libraries-the-general-rule-first):
+find the pattern without the name, and let the name only add precision.
 
 The [bounded Apollo GraphQL adapter](node-inputs.md#bounded-apollo-graphql-analysis) adds
 resolver-specific argument sources to these existing analysis rules. Parent/context/info provenance,

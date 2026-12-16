@@ -37,7 +37,8 @@ A family can also record without judging. `outbound` is such an observation: it 
 
 ## Decide: change, bind, add a form, or create
 
-First apply the [order of decisions](scan-design.md#when-something-is-not-detected). It may end in the shared engine: a missing
+Before code that names a framework or library, read [the general rule first](scan-design.md#frameworks-and-libraries-the-general-rule-first).
+Then apply the [order of decisions](scan-design.md#when-something-is-not-detected). It may end in the shared engine: a missing
 entry or a call that is not followed affects every analyzer and is fixed there. Otherwise take the first row that fits.
 
 | What you see | Do |

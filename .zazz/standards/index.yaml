@@ -44,7 +44,8 @@ standards:
         - writing or changing a judge request, question or answer choices
         - changing saved fields, schemas, the packet or another saved-record contract
         - writing recommendations, strategies or strategy cards
-        - deciding how to support a framework, library, driver or database, or what to do when something is not detected
+        - supporting a framework, library, driver or database in any language, or extending that support
+        - deciding what to do when something is not detected
         - following calls, helpers or modules that the scanner did not follow before
         - designing, running or reporting a scanner experiment or paid measurement
     purpose: >-

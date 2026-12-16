@@ -22,8 +22,10 @@ is an upkeep burden. A new driver, ORM or library SHOULD need no scanner change 
 [what was learned](../learnings/detection-generalization/README.md);
 [technical approach](../../docs/technical-approach.md#generalize-detection-instead-of-listing-every-library)).
 
-**Always build the general solution for a pattern.** Support for one library after the other is a maintenance spiral without an end (owner,
-2026-12-16). So before code names a framework or library, the specification MUST answer two questions:
+### Frameworks and libraries: the general rule first
+
+**Always build the general solution for a pattern,** in every language. Support for one library after the other is a maintenance spiral without
+an end (owner, 2026-12-16). So before code names a framework or library, the specification MUST answer two questions:
 
 - **Which pattern is this, and which rule finds it without the name?** Build and test that rule first, on at least three libraries that
   share the pattern.

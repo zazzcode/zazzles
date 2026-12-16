@@ -293,7 +293,8 @@ func TestPythonLateSendsHaveTheirOwnPlaces(t *testing.T) {
 	}
 }
 
-// A value keeps 32 origins and 48 steps. The entry says when more are left out.
+// A configured value keeps 32 ways in which it is set, and 48 steps of each. The
+// entry says when more are left out. Late branches give way first.
 func TestPythonEntryTellsTheLimitsOfAConfiguredValue(t *testing.T) {
 	origins := func(n int) string {
 		body := "    logging.warning(url)\n"
@@ -318,11 +319,45 @@ func TestPythonEntryTellsTheLimitsOfAConfiguredValue(t *testing.T) {
 		logged, limited bool
 	}{
 		{"32 origins", origins(31), true, false},
-		{"33 origins", origins(32), false, true},
+		{"33 origins", origins(32), true, true},
 		{"few steps", steps(3, 4), true, false},
 		{"too many steps", steps(40, 20), false, true},
 	} {
 		if logged, limited := elifLogged(t, "get", "", tt.body); logged != tt.logged || limited != tt.limited {
+			t.Errorf("%s: log record %v, limit gap %v, want %v and %v", tt.name, logged, limited, tt.logged, tt.limited)
+		}
+	}
+}
+
+// A value keeps 64 paths of request data. Late branches push out none that was
+// read before, and the entry says when no log record is left to show the limit.
+func TestPythonLateBranchesPushOutNoPersonalData(t *testing.T) {
+	chain := func(n int, key string, line func(int) string) string {
+		body := ""
+		for i := range n {
+			body += fmt.Sprintf("    %s %s == '%d':\n        %s\n", []string{"if", "elif"}[min(i, 1)], key, i, line(i))
+		}
+		return body
+	}
+	other := func(i int) string { return fmt.Sprintf("v = request.args.get('f%d')", i) }
+	for _, tt := range []struct {
+		name, body      string
+		logged, limited bool
+	}{
+		{"one long chain", "    v = request.args.get('email')\n" + chain(64, "k", other) + "    logging.info(v)\n", true, false},
+		{"two short chains", "    v = request.args.get('nick')\n" + chain(8, "k", func(i int) string { return fmt.Sprintf("v = v + '/%d'", i) }) +
+			"    w = request.args.get('email')\n" + chain(8, "k", func(i int) string { return fmt.Sprintf("w = v + '/%d'", i) }) + "    logging.info(w)\n", true, false},
+		{"helper", "    logging.info(pick(request.args.get('email'), k))\n", true, false},
+		{"only a late branch sets it", "    v = request.args.get('nick')\n" + chain(70, "k", func(i int) string {
+			if i == 69 {
+				return "v = request.args.get('email')"
+			}
+			return other(i)
+		}) + "    logging.info(v)\n", false, true},
+		{"no limit", "    v = request.args.get('nick')\n" + chain(8, "k", other) + "    logging.info(v)\n", false, false},
+	} {
+		helper := "def pick(v, k):\n" + chain(70, "k", func(i int) string { return fmt.Sprintf("return request.args.get('g%d')", i) }) + "    return v\n"
+		if logged, limited := elifLogged(t, "get", helper, tt.body); logged != tt.logged || limited != tt.limited {
 			t.Errorf("%s: log record %v, limit gap %v, want %v and %v", tt.name, logged, limited, tt.logged, tt.limited)
 		}
 	}
@@ -337,7 +372,7 @@ func elifLogged(t *testing.T, method, helpers, body string) (logged, limited boo
 		t.Fatal(err)
 	}
 	return slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Kind == "log_sink_candidate" }),
-		slices.ContainsFunc(r.Entries[0].Gaps, func(g analysis.Gap) bool { return g.Kind == "work_limit" })
+		slices.ContainsFunc(r.Entries[0].Gaps, func(g analysis.Gap) bool { return g.Kind == "work_limit" || g.Kind == "dependency_limit" })
 }
 
 // The gaps of a late branch that returns stay on the entry.

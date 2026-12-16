@@ -2,6 +2,7 @@ package langpy
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -381,6 +382,10 @@ func (f *pythonFlow) log(n *sitter.Node, v pythonValue) {
 		}
 	}
 	if len(claims) == 0 {
+		if slices.ContainsFunc(v.gaps, func(g analysis.Gap) bool { return g.Kind == "dependency_limit" }) {
+			// The sensitive field can be one that was left out.
+			f.keepGaps([]analysis.Gap{f.gap("dependency_limit", "A logged value can be set in more than 64 ways; a log record of it can be missing", n)})
+		}
 		return
 	}
 	u := f.addUse("log_sink_candidate", n, v)

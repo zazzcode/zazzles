@@ -17,17 +17,36 @@ and finds them in different ways:
 | | Personal data and credentials of a request | Secrets of the configuration |
 | --- | --- | --- |
 | Example | `log.info(request.form["email"])` | `url = os.environ["HOOK_URL"]`, then `log.info(url)` and `requests.post(url)` |
-| Recognized by | The **name of the field**, or a credential header | Its **use**: the same value is also sent to another service, or is used as a signing key or database password |
+| Recognized by | The **name of the field**, or a credential header | Its **use** in the same route, see the [table below](#configured-uses) |
 | Usual result without a decision model | Review | Review |
 
 **Personal data is recognized by these words in a field name:** email, phone, mobile, ssn, dob, birthdate, birthday, iban, passport, credit
-card and card number. `phone_number` and `phoneNumber` both count. Fields read from a database count in the same way, such as `row["email"]`.
+card and card number. The words must be separate: `phone_number`, `phoneNumber` and `email_address` count, but `phonenumber`,
+`creditcard` and `emails` do not.
 
 **Other names are not found.** `full_name`, `street_address`, `diagnosis` or `contact` give no record, although they can be personal data.
 The name of your variable does not help: `email = request.form["contact"]` is not found either. Search your log calls for such fields
 yourself.
 
-Only code that a route reaches is read. A log call in a nightly job or a command-line script is not found.
+**Fields read from a database** count only in some forms. PHP finds `$row['email']`. Python finds `row["email"]` after `fetchone()`, but not
+`row[0]`, a row of a loop, or an object of an ORM. JavaScript and TypeScript do not find them.
+
+<a id="configured-uses"></a>
+
+**A configured value counts when it is logged and also used in one of these ways:**
+
+| Use | Python | JavaScript and TypeScript | PHP |
+| --- | --- | --- | --- |
+| Address of a request to another service | Found | Found | Found |
+| `Authorization` header of such a request | Found | Found | Not found |
+| Other header, such as `X-Api-Key`, or the request body | Not found | Not found | Not found |
+| Signing key | Not found | `jsonwebtoken`; not `crypto.createHmac` | `hash_hmac` |
+| Database password | Not found | Not found in mysql2 and pg | `mysqli_connect`; not PDO |
+
+A configured value that is logged and not used in one of these ways gives no record.
+
+Only code that a route reaches is read. A log call in a nightly job or a command-line script is not found. In PHP every file counts as an
+entry, so its scripts are read.
 
 ## Recorded and decidable
 
@@ -37,7 +56,7 @@ Only code that a route reaches is read. A log call in a nightly job or a command
 | Access logging of credentials in URLs | A verified morgan format includes a query value with credential-use evidence | Can produce a finding when access logging is registered on the path |
 | Content-derived facts | A verified logger records the length or presence of a credential | May be Protected for content exposure |
 | Symfony PSR-3 logging | A typed PSR-3 logger emits a credential sourced from a request argument or context item | Separate emission of credential content from logs of operational values |
-| Configured credentials | A configured value reaches an outbound authorization header, signing key or driver password operand and a verified logger | The scanner links the configuration read to both operands. A consistent assessment can Confirm when credential content is logged |
+| Configured credentials | A configured value reaches a verified logger and one of the [uses above](#configured-uses) that carries a credential | The scanner links the configuration read to both operands. A consistent assessment can Confirm when credential content is logged |
 
 ## Recorded in Review
 
@@ -55,37 +74,47 @@ Only code that a route reaches is read. A log call in a nightly job or a command
 | `LOG-N01` | Unverified logger binding | An arbitrary object has a method named `log` | Establish the actual logger binding and emitted argument |
 | `LOG-N02` | Configuration logging without credential-use evidence | A configured port reaches a logger | The configured-secret claim requires a linked use in a credential-relevant operand |
 | `LOG-N03` | Personal data under another name | `log.info(request.form["full_name"])` | The [words above](#what-to-expect) are the only hints. Nothing else tells the scanner what the field holds |
-| `LOG-N04` | Other log libraries and direct output | `structlog`, `loguru`, Flask `app.logger`, `bunyan`, `debug`, PHP `syslog` and `trigger_error`, writing to a file or to standard output | Each library needs its own verified binding |
+| `LOG-N04` | Other log libraries and direct output | `structlog`, `loguru`, Flask `app.logger`, `bunyan`, `debug`, PHP `syslog` and `trigger_error`, writing to a file, `sys.stdout.write`, `process.stdout.write`. `print` and `console.log` are found | Each library needs its own verified binding |
 | `LOG-N05` | Whole request body in Python | `log.info(request.json)`, `log.info(request.form)` | A single field of it is found: `log.info(data["email"])` |
 | `LOG-N06` | Value inside an exception | `raise ValueError(email)`, then `log.exception(e)` | Following a value through a raised exception |
-| `LOG-N07` | Configured value from a table | `url = URLS[kind]` with values from `os.environ` in Python | Following a configured value through a table entry |
+| `LOG-N07` | Configured value from a table | `url = URLS[kind]` with values from the environment, in Python, JavaScript and TypeScript. PHP finds it | Following a configured value through a table entry |
+| `LOG-N08` | Configured value read at the top of a Python file | `HOOK = os.environ["HOOK_URL"]` outside a function, logged and sent by a route | Following a configured value from module level into a route |
 
 <a id="limits"></a>
 
 ## Limits for long code
 
-Code Scan follows a limited number of ways in which one value can be set:
+A value can be set in several ways: each branch that sets it adds one, and each `if` that changes it doubles them. Code Scan follows a
+limited number of ways for each value, and a limited number of changes (assignments, joins, calls) on each way:
 
-| Value | Limit | What happens above it |
-| --- | --- | --- |
-| Personal data or a credential of a request | 64 origins | The record stays. It says that not every origin was followed (`dependency_limit`) |
-| Secret of the configuration, Python | 32 origins or 48 steps | **The record can be missing.** The entry says so with the gap `work_limit` |
-| Secret of the configuration, JavaScript, TypeScript and PHP | 32 origins or 48 steps | **The record can be missing, and nothing in the report shows it** |
+| Value | Limit |
+| --- | --- |
+| Personal data or a credential of a request | 64 ways |
+| Secret of the configuration | 32 ways, and 48 recorded steps on each. One line such as `url = url + "/x"` takes two or three steps |
 
-An origin is one place that sets the value. This handler has 33, one before the chain and 32 in it, so its log call is not found:
+**Above a limit, a log record can be missing.** What the report shows depends on the language:
 
-```python
-url = os.environ["HOOK_URL"]
-logging.warning(url)            # not found; the entry has the gap work_limit
-if kind == "c0":
-    url = os.environ["URL_0"]
-elif kind == "c1":
-    url = os.environ["URL_1"]
-# ... 32 branches in all
-requests.post(url, json=data)
+| Language | Above the limit |
+| --- | --- |
+| Python | The entry or the record has the gap `work_limit` or `dependency_limit`. Branches after the first `elif` are left out first |
+| PHP | Personal data: the record was kept in our tests and has the gap `dependency_limit`. Secret of the configuration: **nothing shows it** |
+| JavaScript and TypeScript | **Nothing shows it** |
+
+This JavaScript handler is short, but it has more than 32 ways, so its log call is not found:
+
+```javascript
+let url = process.env.HOOK_URL;
+if (req.query.a) { url = url + "/a"; }   // 2 ways
+if (req.query.b) { url = url + "/b"; }   // 4
+if (req.query.c) { url = url + "/c"; }   // 8
+if (req.query.d) { url = url + "/d"; }   // 16
+if (req.query.e) { url = url + "/e"; }   // 32
+if (kind === "test") { res.status(200); } else { url = process.env.OTHER_URL; console.log(url); }
+await axios.post(url, {});
 ```
 
-**What you can do:** when an entry has this gap, read its log calls yourself. In the other languages, do so for handlers with very long chains.
+**What you can do:** read the log calls yourself in an entry that has one of these gaps. In JavaScript, TypeScript and PHP, do so for
+handlers that change a value in many branches or in many `if`s.
 
 The configured-value form covers route-reachable JavaScript and TypeScript reads from
 `process.env` and bound `config.get`, Python reads from `os.getenv` and `os.environ`, and PHP reads

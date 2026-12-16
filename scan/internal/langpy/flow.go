@@ -13,6 +13,9 @@ import (
 type pythonDep struct {
 	dep                               analysis.Dependency
 	protection, container, key, entry string
+	// late marks a path that only code of a late branch added. A full list
+	// drops these first, so that they push out nothing that was read before.
+	late bool
 }
 type pythonBoundCallable struct {
 	module   *pythonModule

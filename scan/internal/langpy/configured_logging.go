@@ -83,7 +83,7 @@ func pythonKeywordValue(m *pythonModule, call *sitter.Node, nodes []*sitter.Node
 // configured value that is logged or sent.
 func (f *pythonFlow) configuredLimit(paths parse.ConfigurationPaths, at analysis.Span) {
 	if paths.Limited() {
-		f.keepGaps([]analysis.Gap{{Kind: "work_limit", Detail: "A configured value has more than 32 origins or 48 steps; a log record of it can be missing", At: at}})
+		f.keepGaps([]analysis.Gap{{Kind: "work_limit", Detail: "A configured value can be set in more than 32 ways or 48 steps; a log record of it can be missing", At: at}})
 	}
 }
 

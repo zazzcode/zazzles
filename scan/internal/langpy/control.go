@@ -30,7 +30,7 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 		if n.NamedChildCount() > 0 {
 			expr := n.NamedChild(0)
 			v := f.eval(expr)
-			f.returns = pyCombine(f.returns, v)
+			f.returns = pyCombine(f.returns, f.keepLate(v))
 			if f.depth == 0 && !v.rendered && f.returnsHTML() {
 
 				if len(v.deps) > 0 && v.binding != "json" && v.binding != "non_html" {
@@ -219,7 +219,7 @@ func (f *pythonFlow) withBlock(n *sitter.Node) bool {
 					value := f.eval(v.NamedChild(0))
 					alias := v.ChildByFieldName("alias")
 					if alias != nil {
-						f.env[pyText(f.module, alias)] = value
+						f.env[pyText(f.module, alias)] = f.keepLate(value)
 					}
 				} else {
 					f.eval(v)

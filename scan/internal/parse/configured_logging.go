@@ -19,6 +19,17 @@ type configurationPath struct {
 	readContextEnd int
 	// limited tells that a limit left out a path or a step of this value.
 	limited bool
+	// late marks a path that only code with limits of its own added.
+	late bool
+}
+
+// Late marks all paths of a value that such code sets. A full list drops them first.
+func (p ConfigurationPaths) Late() ConfigurationPaths {
+	out := slices.Clone(p)
+	for i := range out {
+		out[i].late = true
+	}
+	return out
 }
 
 // Limited reports whether a limit left out a part of the value, so that a log
@@ -112,10 +123,18 @@ func JoinConfiguration(a, b ConfigurationPaths) ConfigurationPaths {
 			return sameAcquisition(p, q) && p.dependency.SinkSlot == q.dependency.SinkSlot &&
 				slices.Equal(p.dependency.Transfers, q.dependency.Transfers)
 		}
-		known := slices.ContainsFunc(out, samePath)
-		if !known && len(out) < 32 {
+		limited := p.limited
+		if at := slices.IndexFunc(out, samePath); at >= 0 {
+			out[at].late = out[at].late && p.late
+		} else if len(out) < 32 {
 			out = append(out, p)
-		} else if !known || p.limited {
+		} else {
+			limited = true
+			if at := slices.IndexFunc(out, func(q configurationPath) bool { return q.late }); at >= 0 && !p.late {
+				out = append(slices.Delete(out, at, at+1), p)
+			}
+		}
+		if limited {
 			out[0].limited = true
 		}
 	}

@@ -159,3 +159,6 @@ statement about a form is checked with a small scan first.
   function (`parse.NameWrites`), together about 1,900 lines, are removed. Both reviews had found one more way in which a value changes. The
   check now reads the log call itself and, for a name, its one assignment. Lines that the check does not settle go to the decision model in a
   change of its own.
+  Checked: the cases of both reviews, 13 applications with 4,706 records (none lost, new or changed), and random Python handlers, executed. With one set
+  of handlers, 197 records on `stage` were Protected on a line that wrote a raw value, 28 before this step, and 0 after it. Harmless lines in
+  Review rose from 363 to 687 of 1,908 records. The handlers are built of such forms, so this is not a rate for real code.

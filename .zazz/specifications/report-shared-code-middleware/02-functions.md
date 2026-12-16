@@ -6,6 +6,14 @@ only. Lead with bounded contributors, local series log, no tracker.
 
 ## 0. Capability
 
+### Why we need this
+
+Two operations in one helper can look unrelated in a saved report. For instance, the
+saved expression of a function assigned to `notify` starts after its name. A reader
+would have to reopen the source to recognize that lines 18 and 40 belong together.
+
+### What changes
+
 A saved use can point at the smallest named callable containing its whole operation.
 Two operations inside a bound arrow can now refer to one `send` definition. Readers without
 the source can locate it. The function is distinct from the entry handler and from any helper

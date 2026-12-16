@@ -1,10 +1,25 @@
-# 01 · App-wide settings and their scope
+# 01 · Show where settings in the scanned application apply
 
 Shared code in Code Scan results · A and B · 2026-12-16. The project owner is the deliverable
 owner. One tracked contract, one future draft from `report-settings` to `stage`, human merge
 only. Lead with bounded contributors, local series log, no tracker.
 
 ## 0. Capability
+
+### Why we need this
+
+Code Scan already reads settings in the application being scanned. In a saved Symfony
+report, four settings appear under `ANY /admin` because the scanner needed a route to
+attach them to. A reader could easily assume that changing the admin page would fix them.
+The repair Agent gets a location but loses the scope. The missing fact is which part of
+the application each setting applies to.
+
+For example, a project option in `config/packages/framework.yaml` belongs with application
+settings. A directory listing enabled only at `USE /ftp` belongs with that route.
+Keep the original configuration and its decision intact. This step adds no checks and
+requires no new YAML file. See [how settings reach the packet](research-scan-data.md#a-setting).
+
+### What changes
 
 Separate settings that span a deployment, project or group from settings belonging to one entry.
 A reader sees “App-wide settings · 4” before routes in the Symfony example. The carrier

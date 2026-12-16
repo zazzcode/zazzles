@@ -1,5 +1,11 @@
 # 08 · Missing security headers
 
+## Why we need this
+
+A report could say that a header is missing when a reverse proxy adds it to every
+response. Before adding such a check we need to decide what observation would support
+that claim and when the only honest answer is “unknown”.
+
 **Outline only.** This is a later scope decision after [01](01-app-wide-settings.md).
 Adding a finding would require a separate analysis contract and owner approval.
 
@@ -35,4 +41,4 @@ Measure repeated records per scope, output bytes and reader cost with [00](00-pe
 
 A later specification must name its evidence owner, analysis guide, applicability decisions,
 two readers, compatibility and tests. Keep new judgment, detection and model requests outside
-the current six steps.
+steps 01 through 07.

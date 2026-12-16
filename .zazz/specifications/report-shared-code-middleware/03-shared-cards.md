@@ -6,6 +6,14 @@ only. Lead with bounded contributors, local series log, no tracker.
 
 ## 0. Capability
 
+### Why we need this
+
+When eleven callers share one outcome and a twelfth needs review, showing the group
+under the first route hides the exception. The reader needs one place to see the whole
+problem and a direct path from each route to its own evidence.
+
+### What changes
+
 From one saved report a person can find the worst active problem, follow a route to its
 own outcome and return, or inspect all the callers of a function. HTML and text agree on the
 three totals. Example · “12 recorded routes · Confirmed 11 · Review 1”. The Review link

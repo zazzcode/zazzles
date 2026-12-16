@@ -6,6 +6,14 @@ with an independent verifier. Its evidence accompanies the measured change. No s
 
 ## 0. Capability
 
+### Why we need this
+
+A report can list the same callers many times. Removing that repetition could help a
+large report open faster, but saving new relationships also costs space and memory.
+We need a baseline before the first change to tell which choices actually help.
+
+### What changes
+
 Establish a reproducible baseline before implementation. Compare each feature with its parent
 and the complete series with the initial base. Find avoidable work, measure improvements and
 explain regressions without making a percentage an automatic failure.
@@ -30,7 +38,7 @@ switching to another checkout, altering evidence or dropping records to improve 
 
 ## 3. Scope and review shape
 
-One measurement section per implementation PR, plus a cumulative comparison in 06. No tracked
+One measurement section per implementation PR, plus cumulative comparisons in 06 and at completion of 07. No tracked
 files, program, schema, benchmark service or additional checkout. The private measurement
 record and build artifacts are the only outputs. New tests and improvements belong to the
 feature that owns the measured path. Keep raw reports outside the checkout and target.
@@ -62,7 +70,7 @@ resource monitoring or missing parent binaries. Continue unaffected checks and r
 | ID | Observable result | Check |
 | --- | --- | --- |
 | P1 | Each pair identifies its two builds, identical input and configuration, execution order and limits. | Pair audit |
-| P2 | Raw times, peak RSS, byte counts, sample counts and stops are recorded, with parent deltas for each step and original-to-final deltas at 06. | Cost matrix |
+| P2 | Raw times, peak RSS, byte counts, sample counts and stops are recorded, with parent deltas for each step and original-base deltas at 06 and after the last 07 sibling. | Cost matrix |
 | P3 | Functional differences match only the step contract. IDs, request parity, member coverage and evidence remain intact. | Membership audit and the assigned step's named tests |
 | P4 | Large and doubled cases expose scaling, including isolated page and packet work. | Growth check |
 | P5 | Each signal has a cause or documented uncertainty and an action. A measured improvement, rejected experiment or reason no safe opportunity exists is recorded. | Cost review |
@@ -73,7 +81,7 @@ resource monitoring or missing parent binaries. Continue unaffected checks and r
 **Pair audit.** Build the base before editing, retain its executables and hashes privately, then
 build the candidate with identical Go toolchain and flags. Use `go build -o` with distinct
 private destinations for `./scan/cmd/scan` and `./agent/cmd/remediate`. Preserve the initial
-baseline for 06. For a sibling landing second repeat against current integration. Record OS,
+baseline through 07. For a sibling landing after another repeat against current integration. Record OS,
 architecture, CPU, memory, power mode, browser, revision, exact arguments, target pin, read
 inventory, selecting entry IDs, workload counts and output mode. Keep application caches,
 background load and storage conditions comparable. Never time under the race detector.
@@ -141,8 +149,10 @@ unselected places. Wider evidence compression stays separate.
 1. First exercise Pair audit on intentionally mismatched selection metadata. It must refuse a delta.
 2. Pin the inputs and capture the base. Store one row per build, sample, lane and repetition.
 3. Check membership before interpreting candidate costs. Run the paired matrix and growth check.
-4. Recheck improvements and overhead. Review differences with the verifier. After 06 compare
-   the final composition against the first base, including the held-out application.
+4. Recheck improvements and overhead. Review differences with the verifier. Compare 06 against the
+   first base using its held-out application. Repeat after the last of 07a–c lands, using
+   the same initial base and fresh reserved framework samples. Keep the two checkpoints
+   separate. Record which siblings were present in each paired run.
 5. Attach aggregate results to the owning review. No production skeleton applies.
 
 Example of the reporting format, using illustrative values only.

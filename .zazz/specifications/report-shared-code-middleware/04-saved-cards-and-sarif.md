@@ -6,6 +6,14 @@ only. Lead with bounded contributors, local series log, no tracker.
 
 ## 0. Capability
 
+### Why we need this
+
+An HTML-only grouping leaves other tools guessing which callers belong together.
+If SARIF groups them differently, reviewing the same run in two tools can give
+different totals. Both need an explicit, checkable record of membership.
+
+### What changes
+
 Persist the projection used by HTML and text. A tool can follow a card to its lines, uses and
 findings without source code. A mixed Confirmed and Review problem exports one SARIF result
 with both callers and their own status. The Agent accepts the index before exposing it in 05.

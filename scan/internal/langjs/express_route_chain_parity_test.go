@@ -62,7 +62,6 @@ var chainHandlers = map[string]string{
 	"write by a request key":        `gate, async (req, res) => { await Parcel.update({ label: req.body.label }, { where: { id: req.params.id } }); res.end() }`,
 	"fast digest":                   `async (req, res) => { const password = crypto.createHash('md5').update(req.body.password).digest('hex'); await Parcel.create({ label: req.body.label, password }); res.end() }`,
 	"unresolved handler":            `elsewhere`,
-	"comment between arguments":     "gate, // the list\n  listFiles",
 }
 
 // TestExpressRouteChainParity registers each handler in both forms and compares

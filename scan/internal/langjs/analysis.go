@@ -80,6 +80,7 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 		}
 		selected = []string{entry}
 	}
+	s.routeObjects = map[string]bool{}
 	out := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion, Root: root, Entries: []analysis.EntryPoint{}, Uses: []analysis.CandidateUse{}, Gaps: []analysis.Gap{}, Files: []analysis.Evidence{}, Limitations: []string{
 		"ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
 		"Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object, mount composition and effective middleware are not resolved",
@@ -132,7 +133,7 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 				s.analyzeRoute(out, m, m, r, reg, receiver, nil, r.PathPattern, "")
 			}
 		})
-		routeObjectGaps(out, m, expanded)
+		s.routeObjectGaps(out, m, expanded)
 	}
 	s.mountedRoutes(out, selected)
 	s.pathConfiguredMounts(out, selected)

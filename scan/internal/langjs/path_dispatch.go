@@ -142,6 +142,7 @@ func (s *moduleSet) pathConfiguredMounts(out *analysis.AnalysisReport, files []s
 					appendPathAcquisition(out, extra)
 				}
 			})
+			s.routeObjectGaps(out, target, nil)
 		})
 	}
 }

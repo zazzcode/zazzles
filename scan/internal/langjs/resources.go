@@ -63,38 +63,7 @@ func (s *moduleSet) generatedResources(out *analysis.AnalysisReport, selected []
 			}
 			s.generatedResource(out, m, call, updateMethod, app)
 		})
-		dropGuardEntries(out, m)
 	}
-}
-
-// dropGuardEntries removes the entry of a chain verb that has no record of its
-// own when a generated endpoint has the same verb and path: the handlers of that
-// verb are then the guards of the endpoint, which carries their access already.
-func dropGuardEntries(out *analysis.AnalysisReport, m *sourceModule) {
-	instance := m.file + ":" + m.hash + ":generated"
-	generated := map[string]bool{}
-	for _, e := range out.Entries {
-		if e.InstanceID == instance {
-			generated[e.Name] = true
-		}
-	}
-	if len(generated) == 0 {
-		return
-	}
-	keep := map[string]bool{}
-	for _, u := range out.Uses {
-		keep[u.EntryID] = true
-	}
-	for _, e := range out.Entries {
-		if !keep[e.ID] && e.InstanceID != instance && generated[e.Name] && e.Location.Span.File == m.file {
-			if reg, ok := m.registrationAt(e.Location.Span); ok && reg.route != nil {
-				out.Gaps = append(out.Gaps, e.Gaps...)
-				continue
-			}
-		}
-		keep[e.ID] = true
-	}
-	out.SelectEntries(keep)
 }
 
 // libraryMember reports a call `X.member(...)` where X is the default or

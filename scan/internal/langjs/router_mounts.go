@@ -125,12 +125,16 @@ func (s *moduleSet) scanMounts(out *analysis.AnalysisReport, m, owner *sourceMod
 		context := []analysis.Evidence{m.evidence("router_mount", call), m.evidence("router_import", imp.declaration)}
 		locals := map[string]*sitter.Node{}
 		collectFuncs(target.tree.RootNode(), target.src, locals)
+		expanded := map[uintptr]bool{}
 		walkCalls(target.tree.RootNode(), func(child *sitter.Node) {
 			reg, ok := readRegistration(target.src, child)
 			if !ok || reg.receiver.Utf8Text(target.src) != receiver {
 				return
 			}
 			if s.finiteRoutesAt(out, target, owner, reg, receiver, fullPrefix, context) {
+				if reg.route != nil {
+					expanded[reg.route.Id()] = true
+				}
 				return
 			}
 			routes, _ := routesFromCall(target.file, target.src, child, locals)
@@ -146,6 +150,7 @@ func (s *moduleSet) scanMounts(out *analysis.AnalysisReport, m, owner *sourceMod
 				s.analyzeRoute(out, target, owner, route, reg, receiver, context, rawPath, fullPrefix)
 			}
 		})
+		s.routeObjectGaps(out, target, expanded)
 		s.scanMounts(out, target, owner, fullPrefix, depth+1, stack)
 	})
 }

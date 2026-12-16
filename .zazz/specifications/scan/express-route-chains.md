@@ -37,7 +37,8 @@ walk in `analysis.go` and the readers after it accept only `<name>.<verb>(...)`.
    `sameGeneratedRoute` use it too, where that leaves their results equal.
 2. **Entries.** One entry for each verb and path, also for `all`, for a path array, for an application and a router, for a receiver
    passed as a parameter, and below a mounted router with the mount prefix. Several handlers of one verb behave as they do in
-   `app.get(path, a, b)`.
+   `app.get(path, a, b)`. A comment is no handler. A verb whose first argument is a literal path names its own path and is no part of
+   the chain: in Hono, `app.route('/a', sub).get('/b', h)` registers `/b`, and `--routes` lists it.
 3. **Verified receivers only.** The base of the chain must be a receiver that the direct form accepts today. A chain on any other
    object gives nothing.
 4. **Order as Express runs it.** For one verb, the stages before its last handler are the applicable `use` registrations, then the
@@ -52,11 +53,13 @@ walk in `analysis.go` and the readers after it accept only `<name>.<verb>(...)`.
 6. **Nothing silent.** On a verified receiver, a chain with a path that is not a literal gives the report gap `dynamic_path` at the
    `route()` call. A `route(path)` result that is stored, passed or returned instead of being chained gives the report gap
    `route_object_unresolved`. The same gap is given when the result of the last verb is kept, because it is the same route object.
-   One gap for each `route()` call. A chain in a loop over a literal table is expanded as the direct form is.
+   One gap for each `route()` call, also in a router file that is read only because a selected file mounts it. A chain in a loop over a
+   literal table is expanded as the direct form is. Verbs that the direct form does not read (`options`, `head`) and a chain behind
+   another call (`app.use(a).route('/x')`) stay silent, as the direct form does: fix S13.
 7. **Nothing else changes.** Entries, records, requests and IDs of direct registrations stay byte for byte. Chains that the reader of
-   generated REST endpoints already uses as guards keep that effect, and a chain of guards does not list such an endpoint a second
-   time. A chain handler with a record of its own keeps its entry next to the generated one, as the direct form does: removing it
-   would lose the record. A chain before a direct registration of the same path is not added to the evidence of that registration.
+   generated REST endpoints already uses as guards keep that effect, and are listed next to the generated endpoint, as the direct
+   form is. A chain before a direct registration of the same path is not added to the evidence of that registration.
+   A new gap `dynamic_path` keeps a logging check of the same file from being called complete, as that gap does everywhere.
 
 No question, choice, protocol, saved field or status rule changes.
 
@@ -81,6 +84,8 @@ In `scan/internal/langjs`, small sources with invented names. No name from a sav
 | Upload middleware, error handler and response rendering in a chained handler | The same records as the direct form |
 | Chain on an object that is not a verified receiver; shadowed receiver | As the direct form |
 | Path from a variable; stored route object | One gap each, no entry |
+| Comment before, between and after the handlers | No handler, no second entry, the same records |
+| Gaps of a mounted router with only the mounting file selected | As without a selection |
 | Evidence of the second verb | Does not contain the body of the first handler |
 
 A property test registers every handler of a table both ways and compares kinds, sources, gaps on the record, access and statuses.

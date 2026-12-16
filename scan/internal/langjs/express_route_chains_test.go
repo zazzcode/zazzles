@@ -6,6 +6,9 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/lang"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
+	"github.com/zazzcode/zazzles/scan/internal/walk"
 )
 
 const chainHeader = `import express from 'express';
@@ -274,25 +277,79 @@ func TestExpressRouteChainEvidence(t *testing.T) {
 	}
 }
 
-// TestExpressRouteChainGeneratedEndpoints checks that a chain of guards for a
-// generated endpoint does not list that endpoint a second time.
+// TestExpressRouteChainComments checks that a comment is never taken for a
+// handler. The records are of a family that is read in the last handler only.
+func TestExpressRouteChainComments(t *testing.T) {
+	for _, verb := range []string{".put(change)", ".put(change /* label */)", ".put(\n  change // label\n)", ".put(/* label */ change)", ".put(signedIn, /* label */ change /* label */)"} {
+		report := scanSources(t, map[string]string{"server.js": chainHeader + `import { Model, DataTypes } from 'sequelize';
+class Parcel extends Model {}
+Parcel.init({ label: DataTypes.STRING }, { sequelize });
+async function change(req, res) { await Parcel.update({ label: req.body.label }, { where: { id: req.params.id } }); res.end(); }
+app.route('/a/:id')` + verb + ";\n"})
+		records := 0
+		for _, u := range report.Uses {
+			if u.Kind == analysis.AuthorizationKind {
+				records++
+			}
+		}
+		if entryNames(report) != "PUT /a/:id" || records != 1 {
+			t.Errorf("%s: entries %q, %d records", verb, entryNames(report), records)
+		}
+		for _, g := range report.Entries[0].Gaps {
+			if g.Kind == "unresolved_handler" {
+				t.Errorf("%s: %+v", verb, g)
+			}
+		}
+	}
+}
+
+// TestExpressRouteChainGapsOfMountedRouter checks that the gaps of a router in
+// another file are the same when only the file that mounts it is selected.
+func TestExpressRouteChainGapsOfMountedRouter(t *testing.T) {
+	root := t.TempDir()
+	writeSource(t, root, "server.js", "import express from 'express';\nimport parcels from './parcels.js';\nconst app = express();\napp.use('/v1', parcels);\napp.use('/v2', parcels);\n")
+	src := strings.Replace(chainHeader, "const app = express();\n", "const r = express.Router();\n", 1) +
+		"r.route(address).get(readFirst);\nconst item = r.route('/b');\nfor (const p of ['/c', '/d']) { r.route(p).get(readFirst); }\nexport default r;\n"
+	writeSource(t, root, "parcels.js", src)
+	for _, entry := range []string{"", "server.js"} {
+		report, err := Analyze(root, entry)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := commandRecords(report); got != "GET /v1/c, GET /v1/d, GET /v2/c, GET /v2/d" {
+			t.Errorf("entry %q: records %q", entry, got)
+		}
+		for kind, at := range map[string]string{"dynamic_path": "r.route(address)", "route_object_unresolved": "r.route('/b')"} {
+			if got := reportGaps(report, src, kind); len(got) != 1 || got[0] != at {
+				t.Errorf("entry %q: %s at %q", entry, kind, got)
+			}
+		}
+	}
+}
+
+// TestExpressRouteChainGeneratedEndpoints checks that a generated endpoint takes
+// the guard of a chain, and that no chain leaves the list because of it: not the
+// guard, as in the direct form, and not a route of another router.
 func TestExpressRouteChainGeneratedEndpoints(t *testing.T) {
 	report := scanSources(t, map[string]string{"server.js": chainHeader + `import finale from 'finale-rest';
 import { Model, DataTypes } from 'sequelize';
 class Parcel extends Model {}
 Parcel.init({ label: DataTypes.STRING }, { sequelize });
 app.route('/parcels/:id').delete(signedIn).patch(readFirst);
+const office = express.Router();
+office.route('/parcels').post((req, res) => res.end());
+app.use('/office', office);
 finale.initialize({ app, sequelize });
 finale.resource({ model: Parcel, endpoints: ['/parcels', '/parcels/:id'] });
 `})
 	count := map[string]int{}
 	for _, e := range report.Entries {
 		count[e.Name]++
-		if e.Name == "DELETE /parcels/:id" && (e.Access == nil || e.Access.Authentication != analysis.AccessRequired) {
+		if e.Name == "DELETE /parcels/:id" && strings.HasPrefix(e.Location.Text, "finale.") && (e.Access == nil || e.Access.Authentication != analysis.AccessRequired) {
 			t.Errorf("the guard of the chain is lost: %+v", e.Access)
 		}
 	}
-	if count["DELETE /parcels/:id"] != 1 || count["PATCH /parcels/:id"] != 1 || commandRecords(report) != "PATCH /parcels/:id" {
+	if count["DELETE /parcels/:id"] != 2 || count["PATCH /parcels/:id"] != 1 || count["POST /parcels"] != 2 || commandRecords(report) != "PATCH /parcels/:id" {
 		t.Fatalf("entries %v, records %q", count, commandRecords(report))
 	}
 }
@@ -329,5 +386,24 @@ async function create(req, res) { res.json(await Parcel.create(req.body)); }
 		if records != 1 {
 			t.Errorf("%s: %d records", source, records)
 		}
+	}
+}
+
+// TestRouteChainListsPathOfVerb checks the route list: a verb with a literal path
+// of its own is a direct registration, also behind a call of route().
+func TestRouteChainListsPathOfVerb(t *testing.T) {
+	root := t.TempDir()
+	writeSource(t, root, "server.js", "app.route('/books', books).get('/health', check).post('/x', add);\napp.route('/a').get(check).put(add);\n")
+	routes, gaps, err := Routes(parse.Inventory{Root: root, Files: []walk.File{{Path: "server.js", Language: lang.JavaScript}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, r := range routes {
+		got = append(got, r.Method+" "+r.PathPattern)
+	}
+	sort.Strings(got)
+	if want := "GET /a, GET /health, POST /x, PUT /a"; strings.Join(got, ", ") != want {
+		t.Fatalf("routes %q, want %q, gaps %+v", got, want, gaps)
 	}
 }

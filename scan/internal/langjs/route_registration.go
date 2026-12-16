@@ -1,6 +1,8 @@
 package langjs
 
 import (
+	"slices"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -31,7 +33,7 @@ func readRegistration(src []byte, call *sitter.Node) (routeRegistration, bool) {
 	if verb == nil || methods[verb.Utf8Text(src)] == "" {
 		return routeRegistration{}, false
 	}
-	if verb.Utf8Text(src) != "use" {
+	if verb.Utf8Text(src) != "use" && !startsWithPath(src, call) {
 		for link := fn.ChildByFieldName("object"); ; {
 			member, name := memberCall(link)
 			if name == nil {
@@ -50,6 +52,14 @@ func readRegistration(src []byte, call *sitter.Node) (routeRegistration, bool) {
 	r := routeRegistration{call: call, verb: verb, receiver: fn.ChildByFieldName("object"), first: 1}
 	r.path = call.ChildByFieldName("arguments").NamedChild(0)
 	return r, true
+}
+
+// startsWithPath reports a call whose first argument is a literal path. It names
+// its own path, also behind a route() call: in Hono, route(path, router) mounts
+// a router and returns the application.
+func startsWithPath(src []byte, call *sitter.Node) bool {
+	paths, dynamic, _ := pathArgs(call.ChildByFieldName("arguments").NamedChild(0), src)
+	return len(paths) > 0 && !dynamic
 }
 
 // memberCall returns the callee and the method name of a call object.name(...).
@@ -117,7 +127,8 @@ func (m *sourceModule) routeCallEvidence(r routeRegistration) []analysis.Evidenc
 	return []analysis.Evidence{m.evidence("route_registration", r.route)}
 }
 
-// handlers returns the handler arguments of the call.
+// handlers returns the handler arguments of the call. A comment is none in a
+// chain; the direct form keeps it, so its index is the one of the argument.
 func (r routeRegistration) handlers() []*sitter.Node {
 	args := r.call.ChildByFieldName("arguments")
 	if args == nil {
@@ -125,12 +136,14 @@ func (r routeRegistration) handlers() []*sitter.Node {
 	}
 	var out []*sitter.Node
 	for i := r.first; i < args.NamedChildCount(); i++ {
-		out = append(out, args.NamedChild(i))
+		if arg := args.NamedChild(i); r.route == nil || arg.Kind() != "comment" {
+			out = append(out, arg)
+		}
 	}
 	return out
 }
 
-// last is the argument index of the last handler.
+// last is the index of the last handler: first plus its position in handlers.
 func (r routeRegistration) last() uint {
 	if n := uint(len(r.handlers())); n > 0 {
 		return r.first + n - 1
@@ -139,7 +152,7 @@ func (r routeRegistration) last() uint {
 }
 
 // stagesBefore returns the handlers of this route that run before the handler at
-// an argument index: those of the earlier calls of the chain that match the verb,
+// an index: those of the earlier calls of the chain that match the verb,
 // then the earlier arguments of the call.
 func (r routeRegistration) stagesBefore(src []byte, index uint) []*sitter.Node {
 	var out []*sitter.Node
@@ -166,12 +179,14 @@ func (r routeRegistration) earlier(src []byte) []routeRegistration {
 	for link := r.call; ; {
 		link = link.ChildByFieldName("function").ChildByFieldName("object")
 		if sameNode(link, r.route) {
+			slices.Reverse(out)
 			return out
 		}
-		if e, ok := readRegistration(src, link); ok {
-			if name := e.verb.Utf8Text(src); name == "all" || name == verb {
-				out = append([]routeRegistration{e}, out...)
-			}
+		_, name := memberCall(link)
+		if text := name.Utf8Text(src); (text == "all" || text == verb) && !startsWithPath(src, link) {
+			e := r
+			e.call, e.verb = link, name
+			out = append(out, e)
 		}
 	}
 }
@@ -179,8 +194,13 @@ func (r routeRegistration) earlier(src []byte) []routeRegistration {
 // routeObjectGaps reports each route(path) call on an Express receiver whose
 // handlers are not all read: its path is not literal, or the route object is kept
 // for later use instead of being chained to the end. expanded holds the calls
-// whose path a literal table gave.
-func routeObjectGaps(out *analysis.AnalysisReport, m *sourceModule, expanded map[uintptr]bool) {
+// whose path a literal table gave. A file is reported once, also when it is
+// selected and mounted.
+func (s *moduleSet) routeObjectGaps(out *analysis.AnalysisReport, m *sourceModule, expanded map[uintptr]bool) {
+	if s.routeObjects[m.file] {
+		return
+	}
+	s.routeObjects[m.file] = true
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
 		fn, name := memberCall(call)
 		if name == nil || name.Utf8Text(m.src) != "route" {

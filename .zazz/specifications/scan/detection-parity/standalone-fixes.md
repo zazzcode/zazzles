@@ -22,7 +22,7 @@ package.
 | S11 | Deployment files read in every project | 22 | 20 | Open |
 | S12 | JavaScript: a member of `module.exports` that is replaced later | none | 20 | Open |
 | S13 | Express: routes that are dropped without a word | none | 20 | Open |
-| S14 | Express: a guard after the handler counts as a guard | none | 10 | Open |
+| S14 | Express: a guard that does not run before the handler is credited | none | 10 | Open |
 | S15 | Fastify and Hapi: routes in a plugin or on a server made in a function | 13a | 30 | Open |
 | S16 | Next.js: a page that is a class | none | 20 | Open |
 
@@ -160,25 +160,41 @@ On a verified receiver these forms give no entry, no record and no gap in `--ana
 
 ```js
 app.options('/x', h); app.head('/x', h)          // verbs that are not read
+app.route('/x').options(h)                       // the same verbs in a chain
 app.get(PATH, h); app.get(/^\/x/, h)             // the path is no literal text
+app.get(`/x`, h)                                 // a template string, also without a value in it
 app.get('x', h)                                  // the path does not start with "/"
 app.get('/x', h /* note */)                      // a comment after the last handler
+app.get('/x', (h)); app.get('/x', on ? h : h2)   // a handler in parentheses or a choice; in TypeScript also `h as any`
+app.use(gate).get('/x', h)                       // a registration or a chain behind another call
 ROUTES.forEach(r => app.get(r.path, r.handler))  // a loop that is not for...of; also a counting loop
 for (const m of LIST) app.use(m)                 // `use` in a loop
 ```
 
 - `options` and `head` are read as every other verb. A comment is never taken for a handler or a path.
+- A template string without a value is a literal path. Parentheses and type assertions around a handler are read through, and a call
+  on the result of a registration has the same receiver.
 - Each other form gives one report gap at its call: `dynamic_path`, or `dynamic_registration_unresolved` in a loop. Reading the loops is
   the work of [13a](package-1-following-code/13-handler-registration.md).
 - A call that is no registration stays silent, such as `app.get('setting')` with one argument.
 - Paid check: the new records, at most 20 requests, standard pass rule.
 
-## S14 Express: a guard after the handler counts as a guard
+## S14 Express: a guard that does not run before the handler is credited
 
 In `app.post('/x', work, auth, done)` the function `work` runs before `auth`. Its record says that `auth` guards it (`access`
 `unresolved`, or `required` for a listed middleware). That can hide a missing check. A route chain already has the right order
 ([S3](#s3-chained-route-registration)).
 
+The same wrong credit comes from another router of the file. Here `signedIn` never runs for the generated endpoint of `app`, and the
+endpoint still gets the access `required`. A `use` call on one router is credited to the routes of another one as well.
+
+```js
+const office = express.Router();
+office.delete('/parcels/:id', signedIn);
+finale.resource({ model: Parcel, endpoints: ['/parcels', '/parcels/:id'] });   // on app
+```
+
+- A guard counts only on the receiver of the route, or on one that mounts it.
 - A handler is credited only with what runs before it, as `stagesBefore` gives it, in the direct form as well.
 - Records move only away from Protected. Each changed record is listed in the pull request.
 - Paid check: the changed requests, at most 10, standard pass rule.

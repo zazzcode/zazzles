@@ -21,11 +21,11 @@ package.
 | S10 | URL fetches by functions of PHP in every project | none | 30 | Open |
 | S11 | Deployment files read in every project | 22 | 20 | Open |
 | S12 | JavaScript: a member of `module.exports` that is replaced later | none | 20 | Open |
-| S17 | The limit of references | 90 | 0 | Open |
 | S13 | Express: routes that are dropped without a word | none | 20 | Open |
 | S14 | Express: a guard that does not run before the handler is credited | none | 10 | Open |
 | S15 | Fastify and Hapi: routes in a plugin or on a server made in a function | 13a | 30 | Open |
 | S16 | Next.js: a page that is a class | none | 20 | Open |
+| S17 | The limit of references | 90 | 0 | Open |
 
 S4 is not used: the helper depth in Python is owned by [04](package-1-following-code/04-visible-stops.md). Paid total, if all are open:
 230. S13 to S16 were found on 2026-12-15, after the plan was counted; their 80 requests are not part of its approval.

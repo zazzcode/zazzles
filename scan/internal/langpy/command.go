@@ -141,6 +141,9 @@ func (f *pythonFlow) commandOperation(fn *sitter.Node) (string, []analysis.Evide
 func (f *pythonFlow) quiet(n *sitter.Node) pythonValue {
 	calls, _ := f.calls()
 	uses, gaps, context, work := len(f.report.Uses), len(f.gaps), len(f.context), *calls
+	if f.entryGaps != nil {
+		defer func(gaps []analysis.Gap) { *f.entryGaps = gaps }(*f.entryGaps)
+	}
 	v := f.eval(n)
 	f.report.Uses, f.gaps, f.context, *calls = f.report.Uses[:uses], f.gaps[:gaps], f.context[:context], work
 	return v

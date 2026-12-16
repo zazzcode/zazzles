@@ -2,6 +2,7 @@ package langpy
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -38,9 +39,15 @@ func (f *pythonFlow) configuredLogEmission(n *sitter.Node, levelArgument bool, n
 	f.configuredLogs.Emission(analysis.CandidateUse{
 		ID:      fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, m.file, n.StartByte()),
 		EntryID: f.invocation.EntryID, InvocationContextID: f.invocation.ID, Kind: sink.Kind, Sink: sink,
-		Context:    append(append([]analysis.Evidence{}, f.context...), m.evidence("logger_binding", n.ChildByFieldName("function"))),
+		Context:    append(f.conditions(), m.evidence("logger_binding", n.ChildByFieldName("function"))),
 		Assessment: analysis.Assessment{Status: "not_run"},
 	}, paths)
+}
+
+// conditions is the context with every failed condition of a chain. A configured
+// value is logged only in a branch that does not exclude the one that sends it.
+func (f *pythonFlow) conditions() []analysis.Evidence {
+	return append(slices.Clone(f.context), f.failed...)
 }
 
 func pythonKeywordValue(m *pythonModule, call *sitter.Node, nodes []*sitter.Node, values []pythonValue, key string) (*sitter.Node, pythonValue) {
@@ -60,7 +67,7 @@ func (f *pythonFlow) configuredOutbound(call, fn, operand *sitter.Node, destinat
 	m := f.module
 	binding := []analysis.Evidence{m.evidence("sink_binding", fn), m.evidence("credential_role_operation", call)}
 	if operand != nil && len(destination.configuration) > 0 {
-		f.configuredLogs.Role(destination.configuration, analysis.ConfiguredDestination, m.evidence("credential_role_operand", operand), binding, f.context)
+		f.configuredLogs.Role(destination.configuration, analysis.ConfiguredDestination, m.evidence("credential_role_operand", operand), binding, f.conditions())
 	}
 	node, headers := pythonKeywordValue(m, call, kwNodes, kwValues, "headers")
 	var keys []string
@@ -71,6 +78,6 @@ func (f *pythonFlow) configuredOutbound(call, fn, operand *sitter.Node, destinat
 	}
 	sort.Strings(keys)
 	for _, key := range keys {
-		f.configuredLogs.Role(headers.fields[key].configuration, analysis.ConfiguredAuthorization, m.evidence("credential_role_operand", node), binding, f.context)
+		f.configuredLogs.Role(headers.fields[key].configuration, analysis.ConfiguredAuthorization, m.evidence("credential_role_operand", node), binding, f.conditions())
 	}
 }

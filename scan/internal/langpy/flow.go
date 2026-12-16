@@ -2,6 +2,7 @@ package langpy
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -78,6 +79,9 @@ type pythonFlow struct {
 	// follows the chain.
 	late     bool
 	lateWork *int
+	// failed are the failed conditions of a chain over pyChainConditions. Records
+	// do not repeat them, but they tell which branches exclude each other.
+	failed []analysis.Evidence
 	// entryGaps are gaps of the entry that are not part of the flow after them.
 	entryGaps *[]analysis.Gap
 	stack     map[string]bool
@@ -178,6 +182,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 func (f *pythonFlow) clone() *pythonFlow {
 	c := *f
 	c.witnessValues = nil
+	c.failed = slices.Clip(f.failed)
 	c.env = map[string]pythonValue{}
 	for k, v := range f.env {
 		c.env[k] = v

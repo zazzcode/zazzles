@@ -139,13 +139,22 @@ func elifReport(t *testing.T, body string) *analysis.AnalysisReport {
 // The branches after the first elif have their own limit of helper calls. They
 // take none from the code after the chain, and reaching the limit leaves a gap.
 func TestPythonLateBranchesHaveTheirOwnCallLimit(t *testing.T) {
+	const helpers = "def one(v):\n    if v:\n        print(v)\n        os.system('one ' + v)\ndef step(v):\n    one(v)\n    one(v)\n    one(v)\ndef finish(v):\n    w = v.strip()\n    os.system('end ' + w)\n"
 	chain := func(n int) string {
 		var b strings.Builder
 		b.WriteString("    if k == '0':\n        step(q)\n")
 		for i := 1; i < n; i++ {
 			fmt.Fprintf(&b, "    elif k == '%d':\n        step(q)\n", i)
 		}
-		return b.String() + "    finish(q)\ndef one(v):\n    if v:\n        print(v)\n        os.system('one ' + v)\ndef step(v):\n    one(v)\n    one(v)\n    one(v)\ndef finish(v):\n    w = v.strip()\n    os.system('end ' + w)\n"
+		return b.String() + "    finish(q)\n" + helpers
+	}
+	for name, body := range map[string]string{
+		"five calls before the chain": strings.Repeat("    step(q)\n", 5) + "    if k == 'a':\n        x = 1\n    elif step(q):\n        x = 2\n    finish(q)\n" + helpers,
+		"six chains":                  strings.Repeat("    if k == 'a':\n        x = 1\n    elif step(q):\n        x = 2\n", 6) + "    finish(q)\n" + helpers,
+	} {
+		if got := elifCommands(t, body); !slices.Contains(got, "os.system('end ' + w)") {
+			t.Errorf("%s: commands = %q", name, got)
+		}
 	}
 	for _, tt := range []struct {
 		branches int
@@ -197,14 +206,36 @@ func TestPythonElifBodyIsNoGuard(t *testing.T) {
 // Two branches of one chain never run together, so a secret that one sends and
 // a log call of another are not one record.
 func TestPythonElifBranchesExcludeEachOther(t *testing.T) {
-	r, err := Analyze(pythonFixture(t, map[string]string{"main.py": "import os, logging, requests\nfrom flask import Flask, request\napp = Flask(__name__)\n@app.get('/')\ndef entry():\n    k = request.args.get('k')\n    url = os.environ['HOOK_URL']\n    if k == 'a':\n        pass\n    elif k == 'b':\n        requests.post(url, json={})\n    elif k == 'c':\n        logging.warning(url)\n    else:\n        logging.error(url)\n"}), "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, u := range r.Uses {
-		if u.Kind == "log_sink_candidate" {
-			t.Errorf("a log record joins two branches: line %d", u.Sink.Span.StartLine)
+	const send, log = "        requests.post(url, json={})\n", "        logging.warning(url)\n"
+	// chain has a clause that sends at position at and one that logs after it.
+	chain := func(at int, end, after string) string {
+		var b strings.Builder
+		b.WriteString("    if k == '0':\n        pass\n")
+		for i := 1; i < at; i++ {
+			fmt.Fprintf(&b, "    elif k == '%d':\n        pass\n", i)
 		}
+		return b.String() + "    elif k == 'send':\n" + send + end + after
+	}
+	for _, tt := range []struct {
+		name, body string
+		logged     bool
+	}{
+		{"next clause", chain(1, "", "    elif k == 'log':\n"+log), false},
+		{"else", chain(1, "", "    else:\n"+log), false},
+		{"next clause after 40", chain(40, "", "    elif k == 'log':\n"+log), false},
+		{"else after 40", chain(40, "", "    else:\n"+log), false},
+		{"log after clauses that all return", strings.ReplaceAll(chain(40, "        return 'x'\n", "    logging.warning(url)\n"), "pass", "return 'p'"), false},
+		{"log after the chain", chain(40, "", "    logging.warning(url)\n"), true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			r, err := Analyze(pythonFixture(t, map[string]string{"main.py": "import os, logging, requests\nfrom flask import Flask, request\napp = Flask(__name__)\n@app.get('/')\ndef entry():\n    k = request.args.get('k')\n    url = os.environ['HOOK_URL']\n" + tt.body}), "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := slices.ContainsFunc(r.Uses, func(u analysis.CandidateUse) bool { return u.Kind == "log_sink_candidate" }); got != tt.logged {
+				t.Errorf("log record = %v, want %v", got, tt.logged)
+			}
+		})
 	}
 }
 

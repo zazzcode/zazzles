@@ -1,6 +1,8 @@
 package langpy
 
 import (
+	"slices"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
@@ -107,11 +109,12 @@ const pyChainConditions = 32
 // chain does not join the state before it again for each clause.
 func (f *pythonFlow) conditional(n *sitter.Node) bool {
 	elifs, last := pyAlternatives(n)
-	defer func(late bool) { f.late = late }(f.late)
+	late := f.late
+	defer func() { f.late = late }()
 	rest := f // the flow in which every condition so far does not hold
 	var branches []*pythonFlow
-	var shared []analysis.Evidence // the context that all open branches have
-	var failed *sitter.Node        // the last condition that can go either way
+	var shared, sharedFailed []analysis.Evidence // the context that all open branches have
+	var failed *sitter.Node                      // the last condition that can go either way
 	ended, decided := false, false
 	// leave takes the result of a branch that does not fall through. The gaps of
 	// a later branch stay on the entry; its records are all that shows them.
@@ -122,11 +125,14 @@ func (f *pythonFlow) conditional(n *sitter.Node) bool {
 		}
 	}
 	for i, clause := range append([]*sitter.Node{n}, elifs...) {
-		rest.late = rest.late || i > 1
+		// The first elif is read as before; its condition, and everything after
+		// it, was not read and has the limit of late branches.
+		rest.late = late || i > 0
 		test := clause.ChildByFieldName("condition")
 		rest.eval(test)
 		outcome, known := rest.constantCondition(test)
 		if known && outcome {
+			rest.late = late || i > 1
 			rest.context = append(rest.context, f.module.evidence("branch_precondition", test))
 			ended, decided = rest.block(clause.ChildByFieldName("consequence")), true
 			break
@@ -137,25 +143,28 @@ func (f *pythonFlow) conditional(n *sitter.Node) bool {
 			}
 			failed = test
 			yes := rest.clone()
+			yes.late = late || i > 1
 			yes.context = append(yes.context, f.module.evidence("branch_precondition", test))
 			if yes.block(clause.ChildByFieldName("consequence")) {
 				leave(yes, "branch_precondition", test, i > 0)
 			} else {
 				if len(branches) == 0 {
-					shared = append([]analysis.Evidence{}, rest.context...)
+					shared, sharedFailed = slices.Clone(rest.context), slices.Clip(rest.failed)
 				}
 				branches = append(branches, yes)
 			}
 		}
 		if i < pyChainConditions {
 			rest.context = append(rest.context, f.module.evidence("branch_false_precondition", test))
+		} else {
+			rest.failed = append(rest.failed, f.module.evidence("branch_false_precondition", test))
 		}
 		if i == 0 && len(elifs) > 0 && !known {
 			rest.context = append(rest.context, f.module.evidence("branch_alternative", elifs[0]))
 		}
 	}
 	if last != nil && !decided {
-		rest.late = rest.late || len(elifs) > 0
+		rest.late = late || len(elifs) > 0
 		if failed != nil {
 			rest.context = append(rest.context, f.module.evidence("branch_alternative", last))
 		}
@@ -174,10 +183,10 @@ func (f *pythonFlow) conditional(n *sitter.Node) bool {
 		return true
 	case 1:
 		f.merge(branches...)
-		f.context = branches[0].context
+		f.context, f.failed = branches[0].context, branches[0].failed
 	default:
 		f.merge(branches...)
-		f.context = shared
+		f.context, f.failed = shared, sharedFailed
 	}
 	return false
 }

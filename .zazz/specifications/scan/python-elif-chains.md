@@ -37,14 +37,16 @@ returns was read as if the code after it still ran.
 3. The code after the chain runs with the state of every branch that does not end. If all branches end, it is not read. It keeps the
    conditions that all open branches share, as in `if not valid: return` followed by two open branches.
 4. A condition that is always true ends the chain, and one that is always false is skipped, as for `if`.
-5. **Nothing is taken from code that was read before.** The branches after the first `elif` have their own limit of 96 helper calls for
-   each entry. The 24 calls of the other code stay as they are. At the new limit the entry gets the gap `work_limit`.
+5. **Nothing is taken from code that was read before.** What was not read before has its own limit of 96 helper calls for each
+   entry: every condition of an `elif`, the branches after the first one, and the `else` behind them. The 24 calls of the other code stay
+   as they are. At the new limit the entry gets the gap `work_limit`.
 6. The gaps of an `elif` branch that ends, and of an `else` after an `elif`, stay on the entry.
 7. Two other places read an `if`. Route registration in a factory takes the branch whose condition holds; an `elif` whose condition is not
    known may register its routes. The check that a guard always exits reads every branch.
 8. **Long code stays fast.** Equal gaps of a guard are kept once. The gaps and the evidence of one value are kept once when there are more
    than 64, as JavaScript does. Before, they doubled with each branch that changed the value.
-9. A record has at most 32 failed conditions of one chain, because every record of the chain repeats them.
+9. A record has at most 32 failed conditions of one chain, because every record of the chain repeats them. A log record of a
+   configured value has all of them, because they tell that two branches exclude each other.
 
 ## Limits
 
@@ -52,6 +54,9 @@ returns was read as if the code after it still ran.
   condition is in the context of the record.
 - A chain with about 1,500 branches that each have an operation gives findings over the limit of 512 MiB, and the report is
   refused. A plain handler with as many operations in a row does not finish in a minute, before and after this change.
+- A check in an early branch counts for the code after it, also when one way goes around it: a helper that returns the value unchecked for
+  one case, or a value that is set again after the check. The same holds for plain `if`, before and after this change. Such a path is
+  `guarded`, and the decision model sees the code.
 - The bodies of `for … else`, `while … else` and `except*` are not read.
 
 ## Tests and acceptance

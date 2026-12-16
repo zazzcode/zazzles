@@ -34,7 +34,7 @@ package.
 
 | Package | Goal | Specifications | Pull requests | Paid requests, at most |
 | --- | --- | --- | ---: | ---: |
-| [1 Following code](package-1-following-code/README.md) | Records that vanish today because the scanner stops reading: choice statements, callbacks, loops, objects, helpers, entries registered in a function or another module, scan time | 02 to 09, 11, 13 | 13 | 800 |
+| [1 Following code](package-1-following-code/README.md) | Records that vanish today because the scanner stops reading: choice statements, callbacks, loops, objects, helpers, entries registered in a function or another module, scan time | 02 to 09, 11, 13 | 14 | 800 |
 | [2 Records and access](package-2-records-and-access/README.md) | Who may act on a record that the request chooses, for any store and any library | 12, 14 to 18, 29 | 5, and 2 result pages of experiments | 1,100 |
 | [3 Check families](package-3-check-families/README.md) | The families that Python lacks, and the same rule in all three languages | 19 to 26, 28 | 9 | 810 |
 | [Standalone fixes](standalone-fixes.md) | Small fixes; some are needed before package 1 | S2 to S12 | 10, if none is done before | 150 |
@@ -57,7 +57,7 @@ may run while package 1 is built, once the owner approves their counts. Each pac
 | 06b section 4.5 split into 06c | A change of its own: four producers read followed functions | Nothing |
 | The table of the earlier session's fix queue | Its items are now in the specifications and standalone fixes | Nothing |
 
-Together: 27 pull requests in the packages and 2,710 paid requests during their work, against 27 and 2,940 in the first draft. The
+Together: 28 pull requests in the packages and 2,710 paid requests during their work, against 27 and 2,940 in the first draft. The
 standalone fixes add at most 10 pull requests and 150 paid requests; four of them (S9 to S12) are new, from the reviews, the docs audit
 and the lead.
 
@@ -118,3 +118,5 @@ Each package README has its own decisions. These hold for the whole plan.
 - 2026-12-15 · Review 2: every merge structure listed and measured; 13a path shape (lead); 13c after the plan; 06c; S11, S12.
 - 2026-12-15 · Review 3, lead's decision: two walks and an add-only merge (contract rule 1.2, built in 03) replace the rules against
   single forms; 15 owns the `operation_kind` request; one rule for old authorization contracts; counts corrected.
+- 2026-12-15 · Review 4: the entry is fixed by the first walk; the key of the merge; 03 split into 03a and 03b; time limits set from a
+  measurement.

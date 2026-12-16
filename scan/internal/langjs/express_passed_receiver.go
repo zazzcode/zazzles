@@ -45,12 +45,12 @@ func (s *moduleSet) passReceivers(selected []string) {
 					continue
 				}
 				if tm.passedReceivers == nil {
-					tm.passedReceivers = map[uintptr]map[string]bool{}
+					tm.passedReceivers = map[uintptr]map[string][]receiverPlace{}
 				}
 				if tm.passedReceivers[target.Id()] == nil {
-					tm.passedReceivers[target.Id()] = map[string]bool{}
+					tm.passedReceivers[target.Id()] = map[string][]receiverPlace{}
 				}
-				tm.passedReceivers[target.Id()][name] = true
+				tm.passedReceivers[target.Id()][name] = append(tm.passedReceivers[target.Id()][name], placeOf(m, arg.Utf8Text(m.src), call, target))
 				tm.receivers[name] = true
 			}
 		})

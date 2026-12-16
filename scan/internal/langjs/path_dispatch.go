@@ -86,19 +86,19 @@ func (s *moduleSet) pathConfiguredMounts(out *analysis.AnalysisReport, files []s
 			continue
 		}
 		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-			fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
-			if fn == nil || args == nil || args.NamedChildCount() != 2 || fn.Kind() != "member_expression" {
+			reg, ok := readRegistration(m.src, call)
+			if !ok || reg.verb.Utf8Text(m.src) != "use" || len(reg.arguments()) != 2 {
 				return
 			}
-			obj, p := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-			if obj == nil || p == nil || p.Utf8Text(m.src) != "use" || !shadowed(call, obj.Utf8Text(m.src), m.src) || !parameterReceiver(m, call, obj.Utf8Text(m.src)) {
+			args, on := reg.arguments(), reg.receiver.Utf8Text(m.src)
+			if !shadowed(call, on, m.src) || !parameterReceiver(m, call, on) {
 				return
 			}
-			prefix, ok := stringLiteral(args.NamedChild(0), m.src)
+			prefix, ok := pathLiteral(args[0], m.src)
 			if !ok || !strings.HasPrefix(prefix, "/") {
 				return
 			}
-			ref := args.NamedChild(1)
+			ref := args[1]
 			imp, ok := m.imports[ref.Utf8Text(m.src)]
 			if !ok || imp.name != "default" || bindingReassigned(m, ref.Utf8Text(m.src)) {
 				return
@@ -111,7 +111,7 @@ func (s *moduleSet) pathConfiguredMounts(out *analysis.AnalysisReport, files []s
 			if receiver == "" {
 				return
 			}
-			context := []analysis.Evidence{m.evidence("router_mount", call), m.evidence("router_import", imp.declaration)}
+			context := []analysis.Evidence{m.callEvidence("router_mount", call), m.evidence("router_import", imp.declaration)}
 			locals := map[string]*sitter.Node{}
 			collectFuncs(target.tree.RootNode(), target.src, locals)
 			walkCalls(target.tree.RootNode(), func(child *sitter.Node) {
@@ -119,7 +119,7 @@ func (s *moduleSet) pathConfiguredMounts(out *analysis.AnalysisReport, files []s
 				if !ok || reg.receiver.Utf8Text(target.src) != receiver {
 					return
 				}
-				routes, _ := routesFromCall(target.file, target.src, child, locals)
+				routes, _ := routesFromCall(target.file, target.src, child, locals, true)
 				for _, r := range routes {
 					raw := r.PathPattern
 					r.PathPattern = strings.TrimRight(prefix, "/") + "/" + strings.TrimLeft(raw, "/")
@@ -127,7 +127,7 @@ func (s *moduleSet) pathConfiguredMounts(out *analysis.AnalysisReport, files []s
 					if r.PathPattern == "" {
 						r.PathPattern = "/"
 					}
-					r.ID = fmt.Sprintf("%s:path-mount:%s:%d", r.ID, m.file, call.StartByte())
+					r.ID = fmt.Sprintf("%s:path-mount:%s:%d", r.ID, m.file, m.callSpan(call).StartByte)
 					handlers := reg.handlers()
 					if len(handlers) == 0 {
 						continue

@@ -1,0 +1,376 @@
+package langjs
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
+)
+
+// What guards an Express route: a registration on the same application or router
+// that runs before it, or one on a receiver that mounts this router, before the
+// mount. Two receivers of one file have nothing to do with each other otherwise.
+
+// receiverPlace is a receiver where a module makes it, and the call through which
+// code works on it: the call itself, or for a parameter the call that passes the
+// receiver to the function.
+type receiverPlace struct {
+	object string        // file and name of the receiver
+	in     *sourceModule // the module of at
+	at     *sitter.Node
+	fn     *sitter.Node // the function that gets the receiver as a parameter
+}
+
+func placeOf(m *sourceModule, name string, at, fn *sitter.Node) receiverPlace {
+	return receiverPlace{m.file + ":" + name, m, at, fn}
+}
+
+// receiverPlaces lists what the receiver name means at call. It is empty when the
+// name is no verified receiver there.
+func receiverPlaces(m *sourceModule, call *sitter.Node, name string) []receiverPlace {
+	switch {
+	case !m.receivers[name]:
+		return nil
+	case !shadowed(call, name, m.src):
+		if fn := takenApart(m, call, name); fn != nil {
+			name = fmt.Sprintf("%s:%d", name, fn.StartByte())
+		}
+		return []receiverPlace{placeOf(m, name, call, nil)}
+	default:
+		return parameterReceivers(m, call, name)
+	}
+}
+
+// takenApart returns the function that takes the name out of a parameter, as in
+// function setup({ app }). Which receiver it is, is not read; it is the same one
+// in the whole function.
+func takenApart(m *sourceModule, at *sitter.Node, name string) *sitter.Node {
+	for p := at.Parent(); p != nil; p = p.Parent() {
+		if !scopeFunction(p) {
+			continue
+		}
+		for _, param := range parameterPatterns(p) {
+			if param != nil && param.Kind() != "identifier" {
+				if _, ok := patternPath(param, name, m.src); ok {
+					return p
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// receiverCall is one use call on a verified receiver.
+type receiverCall struct {
+	call   *sitter.Node
+	places []receiverPlace
+}
+
+// useCalls lists the use calls of the module, in the order of the walk.
+func (m *sourceModule) useCalls() []receiverCall {
+	if m.usesRead {
+		return m.uses
+	}
+	m.usesRead = true
+	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
+		fn, name := memberCall(call)
+		if name == nil || name.Utf8Text(m.src) != "use" {
+			return
+		}
+		on := registrationReceiver(m.src, fn.ChildByFieldName("object"))
+		receiver := on.Utf8Text(m.src)
+		if d := on.Parent(); on.Kind() == "call_expression" {
+			// const r = express.Router().use(login)
+			for d != nil && d.Kind() != "variable_declarator" && d.Kind() != "statement_block" {
+				d = d.Parent()
+			}
+			if d != nil && d.Kind() == "variable_declarator" {
+				receiver = textNode(d.ChildByFieldName("name"), m.src)
+			}
+		}
+		if places := receiverPlaces(m, call, receiver); len(places) > 0 {
+			m.uses = append(m.uses, receiverCall{call, places})
+		}
+	})
+	return m.uses
+}
+
+// mountsOf lists the use calls that get the named router, in any argument.
+func (m *sourceModule) mountsOf(router string) []receiverCall {
+	if m.mounts == nil {
+		m.mounts = map[string][]receiverCall{}
+		for _, use := range m.useCalls() {
+			seen := map[string]bool{}
+			var walk func(*sitter.Node)
+			walk = func(n *sitter.Node) {
+				if n.Kind() == "identifier" {
+					for _, p := range receiverPlaces(m, n, n.Utf8Text(m.src)) {
+						if !seen[p.object] {
+							seen[p.object] = true
+							m.mounts[p.object] = append(m.mounts[p.object], use)
+						}
+					}
+				}
+				for i := uint(0); i < n.NamedChildCount(); i++ {
+					walk(n.NamedChild(i))
+				}
+			}
+			walk(use.call.ChildByFieldName("arguments"))
+		}
+	}
+	return m.mounts[router]
+}
+
+// maxMountDepth bounds routers that are mounted on routers.
+const maxMountDepth = 4
+
+// usesBefore lists the use calls that guard the registration at target on the
+// named receiver.
+func (s *moduleSet) usesBefore(m *sourceModule, target *sitter.Node, receiver string) []receiverCall {
+	var out []receiverCall
+	places := receiverPlaces(m, target, receiver)
+	for _, c := range m.useCalls() {
+		if runsBefore(c.call, target) && s.guardsPlaces(m, c, target, places, maxMountDepth) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// usesPerhapsBefore lists the use calls on the named receiver that stand before
+// the registration but do not surely run before it: in a condition, in a callback,
+// or in a function whose call is later or not known.
+func (s *moduleSet) usesPerhapsBefore(m *sourceModule, target *sitter.Node, receiver string) []receiverCall {
+	var out []receiverCall
+	places := receiverPlaces(m, target, receiver)
+	for _, c := range m.useCalls() {
+		if runsBefore(c.call, target) && c.sharesObject(places) && !s.guardsPlaces(m, c, target, places, maxMountDepth) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func (c receiverCall) sharesObject(places []receiverPlace) bool {
+	for _, p := range places {
+		for _, q := range c.places {
+			if p.object == q.object {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (s *moduleSet) guardsPlaces(m *sourceModule, c receiverCall, target *sitter.Node, places []receiverPlace, depth int) bool {
+	for _, p := range places {
+		if !s.before(m, c, target, p) && !s.guardsMounts(m, c, p.object, depth) {
+			return false
+		}
+	}
+	return len(places) > 0
+}
+
+// before reports that c works on the receiver of the place p of target, surely earlier.
+func (s *moduleSet) before(m *sourceModule, c receiverCall, target *sitter.Node, p receiverPlace) bool {
+	for _, q := range c.places {
+		switch {
+		case q.object != p.object || q.in != p.in:
+		case sameNode(q.at, p.at):
+			if s.runsFirst(m, c.call, target) {
+				return true
+			}
+		case q.fn != nil: // a function gets the receiver: it has to reach c, at that call
+			if out, waits := m.leaves(c.call); out != nil && sameNode(out, q.fn) && (!waits || awaited(q.at)) && s.runsFirst(q.in, q.at, p.at) {
+				return true
+			}
+		case s.runsFirst(q.in, q.at, p.at):
+			return true
+		}
+	}
+	return false
+}
+
+// guardsMounts reports that c runs before every mount of the router in this file.
+// Below a mount path the paths of both receivers differ, so a use call that has a
+// path of its own is not taken over.
+func (s *moduleSet) guardsMounts(m *sourceModule, c receiverCall, router string, depth int) bool {
+	if depth == 0 {
+		return false
+	}
+	mounts := m.mountsOf(router)
+	for _, mount := range mounts {
+		if s.limitedToPath(m, c) && s.limitedToPath(m, mount) || !s.guardsPlaces(m, c, mount.call, mount.places, depth-1) {
+			return false
+		}
+	}
+	return len(mounts) > 0
+}
+
+func (s *moduleSet) limitedToPath(m *sourceModule, c receiverCall) bool {
+	path, read := s.usePath(m, c.call)
+	return read != noPath && path != "/" && path != "*"
+}
+
+// runsFirst reports that a surely runs, and before b. It accepts one shape and
+// needs no list of the ways in which code can skip a call: a is a plain statement,
+// and a statement of the same list that comes later holds b. A function that a
+// plain statement calls by its name stands for that call, for a and for b.
+func (s *moduleSet) runsFirst(m *sourceModule, a, b *sitter.Node) bool {
+	key := [2]uintptr{a.Id(), b.Id()}
+	if known, ok := m.order[key]; ok {
+		return known
+	}
+	if m.order == nil {
+		m.order = map[[2]uintptr]bool{}
+	}
+	m.order[key] = false // for functions that call each other
+	m.order[key] = s.surelyFirst(m, a, b)
+	return m.order[key]
+}
+
+func (s *moduleSet) surelyFirst(m *sourceModule, a, b *sitter.Node) bool {
+	list, _ := plainStatement(a)
+	if list == nil {
+		return false
+	}
+	// The outermost function that holds b and not a runs where it is called.
+	var around *sitter.Node
+	for p := b.Parent(); p != nil && !encloses(p, a); p = p.Parent() {
+		if scopeFunction(p) {
+			around = p
+		}
+	}
+	sites, known := s.callSites(m, around)
+	if !known {
+		return false
+	}
+	if len(sites) > 0 && !slices.ContainsFunc(sites, func(site *sitter.Node) bool { return !s.runsFirst(m, a, site) }) {
+		return true
+	}
+	if encloses(list, b) {
+		return len(sites) == 0 && runsBefore(a, b)
+	}
+	fn, waits := m.leaves(a)
+	sites, _ = s.callSites(m, fn)
+	return slices.ContainsFunc(sites, func(site *sitter.Node) bool { return (!waits || awaited(site)) && s.runsFirst(m, site, b) })
+}
+
+func encloses(outer, inner *sitter.Node) bool {
+	return outer.StartByte() <= inner.StartByte() && inner.EndByte() <= outer.EndByte()
+}
+
+// plainStatement returns the statement list of a call that is a statement of its
+// own, or the start of a chain in one, and the statement. The list is nil when
+// anything else stands around the call. In an arrow function without braces the
+// function is the list.
+func plainStatement(call *sitter.Node) (list, statement *sitter.Node) {
+	n := call
+	for p := n.Parent(); p != nil; n, p = p, p.Parent() {
+		switch p.Kind() {
+		case "program", "statement_block":
+			return p, n
+		case "arrow_function":
+			if body := p.ChildByFieldName("body"); body != nil && sameNode(body, n) {
+				return p, n
+			}
+			return nil, nil
+		case "call_expression":
+			if fn := p.ChildByFieldName("function"); fn == nil || !sameNode(fn, n) {
+				return nil, nil
+			}
+		case "member_expression", "await_expression", "parenthesized_expression", "as_expression", "satisfies_expression", "non_null_expression",
+			"assignment_expression", "expression_statement", "return_statement", "variable_declarator", "lexical_declaration", "variable_declaration", "export_statement":
+		default:
+			return nil, nil
+		}
+	}
+	return nil, nil
+}
+
+// leaves returns the function that surely reaches the call when it is called: the
+// call is a plain statement of it, and nothing before it can end the function.
+// waits says that an await stands before the call or around it, so that only a
+// caller that waits too has the call behind it.
+func (m *sourceModule) leaves(call *sitter.Node) (fn *sitter.Node, waits bool) {
+	list, statement := plainStatement(call)
+	if list == nil {
+		return nil, false
+	}
+	fn = list
+	if list.Kind() == "statement_block" {
+		fn = list.Parent()
+	}
+	if fn == nil || !scopeFunction(fn) || strings.Contains(fn.Kind(), "generator") {
+		return nil, false
+	}
+	ends := false
+	var read func(*sitter.Node)
+	read = func(n *sitter.Node) {
+		if scopeFunction(n) || n.StartByte() >= call.EndByte() {
+			return
+		}
+		switch n.Kind() {
+		case "return_statement", "throw_statement":
+			ends = ends || !encloses(n, call)
+		case "await_expression":
+			waits = true
+		case "for_in_statement":
+			waits = waits || strings.Contains(n.Utf8Text(m.src), "await")
+		}
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			read(n.NamedChild(i))
+		}
+	}
+	for i := uint(0); list.Kind() == "statement_block" && i < list.NamedChildCount(); i++ {
+		read(list.NamedChild(i))
+	}
+	if !sameNode(list, fn) {
+		if ends {
+			return nil, false
+		}
+		return fn, waits
+	}
+	read(statement)
+	return fn, waits
+}
+
+func awaited(call *sitter.Node) bool {
+	p := call.Parent()
+	return p != nil && p.Kind() == "await_expression"
+}
+
+// callSites lists the calls of a function by its own name, and the call of a
+// function that is called where it is written. known is false when a call can mean
+// this function or another one.
+func (s *moduleSet) callSites(m *sourceModule, fn *sitter.Node) (sites []*sitter.Node, known bool) {
+	if fn == nil {
+		return nil, true
+	}
+	outer := fn
+	for outer.Parent() != nil && outer.Parent().Kind() == "parenthesized_expression" {
+		outer = outer.Parent()
+	}
+	if p := outer.Parent(); p != nil && p.Kind() == "call_expression" && sameNode(p.ChildByFieldName("function"), outer) {
+		return []*sitter.Node{p}, true
+	}
+	name := fn.ChildByFieldName("name")
+	if p := outer.Parent(); p != nil && p.Kind() == "variable_declarator" {
+		name = p.ChildByFieldName("name")
+	}
+	if name == nil || fn.Kind() == "method_definition" {
+		return nil, true
+	}
+	for _, call := range m.callsNamed(name.Utf8Text(m.src)) {
+		defs := s.nameDefs(m, call.ChildByFieldName("function"))
+		means := slices.ContainsFunc(defs, func(d originDef) bool { return d.ref.n != nil && sameNode(unwrapTS(d.ref.n), fn) })
+		if means && len(defs) > 1 {
+			return nil, false
+		}
+		if means {
+			sites = append(sites, call)
+		}
+	}
+	return sites, true
+}

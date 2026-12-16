@@ -1,11 +1,11 @@
 package langjs
 
 import (
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
-	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // Express entry access (lane decision D-2). Authentication is established by a
@@ -36,19 +36,19 @@ const maxAuthWrapperDepth = 3
 // relative to the registering receiver; mounts are the router mount calls
 // (outermost first) that carry the route.
 func (s *moduleSet) expressAccess(m *sourceModule, reg routeRegistration, stage uint, rel string, context []analysis.Evidence) analysis.EntryAccess {
-	return s.expressAccessForNodes(m, reg.call, rel, context, 0, 0, reg.stagesBefore(m.src, stage))
+	return s.expressAccessForNodes(m, reg.call, reg.receiver.Utf8Text(m.src), rel, context, 0, 0, reg.stagesBefore(m.src, stage))
 }
 
 // expressAccessFor is expressAccess with the middleware arguments of the
 // registration call given as the range [from, to). A mount (app.use) passes
 // the arguments that precede the middleware it asks about.
-func (s *moduleSet) expressAccessFor(m *sourceModule, call *sitter.Node, rel string, context []analysis.Evidence, from, to uint) analysis.EntryAccess {
-	return s.expressAccessForNodes(m, call, rel, context, from, to, nil)
+func (s *moduleSet) expressAccessFor(m *sourceModule, call *sitter.Node, receiver, rel string, context []analysis.Evidence, from, to uint) analysis.EntryAccess {
+	return s.expressAccessForNodes(m, call, receiver, rel, context, from, to, nil)
 }
 
 // expressAccessForNodes also reads extra middleware argument nodes of the same
 // module, such as those of earlier registrations of the same method and path.
-func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, rel string, context []analysis.Evidence, from, to uint, extra []*sitter.Node) analysis.EntryAccess {
+func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, receiver, rel string, context []analysis.Evidence, from, to uint, extra []*sitter.Node) analysis.EntryAccess {
 	access := analysis.EntryAccess{Authentication: analysis.AccessNone, Sources: []analysis.Evidence{}}
 	var required []analysis.Evidence
 	var guarded []analysis.Evidence
@@ -67,8 +67,8 @@ func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, re
 		}
 	}
 
-	// Router mounts that carry this route, then the receiver's own earlier
-	// app.use calls, then the route call's own middleware arguments.
+	// Router mounts that carry this route, then the earlier app.use calls that
+	// guard it (guard_order.go), then the route call's own middleware arguments.
 	for _, ev := range context {
 		if ev.Kind != "router_mount" {
 			continue
@@ -77,30 +77,27 @@ func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, re
 		if mm == nil {
 			continue
 		}
-		mount := parse.NodeAt(mm.tree.RootNode(), ev.Span.StartByte, ev.Span.EndByte)
-		if mount == nil {
+		mount, ok := mm.registrationAt(ev.Span)
+		if !ok {
 			continue
 		}
-		for _, item := range s.useChain(mm, mount, "", true) {
+		for _, item := range s.useChain(mm, mount.call, "", true) {
 			note(item)
 		}
 	}
-	walkCalls(m.tree.RootNode(), func(use *sitter.Node) {
-		if use.StartByte() >= call.StartByte() {
-			return
-		}
-		fn := use.ChildByFieldName("function")
-		if fn == nil || fn.Kind() != "member_expression" {
-			return
-		}
-		obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-		if obj == nil || prop == nil || prop.Utf8Text(m.src) != "use" || !receiverUsable(m, use, obj.Utf8Text(m.src)) {
-			return
-		}
-		for _, item := range s.useChain(m, use, rel, false) {
+	for _, use := range s.usesBefore(m, call, receiver) {
+		for _, item := range s.useChain(m, use.call, rel, false) {
 			note(item)
 		}
-	})
+	}
+	for _, use := range s.usesPerhapsBefore(m, call, receiver) {
+		for _, item := range s.useChain(m, use.call, rel, false) {
+			if len(item.evidence) > 0 {
+				guarded = append(guarded, item.evidence...)
+				gaps = append(gaps, analysis.Gap{Kind: uncertainGuard, Detail: "Middleware is registered in a condition or in a function; whether it runs before this route is not known", At: item.evidence[0].Span})
+			}
+		}
+	}
 	if args := call.ChildByFieldName("arguments"); args != nil {
 		for i := from; i < to && i < args.NamedChildCount(); i++ {
 			for _, item := range s.chainItems(m, args.NamedChild(i), call) {
@@ -131,6 +128,16 @@ func (s *moduleSet) expressAccessForNodes(m *sourceModule, call *sitter.Node, re
 	return access
 }
 
+// uncertainGuard is the gap of a login that stands before a route and perhaps does
+// not run.
+const uncertainGuard = "access_guard_uncertain"
+
+// perhapsOpen reports an entry without a login, or with one that perhaps does not run.
+func perhapsOpen(access analysis.EntryAccess) bool {
+	return access.Authentication == analysis.AccessNone || access.Authentication == analysis.AccessUnresolved && len(access.Gaps) > 0 &&
+		!slices.ContainsFunc(access.Gaps, func(g analysis.Gap) bool { return g.Kind != uncertainGuard })
+}
+
 type chainKind int
 
 const (
@@ -149,13 +156,15 @@ type chainItem struct {
 // unconditional set the mount path always applies (the route was reached
 // through it). Otherwise the literal path must cover rel.
 func (s *moduleSet) useChain(m *sourceModule, use *sitter.Node, rel string, unconditional bool) []chainItem {
-	args := use.ChildByFieldName("arguments")
-	if args == nil || args.NamedChildCount() == 0 {
-		return nil
-	}
-	first := uint(0)
+	args := unwrappedArgs(use)
+	first := 0
 	kind := chainAuth // the kind a covering mount keeps; pattern mounts downgrade it
-	if path, ok := stringLiteral(args.NamedChild(0), m.src); ok {
+	path, read := s.usePath(m, use)
+	switch {
+	case read == unreadPath && !unconditional:
+		// Middleware of a path that is not read is never credited to another path.
+		return nil
+	case path != "":
 		first = 1
 		if !unconditional {
 			switch {
@@ -177,23 +186,19 @@ func (s *moduleSet) useChain(m *sourceModule, use *sitter.Node, rel string, unco
 				return nil
 			}
 		}
-	} else if args.NamedChild(0).Kind() == "array" {
+	case read == readPath:
 		// A path array is not modeled; a middleware behind it is unresolved.
-		if _, dynamic, _ := pathArgs(args.NamedChild(0), m.src); dynamic {
-			return nil
-		}
 		first = 1
 		kind = chainPattern
 	}
 	var out []chainItem
-	for i := first; i < args.NamedChildCount(); i++ {
-		arg := args.NamedChild(i)
+	for _, arg := range args[first:] {
 		for _, item := range s.chainItems(m, arg, use) {
 			if item.kind == chainAuth && kind == chainPattern {
 				item.kind = chainPattern
 			}
 			if item.kind == chainAuth {
-				item.evidence = append([]analysis.Evidence{m.evidence("access_registration", use)}, item.evidence...)
+				item.evidence = append([]analysis.Evidence{m.callEvidence("access_registration", use)}, item.evidence...)
 			}
 			out = append(out, item)
 		}

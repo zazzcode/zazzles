@@ -48,6 +48,7 @@ func (s *moduleSet) generatedResources(out *analysis.AnalysisReport, selected []
 					// registered on (finale README, "Getting started").
 					if v := unwrapTS(propertyOrShorthand(o, "app", m.src)); v != nil && (v.Kind() == "identifier" || v.Kind() == "shorthand_property_identifier") {
 						app = generatedApp{name: v.Utf8Text(m.src), scope: enclosingFunction(call)}
+						m.generatedOn = app.name
 					}
 					if v := property(o, "updateMethod", m.src); v != nil {
 						if lit, ok := stringLiteral(v, m.src); ok {
@@ -151,7 +152,7 @@ func (s *moduleSet) generatedResource(out *analysis.AnalysisReport, m *sourceMod
 			eps = append(eps, generatedEndpoint{"DELETE", singular, "delete"})
 		}
 		for _, ep := range eps {
-			access, chain := s.generatedAccess(m, call, ep)
+			access, chain := s.generatedAccess(m, call, app.name, ep)
 			if access.RejectsAll || s.answeredFirst(m, call, app, ep.path, chain) {
 				// No request reaches the generated handler through this
 				// endpoint, so it makes no claim.
@@ -351,9 +352,11 @@ func (s *moduleSet) generatedEntry(out *analysis.AnalysisReport, m *sourceModule
 // generatedAccess reads the chain registered for the endpoint: earlier app.use
 // calls that cover the path, and earlier registrations of the same method and
 // path, written as app.post(path, middleware) or as a method of an
-// app.route(path) chain. It also returns those middleware argument nodes.
-func (s *moduleSet) generatedAccess(m *sourceModule, call *sitter.Node, ep generatedEndpoint) (analysis.EntryAccess, []*sitter.Node) {
+// app.route(path) chain, all on the application of the endpoint. It also returns
+// those middleware argument nodes.
+func (s *moduleSet) generatedAccess(m *sourceModule, call *sitter.Node, app string, ep generatedEndpoint) (analysis.EntryAccess, []*sitter.Node) {
 	var extra []*sitter.Node
+	places := receiverPlaces(m, call, app)
 	walkCalls(m.tree.RootNode(), func(reg *sitter.Node) {
 		if reg.StartByte() >= call.StartByte() {
 			return
@@ -367,12 +370,16 @@ func (s *moduleSet) generatedAccess(m *sourceModule, call *sitter.Node, ep gener
 			return
 		}
 		// The receiver comes last: reading it can walk the whole file.
-		path, ok := stringLiteral(r.path, m.src)
-		if ok && path == ep.path && receiverUsable(m, reg, r.receiver.Utf8Text(m.src)) {
+		path, ok := pathLiteral(r.path, m.src)
+		if !ok || path != ep.path {
+			return
+		}
+		earlier := receiverCall{call: reg, places: receiverPlaces(m, reg, r.receiver.Utf8Text(m.src))}
+		if s.guardsPlaces(m, earlier, call, places, 0) {
 			extra = append(extra, r.handlers()...)
 		}
 	})
-	return s.expressAccessForNodes(m, call, ep.path, nil, 0, 0, extra), extra
+	return s.expressAccessForNodes(m, call, app, ep.path, nil, 0, 0, extra), extra
 }
 
 // answeredFirst reports whether a handler registered earlier for the same

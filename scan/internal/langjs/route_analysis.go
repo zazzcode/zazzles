@@ -25,10 +25,9 @@ func (s *moduleSet) analyzeSeededRoute(out *analysis.AnalysisReport, m, owner *s
 
 func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *sourceModule, r analysis.Route, reg routeRegistration, receiver string, context []analysis.Evidence, sourcePath, mount string, seeds registrationSeeds, h *sitter.Node, pathPass ...pathHandlerTarget) {
 	chainStage := len(pathPass) > 0
-	// A handler before the last one is guarded by what runs before it. The direct
-	// form credits it with every middleware argument of its call, and keeps that.
+	// A handler before the last one is guarded by what runs before it only.
 	stage := reg.last()
-	if chainStage && reg.route != nil {
+	if chainStage {
 		stage = uint(pathPass[0].index)
 	}
 	context = append(m.routeCallEvidence(reg), context...)

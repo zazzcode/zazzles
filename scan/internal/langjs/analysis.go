@@ -11,6 +11,7 @@ package langjs
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -119,7 +120,14 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 		expanded := map[uintptr]bool{}
 		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
 			reg, ok := readRegistration(m.src, call)
-			if !ok || reg.receiver.Kind() != "identifier" || !m.receivers[reg.receiver.Utf8Text(m.src)] {
+			if !ok {
+				return
+			}
+			if reg.receiver.Kind() != "identifier" {
+				s.registrationGap(out, m, reg)
+				return
+			}
+			if !m.receivers[reg.receiver.Utf8Text(m.src)] {
 				return
 			}
 			receiver := reg.receiver.Utf8Text(m.src)
@@ -129,9 +137,12 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 				}
 				return
 			}
-			routes, _ := routesFromCall(file, m.src, call, locals)
+			routes, _ := routesFromCall(file, m.src, call, locals, receiverUsable(m, call, receiver))
 			for _, r := range routes {
 				s.analyzeRoute(out, m, m, r, reg, receiver, nil, r.PathPattern, "")
+			}
+			if len(routes) == 0 {
+				s.registrationGap(out, m, reg)
 			}
 		})
 		s.routeObjectGaps(out, m, expanded)
@@ -373,21 +384,45 @@ func shadowed(call *sitter.Node, name string, src []byte) bool {
 // parameterReceiver accepts a declared function's receiver parameter only when a
 // same-module call supplies a module-level Express receiver at that position.
 func parameterReceiver(m *sourceModule, call *sitter.Node, receiver string) bool {
+	return len(parameterReceivers(m, call, receiver)) > 0
+}
+
+func oneObject(places []receiverPlace) bool {
+	return len(places) > 0 && !slices.ContainsFunc(places, func(p receiverPlace) bool { return p.object != places[0].object })
+}
+
+// callsNamed lists the calls of a plain name.
+func (m *sourceModule) callsNamed(name string) []*sitter.Node {
+	if m.callsByName == nil {
+		m.callsByName = map[string][]*sitter.Node{}
+		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
+			if callee := call.ChildByFieldName("function"); callee != nil && callee.Kind() == "identifier" {
+				text := callee.Utf8Text(m.src)
+				m.callsByName[text] = append(m.callsByName[text], call)
+			}
+		})
+	}
+	return m.callsByName[name]
+}
+
+// parameterReceivers lists the receivers that calls pass for the parameter, in
+// this module or in another one.
+func parameterReceivers(m *sourceModule, call *sitter.Node, receiver string) []receiverPlace {
 	for p := call.Parent(); p != nil; p = p.Parent() {
 		params := p.ChildByFieldName("parameters")
 		if params == nil {
 			continue
 		}
-		if m.passedReceivers[p.Id()][receiver] {
-			return true
+		if places := m.passedReceivers[p.Id()][receiver]; len(places) > 0 {
+			return places
 		}
 		name := p.ChildByFieldName("name")
 		if p.Kind() != "function_declaration" || name == nil {
-			return false
+			return nil
 		}
 		declared := m.funcs[name.Utf8Text(m.src)]
 		if declared == nil || declared.StartByte() != p.StartByte() {
-			return false
+			return nil
 		}
 		pos := -1
 		for i := uint(0); i < params.NamedChildCount(); i++ {
@@ -400,21 +435,39 @@ func parameterReceiver(m *sourceModule, call *sitter.Node, receiver string) bool
 			}
 		}
 		if pos < 0 {
-			return false
+			return nil
 		}
-		found := false
-		walkCalls(m.tree.RootNode(), func(site *sitter.Node) {
-			fn := site.ChildByFieldName("function")
+		key := fmt.Sprintf("%d:%d", p.StartByte(), pos)
+		if known, ok := m.parameterPlaces[key]; ok {
+			return known
+		}
+		if m.parameterPlaces == nil {
+			m.parameterPlaces = map[string][]receiverPlace{}
+		}
+		m.parameterPlaces[key] = nil // for a function that calls itself
+		var found []receiverPlace
+		verified := false
+		for _, site := range m.callsNamed(name.Utf8Text(m.src)) {
 			args := site.ChildByFieldName("arguments")
-			if fn == nil || fn.Kind() != "identifier" || fn.Utf8Text(m.src) != name.Utf8Text(m.src) || args == nil || args.NamedChildCount() <= uint(pos) {
-				return
+			if args == nil || args.NamedChildCount() <= uint(pos) {
+				continue
 			}
-			arg := args.NamedChild(uint(pos))
-			if arg.Kind() == "identifier" && m.receivers[arg.Utf8Text(m.src)] && !shadowed(site, arg.Utf8Text(m.src), m.src) {
-				found = true
+			// A call that passes something that is not read still runs the function.
+			place := placeOf(m, fmt.Sprintf("argument:%d", site.StartByte()), site, p)
+			if arg := args.NamedChild(uint(pos)); arg.Kind() == "identifier" && m.receivers[arg.Utf8Text(m.src)] {
+				if text := arg.Utf8Text(m.src); !shadowed(site, text, m.src) {
+					place, verified = placeOf(m, text, site, p), true
+				} else if outer := parameterReceivers(m, site, text); oneObject(outer) { // it passes its own parameter on
+					place.object, verified = outer[0].object, true
+				}
 			}
-		})
+			found = append(found, place)
+		}
+		if !verified {
+			return nil
+		}
+		m.parameterPlaces[key] = found
 		return found
 	}
-	return false
+	return nil
 }

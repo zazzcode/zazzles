@@ -132,6 +132,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 03.9 | Tasks work with keyboard and screen reader, narrow viewport, script off, print and filters. | Navigation audit |
 | 03.10 | Native saved export, bundle and text agree on membership. Rule 1, old groups and SARIF bytes stay stable for the same input. | `TestHomeOutputParity` and existing `TestSharedCodeExportPaths` |
 | 03.11 | Two operations in different methods of one service have 20 and 10 distinct callers. Two aliases of one definition share a card. A single-caller line remains local. Unrelated same-named methods remain distinct. | `TestHomeServiceMethods` |
+| 03.12 | Distinct caller sets inside one function survive grouping. Disjoint one-entry lines stay local. Duplicate uses from one entry never establish sharing. Identical text at another location stays separate. | `TestHomeFunctionRoster` and Caller audit |
 | 03.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 03.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 
@@ -154,7 +155,15 @@ names and separators while keeping IDs fixed. Assert identical home assignments,
 and totals across those label changes. Test an unknown holder at two different operations
 in the same file. No language-specific case belongs in the home projection.
 
-**Caller audit.** Replay matching reviewed captures where available. Otherwise build the stated
+**Caller audit.** Start with the [02 inventory](02-functions.md#7-test-strategy). Check
+the exact recorded entries per operation against each card and the links from routes.
+In `TestHomeFunctionRoster` one operation has two uses from A and one from B. Another
+in the same function has B and C. Expect one roster of three, two callers per
+operation and only B on both. Repeat with A alone on the first operation and C alone
+on the second. Expect two local homes, no shared card. Copy the text to a different
+file and check that the membership of the original remains identical.
+
+Replay matching reviewed captures where available. Otherwise build the stated
 distributions with neutral fixtures and a local stub. Label reconstructed evidence. For the
 example page reconcile 2 settings, 6 shared problems at 3 sites, 82 local problems and 174
 entries against the exact input, listing any difference in historical counting. Never infer
@@ -228,5 +237,8 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 ```
 
 ## 13. Implementation and review change log
+
+2026-12-16 · Owner guidance · Check overlapping and disjoint callers separately from
+definition identity in 03.12.
 
 2026-12-16 · Independent design review · Sections 3, 4 and 7 separate saved fold prose from current totals and require a unique caller roster with distinct return targets.

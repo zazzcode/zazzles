@@ -33,6 +33,35 @@ verification history. No card confers protection or closes work. No additional m
 For example, 70 outbound records and 42 logging records can describe **two problems in one function reached by 42 routes**. A page with two separate operations in
 the same file may instead need two cards. The deciding fact is the enclosing definition.
 
+### How the scanner recognizes shared code
+
+**Why we need this.** A fingerprint answers “Is this the same source location?”
+A separate count answers “Do several entries reach it?” Matching names or identical
+source text could merge independent copies. Counting records could turn one busy
+route into several callers.
+
+1. **Locate the operation.** Tree-sitter supplies syntax nodes and byte positions.
+   The language adapter associates source evidence with a recorded use and its entry.
+   The scanner identifies the operation by file, file digest and exact byte range.
+   Keep the existing [place ID](research-scan-data.md#how-well-does-code-scan-recognize-shared-code-today)
+   for links. An edit elsewhere in the file can change its digest. This ID describes
+   one source snapshot and makes no promise of continuity across edits.
+2. **Establish sharing.** Count distinct recorded entry IDs at that operation in the
+   selected scan. If A contributes two uses and B contributes one, there are three
+   records and two callers. A alone gives one caller. Apply the exceptions in
+   [section 3](#3-assigning-homes-and-counting-problems) when assigning the home.
+3. **Identify the enclosing definition.** Step 02 records a separate [function ID](#25-identity-validation-and-compatibility)
+   using the definition's full range. Step 03 groups qualifying operations with that
+   ID. If A and B reach one line and B and C reach another, one card lists A, B and C.
+   Only B links to both lines. A third line reached by A alone stays local. If A and
+   B each reach only a different line, the function can have two callers and no
+   shared operation. Keep both lines local.
+
+No syntax node, function ID or matching name establishes an additional caller.
+[Step 02](02-functions.md#7-test-strategy) checks source against the saved caller sets.
+[Step 03](03-shared-cards.md#7-test-strategy) checks those sets against the page.
+This separates an unrecorded relationship from one lost during presentation.
+
 ### Shared code across languages
 
 **Why we need this.** A class, object, service or module may contain several independent

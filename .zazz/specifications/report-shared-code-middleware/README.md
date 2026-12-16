@@ -32,10 +32,29 @@ records. The rules that decide whether a problem exists stay the same.**
   independently in the scanner and the Agent.
 - **Measure the cost.** Compare elapsed time, peak memory and output sizes before and
   after each change. Look for repeated work that can be removed.
-- **Keep detection stable.** With the same source and inputs, steps 01–07 preserve the
+- **Preserve existing findings.** With the same source and inputs, steps 01–07 preserve the
   existing findings, judgments and model requests. A new caller relationship or a change
   in the number of displayed problems does not mean a new finding. Step 08 remains an
   outline for a separate decision.
+
+### How well do we recognize shared code today?
+
+**Keep the exact-location rule. Improve how the scanner identifies the enclosing
+function and check which callers it records.** In [six saved test captures](research-scan-data.md#how-well-does-code-scan-recognize-shared-code-today)
+the shared operations matched the recorded uses. That comparison cannot reveal a
+caller the scanner missed. Today the scanner can also lose the connection between
+two operations inside one function.
+
+Tree-sitter supplies syntax and source positions. Code Scan supplies the route links.
+The [fingerprint](design.md#how-the-scanner-recognizes-shared-code) identifies a place
+in one revision. Two distinct recorded entries at that place establish sharing.
+Copying the same code into a second file produces two places.
+
+Before changing the scanner in [02](02-functions.md#7-test-strategy), trace callers
+from small source examples independently of the scan. Compare them with the saved uses,
+then check the enclosing definitions and [03's cards](03-shared-cards.md#7-test-strategy).
+Record missed, unexpected and unresolved links separately. If an existing caller is
+missing upstream, show the example and assess a separate change before expanding scope.
 
 ### What counts as shared code?
 
@@ -125,7 +144,7 @@ and caller membership.
 | --- | --- | --- | --- |
 | [00 · Performance](00-performance.md) | A smaller file can still take longer to open. Measure both. | Establish cost before 01 and 02, repeat for every change and compare the integrated build with the original. | Measure opening and navigating the page and reading the exports. No product change. |
 | [01 · Scope of application settings](01-app-wide-settings.md) | Four project settings look like problems in one admin route. | Add normalized scope and proven project membership. Both readers validate. The packet still has its old shape. | Settings come first in HTML and text. Individual mounts stay local. |
-| [02 · Functions and methods](02-functions.md) | Two lines in one function can look unrelated. | Save each named enclosing definition once and reference it from its uses. Both readers validate it. | JSON readers can identify the enclosing function. Existing pages and packets are unchanged by this step. |
+| [02 · Functions and methods](02-functions.md) | Two lines in one function can look unrelated. | Check caller coverage against source. Save each named enclosing definition once and reference it from its uses. Both readers validate it. | JSON readers can identify the enclosing function. Existing pages and packets are unchanged by this step. |
 | [03 · Cards](03-shared-cards.md) | A different outcome can be hard to find under the first route. | Compute homes in memory using the first two steps. Keep the saved shared rule at 1. | HTML and text show the three totals, cards, caller evidence and route links. |
 | [04 · Saved cards](04-saved-cards-and-sarif.md) | Tools need the same membership and counts as the page. | Rule 2 publishes the same memberships. Both readers reject broken references and incomplete cards. | SARIF groups across outcomes and preserves caller detail. HTML uses validated saved membership. |
 | [05 · Packet](05-agent-packet.md) | Repeated peers obscure which callers need separate checks. | A v2 request brings homes, callers, scope and existing access facts into a compact response. Keep v1. | Installed guidance explains the evidence, limits and one-by-one checks. |

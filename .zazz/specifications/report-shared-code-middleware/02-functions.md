@@ -117,10 +117,32 @@ change log before a material change. A cost signal alone calls for investigation
 | 02.3 | Two lines share one definition. Same names in different files or distinct declarations remain distinct. Mixed-language assembly, single-language and filtered paths leave no orphan references. | `TestOperationFunctionJourney` |
 | 02.4 | Both readers accept absence or an empty table and valid references. They reject unknown IDs, unused rows, conflicting holders, bad labels, wrong digest and a sink crossing the boundary. v1 packet caller stays the dispatched callable. | `TestFunctionReaders` and `TestScanFunctionCapture` |
 | 02.5 | Repeated input is deterministic. Editing above the declaration changes its snapshot ID. Existing records and exact request bodies match the same-source parent. | `TestOperationFunctionParity` |
+| 02.6 | A source inventory, the original scan and the candidate account for each expected, extra, missing and unresolved caller separately by language. No new or lost caller pair. Each supported named operation has the correct enclosing definition. | Caller coverage audit and `TestOperationFunctionJourney` |
 | 02.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 02.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 
 ## 7. Test strategy
+
+**Caller coverage audit.** Before implementation, review small neutral examples in
+JavaScript, TypeScript, Python and PHP. Use the existing [baseline](research-scan-data.md#how-well-does-code-scan-recognize-shared-code-today)
+and the fixtures below. Include a direct helper, a bound alias, two methods of one
+service, a repeated use by one entry and an unresolved callback. For each supported
+case write the expected entry, operation range and enclosing definition from source
+before reading the result. Include an entry that does not use the operation. Match
+entries by their registrations, accounting for selection and duplicate display names.
+Restrict the comparison to operations the existing scan is intended to record.
+
+Compare the expected pairs of entry and operation with the parent's saved uses, then
+the candidate's. Record exact matches, expected pairs missing, unexpected pairs and
+unresolved cases by language. Keep unsupported forms, parser-only checks and filtered
+entries separate. Never count them as passes. Then compare definition references for
+the recorded operations. Two different failure modes need different responses.
+
+- A pre-existing missing or extra pair needs a minimal example and a stated coverage
+  limit. Raise a separate scope decision if addressing it would change the original
+  records. Never add a caller in the report to compensate.
+- An unexplained difference, a changed pair between builds or an incorrect definition
+  on a supported case fails 02.6. Check the original records before measuring cards.
 
 Use the JS, Python and PHP `scan/cli/testdata/shared-code/` forms plus synthetic TS bindings.
 Where current analysis emits no use for a language form, test naming against a parsed span
@@ -142,13 +164,13 @@ Names in section 6 are proposed tests unless identified as existing or manual.
 
 ## 8. TDD entry point and prescriptive execution sequence
 
-1. Fail `TestOperationFunctionJourney` on two operations in one assigned arrow without the binding in its saved helper evidence.
+1. Record the source inventory and parent results for the caller coverage audit. Fail `TestOperationFunctionJourney` on two operations in one assigned arrow without the binding in its saved helper evidence.
 2. Introduce the optional use reference and definition table. Index pending sinks by file and
    position. Walk existing trees in source order, retaining a bounded callable stack.
 3. Bind the adapters at `javascriptReport`, `pythonSet.report` and `phpSet.report` before
    tree disposal. Preserve partial and inline paths. Intern by coordinate and prune after selection.
 4. Validate in both readers and schema. Reject conflicting names for the same coordinate.
-5. Pin the emitted capture, check the Agent's original caller and run parity and performance checks.
+5. Pin the emitted capture, finish the caller coverage audit, check the Agent's original caller and run parity and performance checks.
 
 **Starting shapes** · `parse/operation_function.go` takes sink positions and callable boundaries,
 emitting the innermost admissible identity. Each `operation_function.go` adapter supplies
@@ -194,6 +216,9 @@ No paid calls, push, PR creation, merge or following step without owner instruct
 ```
 
 ## 13. Implementation and review change log
+
+2026-12-16 · Owner guidance · Compare source callers to both scans before treating
+correct grouping as evidence of caller coverage.
 
 2026-12-16 · Owner guidance · Sections 4 and 7 distinguish enclosing methods from
 entry handlers and cover service members across the current language adapters.

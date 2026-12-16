@@ -87,6 +87,43 @@ The separate `GET /orders` example needs a source naming `requireLogin`. The ill
 `requireApiToken` argument is a different observation. The original bundle was unavailable.
 No identity between these two labels or runtime behavior follows from the example.
 
+### How well does Code Scan recognize shared code today?
+
+**The existing grouping works on the small recorded examples. Caller coverage is still
+unmeasured beyond those cases.** A correct grouping cannot recover a route missing
+from the input. A second limitation is visible in `notify()` above. Even with both sets
+of 42 callers, the saved uses have no durable link to their common definition.
+
+| Question | Answer at `93ccd381` |
+| --- | --- |
+| What does Tree-sitter provide? | [OpenParser and Span](../../../scan/internal/parse/syntax.go) select a grammar and convert syntax node positions to lines and byte ranges. The `evidence` methods in `langjs/analysis.go`, `langpy/modules.go` and `langphp/modules.go` pair those spans with file digests. A syntax node has no list of routes that run it. |
+| Where do callers come from? | `parse/entry_context.go`, `RegisterInvocation`, records dispatch context. The adapters supply uses with an `entry_id`. [SharedCode](../../../scan/internal/analysis/shared_code.go) joins uses with known entries and findings. For operations it needs source-backed evidence. It never traverses the source to search for additional callers. |
+| What gets fingerprinted? | Within a report, `SharedCode` indexes a candidate by role, file, start byte and end byte. `SharedPlaceID` hashes those fields plus the file digest, in that order, with NUL separators and a `place:v1:` prefix on the result. The candidate key itself omits the digest. Names, line numbers, caller count and verdict do not enter the hash. |
+| When is it listed? | `SharedCode` requires two distinct entry IDs. `sharedPlace` retains an operation or value step only if at least one use counts as a finding or Review. Quiet callers of a listed operation remain. Wrappers can qualify by registrations alone. `sharedSmallestHolder` helps choose a title, but the holder is not a saved relationship. |
+
+I compared the six uncompressed [test captures](../../../scan/cli/testdata/shared-code-capture)
+from [TestSharedCodeCapture](../../../scan/cli/shared_code_test.go). For each exact sink
+(file, file digest and both byte offsets) with two or more distinct entries, I compared
+every entry ID and use ID to the operation rows in `shared_code.places`. All such groups
+in this set met the current status condition. The pairs matched exactly.
+
+| Capture | Shared operations | Entry and use pairs | What it exercises |
+| --- | ---: | ---: | --- |
+| `js` | 2 | 5 | Three callers at one site, two at another |
+| `js-kind` | 2 | 5 | Same JavaScript input filtered by entry kind |
+| `js-route` | 0 | 0 | One selected route cannot demonstrate sharing |
+| `py` | 2 | 5 | Two operations with different caller sets |
+| `php` | 1 | 3 | A separate value step is distinct from the operation |
+| `next` | 0 | 0 | Two shared wrappers, no shared operation |
+
+As a separate cross-check, the [fixture sources](../../../scan/cli/testdata/shared-code)
+for JavaScript, Python and PHP each have three entries calling the lookup helper and
+two calling the theme helper. `TestSharedCodePlaces` checks the corresponding three-entry
+operation and two-entry value step. The six captures reuse inputs, include no dedicated
+TypeScript case and do not measure completeness on applications in general. These are
+checks of existing artifacts, not fresh test runs. [Step 02](02-functions.md#7-test-strategy)
+compares a source inventory with saved uses before judging function grouping.
+
 ## 2. What can each language supply?
 
 | Adapter | Function and name | Middleware definition and order | Setting scope |

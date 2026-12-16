@@ -4,15 +4,22 @@
 
 **Show a shared problem once. From any route, show how that problem affects this caller.**
 
-In one saved scan, 42 routes reach the same function, `notify()`. Code Scan records 70
-uses at line 18 and 42 at line 40. A reader has to work out that those 112 records describe
-two problems in one function. The repair Agent can receive repeated lists of callers
-without the name that connects the two lines.
+Suppose you open `/about.php` in the [DVWA PHP sample](../../../docs/samples/dvwa/README.md).
+The report points to `dvwaHtmlEcho()`, a helper that renders pages. Is the problem
+specific to the About page? The [saved scan](../../../docs/samples/dvwa/findings.json.gz)
+contains **83 records from 25 routes** at the same line in `dvwa/includes/dvwaPage.inc.php:388`.
+Only one of those records belongs to `/about.php`.
 
-With this design a reader opens one card for `notify()`, sees both problems and follows
-one list of 42 routes. Starting from a route, the reader can jump to its own evidence
-and back. A different outcome on one route stays visible. The Agent can plan related
-work together and still check each caller separately.
+In the proposed report, follow the link from `/about.php` to its evidence on one
+`dvwaHtmlEcho()` card. From there, see all 25 routes, compare the values each page
+supplies and return to the About page. The repair Agent gets the same caller list
+and can check each route separately.
+
+The [OWASP Juice Shop sample](../../../docs/samples/juice-shop/README.md) shows why a
+card can cover several lines. Its `notify()` function sends a webhook request at
+`lib/webhook.ts:18` and logs the notification at line 40. The [saved scan](../../../docs/samples/juice-shop/findings.json)
+records 70 uses at the first line and 42 at the second. The same 42 routes reach both.
+One card shows two problems and lists those routes once.
 
 | Part | What changes | Where to review it |
 | --- | --- | --- |
@@ -85,9 +92,10 @@ a callback's registration and a problem in the callback itself.
   Symfony scan appear under `ANY /admin` because that route was available to carry
   the records. A project option from `framework.yaml` belongs with application settings.
   A directory listing enabled only at `/ftp` stays there. No new settings file is needed.
-- **Middleware.** A registration tells us which routes share a callback. If the callback
-  itself has a recorded problem, it gets the same treatment as other shared code.
-  Registration alone creates no finding.
+- **Middleware.** Suppose `GET /orders` and `GET /orders/:id` both register
+  `requireLogin`. Show the registration on both routes and link to its definition.
+  A problem recorded inside that callback follows the same rule as other shared code.
+  Registration alone creates no finding and cannot tell us whether the callback ran.
 
 Steps 02–05 deliver shared functions, cards, exports and repair context. Step 01 handles
 the settings exception before assigning records to cards. Steps 06–07 add middleware.

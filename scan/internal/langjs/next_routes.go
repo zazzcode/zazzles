@@ -301,6 +301,9 @@ func nextRouteInventory(root string, files []string) ([]analysis.Route, []analys
 		return nil, nil, err
 	}
 	set := &moduleSet{root: root, parsers: ps, modules: map[string]*sourceModule{}, allowed: map[string]bool{}}
+	if newModuleSetHook != nil {
+		newModuleSetHook(set)
+	}
 	defer set.close()
 	for _, f := range files {
 		set.allowed[f] = true

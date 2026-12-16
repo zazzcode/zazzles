@@ -6,7 +6,9 @@ The `mass-assignment` family records a write whose property names the request ch
 object. A judged scan can report **Mass assignment**
 ([CWE-915](https://cwe.mitre.org/data/definitions/915.html)) when that object has a field the
 request should not choose, such as a role source, a credential or the login identifier. Use
-`--only-family mass-assignment` with `--analyze --judge` to assess this family alone.
+`--only-family mass-assignment` with `--analyze --judge` to assess this family alone. The family
+reads PHP, JavaScript and TypeScript. Python has no adapter for it, so a Python application gets no
+mass-assignment record.
 
 | Shape | Example | Outcome |
 | --- | --- | --- |
@@ -77,6 +79,10 @@ override every model attribute) that reaches a model write records a candidate w
 - a [finale-rest](https://github.com/tommybananas/finale#readme) or epilogue `resource({ model, endpoints })`:
   each generated create and update endpoint, including a resource in a loop over a literal
   array. `excludeAttributes` hides attributes from reads and is not a write limit.
+
+A Sequelize model counts only when it is declared as a class that extends the imported `Model`
+(`class User extends Model`, then `User.init(...)`). A model from `sequelize.define(...)` gives no
+mass-assignment record for the same writes.
 
 A `fields` option with a literal array, or a bag built as an object literal of named properties,
 records nothing. Attributes whose names are on the hint list are carried as `name_hint`; an

@@ -32,6 +32,9 @@ Actor boundary:
 
 The skill does not approve, merge, mark a PR ready, or replace human judgment.
 
+One run is one review pass. Passes on one PR run one after another: the findings of a pass are fixed and posted before the next
+pass starts, and the next pass first checks those fixes. `SKILL.md` has the rules under "One Pass At A Time".
+
 ## File Structure
 
 ```text

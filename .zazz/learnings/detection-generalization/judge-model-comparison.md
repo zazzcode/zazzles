@@ -1,8 +1,9 @@
 # Judge model comparison: Gemini and gpt-6-luna
 
-2026-11-26. What was measured when the same requests were judged by OpenAI `gpt-6-luna` and Gemini `gemini-decision-1`.
-[Results](../../evaluation/detection-generalization-results/19.md) own the tables; this page owns the reading.
-Applies to native MongoDB driver records only unless a line says otherwise.
+2026-11-26 to 2026-12-15. What was measured when the same requests were judged by OpenAI `gpt-6-luna` and Gemini `gemini-decision-1`.
+Supports [measure a change on the judge that runs it](../../standards/decision-model-requests.md#measure-a-change-to-a-request-or-question)
+and [one judge per scan](../../standards/scan-design.md#one-judge-per-scan). [Results](../../evaluation/detection-generalization-results/19.md) own the tables; this page owns the reading.
+The first table applies to native MongoDB driver records only.
 
 ## The finding
 
@@ -60,11 +61,11 @@ false records: MongoDB on the lab. Juice Shop above still stands at 36 of 41 aga
 
 | Point | Detail |
 |---|---|
-| Same bytes | Evidence and questions were identical. The adapters ordered the answer choices differently; with the order made the same the gap stayed: nine findings and six false positives |
+| Same bytes | Evidence and questions were identical. The adapters ordered the answer choices differently (Gemini's alphabetically, OpenAI's as written); with the order made the same the gap stayed: nine findings and six false positives |
 | Protocol v1 was written against gpt-6-luna | Gemini was still better on it, so the v1 gap is not wording fit |
 | Protocol v2 was tuned against Gemini | Part of the v2 gap may be wording fit. The same rewording cost gpt-6-luna five findings and cost Gemini none |
 | One lab | 128 near-twin routes, read during development. On NodeGoat the two were about equal, each with one different false positive |
-| One family | No other family has been judged by Gemini. Mongoose and MarsDB on their own contracts: 7 of 8 found and no false positive on Gemini |
+| One family | On 2026-11-26 no other family had been judged by Gemini. *Replaced by* [four applications](#four-applications-all-families-with-a-label-2026-12-15). Mongoose and MarsDB on their own contracts: 7 of 8 found and no false positive on Gemini |
 
 ## Other differences that matter for the work
 
@@ -86,6 +87,11 @@ false records: MongoDB on the lab. Juice Shop above still stands at 36 of 41 aga
 2. Then compare models on identical bytes, reading the wire request of each adapter.
 3. Measure a wording on the model that will run it. A wording is not portable.
 4. A scan uses one judge. Changing the project's judge needs every family measured on the new one, not this family alone.
+
+**The standing judge is safe and noisier** (measured 2026-11-26, 128 requests). On gpt-6-luna no vulnerable route is
+Protected, so the earlier concern about a wrong clear at 0.98 is closed. About one Confirmed in four is a safe control there.
+The 93% holds only for a scan judged by Gemini. The series bar is 95%: for Gemini on a lab of near twins that is a difference of one
+route, for gpt-6-luna it is not close.
 
 ## Not measured
 

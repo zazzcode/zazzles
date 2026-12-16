@@ -325,8 +325,9 @@ protection, abstention/coverage, evidence usefulness and remediation correctness
 resources and model cost. Fewer alerts alone does not establish improvement. The same agent's source
 review, implementation and calibration are not independent findings review.
 
-Independent LLM Findings Review, broader control/state witness recipes, automatic incremental caches, severity
-CI gates and dependency scanning remain planned. Current analysis is bounded static evidence, not
+Independent LLM Findings Review, broader control/state witness recipes, automatic incremental caches and
+severity CI gates remain planned. Dependency vulnerabilities are reported by the separate
+[Dependency Audit](audit/README.md). Current analysis is bounded static evidence, not
 runtime confirmation or a security certificate. Paid model judgment also introduces source-transmission,
 service-availability and cost considerations; offline evidence inspection remains available.
 

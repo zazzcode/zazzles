@@ -36,7 +36,7 @@ Recording more operations is separate work. This specification measures the gap 
 
 ## 2. Required reading
 
-- [Working rules for judge requests](../../../learnings/detection-generalization/README.md#the-working-rules-what-to-send-the-judge-and-what-to-ask)
+- [Requests to the decision model](../../../standards/decision-model-requests.md)
   and [experiment method](../../../learnings/detection-generalization/experiment-method.md).
 - [Series contract](../detection-generalization/contract.md), the held-out protocol and gates.
 - [Authorization](../../../../docs/scan/analysis/authorization.md).
@@ -91,7 +91,8 @@ change or confirm? If paths differ, answer for the path with the weakest limit."
 | `any_record` | The source shows that the record belongs to someone or is not public, the request picks it, and nothing ties it to the caller or a role |
 | `cannot_tell` | The source does not show whose records these are or what limits them |
 
-The safe outcomes are choices of their own, as the working rules ask. The experiment may reword the question and the
+The safe outcomes are choices of their own, as
+[requests to the decision model](../../../standards/decision-model-requests.md#write-the-question-and-its-choices) asks. The experiment may reword the question and the
 choices once, on development records only.
 
 ### 4.4 Outcome

@@ -1,0 +1,1204 @@
+{
+ "bound_function_array_element": [
+  "GET /d|input_validation_candidate|app.js:374-385|req.query.d@app.js:374|needs_review",
+  "GET /d|xss_data_candidate|app.js:390-413|req.query.d@app.js:374|needs_review",
+  "GET /f|input_validation_candidate|app.js:599-610|req.query.f@app.js:599|needs_review",
+  "GET /f|xss_candidate|app.js:615-646|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "bound_function_awaited": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "bound_function_const": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "bound_function_filled_through_an_alias": [
+  "GET /d|input_validation_candidate|app.js:374-385|req.query.d@app.js:374|needs_review",
+  "GET /f|input_validation_candidate|app.js:599-610|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "bound_function_let_assigned_later": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "bound_function_logical_or": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "bound_function_merged_into_a_local": [
+  "GET /d|input_validation_candidate|app.js:376-387|req.query.d@app.js:376|needs_review",
+  "GET /f|input_validation_candidate|app.js:605-616|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "bound_function_object_assign_into_a_local": [
+  "GET /d|input_validation_candidate|app.js:376-387|req.query.d@app.js:376|needs_review",
+  "GET /f|input_validation_candidate|app.js:605-616|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "bound_function_object_member": [
+  "GET /d|input_validation_candidate|app.js:376-387|req.query.d@app.js:376|needs_review",
+  "GET /d|xss_data_candidate|app.js:392-417|req.query.d@app.js:376|needs_review",
+  "GET /f|input_validation_candidate|app.js:605-616|req.query.f@app.js:605|needs_review",
+  "GET /f|xss_candidate|app.js:621-654|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "bound_function_pushed_into_a_local": [
+  "GET /d|input_validation_candidate|app.js:379-390|req.query.d@app.js:379|needs_review",
+  "GET /f|input_validation_candidate|app.js:614-625|req.query.f@app.js:614|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-313|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:492-503|req.query.n@app.js:492|needs_review",
+  "GET /n|xss_candidate|app.js:508-544|req.query.n@app.js:492|needs_review"
+ ],
+ "bound_function_returned_directly": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "bound_function_second_helper": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "bound_function_spread": [
+  "GET /d|input_validation_candidate|app.js:374-385|req.query.d@app.js:374|needs_review",
+  "GET /d|xss_data_candidate|app.js:390-413|req.query.d@app.js:374|needs_review",
+  "GET /f|input_validation_candidate|app.js:599-610|req.query.f@app.js:599|needs_review",
+  "GET /f|xss_candidate|app.js:615-646|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "bound_function_ternary": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "bound_function_try_catch": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "concatenated_query": [
+  "GET /d|sql_query_candidate|store.js:161-196|req.query.d@app.js:379|poor_practice",
+  "GET /f|sql_query_candidate|store.js:161-196|req.query.f@app.js:614|poor_practice",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-313|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:492-503|req.query.n@app.js:492|needs_review",
+  "GET /n|xss_candidate|app.js:508-544|req.query.n@app.js:492|needs_review"
+ ],
+ "connect_then_array_element": [
+  "GET /d|sql_query_candidate|store.js:189-228|req.query.d@app.js:374|needs_review",
+  "GET /f|sql_query_candidate|store.js:189-228|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "connect_then_awaited": [
+  "GET /d|sql_query_candidate|store.js:203-242|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:203-242|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "connect_then_const": [
+  "GET /d|sql_query_candidate|store.js:191-230|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:191-230|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "connect_then_filled_through_an_alias": [
+  "GET /d|sql_query_candidate|store.js:241-280|req.query.d@app.js:374|needs_review",
+  "GET /f|sql_query_candidate|store.js:241-280|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "connect_then_let_assigned_later": [
+  "GET /d|sql_query_candidate|store.js:199-238|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:199-238|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "connect_then_logical_or": [
+  "GET /d|sql_query_candidate|store.js:188-227|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:188-227|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "connect_then_merged_into_a_local": [
+  "GET /d|sql_query_candidate|store.js:228-267|req.query.d@app.js:376|needs_review",
+  "GET /f|sql_query_candidate|store.js:228-267|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "connect_then_object_assign_into_a_local": [
+  "GET /d|sql_query_candidate|store.js:236-275|req.query.d@app.js:376|needs_review",
+  "GET /f|sql_query_candidate|store.js:236-275|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "connect_then_object_member": [
+  "GET /d|sql_query_candidate|store.js:196-235|req.query.d@app.js:376|needs_review",
+  "GET /f|sql_query_candidate|store.js:196-235|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "connect_then_pushed_into_a_local": [
+  "GET /d|sql_query_candidate|store.js:220-259|req.query.d@app.js:379|needs_review",
+  "GET /f|sql_query_candidate|store.js:220-259|req.query.f@app.js:614|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-313|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:492-503|req.query.n@app.js:492|needs_review",
+  "GET /n|xss_candidate|app.js:508-544|req.query.n@app.js:492|needs_review"
+ ],
+ "connect_then_returned_directly": [
+  "GET /d|sql_query_candidate|store.js:188-227|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:188-227|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "connect_then_second_helper": [
+  "GET /d|sql_query_candidate|store.js:224-263|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:224-263|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "connect_then_spread": [
+  "GET /d|sql_query_candidate|store.js:196-235|req.query.d@app.js:374|needs_review",
+  "GET /f|sql_query_candidate|store.js:196-235|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "connect_then_ternary": [
+  "GET /d|sql_query_candidate|store.js:195-234|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:195-234|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "connect_then_try_catch": [
+  "GET /d|sql_query_candidate|store.js:194-233|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:194-233|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "const_function_passed_by_name_array_element": [
+  "GET /d|sql_query_candidate|store.js:173-215|req.query.d@app.js:374|needs_review",
+  "GET /f|sql_query_candidate|store.js:173-215|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "const_function_passed_by_name_awaited": [
+  "GET /d|sql_query_candidate|store.js:179-221|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:179-221|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "const_function_passed_by_name_const": [
+  "GET /d|sql_query_candidate|store.js:173-215|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:173-215|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "const_function_passed_by_name_filled_through_an_alias": [
+  "GET /d|sql_query_candidate|store.js:179-221|req.query.d@app.js:374|needs_review",
+  "GET /f|sql_query_candidate|store.js:179-221|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "const_function_passed_by_name_let_assigned_later": [
+  "GET /d|sql_query_candidate|store.js:173-215|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:173-215|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "const_function_passed_by_name_logical_or": [
+  "GET /d|sql_query_candidate|store.js:173-215|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:173-215|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "const_function_passed_by_name_merged_into_a_local": [
+  "GET /d|sql_query_candidate|store.js:179-221|req.query.d@app.js:376|needs_review",
+  "GET /f|sql_query_candidate|store.js:179-221|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "const_function_passed_by_name_object_assign_into_a_local": [
+  "GET /d|sql_query_candidate|store.js:179-221|req.query.d@app.js:376|needs_review",
+  "GET /f|sql_query_candidate|store.js:179-221|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "const_function_passed_by_name_object_member": [
+  "GET /d|sql_query_candidate|store.js:173-215|req.query.d@app.js:376|needs_review",
+  "GET /f|sql_query_candidate|store.js:173-215|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "const_function_passed_by_name_pushed_into_a_local": [
+  "GET /d|sql_query_candidate|store.js:179-221|req.query.d@app.js:379|needs_review",
+  "GET /f|sql_query_candidate|store.js:179-221|req.query.f@app.js:614|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-313|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:492-503|req.query.n@app.js:492|needs_review",
+  "GET /n|xss_candidate|app.js:508-544|req.query.n@app.js:492|needs_review"
+ ],
+ "const_function_passed_by_name_returned_directly": [
+  "GET /d|sql_query_candidate|store.js:173-215|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:173-215|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "const_function_passed_by_name_second_helper": [
+  "GET /d|sql_query_candidate|store.js:204-246|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:204-246|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "const_function_passed_by_name_spread": [
+  "GET /d|sql_query_candidate|store.js:173-215|req.query.d@app.js:374|needs_review",
+  "GET /f|sql_query_candidate|store.js:173-215|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "const_function_passed_by_name_ternary": [
+  "GET /d|sql_query_candidate|store.js:173-215|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:173-215|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "const_function_passed_by_name_try_catch": [
+  "GET /d|sql_query_candidate|store.js:173-215|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:173-215|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "constant": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "function_in_an_object_literal_array_element": [
+  "GET /d|sql_query_candidate|store.js:178-220|req.query.d@app.js:374|needs_review",
+  "GET /f|sql_query_candidate|store.js:178-220|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "function_in_an_object_literal_awaited": [
+  "GET /d|sql_query_candidate|store.js:192-234|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:192-234|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "function_in_an_object_literal_const": [
+  "GET /d|sql_query_candidate|store.js:180-222|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:180-222|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "function_in_an_object_literal_filled_through_an_alias": [
+  "GET /d|sql_query_candidate|store.js:230-272|req.query.d@app.js:374|needs_review",
+  "GET /f|sql_query_candidate|store.js:230-272|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "function_in_an_object_literal_let_assigned_later": [
+  "GET /d|sql_query_candidate|store.js:188-230|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:188-230|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "function_in_an_object_literal_logical_or": [
+  "GET /d|sql_query_candidate|store.js:177-219|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:177-219|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "function_in_an_object_literal_merged_into_a_local": [
+  "GET /d|sql_query_candidate|store.js:217-259|req.query.d@app.js:376|needs_review",
+  "GET /f|sql_query_candidate|store.js:217-259|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "function_in_an_object_literal_object_assign_into_a_local": [
+  "GET /d|sql_query_candidate|store.js:225-267|req.query.d@app.js:376|needs_review",
+  "GET /f|sql_query_candidate|store.js:225-267|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "function_in_an_object_literal_object_member": [
+  "GET /d|sql_query_candidate|store.js:185-227|req.query.d@app.js:376|needs_review",
+  "GET /f|sql_query_candidate|store.js:185-227|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "function_in_an_object_literal_pushed_into_a_local": [
+  "GET /d|sql_query_candidate|store.js:209-251|req.query.d@app.js:379|needs_review",
+  "GET /f|sql_query_candidate|store.js:209-251|req.query.f@app.js:614|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-313|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:492-503|req.query.n@app.js:492|needs_review",
+  "GET /n|xss_candidate|app.js:508-544|req.query.n@app.js:492|needs_review"
+ ],
+ "function_in_an_object_literal_returned_directly": [
+  "GET /d|sql_query_candidate|store.js:177-219|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:177-219|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "function_in_an_object_literal_second_helper": [
+  "GET /d|sql_query_candidate|store.js:213-255|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:213-255|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "function_in_an_object_literal_spread": [
+  "GET /d|sql_query_candidate|store.js:185-227|req.query.d@app.js:374|needs_review",
+  "GET /f|sql_query_candidate|store.js:185-227|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "function_in_an_object_literal_ternary": [
+  "GET /d|sql_query_candidate|store.js:184-226|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:184-226|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "function_in_an_object_literal_try_catch": [
+  "GET /d|sql_query_candidate|store.js:183-225|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:183-225|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "function_passed_by_name_array_element": [
+  "GET /d|input_validation_candidate|app.js:374-385|req.query.d@app.js:374|needs_review",
+  "GET /f|input_validation_candidate|app.js:599-610|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "function_passed_by_name_awaited": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "function_passed_by_name_const": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "function_passed_by_name_filled_through_an_alias": [
+  "GET /d|input_validation_candidate|app.js:374-385|req.query.d@app.js:374|needs_review",
+  "GET /f|input_validation_candidate|app.js:599-610|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "function_passed_by_name_let_assigned_later": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "function_passed_by_name_logical_or": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "function_passed_by_name_merged_into_a_local": [
+  "GET /d|input_validation_candidate|app.js:376-387|req.query.d@app.js:376|needs_review",
+  "GET /f|input_validation_candidate|app.js:605-616|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "function_passed_by_name_object_assign_into_a_local": [
+  "GET /d|input_validation_candidate|app.js:376-387|req.query.d@app.js:376|needs_review",
+  "GET /f|input_validation_candidate|app.js:605-616|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "function_passed_by_name_object_member": [
+  "GET /d|input_validation_candidate|app.js:376-387|req.query.d@app.js:376|needs_review",
+  "GET /f|input_validation_candidate|app.js:605-616|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "function_passed_by_name_pushed_into_a_local": [
+  "GET /d|input_validation_candidate|app.js:379-390|req.query.d@app.js:379|needs_review",
+  "GET /f|input_validation_candidate|app.js:614-625|req.query.f@app.js:614|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-313|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:492-503|req.query.n@app.js:492|needs_review",
+  "GET /n|xss_candidate|app.js:508-544|req.query.n@app.js:492|needs_review"
+ ],
+ "function_passed_by_name_returned_directly": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "function_passed_by_name_second_helper": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "function_passed_by_name_spread": [
+  "GET /d|input_validation_candidate|app.js:374-385|req.query.d@app.js:374|needs_review",
+  "GET /f|input_validation_candidate|app.js:599-610|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "function_passed_by_name_ternary": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "function_passed_by_name_try_catch": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "holder_with_a_function": [
+  "GET /d|input_validation_candidate|app.js:381-392|req.query.d@app.js:381|needs_review",
+  "GET /d|xss_data_candidate|app.js:397-427|req.query.d@app.js:381|needs_review",
+  "GET /f|input_validation_candidate|app.js:620-631|req.query.f@app.js:620|needs_review",
+  "GET /f|xss_candidate|app.js:636-674|req.query.f@app.js:620|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-315|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:496-507|req.query.n@app.js:496|needs_review",
+  "GET /n|xss_candidate|app.js:512-550|req.query.n@app.js:496|needs_review"
+ ],
+ "holder_with_a_method": [
+  "GET /d|input_validation_candidate|app.js:381-392|req.query.d@app.js:381|needs_review",
+  "GET /d|xss_data_candidate|app.js:397-427|req.query.d@app.js:381|needs_review",
+  "GET /f|input_validation_candidate|app.js:620-631|req.query.f@app.js:620|needs_review",
+  "GET /f|xss_candidate|app.js:636-674|req.query.f@app.js:620|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-315|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:496-507|req.query.n@app.js:496|needs_review",
+  "GET /n|xss_candidate|app.js:512-550|req.query.n@app.js:496|needs_review"
+ ],
+ "holder_with_a_shorthand": [
+  "GET /d|input_validation_candidate|app.js:381-392|req.query.d@app.js:381|needs_review",
+  "GET /d|xss_data_candidate|app.js:397-427|req.query.d@app.js:381|needs_review",
+  "GET /f|input_validation_candidate|app.js:620-631|req.query.f@app.js:620|needs_review",
+  "GET /f|xss_candidate|app.js:636-674|req.query.f@app.js:620|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-315|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:496-507|req.query.n@app.js:496|needs_review",
+  "GET /n|xss_candidate|app.js:512-550|req.query.n@app.js:496|needs_review"
+ ],
+ "holder_with_an_inline_arrow": [
+  "GET /d|input_validation_candidate|app.js:381-392|req.query.d@app.js:381|needs_review",
+  "GET /d|xss_data_candidate|app.js:397-427|req.query.d@app.js:381|needs_review",
+  "GET /f|input_validation_candidate|app.js:620-631|req.query.f@app.js:620|needs_review",
+  "GET /f|xss_candidate|app.js:636-674|req.query.f@app.js:620|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-315|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:496-507|req.query.n@app.js:496|needs_review",
+  "GET /n|xss_candidate|app.js:512-550|req.query.n@app.js:496|needs_review"
+ ],
+ "lookup_by_comparison": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "new_promise_array_element": [
+  "GET /d|sql_query_candidate|store.js:187-251|req.query.d@app.js:374|needs_review",
+  "GET /f|sql_query_candidate|store.js:187-251|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "new_promise_awaited": [
+  "GET /d|sql_query_candidate|store.js:201-265|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:201-265|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "new_promise_const": [
+  "GET /d|sql_query_candidate|store.js:189-253|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:189-253|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "new_promise_filled_through_an_alias": [
+  "GET /d|sql_query_candidate|store.js:239-303|req.query.d@app.js:374|needs_review",
+  "GET /f|sql_query_candidate|store.js:239-303|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "new_promise_let_assigned_later": [
+  "GET /d|sql_query_candidate|store.js:197-261|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:197-261|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "new_promise_logical_or": [
+  "GET /d|sql_query_candidate|store.js:186-250|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:186-250|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "new_promise_merged_into_a_local": [
+  "GET /d|sql_query_candidate|store.js:226-290|req.query.d@app.js:376|needs_review",
+  "GET /f|sql_query_candidate|store.js:226-290|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "new_promise_object_assign_into_a_local": [
+  "GET /d|sql_query_candidate|store.js:234-298|req.query.d@app.js:376|needs_review",
+  "GET /f|sql_query_candidate|store.js:234-298|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "new_promise_object_member": [
+  "GET /d|sql_query_candidate|store.js:194-258|req.query.d@app.js:376|needs_review",
+  "GET /f|sql_query_candidate|store.js:194-258|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "new_promise_pushed_into_a_local": [
+  "GET /d|sql_query_candidate|store.js:218-282|req.query.d@app.js:379|needs_review",
+  "GET /f|sql_query_candidate|store.js:218-282|req.query.f@app.js:614|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-313|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:492-503|req.query.n@app.js:492|needs_review",
+  "GET /n|xss_candidate|app.js:508-544|req.query.n@app.js:492|needs_review"
+ ],
+ "new_promise_returned_directly": [
+  "GET /d|sql_query_candidate|store.js:186-250|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:186-250|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "new_promise_second_helper": [
+  "GET /d|sql_query_candidate|store.js:222-286|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:222-286|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "new_promise_spread": [
+  "GET /d|sql_query_candidate|store.js:194-258|req.query.d@app.js:374|needs_review",
+  "GET /f|sql_query_candidate|store.js:194-258|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "new_promise_ternary": [
+  "GET /d|sql_query_candidate|store.js:193-257|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:193-257|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "new_promise_try_catch": [
+  "GET /d|sql_query_candidate|store.js:192-256|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:192-256|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "query_array_element": [
+  "GET /d|sql_query_candidate|store.js:162-204|req.query.d@app.js:374|needs_review",
+  "GET /f|sql_query_candidate|store.js:162-204|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "query_awaited": [
+  "GET /d|sql_query_candidate|store.js:176-218|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:176-218|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "query_const": [
+  "GET /d|sql_query_candidate|store.js:164-206|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:164-206|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "query_filled_through_an_alias": [
+  "GET /d|sql_query_candidate|store.js:214-256|req.query.d@app.js:374|needs_review",
+  "GET /f|sql_query_candidate|store.js:214-256|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "query_let_assigned_later": [
+  "GET /d|sql_query_candidate|store.js:172-214|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:172-214|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "query_logical_or": [
+  "GET /d|sql_query_candidate|store.js:161-203|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:161-203|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "query_merged_into_a_local": [
+  "GET /d|sql_query_candidate|store.js:201-243|req.query.d@app.js:376|needs_review",
+  "GET /f|sql_query_candidate|store.js:201-243|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "query_object_assign_into_a_local": [
+  "GET /d|sql_query_candidate|store.js:209-251|req.query.d@app.js:376|needs_review",
+  "GET /f|sql_query_candidate|store.js:209-251|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "query_object_member": [
+  "GET /d|sql_query_candidate|store.js:169-211|req.query.d@app.js:376|needs_review",
+  "GET /f|sql_query_candidate|store.js:169-211|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "query_pushed_into_a_local": [
+  "GET /d|sql_query_candidate|store.js:193-235|req.query.d@app.js:379|needs_review",
+  "GET /f|sql_query_candidate|store.js:193-235|req.query.f@app.js:614|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-313|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:492-503|req.query.n@app.js:492|needs_review",
+  "GET /n|xss_candidate|app.js:508-544|req.query.n@app.js:492|needs_review"
+ ],
+ "query_returned_directly": [
+  "GET /d|sql_query_candidate|store.js:161-203|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:161-203|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "query_second_helper": [
+  "GET /d|sql_query_candidate|store.js:197-239|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:197-239|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "query_spread": [
+  "GET /d|sql_query_candidate|store.js:169-211|req.query.d@app.js:374|needs_review",
+  "GET /f|sql_query_candidate|store.js:169-211|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "query_ternary": [
+  "GET /d|sql_query_candidate|store.js:168-210|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:168-210|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "query_try_catch": [
+  "GET /d|sql_query_candidate|store.js:167-209|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:167-209|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "unknown_class_array_element": [
+  "GET /d|sql_query_candidate|store.js:183-231|req.query.d@app.js:374|needs_review",
+  "GET /f|sql_query_candidate|store.js:183-231|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "unknown_class_awaited": [
+  "GET /d|sql_query_candidate|store.js:197-245|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:197-245|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "unknown_class_const": [
+  "GET /d|sql_query_candidate|store.js:185-233|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:185-233|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "unknown_class_filled_through_an_alias": [
+  "GET /d|sql_query_candidate|store.js:235-283|req.query.d@app.js:374|needs_review",
+  "GET /f|sql_query_candidate|store.js:235-283|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "unknown_class_let_assigned_later": [
+  "GET /d|sql_query_candidate|store.js:193-241|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:193-241|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "unknown_class_logical_or": [
+  "GET /d|sql_query_candidate|store.js:182-230|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:182-230|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "unknown_class_merged_into_a_local": [
+  "GET /d|sql_query_candidate|store.js:222-270|req.query.d@app.js:376|needs_review",
+  "GET /f|sql_query_candidate|store.js:222-270|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "unknown_class_object_assign_into_a_local": [
+  "GET /d|sql_query_candidate|store.js:230-278|req.query.d@app.js:376|needs_review",
+  "GET /f|sql_query_candidate|store.js:230-278|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "unknown_class_object_member": [
+  "GET /d|sql_query_candidate|store.js:190-238|req.query.d@app.js:376|needs_review",
+  "GET /f|sql_query_candidate|store.js:190-238|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "unknown_class_pushed_into_a_local": [
+  "GET /d|sql_query_candidate|store.js:214-262|req.query.d@app.js:379|needs_review",
+  "GET /f|sql_query_candidate|store.js:214-262|req.query.f@app.js:614|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-313|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:492-503|req.query.n@app.js:492|needs_review",
+  "GET /n|xss_candidate|app.js:508-544|req.query.n@app.js:492|needs_review"
+ ],
+ "unknown_class_returned_directly": [
+  "GET /d|sql_query_candidate|store.js:182-230|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:182-230|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "unknown_class_second_helper": [
+  "GET /d|sql_query_candidate|store.js:218-266|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:218-266|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "unknown_class_spread": [
+  "GET /d|sql_query_candidate|store.js:190-238|req.query.d@app.js:374|needs_review",
+  "GET /f|sql_query_candidate|store.js:190-238|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "unknown_class_ternary": [
+  "GET /d|sql_query_candidate|store.js:189-237|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:189-237|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "unknown_class_try_catch": [
+  "GET /d|sql_query_candidate|store.js:188-236|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|sql_query_candidate|store.js:188-236|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "unknown_imported_function_array_element": [
+  "GET /d|input_validation_candidate|app.js:374-385|req.query.d@app.js:374|needs_review",
+  "GET /d|xss_data_candidate|app.js:390-413|req.query.d@app.js:374|needs_review",
+  "GET /f|input_validation_candidate|app.js:599-610|req.query.f@app.js:599|needs_review",
+  "GET /f|xss_candidate|app.js:615-646|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "unknown_imported_function_awaited": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "unknown_imported_function_const": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "unknown_imported_function_filled_through_an_alias": [
+  "GET /d|input_validation_candidate|app.js:374-385|req.query.d@app.js:374|needs_review",
+  "GET /f|input_validation_candidate|app.js:599-610|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "unknown_imported_function_let_assigned_later": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "unknown_imported_function_logical_or": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "unknown_imported_function_merged_into_a_local": [
+  "GET /d|input_validation_candidate|app.js:376-387|req.query.d@app.js:376|needs_review",
+  "GET /f|input_validation_candidate|app.js:605-616|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "unknown_imported_function_object_assign_into_a_local": [
+  "GET /d|input_validation_candidate|app.js:376-387|req.query.d@app.js:376|needs_review",
+  "GET /f|input_validation_candidate|app.js:605-616|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "unknown_imported_function_object_member": [
+  "GET /d|input_validation_candidate|app.js:376-387|req.query.d@app.js:376|needs_review",
+  "GET /d|xss_data_candidate|app.js:392-417|req.query.d@app.js:376|needs_review",
+  "GET /f|input_validation_candidate|app.js:605-616|req.query.f@app.js:605|needs_review",
+  "GET /f|xss_candidate|app.js:621-654|req.query.f@app.js:605|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-310|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:486-497|req.query.n@app.js:486|needs_review",
+  "GET /n|xss_candidate|app.js:502-535|req.query.n@app.js:486|needs_review"
+ ],
+ "unknown_imported_function_pushed_into_a_local": [
+  "GET /d|input_validation_candidate|app.js:379-390|req.query.d@app.js:379|needs_review",
+  "GET /f|input_validation_candidate|app.js:614-625|req.query.f@app.js:614|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-313|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:492-503|req.query.n@app.js:492|needs_review",
+  "GET /n|xss_candidate|app.js:508-544|req.query.n@app.js:492|needs_review"
+ ],
+ "unknown_imported_function_returned_directly": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "unknown_imported_function_second_helper": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "unknown_imported_function_spread": [
+  "GET /d|input_validation_candidate|app.js:374-385|req.query.d@app.js:374|needs_review",
+  "GET /d|xss_data_candidate|app.js:390-413|req.query.d@app.js:374|needs_review",
+  "GET /f|input_validation_candidate|app.js:599-610|req.query.f@app.js:599|needs_review",
+  "GET /f|xss_candidate|app.js:615-646|req.query.f@app.js:599|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-308|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:482-493|req.query.n@app.js:482|needs_review",
+  "GET /n|xss_candidate|app.js:498-529|req.query.n@app.js:482|needs_review"
+ ],
+ "unknown_imported_function_ternary": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ],
+ "unknown_imported_function_try_catch": [
+  "GET /d|input_validation_candidate|app.js:371-382|req.query.d@app.js:371|needs_review",
+  "GET /d|xss_data_candidate|app.js:387-407|req.query.d@app.js:371|needs_review",
+  "GET /f|input_validation_candidate|app.js:590-601|req.query.f@app.js:590|needs_review",
+  "GET /f|xss_candidate|app.js:606-634|req.query.f@app.js:590|needs_review",
+  "GET /m|input_validation_candidate|app.js:261-272|req.query.m@app.js:261|needs_review",
+  "GET /m|xss_candidate|app.js:277-305|req.query.m@app.js:261|needs_review",
+  "GET /n|input_validation_candidate|app.js:476-487|req.query.n@app.js:476|needs_review",
+  "GET /n|xss_candidate|app.js:492-520|req.query.n@app.js:476|needs_review"
+ ]
+}

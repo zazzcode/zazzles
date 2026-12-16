@@ -10,12 +10,20 @@ import (
 
 // TestRegisteredKindsHaveTheirOwnFinding: every kind that a family registers
 // has a finding type, a title and summary, advice and a SARIF rule of its own.
-// A kind that is missing in one of the switches silently gets the text for an
-// unknown operation, which is what this test compares with.
+// A kind that is missing in one of the switches silently gets what an unknown
+// operation gets, or what another kind of its family gets. So the test compares
+// with an unknown kind and with every other registered one.
 func TestRegisteredKindsHaveTheirOwnFinding(t *testing.T) {
 	unknown := analysis.CandidateUse{Kind: "no_such_candidate"}
 	unknownFinding, unknownAdvice := describe(unknown), kindGuidance(unknown)
 	unknownRule, _ := ruleIdentity(unknown)
+	taken := map[string]string{}
+	own := func(t *testing.T, kind, place, value string) {
+		if other := taken[place+value]; other != "" {
+			t.Errorf("kinds %s and %s share the %s %q", other, kind, place, value)
+		}
+		taken[place+value] = kind
+	}
 	for _, family := range analysispacks.Families() {
 		for _, kind := range family.Kinds {
 			t.Run(kind, func(t *testing.T) {
@@ -30,6 +38,12 @@ func TestRegisteredKindsHaveTheirOwnFinding(t *testing.T) {
 				gaps := registeredKindGaps(u, unknownFinding, unknownAdvice, unknownRule, family.ObservationOnly)
 				for _, gap := range gaps {
 					t.Errorf("family %s, kind %s: %s", family.Name, kind, gap)
+				}
+				own(t, kind, "finding type", findingTypeIDs(u)[0])
+				if !family.ObservationOnly {
+					rule, _ := ruleIdentity(u)
+					own(t, kind, "SARIF rule", rule)
+					own(t, kind, "advice", kindGuidance(u).Title)
 				}
 			})
 		}

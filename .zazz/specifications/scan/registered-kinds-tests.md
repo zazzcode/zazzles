@@ -6,19 +6,23 @@
 
 A trial registration of an unfinished analyzer showed that no test fails when its finding type, text, advice, SARIF rule, saved-report
 readers or documents are missing. Every one of these places has a default, so the mistake is silent: a report with the text of an
-unknown operation, or a saved report that cannot be read.
+unknown operation or of another weakness, or a saved report that is refused when such a record is linked to another claim.
 
 ## Behavior
 
-Each test goes through the registered families (`analysispacks.Families()`), so a new kind is checked without a change to the test.
+Each test goes through the registered families (`analysispacks.Families()`), so a new kind fails until every place
+is filled, also the expectation in the tests themselves.
 
 | Forgotten place | Test |
 | --- | --- |
 | Finding type, or its label and texts | `TestRegisteredKindsHaveTheirOwnFinding` (report) |
-| Title, summary and protection text; advice; SARIF rule | the same test: the result must differ from that of an unknown kind |
-| Scanner's reader of saved reports | `TestSavedReaderKnowsEveryRegisteredKind` (analysis) |
-| Agent's reader: family and record shape | `TestReaderKnowsEveryRegisteredKind` (codescan), on a list that `TestRegisteredKindsFile` keeps equal to the families |
+| Title, summary and protection text; advice; SARIF rule | the same test. The result must differ from that of an unknown kind. Finding type, advice and rule must also differ from those of every other kind |
+| Scanner's reader of saved reports: the fact object and the claim of a kind | `TestSavedReaderKnowsEveryRegisteredKind` (analysis) |
+| Agent's reader: family, fact object and claim | `TestReaderKnowsEveryRegisteredKind` (codescan) |
 | Row on the coverage page | `TestCoveragePageNamesEveryFamily` (analysispacks) |
+
+Both reader tests use one list, `registered-kinds.json`. `TestRegisteredKindsFile` keeps it equal to the families. The fact object and
+the claim of a kind are written by hand there, as the expectation.
 
 A family that only observes (`outbound`) needs no advice and no SARIF rule of its own.
 
@@ -31,7 +35,8 @@ A family that only observes (`outbound`) needs no advice and no SARIF rule of it
 
 ## Evidence
 
-- Each test was seen to fail with its entry removed (ten removals in a build overlay), and for an added kind without any entry.
+- Each test was seen to fail with its entry removed (in a build overlay), and for an added kind without any entry. The wrong mappings that
+  the first review tried (another kind's type, advice, rule, facts or claim, a removed coverage row) fail as well.
 - `TestAnalyzerPillsPreserveFindingStatus` runs over every finding type. It failed for these types before the fix.
 
 ## Not covered

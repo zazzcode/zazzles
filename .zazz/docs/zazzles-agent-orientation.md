@@ -110,14 +110,20 @@ For general startup, worktree, spec, and PR tasks, see the
 | Configure/run a judge | [Credentials](../../docs/scan/decision-models.md#credentials-and-local-environment), [live scope](../../docs/scan/decision-models.md#scope-a-live-run) | API-specific diagnosis; never print secrets |
 | Change, extend or add an analyzer, or bind a language | [Analyzer standard](../standards/analyzers.md), assigned contract, [analyzer table](../architecture/analysis-packs.md#current-implementation-status), matching [analysis guide](../../docs/scan/analysis/README.md) | [Component ownership](../architecture/analysis-packs.md#boundary-and-ownership); exact operand/flow/parser models required by its tests |
 | Change evidence or gates | [Claim completeness](../architecture/evidence-and-claims.md#claim-specific-completeness-and-outcomes), [calibration pairs](../../docs/scan/analysis/calibration.md#regression-pairs) | Relevant graph/trace/API sections |
+| Change a policy, status, question, answer meaning or repair strategy | [How a status is decided](../architecture/decisions.md#the-steps-and-their-code), [what must not break](../architecture/decisions.md#what-must-not-break) | [Requests and answers](../architecture/trace-judgment.md), [request standard](../standards/decision-model-requests.md) |
+| Change a saved field, a reader, the run manifest, HTML or SARIF | [Saved results](../architecture/saved-results.md), [the two readers](../architecture/saved-results.md#the-two-readers) | [Saved findings contract](../../docs/scan/findings-schema.md) |
 | Change entries/dispatch | [Entry model](../project/common-entry-dispatch.md), [graph design](../architecture/repository-graph.md) | Specific HTTP/browser/GraphQL/gRPC contract |
 
 ## Documentation map
 
 | Topic | Owning document |
 | --- | --- |
-| Product goals, status, and roadmap | [Implementation plan](../project/implementation-plan.md), [detection capabilities](../../docs/scan/detection-capabilities.md) |
-| Architecture & package map | [Architecture README](../architecture/README.md), [request size and relevance](../architecture/request-size-and-evidence-relevance.md) |
+| Product goals, status, and roadmap | [Implementation plan](../project/implementation-plan.md) |
+| What Code Scan detects in which language | [Detection capabilities](../../docs/scan/detection-capabilities.md) |
+| Architecture & package map | [Architecture README](../architecture/README.md), with [which page explains what](../architecture/README.md#which-page-explains-what) |
+| How a record becomes Confirmed, Protected or Review; confidence, answer meanings, strategies | [How a status is decided](../architecture/decisions.md); for users, [interpreting results](../../docs/scan/interpreting-results.md#how-a-result-is-decided) |
+| Saved reports, run manifest, shared code, HTML and SARIF | [Saved results](../architecture/saved-results.md); fields in [saved findings](../../docs/scan/findings-schema.md) |
+| Rules for detection and for requests to the model | [Scan design](../standards/scan-design.md), [requests to the decision model](../standards/decision-model-requests.md) |
 | Analyzers: which exist, when and how to change or add one | [Analyzer table](../architecture/analysis-packs.md#current-implementation-status), [analyzer standard](../standards/analyzers.md) |
 | Product analysis rules | [Analysis rules index](../../docs/scan/analysis/README.md) |
 | Symfony analysis | [User guide](../../docs/scan/symfony-support.md), [implementation contract](../specifications/scan/php-symfony-support.md), [application-security lane](../specifications/scan/symfony-more-analyzers.md), [configuration design](../architecture/configuration-analysis.md), [evaluation results](../evaluation/symfony-results.md) |

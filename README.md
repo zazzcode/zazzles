@@ -20,7 +20,7 @@ comparisons. A model's answer can vary. Zazzles records those judgments separate
 reviewers can distinguish a change in the code from a different assessment or a gap in
 coverage. A missing finding alone cannot prove that a repair worked.
 
-Your coding agent can [look up just the relevant evidence](#focused-lookup-for-coding-agents)
+Your coding agent can [look up just the relevant evidence](docs/agent/code-scan-evidence.md)
 and spend its context on the repair, tests and draft pull request. This avoids sending the
 whole repository back to a high-end model for every verification pass. The complete
 records stay available for [independent verification](docs/agent/code-scan-evidence.md)
@@ -162,129 +162,103 @@ the workflow's signed checks and the owner's approval apply to the exact changes
 
 ## Code Scan
 
-Code Scan reviews application source in JavaScript, TypeScript, Python and PHP.
-Once the runtime and dependency foundation is stable, scan the revision you plan
-to review. Navigate saved findings from an HTTP endpoint and method, a GraphQL resolver or a gRPC
-service and method. Follow the caller and Finding ID to the evidence for that context.
-[Coverage by language and framework](docs/scan/detection-capabilities.md) ·
-[Find the exact caller](docs/scan/interpreting-results.md#entry-identities-and-coverage)
+Code Scan reads the source of an application and never runs it. It finds operations that can be
+dangerous, such as a database query, a shell command or a redirect. It follows the values and checks
+that lead to them and reports each operation under the entry that reaches it: an HTTP endpoint and
+method, a page, a GraphQL resolver or a gRPC method.
 
-<a id="setup"></a>
-<a id="1-build-the-scanner"></a>
-<a id="2-configure-openai-luna-decisions"></a>
-<a id="optional-use-google-gemini-decisions-instead"></a>
-<a id="run"></a>
-<a id="3-scan-and-open-the-report"></a>
+It reads JavaScript, TypeScript, Python and PHP. Coverage is not equal: some weaknesses have no check
+for Python or PHP, and only the listed frameworks and forms are found.
+[What it detects in each language](docs/scan/detection-capabilities.md#vulnerability-families) ·
+[Supported frameworks and entries](docs/scan/detection-capabilities.md#languages-and-entry-points)
+
+<a id="how-the-decision-model-judges-a-result"></a><a id="how-it-works"></a><a id="how-scan-works"></a>
+<a id="why-a-decision-model"></a><a id="what-exists-today"></a><a id="scan-current-implementation"></a>
+<a id="entry-use-cases-and-delivery-status"></a><a id="current-coverage"></a>
+
+**How it decides.** The scanner records what it can show in the source: the operation, the values that
+reach it, the checks on the way and what it could not follow. A [decision model](docs/scan/decision-models.md#what-a-decision-model-does)
+answers closed questions about that evidence, for example whether a request can change what a query
+does or only which value it looks up. Scanner rules compare the answers with the evidence and set the
+result, and a question that stays open becomes Review, never a safe result.
+[How Code Scan decides a result](docs/scan/interpreting-results.md#how-a-result-is-decided)
+
+<a id="setup"></a><a id="1-build-the-scanner"></a><a id="2-configure-openai-luna-decisions"></a>
+<a id="optional-use-google-gemini-decisions-instead"></a><a id="run"></a><a id="3-scan-and-open-the-report"></a>
+<a id="1-get-code-scan"></a><a id="2-configure-a-decision-model"></a><a id="3-run-a-scan-with-your-model"></a>
 
 ### Quick start
 
-Put `scan` on your PATH and configure an authorized decision model. This
-example uses OpenAI. Use the matching flag for Gemini or Jev. A judged run sends
-bounded source evidence to the selected provider and has no default candidate cap.
-[Code Scan setup](docs/scan/getting-started.md) ·
-[Provider and credential setup](docs/scan/decision-models.md#credentials-and-local-environment) ·
-[Request and spending controls](docs/scan/running-scans.md#judge-rate-and-spending-controls)
+[Build `scan`](docs/scan/getting-started.md), put it on your PATH and
+[set the key of one provider](docs/scan/decision-models.md#credentials-and-local-environment). If you also
+update dependencies, do that first and scan the updated revision.
 
 ```bash
+TARGET=/path/to/application
+EVIDENCE="$HOME/zazzles-evidence/my-app"
 scan --analyze --judge openai --run-manifest --repository-id my-app \
   --output-dir "$EVIDENCE/scan" "$TARGET"
 ```
 
-Use a stable, opaque repository label in place of `my-app`. Keep an independent
-[run record](docs/agent/code-scan-evidence.md#bind-a-retained-run) for verification.
-Open the printed `findings.html` path. Keep the complete `<repository>/run-<id>/` folder,
-including `findings.json`, `findings.sarif` and the `scan-run.json` manifest written by
-`--run-manifest`. Omit `--judge` for offline evidence inspection. Model-dependent results
-remain unassessed.
-[Output paths and scan options](docs/scan/running-scans.md#run) ·
-[Offline inspection](docs/scan/running-scans.md#offline-development-and-troubleshooting)
+- `--judge` sends excerpts of your source to the provider, which charges for the requests. Every finding
+  that needs a judgment is judged. [Providers, pacing and spending](docs/scan/decision-models.md).
+  Without `--judge` nothing is sent, and only what the scanner's own rules settle is decided.
+- `--run-manifest` writes `scan-run.json`, which records what was read and judged. It needs macOS or
+  Linux. Replace `my-app` with a stable label for your repository.
 
-<a id="interpret-results"></a>
-<a id="saved-results"></a>
-<a id="explore-sample-findings"></a>
-<a id="verify-a-sample-finding-yourself"></a>
-<a id="read-the-results"></a>
+Open `findings.html` in the folder that the scan prints. Keep the whole folder: `findings.json` holds all
+evidence, and `findings.sarif` is for other tools. Reports contain source code, so protect them like
+your source. Exit status 0 means that the scan ran, not that the application is safe.
+[All options](docs/scan/running-scans.md) · [Keep a run as proof](docs/agent/code-scan-evidence.md#bind-a-retained-run)
 
-### Review findings and prioritize issues
+<a id="interpret-results"></a><a id="saved-results"></a><a id="explore-sample-findings"></a>
+<a id="verify-a-sample-finding-yourself"></a><a id="read-the-results"></a><a id="review-findings-and-prioritize-issues"></a><a id="focused-lookup-for-coding-agents"></a>
 
-Work through the saved report with the owner or reviewer. Prioritize confirmed
-security findings by impact, exposure and existing controls, then schedule
-established poor practices. Bring forward a small preventive change, such as
-server-side input validation on an exposed entry, when it materially reduces
-risk. Keep unresolved Review records explicit and preserve supported controls.
+### Read the result
 
-Create approved work items in your issue tracker, such as GitHub Issues. Include
-the target revision, scan scope, report reference, finding or use ID, affected
-entry and source locations, the evidence behind the priority, and a verification
-check. Keep sensitive report contents in appropriate storage and link only what
-the tracker audience can access. Authorize repair work separately.
+| Result | What it says | What to do |
+| --- | --- | --- |
+| Findings | The source supports a vulnerability or a poor practice | Repair it and check the repair with a test |
+| Review | Neither a problem nor a protection is established | Answer the open question that the record names |
+| Protected | A control covers this operation for the named weakness | Keep the control |
+| Not Applicable | The named weakness does not apply to this operation | Nothing for this weakness |
 
-**A smaller finding count can hide a gap in coverage.** Suppose five endpoints call
-the same database helper. After an edit, the rescan shows two findings. If the scan
-skipped the other three endpoints, their findings stay open. To verify the repair,
-account for all five callers in a comparable scan of the integrated revision and
-independently test the expected behavior of each one.
-[Read report outcomes](docs/scan/interpreting-results.md) ·
-[Code Scan evidence workflow](docs/agent/code-scan-evidence.md) ·
+Each result holds for one weakness at one operation, not for the whole entry or application. Put findings
+in order by impact, exposure and existing controls: the report has no severity. A shorter list after a
+change can also mean that the new scan covered less, so compare the coverage of both runs before you
+close a finding. In an issue for a finding, name the revision, the Finding ID and the entry, and copy no
+source into a tracker that more people can read. A coding agent can read
+[one entry or finding](docs/agent/code-scan-evidence.md) of a saved report instead of the whole report.
+[Interpreting results](docs/scan/interpreting-results.md) ·
+[Compare two runs](docs/agent/code-scan-evidence.md#compare-two-saved-runs) ·
 [Hosted samples](https://zazzcode.github.io/zazzles/) ·
 [Verify a sample finding](docs/samples/README.md#verify-a-sample-finding)
 
-### Focused lookup for coding agents
-
-Start with an HTTP endpoint, GraphQL resolver, gRPC method, caller or Finding ID.
-Use `remediate scan-inspect` to build a compact private work list. Filter it locally
-and send the model only the relevant rows and supporting evidence. This limits
-input tokens when a provider charges by usage. Keep the full report, manifest
-and independent run records for `remediate scan-compare` and `remediate scan-verify`.
-All three commands are read-only.
-
-While editing a handler, [rescan its registration file and select the route or resolver](docs/scan/running-scans.md#rescan-one-caller-during-a-repair).
-This narrows the work for each iteration. A final scan still needs to cover
-the full repair objective.
-
-In the [saved evidence benchmark](docs/scan/saved-evidence-benchmark.md), a 51 MB
-DVWA report produced a 565 kB work list. With a prepared experimental index,
-one endpoint lookup read 17 kB for 24 rows. The benchmark measures local reads
-and timing. Actual charges depend on the context sent to the model.
-[Query by caller or finding](docs/agent/code-scan-evidence.md#navigate-and-query-privately)
-
-<a id="how-the-decision-model-judges-a-result"></a>
-<a id="how-it-works"></a>
-<a id="how-scan-works"></a>
-<a id="why-a-decision-model"></a>
-<a id="what-exists-today"></a>
-<a id="scan-current-implementation"></a>
-<a id="entry-use-cases-and-delivery-status"></a>
-<a id="current-coverage"></a>
-
 ### How Code Scan differs from traditional SAST
 
-Code Scan uses static application security testing (SAST) to trace supported inputs,
-operations and controls for each caller. Optional model judgment extends that analysis
-with focused questions about the source evidence. Zazzles checks each answer for
-completeness and consistency. The report distinguishes confirmed
-vulnerabilities, established poor practices, unresolved
-questions and supported protection. The saved record connects each decision to
-its source evidence and coverage, so an agent can check the same claim across
-revisions even when several callers share one report row.
-[Technical approach](docs/technical-approach.md) ·
-[How decision models work](docs/scan/decision-models.md#what-a-decision-model-does) ·
-[How Code Scan decides a result](docs/scan/interpreting-results.md#how-a-result-is-decided) ·
-[Analysis rules](docs/scan/analysis/README.md)
+Like other static analysis (SAST), Code Scan follows values through source without running it. Three
+things differ:
 
-<a id="how-fast-is-a-scan"></a>
-<a id="offline-development-and-troubleshooting"></a>
-<a id="1-get-code-scan"></a>
-<a id="2-configure-a-decision-model"></a>
-<a id="3-run-a-scan-with-your-model"></a>
+- **The judgment.** Rule-based scanners decide with rules that someone wrote. Code Scan asks a decision
+  model whether the code around the operation, such as your own validator, protects it.
+- **The libraries.** It records SQL text that reaches any call, and calls on a MongoDB client traced to
+  the package, without a list of drivers or methods. Other operations still need a library or
+  framework that it knows.
+- **The report.** Open questions and protections are shown beside the findings, each with its source.
+
+The model can be wrong and its answers can vary between runs. Mature tools read more languages and
+frameworks. [Technical approach](docs/technical-approach.md)
+
+<a id="how-fast-is-a-scan"></a><a id="offline-development-and-troubleshooting"></a>
 
 ### Scanner comparison
 
-On four intentionally vulnerable applications, Code Scan with OpenAI
-`gpt-6-luna` found 99 of 129 known vulnerabilities. Semgrep CE found 40 and Bearer
-found 33 on the same application set.
-[Results, misses, false positives and evaluation limits](docs/scan/scanner-comparison.md) ·
-[Scan speed and provider costs](docs/scan/running-scans.md#scan-speed)
+On four intentionally vulnerable applications, Code Scan with OpenAI `gpt-6-luna` found 99 of 129
+known vulnerabilities, Semgrep CE 40 and Bearer 33. The runs are of 2026-11-24 to 2026-12-03, and
+later changes to Code Scan are not in these numbers. The applications were also used to develop Code
+Scan, so the numbers do not show how it does on other code.
+[Results, misses, false positives and limits](docs/scan/scanner-comparison.md) ·
+[Scan speed](docs/scan/running-scans.md#scan-speed)
 
 ## Recurring security maintenance
 

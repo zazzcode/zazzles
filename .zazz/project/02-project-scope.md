@@ -2,7 +2,8 @@
 
 **Concept stage, 2026-10-19.** Scope and quality targets remain subject to refinement. This document,
 the [architecture](../architecture/README.md), and the [phased plan](implementation-plan.md) are inputs to
-future specifications; none is permission to implement.
+future specifications; none is permission to implement. What is built by now is in the
+[implementation plan](implementation-plan.md).
 
 **Provider decision (2026-10-31):** the [architecture](../architecture/README.md#current-provider-decision)
 owns the current provider decision; this document defers to it.
@@ -21,9 +22,8 @@ an explicit capability-parity inventory and measured contracts; current capabili
 
 ## Current work
 
-Current repository state lives in the [project overview](../project.md#concept-stage-repository-state).
-The [orientation](../docs/zazzles-agent-orientation.md#current-work) defines the active documentation
-session and routes to its operating rules.
+Current state and next work are in the [implementation plan](implementation-plan.md#next-up).
+The [orientation](../docs/zazzles-agent-orientation.md#contents) routes to layout, samples and documents.
 
 ## Proposed initial scope
 
@@ -35,23 +35,23 @@ session and routes to its operating rules.
 - Traceable string candidates and evidence bundles; experiments with judge validation/sanitization
   assessment, followed by an LLM Findings Reviewer for identified issues and uncertain candidates.
 - Explicit unknown/uncertain/unexamined outcomes and coverage accounting.
-- JSON/Markdown output.
+- JSON/Markdown output. Built as JSON, HTML and SARIF; see [saved results](../architecture/saved-results.md).
 
 ## Proposed later scope
 
 - Expand the supported entry mechanisms and vulnerability coverage, followed by remaining Python
-  coverage and SCA. The [implementation plan](implementation-plan.md#future-capability-branches)
+  coverage. The [implementation plan](implementation-plan.md#future-capability-branches)
   owns the current sequence; language expansion has no fixed position in that sequence.
 - Additional frameworks, rule families and optional sensitive-data impact tags.
-- Route-oriented reports with a bounded SARIF export; see [report design](../architecture/reporting-and-sarif.md).
+- Route-oriented reports with a bounded SARIF export. Built; see [saved results](../architecture/saved-results.md).
 - Stable finding identity, reviewable baselines, and measured CI policy after the first slices
   (backlog phases 9–10).
 - Dependency-aware caching after correctness is established (backlog phase 10).
-- SCA dependency auditing after the code-path foundation, using ecosystem adapters; see
-  [SCA design](../architecture/sca-design.md).
-- Explicit bounded scope checks for authorization/logic risks (the former Track C idea).
+- SCA dependency auditing with ecosystem adapters. Built as [Dependency Audit](../../docs/audit/README.md).
+- Explicit bounded scope checks for authorization/logic risks (the former Track C idea). Built in part as the
+  [authorization analyzer](../architecture/entry-access-and-authorization.md).
 
-These require separate scope review, corpus evidence, and approved specs. There is no fixed promise
+Those not yet built require separate scope review, corpus evidence, and approved specs. There is no fixed promise
 that all target languages or tracks are in the first release.
 
 ## Current delivery exclusions and limits
@@ -59,7 +59,7 @@ that all target languages or tracks are in the first release.
 - Exhaustive whole-program analysis or a general solver for arbitrary aliases, reflection, dynamic
   dispatch, heap mutation, stored/second-order flows, or all asynchronous behavior.
 - Execution of the target, runtime instrumentation, exploit attempts, or dynamic testing.
-- Dependency vulnerability scanning and full secrets scanning.
+- Dependency vulnerabilities in Code Scan, because Dependency Audit reports them, and full secrets scanning.
 - Generated patches, unrestricted LLM review, model-driven graph traversal, and unsupported generated claims.
 - Hosted multi-tenant service, database-backed execution engine, or external tracking integration.
 - A claim that clean output certifies security or covers every risk in an OWASP edition.

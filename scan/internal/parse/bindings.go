@@ -104,33 +104,18 @@ func (b *Bindings) Once(name string, at uint) *Binding {
 			}
 		}
 	}
-	one := b.InFile(name)
-	if len(local) == 1 && local[0].At >= b.open {
-		one = &local[0]
-	} else if len(local) > 0 {
+	if len(local) == 0 {
+		for _, x := range all {
+			if !x.inner {
+				local = append(local, x)
+			}
+		}
+	}
+	if len(local) != 1 || at < local[0].From || at >= local[0].To || local[0].At < b.open {
 		return nil
 	}
-	if one == nil || at < one.From || at >= one.To {
-		return nil
-	}
-	return one
+	return &local[0]
 }
 
-// InFile returns the binding of a name outside the functions, when it is the only
-// one that is not a name of a function alone.
-func (b *Bindings) InFile(name string) *Binding {
-	var one *Binding
-	for i, x := range b.names[name] {
-		if x.inner {
-			continue
-		}
-		if one != nil || x.At < b.open {
-			return nil
-		}
-		one = &b.names[name][i]
-	}
-	return one
-}
-
-// Bound reports whether the file binds the name anywhere in sight.
-func (b *Bindings) Bound(name string) bool { return len(b.names[name]) > 0 }
+// All returns the bindings of a name anywhere in the file.
+func (b *Bindings) All(name string) []Binding { return b.names[name] }

@@ -1,6 +1,7 @@
 package langphp
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -231,5 +232,45 @@ error_log(strlen($key));`})
 	}
 	if found != 1 {
 		t.Errorf("%d log records of the key, want 1", found)
+	}
+}
+
+// How a logger object was made is not read, so a line of one is not known to be harmless.
+func TestLineOfALoggerObjectIsNotKnown(t *testing.T) {
+	for _, call := range []string{
+		`$this->logger->info("n " . strlen($key));`,
+		`$l = new Logger(getenv("HOOK")); $l->info("n " . strlen($key));`,
+	} {
+		report, err := Analyze(phpFixture(t, map[string]string{
+			"composer.json": `{"require":{"symfony/framework-bundle":"7","monolog/monolog":"3","psr/log":"3"}}`,
+			"src/Controller/A.php": `<?php
+namespace App\Controller;
+use Psr\Log\LoggerInterface; use Monolog\Logger; use Symfony\Component\Routing\Attribute\Route; use Symfony\Component\HttpFoundation\Response;
+class A {
+  public function __construct(private LoggerInterface $logger) {}
+  #[Route('/a', methods: ['POST'])]
+  public function a(): Response {
+    $key = getenv('API_KEY'); hash_hmac('sha256', 'b', $key);
+    ` + call + `
+    return new Response('ok');
+  }
+}
+`}), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		found, noted := 0, 0
+		for _, u := range report.Uses {
+			if !analysis.ConfiguredLog(u) {
+				continue
+			}
+			found++
+			if slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return strings.Contains(g.Detail, "a value that is not known") }) {
+				noted++
+			}
+		}
+		if found != 1 || noted != 1 {
+			t.Errorf("%s: %d records, %d with a gap, want 1 and 1", call, found, noted)
+		}
 	}
 }

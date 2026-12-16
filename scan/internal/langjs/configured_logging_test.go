@@ -217,6 +217,9 @@ func TestLogOfAnUnknownValueBesideAFact(t *testing.T) {
 		{"entry of a list with a length", "const x = [made, key.length]; console.info(x[0], key.length)", false},
 		{"key that is computed", "console.info({ [made]: 1 }, key.length)", false},
 		{"prefix of a logger", "prefixed.info('sent ' + key.length)", false},
+		{"second logger with the name of the first", "switch (made) { case 'a': const base = pino({ base: { hook: process.env.HOOK } }); base.info('sent ' + key.length) }", false},
+		{"function with the name of a builtin", "{ const { String } = made; console.info(String('a'), key.length) }", false},
+		{"class with the name of a builtin", "{ const Boolean = made; console.info(Boolean(made), key.length) }", false},
 		{"options that another package makes", "routed.info('sent ' + key.length)", false},
 		{"prefix of a child logger", "renamed.info('sent ' + key.length)", false},
 		{"options of a logger that can change", "late.info('sent ' + key.length)", false},
@@ -295,24 +298,17 @@ app.post('/event', (req, res) => {
 
 // What a logger was made with is read across files. A logger whose making is not
 // visible leads to Review.
+// How a logger is made counts only when one call in the same file makes it.
 func TestLoggerThatAnotherFileMakes(t *testing.T) {
-	const given = "export const log = pino({ base: { hook: process.env.HOOK } });"
-	for _, tc := range []struct {
-		name, imported, log, base string
-		onlyFact                  bool
-	}{
-		{"known logger", "import { log } from './log';", "import pino from 'pino'; export const log = pino({ level: process.env.LEVEL });", "", true},
-		{"known logger as default", "import log from './log';", "import winston from 'winston'; const log = winston.createLogger({ format: winston.format.json() }); export default log;", "", true},
-		{"logger with a value", "import { log } from './log';", "import pino from 'pino'; " + given, "", false},
-		{"logger that is exported again", "import { log } from './log';", "import { log } from './base'; export { log };", "import pino from 'pino'; " + given, false},
-		{"child of an imported logger", "import { log as base } from './log'; const log = base.child({ module: 'a' });", "import pino from 'pino'; " + given, "", false},
-		{"logger that is exported under another name", "import { log } from './log';", "import pino from 'pino'; const log = pino(); const other = pino({ base: { hook: process.env.HOOK } }); export { other as log };", "", false},
-		{"package with require", "const log = require('winston');", "", "", true},
+	for _, tc := range []struct{ name, imported, log string }{
+		{"logger of another file", "import { log } from './log';", "import pino from 'pino'; export const log = pino();"},
+		{"child of a logger of another file", "import { base } from './log'; const log = base.child({ module: 'a' });", "import pino from 'pino'; export const base = pino();"},
+		{"logger of the package", "const log = require('winston');", ""},
+		{"second logger with the name", "import pino from 'pino'; var log = pino(); var log = pino({ base: { hook: process.env.HOOK } });", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
 			writeSource(t, root, "log.js", tc.log)
-			writeSource(t, root, "base.js", tc.base)
 			writeSource(t, root, "server.js", "import express from 'express'; "+tc.imported+`
 const app = express();
 app.post('/event', (req, res) => {
@@ -332,8 +328,8 @@ app.post('/event', (req, res) => {
 				}
 				found++
 				fact := !slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return d.SinkSlot == analysis.ConfiguredUnknownContent })
-				if fact != tc.onlyFact {
-					t.Errorf("only a derived fact = %v, want %v", fact, tc.onlyFact)
+				if fact {
+					t.Error("a logger whose making is not read counts as harmless")
 				}
 			}
 			if found != 1 {

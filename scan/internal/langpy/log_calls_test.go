@@ -496,6 +496,11 @@ func TestPythonLogOfAnUnknownValueBesideAFact(t *testing.T) {
 		{"traceback that a package logger is told to write", "slog.opt(exception=True).info('x', n=len(key))", false},
 
 		{"local length", "n = len(key)\nlog.info('%s %s', n, f'{n} of {2 * n}')", true},
+		{"logger with a second binding", "global slog\nslog.info('sent', n=len(key))\nslog = structlog.get_logger().bind(hook=HOOK)", false},
+		{"module with a second binding", "for logging in [foreign]:\n    logging.info('%s', len(key))", false},
+		{"builtin that is set by its name", "globals()['len'] = foreign\nlogging.info('%s', len(key))", false},
+		{"builtin that is also an annotation", "def w(n: str, b: list[str]) -> str:\n    return n\nlog.info('%s', str(len(key)))", true},
+		{"two imports of one module", "import logging\nimport logging.handlers\nlogging.info('%s', len(key))", true},
 		{"host of an address", "from urllib.parse import urlparse\nlog.info('%s %s', urlparse(os.environ['HOOK']).hostname, len(key))", true},
 		{"constant that is also a default value", "def w(n=LIMIT):\n    return n\nlog.info('%s %s', LIMIT, len(key))", true},
 		{"known name of the logger", "logging.getLogger('shop.' + __name__).getChild('jobs').info('%s', len(key))", true},

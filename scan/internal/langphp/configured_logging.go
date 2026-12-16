@@ -92,7 +92,9 @@ func (f *phpFlow) configuredLogEmission(n *sitter.Node, paths parse.Configuratio
 	}
 	m := f.module
 	id := fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, m.file, n.StartByte())
-	if !paths.WritesContent() && slices.ContainsFunc(written, func(w *sitter.Node) bool { return w != nil && !f.visiblyHarmless(w, paths) }) {
+	// A logger is always a variable, and how it was made is not read.
+	builtin := n.Kind() == "function_call_expression" && f.set.phpDeserializationBuiltin(m, phpCallee(n))
+	if !paths.WritesContent() && (!builtin || slices.ContainsFunc(written, func(w *sitter.Node) bool { return w != nil && !f.visiblyHarmless(w, paths) })) {
 		f.configuredLogs.UnknownContent(id)
 	}
 	sink := m.evidence("log_sink_candidate", n)

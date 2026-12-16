@@ -162,7 +162,7 @@ func (f *flow) configuredLogEmission(n *sitter.Node, binding analysis.Evidence, 
 		paths = parse.JoinConfiguration(paths, v.configuration.Transfer(operand, ""))
 	}
 	id := fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, f.module.file, n.StartByte())
-	harmless := f.set != nil && f.set.harmlessLogger(f.module, fn.ChildByFieldName("object"), 0)
+	harmless := f.module.harmlessLogger(fn.ChildByFieldName("object"), 0)
 	for i := uint(0); i < args.NamedChildCount(); i++ {
 		if a := args.NamedChild(i); a.Kind() != "comment" {
 			harmless = harmless && f.module.visiblyHarmless(a, paths, 0)

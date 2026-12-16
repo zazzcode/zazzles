@@ -18,7 +18,7 @@ func (m *sourceModule) visiblyHarmless(n *sitter.Node, paths parse.Configuration
 	if n == nil || names > 4 {
 		return false
 	}
-	if nonContentNode(n, m.src) || paths.FactAt(parse.Span(m.file, n)) {
+	if nonContentNode(n, m.src) && (n.Kind() != "call_expression" || len(m.nameBindings().All("Boolean")) == 0) || paths.FactAt(parse.Span(m.file, n)) {
 		return true
 	}
 	all := func(nodes ...*sitter.Node) bool {
@@ -63,23 +63,32 @@ func (m *sourceModule) visiblyHarmless(n *sitter.Node, paths parse.Configuration
 		if text := fn.Utf8Text(m.src); text != "String" && text != "JSON.stringify" {
 			return false
 		}
-		return args != nil && args.Kind() == "arguments" && !shadowed(n, name, m.src) && !moduleBinds(m, name) && !bindingReassigned(m, name) && children(args)
+		return args != nil && args.Kind() == "arguments" && len(m.nameBindings().All(name)) == 0 && children(args)
 	}
 	return false
 }
 
-// constant returns the value of a name that is read at n, when one const
-// declaration in the function around it, or in the file, is all that binds it.
-func (m *sourceModule) constant(n *sitter.Node) *sitter.Node {
+// declared returns the value of a name that is read at n, when one declaration in
+// the function around it, or in the file, is all that binds it.
+func (m *sourceModule) declared(n *sitter.Node) *sitter.Node {
 	b := m.nameBindings().Once(n.Utf8Text(m.src), n.StartByte())
 	if b == nil || b.Parent.Kind() != "variable_declarator" || b.Field != "name" {
 		return nil
 	}
-	d := b.Parent.Parent()
+	return b.Parent.ChildByFieldName("value")
+}
+
+// constant returns the value of a name that one const declaration binds.
+func (m *sourceModule) constant(n *sitter.Node) *sitter.Node {
+	value := m.declared(n)
+	if value == nil {
+		return nil
+	}
+	d := value.Parent().Parent()
 	if d == nil || d.Kind() != "lexical_declaration" || d.ChildCount() == 0 || d.Child(0).Kind() != "const" {
 		return nil
 	}
-	return b.Parent.ChildByFieldName("value")
+	return value
 }
 
 // nameBindings returns the bindings of the names of the file, read once.
@@ -127,17 +136,20 @@ var jsBindingForms = parse.BindingForms{
 	},
 }
 
-// harmlessLogger reports whether the making of a logger is visible, in this file
-// or in one that it imports, and whether the logger got only visibly harmless
-// values: each of its lines can write them.
-func (s *moduleSet) harmlessLogger(m *sourceModule, n *sitter.Node, depth int) bool {
+// harmlessLogger checks that the call which makes a logger is in this file, and
+// that the logger got only visibly harmless values: each of its lines can write
+// them. How an imported logger was made is not read.
+func (m *sourceModule) harmlessLogger(n *sitter.Node, names int) bool {
 	n = unwrapTS(n)
-	if n == nil || depth > 4 {
+	if n == nil || names > 4 {
 		return false
 	}
 	switch n.Kind() {
 	case "identifier":
-		return s.harmlessLoggerName(m, n.Utf8Text(m.src), depth)
+		if n.Utf8Text(m.src) == "console" {
+			return len(m.nameBindings().All("console")) == 0
+		}
+		return m.harmlessLogger(m.declared(n), names+1)
 	case "call_expression":
 		args := n.ChildByFieldName("arguments")
 		if args == nil {
@@ -155,33 +167,9 @@ func (s *moduleSet) harmlessLogger(m *sourceModule, n *sitter.Node, depth int) b
 		fn := n.ChildByFieldName("function")
 		return fn.Kind() == "member_expression" && memberName(m, fn) == "child" &&
 			(len(given) < 1 || m.visiblyHarmless(given[0], nil, 0)) && (len(given) < 2 || m.harmlessLoggerOptions(given[1])) &&
-			s.harmlessLogger(m, fn.ChildByFieldName("object"), depth+1)
+			m.harmlessLogger(fn.ChildByFieldName("object"), names+1)
 	}
 	return false
-}
-
-func (s *moduleSet) harmlessLoggerName(m *sourceModule, name string, depth int) bool {
-	if bindingReassigned(m, name) || depth > 0 && renamedExport(m, name) || m.nameBindings().InFile(name) == nil && name != "console" {
-		return false
-	}
-	value := unwrapTS(topVariable(m, name))
-	imp, imported := m.imports[name]
-	if value != nil && (!imported || value.Kind() != "call_expression" || value.ChildByFieldName("function").Utf8Text(m.src) != "require") {
-		return s.harmlessLogger(m, value, depth+1)
-	}
-	if !imported {
-		return name == "console"
-	}
-	target := s.importModule(m, imp.module)
-	switch {
-	case target == nil:
-		return true // the logger of the package itself
-	case depth > 4 || imp.name == "*":
-		return false
-	case imp.name == "default":
-		return s.harmlessLogger(target, defaultExport(target), depth+1)
-	}
-	return s.harmlessLoggerName(target, imp.name, depth+1)
 }
 
 // unwrittenLoggerOptions are the options of pino and winston that a line does not
@@ -210,21 +198,4 @@ func (m *sourceModule) harmlessLoggerOptions(n *sitter.Node) bool {
 		}
 	}
 	return true
-}
-
-// renamedExport reports export { other as name }: the importer does not get the
-// value that this file calls name.
-func renamedExport(m *sourceModule, name string) bool {
-	root := m.tree.RootNode()
-	for i := uint(0); i < root.NamedChildCount(); i++ {
-		for j := uint(0); j < root.NamedChild(i).NamedChildCount(); j++ {
-			clause := root.NamedChild(i).NamedChild(j)
-			for k := uint(0); clause.Kind() == "export_clause" && k < clause.NamedChildCount(); k++ {
-				if alias := clause.NamedChild(k).ChildByFieldName("alias"); alias != nil && alias.Utf8Text(m.src) == name {
-					return true
-				}
-			}
-		}
-	}
-	return false
 }

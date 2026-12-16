@@ -81,8 +81,8 @@ In Python, `log.exception("failed, key length %s", len(key))` and `exc_info=True
 text of the exception, for example the address of a failed request.
 
 **What a logger was made with counts too**, because each of its lines can write it. `pino({ base: { hook } })`, `log.child({ token })` and
-`logging.getLogger(name)` with an unknown name put their lines in Review. In Python the call that makes the logger has to be in the same
-file, so lines of `app.logger` and of `from loguru import logger` are in Review as well.
+`logging.getLogger(name)` with an unknown name put their lines in Review. The call that makes the logger has to be in the same file, so
+lines of `app.logger`, of `from loguru import logger`, of `import { log } from './log'` and of a logger object in PHP are in Review as well.
 
 <a id="python-loggers"></a>
 
@@ -144,7 +144,7 @@ The values of `LOG-N06`, `LOG-N07` and `LOG-N08` give no record of their own. Be
 
 - the logger is configured or changed after it was made, or a function that formats or sends its lines adds a value. Examples:
   `structlog.contextvars`, `logging.basicConfig(format=...)`, `setBindings` of `pino`, a `format` function of `winston`, a processor of Monolog
-- code outside the file changes what a name in the line means, such as a constant that another file sets again
+- code changes what a name in the line means without naming it in this file, such as a constant that another file sets again
 
 The record of a request field speaks of that field only: `log.info("%s %s", url, len(request.form["email"]))` can be Protected for the email.
 

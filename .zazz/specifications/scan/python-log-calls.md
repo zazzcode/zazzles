@@ -60,14 +60,14 @@ JavaScript records the last one in Review, with the gap `log_request_container`.
    **A name is set once** when each of its occurrences in the function, apart from one plain assignment, is in a place that only
    reads it. The list holds the places that read (an argument, an operand, a condition), so a form that is not in the list counts as a second
    write. A name that the function does not set is checked in the same way in the
-   file, without the names that belong to other functions, such as their parameters. A builtin such as `len` counts only when the file binds its name nowhere. `parse.Bindings` holds the occurrences,
+   file, without the names that belong to other functions, such as their parameters. A builtin such as `len` or `String` counts only when the file binds its name nowhere. `parse.Bindings` holds the occurrences,
    read once for each file. In JavaScript and TypeScript only `const` counts. **In PHP no variable counts**: a function can change
    its argument, and `extract`, `$$x` and an included file can set any variable.
 
    **What a logger is made with is content of each of its lines**: the name in `getLogger(name)`, `bind`, `new` and `get_logger(token=…)` in Python;
-   in JavaScript `child({…})` and the options of `pino(…)` and `createLogger(…)`. The call that makes the logger has to be read, and what it
-   gets has to be harmless. In Python the call is in the same file, so a line of `app.logger`, of `from loguru import logger` or of any
-   other logger that is an attribute or an import stays in Review. In JavaScript the making is also read in a file that exports the logger. Options
+   in JavaScript `child({…})` and the options of `pino(…)` and `createLogger(…)`. One call in the same file has to make the logger, and what it
+   gets has to be harmless. A logger that is an import, an attribute or a parameter stays in Review: `app.logger`, `from loguru import logger`,
+   `import { log } from './log'`. In PHP a logger object is always a variable, so only `error_log` counts. Options
    that a line does not write, such as `level` and `transports`, may hold any value. Each other option has to be harmless.
 
    The level of a winston call is content, because the line writes it. Options of the call in Python (`level`, `stack_info`, `stacklevel`, `file` and `flush` of `print`) are no content. **A traceback is**:
@@ -122,8 +122,8 @@ libraries. Asking the decision model "is this object a logger?" would find more.
 - **A record can still be Protected beside a raw secret** that neither the line nor the making of its logger shows:
   - a logger that is configured or changed after it was made, or by functions that format or send its lines. Examples: `structlog.contextvars`,
     `logging.basicConfig(format=…)`, `log.name = …`, `setBindings`, a `format` function of winston, a processor of Monolog;
-  - code that changes what `==`, `len` or a constant of this file means from outside it: an own class, another file (`config.LIMIT = …`), a star
-    import that brings its own `len`.
+  - code that changes what `==`, `len` or a constant of this file means without naming it here: an own class, another file (`config.LIMIT = …`),
+    `sys.modules`, a star import that brings its own `len`.
 - **The price: more lines in Review**, also harmless ones. Examples: `uuid.uuid4()`, `time.time()`, `response.status_code`, a request field, a parameter
   of a helper that logs, the result of a project function, a dictionary that is built before the line, a counter of `while`, each variable
   in PHP. The decision model gets a question for these lines in the next change; without the model they stay in Review.
@@ -179,3 +179,5 @@ statement about a form is checked with a small scan first.
   logger counted without a look. A name of a builtin that the file binds in any form is no builtin. Parameters of other functions and default
   values no longer make a constant unknown. The limits name one cause each, not a list of forms.
   Random handlers, executed, with three generators: 0 of about 2,100 Protected records on a line that wrote a secret.
+- 2026-12-16, after review 5: the same rule for a logger in every language: one call in the same file makes it. Before, a logger of another
+  JavaScript file was read there, and each review found one more way in which that file can give another logger than the one that was read.

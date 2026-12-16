@@ -3,6 +3,7 @@ package langpy
 import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
+	"slices"
 )
 
 // pyLine checks a log call that writes a fact of a configured value, such as its
@@ -140,7 +141,7 @@ func (l pyLine) harmlessLogger(n *sitter.Node, names int) bool {
 	switch n.Kind() {
 	case "identifier":
 		if l.f.qualified(pyText(m, n)) == "logging" {
-			return true
+			return l.imported(n)
 		}
 		b := l.once(n)
 		return b != nil && b.Field == "left" && b.Parent.Kind() == "assignment" && l.harmlessLogger(b.Parent.ChildByFieldName("right"), names+1)
@@ -163,9 +164,25 @@ func (l pyLine) harmlessLogger(n *sitter.Node, names int) bool {
 			}
 		}
 		made := l.f.installed(fn)
-		return made == "logging.getLogger" || makesPackageLogger(made) || l.harmlessLogger(pyField(fn, "object"), names+1)
+		return (made == "logging.getLogger" || makesPackageLogger(made)) && l.imported(fn) || l.harmlessLogger(pyField(fn, "object"), names+1)
 	}
 	return false
+}
+
+// imported reports a name, or a member of one, that only its import binds. Two
+// statements such as import logging and import logging.handlers bind one module.
+func (l pyLine) imported(n *sitter.Node) bool {
+	m := l.f.module
+	for n != nil && n.Kind() == "attribute" {
+		n = n.ChildByFieldName("object")
+	}
+	if n == nil || m.bindingIndex().dynamic {
+		return false
+	}
+	all := l.bindings().All(pyText(m, n))
+	return len(all) == 1 || len(all) > 1 && !slices.ContainsFunc(all, func(b parse.Binding) bool {
+		return b.Parent.Kind() != "dotted_name" || b.Parent.Parent().Kind() != "import_statement"
+	})
 }
 
 // bindings returns the bindings of the names of the file, read once.
@@ -178,7 +195,9 @@ func (l pyLine) bindings() *parse.Bindings {
 }
 
 // builtin reports a builtin whose name this file binds nowhere.
-func (l pyLine) builtin(name string) bool { return l.f.builtin(name) && !l.bindings().Bound(name) }
+func (l pyLine) builtin(name string) bool {
+	return l.f.builtin(name) && len(l.bindings().All(name)) == 0 && !l.f.module.bindingIndex().dynamic
+}
 
 // once returns the one binding of a name that is read at n.
 func (l pyLine) once(n *sitter.Node) *parse.Binding {
@@ -195,12 +214,12 @@ var pyBindingForms = parse.BindingForms{
 	Functions: map[string]bool{"function_definition": true, "lambda": true},
 	Scopes:    map[string]bool{"class_definition": true},
 	Open:      map[string]bool{"wildcard_import": true},
-	Through:   map[string]bool{"parenthesized_expression": true, "tuple": true, "list": true, "expression_list": true},
+	Through:   map[string]bool{"parenthesized_expression": true, "tuple": true, "list": true, "expression_list": true, "dotted_name": true},
 	Reads: func(parent, field string) bool {
 		switch parent {
 		case "argument_list", "binary_operator", "boolean_operator", "comparison_operator", "not_operator", "unary_operator", "interpolation",
 			"conditional_expression", "return_statement", "set", "pair", "subscript", "slice", "if_statement",
-			"elif_clause", "while_statement", "assert_statement", "attribute", "call", "keyword_argument", "yield", "list_splat", "expression_statement":
+			"elif_clause", "while_statement", "assert_statement", "attribute", "call", "keyword_argument", "yield", "list_splat", "expression_statement", "type", "generic_type", "union_type":
 			return true
 		case "assignment", "augmented_assignment", "for_statement", "for_in_clause":
 			return field == "right"
@@ -208,6 +227,10 @@ var pyBindingForms = parse.BindingForms{
 			return field == "value"
 		case "lambda":
 			return field == "body"
+		case "import_from_statement":
+			return field == "module_name"
+		case "aliased_import":
+			return field == "name"
 		}
 		return false
 	},

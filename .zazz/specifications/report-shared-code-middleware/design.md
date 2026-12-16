@@ -472,9 +472,9 @@ findings, HTML, SARIF, text and packet. Stop any scan at one minute or 4 GB. A s
 first summary, link activation and expanding a large roster, with and without script. Record browser, viewport, node count and heap where supported. Exercise 2,000
 entries and a single high-fan-out function, then double records and edges separately. Include a held-out application before calling the design general.
 
-Proposed gate for owner confirmation is at most 5% growth per step in median elapsed time, peak memory and each comparable artifact size, including packet and page.
-Report cumulative change from the original base too. For a new output or a zero baseline give absolute size. If the limit fails, identify the cost and revise the
-representation or take the measured trade-off back to the owner. Do not drop evidence to pass.
+Use [the performance specification](00-performance.md) before, during and after implementation. Growth of 5% or more prompts investigation.
+The percentage alone never blocks acceptance. Report cumulative change from the original base too. For new outputs and zero baselines give absolute values.
+Describe variability, identify the cause where possible and explain any trade-off. Preserve every record even when doing so costs space.
 
 Budget additional memory and output proportional to records, entries, definitions and actual membership edges. Index once by ID and coordinate. Traverse
 dependencies once per use. Use existing deterministic order or fixed-width ID ordering for indexes. Account separately for display sorts, which can take `n log n`

@@ -1,0 +1,178 @@
+# 00 · Measure elapsed time, memory and output size
+
+**Series** · Shared code in Code Scan results, 2026-12-16. The project owner owns acceptance.
+This is a recurring verification assignment in the assigned feature worktree. The lead runs it
+with an independent verifier. Its evidence accompanies the measured change. No separate PR.
+
+## 0. Capability
+
+Establish a reproducible baseline before implementation. Compare each feature with its parent
+and the complete series with the initial base. Find avoidable work, measure improvements and
+explain regressions without making a percentage an automatic failure.
+
+## 1. Required reading
+
+Read this contract, [delivery order](README.md#delivery-order), [measurement rationale](design.md#6-cost-and-acceptance-measurements),
+[packet measurements](research-scan-data.md#5-what-does-it-cost), [orientation](../../docs/zazzles-agent-orientation.md#available-vulnerable-sample-apps)
+and [implementation gates](README.md#implementation-gates) for the standards and log convention.
+Verify matches against [the index](../../standards/index.yaml). Read the assigned step's test strategy.
+For command semantics see [saved runs](../../../docs/scan/running-scans.md#save-and-verify-a-run-bundle)
+and [packet selection](../../../docs/agent/code-scan-evidence.md#hand-one-item-to-an-implementer).
+Trace `runAnalysisConfigured` in `scan/cli/analysis.go`, `writeBundle` in `scan/internal/report/bundle.go`
+and `RunPacket` in `agent/internal/codescan/packet.go`. No preceding feature is required for baseline capture.
+
+## 2. Invariants
+
+Offline only, with no provider, model, discovery service or credentials. One scan at a time.
+Stop an individual scan at 60 seconds or 4 GB resident memory, whichever comes first.
+Record a stopped attempt and reason. No extrapolation or silent exclusion. No editing a target,
+switching to another checkout, altering evidence or dropping records to improve the result.
+
+## 3. Scope and review shape
+
+One measurement section per implementation PR, plus a cumulative comparison in 06. No tracked
+files, program, schema, benchmark service or additional checkout. The private measurement
+record and build artifacts are the only outputs. New tests and improvements belong to the
+feature that owns the measured path. Keep raw reports outside the checkout and target.
+Report only aggregate figures and sanitized invocation details in review.
+
+## 4. Decisions
+
+- Compare two prebuilt binaries. Building during the timer mixes compiler cost with application work.
+- Reuse a frozen input for reader comparisons and compare fresh bundles separately. This
+  isolates decoding and rendering cost from changes in the data being read.
+- Seek lower wall time and peak resident memory. An increase of **5% or more** in a comparable
+  median or size triggers a closer look. Smaller cumulative regressions matter too. No
+  percentage decides acceptance. A 6% cost with a clear explanation can be acceptable.
+- Keep output semantics constant while measuring an optimization. A faster run that loses
+  five caller links fails its functional contract regardless of time saved.
+
+## 5. Agent implementation rules
+
+Run from the assigned repository root after [worktree checks](../../../AGENTS.md#worktree-location).
+Use the local series log only. Lead owns builds and timing. A helper can check counts while no
+measurements are running. A fresh verifier checks the comparison independently. Use explicit
+model labels and disjoint responsibilities. No concurrent benchmark jobs, branch manipulation,
+commits, pushes or PR operations for this check. Follow the feature's halt rules. Stop an
+invalid comparison for missing inputs, changed sample revision, unequal selections, absent
+resource monitoring or missing parent binaries. Continue unaffected checks and report the gap.
+
+## 6. Acceptance criteria
+
+| ID | Observable result | Check |
+| --- | --- | --- |
+| P1 | Each pair identifies its two builds, identical input and configuration, execution order and limits. | Pair audit |
+| P2 | Raw times, peak RSS, byte counts, sample counts and stops are recorded, with both incremental and cumulative deltas. | Cost matrix |
+| P3 | Functional differences match only the step contract. IDs, request parity, member coverage and evidence remain intact. | Membership audit and the assigned step's named tests |
+| P4 | Large and doubled cases expose scaling, including isolated page and packet work. | Growth check |
+| P5 | Each signal has a cause or documented uncertainty and an action. A measured improvement, rejected experiment or reason no safe opportunity exists is recorded. | Cost review |
+| P6 | No tracked changes or target changes arise from measuring. | `git status --short` before and after in the assigned checkout and read-only target |
+
+## 7. Test strategy
+
+**Pair audit.** Build the base before editing, retain its executables and hashes privately, then
+build the candidate with identical Go toolchain and flags. Use `go build -o` with distinct
+private destinations for `./scan/cmd/scan` and `./agent/cmd/remediate`. Preserve the initial
+baseline for 06. For a sibling landing second repeat against current integration. Record OS,
+architecture, CPU, memory, power mode, browser, revision, exact arguments, target pin, read
+inventory, selecting entry IDs, workload counts and output mode. Keep application caches,
+background load and storage conditions comparable. Never time under the race detector.
+
+**Cost matrix.** Start with the cases in [design section 6](design.md#6-cost-and-acceptance-measurements).
+Reserve one owner-eligible, previously unused application before tuning. Check its pin and
+development history. Withhold it until integrated evaluation. Use each applicable lane below
+with a warm-up per binary and five pairs alternating which runs first. Use an OS process
+monitor with elapsed wall time and maximum resident set size. On macOS use `/usr/bin/time -l`
+and record RSS in bytes, on Linux `/usr/bin/time -v` and convert KiB to bytes. A separate
+live watchdog or operator monitor enforces stops. Post-run timing alone cannot enforce them.
+
+| Lane | Work to time separately | Record |
+| --- | --- | --- |
+| Scan | `scan --analyze --json --output-dir "" TARGET` with stdout to a private file | Elapsed, peak RSS and JSON bytes |
+| Bundle | `scan --analyze --run-manifest --output-dir OUTPUT TARGET` with a fresh destination | Elapsed including read-back, peak RSS, indented findings, HTML, SARIF and manifest bytes |
+| Text | `scan --analyze --output-dir "" TARGET` | End-to-end elapsed, RSS and stdout bytes, separate stderr |
+| Export | `scan --export-html FILE` and `scan --export-sarif FILE` separately on identical accepted bytes | Per-command time, RSS and output bytes |
+| Agent | `remediate scan-packet REQUEST` on the same entry selection, one item, a high-fan-out item and a valid batch | Version, time, RSS, bytes, items, memberships and omissions |
+| Page | Cold local open to first usable summary, route-to-card jump, expansion and return | Wall time per task, DOM nodes and heap where available, with and without script |
+
+Use a private inspection request with sorted entry IDs or work IDs from that capture. Report
+new v2 versus v1 as a migration comparison, separately from like-for-like v1. Never reuse
+work IDs across different byte streams. Use a monotonic timer for UI interactions, record
+the event that ends each timer, use the same browser profile and viewport, and time no
+network work. A blocked UI measurement is unmeasured. Identify unavailable lanes explicitly.
+
+**Membership audit.** Compare every use and finding by ID, status, entry and invocation,
+including grouped members. Verify protocol bytes on the step's local stub corpus. Reconcile
+report totals under the expected rule. Where source pins differ from older published samples,
+measure a fresh pair rather than treating historical figures as the base.
+
+**Growth check.** Use synthetic records owned by the feature tests. Compare 2,000 and 4,000
+entries at constant degree, then increase memberships per entry at fixed entry count. Include a
+single shared function, a sparse folder with many registrations and up to 100,000 records within
+the safety bounds. Count visits or allocations in the changed path and plot or tabulate time
+and bytes per record and per edge. Separate sort overhead. Investigate repeated source reads,
+per-entry rescans and materialized complements. A time ratio by itself cannot prove complexity.
+
+**Cost review.** For each metric show the five raw values, median, range, maximum observed
+RSS, exact artifact bytes and `100 × (candidate − base) / base`. Use absolute change when
+base is zero. Label a noisy improvement inconclusive if the paired direction reverses often
+or the effect disappears on repetition. Recheck signals against a same-build control. Record
+one of retain, optimize in this slice, defer with reason, or investigate further. Profile outside
+the timer. Try the smallest compatible improvement within scope and repeat the same comparison.
+Consider reusing the prepared presentation, interning definitions or skipping allocation of
+unselected places. Wider evidence compression stays separate.
+
+## 8. TDD entry point and execution sequence
+
+1. First exercise Pair audit on intentionally mismatched selection metadata. It must refuse a delta.
+2. Pin the inputs and capture the base. Store one row per build, sample, lane and repetition.
+3. Check membership before interpreting candidate costs. Run the paired matrix and growth check.
+4. Recheck improvements and overhead. Review differences with the verifier. After 06 compare
+   the final composition against the first base, including the held-out application.
+5. Attach aggregate results to the owning review. No production skeleton applies.
+
+Example of the reporting format, using illustrative values only.
+
+| Lane | Base median | Candidate median | Change | Interpretation |
+| --- | ---: | ---: | ---: | --- |
+| Packet time | 200 ms | 176 ms | −12% | Check equivalent membership and repeatability |
+| Peak RSS | 100 MiB | 106 MiB | +6% | Investigate allocation and explain the trade-off |
+
+## 9. Definition of done
+
+- [ ] Reading, standards, input pins, baselines and scope verified.
+- [ ] P1–P6 recorded with raw evidence and all limitations. Stopped cases remain visible.
+- [ ] Independent verifier agrees on comparability and all reported gains.
+- [ ] The owning step has the results and any open decision. Log is current.
+
+## 10. Open questions
+
+None on thresholds. Identify the reserved application and monitoring method at the baseline check.
+
+## 11. Run log protocol
+
+Use the ignored series log described in [implementation gates](README.md#implementation-gates).
+Read it and the feature contract before resuming. Append under 00 and the owning step with
+standards, decisions, phases, deviations, manual evidence locations, issues, recoveries, QA
+and verifier results. Never publish a raw capture.
+
+## 12. Agent implementation prompt
+
+```text
+Act as measurement lead in the assigned sibling worktree at its root. Read AGENTS.md,
+.zazz/specifications/report-shared-code-middleware/00-performance.md, its links, the
+assigned feature specification and the shared local series log. Follow section 5.
+Check baseline identity, standards, inputs and limits. Run the section 8 sequence offline.
+Serialize measurements. Use a helper only for disjoint evidence review. Keep the logs
+local. Produce comparable times, peak memory, sizes and an explanation of improvements
+and costs for the owning PR. Create no files in the tracked tree. Use an explicitly
+labelled fresh verifier with this prompt.
+“Read the measurement contract, aggregate rows and private evidence. Recompute deltas,
+check the selections, limits, noise and membership. Report PASS or FAIL per criterion,
+with evidence and corrections. Change nothing.”
+```
+
+## 13. Implementation and review change log
+
+2026-12-16 · Owner direction · Sections 4, 6 and 7 use 5% for investigation and require
+checking for improvements. The resource stops remain in force.

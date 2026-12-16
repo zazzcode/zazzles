@@ -1,0 +1,187 @@
+# Shared code in Code Scan results
+
+A reader should find the worst problem, see what affects one route and reach every recorded
+caller of a function. The repair Agent needs the same facts to plan work and check callers
+individually. [Research](research-scan-data.md) traces the current data. The [design](design.md)
+defines the contract for both audiences.
+
+All documents in this directory form **one documentation PR** from `report-shared-code-middleware`
+to `stage`. It includes no implementation. The owner approved the delivery shape on 2026-12-16.
+Implementation requires a later assignment. Only the owner merges.
+
+## Delivery order
+
+| Step | Part A · Scan data and repair Agent | Part B · What people see |
+| --- | --- | --- |
+| [00 · Performance](00-performance.md) | Establish cost before 01 and 02, repeat for every change and compare the integrated build with the original. | Measure opening and navigating the page and reading the exports. No product change. |
+| [01 · Settings](01-app-wide-settings.md) | Add normalized scope and proven project membership. Both readers validate. The packet still has its old shape. | Settings come first in HTML and text. Individual mounts stay local. |
+| [02 · Functions](02-functions.md) | Save one named definition and references from its uses. Both readers validate it. | JSON readers can identify the enclosing function. Existing pages and packets are unchanged by this step. |
+| [03 · Cards](03-shared-cards.md) | Compute homes in memory using the first two steps. Keep the saved shared rule at 1. | HTML and text show the three totals, cards, caller evidence and route links. |
+| [04 · Saved cards](04-saved-cards-and-sarif.md) | Rule 2 publishes the same memberships. Both readers reject broken references and incomplete cards. | SARIF groups across outcomes and preserves caller detail. HTML uses validated saved membership. |
+| [05 · Packet](05-agent-packet.md) | A v2 request brings homes, callers, scope and existing access facts into a compact response. Keep v1. | Installed guidance explains the evidence, limits and one-by-one checks. |
+| [06 · Middleware](06-middleware.md) | Rule 3 adds Express and Next.js registration facts and carries them into v2. | A route shows its recorded chain. Shared registrations link to callers and, where supported, folder comparisons. |
+| [07 · Further frameworks](07-other-frameworks.md) | Outline for Flask, Django and Symfony after 06. | Reuse the same route vocabulary after measuring coverage. |
+| [08 · Headers](08-security-headers.md) | Outline for a separate decision on missing header evidence after 01. | One qualified settings result where warranted, with unknown deployment behavior visible. |
+
+Read 01 and 02 as independent inputs. Settings are useful immediately. Definition identity solves
+the ambiguity of assigned functions. Let both land before 03 so it has one base. Exercise the
+projection before persisting it. This separates navigation review from compatibility review.
+05 consumes that index and upgrades the installed guidance once. Splitting access into an early
+packet would force a second migration. 06 then extends an established representation.
+07 and 08 need their own evidence and owner-approved contracts before any implementation.
+
+## Pull requests
+
+The first row is the entire current deliverable. [PR slices](../../standards/pr-slices.md#plan-the-slices-before-implementation)
+and [size settings](../../settings.yaml) apply per base. Estimates exclude fixtures. Steps 00,
+07 and 08 create no additional draft here. Performance evidence belongs with each measured PR.
+
+| Slice | Branch | Base | Est. counted | Requires | Boundary check | State of `stage` after merge |
+| --- | --- | --- | ---: | --- | --- | --- |
+| Documents | `report-shared-code-middleware` | `stage` | 12 | Owner review | Only this directory, links and lint | Design, contracts and measurement protocol only |
+| 01 | `report-settings` | `stage` | 29 | Documents and baseline | Scope round trip and request parity | Settings separated, rule 1 and packet v1 |
+| 02 | `report-functions` | `stage` | 27 | Documents and baseline | Four language forms, both readers | Definition references available independently of 01 |
+| 03 | `report-cards` | `stage` | 22 | 01 and 02 merged | ID partition and accessible links | New HTML and text, old JSON membership and SARIF |
+| 04 | `report-card-index` | `report-cards` | 26 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
+| 05 | `report-packet` | `report-card-index` | 19 | 04 | Old and compact packets, installed guidance | v2 available, no inferred middleware |
+| 06 | `report-middleware` | `report-packet` | 38 | 05 | Rule 3, old reports, uncertain chains | Both audiences get recorded middleware |
+
+01 owns the first optional findings additions. 02 owns separate fields on the same schema.
+Whichever sibling lands second reconciles shared schema, fixtures and reader hunks against
+updated `stage`. Run both suites together. 03 owns the evaluator, 04 its saved encoding,
+05 the v2 packet, 06 the middleware extension. Review the lower layer before stacking.
+If a parent has landed, base the child on updated `stage`. The single assigned lane is reused.
+Use [stack maintenance](../../docs/using-gh-stack.md#sync-versus-rebase) only for dependent work.
+Rebase unpublished children on the parent, then on `origin/stage` after it lands. For published
+branches merge the updated base into the feature branch. Never rewrite published history.
+Roll back dependents first, retaining readable historical captures. Never rewrite old bundles.
+
+```mermaid
+sequenceDiagram
+    participant A as Scanner
+    participant R as Report
+    participant V as Both readers
+    participant P as Repair Agent
+    A->>V: 01 scope and 02 function references
+    A->>R: 03 assign each record one home
+    R->>V: 04 publish rule 2 membership
+    V->>P: 05 compact packet by explicit request
+    A->>V: 06 rule 3 registrations
+    V->>R: Entry facts and links
+    V->>P: Definition and order when recorded
+```
+
+## Owner decisions
+
+| Decision | Consequence |
+| --- | --- |
+| 1 | Two distinct entries at the same operation constitute sharing. |
+| 2 | A card holds all shared problems at its place. |
+| 3 | Give a shared problem its full explanation once. Each route links with its own outcome. |
+| 4 | A known function is the card. Retain separate lines inside it. |
+| 5 | Present app-wide settings, shared code, then routes. |
+| 6 | Similar mistakes at different sites remain separate. |
+| 7 | Protected callers remain accessible, folded and labelled by claim. |
+| 8 | Missing security headers have a later outline after settings exist. |
+| 9 | The chosen examples guide structure. The shipped page must work without JavaScript. |
+| 10 | A directly openable file reached through one other page belongs with that page, with a direct-access note. |
+| 11 | A setting specific to one route stays there. |
+
+The owner asked for a separate measurement contract and for improvements where possible.
+**5% is an investigation signal.** There is no percentage veto. Preserve the independent
+resource stops in [00](00-performance.md). Prefer measured reductions in elapsed time and
+peak memory even when an earlier implementation would have been acceptable.
+
+## Resolutions and remaining limits
+
+| Question | Decision and reason |
+| --- | --- |
+| Save cards in 03? | Use one projection in 03 and publish it in 04. Each new wire field lands with both readers. |
+| Unknown function? | One operation per fallback card. A filename would collapse unrelated work. |
+| Groups of routes? | Put them under settings with their qualifier and proven members. Keep uncertain scope in a separate subsection with no effect attributed to callers. |
+| Several applications? | Partition by proven application root. Unknown ownership remains explicit. Never use the first invocation or `instance_id` as deployment proof. |
+| Pass-through helpers? | Attach value-path notes. Only an operation can earn a problem home. |
+| Existing shared list? | Replace its HTML section, retain the saved places and preserve wrapper facts and incoming links. |
+| SARIF continuity? | New status-independent problem key, compatible legacy keys only on unambiguous matches. Host-specific deduplication remains unverified. |
+| Partial selection? | Count only the selection. State the selection and skipped families even for an empty result. |
+| Middleware without problems? | Use folded factual lists. Registration alone gives no verdict. |
+| Two including pages? | Use the ordinary shared rule because there is no unique owner. |
+| One card, one repair? | A card coordinates work. Work IDs, evidence and verification stay individual. |
+| Packet compatibility? | Explicit v2 alongside v1. New data cannot fit the closed v1 schema without breaking existing clients. |
+| Version conflict? | 04 takes rule 2. 06 takes rule 3 and supersedes the unbuilt 06c contract. |
+| Neighbor lists and caps? | One roster per folder and bounded examples. Keep full membership in the report and state packet omissions. |
+
+### Corrections from the code
+
+At `93ccd381` the [traces](research-scan-data.md#1-where-does-each-fact-go) show why the
+design differs from a straightforward move of today's rows.
+
+- `wireConfiguration` passes the whole configuration object. New metadata goes beside it.
+  The approved 01 scope includes narrow producer edits. Scopes include environment keys.
+  The fourth Symfony setting describes a privileged scheduled job.
+- `groupSinks` also distinguishes configured logs and outbound proof. Types can overlap.
+  `notify` has 112 records across 42 routes. Totals in the examples count different things.
+  A historical row count is never a required count of new problems.
+- The Agent uses some access facts for validation. It loses them in projection. A Next.js
+  stage can already have an order. The order of a whole middleware chain is still unknown.
+- The existing packet repeats peers even without shared places. The published captures
+  differ from the development measurements. Use paired measurements, never subtract them.
+- `scan-inspect` consumes one capture. The other commands have distinct comparison,
+  relocation and verification roles. A report digest changes work IDs across captures.
+
+## Rules for every implementation
+
+1. Preserve entry, invocation, use and finding IDs for the same source, statuses, assessments,
+   strategies, evidence and exact model requests. Keep folds and links on disk. Compare
+   work IDs on the same bytes only. No new analysis decisions, paid requests or manifest keys.
+2. Keep the scanner's projection authoritative. Both readers validate new fields in the same
+   PR. Run a common mutation corpus and check native, legacy, absent, empty and future cases.
+   The Agent cannot import `scan/internal`. A malformed known rule never silently downgrades.
+3. Test with synthetic source and local stubs. Sample names and counts belong only to
+   independent acceptance measurements. Reserve one application unused during development
+   before changing code. Keep pinned sources read-only and results private. Do not infer a
+   judged split from unjudged output. Preserve original reports for replay.
+4. Use [00](00-performance.md) for every step, including an unchanged-output control.
+   Investigate avoidable work and report accepted costs. No evidence may be dropped for speed.
+5. Keep framework syntax in adapters. Coordinate overlapping adapter changes with the owner.
+   No adjacent cleanup, output refresh of published samples or broad evidence deduplication
+   ([issue 256](https://github.com/zazzcode/zazzles/issues/256)). These have separate risks and owners.
+
+## Implementation gates
+
+Each specification inherits this section. Start from the repository root. Read
+[orientation](../../docs/zazzles-agent-orientation.md#task-reading-paths),
+[entry rules](../../../AGENTS.md#worktree-location), [execution records](../../docs/agent-execution-discipline.md#execution-records)
+and the [standards index](../../standards/index.yaml). Resolve the one local log from the
+series slug `report-shared-code-middleware` and the execution-record convention. No tracker.
+Use [project preferences](../../standards/project-preferences.md#specifications-and-review),
+[scope hygiene](../../standards/spec-hygiene.md#scope-and-exclusions-are-explicit),
+[document links](../../standards/docs-hygiene.md#cross-document-linking),
+[package boundaries](../../standards/code-structure.md#1-package-layout),
+[testing](../../standards/testing.md#9-evidence-expected-on-a-pr),
+[scan contracts](../../standards/scan-design.md#saved-records-are-contracts) and
+[request isolation](../../standards/decision-model-requests.md#keep-proven-facts-in-the-record).
+
+**Parity.** Capture the parent's request bodies via the existing local HTTP stub on the
+same source and options. Compare by use ID and request purpose, including multiplicity and
+unsent records. Compare every original record and fold before reviewing additive fields.
+Run `TestArchitectureBaseline`, `TestSharedHelperBundle`, `TestStrategyCapture`,
+`TestSharedCodeCapture` and `TestOutboundComponentEvidenceParity` on affected scanner
+slices. Explain every changed byte class. Pin new projections separately. Preserve the
+predecessor fixture for compatibility. Do not rebaseline unexplained changes.
+
+**Scope.** Record the exact parent commit as `BASE`. Inspect `git diff --stat "$BASE" HEAD`,
+`git diff --check "$BASE" HEAD` and `git status --short`. Run `go run ./tools/prsize -base "$BASE"`
+and report counted, fixture and generated totals. Keep changes within the step's listed files.
+Verify the lower contract again on the combined tip.
+
+**Build and test.** Use [contributor verification](../../../docs/contributing.md#verification),
+including changed-file formatting, `gofmt -l audit agent scan cmd tools`, `go vet ./...`,
+`go build ./...`, `go test -race ./... -count=1` and the listed non-race follow-ups.
+Run `go run ./tools/mdlint -base "$BASE"` on committed changes. Record exact results,
+reviewed golden differences and measured before/after costs. No step hands off a failing gate.
+
+## Review record
+
+The review summary belongs here after the independent passes. The detailed working record
+stays local. Implementation reviews are separate.

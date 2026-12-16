@@ -419,7 +419,7 @@ import and asks two questions that name no driver method (`langjs/package_origin
 ### 26. Account flows
 
 An answer that tells whether an account exists: JavaScript only with an ORM finder, Python none. Weak recovery: PHP only
-(`judge/account.go:70`).
+(`judge/account.go:65-75`).
 
 ### 27. The reply of another service
 
@@ -497,6 +497,9 @@ const Note = sequelize.define('Note', { body: DataTypes.STRING });   // Note.des
 The same handlers with `class Note extends Model` and `Note.init(...)` give authorization and mass assignment records. The model
 identity accepts a class or `mongoose.model(...)` (`langjs/xss_storage.go:268-343`), not a model returned by another call. The general
 model reading of [15](package-2-records-and-access/15-record-operations.md) covers both forms.
+
+The same loss without `define`: a class model that another file loads with `require` (`module.exports = User`) gives no such record
+either, while the same model through an ES `import` does (lead, 2026-12-15). 15 needs a test row for each way to load a model.
 
 ## Not in this plan
 

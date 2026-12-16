@@ -33,7 +33,7 @@ the library, or another module of the project.
 
 ## 4. Cost and bounds
 
-References are values and cost what values cost. A reference that is followed into code today's walk does not enter spends from the reserve of the budget (`MayFollow`). The superclass step: 8 levels. The existing backwards search stays for database packages until [15](15-record-operations.md) replaces it; its scan time is the base to beat. At most 0 to 8 more requests for a typical application.
+References are values and cost what values cost. A reference that is followed into code today's walk does not enter spends from the allowance of 03. The superclass step: 8 levels. The existing backwards search stays for database packages until [15](15-record-operations.md) replaces it; its scan time is the base to beat. At most 0 to 8 more requests for a typical application.
 
 ## 5. Tests and acceptance
 

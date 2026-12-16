@@ -16,7 +16,7 @@ A lookup of an account that answers differently when the account exists, and a r
 3. A lookup that also compares a credential is a login, not a lookup. A login that answers "no such user" and "wrong password" differently is a lookup with two sides, if both answers come from the same statement's result.
 4. **Recovery**: a value that the project stores or sends as a secret: its source and strength, defined by the language (`Math.random`, `random`, `rand`, `uniqid`, time, a digest of known values, against `crypto.randomBytes`, `secrets`, `random_bytes`). A secret is proven by use: it is compared with a request value before a change of a credential field.
    Delivery: `mail()` and Symfony Mailer of today; any other package call that receives the secret and a value that the code also uses as an address of the account is a delivery with unknown transport, capped at Review. No list of mail packages is written.
-5. **Questions and policy** of today, for all. `accountContractOK` (`judge/account.go:70`) accepts a neutral `secret-delivery-v1` for records without a mail contract.
+5. **Questions and policy** of today, for all. `accountContractOK` (`judge/account.go:65-75`) accepts a neutral `secret-delivery-v1` for records without a mail contract.
 
 ## 3. Cost
 

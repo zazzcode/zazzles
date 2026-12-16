@@ -34,10 +34,10 @@ package.
 
 | Package | Goal | Specifications | Pull requests | Paid requests, at most |
 | --- | --- | --- | ---: | ---: |
-| [1 Following code](package-1-following-code/README.md) | Records that vanish today because the scanner stops reading: choice statements, callbacks, loops, objects, helpers, entries registered in a function or another module, scan time | 02 to 09, 11, 13 | 12, and 13c when the owner's Django sample exists | 840 |
+| [1 Following code](package-1-following-code/README.md) | Records that vanish today because the scanner stops reading: choice statements, callbacks, loops, objects, helpers, entries registered in a function or another module, scan time | 02 to 09, 11, 13 | 13 | 800 |
 | [2 Records and access](package-2-records-and-access/README.md) | Who may act on a record that the request chooses, for any store and any library | 12, 14 to 18, 29 | 5, and 2 result pages of experiments | 1,000 |
 | [3 Check families](package-3-check-families/README.md) | The families that Python lacks, and the same rule in all three languages | 19 to 26, 28 | 9 | 810 |
-| [Standalone fixes](standalone-fixes.md) | Small fixes; some are needed before package 1 | S2 to S10 | 8, if none is done before | 140 |
+| [Standalone fixes](standalone-fixes.md) | Small fixes; some are needed before package 1 | S2 to S12 | 10, if none is done before | 180 |
 | [Final validation](90-final-validation.md) | All sample applications, two unseen ones, refreshed samples | 90 | 3 documents | 1,200 to 2,500 |
 
 Order: the standalone fixes that a package needs, then 1, 2 and 3. The experiments of package 2 (17 and 29) change no scanner file and
@@ -53,10 +53,13 @@ may run while package 1 is built, once the owner approves their counts. Each pac
 | 04 section 4.4, one rule for limits in PHP deserialization | It moves records toward Protected and is unrelated to visible stops | Pattern 37, under "not in this plan" |
 | 16 moved from package 1 to package 2 | Its facts are read only by 17 and 18. In package 1 it would ship a saved field that nothing reads | Nothing |
 | The "nothing found" notice of 13 | It stands alone and is small | [S9](standalone-fixes.md#s9-a-web-project-without-entries-says-so) |
+| 13c, Django, out of package 1 | It waits for the owner's Django sample application | Open after the plan; 13 section 7 describes it |
+| 06b section 4.5 split into 06c | A change of its own: four producers read followed functions | Nothing |
+| The table of the earlier session's fix queue | Its items are now in the specifications and standalone fixes | Nothing |
 
-Together: 26 pull requests in the packages and 2,650 paid requests during their work, against 27 and 2,940 in the first draft. One
-more pull request (13c) waits for the owner's Django sample; it is counted in the 2,650. The standalone fixes add at most 8 pull requests
-and 140 paid requests; two of them (S9 and S10) are new, from the review and the docs audit.
+Together: 27 pull requests in the packages and 2,610 paid requests during their work, against 27 and 2,940 in the first draft. The
+standalone fixes add at most 10 pull requests and 180 paid requests; four of them (S9 to S12) are new, from the reviews, the docs audit
+and the lead.
 
 ## Go or decision model?
 
@@ -89,35 +92,18 @@ Each package README has its own decisions. These hold for the whole plan.
 
 | # | Decision | Recommendation |
 | --- | --- | --- |
-| 1 | Approve the split into three packages, the cuts above, and paid checks of at most 2,790 requests during the work (2,650 in the packages, 140 in standalone fixes), each specification under its own cap. The final validation (90) needs its own approval | Yes |
+| 1 | Approve the split into three packages, the cuts above, and paid checks of at most 2,790 requests during the work (2,610 in the packages, 180 in standalone fixes), each specification under its own cap. The final validation (90) needs its own approval | Yes |
 | 2 | Records of an unknown framework or library stop at Review | Yes. The source cannot show which value is request data |
 | 3 | Remove old framework code inside a package, once the comparison shows no loss | Yes. Otherwise both ways must be kept up |
 | 4 | One or two worktrees for each package | One: the repository rules want no extra worktree for steps of one task. Finish lane A of a wave, then lane B. Two lanes at once save time and need the owner's word |
 | 5 | Publish the report of vulnerable-python-app without a licence | No, unless its author agrees ([90](90-final-validation.md#6-published-samples)) |
 
-## The fix queue of the earlier session
-
-| Queue item | Where now |
-| --- | --- |
-| 1 module calls | Merged (pull request 231) |
-| 1b output of unmodeled queries | [09](package-1-following-code/09-helper-results.md) |
-| 1c work budget | [03](package-1-following-code/03-work-budget.md) |
-| 2 password rule, 3 route chains, 6 WSGI, 8 PHP joins, 10 `compile`, 11 manifest | [Standalone fixes](standalone-fixes.md); the earlier session may finish some |
-| 3a `switch` and `match`; 12 evidence for each path | [05](package-1-following-code/05-branch-paths.md); the evidence part is cut |
-| 4 Python helper depth and functions as arguments | [04](package-1-following-code/04-visible-stops.md), [06](package-1-following-code/06-functions-and-elements.md) |
-| 5 inline callbacks, issue 224 | [06](package-1-following-code/06-functions-and-elements.md), [08](package-1-following-code/08-standard-operations.md) |
-| 7 `await import` | [12](package-2-records-and-access/12-operation-names.md) |
-| 9 URL attributes and browser values | [28](package-3-check-families/28-browser-values.md) |
-| 10, second half: filter and select from a list | [11](package-1-following-code/11-fixed-choices.md) |
-| Language parity, one family each | Packages 2 and 3 |
-| Evidence wording: file names; sanitizers; SQL operands in PHP | [26](package-3-check-families/26-file-name-controls.md); sanitizers cut; SQL operands stay separate |
-
 ## Risks
 
 | Risk | Answer |
 | --- | --- |
-| A safe-looking conclusion from code that was half read | Contract rule 1.2, tested with the change off and on. The five exceptions have their own paid checks |
-| Scan time | 03 comes first. Two tiers keep today's walk whole. Each specification and each package has a time limit |
+| A safe-looking conclusion from code that was half read | Contract rule 1.2 and its table of every step that could drop or settle something, tested with the change off and on |
+| Scan time | 03 comes first. Two counters keep today's walk whole. Each specification and each package has a time limit |
 | Too many new Review records | Counts are limited in each specification and reported. Records are not hidden |
 | An experiment fails | The record still shows, with the facts and without a request |
 | A request change moves other answers | A new protocol for each changed record; unchanged requests keep their bytes; neutral control |
@@ -130,3 +116,4 @@ Each package README has its own decisions. These hold for the whole plan.
 - 2026-12-15 · Review 1 applied: split into three packages; two budget tiers; exceptions to "following only adds" listed with their
   own pass rules; 16 writes a new field; 20 before 19; 10 and 27 cut; one general rule for Python entries; gaps of the docs audit
   added (URL fetches in plain PHP, models declared by a call, Bottle decorators).
+- 2026-12-15 · Review 2: two counters; a table of every step that could settle or drop something; 13c after the plan; 06c; S11 and S12.

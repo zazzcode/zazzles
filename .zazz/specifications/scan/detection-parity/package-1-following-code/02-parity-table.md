@@ -40,8 +40,9 @@ script outside the repository; a separate session cannot rely on it.
 3. **Not a form.** A form that a language lacks is a row in a second small list with its reason: PHP has no promise, Python has no
    fallthrough. The test fails when a pattern has neither rows nor a reason for a language.
 4. **First content.** Rows of patterns 1 to 9, 12 to 15, 29, 38 and 39 from the catalog's examples, each with a safe and an unclear
-   case. Pattern 11 gets rows with at most 16 optional filters, which finish today in every language; the hostile sizes belong to
-   [03](03-work-budget.md). Later specifications add the rows of their own patterns.
+   case. Pattern 11 gets rows of the `if` form with at most 16 optional filters, which finish today in every language. Other forms
+   take up to 12 seconds at 16 today (`try`, a loop, an unresolved call before unrelated `if`; see the table of
+   [03](03-work-budget.md#measured-today)); they and the hostile sizes belong to 03. Later specifications add the rows of their own patterns.
 5. **Register of specific entries.** `scan/internal/analysispacks/testdata/specific_entries.json` holds the table of
    [specific code](../specific-code.md): purpose, language, name, file, the literal that names it, and the reason to stay or the
    specification that replaces it. The header holds the total. Only the test reads the file; it is not part of the scanner.
@@ -92,7 +93,7 @@ script outside the repository; a separate session cannot rely on it.
 | --- | --- | --- |
 | AC-1 | Every pattern of section 4.4 has rows or a written reason for each of the three languages | `TestParityTableIsComplete` |
 | AC-2 | Today's results equal the `now` values; a wrong value fails with pattern, form and language in the message | `TestParity`, `TestParityRowMismatch` |
-| AC-3 | Each row finishes in under 5 seconds on today's scanner, pattern 11 included | `TestParity` with a per-row deadline in the helper; the pull request lists the slowest ten rows |
+| AC-3 | The pull request lists the slowest ten rows with their times; no test asserts on time ([testing, section 6](../../../../standards/testing.md#6-concurrency)). From 03 on, each row also asserts a step bound | Pull request; step assertions added by 03 |
 | AC-4 | `recorddiff` reports lost, new and changed records and exits with 1 on a loss: equal reports, one lost, one new, one changed field, a moved line with equal span text, a folded validation record, two records with equal keys, an unreadable file | `tools/recorddiff` tests |
 | AC-5 | The register holds every name the test of 4.5 finds, and its total matches | `TestSpecificEntries` |
 | AC-6 | Invented names do not occur in scanner code | `TestInventedNames` |
@@ -115,3 +116,4 @@ Changing what the scanner finds. Judged comparisons.
 
 - 2026-12-15 · Drafted.
 - 2026-12-15 · Review 1: pattern 11 rows limited to 16 filters; how the register test finds names; criteria in order.
+- 2026-12-15 · Review 2: no assertion on time.

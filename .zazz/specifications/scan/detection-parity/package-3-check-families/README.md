@@ -15,7 +15,7 @@ facts of packages 1 and 2. No new kind of check is added.
 | # | Specification | Branch | Base | Est. files | Needs | Paid, at most | Boundary check |
 | --- | --- | --- | --- | ---: | --- | ---: | --- |
 | 23 | [Document databases](23-document-databases.md) | `scan-document-databases` | `stage` | 24 | 12, 15 | 120 | JavaScript requests equal |
-| 22 | [Settings](22-settings.md) | `scan-settings` | 23 | 36 | 16 | 60 | PHP requests equal |
+| 22 | [Settings](22-settings.md) | `scan-settings` | 23 | 32 | 16, S11 | 60 | PHP requests equal |
 | 20 | [Credential storage](20-credential-storage.md) | `scan-credential-storage` | 22 | 26 | 14, 15, S2 | 60 | Hint only stays Review |
 | 19 | [Field writes](19-field-writes.md) | `scan-field-writes` | 20 | 30 | 15, 20, result of 17 B | 120 | Register goes down |
 | 21 | [State exposure](21-state-exposure.md) | `scan-state-exposure` | 19 | 32 | 15, 20 | 80 | Old requests equal |

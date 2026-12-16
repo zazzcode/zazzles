@@ -1,7 +1,8 @@
 # 06 Elements of collections, and functions as values
 
-Two pull requests. **06a** `scan-loop-elements`, base `scan-branch-paths`, package 1, wave 3, lane A: section 4.1. **06b**
-`scan-function-values`, base `scan-visible-stops`, wave 4: sections 4.2 to 4.6. Patterns 3 and 2, and the callback part of Zazzles
+Three pull requests. **06a** `scan-loop-elements`, base `scan-handler-registration` (after 05 and 13a), package 1, wave 3, lane A:
+section 4.1. **06b** `scan-function-values`, base `scan-visible-stops`, wave 4: sections 4.2, 4.3, 4.4 and 4.6. **06c**
+`scan-callback-producers`, base `scan-function-values`, wave 4: section 4.5. Patterns 3 and 2, and the callback part of Zazzles
 issue 224. Parent: [package 1](README.md) · [shared contract](../contract.md)
 
 ## 1. Capability
@@ -33,7 +34,7 @@ Code: `langjs/flow.go:209-245,785-791,1055-1080,1468-1517`, `langjs/helper_flow.
   `enumerate(v)` give pairs of key or index and element when the loop takes them apart.
 - The body of a loop is read as today: once, with the loop gap, joined with the state before it. A value that a later round gives to an
   earlier statement is found by a second reading when, and only when, the body assigns a name that it read before. Never more than two
-  readings. The second reading is new following: it runs only while `MayFollow` of [03](03-work-budget.md) is true; otherwise today's
+  readings. The second reading is new following: it runs only inside a followed region of [03](03-work-budget.md), while the allowance lasts; otherwise today's
   single reading stands.
 - Comprehension: bind first, then the conditions, then the result expression. The gap `python_comprehension_unresolved` stays until
   [11](11-fixed-choices.md) reads its conditions.
@@ -51,7 +52,7 @@ Code: `langjs/flow.go:209-245,785-791,1055-1080,1468-1517`, `langjs/helper_flow.
 - A callable is never a source. Passing it does not make a value cleaner.
 - **Outer variables** are read when the function runs. The captured environment is the state at the place of writing joined with the
   state at the end of the function that declares them. A variable that is never reassigned needs no join.
-- Entering a callable body is new following: only while `MayFollow` is true; otherwise a stop `function_value` or `work_limit`.
+- Entering a callable body is new following: only while the allowance of 03 lasts; otherwise a stop `function_value` or `work_limit`.
 
 ### 4.3 Calling it
 
@@ -87,12 +88,14 @@ One neutral table in `parse`, and one binding in each language:
 - The settled value of `then` is the awaited value of its receiver, with today's rules for `await`. If the receiver is unknown, the gap
   `async_result_unresolved` stays.
 
-### 4.5 The families that walk syntax
+### 4.5 The families that walk syntax (06c)
 
 Some JavaScript producers look only at calls written directly in the handler (`langjs/authorization.go:88-91`). The flow keeps the list
 of functions it entered for an entry, with the position that led there. The producers of authorization, mass assignment, exposure and
 enumeration look at the handler and at these functions. A value that such a producer needs, such as the selector, comes from the
 parameters as the flow bound them. Where the producer cannot connect them, it records with `unknown` and a gap, never with a guess.
+A guard that such a producer finds inside a followed function is added only to new records; records of today keep their guards and
+facts.
 
 ### 4.6 What must not happen
 
@@ -106,8 +109,8 @@ parameters as the flow bound them. Where the producer cannot connect them, it re
 
 | Walk | Cost | Bound | At the bound |
 | --- | --- | --- | --- |
-| Second reading of a loop body (06a) | the body once more | 2 readings; `MayFollow` | today's result |
-| Body of a callable (06b) | its nodes, once for each call that enters it | `MayFollow`, the helper call limit, depth 8; a callable is not entered while it runs | stop record `function_value` or `work_limit` with the operations behind it |
+| Second reading of a loop body (06a) | the body once more | 2 readings; the allowance | today's result |
+| Body of a callable (06b) | its nodes, once for each call that enters it | the allowance, the helper call limit, depth 8; a callable is not entered while it runs | stop record `function_value` or `work_limit` with the operations behind it |
 | Joined callables | one walk each | 8 | the first 8 by position; stop record |
 | Captured environment | one copy of the names the function uses | names used in the body | none |
 
@@ -118,10 +121,10 @@ request gives the count for each application.
 ## 6. Code places
 
 06a: `langjs/flow.go` (loops), `langpy/control.go`, `langpy/values.go` (comprehension). 06b: `parse/callable_contract.go` (new: the
-neutral table), `langjs/callable_value.go`, `langjs/callback_flow.go` (new; `flow.go` hands over), `langjs/authorization.go`,
-`mass_assignment.go`, `exposure.go`, `enumeration.go` (list of functions); `langpy/callable_value.go` (new), `calls.go`, `control.go`,
-`values.go`; `langphp/callable_value.go` (new), `calls.go`, `control.go`. The continuation code in `langjs/flow.go:1468-1517` moves into
-the new file.
+neutral table), `langjs/callable_value.go`, `langjs/callback_flow.go` (new; `flow.go` hands over); `langpy/callable_value.go` (new),
+`calls.go`, `control.go`, `values.go`; `langphp/callable_value.go` (new), `calls.go`, `control.go`. The continuation code in
+`langjs/flow.go:1468-1517` moves into the new file. 06c: `langjs/authorization.go`, `mass_assignment.go`, `exposure.go`,
+`enumeration.go`, and the list of entered functions in `langjs/flow.go`.
 
 ## 7. Tests
 
@@ -130,7 +133,7 @@ For JavaScript, Python and PHP, with command, SQL text, file read, output and a 
 | Form | Pull request | Case |
 | --- | --- | --- |
 | Loop over a literal list, over a request list, over entries; comprehension with a condition, nested comprehension | 06a | safe, vulnerable |
-| A loop body that reads a name it assigns later; the same with the reserve used up | 06a | vulnerable; today's result |
+| A loop body that reads a name it assigns later; the same with the allowance used up | 06a | vulnerable; today's result |
 | Inline function with expression body and with block body; a named function; a function in a variable; a function declared after its use | 06b | vulnerable |
 | Element parameter taken apart, index parameter, nested callbacks, callback in a callback that uses the outer element | 06b | vulnerable |
 | A captured variable, reassigned after the function was written, and before | 06b | vulnerable, and the safe twin with a constant |
@@ -152,14 +155,14 @@ reassigned callbacks that keep their limit. These criteria are rows of this tabl
 | AC-1 | 06a: rows of pattern 3 have no `now`. 06b: rows of pattern 2 have no `now` | `TestParity` |
 | AC-2 | No record is lost. 06a: a record that gained sources keeps all earlier sources and gaps, and each one is listed. 06b: operand facts of existing records are equal | Test with the change off and on, `recorddiff` |
 | AC-3 | Records of a callback with an unknown caller are never Protected | Judge test with stubbed answers |
-| AC-4 | The four producers of 4.5 find an operation inside a followed callback and leave one outside it alone | Package tests |
-| AC-5 | Steps, times and sizes of the [contract](../contract.md#2-performance) hold; the largest entry stays under half the budget | Step tests, offline comparison |
+| AC-4 | 06c: the four producers of 4.5 find an operation inside a followed callback and leave one outside it alone; guards of records of today are unchanged | Package tests, `recorddiff` |
+| AC-5 | Steps, times and sizes of the [contract](../contract.md#2-performance) hold; the allowance of 03 is not used up on any saved application | Step tests, offline comparison |
 | AC-6 | The inline callback criteria of issue 224 are met and marked in the pull request | Review |
 
 ## 9. Measurement
 
-06a: new records and records whose sources grew, at most 30 requests, standard pass rule. 06b: new records, at most 50 requests,
-standard pass rule. Records that leave Review because a callback was read are measured with the before and after run of
+06a: new records and records whose sources grew, at most 30 requests. 06b: new records, at most 35 requests. 06c: new records, at
+most 15 requests. Each with the standard pass rule. Records that leave Review because a callback was read are measured with the before and after run of
 [08](08-standard-operations.md), since issue 224 asks for one measurement of both parts.
 
 ## 10. Documents
@@ -180,10 +183,11 @@ inside a callback protects ([11](11-fixed-choices.md)).
 
 ## 13. Size
 
-06a about 14 counted files, 06b about 24.
+06a about 14 counted files, 06b about 18, 06c about 12.
 
 ## 14. Change log
 
 - 2026-12-15 · Drafted.
 - 2026-12-15 · Review 1: split into 06a (elements) and 06b (functions); grown records listed and judged; new reading spends from the
   reserve.
+- 2026-12-15 · Review 2: 4.5 split into 06c; 06a after 13a, because both edit `langpy/values.go`.

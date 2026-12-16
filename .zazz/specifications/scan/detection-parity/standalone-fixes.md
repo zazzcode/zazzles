@@ -19,15 +19,17 @@ package.
 | S8 | Run manifest over its size limit | 90 | 0 | May be done before a package starts; check stage |
 | S9 | A web project without entries says so | none | 0 | Open |
 | S10 | URL fetches by functions of PHP in every project | none | 30 | Open |
+| S11 | Deployment files read in every project | 22 | 20 | Open |
+| S12 | JavaScript: a member of `module.exports` that is replaced later | none | 20 | Open |
 
 S4 is not used: the helper depth in Python is owned by [04](package-1-following-code/04-visible-stops.md). Paid total, if all are open:
-140.
+180.
 
 ## S2 Password record protected against its own facts
 
 `judge/account.go:193-196` makes a password record Protected whenever the model answers "not a password", with any probability, also
 when the record rests on a hasher setting or a hasher class. A weak hasher that is in use could be cleared. It happened: in
-the first scan round the `md5` hasher of vuln-symfony (`config/packages/security.yaml:5`, basis `configuration`) was Protected. The
+the first scan round the `md5` hasher of a sample application (basis `configuration`) was Protected. The
 same rule stands in both saved-report readers (`analysis/saved_protection.go:99`, `agent/internal/codescan/wire_protection.go:277`).
 
 - For the bases `configuration` and `hasher_class`, the answer `not_password` is a contradiction and the record stays in Review.
@@ -92,10 +94,11 @@ cannot use it.
 
 Taken from 13 on review. An empty report of a web project looks clean today.
 
-- If the project imports a package that has a framework line or a connector, or a registration form of
-  [13](package-1-following-code/13-handler-registration.md#41-a-registration) appears, and no entry came out, the report says so at the
+- If the project imports a package that today's entry readers recognize (the receivers and adapters in `langpy/routes.go:37-117`,
+  `langpy/entry_adapters.go`, the JavaScript connectors in `langjs/routes.go`, `next_*.go`, `node_http.go`) and no entry came out, the report says so at the
   top, with the positions of the imports or forms. The text and JSON outputs carry the same notice.
 - A project without such imports or forms shows no notice.
+- It reads only what exists today, so it may run before package 1. When 13a adds framework lines, the lines join this check.
 - Tests: a Flask project whose application is built in a function (no entry today: notice), a Flask project at module level (entries:
   no notice), a library without a web package (no notice). No record and no request changes.
 
@@ -112,6 +115,38 @@ address give an SSRF record only in Symfony projects: `symfonyURLBuiltin` return
   fixed address with a request value only in the path; a local file path. Pass: SSRF records for the first three, none for a local path.
 - Paid check: the new records, at most 30 requests, standard pass rule.
 - The SSRF coverage page stops saying "Symfony projects".
+
+## S11 Deployment files read in every project
+
+Dockerfile, Apache, nginx, cron and deployed environment files are read only when the scan includes PHP files: `finishConfiguration`
+(`langphp/configuration.go:17-32`) is called by the PHP runner (`langphp/modules.go:455`). A JavaScript project with nginx
+`autoindex on` gives no configuration record and no gap; the same file beside any PHP file gives one (lead, seven projects,
+2026-12-15).
+
+- The deployment readers (`scan/internal/deployconf`) run once for each project from the pipeline, whatever the languages.
+- **Entry.** A record goes under the first entry whose file lies under the deployment file's directory, else under the first entry of
+  the report, as `configEntry` does today (`langphp/configuration.go:73-88`); with no entry, the gap `configuration_entry_missing`, as
+  today. Record IDs name the file, line and check (`use:configuration:<file>:<line>:<check>`), so PHP records keep their IDs and
+  requests.
+- Tests: a JavaScript, a Python and a PHP project, each with a Dockerfile and an nginx file; a project with no entry. Pass: the same
+  checks in all three; PHP records and requests byte-identical (`recorddiff --requests`).
+- Paid check: the new records, at most 20 requests, standard pass rule. [22](package-3-check-families/22-settings.md) builds on it.
+
+## S12 JavaScript: a member of `module.exports` that is replaced later
+
+After `module.exports = { run }`, a top-level `exports.run = safe` still counts as the last write (`langjs/commonjs.go:85-86`),
+although the `exports` name now holds an object that is no longer exported. The flow into the real `run` is lost.
+
+- After `module.exports = <value>` at the top level, a write to `exports.<name>` no longer changes the module's exports, unless the code
+  assigned `exports = module.exports` again.
+- Records that came only from following the dead write are a named loss: each is listed in the pull request. Records of the real
+  function are added.
+- Tests: the order `module.exports` then `exports.x`, the reverse order, `exports = module.exports = {...}`, and an ES module.
+- **Also here: a member replaced where the reader does not look.** For `module.exports = { run: function ... }` the reader follows the
+  first function, also when a function of the module, another name of the object (`const m = module.exports; m.run = ...`) or the
+  calling module replaces it later. The new function is not read and no gap is written (lead, 2026-12-15). Follow the members of the
+  literal and of such writes as alternatives; where a write cannot be resolved, keep the broad result and write a gap.
+- Paid check: new and changed records, at most 20 requests, standard pass rule.
 
 ## Known misses without a plan
 

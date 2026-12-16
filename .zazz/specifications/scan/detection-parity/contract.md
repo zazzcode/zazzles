@@ -19,16 +19,10 @@ Every specification in this plan follows these rules. A specification states onl
    earlier record stays, with the same or more sources and its gaps, and none moves closer to Protected. A call that is followed for
    the first time keeps the value it had while it was not followed; only what happens inside it is added. Where a specification
    could make a value better known, it keeps today's result and adds to it.
-   The only exceptions are listed in the table below. Each has its own pass rule, its own paid check and the owner's approval in the
-   decisions of its package. Nothing else may make a value better known, remove a source or move a status toward Protected.
-
-   | Exception | Package | What it may do |
-   | --- | --- | --- |
-   | [08](package-1-following-code/08-standard-operations.md) standard functions | 1 | Give a read standard function a known result and remove its gap |
-   | [11](package-1-following-code/11-fixed-choices.md) fixed choices | 1 | Remove a request source from a value that can only be a listed literal |
-   | [25](package-3-check-families/25-service-replies.md) service replies | 3 | Cap a path whose only source is a reply from a fixed address at Review |
-   | [26](package-3-check-families/26-file-name-controls.md) file name controls | 3 | Add a guard that can lead to Protected |
-   | [28](package-3-check-families/28-browser-values.md) media attributes | 3 | Set a record on an attribute that runs no script to not applicable |
+   Every step of this plan that could make a value better known, drop a source, rename an ID or remove a record is in the table of
+   [section 9](#9-steps-that-could-settle-or-drop-something). A step marked **exception** needs its own pass rule, its own paid check
+   and the owner's approval in the decisions of its package. A step marked **named loss** is accepted by `recorddiff` only in the form
+   the table names. Nothing else may make a value better known, remove a source, rename an ID or move a status toward Protected.
 
 3. **Known safe forms only.** A rule lists forms whose effect the language or a verified contract defines. Everything else is unknown.
    No rule lists dangerous shapes.
@@ -53,8 +47,8 @@ is merged.
 | Rule | Value |
 | --- | --- |
 | Work counter | Every evaluated syntax node, joined field and copied dependency or evidence item spends one step of the entry's budget |
-| Two tiers | Code that the scanner walks today spends from the budget and is never cut by later work. New following, added by a later specification, may start only while the steps used are below the budget minus a reserve of half the budget. Otherwise the new code is not entered, the call keeps today's value, and the entry gets an `unfollowed` stop (from 04 on) |
-| Headroom | Each later specification reports the largest number of steps of any entry on all saved applications. It stays under half the budget |
+| Two counters | Code that the scanner walks today has the whole budget and is never cut by later work. New following, from all later specifications together, spends from one shared allowance of half the budget, also for every step inside the code it enters. When the allowance is used up, the followed code stops, the call keeps today's value, and the entry gets an `unfollowed` stop (from 04 on) |
+| Headroom | Each later specification reports, for all saved applications, the largest number of steps of today's walk and of the allowance for any entry. The allowance is not used up on any saved application |
 | Values | At most 64 dependencies, 64 different gaps and 128 different evidence items for one value. Equal items are kept once |
 | Joins | All arms of one statement join once. A join never copies a list without removing equal items |
 | Walks | Each specification names the cost of every new walk in nodes, calls or arms, its bound, and what happens at the bound |
@@ -90,9 +84,9 @@ Before the review, and again after the last fix:
 1. Build the scanner from the parent commit and from the head.
 2. Scan all saved applications without a model. Compare with `tools/recorddiff` of [02](package-1-following-code/02-parity-table.md):
    lost, new, changed.
-3. **No record may be lost.** The only accepted losses are the ones a specification names in advance: a field validation record whose
-   field now reaches a query that names it, and the losses of the exceptions in rule 1.2. Each new and changed record is grouped by
-   cause and explained.
+3. **No record may be lost.** The only accepted losses are a field validation record whose field now reaches a query that names it,
+   and the exceptions and named losses of [section 9](#9-steps-that-could-settle-or-drop-something). Each new and changed record is
+   grouped by cause and explained.
 4. Request digests of families and languages that the specification does not touch are equal.
 5. Report steps, scan time and request sizes against section 2.
 
@@ -153,3 +147,45 @@ and [measuring a change to a request](../../../standards/decision-model-requests
 
 A reader who finds that a cited line says something else opens the line, corrects the specification in place and adds a dated line to
 its change log. A correction that changes behavior, limits or a pass rule goes to the owner first.
+
+## 9. Steps that could settle or drop something
+
+Every specification was read once with one question: which step could make a value better known, drop a source, rename an ID or
+remove a record? "Equal only" means that old code is replaced only where the offline comparison shows equal records and requests;
+otherwise the old code stays.
+
+| Spec | Step | Handling |
+| --- | --- | --- |
+| 02 | none (tests and a tool) | |
+| 03 | Equal gaps and evidence kept once: request bytes change, no source is dropped | counted; paid check of 03 |
+| 03 | At most 64 different gaps on a value: later gaps fold into `gap_limit`, which blocks Protected | named loss: folded gaps |
+| 03 | Today's walk uses up the whole budget: records inside helpers called after the stop are lost | named loss: hostile code only, entry gap `work_limit` |
+| 04 | Calls that today's walk does not enter (depth, call count) | none: they keep today's value |
+| 05 | The state before the statement leaves the join when a default exists | none: only in Python, where today's walk keeps no such state |
+| 05 | Code after arms that all leave | none: it keeps today's state |
+| 06a, 06b | Loop elements and callback bodies | none: sources only grow |
+| 06c | Guards found inside followed functions | none: added only to new records |
+| 06b, 07 | Mongoose callbacks (`modelCallback`), the database alias path (`noteStoreAlias`) removed | equal only |
+| 07 | A field overwritten with a constant | none: a read gives today's result plus the field |
+| 08 | Read standard functions get a known result and lose their gap; the shape rule | **exception** |
+| 09 | none (marks only add) | |
+| 11 | A value that can only be a listed literal loses its request source; the tested value of PHP `match` stops being a source | **exception** |
+| 12 | A local module with a package's name is no longer that package: records it gave are removed | named loss: each listed with its module |
+| 12 | Comparison of callee text replaced by references | equal only |
+| 13a | Entries whose path or verb is wrong today get the right one (Django `include`, Bottle verb text): entry name, IDs and requests change | **exception** and named loss: matched by handler position, records equal apart from IDs |
+| 13a | Today's readers replaced by the general rule | equal only |
+| 13b | none (new entries in Review) | |
+| 14, 15, 16 | none (no record and no request changes) | |
+| 17, 29 | none (no scanner change) | |
+| 18 | Old recognizers of record access replaced by the general operation | equal only; a record that moves to `record-access-v1` keeps its old contract unless the paid check of 18 passes |
+| 19, 20, 21, 22, 24 | ORM lists, model setters, whole-argument and ORM response readers, cookie readers, finder lists replaced | equal only |
+| 23 | none (JavaScript keeps its contract and bytes) | |
+| 25 | A path whose only source is a reply from a fixed or configured address is capped at Review; PHP stops treating the address of a request as the content of its reply | **exception** |
+| 26 | A guard for file name functions that can lead to Protected | **exception** |
+| 28 | Records on media attributes set to not applicable | **exception** |
+| S2 | Records move away from Protected | none: allowed direction |
+| S7 | `compile` records whose result is never run are removed | named loss: each listed |
+| S10 | Plain PHP URL functions record SSRF; the path record of a fixed remote address stays | none |
+| S11 | Deployment records in every project; PHP record IDs name file, line and check | none |
+| S12 | Records that came only from a dead `exports` write are removed | named loss: each listed |
+| S3, S5, S6, S8, S9 | none | |

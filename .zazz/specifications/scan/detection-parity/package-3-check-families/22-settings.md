@@ -11,7 +11,7 @@ Session cookie flags, debug mode, switched-off CSRF protection, directory listin
 
 ## 2. Behavior
 
-1. **Deployment files** (`deployconf`: Dockerfile, Apache, nginx, cron, deployed environment files) run once for each project from the pipeline, not from PHP. PHP records keep their IDs and requests. Other languages get a record when a check applies to them; `session_authenticated` and similar joined facts come from [16](../package-2-records-and-access/16-entry-access.md).
+1. **Deployment files** are read in every project by standalone fix [S11](../standalone-fixes.md#s11-deployment-files-read-in-every-project). Here they get the joined facts of other languages: `session_authenticated` and similar come from [16](../package-2-records-and-access/16-entry-access.md).
 2. **Cookie flags by the standard.** `HttpOnly`, `Secure` and `SameSite` are attributes that the cookie standard defines. The fact is structural: a key whose name, ignoring case, `_` and `-`, is one of these attributes, with a literal `false` (or `none` for `SameSite`), in an object literal or keyword arguments passed to a call into a package. No list of cookie or session packages is written.
    - A connector that knows the call, as today for `express-session`, `cookie-session` and the PHP session functions, may give Confirmed as today.
    - Any other package call with such a key gives a record capped at Review, with the package and member path. Whether the call writes a cookie is not claimed; the record says that the flag is set off in a call into this package.
@@ -34,7 +34,7 @@ Files: the lists and limits of today, read once. One request for each setting, e
 | AC-1 | Each check in JavaScript, Python and PHP, or a written reason: Express has no debug setting |
 | AC-2 | Safe: a value only under a development condition, an override with the safe value later, a test settings module, `httpOnly: false` on a cookie that carries a language choice (Review at most) |
 | AC-3 | An invented session package in each language |
-| AC-4 | A JavaScript and a Python project with a Dockerfile and an nginx file get the deployment checks |
+| AC-4 | A JavaScript and a Python project with a session cookie setting and a deployment file get the joined fact `session_authenticated` where 16 shows a session |
 | AC-5 | PHP and Symfony records and requests are byte-identical; no lost record |
 | AC-6 | A cookie flag key in a call into an invented package is Review with the package named, never Confirmed, with stubbed answers at 0.99 |
 

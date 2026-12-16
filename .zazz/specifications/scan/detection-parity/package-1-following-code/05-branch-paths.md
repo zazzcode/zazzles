@@ -34,7 +34,9 @@ walk lives in each language package, with the same steps:
    starts from the join of that state and the end state of the arm before it.
 3. An arm ends by `break`, by `return` or `throw`, by leaving the loop around it, or by reaching its end.
 4. After the statement comes the join of: the state at each `break`; the end state of the last arm if it is reached; and the state
-   before the statement, unless a default or a pattern that always matches exists.
+   before the statement. JavaScript (`langjs/flow.go:440`) and PHP (`langphp/control.go:450`) always join that state today, so it
+   stays in the join, also with a default. Python leaves it out when a pattern that always matches exists, because today's walk
+   keeps no such state either (each arm overwrites the last).
 5. If no arm reaches the code after the statement, that code is still read with **today's state** for it, and the result of step 4 is
    added. A value that is wrong at run time is then kept, never lost ([contract, rule 1.2](../contract.md#1-invariants)).
 6. All states join **once**, with the join that the language already uses for `if`.
@@ -106,6 +108,7 @@ Each row in three languages, and TypeScript once, with a command, SQL text and a
 | Every arm returns or throws, and code follows | the code after keeps today's records |
 | No default and no match: the earlier value survives | vulnerable |
 | The request only selects the arm; every arm sets a constant | no new source from the subject |
+| An earlier request value, then every arm and the default set a constant | JavaScript and PHP: the earlier source is kept, as today |
 | Same field in two arms, one with a request value | vulnerable, both fields kept |
 | Nested `switch` in an `if` and in a loop; `continue` inside | vulnerable |
 | `return` inside an arm of a helper: the helper's result joins all returns | vulnerable |
@@ -150,3 +153,4 @@ literal can reach in JavaScript and Python; loops ([06](06-functions-and-element
 
 - 2026-12-15 · Drafted. About 14 counted files.
 - 2026-12-15 · Review 1: shared labels and `throw`; code after arms that all leave keeps today's result; base is 03.
+- 2026-12-15 · Review 2: the state before the statement stays in the join in JavaScript and PHP.

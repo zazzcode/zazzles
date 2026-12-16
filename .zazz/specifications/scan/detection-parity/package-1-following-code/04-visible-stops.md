@@ -6,7 +6,7 @@ Parent: [package 1](README.md) · [shared contract](../contract.md)
 ## 1. Capability
 
 Where the scanner stops following code, the report says where, why, and which operations lie behind that point. And it stops later:
-helpers are followed as deep as the reserve of the work budget allows.
+helpers are followed as deep as the allowance of the work budget for new following allows.
 
 ## 2. Why
 
@@ -28,13 +28,13 @@ report of the entry looked clean. JavaScript shows a limit and does not say that
 
 ### 4.1 Depth follows the budget
 
-- Helpers are followed up to eight calls deep in all three languages. Calls beyond today's depth are new following: they are entered
-  only while `MayFollow` of [03](03-work-budget.md) is true. The call limit becomes 256 for each entry in all three. Recursion is still
-  not entered twice.
-- A prepared plan or a closed summary is used at the limit, as today.
-- Going deeper only adds. A call beyond today's depth is entered for the records inside it. Its value stays what it is today: the
-  arguments combined, `unknown`, with the gap `work_limit` ([contract, rule 1.2](../contract.md#1-invariants)). Calls within today's
-  depth do not change.
+- Helpers are followed up to eight calls deep and up to 256 calls for each entry, in all three languages. Recursion is still not
+  entered twice.
+- **A call that today's walk does not enter is new following**, whatever the reason today: depth (3 in JavaScript and Python, 4 in
+  PHP), call count (24 in JavaScript and Python, `langpy/calls.go:229`), or the prepared plan used instead. It is entered only inside a
+  followed region of [03](03-work-budget.md), for the records inside it. Its value stays what it is today: the prepared plan or
+  summary where one applies, else the arguments combined, `unknown`, with the gap `work_limit`
+  ([contract, rule 1.2](../contract.md#1-invariants)). Calls that today's walk enters do not change.
 
 ### 4.2 Operation index
 
@@ -60,7 +60,7 @@ resolvable name. It is built from syntax, once for each function, when the first
 
 - A stop without operations is kept only when the call receives a value that depends on the request. Otherwise it would be noise.
 - At most 100 stops for each entry; the rest are counted in one item.
-- Every later specification that skips new code because `MayFollow` is false writes a stop with reason `work_limit`.
+- Every later specification that skips new code because the allowance of 03 is used up writes a stop with reason `work_limit`.
 - **It is not an entry gap.** `judge/entry_context.go:33` sends entry gaps with every record of the entry, so a new entry gap would
   change every request. `unfollowed` is saved and shown, not sent.
 - The gaps that exist today, such as `helper_call_limit`, stay where they are.
@@ -81,7 +81,7 @@ resolvable name. It is built from syntax, once for each function, when the first
 | --- | --- | --- | --- |
 | Index of one function | its syntax nodes, once | files of at most 2 MiB, as today | the file is skipped as today |
 | Operations behind a function | functions reached, each once for a question | 8 levels, 200 functions, 50 operations | `truncated` |
-| Deeper helpers | tier two of the budget | `MayFollow` | stop record `work_limit` |
+| Deeper helpers | the allowance of 03 | the allowance | stop record `work_limit` |
 
 Requests: none for the stop records. Deeper helpers add records of existing kinds; the offline comparison counts them.
 
@@ -92,7 +92,8 @@ Requests: none for the stop records. Deeper helpers add records of existing kind
 | Command, SQL and file read behind 4, 6 and 8 helpers, with a branch, a loop and a `with` or `try` in the last one | record | record | record |
 | The same behind 12 helpers | `unfollowed` with the operation | same | same |
 | A helper chain whose result the caller ignores | `unfollowed` or record, never nothing | same | same |
-| A handler whose deep helpers use up the reserve, with a direct command at its end | the command's record as today; `unfollowed` with `work_limit` | same | same |
+| 30 sibling helper calls, each with a command inside | records for all 30; values of calls 25 to 30 as today | same | same |
+| A handler whose deep helpers use up the allowance, with a direct command at its end | the command's record as today; `unfollowed` with `work_limit` | same | same |
 | Recursion with a command in the body | record from the first round | same | same |
 | A chain without operation and without request value | no stop record | same | same |
 | Safe: the chain passes a number conversion | not a finding for a wrong reason; the gap shows | same | same |
@@ -111,7 +112,8 @@ stops equal those before when the record itself did not change.
 | AC-4 | Both readers accept old and new reports | Reader tests in `scan/internal/analysis` and `agent/internal/codescan` |
 | AC-5 | No record is lost, and none moves toward Protected | Test with the change off and on, `recorddiff` |
 | AC-6 | Records added by deeper helpers on all saved applications: at most 5% for each application, or each one explained | `recorddiff` |
-| AC-7 | The largest entry of every saved application stays under half the budget; time and size limits of the [contract](../contract.md#2-performance) hold | Steps, times, sizes |
+| AC-7 | The allowance of 03 is not used up on any saved application; time and size limits of the [contract](../contract.md#2-performance) hold | Steps, times, sizes |
+| AC-8 | 30 sibling helper calls at depth 1, each returning a request value: the 25th to 30th keep today's value; records inside them are added | Package tests, three languages |
 
 ## 9. Measurement
 
@@ -143,3 +145,4 @@ that lie away from the operand, such as a loop before a PHP deserialization call
 
 - 2026-12-15 · Drafted.
 - 2026-12-15 · Review 1: deeper helpers spend from the reserve only; the PHP deserialization rule is cut; base is 06a.
+- 2026-12-15 · Review 2: every call that today's walk does not enter is new following, also by call count.

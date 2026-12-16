@@ -19,7 +19,7 @@ of library names.
 | 14 | [Statement columns](14-statement-columns.md) | `scan-statement-columns` | `stage` | 18 | package 1 | 0 | Zero differences in records and requests |
 | 16 | [Entry access](16-entry-access.md) | `scan-entry-access` | `stage` | 30 | package 1 | 0 | Every request byte-identical |
 | 12 | [Operation names](12-operation-names.md) | `scan-operation-names` | `stage` | 35 | package 1 | 60 | A local module with a package's name |
-| 15 | [Record operations](15-record-operations.md) | `scan-record-operations` | 12 | 40 | 12, 14, result of 29 | 0 | No record or request changes |
+| 15 | [Record operations](15-record-operations.md) | `scan-record-operations` | 12 | 40 | 12, 14, 16, result of 29 | 0 | No record or request changes |
 | 18 | [Record access](18-record-access.md) | `scan-record-access` | 15 | 45 | 15, 16, result of 17 | 120 | Injection requests equal |
 | | Validation of the package | | | | all above | 60 | See below |
 
@@ -55,7 +55,7 @@ On `stage` after the last merge, against the commit where the package started:
 
 1. Offline comparison of all saved applications. Pass: no lost record except those 18 names (old recognizers replaced record by record
    with the same operation); each new record grouped by cause.
-2. Scan time of the largest saved application at most 10% higher; largest entry under half the budget.
+2. Scan time of the largest saved application at most 10% higher; the allowance of 03 not used up on any saved application.
 3. Judged check of new and changed records only, at most 60 requests. Pass: the standard pass rule; no reachable record of the check
    set of 17 is Protected.
 
@@ -66,7 +66,7 @@ On `stage` after the last merge, against the commit where the package started:
 | 1 | Approve the experiments: at most 490 requests for 17 and 270 for 29; the exact count after the requests are built | Yes, both, as soon as package 1 starts |
 | 2 | If 17 passes its rule, may permission records be Confirmed? | Yes, for changing, deleting and reading a chosen record. Otherwise Review |
 | 3 | If 29 passes, are lists of library names removed? | No, not in this plan. Removing a list while unknown packages stop at Review turns Confirmed records into Review. 29 adds Review records for unknown packages; lifting the cap for a kind is a later decision with its own measurement |
-| 4 | Approve paid checks of at most 180 requests in the code of this package (12, 18, validation) | Yes |
+| 4 | Approve paid checks of at most 240 requests in the code of this package (12, 18, validation) | Yes |
 
 ## Start prompt
 

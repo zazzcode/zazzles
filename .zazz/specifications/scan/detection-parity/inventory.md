@@ -107,7 +107,7 @@ Entry notes exist for `nextjs-pages`, `nextjs`, `express` only (`judge/document_
 | --- | --- | --- | --- |
 | Secret sources and bits | no | no | yes (`langphp/recovery_delivery.go:80-260`) |
 | Mail sinks | no | no | yes: Symfony Mailer, `mail()` (`langphp/mailer.go:45-148`) |
-| Contract accepted by policy | no: `accountContractOK` accepts only `symfony-mailer-v1`, `php-mail-v1` (`judge/account.go:73`) | no | yes |
+| Contract accepted by policy | no: `accountContractOK` accepts only `symfony-mailer-v1`, `php-mail-v1` (`judge/account.go:65-75`) | no | yes |
 
 ### 1.9 Flow basics (short)
 

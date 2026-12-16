@@ -1,6 +1,6 @@
 # 15 Operations on stored records
 
-Branch `scan-record-operations`, base `scan-operation-names`, after [14](14-statement-columns.md) and the result of [29](29-experiment-package-operations.md). Package 2, wave 2. Base for patterns 17, 19 to 21, 23, 26 and 39.
+Branch `scan-record-operations`, base `scan-operation-names`, after [14](14-statement-columns.md), [16](16-entry-access.md) (the origin type) and the result of [29](29-experiment-package-operations.md). Package 2, wave 2. Base for patterns 17, 19 to 21, 23, 26 and 39.
 Parent: [package 2](README.md) · [shared contract](../contract.md)
 
 The result of 29 decides one point of section 2.4.

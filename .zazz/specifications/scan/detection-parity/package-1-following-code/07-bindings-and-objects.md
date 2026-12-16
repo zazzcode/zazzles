@@ -62,7 +62,7 @@ A **place** is a name followed by fields: `o`, `o.a`, `o["a"]`, `o[i]`, `this.a`
 - An object created at module level and used in a handler, the usual service object, runs its constructor once with the values of the module. Request values never enter it: a write during one
   request is not visible to another entry. That stays a stated limit.
 - The **value of a method call** that is followed for the first time stays what it is today, with the sources that the method returns added. Records inside the method and writes to fields are new.
-- Entering a constructor or a method that today's walk does not enter is new following: only while `MayFollow` of [03](03-work-budget.md) is true; otherwise the stop `work_limit`.
+- Entering a constructor or a method that today's walk does not enter is new following: only inside a followed region of [03](03-work-budget.md), while the allowance lasts; otherwise the stop `work_limit`.
 - **No target**: two classes that may be meant, a class from a package, a method that is replaced at run time, a decorator on the method that is not from the language, or a computed method name. The call
   stays unresolved and leaves the stop record `unresolved_method`.
 - Getters, setters and Python properties run as methods without arguments.
@@ -78,7 +78,7 @@ dependencies, as PHP does with `propsUnknown` (`langphp/calls.go:741-745`).
 | Walk | Cost | Bound | At the bound |
 | --- | --- | --- | --- |
 | Fields of one value | one step for each field copied | 64 fields at one level, 8 levels | later fields join `[]` |
-| Constructor and methods | as helpers | `MayFollow`, depth 8, call limit | stop record |
+| Constructor and methods | as helpers | the allowance, depth 8, call limit | stop record |
 | Superclasses | one look-up for each level | 8 levels | unresolved |
 | Shared places | one map for each function | names of the function | none |
 
@@ -116,7 +116,7 @@ Three languages, with command, SQL text and a file read; a form that does not ex
 | AC-2 | No record is lost. A changed record gains sources and keeps its gaps | Test with the change off and on, `recorddiff` |
 | AC-3 | A field overwritten with a constant on every path gains no new source and keeps the sources of today's reading | Package tests, test with the change off and on |
 | AC-4 | The alias path is gone; its records are equal | `recorddiff` |
-| AC-5 | Steps, times and sizes of the contract hold; the largest entry stays under half the budget | Step tests, offline comparison |
+| AC-5 | Steps, times and sizes of the contract hold; the allowance of 03 is not used up on any saved application | Step tests, offline comparison |
 
 ## 9. Measurement
 

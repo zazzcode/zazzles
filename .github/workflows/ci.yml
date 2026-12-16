@@ -65,6 +65,16 @@ jobs:
         if: steps.select.outputs.doc_guard == 'true'
         run: go test -count=1 ./tools/docguard
 
+      # A documentation-only change to a page that a tool's documentation tests
+      # read runs those tests too. They build scan (C toolchain) and call jq,
+      # both on the runner.
+      - name: Test documentation against the tools
+        if: steps.select.outputs.doc_tests != ''
+        env:
+          PACKAGES: ${{ steps.select.outputs.doc_tests }}
+          RUN: ${{ steps.select.outputs.doc_tests_run }}
+        run: go test -count=1 -run "$RUN" $PACKAGES
+
       - name: Lint shipped remediation skill Markdown
         if: steps.select.outputs.lint_assets == 'true'
         run: go run ./tools/mdlint -all agent/assets

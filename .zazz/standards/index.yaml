@@ -76,6 +76,24 @@ standards:
       closed questions and how their choices are written, and how a change to them is measured. Each rule
       links the learning that supports it.
 
+  - file: analyzers.md
+    applies_to:
+      paths:
+        - scan/
+        - docs/scan/analysis/
+        - docs/scan/detection-capabilities/
+        - .zazz/specifications/scan/
+      activities:
+        - changing or extending an analyzer or its analysis pack
+        - binding another language to an analyzer, or adding a form
+        - deciding whether a new analyzer is needed, and creating one
+        - merging or removing an analyzer
+    purpose: >-
+      What an analyzer and its analysis pack are and where each part lives, how to decide between changing,
+      binding a language, adding a form and creating, the tenets (one definition bound in each language,
+      adapters do not judge, what Protected needs, unknown names are never silent, bounded work, tests for
+      every form and language, measured before it ships), a checklist for each case, and what no test catches.
+
   - file: project-preferences.md
     applies_to:
       paths:

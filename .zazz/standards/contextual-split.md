@@ -68,6 +68,8 @@ The [README](README.md#types) gives each file one type. The map below groups the
   delivery through the installer, and naming the database. The analysis guides under `docs/scan/analysis/`
   own the rules of each family. Use when changing detection, records, saved contracts, recommendations or
   strategies, or when running a scanner experiment.
+- `analyzers.md`: what an analyzer is, when to change, bind, extend or create one, and what each case must touch.
+  Use when changing a weakness family, adding a language or a form to it, or proposing a new one.
 - `decision-model-requests.md`: what is sent to the decision model, how a question and its choices are
   written, and how a change to them is measured. Use when changing a request, a question, its choices or
   the text beside them.

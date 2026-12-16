@@ -1,16 +1,17 @@
 package langjs
 
 import (
+	"sort"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
-	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // httpPredecessors includes only supported earlier matching stages that forward
 // through next(). Other earlier registrations remain an applicability gap, not a
 // source of borrowed protection. Later declarations never protect an earlier use.
-func (s *moduleSet) httpPredecessors(m *sourceModule, entry analysis.EntryPoint, current *sitter.Node) ([]*sitter.Node, []analysis.Gap) {
-	calls := []*sitter.Node{}
+func (s *moduleSet) httpPredecessors(m *sourceModule, entry analysis.EntryPoint, current routeRegistration) ([]routeRegistration, []analysis.Gap) {
+	calls := []routeRegistration{}
 	gaps := []analysis.Gap{}
 	if entry.HTTP == nil || entry.HTTP.Receiver == "" {
 		return calls, gaps
@@ -19,15 +20,17 @@ func (s *moduleSet) httpPredecessors(m *sourceModule, entry analysis.EntryPoint,
 	collectFuncs(m.tree.RootNode(), m.src, locals)
 	count := 0
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-		if call.StartByte() >= current.StartByte() {
+		// The calls of one chain start at the same byte, so this leaves out the
+		// chain of the current registration; its stages are read from the chain.
+		if call.StartByte() >= current.call.StartByte() {
 			return
 		}
-		fn := call.ChildByFieldName("function")
-		if fn == nil || fn.Kind() != "member_expression" {
+		reg, ok := readRegistration(m.src, call)
+		if !ok || reg.receiver.Utf8Text(m.src) != entry.HTTP.Receiver || shadowed(call, entry.HTTP.Receiver, m.src) {
 			return
 		}
-		obj := fn.ChildByFieldName("object")
-		if obj == nil || obj.Utf8Text(m.src) != entry.HTTP.Receiver || shadowed(call, obj.Utf8Text(m.src), m.src) {
+		// A direct registration keeps the record it had before chains were read.
+		if reg.route != nil && current.route == nil {
 			return
 		}
 		routes, _ := routesFromCall(m.file, m.src, call, locals)
@@ -45,17 +48,20 @@ func (s *moduleSet) httpPredecessors(m *sourceModule, entry analysis.EntryPoint,
 		count++
 		if count > 128 {
 			if count == 129 {
-				gaps = append(gaps, analysis.Gap{Kind: "prior_registration_limit", Detail: "Earlier matching registration expansion exceeded 128 stages", At: parse.Span(m.file, call)})
+				gaps = append(gaps, analysis.Gap{Kind: "prior_registration_limit", Detail: "Earlier matching registration expansion exceeded 128 stages", At: reg.span(m.file)})
 			}
 			return
 		}
-		parent := call.Parent()
+		statement := call
+		for reg.route != nil && statement.Parent().Kind() == "member_expression" && statement.Parent().Parent().Kind() == "call_expression" {
+			statement = statement.Parent().Parent()
+		}
+		parent := statement.Parent()
 		direct := parent != nil && parent.Kind() == "expression_statement" && parent.Parent() != nil && parent.Parent().Kind() == "program"
-		args := call.ChildByFieldName("arguments")
-		forward := direct && args != nil
+		forward := direct
 		if forward {
-			for i := uint(1); i < args.NamedChildCount(); i++ {
-				hm, body, _, missing := s.handler(m, args.NamedChild(i))
+			for _, arg := range reg.handlers() {
+				hm, body, _, missing := s.handler(m, arg)
 				if body == nil || len(missing) > 0 || !forwardsNext(hm, body) {
 					forward = false
 					break
@@ -63,11 +69,13 @@ func (s *moduleSet) httpPredecessors(m *sourceModule, entry analysis.EntryPoint,
 			}
 		}
 		if forward {
-			calls = append(calls, call)
+			calls = append(calls, reg)
 		} else {
-			gaps = append(gaps, analysis.Gap{Kind: "prior_dispatch_unresolved", Detail: "Earlier matching registration may terminate or conditionally forward; its controls are not assumed applicable", At: parse.Span(m.file, call)})
+			gaps = append(gaps, analysis.Gap{Kind: "prior_dispatch_unresolved", Detail: "Earlier matching registration may terminate or conditionally forward; its controls are not assumed applicable", At: reg.span(m.file)})
 		}
 	})
+	// The walk meets the last call of a chain first; handlers run in source order.
+	sort.SliceStable(calls, func(i, j int) bool { return calls[i].span(m.file).StartByte < calls[j].span(m.file).StartByte })
 	return calls, gaps
 }
 

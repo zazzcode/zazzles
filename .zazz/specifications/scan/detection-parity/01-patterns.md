@@ -269,7 +269,7 @@ the code, in PHP more than elsewhere: an `if` that assigns a field doubles diffe
 ### 12. Registration in a function, a chain or a table
 
 ```js
-app.route('/x').get(h).put(h)                                     // no entry (S3)
+app.route('/x').get(h).put(h)                                     // no entry before S3, now one per verb
 async function main() { const app = express(); app.get('/x', h); app.listen(1) } main()    // no entry
 ROUTES.forEach(r => app[r.method](r.path, r.handler))             // no entry
 ```

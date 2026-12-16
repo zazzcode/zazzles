@@ -33,10 +33,19 @@ as an `unsupported_binding` gap.
   `request_projection_unresolved` blocker. Routes are found for
   `get`, `post`, `put`, `patch`, `delete`, `all` and `use` with a literal path that starts with `/`, or
   a list of such paths. All of them except `use` are also found in a `for...of` loop over a literal list
-  in the same file. Any other form can
+  in the same file.
+  A chain such as `app.route('/x').get(a).put(b)` gives the same entries and records as `app.get('/x', a)` and
+  `app.put('/x', b)`. Before a handler of one verb run the applicable `use` calls, then the earlier `all`
+  calls and earlier calls of the same verb in the chain, then the earlier arguments of its own call. A
+  later call and a call of another verb do not count as a guard. The evidence shows the `route()` call and
+  the one verb. In a chain, a path that is not a literal gives the report gap `dynamic_path`. A route object that is
+  stored, passed or returned gives `route_object_unresolved`: handlers added to it later are not read.
+  A chain that stands before a direct registration of the same path is not shown as an earlier stage of
+  that registration.
+  Any other form can
   give no entry and no gap, so its handler is not analyzed and nothing in the report says so. Examples are
-  a chained registration, `app.route('/path').get(handler)`, which `--routes` still lists, `app.options`,
-  `app.head`, a path from a constant or a regular expression, and routes registered with `forEach` or in a
+  `app.options`, `app.head`, also in a chain, a chain behind another call such as `app.use(a).route('/x').get(b)`,
+  `app.get` with a path from a constant or a regular expression, and routes registered with `forEach` or in a
   loop with an index. Register the route with `app.get('/path', handler)`, or review such handlers by hand. On a route registration, a verified `multer` middleware call without
   a custom `fileFilter` and a call of a listed authentication middleware are middleware with known
   behavior and record no `unresolved_factory` gap; any other call with arguments does. A function a

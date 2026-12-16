@@ -229,24 +229,29 @@ func selectorFrom(m *sourceModule, subject, op string, call, sel *sitter.Node) a
 // chainOverwrites returns the request fields that a middleware on the entry's
 // registration call assigns before the handler, with the assignment evidence.
 func (s *moduleSet) chainOverwrites(out *analysis.AnalysisReport, e analysis.EntryPoint) map[string]analysis.Evidence {
-	fields := map[string]analysis.Evidence{}
-	m := s.modules[e.Location.Span.File]
-	if m == nil {
-		return fields
-	}
-	call := parse.NodeAt(m.tree.RootNode(), e.Location.Span.StartByte, e.Location.Span.EndByte)
-	if call == nil || call.Kind() != "call_expression" {
-		return fields
-	}
-	args := call.ChildByFieldName("arguments")
-	if args == nil {
-		return fields
-	}
-	var chain []*sitter.Node
-	for i := uint(1); i+1 < args.NamedChildCount(); i++ {
-		chain = append(chain, args.NamedChild(i))
+	m, _, chain, ok := s.entryStages(e)
+	if !ok {
+		return map[string]analysis.Evidence{}
 	}
 	return s.overwrittenFields(m, chain)
+}
+
+// entryStages returns the registration of an entry, with its module and the
+// handlers of its route that run before the entry's handler.
+func (s *moduleSet) entryStages(e analysis.EntryPoint) (*sourceModule, routeRegistration, []*sitter.Node, bool) {
+	m := s.modules[e.Location.Span.File]
+	if m == nil {
+		return nil, routeRegistration{}, nil, false
+	}
+	reg, ok := m.registrationAt(e.Location.Span)
+	if !ok || reg.call.Kind() != "call_expression" {
+		return nil, routeRegistration{}, nil, false
+	}
+	stage := reg.last()
+	if c := s.nodeHTTP[e.ID]; c != nil && c.pathOnly && reg.route != nil {
+		stage = uint(c.pathIndex)
+	}
+	return m, reg, reg.stagesBefore(m.src, stage), true
 }
 
 // overwrittenFields returns the request fields that the given middleware

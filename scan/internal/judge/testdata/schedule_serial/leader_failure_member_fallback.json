@@ -1,7 +1,7 @@
 {
   "failed": true,
   "requests": 3,
-  "report_sha256": "382c341170d66eab4d2cedb2426f3b33334c19e9868dfa40f2c96f087198d95b",
+  "report_sha256": "4f4af1d74e67fe3773a555c278d47667bafee0a5e32aab0d5030a13c2654133a",
   "assessments": [
     {
       "id": "candidate:v1:af8d41289700cf5e040128da1d53f40299a41962831a96fff29816c3d0d22e09",
@@ -118,7 +118,7 @@
   ],
   "limitations": [
     "ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
-    "Verified Express receiver construction and direct registrations required; chained routes, mount composition and effective middleware are not resolved",
+    "Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object, mount composition and effective middleware are not resolved",
     "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
     "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
     "Judged 2 distinct candidate signatures across 6 total entry contexts (3 derived across equivalent entry contexts)."

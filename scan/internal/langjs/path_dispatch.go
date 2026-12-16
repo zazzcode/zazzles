@@ -115,12 +115,8 @@ func (s *moduleSet) pathConfiguredMounts(out *analysis.AnalysisReport, files []s
 			locals := map[string]*sitter.Node{}
 			collectFuncs(target.tree.RootNode(), target.src, locals)
 			walkCalls(target.tree.RootNode(), func(child *sitter.Node) {
-				c := child.ChildByFieldName("function")
-				if c == nil || c.Kind() != "member_expression" {
-					return
-				}
-				o := c.ChildByFieldName("object")
-				if o == nil || o.Utf8Text(target.src) != receiver {
+				reg, ok := readRegistration(target.src, child)
+				if !ok || reg.receiver.Utf8Text(target.src) != receiver {
 					return
 				}
 				routes, _ := routesFromCall(target.file, target.src, child, locals)
@@ -132,20 +128,21 @@ func (s *moduleSet) pathConfiguredMounts(out *analysis.AnalysisReport, files []s
 						r.PathPattern = "/"
 					}
 					r.ID = fmt.Sprintf("%s:path-mount:%s:%d", r.ID, m.file, call.StartByte())
-					a := child.ChildByFieldName("arguments")
-					if a == nil || a.NamedChildCount() < 2 {
+					handlers := reg.handlers()
+					if len(handlers) == 0 {
 						continue
 					}
-					h := a.NamedChild(a.NamedChildCount() - 1)
+					h := handlers[len(handlers)-1]
 					hm, node := s.pathHandler(target, h)
 					if hm == nil {
 						continue
 					}
 					extra := &analysis.AnalysisReport{}
-					s.analyzeHTTPHandler(extra, target, m, r, child, receiver, context, raw, prefix, nil, h, pathHandlerTarget{module: hm, node: node, index: int(a.NamedChildCount() - 1)})
+					s.analyzeHTTPHandler(extra, target, m, r, reg, receiver, context, raw, prefix, nil, h, pathHandlerTarget{module: hm, node: node, index: int(reg.last())})
 					appendPathAcquisition(out, extra)
 				}
 			})
+			s.routeObjectGaps(out, target, nil)
 		})
 	}
 }

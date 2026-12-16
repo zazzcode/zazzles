@@ -10,12 +10,12 @@ import (
 
 // middlewareContext preserves applicable earlier USE registrations. Built-in
 // transport/parser adapters are declared assumptions, not custom validator guidelines.
-func (s *moduleSet) middlewareContext(m *sourceModule, route analysis.Route) ([]analysis.Evidence, []analysis.Gap) {
+func (s *moduleSet) middlewareContext(m *sourceModule, route analysis.Route, reg routeRegistration) ([]analysis.Evidence, []analysis.Gap) {
 	out := []analysis.Evidence{}
 	gaps := []analysis.Gap{}
 	seen := map[string]bool{}
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-		if int(call.StartByte()) >= route.Registration.StartByte {
+		if call.StartByte() >= reg.call.StartByte() {
 			return
 		}
 		fn := call.ChildByFieldName("function")
@@ -112,19 +112,14 @@ func (s *moduleSet) middlewareContext(m *sourceModule, route analysis.Route) ([]
 // noteMiddlewareFields records request fields read by applicable app.use middleware
 // and by middleware arguments on this route registration. A read is not proof
 // that the middleware rejects a bad value.
-func (s *moduleSet) noteMiddlewareFields(f *flow, registration *sourceModule, call *sitter.Node) {
+func (s *moduleSet) noteMiddlewareFields(f *flow, registration *sourceModule, reg routeRegistration, stage uint) {
 	if f == nil || f.facts == nil || registration == nil {
 		return
 	}
-	if call != nil {
-		args := call.ChildByFieldName("arguments")
-		if args != nil && args.NamedChildCount() > 2 {
-			for i := uint(1); i+1 < args.NamedChildCount(); i++ {
-				s.markMiddlewareArg(f, registration, args.NamedChild(i))
-			}
-		}
+	for _, arg := range reg.stagesBefore(registration.src, stage) {
+		s.markMiddlewareArg(f, registration, arg)
 	}
-	evidence, _ := s.middlewareContext(registration, f.entry.HTTPRoute())
+	evidence, _ := s.middlewareContext(registration, f.entry.HTTPRoute(), reg)
 	for _, item := range evidence {
 		if item.Kind != "middleware_handler" {
 			continue

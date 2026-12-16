@@ -396,7 +396,10 @@ func (s *moduleSet) usePath(m *sourceModule, call *sitter.Node) (string, usePath
 		case literal:
 			r.kind = unreadPath
 		case args[0].Kind() == "array":
-			r.kind = unreadPath // also a list of middleware
+			r.kind = unreadPath
+			if items := namedArgs(args[0]); len(items) > 0 && !slices.ContainsFunc(items, func(n *sitter.Node) bool { return !s.isMiddleware(m, n, 0) }) {
+				r.kind = noPath // a list of middleware
+			}
 			if paths, dynamic, _ := pathArgs(args[0], m.src); len(paths) > 0 && !dynamic {
 				r.kind = readPath
 			}

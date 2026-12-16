@@ -58,6 +58,10 @@ type sourceModule struct {
 	mounts map[string][]receiverCall
 	// callsByName lists the calls of a plain name.
 	callsByName map[string][]*sitter.Node
+	// parameterPlaces caches parameterReceivers by function and position.
+	parameterPlaces map[string][]receiverPlace
+	// order caches runsFirst by the two calls.
+	order map[[2]uintptr]bool
 	// usePaths caches usePath by call.
 	usePaths map[uintptr]usePathResult
 	// generatedOn names the application that generated endpoints are registered

@@ -1,6 +1,10 @@
 package langjs
 
 import (
+	"fmt"
+	"slices"
+	"strings"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
@@ -15,10 +19,11 @@ type receiverPlace struct {
 	object string        // file and name of the receiver
 	in     *sourceModule // the module of at
 	at     *sitter.Node
+	fn     *sitter.Node // the function that gets the receiver as a parameter
 }
 
-func placeOf(m *sourceModule, name string, at *sitter.Node) receiverPlace {
-	return receiverPlace{m.file + ":" + name, m, at}
+func placeOf(m *sourceModule, name string, at, fn *sitter.Node) receiverPlace {
+	return receiverPlace{m.file + ":" + name, m, at, fn}
 }
 
 // receiverPlaces lists what the receiver name means at call. It is empty when the
@@ -28,10 +33,32 @@ func receiverPlaces(m *sourceModule, call *sitter.Node, name string) []receiverP
 	case !m.receivers[name]:
 		return nil
 	case !shadowed(call, name, m.src):
-		return []receiverPlace{placeOf(m, name, call)}
+		if fn := takenApart(m, call, name); fn != nil {
+			name = fmt.Sprintf("%s:%d", name, fn.StartByte())
+		}
+		return []receiverPlace{placeOf(m, name, call, nil)}
 	default:
 		return parameterReceivers(m, call, name)
 	}
+}
+
+// takenApart returns the function that takes the name out of a parameter, as in
+// function setup({ app }). Which receiver it is, is not read; it is the same one
+// in the whole function.
+func takenApart(m *sourceModule, at *sitter.Node, name string) *sitter.Node {
+	for p := at.Parent(); p != nil; p = p.Parent() {
+		if !scopeFunction(p) {
+			continue
+		}
+		for _, param := range parameterPatterns(p) {
+			if param != nil && param.Kind() != "identifier" {
+				if _, ok := patternPath(param, name, m.src); ok {
+					return p
+				}
+			}
+		}
+	}
+	return nil
 }
 
 // receiverCall is one use call on a verified receiver.
@@ -138,23 +165,27 @@ func (c receiverCall) sharesObject(places []receiverPlace) bool {
 
 func (s *moduleSet) guardsPlaces(m *sourceModule, c receiverCall, target *sitter.Node, places []receiverPlace, depth int) bool {
 	for _, p := range places {
-		if !c.before(m, target, p) && !s.guardsMounts(m, c, p.object, depth) {
+		if !s.before(m, c, target, p) && !s.guardsMounts(m, c, p.object, depth) {
 			return false
 		}
 	}
 	return len(places) > 0
 }
 
-// before reports that c works on the receiver of the place p of target, earlier.
-func (c receiverCall) before(m *sourceModule, target *sitter.Node, p receiverPlace) bool {
+// before reports that c works on the receiver of the place p of target, surely earlier.
+func (s *moduleSet) before(m *sourceModule, c receiverCall, target *sitter.Node, p receiverPlace) bool {
 	for _, q := range c.places {
 		switch {
 		case q.object != p.object || q.in != p.in:
 		case sameNode(q.at, p.at):
-			if m.runsFirst(c.call, target, 0) {
+			if s.runsFirst(m, c.call, target) {
 				return true
 			}
-		case q.in.runsFirst(q.at, p.at, 0) && (sameNode(q.at, c.call) || !conditionalWithin(c.call, enclosingFunction(c.call))):
+		case q.fn != nil: // a function gets the receiver: it has to reach c, at that call
+			if out, waits := m.leaves(c.call); out != nil && sameNode(out, q.fn) && (!waits || awaited(q.at)) && s.runsFirst(q.in, q.at, p.at) {
+				return true
+			}
+		case s.runsFirst(q.in, q.at, p.at):
 			return true
 		}
 	}
@@ -182,91 +213,164 @@ func (s *moduleSet) limitedToPath(m *sourceModule, c receiverCall) bool {
 	return read != noPath && path != "/" && path != "*"
 }
 
-// runsFirst reports that a always runs, and before b. A call in a condition, in a
-// loop, or in a function whose call is not known, does not always run. A function
-// that the code calls by its name runs at that call.
-func (m *sourceModule) runsFirst(a, b *sitter.Node, depth int) bool {
-	if depth > 4 {
+// runsFirst reports that a surely runs, and before b. It accepts one shape and
+// needs no list of the ways in which code can skip a call: a is a plain statement,
+// and a statement of the same list that comes later holds b. A function that a
+// plain statement calls by its name stands for that call, for a and for b.
+func (s *moduleSet) runsFirst(m *sourceModule, a, b *sitter.Node) bool {
+	key := [2]uintptr{a.Id(), b.Id()}
+	if known, ok := m.order[key]; ok {
+		return known
+	}
+	if m.order == nil {
+		m.order = map[[2]uintptr]bool{}
+	}
+	m.order[key] = false // for functions that call each other
+	m.order[key] = s.surelyFirst(m, a, b)
+	return m.order[key]
+}
+
+func (s *moduleSet) surelyFirst(m *sourceModule, a, b *sitter.Node) bool {
+	list, _ := plainStatement(a)
+	if list == nil {
 		return false
 	}
-	for p := a.Parent(); p != nil; p = p.Parent() {
-		if p.StartByte() <= b.StartByte() && b.EndByte() <= p.EndByte() {
-			if conditional(p) && !sameBranch(p, a, b) {
-				return false
-			}
-			break
-		}
-		if conditional(p) {
-			return false
-		}
-		if scopeFunction(p) {
-			for _, site := range m.callsOf(p) {
-				if m.runsFirst(site, b, depth+1) {
-					return true
-				}
-			}
-			return false
-		}
-	}
-	// The function around b that a is not in runs where it is called.
+	// The outermost function that holds b and not a runs where it is called.
 	var around *sitter.Node
-	for p := b.Parent(); p != nil && !(p.StartByte() <= a.StartByte() && a.EndByte() <= p.EndByte()); p = p.Parent() {
+	for p := b.Parent(); p != nil && !encloses(p, a); p = p.Parent() {
 		if scopeFunction(p) {
 			around = p
 		}
 	}
-	if sites := m.callsOf(around); len(sites) > 0 {
-		for _, site := range sites {
-			if !m.runsFirst(a, site, depth+1) {
-				return false
+	sites, known := s.callSites(m, around)
+	if !known {
+		return false
+	}
+	if len(sites) > 0 && !slices.ContainsFunc(sites, func(site *sitter.Node) bool { return !s.runsFirst(m, a, site) }) {
+		return true
+	}
+	if encloses(list, b) {
+		return len(sites) == 0 && runsBefore(a, b)
+	}
+	fn, waits := m.leaves(a)
+	sites, _ = s.callSites(m, fn)
+	return slices.ContainsFunc(sites, func(site *sitter.Node) bool { return (!waits || awaited(site)) && s.runsFirst(m, site, b) })
+}
+
+func encloses(outer, inner *sitter.Node) bool {
+	return outer.StartByte() <= inner.StartByte() && inner.EndByte() <= outer.EndByte()
+}
+
+// plainStatement returns the statement list of a call that is a statement of its
+// own, or the start of a chain in one, and the statement. The list is nil when
+// anything else stands around the call. In an arrow function without braces the
+// function is the list.
+func plainStatement(call *sitter.Node) (list, statement *sitter.Node) {
+	n := call
+	for p := n.Parent(); p != nil; n, p = p, p.Parent() {
+		switch p.Kind() {
+		case "program", "statement_block":
+			return p, n
+		case "arrow_function":
+			if body := p.ChildByFieldName("body"); body != nil && sameNode(body, n) {
+				return p, n
 			}
-		}
-		return true
-	}
-	return runsBefore(a, b)
-}
-
-func conditional(n *sitter.Node) bool {
-	switch n.Kind() {
-	case "if_statement", "ternary_expression", "switch_statement", "catch_clause", "for_statement", "for_in_statement", "while_statement", "do_statement":
-		return true
-	case "binary_expression": // production && app.use(login)
-		return true
-	}
-	return false
-}
-
-// sameBranch reports that one part of a condition holds both nodes.
-func sameBranch(condition, a, b *sitter.Node) bool {
-	for i := uint(0); i < condition.NamedChildCount(); i++ {
-		c := condition.NamedChild(i)
-		if c.StartByte() <= a.StartByte() && a.EndByte() <= c.EndByte() {
-			return c.StartByte() <= b.StartByte() && b.EndByte() <= c.EndByte()
+			return nil, nil
+		case "call_expression":
+			if fn := p.ChildByFieldName("function"); fn == nil || !sameNode(fn, n) {
+				return nil, nil
+			}
+		case "member_expression", "await_expression", "parenthesized_expression", "as_expression", "satisfies_expression", "non_null_expression",
+			"assignment_expression", "expression_statement", "return_statement", "variable_declarator", "lexical_declaration", "variable_declaration", "export_statement":
+		default:
+			return nil, nil
 		}
 	}
-	return false
+	return nil, nil
 }
 
-// callsOf lists the calls of a function by its own name.
-func (m *sourceModule) callsOf(fn *sitter.Node) []*sitter.Node {
+// leaves returns the function that surely reaches the call when it is called: the
+// call is a plain statement of it, and nothing before it can end the function.
+// waits says that an await stands before the call or around it, so that only a
+// caller that waits too has the call behind it.
+func (m *sourceModule) leaves(call *sitter.Node) (fn *sitter.Node, waits bool) {
+	list, statement := plainStatement(call)
+	if list == nil {
+		return nil, false
+	}
+	fn = list
+	if list.Kind() == "statement_block" {
+		fn = list.Parent()
+	}
+	if fn == nil || !scopeFunction(fn) || strings.Contains(fn.Kind(), "generator") {
+		return nil, false
+	}
+	ends := false
+	var read func(*sitter.Node)
+	read = func(n *sitter.Node) {
+		if scopeFunction(n) || n.StartByte() >= call.EndByte() {
+			return
+		}
+		switch n.Kind() {
+		case "return_statement", "throw_statement":
+			ends = ends || !encloses(n, call)
+		case "await_expression":
+			waits = true
+		case "for_in_statement":
+			waits = waits || strings.Contains(n.Utf8Text(m.src), "await")
+		}
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			read(n.NamedChild(i))
+		}
+	}
+	for i := uint(0); list.Kind() == "statement_block" && i < list.NamedChildCount(); i++ {
+		read(list.NamedChild(i))
+	}
+	if !sameNode(list, fn) {
+		if ends {
+			return nil, false
+		}
+		return fn, waits
+	}
+	read(statement)
+	return fn, waits
+}
+
+func awaited(call *sitter.Node) bool {
+	p := call.Parent()
+	return p != nil && p.Kind() == "await_expression"
+}
+
+// callSites lists the calls of a function by its own name, and the call of a
+// function that is called where it is written. known is false when a call can mean
+// this function or another one.
+func (s *moduleSet) callSites(m *sourceModule, fn *sitter.Node) (sites []*sitter.Node, known bool) {
 	if fn == nil {
-		return nil
+		return nil, true
+	}
+	outer := fn
+	for outer.Parent() != nil && outer.Parent().Kind() == "parenthesized_expression" {
+		outer = outer.Parent()
+	}
+	if p := outer.Parent(); p != nil && p.Kind() == "call_expression" && sameNode(p.ChildByFieldName("function"), outer) {
+		return []*sitter.Node{p}, true
 	}
 	name := fn.ChildByFieldName("name")
-	if d := fn.Parent(); isFunction(fn) && d != nil && d.Kind() == "variable_declarator" {
-		name = d.ChildByFieldName("name")
+	if p := outer.Parent(); p != nil && p.Kind() == "variable_declarator" {
+		name = p.ChildByFieldName("name")
 	}
 	if name == nil || fn.Kind() == "method_definition" {
-		return nil
+		return nil, true
 	}
-	if m.callsByName == nil {
-		m.callsByName = map[string][]*sitter.Node{}
-		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
-			if callee := call.ChildByFieldName("function"); callee != nil && callee.Kind() == "identifier" {
-				text := callee.Utf8Text(m.src)
-				m.callsByName[text] = append(m.callsByName[text], call)
-			}
-		})
+	for _, call := range m.callsNamed(name.Utf8Text(m.src)) {
+		defs := s.nameDefs(m, call.ChildByFieldName("function"))
+		means := slices.ContainsFunc(defs, func(d originDef) bool { return d.ref.n != nil && sameNode(unwrapTS(d.ref.n), fn) })
+		if means && len(defs) > 1 {
+			return nil, false
+		}
+		if means {
+			sites = append(sites, call)
+		}
 	}
-	return m.callsByName[name.Utf8Text(m.src)]
+	return sites, true
 }

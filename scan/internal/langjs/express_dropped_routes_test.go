@@ -137,6 +137,13 @@ func TestExpressGuardOrder(t *testing.T) {
 		"function secure() { app.use(signedIn); } secure(); app.get('/a', readFirst);":                           true,
 		"function secure() { app.use(signedIn); } function add() { app.get('/a', readFirst); } add(); secure();": false,
 
+		"function secure() { app.use(signedIn); } function add() { app.get('/a', readFirst); } function main() { secure(); add(); } main();":                                   true,
+		"const main = async () => { await secure(); add(); }; async function secure() { await db(); app.use(signedIn); } function add() { app.get('/a', readFirst); } main();": true,
+		"(() => { app.use(signedIn); })(); app.get('/a', readFirst);":                                                                                                          true,
+		"function all(app) { secure(app); add(app); } function secure(app) { app.use(signedIn); } function add(app) { app.get('/a', readFirst); } all(app);":                   true,
+		"function add(app) { app.get('/a', readFirst); } function first(app) { add(app); } first(app); app.use(signedIn); add(app);":                                           false,
+		"const other = express(); function secure({ app }) { app.use(signedIn); } secure({ app: other }); app.get('/a', readFirst);":                                           false,
+
 		// in the declaration of the receiver
 		"const c = express.Router().use(signedIn); c.get('/a', readFirst); app.use('/1', c);": true,
 
@@ -146,6 +153,8 @@ func TestExpressGuardOrder(t *testing.T) {
 		"import conf from 'config'; app.use(conf.get('adminPath'), signedIn); app.get('/a', readFirst);": false,
 		"function make() { return mark; } app.use(make(), signedIn); app.get('/a', readFirst);":          true,
 		"const json = express.json(); app.use(json, signedIn); app.get('/a', readFirst);":                true,
+		"app.use([mark, signedIn]); app.get('/a', readFirst);":                                           true,
+		"app.use(['/admin', '/staff'], signedIn); app.get('/a', readFirst);":                             false,
 		"app.use(config.adminPath, signedIn); app.get('/a', readFirst);":                                 false,
 		"const { adminPath } = config; app.use(adminPath, signedIn); app.get('/a', readFirst);":          false,
 		"const P = process.env.P; app.use(P, signedIn); app.get('/a', readFirst);":                       false,
@@ -176,8 +185,8 @@ func TestExpressGuardOrder(t *testing.T) {
 	}
 }
 
-// TestExpressGuardThatPerhapsRuns: a login in a condition, in a callback or in a
-// function that is called later is shown, with a gap, and is not credited.
+// TestExpressGuardThatPerhapsRuns: a login that is no plain statement before the
+// route, or that the code around it can skip, is shown with a gap and not credited.
 func TestExpressGuardThatPerhapsRuns(t *testing.T) {
 	for _, source := range []string{
 		"if (config.auth) app.use(signedIn); app.get('/a', readFirst);",
@@ -186,6 +195,16 @@ func TestExpressGuardThatPerhapsRuns(t *testing.T) {
 		"connect().then(() => { app.use(signedIn); }); app.get('/a', readFirst);",
 		"function secure() { app.use(signedIn); } app.get('/a', readFirst); secure();",
 		"function secure() { app.use(signedIn); } app.get('/a', readFirst);",
+		"function secure() { if (off) return; app.use(signedIn); } secure(); app.get('/a', readFirst);",
+		"function secure(app) { if (off) return; app.use(signedIn); } secure(app); app.get('/a', readFirst);",
+		"function secure(app) { on && app.use(signedIn); } secure(app); app.get('/a', readFirst);",
+		"function secure(app) { load(key => { app.use(signedIn); }); } secure(app); app.get('/a', readFirst);",
+		"async function secure() { await db(); app.use(signedIn); } secure(); app.get('/a', readFirst);",
+		"async function secure() { app.use(mark, signedIn, await make()); } secure(); app.get('/a', readFirst);",
+		"try { const key = load(); app.use(signedIn); } catch (e) { warn(e); } app.get('/a', readFirst);",
+		"switch (mode) { case 'a': app.use(signedIn); break; case 'b': app.get('/a', readFirst); }",
+		"for (const x of list) { app.use(signedIn); } app.get('/a', readFirst);",
+		"function a() { function init() { app.use(signedIn); } } function init() {} init(); app.get('/a', readFirst);",
 	} {
 		report := scanSources(t, map[string]string{"server.js": chainHeader + source + "\n"})
 		for _, e := range report.Entries {

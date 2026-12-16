@@ -50,7 +50,7 @@ func (s *moduleSet) passReceivers(selected []string) {
 				if tm.passedReceivers[target.Id()] == nil {
 					tm.passedReceivers[target.Id()] = map[string][]receiverPlace{}
 				}
-				tm.passedReceivers[target.Id()][name] = append(tm.passedReceivers[target.Id()][name], placeOf(m, arg.Utf8Text(m.src), call))
+				tm.passedReceivers[target.Id()][name] = append(tm.passedReceivers[target.Id()][name], placeOf(m, arg.Utf8Text(m.src), call, target))
 				tm.receivers[name] = true
 			}
 		})

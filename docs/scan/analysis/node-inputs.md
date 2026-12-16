@@ -45,8 +45,9 @@ as an `unsupported_binding` gap.
   A registration can also stand behind others: `app.use(check).get('/x', a).post('/y', b)`. A guard counts for a handler only when
   it runs before it: an earlier handler of the same registration, or an earlier `use` call on the same application or router, or on one
   that mounts this router in the same file. The path of that `use` call has to be absent or read: in `app.use(config.adminPath, login)` the
-  path is not read, so no route is credited with `login`. A `use` call in a condition, in a callback, or in a function that is called later
-  perhaps does not run; the access is then `unresolved` and the gap `access_guard_uncertain` says why. Guards that stand in the mount call of
+  path is not read, so no route is credited with `login`. The `use` call also has to run for sure: it is a plain statement before the route, or
+  before the mount, in the same block or in a function that such a statement calls. In a condition, a loop, a `try` block or a callback, or behind an
+  early `return`, it perhaps does not run; the access is then `unresolved` and the gap `access_guard_uncertain` says why. Guards that stand in the mount call of
   the same file, `app.use('/v1', login, router)`, are not credited. Parentheses and TypeScript assertions around a handler are read through. A handler that is not a
   function, a name or a call, such as `on ? a : b`, gives the entry with the gap `unresolved_handler`.
   On an application or router of Express, a registration that is not read leaves a gap in the report:

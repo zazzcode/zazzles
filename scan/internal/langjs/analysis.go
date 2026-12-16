@@ -11,6 +11,7 @@ package langjs
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -384,6 +385,24 @@ func parameterReceiver(m *sourceModule, call *sitter.Node, receiver string) bool
 	return len(parameterReceivers(m, call, receiver)) > 0
 }
 
+func oneObject(places []receiverPlace) bool {
+	return len(places) > 0 && !slices.ContainsFunc(places, func(p receiverPlace) bool { return p.object != places[0].object })
+}
+
+// callsNamed lists the calls of a plain name.
+func (m *sourceModule) callsNamed(name string) []*sitter.Node {
+	if m.callsByName == nil {
+		m.callsByName = map[string][]*sitter.Node{}
+		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
+			if callee := call.ChildByFieldName("function"); callee != nil && callee.Kind() == "identifier" {
+				text := callee.Utf8Text(m.src)
+				m.callsByName[text] = append(m.callsByName[text], call)
+			}
+		})
+	}
+	return m.callsByName[name]
+}
+
 // parameterReceivers lists the receivers that calls pass for the parameter, in
 // this module or in another one.
 func parameterReceivers(m *sourceModule, call *sitter.Node, receiver string) []receiverPlace {
@@ -416,18 +435,36 @@ func parameterReceivers(m *sourceModule, call *sitter.Node, receiver string) []r
 		if pos < 0 {
 			return nil
 		}
+		key := fmt.Sprintf("%d:%d", p.StartByte(), pos)
+		if known, ok := m.parameterPlaces[key]; ok {
+			return known
+		}
+		if m.parameterPlaces == nil {
+			m.parameterPlaces = map[string][]receiverPlace{}
+		}
+		m.parameterPlaces[key] = nil // for a function that calls itself
 		var found []receiverPlace
-		walkCalls(m.tree.RootNode(), func(site *sitter.Node) {
-			fn := site.ChildByFieldName("function")
+		verified := false
+		for _, site := range m.callsNamed(name.Utf8Text(m.src)) {
 			args := site.ChildByFieldName("arguments")
-			if fn == nil || fn.Kind() != "identifier" || fn.Utf8Text(m.src) != name.Utf8Text(m.src) || args == nil || args.NamedChildCount() <= uint(pos) {
-				return
+			if args == nil || args.NamedChildCount() <= uint(pos) {
+				continue
 			}
-			arg := args.NamedChild(uint(pos))
-			if arg.Kind() == "identifier" && m.receivers[arg.Utf8Text(m.src)] && !shadowed(site, arg.Utf8Text(m.src), m.src) {
-				found = append(found, placeOf(m, arg.Utf8Text(m.src), site))
+			// A call that passes something that is not read still runs the function.
+			place := placeOf(m, fmt.Sprintf("argument:%d", site.StartByte()), site, p)
+			if arg := args.NamedChild(uint(pos)); arg.Kind() == "identifier" && m.receivers[arg.Utf8Text(m.src)] {
+				if text := arg.Utf8Text(m.src); !shadowed(site, text, m.src) {
+					place, verified = placeOf(m, text, site, p), true
+				} else if outer := parameterReceivers(m, site, text); oneObject(outer) { // it passes its own parameter on
+					place.object, verified = outer[0].object, true
+				}
 			}
-		})
+			found = append(found, place)
+		}
+		if !verified {
+			return nil
+		}
+		m.parameterPlaces[key] = found
 		return found
 	}
 	return nil

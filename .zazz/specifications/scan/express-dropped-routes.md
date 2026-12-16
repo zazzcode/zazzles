@@ -63,12 +63,16 @@ app.use(`/admin`, login); app.get('/x', h)
    middleware: a function of the project, what a call of one returns, or middleware of a package that the scanner knows. So
    `app.use(config.adminPath, login)` is credited to no route and leaves the gap `dynamic_path`. There is no list of the ways to write a
    path. Through a mount with a path, only a `use` call without a path counts.
-   A `use` call that stands before the route but perhaps does not run is not credited: one in a condition or a callback, or in a function
-   that is called later or never. The access is then `unresolved`, with the gap `access_guard_uncertain`. An account lookup behind such a login
-   keeps its enumeration record. Behind a login of the project that surely runs there is none, as before.
+   **A `use` call is credited only when it surely runs.** There is one accepted shape, and no list of the ways to skip a call: the call is a
+   plain statement, and a later statement of the same block holds the route or the mount. A function that a plain statement calls by its name
+   stands for that call, when no `return` or `throw` stands before the `use` call in it; after an `await` the caller has to wait too.
+   Everything else on the same application or router, such as `if (on) app.use(login)`, gives the access `unresolved` with the gap
+   `access_guard_uncertain`. An account lookup behind such a login keeps its enumeration record. Behind a login of the project that surely
+   runs there is none, as before.
 10. **A generated endpoint** has the guards of the application that `initialize({ app })` names.
 11. **Records move only away from Protected.** A guard that was not credited before is not credited now, although it can be right: the
-    guards in a mount call, `app.use('/v1', login, router)` in the same file, and a `use` call that stands after the route and before the mount.
+    guards in a mount call, `app.use('/v1', login, router)` in the same file, a login behind middleware of a package that the scanner does not
+   know, `app.use(passport.initialize(), login)`, and a `use` call that stands after the route and before the mount.
 
 No question, choice, protocol, saved field or status rule changes. A new `dynamic_path` gap keeps a logging check of the same file from
 being called complete, as that gap does everywhere.
@@ -78,7 +82,8 @@ being called complete, as that gap does everywhere.
 Reading the loops and tables, and an application that is created in a function: [handler
 registration](detection-parity/package-1-following-code/13-handler-registration.md). So is a receiver that a function takes under a name that
 no receiver of the file has: `function add(x) { x.get('/a', h) } add(app)` gives no entry. A router that is mounted behind a login in its own file, and
-exported and mounted without one in another file, shows the login for both.
+exported and mounted without one in another file, shows the login for both. So does one that has another name in its open mount,
+`const alias = router; app.use('/open', alias)`.
 
 ## Tests
 
@@ -93,6 +98,8 @@ registration; a file that is selected and mounted twice.
 - 8 records changed, all for the same reason: the record is about code in a middleware, and that middleware was credited as its own
   earlier check. Six are in the token check of vulnerable-node (`GET /me`, `/orders`, `/products`), two in the first of two handlers of Juice
   Shop's `POST /api/BasketItems`. The access of those three vulnerable-node entries changed from `unresolved` to none.
+- 3,000 random programs with conditions, functions, parameters, mounts and early returns were compared with their real order in Node. Two
+  routes were credited wrongly; both programs mount an application on itself.
 - Scan time of Juice Shop, the largest: 30 s before, 17 s after, because the `use` calls of a file are now read once.
 - Paid, 12 requests with `gpt-6-luna` on synthetic files. The pass rule stood before the first request. Behind the new forms both judged
   injections are Confirmed, the query with a parameter and the program call without a shell are not. A command call on the application and

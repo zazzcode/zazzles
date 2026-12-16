@@ -37,7 +37,7 @@ its following on in the second walk only. Paid total: 800. Pull requests: 14.
 
 | Wave | Lane A (value flow) | Lane B (entries) | Gate before the next wave |
 | --- | --- | --- | --- |
-| 0 | Open standalone fixes S3 and S5, one at a time; S9 if the owner wants it now | | Merged, or moved into this package by the owner |
+| 0 | Standalone fix S5, the one that is open (S3 is merged); S9 if the owner wants it now | | Merged, or moved into this package by the owner |
 | 1 | 02 | | Table runs; `recorddiff` shows zero differences on two equal scans |
 | 2 | 03a, then 03b | 13a may start after 03a | Every form of the measured table in 03 under 2 seconds; no record lost; the property test holds on all saved applications |
 | 3 | 05, then 06a after 13a | 13a | Rows of patterns 1, 3, 12, 13 and 14 have no `now`; no record lost apart from the renamed entries of 13a |

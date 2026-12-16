@@ -8,7 +8,7 @@ roadmap and functionality status.
 **How the order was set.** Delivered work is ordered by the pull request that merged it into
 `stage`, as the implementation plan records, and by the date each specification was first
 committed where no pull request number is recorded. Planned work follows the plan's "Next up"
-order. **Reconciled 2026-12-16** against `stage` at `632dd960` for the rows that name a pull request.
+order. **Reconciled 2026-12-16** against `stage` at `91ad4b81` for the rows that name a pull request.
 
 "State" is the state the implementation plan or the specification header gives.
 

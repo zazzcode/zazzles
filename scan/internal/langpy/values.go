@@ -168,7 +168,7 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		if text, ok := pyStaticString(m, m.vars[pyText(m, n)]); ok {
 			return pythonValue{literal: text, constant: true, evidence: []analysis.Evidence{m.evidence("constant_binding", n)}}
 		}
-		if global := m.vars[pyText(m, n)]; global != nil && global.Kind() == "call" {
+		if global := pyFirstLogger(m, m.vars[pyText(m, n)]); global != nil && global.Kind() == "call" {
 			if q := f.qualified(pyText(m, global.ChildByFieldName("function"))); q == "logging.getLogger" {
 				return pythonValue{binding: "logger", evidence: []analysis.Evidence{m.evidence("logger_binding", global)}}
 			} else if q == "jinja2.Environment" || q == "jinja2.environment.Environment" || q == "jinja2.sandbox.SandboxedEnvironment" {
@@ -186,7 +186,11 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 		if f.qualified(pyText(m, n)) == "flask.session" {
 			return f.source(n, "session", "")
 		}
-		return pythonValue{unknown: true, binding: f.wsgiTableName(n), gaps: []analysis.Gap{f.gap("python_value_unresolved", "Value definition is not resolved: "+pyText(m, n), n)}}
+		binding := f.wsgiTableName(n)
+		if binding == "" && f.packageLogger(n, 0) {
+			binding = pyPackageLogger
+		}
+		return pythonValue{unknown: true, binding: binding, gaps: []analysis.Gap{f.gap("python_value_unresolved", "Value definition is not resolved: "+pyText(m, n), n)}}
 	case "integer", "float", "true", "false", "none":
 		return pythonValue{literal: pyText(m, n), constant: true}
 	case "string":
@@ -318,6 +322,10 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 		v := f.eval(obj)
 		if table := f.wsgiTableName(n); table != "" {
 			v.binding = table
+			return v
+		}
+		if f.packageLogger(n, 0) {
+			v.binding = pyPackageLogger
 			return v
 		}
 		if v.binding == "configuration_url" && (key == "hostname" || key == "port" || key == "scheme") {

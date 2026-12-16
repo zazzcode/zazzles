@@ -146,7 +146,8 @@ Details that apply to Python only:
   `|safe` mark text as trusted, and `escape` does not escape such a value again; `forceescape` does.
 - **Browser code in templates.** Inline scripts are read like other browser code. jQuery is
   recognized when a versioned `code.jquery.com` script tag loads it.
-- **Logging.** `print` and the `logging` module are read. A line that holds only the length or presence of a
+- **Logging.** `print`, the `logging` module and [loggers of installed
+  packages](detection-capabilities/sensitive-data-logging.md#python-loggers) are read. A line that holds only the length or presence of a
   secret is not an exposure.
 
 ### Families without Python support

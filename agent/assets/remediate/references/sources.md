@@ -1,6 +1,7 @@
 # Code Scan and mixed work
 
-Code Scan repairs require a separate handoff. Preserve the original fingerprint,
+Read `.zazzles/standards/project-preferences.md` first. Code Scan repairs
+require a separate handoff. Preserve the original fingerprint,
 rule, source span, revision, affected callers, analyzer coverage and reproduction.
 Plan focused behavior tests with a failing control. Obtain source-edit permission
 and independent design review. An authorized verifier must rescan the exact
@@ -21,7 +22,8 @@ protected controls. A project standard guides implementation once the
 finding exists. It cannot add work to the scan.
 
 Give the implementer the `scan-packet` output for the selected `work_id`
-values, the applicable project rules and ordinary behavior tests. The
+values, `.zazzles/standards/project-preferences.md`, the applicable project
+rules and ordinary behavior tests. The
 packet is the scanner hand-off and adds no work. A hold's `to_verify` text
 names evidence for the operator to obtain and is not proof.
 `same_operation` lists only callers the saved report has a use for. Keep
@@ -39,9 +41,10 @@ material, set the attempt aside and restart in a fresh context.
   not cover all the code this item depends on. Record it with your result.
   Recovering coverage is the operator's work. The hold stays in force for
   verification.
-- **`group`** and **`same_operation`** members share a representative or an
-  operation, not a repair. Members can need different repairs, or none.
-  Read and prove each caller separately.
+- **`group`**, **`same_operation`** and **`shared_places`** share code, not
+  a repair. Members can need different repairs, or none. Read and prove
+  each caller separately. When an item lists `shared_places`, open the
+  [shared-code guide](shared-code.md) before changing the place.
 - **`linked`** items are independent claims on the same operation, as on
   one handler. They can depend on each other: a repair of one can change
   the value, filter or result another sees. Plan them together, change them
@@ -210,25 +213,20 @@ before editing. Every item, repair or triage, ends with one of the
 [triage dispositions](#triage-investigation-items): `repaired`, `no_change`
 or `needs_owner`.
 
-- **Logging**. Follow `.zazzles/standards/sensitive-data-logging.md` via the
-  project index and [settings guide](project-settings.md). Keep the event useful with a fixed message or approved fields.
-  Use benign fixtures to check every argument and the event count on success
-  and rejection. Keep sensitive values out of evidence. Check the downstream
-  call and response against the contract.
-- **Validation**. Establish the requirement first. Follow the target's
-  indexed rule for the boundary and error behavior. The starter is
-  `input-validation.md`. For a new framework, use `zazzles-spec-builder`
-  and record the choice in the project standard. In `source_only`, hold
-  work requiring a new dependency until authorized and verified.
-- **Query parameters**. Follow the indexed database rule: starter
-  `query-binding.md` for SQL and `document-queries.md` for document
-  databases. Check the same query, user boundaries, intended results
-  and rendered form. Record whether the original finding remains.
-- **Text output**. Follow the indexed renderer rule (starter `text-output.md`).
-  Check literal text, normal interaction and every variant sharing the renderer.
+Open the card the packet names in `finding.strategy.cards`, or match the
+pattern in the [strategy index](strategies/index.md). With more than one
+caller, read the [shared-code guide](shared-code.md) first. For every item:
 
-Keep independent proof for other operations. A test for one route cannot
-establish the behavior of a sibling.
+- Load the indexed project standard via the [settings guide](project-settings.md);
+  starters: `.zazzles/standards/sensitive-data-logging.md`, `input-validation.md`,
+  `query-binding.md`, `document-queries.md`, `text-output.md`. Where it would
+  leave the weakness open, repair the weakness and record the conflict.
+- For a new framework, use `zazzles-spec-builder` and record the choice in the
+  project standard. In `source_only`, hold work requiring a new dependency
+  until authorized and verified.
+- Keep sensitive values out of evidence. Use benign fixtures.
+- Keep independent proof for other operations. A test for one route cannot
+  establish the behavior of a sibling.
 
 ### Check what a plain value reaches
 
@@ -241,6 +239,15 @@ can leave this open.
   asking: another route on the same collection, table or resource that
   fixes the owner, a flag or the returned fields; a response shape that
   leaves a field out; a check on a sibling route. Cite it.
+- The records entry of `.zazzles/standards/project-preferences.md` counts
+  only as committed at the baseline revision. Apply a limit it states with
+  its own failing test and cite it. When it allows more than the code, a
+  comparable route or the stored data shows, or it changed in the same
+  draft as the repair, it is contradictory evidence: keep the injection
+  repair, the disposition is `needs_owner`, cite both. `Not decided` is no
+  evidence either way. A written answer alone never makes the answer "no";
+  the project must show the same somewhere other than the route under
+  repair.
 - When the project's code shows one consistent limit, apply it as part of
   the same repair with its own failing test, and name the route it came from.
 - When the evidence is missing or contradictory, keep the injection repair.
@@ -253,7 +260,8 @@ can leave this open.
 Record the answer with the item. It adds no work to the scan. When the code
 is safe for the claim but a plain value reaches restricted data, applying
 the project's limit makes the item `repaired`; without clear evidence it
-is `needs_owner`. `no_change` needs a "no" to this question.
+is `needs_owner`. `no_change` needs a "no" to this question. The draft's
+reviewer checks whether the records entry changed in the draft.
 
 ### Keep ordinary input working
 
@@ -287,10 +295,46 @@ with a test for each distinct ordinary form.
   harmless input shows the weakness, a structural test that the dangerous
   construct is gone plus a behavior test of the ordinary result is enough.
   A confirmed vulnerability needs a behavior test that fails before.
+- Before the disposition, reread your notes on the item. If the reach
+  question is open or answered yes for any caller, or a note names a doubt
+  you did not resolve, it is never `repaired`: repair further, or set
+  `needs_owner` with the question.
 - For a negative control, stash nothing and leave saved copies alone. Copy
   the working file just before, remove the protection, see the named test
   fail, restore the working file from that copy and record the result.
   Never restore from Git while uncommitted work exists.
+
+## Limit attempts and report to the owner
+
+Every Code Scan item goes through the [review log](review-log.md). The lead
+creates it once per application and gives every agent the same directory.
+
+- Call `review check` before any work on an item. `skip` means leave it
+  alone. `recheck` means run its pinning tests and the reproduction again;
+  change application code only after a new `start`.
+- Call `review start` before the first edit of application code for an
+  item, and `review finish` when its proof passes or the approach is given
+  up. A test written alone is not an attempt.
+- Protected code is not changed. A reproduction that ends in `no_change` is
+  recorded with its proof and uses no attempt. A rescan that still reports
+  a repair is evidence, not a reason to change the code again.
+- Stop after three failed attempts for an item, over all runs and agents.
+  Revert this item's own changes with the copies taken at `start`, keep
+  what is proven, and record `attempts_used`. Never restore from Git.
+- One failed attempt for several items counts for each. The lead decides
+  again, for the group and for each item, before a second one.
+- Only the owner answers a question. Enter an answer only with the owner's
+  own words for that item. A question needs an answer per item, or one
+  sentence that names several; only the lost-log question can be answered
+  once for the whole log.
+- The verifier records each result with `review record` and `verified`, and
+  compares the files the branch changed since its base with the files the
+  log's `start` lines name. A changed file that no attempt names is reported.
+- Settle every possible match before `review report`.
+- At the end of every unattended run the lead writes `review report`, also
+  when nothing is waiting.
+- When a log existed and is missing, stop and ask the owner. Never start a
+  new one as `first_log` then.
 
 ## Follow a caller through an edit
 

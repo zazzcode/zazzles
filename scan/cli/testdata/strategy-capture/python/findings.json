@@ -1,0 +1,2934 @@
+{
+  "finding_types": [
+    {
+      "id": "dom-xss",
+      "label": "Client-side XSS",
+      "description": "Browser or API data reaches a DOM or framework rendering operation in an active output context.",
+      "interpretation": "Client entries identify browser sources and verified sinks. Raw flows are construction findings; unknown origin, trust-to-template linkage or API response mapping remains Review. Framework defaults can protect a specific output.",
+      "remediation": "Prefer text APIs and default framework escaping/sanitization. Sanitize rich HTML before rendering, remove unnecessary trust bypasses and verify API origins.",
+      "coverage": "bounded browser DOM and Angular/React/Vue analysis"
+    },
+    {
+      "id": "rendering-flow-review",
+      "label": "Rendering Flow Review",
+      "description": "Data returned by an API needs its browser consumer linked before a rendering claim can be assessed.",
+      "interpretation": "JSON output alone is not an XSS sink or a vulnerability. This record is incomplete flow context for further analysis.",
+      "remediation": "Locate the browser consumer, establish its output context and protections, and assess that rendering flow before changing API data handling.",
+      "coverage": "bounded API response evidence"
+    },
+    {
+      "id": "sql-injection",
+      "label": "SQL Injection",
+      "description": "Input changes executable SQL structure instead of remaining a data value, potentially changing what the database reads or writes.",
+      "interpretation": "An SQL Injection pill identifies the risk family being reviewed. String-built executable SQL is poor practice to remediate even without a proven exploit; a library-managed search value may remain unresolved. The finding status and evidence determine the actual claim. The pill alone does not confirm injection.",
+      "remediation": "Use the verified driver's parameter-binding API for values. Review dynamic identifiers separately. Keep business-field validation independent of query-structure protection.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "nosql-injection",
+      "label": "NoSQL Injection",
+      "description": "Untrusted input changes a NoSQL query's operators, selector structure, or executable expression rather than remaining an allowed data value.",
+      "interpretation": "Executable $where string construction is poor practice to refactor even without a proven exploit. An unmodeled document constraint alone is Review, not an established defect. Inspect actual value types, keys, transformations, library behavior, and the named status.",
+      "remediation": "Prefer data-only query APIs, constrain scalar slots and permitted keys/operators, and avoid building executable $where strings from input.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "command-injection",
+      "label": "Command Injection",
+      "description": "Request-controlled values reach an operating-system process: shell command text, the executable, a separate argument or process shell configuration.",
+      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A confirmed record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
+      "remediation": "Prefer eliminating process execution. Otherwise use a fixed trusted absolute executable, pass values as separate arguments with the shell disabled, and enforce utility-specific constraints such as a finite set of permitted values. Do not rely on stripping punctuation or on `--` as a universal option terminator.",
+      "coverage": "bounded Node child_process and Python os/subprocess analysis"
+    },
+    {
+      "id": "path-traversal",
+      "label": "Path Traversal",
+      "description": "A request-controlled value selects the file a read or write operation opens, so '..' segments, an absolute path or an unconstrained name can reach files outside the intended directory.",
+      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A confirmed record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
+      "remediation": "Select files by a trusted identifier or a finite allow-list. Otherwise resolve the final path and enforce a path-component-boundary containment check against the trusted directory before the operation, and decide deliberately how symbolic links are treated.",
+      "coverage": "bounded Node fs and Python open/io.open/pathlib read and write analysis"
+    },
+    {
+      "id": "input-validation",
+      "label": "Input Validation",
+      "description": "Server-side checks enforce the business requirements for a field, such as required presence, runtime type, permitted format, range, or length.",
+      "interpretation": "Poor input validation means an applicable requirement is not adequately enforced. This neutral family label also covers unresolved checks and supported protection: no validator identified in an analyzed slice is not proof that every execution path lacks validation. Free-text punctuation is not itself a defect.",
+      "remediation": "Define field-specific requirements and enforce them before use on all applicable paths. Verify guard behavior and middleware. Apply destination-specific protection separately.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "account-creation-validation",
+      "label": "Account Creation Validation",
+      "description": "Required account fields and enforcing guards must be checked before an account is persisted.",
+      "interpretation": "Review field requirements, conditional bypasses, and generated persistence behavior. A modeled create operation alone does not prove a registration bypass.",
+      "remediation": "Enforce required fields before persistence, terminate rejected paths, add appropriate database constraints, and test the persisted result.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "server-side-request-forgery",
+      "label": "Server-Side Request Forgery",
+      "description": "A request-controlled value chooses the destination of an outbound HTTP request the server makes, so it can reach hosts the requester cannot reach directly.",
+      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A confirmed record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
+      "remediation": "Select destinations from a fixed table of trusted URLs. Otherwise parse the URL, allow-list scheme and host before the request, and disable or re-check redirects.",
+      "coverage": "bounded global fetch, axios and Python requests/httpx/urllib destination analysis"
+    },
+    {
+      "id": "outbound-request-safety",
+      "label": "Outbound Request Safety",
+      "description": "Input used in an outbound request may affect its destination, headers, or other request values. Unrestricted destination control can lead to server-side request forgery (SSRF).",
+      "interpretation": "The current scanner records bounded outbound-use evidence. A pill does not establish SSRF, destination reachability, or complete response-flow analysis.",
+      "remediation": "Verify allowed destinations and protocols, redirect handling, network boundaries, and sensitive request values for the specific HTTP client.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "reflected-xss",
+      "label": "Reflected XSS",
+      "description": "Request-controlled content is reflected into a browser response in a context that allows it to execute as script.",
+      "interpretation": "Request input reaches an HTML response or template output. Raw output is a construction finding; unknown context or sanitizers remain Review. Escaping protects only its modeled output context. Runtime exploitation is not implied.",
+      "remediation": "Use context-appropriate output encoding and safe template or DOM APIs. Input validation alone does not replace correct output handling.",
+      "coverage": "bounded server response and template analysis"
+    },
+    {
+      "id": "stored-xss",
+      "label": "Stored XSS",
+      "description": "Untrusted data is persisted and later rendered in an active browser context.",
+      "interpretation": "A matching model and field link source writes to rendering reads. Unresolved write origins remain Review; a verified raw path is a construction finding. A dependency version alone does not establish a reachable XSS flow.",
+      "remediation": "Preserve the intended stored data; apply context-appropriate escaping or maintained sanitization at every rendering sink, and review existing stored content.",
+      "coverage": "bounded model-field write/read and server template analysis"
+    },
+    {
+      "id": "sensitive-data-logging",
+      "label": "Sensitive Data Logging",
+      "description": "Logs expose credentials, tokens, personal information, or other sensitive values to readers or storage that should not receive them.",
+      "interpretation": "Covers verified console and winston calls in analyzed route handlers that receive request values with credential or personal-data evidence. A field name is a hint for review, not proof; Authorization and Cookie headers are credentials by HTTP semantics. Morgan request logging that records URLs is checked against credentials read from the query string. Constant messages are not leaks. Non-request secrets and logger redaction configuration are not yet analyzed.",
+      "remediation": "Avoid logging secrets; minimize sensitive fields and apply verified redaction before emission. Review log access and retention.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "sensitive-operation-review",
+      "label": "Sensitive Operation Review",
+      "description": "A possible sensitive use was recorded but does not yet map to a more specific supported risk family.",
+      "interpretation": "This is an analysis category. Inspect the evidence and missing operation semantics before making a security claim.",
+      "remediation": "Resolve the source, operation, API behavior, and required protection before selecting a fix.",
+      "coverage": "bounded analysis"
+    }
+  ],
+  "presentation_version": 7,
+  "findings": [
+    {
+      "type_ids": [
+        "command-injection"
+      ],
+      "id": "finding:candidate:v1:9090bdc28464fcf5848f993aa40aa97529bcfafdca15ddd23a759ab46fe16f70",
+      "use_id": "candidate:v1:9090bdc28464fcf5848f993aa40aa97529bcfafdca15ddd23a759ab46fe16f70",
+      "entry_id": "entry:v1:69b2753bb19ad51d897863abad2b8670985b8e56bfaed04c109ebaa8bcd02be1",
+      "invocation_context_id": "invocation:v1:6dac563b270bfb581772dbaaca916987682cf57e641a7d7748b8e41c10999126",
+      "record_type": "finding",
+      "status": "confirmed_vulnerability",
+      "title": "Command injection supported by source analysis",
+      "summary": "A request-derived value reaches shell command text of os.system with no established constraint. This is a static source judgment under the declared posix assumption, not runtime exploitation or independent Findings Review. Remediate the process operand named by the evidence; shell syntax, executable and arguments are separate facets.",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Command assessment: shell syntax vulnerable, executable Not applicable to this claim, arguments Not applicable to this claim, guard bypass Not applicable to this claim, coverage incomplete. Scanner policy: A consistent shell syntax (CWE-78) answer is supported by an independent source-to-operand path with a verified os.system binding under the declared posix assumption. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation or independent Findings Review.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The execution assumption is posix; unresolved sibling paths, if any, remain separate blocking or coverage records.",
+      "recommendations": {
+        "title": "Repair this process invocation",
+        "actions": [
+          "At app.py:8, change operand shell_command of os.system('ping -c 1 ' + request.args.get('host')). Do not strip arbitrary punctuation, label an argument array safe by itself, or rely on quoting without an enforced constraint.",
+          "Prefer eliminating process execution by using a library API for the task.",
+          "Otherwise use a fixed trusted absolute executable, disable the shell, and pass each value as a separate argument.",
+          "Constrain each value with a utility-specific, enforced rule such as a finite set of permitted literals that cannot be option syntax, rejecting before the call. `--` is not a universal option terminator."
+        ],
+        "example_status": "no automatic patch; no verified fix is exported"
+      },
+      "strategy": {
+        "primary": "constrain-the-process-call",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "shell_syntax_protection": "vulnerable"
+        },
+        "reason": null
+      },
+      "assessment_state": "completed"
+    },
+    {
+      "type_ids": [
+        "input-validation"
+      ],
+      "id": "finding:candidate:v1:d54f693893d25366296901ea7959fb6f3dc2a508ec5cf8cb9c37645ec864ce02",
+      "use_id": "candidate:v1:d54f693893d25366296901ea7959fb6f3dc2a508ec5cf8cb9c37645ec864ce02",
+      "entry_id": "entry:v1:69b2753bb19ad51d897863abad2b8670985b8e56bfaed04c109ebaa8bcd02be1",
+      "invocation_context_id": "invocation:v1:6dac563b270bfb581772dbaaca916987682cf57e641a7d7748b8e41c10999126",
+      "record_type": "analysis",
+      "status": "needs_review",
+      "title": "Request-field validation needs review",
+      "summary": "Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection.",
+      "input_validation": "The value reaches a call or middleware whose validation effect has not been established. Inspect the actual check and whether it runs before this use. Evidence: args.host: assess actual enforcing conditions in handler; no external business policy was supplied",
+      "use_protection": "Not established from the supplied evidence.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run. input-validation analyzer not used for this run (--only-family command,sql).",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at app.py:8: request.args. Its current Review status does not establish a code defect.",
+          "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "not_run",
+      "blocking_evidence": [
+        {
+          "kind": "input_validation_unresolved",
+          "detail": "args.host: assess actual enforcing conditions in handler; no external business policy was supplied",
+          "source": "scanner",
+          "at": {
+            "file": "app.py",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 172,
+            "end_byte": 184
+          }
+        }
+      ]
+    },
+    {
+      "type_ids": [
+        "sql-injection",
+        "input-validation"
+      ],
+      "id": "finding:candidate:v1:e93d98313065d512d54960a2fa3f389af5de5c1094d30f7338a2bb1f9360db23",
+      "use_id": "candidate:v1:e93d98313065d512d54960a2fa3f389af5de5c1094d30f7338a2bb1f9360db23",
+      "entry_id": "entry:v1:b8b5688c99f7d4c4313b6c4363c8f8f5790641b60eed9400f05f1a0986b81df5",
+      "invocation_context_id": "invocation:v1:088b5fe95c929419c8908673a01c00ab58bcf5d38bd39a812bf82f808b6a1728",
+      "record_type": "finding",
+      "status": "confirmed_vulnerability",
+      "title": "SQL injection supported by source analysis",
+      "summary": "The supplied source and injection-specific assessment establish that request input can affect query syntax or selector structure in the stated analysis scope. Remediate the injection using the verified database API; the underlying construction-practice concern is included in this one finding.",
+      "input_validation": "Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: No complete business-policy enforcement established for args.id",
+      "use_protection": "Assessed injection/use protection: insufficient. Source-backed injection claim: request data reaches the statement text of a database call (statement_text); this is a static judgment, not runtime confirmation.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Separate input data from SQL structure",
+        "actions": [
+          "Change the observed operation at app.py:12: db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id'))",
+          "Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.",
+          "Pass each request value apart from the statement text, through the database library's placeholder or bind API, so it arrives as a bound value. Keep SQL query, update and insert structure separate from data. A bound LIKE value still widens the match with % and _; escape them, with an ESCAPE clause where the database needs one, when the value must match literally.",
+          "Restrict each field as far as its business requirement allows. A string or length check is not injection protection. A comment or other free-text field may contain any character, so the sink construction is the injection control.",
+          "Add regression cases for normal input, rejected malformed input and query-structure preservation; resolve inconclusive guard and binding evidence before applying a fix."
+        ],
+        "example_status": "no verified source-derived replacement available"
+      },
+      "strategy": {
+        "primary": "bind-values",
+        "also": [],
+        "established": true,
+        "basis": "answer",
+        "matched": {
+          "request_control": "statement_text"
+        },
+        "reason": null
+      },
+      "assessment_state": "completed"
+    },
+    {
+      "type_ids": [
+        "reflected-xss"
+      ],
+      "id": "finding:candidate:v1:088f7ba9c7237f9354ea7e5521504239a324235703edec229b3e6ab120c66d83",
+      "use_id": "candidate:v1:088f7ba9c7237f9354ea7e5521504239a324235703edec229b3e6ab120c66d83",
+      "entry_id": "entry:v1:b8b5688c99f7d4c4313b6c4363c8f8f5790641b60eed9400f05f1a0986b81df5",
+      "invocation_context_id": "invocation:v1:088b5fe95c929419c8908673a01c00ab58bcf5d38bd39a812bf82f808b6a1728",
+      "record_type": "analysis",
+      "status": "needs_review",
+      "title": "HTML rendering protection needs review",
+      "summary": "A source value reaches a rendering operation. Resolve its output context and every transformation before judging XSS.",
+      "input_validation": "Input validation is separate from context-appropriate output encoding and sanitization.",
+      "use_protection": "Output context: html_text. A value definition or output alternative is unresolved; source availability does not establish a complete value path. Per-path protection: path 1 unknown.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run. xss analyzer not used for this run (--only-family command,sql).",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at app.py:12: str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall()). Its current Review status does not establish a code defect.",
+          "Resolve render_protection_unresolved at app.py:12: A value definition or output alternative is unresolved; source availability does not establish a complete value path."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "encode-for-the-output",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "not_run",
+      "blocking_evidence": [
+        {
+          "kind": "python_call_unresolved",
+          "detail": "unmodeled return/content effect: db.execute",
+          "source": "scanner",
+          "at": {
+            "file": "app.py",
+            "start_line": 12,
+            "end_line": 12,
+            "start_byte": 261,
+            "end_byte": 330
+          }
+        },
+        {
+          "kind": "python_call_unresolved",
+          "detail": "unmodeled return/content effect: db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall",
+          "source": "scanner",
+          "at": {
+            "file": "app.py",
+            "start_line": 12,
+            "end_line": 12,
+            "start_byte": 261,
+            "end_byte": 341
+          }
+        },
+        {
+          "kind": "python_value_unresolved",
+          "detail": "Value definition is not resolved: db",
+          "source": "scanner",
+          "at": {
+            "file": "app.py",
+            "start_line": 12,
+            "end_line": 12,
+            "start_byte": 261,
+            "end_byte": 263
+          }
+        },
+        {
+          "kind": "render_protection_unresolved",
+          "detail": "A value definition or output alternative is unresolved; source availability does not establish a complete value path.",
+          "source": "scanner",
+          "at": {
+            "file": "app.py",
+            "start_line": 12,
+            "end_line": 12,
+            "start_byte": 257,
+            "end_byte": 342
+          }
+        }
+      ]
+    }
+  ],
+  "selected_scope": {},
+  "schema_version": 4,
+  "root": "app",
+  "registrations": [
+    {
+      "id": "registration:v1:0a6f6cd91e6739dd3fa6d6b57a7d61e1bfdc6e6ddaa640f81e11a1b1654412ce",
+      "entry_id": "entry:v1:69b2753bb19ad51d897863abad2b8670985b8e56bfaed04c109ebaa8bcd02be1",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "@app.route('/ping')",
+        "span": {
+          "file": "app.py",
+          "start_line": 6,
+          "end_line": 6,
+          "start_byte": 111,
+          "end_byte": 130
+        },
+        "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+      },
+      "framework": "flask"
+    },
+    {
+      "id": "registration:v1:3eb15d30c2cc4ad944b94613cb26e9d74c529ee4d8c11d8d07727959eb4d8ea0",
+      "entry_id": "entry:v1:b8b5688c99f7d4c4313b6c4363c8f8f5790641b60eed9400f05f1a0986b81df5",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "@app.route('/item')",
+        "span": {
+          "file": "app.py",
+          "start_line": 10,
+          "end_line": 10,
+          "start_byte": 214,
+          "end_byte": 233
+        },
+        "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+      },
+      "framework": "flask"
+    }
+  ],
+  "dispatch_bindings": [
+    {
+      "id": "dispatch:v1:4e7dff0ea742b4959c1f7d61dc18d585f35670b091303ea2ba9455f96b462fa8",
+      "entry_id": "entry:v1:69b2753bb19ad51d897863abad2b8670985b8e56bfaed04c109ebaa8bcd02be1",
+      "registration_id": "registration:v1:0a6f6cd91e6739dd3fa6d6b57a7d61e1bfdc6e6ddaa640f81e11a1b1654412ce",
+      "callable_id": "callable:v1:89dcd7cc102b230549440f7a9098b09a993f5f4a9555aacaac8b8174c977e6b0",
+      "mechanism": "decorator_registration",
+      "resolution": "resolved",
+      "stage": 0
+    },
+    {
+      "id": "dispatch:v1:db6e6ff001954c29f8af409a5202cc48a0f6a69a6d6a428a2554d7326f605501",
+      "entry_id": "entry:v1:b8b5688c99f7d4c4313b6c4363c8f8f5790641b60eed9400f05f1a0986b81df5",
+      "registration_id": "registration:v1:3eb15d30c2cc4ad944b94613cb26e9d74c529ee4d8c11d8d07727959eb4d8ea0",
+      "callable_id": "callable:v1:147b5c269b40cedcde71788683ddb6a7467bef7f5ef0dc77d9cf0f2dcaa1607c",
+      "mechanism": "decorator_registration",
+      "resolution": "resolved",
+      "stage": 0
+    }
+  ],
+  "callables": [
+    {
+      "id": "callable:v1:147b5c269b40cedcde71788683ddb6a7467bef7f5ef0dc77d9cf0f2dcaa1607c",
+      "language": "python",
+      "definition": {
+        "kind": "invoked_callable",
+        "text": "def item():\n    return str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())",
+        "span": {
+          "file": "app.py",
+          "start_line": 11,
+          "end_line": 12,
+          "start_byte": 234,
+          "end_byte": 342
+        },
+        "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+      }
+    },
+    {
+      "id": "callable:v1:89dcd7cc102b230549440f7a9098b09a993f5f4a9555aacaac8b8174c977e6b0",
+      "language": "python",
+      "definition": {
+        "kind": "invoked_callable",
+        "text": "def ping():\n    os.system('ping -c 1 ' + request.args.get('host'))\n    return 'ok'",
+        "span": {
+          "file": "app.py",
+          "start_line": 7,
+          "end_line": 9,
+          "start_byte": 131,
+          "end_byte": 213
+        },
+        "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+      }
+    }
+  ],
+  "invocation_contexts": [
+    {
+      "id": "invocation:v1:088b5fe95c929419c8908673a01c00ab58bcf5d38bd39a812bf82f808b6a1728",
+      "entry_id": "entry:v1:b8b5688c99f7d4c4313b6c4363c8f8f5790641b60eed9400f05f1a0986b81df5",
+      "dispatch_binding_id": "dispatch:v1:db6e6ff001954c29f8af409a5202cc48a0f6a69a6d6a428a2554d7326f605501",
+      "inputs": [
+        {
+          "role": "http.context.args",
+          "parameter": "request.args",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_source",
+                "text": "request.args",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 12,
+                  "end_line": 12,
+                  "start_byte": 307,
+                  "end_byte": 319
+                },
+                "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+              }
+            ]
+          }
+        }
+      ],
+      "controls": [
+        {
+          "invocation_context_id": "invocation:v1:088b5fe95c929419c8908673a01c00ab58bcf5d38bd39a812bf82f808b6a1728",
+          "dispatch_binding_id": "dispatch:v1:db6e6ff001954c29f8af409a5202cc48a0f6a69a6d6a428a2554d7326f605501",
+          "evidence": {
+            "kind": "invoked_callable",
+            "text": "def item():\n    return str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())",
+            "span": {
+              "file": "app.py",
+              "start_line": 11,
+              "end_line": 12,
+              "start_byte": 234,
+              "end_byte": 342
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "invocation:v1:6dac563b270bfb581772dbaaca916987682cf57e641a7d7748b8e41c10999126",
+      "entry_id": "entry:v1:69b2753bb19ad51d897863abad2b8670985b8e56bfaed04c109ebaa8bcd02be1",
+      "dispatch_binding_id": "dispatch:v1:4e7dff0ea742b4959c1f7d61dc18d585f35670b091303ea2ba9455f96b462fa8",
+      "inputs": [
+        {
+          "role": "http.context.args",
+          "parameter": "request.args",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_source",
+                "text": "request.args",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 8,
+                  "end_line": 8,
+                  "start_byte": 172,
+                  "end_byte": 184
+                },
+                "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+              }
+            ]
+          }
+        }
+      ],
+      "controls": [
+        {
+          "invocation_context_id": "invocation:v1:6dac563b270bfb581772dbaaca916987682cf57e641a7d7748b8e41c10999126",
+          "dispatch_binding_id": "dispatch:v1:4e7dff0ea742b4959c1f7d61dc18d585f35670b091303ea2ba9455f96b462fa8",
+          "evidence": {
+            "kind": "invoked_callable",
+            "text": "def ping():\n    os.system('ping -c 1 ' + request.args.get('host'))\n    return 'ok'",
+            "span": {
+              "file": "app.py",
+              "start_line": 7,
+              "end_line": 9,
+              "start_byte": 131,
+              "end_byte": 213
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          }
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "entry:v1:69b2753bb19ad51d897863abad2b8670985b8e56bfaed04c109ebaa8bcd02be1",
+      "kind": "http",
+      "name": "GET /ping",
+      "instance_id": "app.py:c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1:flask",
+      "location": {
+        "kind": "entry_registration",
+        "text": "@app.route('/ping')",
+        "span": {
+          "file": "app.py",
+          "start_line": 6,
+          "end_line": 6,
+          "start_byte": 111,
+          "end_byte": 130
+        },
+        "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+      },
+      "http": {
+        "framework": "flask",
+        "method": "GET",
+        "path": "/ping"
+      }
+    },
+    {
+      "id": "entry:v1:b8b5688c99f7d4c4313b6c4363c8f8f5790641b60eed9400f05f1a0986b81df5",
+      "kind": "http",
+      "name": "GET /item",
+      "instance_id": "app.py:c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1:flask",
+      "location": {
+        "kind": "entry_registration",
+        "text": "@app.route('/item')",
+        "span": {
+          "file": "app.py",
+          "start_line": 10,
+          "end_line": 10,
+          "start_byte": 214,
+          "end_byte": 233
+        },
+        "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+      },
+      "http": {
+        "framework": "flask",
+        "method": "GET",
+        "path": "/item"
+      }
+    }
+  ],
+  "uses": [
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "flask",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "@app.route('/ping')",
+          "span": {
+            "file": "app.py",
+            "start_line": 6,
+            "end_line": 6,
+            "start_byte": 111,
+            "end_byte": 130
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 172,
+                "end_byte": 184
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            "transfers": [
+              {
+                "kind": "field_projection",
+                "text": "request.args.get('host')",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 8,
+                  "end_line": 8,
+                  "start_byte": 172,
+                  "end_byte": 196
+                },
+                "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+              },
+              {
+                "kind": "field_projection",
+                "text": "host",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 8,
+                  "end_line": 8,
+                  "start_byte": 172,
+                  "end_byte": 196
+                },
+                "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+              },
+              {
+                "kind": "expression",
+                "text": "'ping -c 1 ' + request.args.get('host')",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 8,
+                  "end_line": 8,
+                  "start_byte": 157,
+                  "end_byte": 196
+                },
+                "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+              }
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "kind": "command_invoked_callable",
+            "text": "def ping():\n    os.system('ping -c 1 ' + request.args.get('host'))\n    return 'ok'",
+            "span": {
+              "file": "app.py",
+              "start_line": 7,
+              "end_line": 9,
+              "start_byte": 131,
+              "end_byte": 213
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
+            "kind": "route_registration",
+            "text": "app.route('/ping')",
+            "span": {
+              "file": "app.py",
+              "start_line": 6,
+              "end_line": 6,
+              "start_byte": 112,
+              "end_byte": 130
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
+            "kind": "receiver_binding",
+            "text": "Flask(__name__)",
+            "span": {
+              "file": "app.py",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 64,
+              "end_byte": 79
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "import os",
+            "span": {
+              "file": "app.py",
+              "start_line": 1,
+              "end_line": 1,
+              "start_byte": 0,
+              "end_byte": 9
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "os.system",
+            "span": {
+              "file": "app.py",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 147,
+              "end_byte": 156
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
+            "kind": "execution_configuration",
+            "text": "os.system('ping -c 1 ' + request.args.get('host'))",
+            "span": {
+              "file": "app.py",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 147,
+              "end_byte": 197
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
+            "kind": "command_operand",
+            "text": "'ping -c 1 ' + request.args.get('host')",
+            "span": {
+              "file": "app.py",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 157,
+              "end_byte": 196
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.command",
+          "version": "1",
+          "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+        },
+        "components": [
+          {
+            "id": "api.python-os-shell-v1",
+            "version": "1",
+            "digest": "f77f29ee29bc130ac1e6cca272c902368b9dfd02049868c550fd60ab6e8b9ce0"
+          },
+          {
+            "id": "claim.command",
+            "version": "1",
+            "digest": "416d838d7588522148772cf3c76e2ee83c38db1c07b729c0b8a447ac9593eb5d"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "03f0809dda0170820f7a3c8aa0d6148173f4c37a8c0c7be803177778cda166bc"
+          },
+          {
+            "id": "evidence.command",
+            "version": "1",
+            "digest": "50f6a90b0528b6a2b986cb6b9d36a93e864f681d8bb44d5cd566245a7086ea97"
+          },
+          {
+            "id": "flow.command",
+            "version": "1",
+            "digest": "1076e8d524e4bcddc9e123b58df8a4aa194fb1f49a830cccb5f6b465872490ea"
+          },
+          {
+            "id": "language.command.python",
+            "version": "1",
+            "digest": "a30b91189fcdb433cc66cefc7d588056f7d8e9abb944520af61a861b303e6c57"
+          },
+          {
+            "id": "pack.command",
+            "version": "1",
+            "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+          },
+          {
+            "id": "source.python-input-v1",
+            "version": "1",
+            "digest": "a237800e275b555da185ea9b7f39f6123013edab30e92872db7a5df8a375f084"
+          }
+        ],
+        "digest": "e1e0dccfce702b8de82fd6d57ac7772c9ca275d9dc28ce357fb0c4724d577dd7",
+        "required": [
+          "command_operands",
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "execution_configuration",
+          "input_source",
+          "invocation_binding",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "bounded static adapters only; POSIX is a declared assumption, not inferred from the scanner host",
+          "existing bounded Python HTTP adapters; runtime types remain unknown; unresolved lifecycle/dependency bodies and unsupported continuations retain existing gaps",
+          "runtime/library version not inferred; only the verified operation and operand contract applies",
+          "supported transfers: direct assignment, string concatenation/templates, regex capture, supported helper parameters and branches; unsupported calls, spreads and *args/**kwargs stay gaps",
+          "unknown relevant pre-sink helpers, mutable operands, dispatch or guards block the affected witness; unrelated response/output gaps do not",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "command": {
+        "operation": "os.system",
+        "contract_id": "python-os-shell-v1",
+        "platform": "posix",
+        "api_shell_mode": "enabled",
+        "effective_shell_mode": "enabled",
+        "argv_shape": "none",
+        "operands": [
+          {
+            "slot": "shell_command",
+            "dependencies": [
+              0
+            ],
+            "context": [
+              6
+            ],
+            "dynamic": true
+          }
+        ],
+        "paths": [
+          {
+            "dependency": 0,
+            "operand": "shell_command",
+            "protection": "raw"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "python-os-shell-v1",
+        "library": "os",
+        "semantics": "os.system and os.popen pass their string argument to the platform shell (POSIX sh -c). Request text in that operand can add commands, substitutions, redirection and separators. os.popen's mode argument and the returned file object handle output only; they are not command text.",
+        "reference": "https://docs.python.org/3/library/os.html#os.system"
+      },
+      "completeness": {
+        "model_facts": [
+          "Operand path facts: dependency 0 (request.args) -\u003e shell_command: raw."
+        ],
+        "claim_kind": "command_execution",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "command_operands",
+          "execution_configuration",
+          "entry_registration",
+          "dispatch_binding",
+          "invocation_binding"
+        ],
+        "evidence": {
+          "command_operands": [
+            {
+              "kind": "command_operand",
+              "text": "'ping -c 1 ' + request.args.get('host')",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 157,
+                "end_byte": 196
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "operation",
+              "text": "os.system('ping -c 1 ' + request.args.get('host'))",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 147,
+                "end_byte": 197
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            {
+              "kind": "invoked_callable",
+              "text": "def ping():\n    os.system('ping -c 1 ' + request.args.get('host'))\n    return 'ok'",
+              "span": {
+                "file": "app.py",
+                "start_line": 7,
+                "end_line": 9,
+                "start_byte": 131,
+                "end_byte": 213
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            {
+              "kind": "route_registration",
+              "text": "app.route('/ping')",
+              "span": {
+                "file": "app.py",
+                "start_line": 6,
+                "end_line": 6,
+                "start_byte": 112,
+                "end_byte": 130
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            {
+              "kind": "receiver_binding",
+              "text": "Flask(__name__)",
+              "span": {
+                "file": "app.py",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 64,
+                "end_byte": 79
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "@app.route('/ping')",
+              "span": {
+                "file": "app.py",
+                "start_line": 6,
+                "end_line": 6,
+                "start_byte": 111,
+                "end_byte": 130
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "@app.route('/ping')",
+              "span": {
+                "file": "app.py",
+                "start_line": 6,
+                "end_line": 6,
+                "start_byte": 111,
+                "end_byte": 130
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "execution_configuration": [
+            {
+              "kind": "execution_configuration",
+              "text": "os.system('ping -c 1 ' + request.args.get('host'))",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 147,
+                "end_byte": 197
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 172,
+                "end_byte": 184
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "invocation_binding": [
+            {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 172,
+                "end_byte": 184
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "command_invoked_callable",
+              "text": "def ping():\n    os.system('ping -c 1 ' + request.args.get('host'))\n    return 'ok'",
+              "span": {
+                "file": "app.py",
+                "start_line": 7,
+                "end_line": 9,
+                "start_byte": 131,
+                "end_byte": 213
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            {
+              "kind": "invoked_callable",
+              "text": "def ping():\n    os.system('ping -c 1 ' + request.args.get('host'))\n    return 'ok'",
+              "span": {
+                "file": "app.py",
+                "start_line": 7,
+                "end_line": 9,
+                "start_byte": 131,
+                "end_byte": 213
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "receiver_binding": [
+            {
+              "kind": "receiver_binding",
+              "text": "Flask(__name__)",
+              "span": {
+                "file": "app.py",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 64,
+                "end_byte": 79
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "route_registration": [
+            {
+              "kind": "route_registration",
+              "text": "app.route('/ping')",
+              "span": {
+                "file": "app.py",
+                "start_line": 6,
+                "end_line": 6,
+                "start_byte": 112,
+                "end_byte": 130
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "import os",
+              "span": {
+                "file": "app.py",
+                "start_line": 1,
+                "end_line": 1,
+                "start_byte": 0,
+                "end_byte": 9
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            {
+              "kind": "sink_binding",
+              "text": "os.system",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 147,
+                "end_byte": 156
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "transformation": null
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "command execution claim over the supplied entry invocation, verified process API contract, effective operands, execution configuration and guard/transfer context; an unsafe witness needs only its own source-to-operand path"
+      },
+      "id": "candidate:v1:9090bdc28464fcf5848f993aa40aa97529bcfafdca15ddd23a759ab46fe16f70",
+      "entry_id": "entry:v1:69b2753bb19ad51d897863abad2b8670985b8e56bfaed04c109ebaa8bcd02be1",
+      "invocation_context_id": "invocation:v1:6dac563b270bfb581772dbaaca916987682cf57e641a7d7748b8e41c10999126",
+      "kind": "command_execution_candidate",
+      "sink": {
+        "kind": "command_execution_candidate",
+        "text": "os.system('ping -c 1 ' + request.args.get('host'))",
+        "span": {
+          "file": "app.py",
+          "start_line": 8,
+          "end_line": 8,
+          "start_byte": 147,
+          "end_byte": 197
+        },
+        "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "shell_command",
+          "source": {
+            "kind": "input_source",
+            "text": "request.args",
+            "span": {
+              "file": "app.py",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 172,
+              "end_byte": 184
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          "transfers": [
+            {
+              "kind": "field_projection",
+              "text": "request.args.get('host')",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 172,
+                "end_byte": 196
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            {
+              "kind": "field_projection",
+              "text": "host",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 172,
+                "end_byte": 196
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            {
+              "kind": "expression",
+              "text": "'ping -c 1 ' + request.args.get('host')",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 157,
+                "end_byte": 196
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "command_invoked_callable",
+          "text": "def ping():\n    os.system('ping -c 1 ' + request.args.get('host'))\n    return 'ok'",
+          "span": {
+            "file": "app.py",
+            "start_line": 7,
+            "end_line": 9,
+            "start_byte": 131,
+            "end_byte": 213
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
+          "kind": "route_registration",
+          "text": "app.route('/ping')",
+          "span": {
+            "file": "app.py",
+            "start_line": 6,
+            "end_line": 6,
+            "start_byte": 112,
+            "end_byte": 130
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
+          "kind": "receiver_binding",
+          "text": "Flask(__name__)",
+          "span": {
+            "file": "app.py",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 64,
+            "end_byte": 79
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "import os",
+          "span": {
+            "file": "app.py",
+            "start_line": 1,
+            "end_line": 1,
+            "start_byte": 0,
+            "end_byte": 9
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "os.system",
+          "span": {
+            "file": "app.py",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 147,
+            "end_byte": 156
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
+          "kind": "execution_configuration",
+          "text": "os.system('ping -c 1 ' + request.args.get('host'))",
+          "span": {
+            "file": "app.py",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 147,
+            "end_byte": 197
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
+          "kind": "command_operand",
+          "text": "'ping -c 1 ' + request.args.get('host')",
+          "span": {
+            "file": "app.py",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 157,
+            "end_byte": 196
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        }
+      ],
+      "gaps": [],
+      "assessment": {
+        "request_digest": "a7a30801586d5f9729933ad8892d3b5f03f26ad6aed6969c1cee8e91e4e3ca85",
+        "answer_details": {
+          "argument_control": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.9
+              }
+            ]
+          },
+          "executable_control": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.9
+              }
+            ]
+          },
+          "guard_bypass": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.9
+              }
+            ]
+          },
+          "protection_coverage": {
+            "choice": "incomplete",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "incomplete",
+                "probability": 0.9
+              }
+            ]
+          },
+          "shell_syntax_protection": {
+            "choice": "vulnerable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "vulnerable",
+                "probability": 0.9
+              }
+            ]
+          }
+        },
+        "finding_status": "confirmed_vulnerability",
+        "answers": {
+          "argument_control": "not_applicable",
+          "executable_control": "not_applicable",
+          "guard_bypass": "not_applicable",
+          "protection_coverage": "incomplete",
+          "shell_syntax_protection": "vulnerable"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "command-components-v5",
+        "protection": "insufficient",
+        "reason": "A consistent shell syntax (CWE-78) answer is supported by an independent source-to-operand path with a verified os.system binding under the declared posix assumption. Unresolved sibling paths remain visible. This is a static judgment, not runtime exploitation or independent Findings Review."
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "flask",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "@app.route('/ping')",
+          "span": {
+            "file": "app.py",
+            "start_line": 6,
+            "end_line": 6,
+            "start_byte": 111,
+            "end_byte": 130
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 172,
+                "end_byte": 184
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            "transfers": [
+              {
+                "kind": "field_projection",
+                "text": "request.args.get('host')",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 8,
+                  "end_line": 8,
+                  "start_byte": 172,
+                  "end_byte": 196
+                },
+                "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+              },
+              {
+                "kind": "field_projection",
+                "text": "host",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 8,
+                  "end_line": 8,
+                  "start_byte": 172,
+                  "end_byte": 196
+                },
+                "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+              }
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "kind": "invoked_callable",
+            "text": "def ping():\n    os.system('ping -c 1 ' + request.args.get('host'))\n    return 'ok'",
+            "span": {
+              "file": "app.py",
+              "start_line": 7,
+              "end_line": 9,
+              "start_byte": 131,
+              "end_byte": 213
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
+            "kind": "route_registration",
+            "text": "app.route('/ping')",
+            "span": {
+              "file": "app.py",
+              "start_line": 6,
+              "end_line": 6,
+              "start_byte": 112,
+              "end_byte": 130
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
+            "kind": "receiver_binding",
+            "text": "Flask(__name__)",
+            "span": {
+              "file": "app.py",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 64,
+              "end_byte": 79
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
+            "kind": "unresolved_pre_use_call",
+            "text": "os.system('ping -c 1 ' + request.args.get('host'))",
+            "span": {
+              "file": "app.py",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 147,
+              "end_byte": 197
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "input_validation_unresolved",
+            "detail": "args.host: assess actual enforcing conditions in handler; no external business policy was supplied",
+            "at": {
+              "file": "app.py",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 172,
+              "end_byte": 184
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.validation",
+          "version": "1",
+          "digest": "aa59a2c9949683454fed99b6ca7877fde9aaa799979e377eef835282c2d88b85"
+        },
+        "components": [
+          {
+            "id": "claim.validation",
+            "version": "1",
+            "digest": "ce8a43e91a7efff1e17141aa1c1179c110558251ef09eca870c24ce96892b739"
+          },
+          {
+            "id": "evidence.validation",
+            "version": "1",
+            "digest": "115f0bb3b39b75e97d270fbb2aee1e1edc7fe4fd5b0b61b47e9e96e2e2746837"
+          },
+          {
+            "id": "flow.local",
+            "version": "1",
+            "digest": "5190a2242f7c42ec8d1cf9607167fd285661b35d94364c28b96319acca4260dc"
+          },
+          {
+            "id": "language.validation.python",
+            "version": "3",
+            "digest": "5a15a682cebf7b8b6749633f96f9e8bd8f1afecdf795dacb7eff5db18e612833"
+          },
+          {
+            "id": "pack.validation",
+            "version": "1",
+            "digest": "aa59a2c9949683454fed99b6ca7877fde9aaa799979e377eef835282c2d88b85"
+          },
+          {
+            "id": "source.python-input-v1",
+            "version": "1",
+            "digest": "534fbb9eb2bbcc9cb7265ea9de4ae8eeccaf9bac83961a17d3420bd1211bf9cb"
+          }
+        ],
+        "digest": "174cb272d9feb9b1ecfe58eb54446da1ef90e3467b40c5428354cc9b02f8707a",
+        "required": [
+          "control_flow",
+          "field_policy",
+          "input_source",
+          "invoked_callable"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "existing bounded Python HTTP adapters; runtime types remain unknown; unresolved lifecycle/dependency bodies and unsupported continuations retain existing gaps"
+        ]
+      },
+      "id": "candidate:v1:d54f693893d25366296901ea7959fb6f3dc2a508ec5cf8cb9c37645ec864ce02",
+      "entry_id": "entry:v1:69b2753bb19ad51d897863abad2b8670985b8e56bfaed04c109ebaa8bcd02be1",
+      "invocation_context_id": "invocation:v1:6dac563b270bfb581772dbaaca916987682cf57e641a7d7748b8e41c10999126",
+      "kind": "input_validation_candidate",
+      "sink": {
+        "kind": "input_source",
+        "text": "request.args",
+        "span": {
+          "file": "app.py",
+          "start_line": 8,
+          "end_line": 8,
+          "start_byte": 172,
+          "end_byte": 184
+        },
+        "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+      },
+      "dependencies": [
+        {
+          "source": {
+            "kind": "input_source",
+            "text": "request.args",
+            "span": {
+              "file": "app.py",
+              "start_line": 8,
+              "end_line": 8,
+              "start_byte": 172,
+              "end_byte": 184
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          "transfers": [
+            {
+              "kind": "field_projection",
+              "text": "request.args.get('host')",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 172,
+                "end_byte": 196
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            {
+              "kind": "field_projection",
+              "text": "host",
+              "span": {
+                "file": "app.py",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 172,
+                "end_byte": 196
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "invoked_callable",
+          "text": "def ping():\n    os.system('ping -c 1 ' + request.args.get('host'))\n    return 'ok'",
+          "span": {
+            "file": "app.py",
+            "start_line": 7,
+            "end_line": 9,
+            "start_byte": 131,
+            "end_byte": 213
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
+          "kind": "route_registration",
+          "text": "app.route('/ping')",
+          "span": {
+            "file": "app.py",
+            "start_line": 6,
+            "end_line": 6,
+            "start_byte": 112,
+            "end_byte": 130
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
+          "kind": "receiver_binding",
+          "text": "Flask(__name__)",
+          "span": {
+            "file": "app.py",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 64,
+            "end_byte": 79
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
+          "kind": "unresolved_pre_use_call",
+          "text": "os.system('ping -c 1 ' + request.args.get('host'))",
+          "span": {
+            "file": "app.py",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 147,
+            "end_byte": 197
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "input_validation_unresolved",
+          "detail": "args.host: assess actual enforcing conditions in handler; no external business policy was supplied",
+          "at": {
+            "file": "app.py",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 172,
+            "end_byte": 184
+          }
+        }
+      ],
+      "assessment": {
+        "status": "not_run",
+        "reason": "input-validation analyzer not used for this run (--only-family command,sql)"
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "flask",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "@app.route('/item')",
+          "span": {
+            "file": "app.py",
+            "start_line": 10,
+            "end_line": 10,
+            "start_byte": 214,
+            "end_byte": 233
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 307,
+                "end_byte": 319
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            "transfers": [
+              {
+                "kind": "field_projection",
+                "text": "request.args.get('id')",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 12,
+                  "end_line": 12,
+                  "start_byte": 307,
+                  "end_byte": 329
+                },
+                "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+              },
+              {
+                "kind": "field_projection",
+                "text": "id",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 12,
+                  "end_line": 12,
+                  "start_byte": 307,
+                  "end_byte": 329
+                },
+                "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+              },
+              {
+                "kind": "expression",
+                "text": "'SELECT * FROM item WHERE id = ' + request.args.get('id')",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 12,
+                  "end_line": 12,
+                  "start_byte": 272,
+                  "end_byte": 329
+                },
+                "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+              }
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "kind": "invoked_callable",
+            "text": "def item():\n    return str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())",
+            "span": {
+              "file": "app.py",
+              "start_line": 11,
+              "end_line": 12,
+              "start_byte": 234,
+              "end_byte": 342
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
+            "kind": "route_registration",
+            "text": "app.route('/item')",
+            "span": {
+              "file": "app.py",
+              "start_line": 10,
+              "end_line": 10,
+              "start_byte": 215,
+              "end_byte": 233
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
+            "kind": "receiver_binding",
+            "text": "Flask(__name__)",
+            "span": {
+              "file": "app.py",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 64,
+              "end_byte": 79
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "db.execute",
+            "span": {
+              "file": "app.py",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 261,
+              "end_byte": 271
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
+            "kind": "source_excerpt",
+            "text": "import os\nimport sqlite3\nfrom flask import Flask, request\napp = Flask(__name__)\ndb = sqlite3.connect('app.db')\n@app.route('/ping')\ndef ping():\n    os.system('ping -c 1 ' + request.args.get('host'))\n    return 'ok'\n@app.route('/item')\ndef item():\n    return str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())\n",
+            "span": {
+              "file": "app.py",
+              "start_line": 1,
+              "end_line": 13,
+              "start_byte": 0,
+              "end_byte": 343
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "query_text_interpolated",
+            "detail": "Python expression constructs executable SQL text; parameter tuple protects only separate value slots",
+            "at": {
+              "file": "app.py",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 261,
+              "end_byte": 330
+            }
+          },
+          {
+            "kind": "input_validation_absent",
+            "detail": "No complete business-policy enforcement established for args.id",
+            "at": {
+              "file": "app.py",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 261,
+              "end_byte": 330
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.sql",
+          "version": "1",
+          "digest": "ee533c53ed669ad9cc0ae19e732784e9c6992d8dcc9107237f0f02e71dce4048"
+        },
+        "components": [
+          {
+            "id": "api.sql-text-v1",
+            "version": "1",
+            "digest": "cf84a626cb44a509bb407bab5b4f6c4543a81a0f7e4f7be298042cf616d3cbb9"
+          },
+          {
+            "id": "claim.sql",
+            "version": "1",
+            "digest": "fd51866e668d7ff8035fb2f884a70e2d9110f1fb20551bed084d5665b526f570"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "a183b3e75baf1e86c9fb2f9c2cc1e220eaa0486131344e42ddeaf45ce669feb2"
+          },
+          {
+            "id": "evidence.sql",
+            "version": "1",
+            "digest": "01bd2c0a5ecf255c59d245ee18febf72777708b3a579742c44454d0fe1ee2a6e"
+          },
+          {
+            "id": "flow.local",
+            "version": "1",
+            "digest": "258967dec85bb0c4459c0cb9996d7ab1caa3855ae8c145fd0dc31fb2733a3968"
+          },
+          {
+            "id": "language.python",
+            "version": "3",
+            "digest": "5c3c75aab598381f6d5ac4b0c1b6358db0b211d31b4d32c0415a28ea163a3bca"
+          },
+          {
+            "id": "pack.sql",
+            "version": "1",
+            "digest": "ee533c53ed669ad9cc0ae19e732784e9c6992d8dcc9107237f0f02e71dce4048"
+          },
+          {
+            "id": "source.python-input-v1",
+            "version": "1",
+            "digest": "3c8f66c98218303ded43d2e7a265c505f93034564127e9e29d42b5973b49d94c"
+          }
+        ],
+        "digest": "8755e12a2643097186be43672c5518e3d77fe845194dd39deb2d52e822f9226d",
+        "required": [
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "input_source",
+          "invocation_binding",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "existing bounded Python HTTP adapters; runtime types remain unknown; unresolved lifecycle/dependency bodies and unsupported continuations retain existing gaps",
+          "library version not inferred; only existing verified operation/operand contract applies",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "api_model": {
+        "id": "sql-text-v1",
+        "library": "sql-text",
+        "semantics": "SQL statement text recognized in an argument; no driver contract.",
+        "reference": ""
+      },
+      "check": {
+        "id": "automatic-python-query",
+        "method": "GET",
+        "path": "/item",
+        "kind": "sql_query",
+        "fields": [
+          "id"
+        ],
+        "validation": "Assess only requirements established by supplied server code and source-backed form-field policy. A browser form can declare a requirement but does not enforce it on direct HTTP requests. Missing business requirements remain uncertain.",
+        "protection": "Request values must remain data and must not change SQL syntax. Bound values and dynamic identifiers are separate slots."
+      },
+      "completeness": {
+        "claim_kind": "injection",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "entry_registration",
+          "dispatch_binding",
+          "invocation_binding"
+        ],
+        "evidence": {
+          "control_flow": [
+            {
+              "kind": "operation",
+              "text": "db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id'))",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 261,
+                "end_byte": 330
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            {
+              "kind": "invoked_callable",
+              "text": "def item():\n    return str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())",
+              "span": {
+                "file": "app.py",
+                "start_line": 11,
+                "end_line": 12,
+                "start_byte": 234,
+                "end_byte": 342
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            {
+              "kind": "route_registration",
+              "text": "app.route('/item')",
+              "span": {
+                "file": "app.py",
+                "start_line": 10,
+                "end_line": 10,
+                "start_byte": 215,
+                "end_byte": 233
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            {
+              "kind": "receiver_binding",
+              "text": "Flask(__name__)",
+              "span": {
+                "file": "app.py",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 64,
+                "end_byte": 79
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "@app.route('/item')",
+              "span": {
+                "file": "app.py",
+                "start_line": 10,
+                "end_line": 10,
+                "start_byte": 214,
+                "end_byte": 233
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "@app.route('/item')",
+              "span": {
+                "file": "app.py",
+                "start_line": 10,
+                "end_line": 10,
+                "start_byte": 214,
+                "end_byte": 233
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 307,
+                "end_byte": 319
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "invocation_binding": [
+            {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 307,
+                "end_byte": 319
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "invoked_callable",
+              "text": "def item():\n    return str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())",
+              "span": {
+                "file": "app.py",
+                "start_line": 11,
+                "end_line": 12,
+                "start_byte": 234,
+                "end_byte": 342
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "query_text": [
+            {
+              "kind": "query_text",
+              "text": "'SELECT * FROM item WHERE id = ' + request.args.get('id')",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 272,
+                "end_byte": 329
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "db.execute",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 261,
+                "end_byte": 271
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "statement_shape": [
+            {
+              "model_text": "{1}: outside quotes",
+              "kind": "statement_shape",
+              "text": "SELECT * FROM item WHERE id = {1}",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 272,
+                "end_byte": 329
+              },
+              "sha256": ""
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [
+          {
+            "kind": "query_text_interpolated",
+            "detail": "Python expression constructs executable SQL text; parameter tuple protects only separate value slots",
+            "at": {
+              "file": "app.py",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 261,
+              "end_byte": 330
+            }
+          },
+          {
+            "kind": "input_validation_absent",
+            "detail": "No complete business-policy enforcement established for args.id",
+            "at": {
+              "file": "app.py",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 261,
+              "end_byte": 330
+            }
+          }
+        ],
+        "scope": "Bounded Python source-to-operation flow; SQL statement text recognized without a driver contract; SQL text and bound parameters have separate roles."
+      },
+      "id": "candidate:v1:e93d98313065d512d54960a2fa3f389af5de5c1094d30f7338a2bb1f9360db23",
+      "entry_id": "entry:v1:b8b5688c99f7d4c4313b6c4363c8f8f5790641b60eed9400f05f1a0986b81df5",
+      "invocation_context_id": "invocation:v1:088b5fe95c929419c8908673a01c00ab58bcf5d38bd39a812bf82f808b6a1728",
+      "kind": "sql_query_candidate",
+      "sink": {
+        "kind": "sql_query_candidate",
+        "text": "db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id'))",
+        "span": {
+          "file": "app.py",
+          "start_line": 12,
+          "end_line": 12,
+          "start_byte": 261,
+          "end_byte": 330
+        },
+        "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "sql_text",
+          "source": {
+            "kind": "input_source",
+            "text": "request.args",
+            "span": {
+              "file": "app.py",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 307,
+              "end_byte": 319
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          "transfers": [
+            {
+              "kind": "field_projection",
+              "text": "request.args.get('id')",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 307,
+                "end_byte": 329
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            {
+              "kind": "field_projection",
+              "text": "id",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 307,
+                "end_byte": 329
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            {
+              "kind": "expression",
+              "text": "'SELECT * FROM item WHERE id = ' + request.args.get('id')",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 272,
+                "end_byte": 329
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "invoked_callable",
+          "text": "def item():\n    return str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())",
+          "span": {
+            "file": "app.py",
+            "start_line": 11,
+            "end_line": 12,
+            "start_byte": 234,
+            "end_byte": 342
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
+          "kind": "route_registration",
+          "text": "app.route('/item')",
+          "span": {
+            "file": "app.py",
+            "start_line": 10,
+            "end_line": 10,
+            "start_byte": 215,
+            "end_byte": 233
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
+          "kind": "receiver_binding",
+          "text": "Flask(__name__)",
+          "span": {
+            "file": "app.py",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 64,
+            "end_byte": 79
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "db.execute",
+          "span": {
+            "file": "app.py",
+            "start_line": 12,
+            "end_line": 12,
+            "start_byte": 261,
+            "end_byte": 271
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
+          "kind": "source_excerpt",
+          "text": "import os\nimport sqlite3\nfrom flask import Flask, request\napp = Flask(__name__)\ndb = sqlite3.connect('app.db')\n@app.route('/ping')\ndef ping():\n    os.system('ping -c 1 ' + request.args.get('host'))\n    return 'ok'\n@app.route('/item')\ndef item():\n    return str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())\n",
+          "span": {
+            "file": "app.py",
+            "start_line": 1,
+            "end_line": 13,
+            "start_byte": 0,
+            "end_byte": 343
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "query_text_interpolated",
+          "detail": "Python expression constructs executable SQL text; parameter tuple protects only separate value slots",
+          "at": {
+            "file": "app.py",
+            "start_line": 12,
+            "end_line": 12,
+            "start_byte": 261,
+            "end_byte": 330
+          }
+        },
+        {
+          "kind": "input_validation_absent",
+          "detail": "No complete business-policy enforcement established for args.id",
+          "at": {
+            "file": "app.py",
+            "start_line": 12,
+            "end_line": 12,
+            "start_byte": 261,
+            "end_byte": 330
+          }
+        }
+      ],
+      "assessment": {
+        "request_digest": "7be3d3d7943c2bd6efb7124e0d82b6816728a834191cb538dc651871e7943264",
+        "answer_details": {
+          "operation": {
+            "choice": "runs_sql",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "runs_sql",
+                "probability": 0.9
+              }
+            ]
+          },
+          "request_control": {
+            "choice": "statement_text",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "statement_text",
+                "probability": 0.9
+              }
+            ]
+          }
+        },
+        "finding_status": "confirmed_vulnerability",
+        "answers": {
+          "injection_protection": "vulnerable",
+          "operation": "runs_sql",
+          "request_control": "statement_text"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "sql-text-operation-v1",
+        "protection": "insufficient",
+        "reason": "Source-backed injection claim: request data reaches the statement text of a database call (statement_text); this is a static judgment, not runtime confirmation."
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "flask",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "@app.route('/item')",
+          "span": {
+            "file": "app.py",
+            "start_line": 10,
+            "end_line": 10,
+            "start_byte": 214,
+            "end_byte": 233
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 307,
+                "end_byte": 319
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            "transfers": [
+              {
+                "kind": "field_projection",
+                "text": "request.args.get('id')",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 12,
+                  "end_line": 12,
+                  "start_byte": 307,
+                  "end_byte": 329
+                },
+                "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+              },
+              {
+                "kind": "field_projection",
+                "text": "id",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 12,
+                  "end_line": 12,
+                  "start_byte": 307,
+                  "end_byte": 329
+                },
+                "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+              },
+              {
+                "kind": "expression",
+                "text": "'SELECT * FROM item WHERE id = ' + request.args.get('id')",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 12,
+                  "end_line": 12,
+                  "start_byte": 272,
+                  "end_byte": 329
+                },
+                "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+              },
+              {
+                "kind": "call_argument_dependency",
+                "text": "db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id'))",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 12,
+                  "end_line": 12,
+                  "start_byte": 261,
+                  "end_byte": 330
+                },
+                "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+              },
+              {
+                "kind": "call_argument_dependency",
+                "text": "db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall()",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 12,
+                  "end_line": 12,
+                  "start_byte": 261,
+                  "end_byte": 341
+                },
+                "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+              },
+              {
+                "kind": "string_conversion",
+                "text": "str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())",
+                "span": {
+                  "file": "app.py",
+                  "start_line": 12,
+                  "end_line": 12,
+                  "start_byte": 257,
+                  "end_byte": 342
+                },
+                "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+              }
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "kind": "invoked_callable",
+            "text": "def item():\n    return str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())",
+            "span": {
+              "file": "app.py",
+              "start_line": 11,
+              "end_line": 12,
+              "start_byte": 234,
+              "end_byte": 342
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
+            "kind": "route_registration",
+            "text": "app.route('/item')",
+            "span": {
+              "file": "app.py",
+              "start_line": 10,
+              "end_line": 10,
+              "start_byte": 215,
+              "end_byte": 233
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
+            "kind": "receiver_binding",
+            "text": "Flask(__name__)",
+            "span": {
+              "file": "app.py",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 64,
+              "end_byte": 79
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
+            "kind": "render_binding",
+            "text": "app.route('/item')",
+            "span": {
+              "file": "app.py",
+              "start_line": 10,
+              "end_line": 10,
+              "start_byte": 215,
+              "end_byte": 233
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "python_value_unresolved",
+            "detail": "Value definition is not resolved: db",
+            "at": {
+              "file": "app.py",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 261,
+              "end_byte": 263
+            }
+          },
+          {
+            "kind": "python_call_unresolved",
+            "detail": "unmodeled return/content effect: db.execute",
+            "at": {
+              "file": "app.py",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 261,
+              "end_byte": 330
+            }
+          },
+          {
+            "kind": "python_call_unresolved",
+            "detail": "unmodeled return/content effect: db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall",
+            "at": {
+              "file": "app.py",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 261,
+              "end_byte": 341
+            }
+          },
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "A value definition or output alternative is unresolved; source availability does not establish a complete value path.",
+            "at": {
+              "file": "app.py",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 257,
+              "end_byte": 342
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.xss",
+          "version": "1",
+          "digest": "e1a0836bb3ddf0de4ba038a07255167c288786d4d918fdddaa66dd373b2980ad"
+        },
+        "components": [
+          {
+            "id": "claim.xss",
+            "version": "1",
+            "digest": "f669171003745f3641279d346937235cc3daa06c934649040b63b89885d1a1c1"
+          },
+          {
+            "id": "context.xss",
+            "version": "1",
+            "digest": "c1c97fd88df5210feb15cedc47f7def8e83c1d6b4a0b2fefe05c0f59dca0f7d3"
+          },
+          {
+            "id": "evidence.xss",
+            "version": "1",
+            "digest": "fcb9f2e2413a93777d0c4101b319b0e3d39a128eb7d912ba63a424b1f9a1fe64"
+          },
+          {
+            "id": "flow.xss",
+            "version": "1",
+            "digest": "f65d1c52b2542148e08517334b4792caad8e6e1a44eb17094db72100e4585746"
+          },
+          {
+            "id": "language.xss.python",
+            "version": "3",
+            "digest": "3e370e94616f3149eea4e6cb2484a18f3a0f62ef595e8b865a06038e2960cce8"
+          },
+          {
+            "id": "pack.xss",
+            "version": "1",
+            "digest": "e1a0836bb3ddf0de4ba038a07255167c288786d4d918fdddaa66dd373b2980ad"
+          },
+          {
+            "id": "protection.xss",
+            "version": "1",
+            "digest": "1b273b0eaeb9d88f3f9292bfe378b9912e8f3101bd760d118e950f9ceacc2a69"
+          },
+          {
+            "id": "render.python-html-output-v1",
+            "version": "1",
+            "digest": "3c2b598a538b3ece6f3978d3b8974e8a2616c157a21e62c4412458ef63374212"
+          },
+          {
+            "id": "source.python-input-v1",
+            "version": "1",
+            "digest": "518481be3399906c83169dfc54058bf70c2e609c5b05f2558f12070b130a4962"
+          }
+        ],
+        "digest": "385b512c269a38b5e1a8fb41ef894ce51fccc1945140ee4712d7ad1e25a7e1e7",
+        "required": [
+          "dispatch_binding",
+          "entry_registration",
+          "invocation_binding",
+          "render_binding",
+          "render_context",
+          "render_source"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "existing bounded Python HTTP adapters; runtime types remain unknown; unresolved lifecycle/dependency bodies and unsupported continuations retain existing gaps",
+          "existing bounded XSS adapters only; selected interpretation never supplies missing source facts"
+        ]
+      },
+      "xss": {
+        "type": "reflected",
+        "entry_kind": "server",
+        "output_context": "html_text",
+        "content_type": "text/html",
+        "protection": "unknown",
+        "protection_reason": "A value definition or output alternative is unresolved; source availability does not establish a complete value path.",
+        "origin_resolved": true,
+        "paths": [
+          {
+            "dependency": 0,
+            "protection": "unknown"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "python-html-output-v1",
+        "library": "flask",
+        "semantics": "Flask string returns use HTML; FastAPI HTML is explicit. Jinja autoescape protects template variables, not request text compiled as template source.",
+        "reference": "https://flask.palletsprojects.com/en/stable/templating/"
+      },
+      "completeness": {
+        "model_facts": [
+          "output_context=html_text",
+          "protection=unknown",
+          "origin_resolved=true"
+        ],
+        "claim_kind": "xss",
+        "required": [
+          "render_source",
+          "render_binding",
+          "render_context",
+          "entry_registration",
+          "dispatch_binding",
+          "invocation_binding"
+        ],
+        "evidence": {
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "@app.route('/item')",
+              "span": {
+                "file": "app.py",
+                "start_line": 10,
+                "end_line": 10,
+                "start_byte": 214,
+                "end_byte": 233
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "@app.route('/item')",
+              "span": {
+                "file": "app.py",
+                "start_line": 10,
+                "end_line": 10,
+                "start_byte": 214,
+                "end_byte": 233
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "invocation_binding": [
+            {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 307,
+                "end_byte": 319
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "render_binding": [
+            {
+              "kind": "render_binding",
+              "text": "app.route('/item')",
+              "span": {
+                "file": "app.py",
+                "start_line": 10,
+                "end_line": 10,
+                "start_byte": 215,
+                "end_byte": 233
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "render_context": [
+            {
+              "kind": "html_return",
+              "text": "str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 257,
+                "end_byte": 342
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ],
+          "render_source": [
+            {
+              "kind": "input_source",
+              "text": "request.args",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 307,
+                "end_byte": 319
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ]
+        },
+        "blockers": [
+          {
+            "kind": "render_protection_unresolved",
+            "detail": "A value definition or output alternative is unresolved; source availability does not establish a complete value path.",
+            "at": {
+              "file": "app.py",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 257,
+              "end_byte": 342
+            }
+          }
+        ],
+        "coverage": [
+          {
+            "kind": "python_value_unresolved",
+            "detail": "Value definition is not resolved: db",
+            "at": {
+              "file": "app.py",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 261,
+              "end_byte": 263
+            }
+          },
+          {
+            "kind": "python_call_unresolved",
+            "detail": "unmodeled return/content effect: db.execute",
+            "at": {
+              "file": "app.py",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 261,
+              "end_byte": 330
+            }
+          },
+          {
+            "kind": "python_call_unresolved",
+            "detail": "unmodeled return/content effect: db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall",
+            "at": {
+              "file": "app.py",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 261,
+              "end_byte": 341
+            }
+          }
+        ],
+        "scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink."
+      },
+      "id": "candidate:v1:088f7ba9c7237f9354ea7e5521504239a324235703edec229b3e6ab120c66d83",
+      "entry_id": "entry:v1:b8b5688c99f7d4c4313b6c4363c8f8f5790641b60eed9400f05f1a0986b81df5",
+      "invocation_context_id": "invocation:v1:088b5fe95c929419c8908673a01c00ab58bcf5d38bd39a812bf82f808b6a1728",
+      "kind": "xss_candidate",
+      "sink": {
+        "kind": "html_return",
+        "text": "str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())",
+        "span": {
+          "file": "app.py",
+          "start_line": 12,
+          "end_line": 12,
+          "start_byte": 257,
+          "end_byte": 342
+        },
+        "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+      },
+      "dependencies": [
+        {
+          "source": {
+            "kind": "input_source",
+            "text": "request.args",
+            "span": {
+              "file": "app.py",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 307,
+              "end_byte": 319
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          "transfers": [
+            {
+              "kind": "field_projection",
+              "text": "request.args.get('id')",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 307,
+                "end_byte": 329
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            {
+              "kind": "field_projection",
+              "text": "id",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 307,
+                "end_byte": 329
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            {
+              "kind": "expression",
+              "text": "'SELECT * FROM item WHERE id = ' + request.args.get('id')",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 272,
+                "end_byte": 329
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            {
+              "kind": "call_argument_dependency",
+              "text": "db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id'))",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 261,
+                "end_byte": 330
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            {
+              "kind": "call_argument_dependency",
+              "text": "db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall()",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 261,
+                "end_byte": 341
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            },
+            {
+              "kind": "string_conversion",
+              "text": "str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())",
+              "span": {
+                "file": "app.py",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 257,
+                "end_byte": 342
+              },
+              "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "invoked_callable",
+          "text": "def item():\n    return str(db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall())",
+          "span": {
+            "file": "app.py",
+            "start_line": 11,
+            "end_line": 12,
+            "start_byte": 234,
+            "end_byte": 342
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
+          "kind": "route_registration",
+          "text": "app.route('/item')",
+          "span": {
+            "file": "app.py",
+            "start_line": 10,
+            "end_line": 10,
+            "start_byte": 215,
+            "end_byte": 233
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
+          "kind": "receiver_binding",
+          "text": "Flask(__name__)",
+          "span": {
+            "file": "app.py",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 64,
+            "end_byte": 79
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
+          "kind": "render_binding",
+          "text": "app.route('/item')",
+          "span": {
+            "file": "app.py",
+            "start_line": 10,
+            "end_line": 10,
+            "start_byte": 215,
+            "end_byte": 233
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "python_value_unresolved",
+          "detail": "Value definition is not resolved: db",
+          "at": {
+            "file": "app.py",
+            "start_line": 12,
+            "end_line": 12,
+            "start_byte": 261,
+            "end_byte": 263
+          }
+        },
+        {
+          "kind": "python_call_unresolved",
+          "detail": "unmodeled return/content effect: db.execute",
+          "at": {
+            "file": "app.py",
+            "start_line": 12,
+            "end_line": 12,
+            "start_byte": 261,
+            "end_byte": 330
+          }
+        },
+        {
+          "kind": "python_call_unresolved",
+          "detail": "unmodeled return/content effect: db.execute('SELECT * FROM item WHERE id = ' + request.args.get('id')).fetchall",
+          "at": {
+            "file": "app.py",
+            "start_line": 12,
+            "end_line": 12,
+            "start_byte": 261,
+            "end_byte": 341
+          }
+        }
+      ],
+      "assessment": {
+        "status": "not_run",
+        "reason": "xss analyzer not used for this run (--only-family command,sql)"
+      }
+    }
+  ],
+  "gaps": [],
+  "files": [
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "app.py",
+        "start_line": 1,
+        "end_line": 13,
+        "start_byte": 0,
+        "end_byte": 343
+      },
+      "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+    }
+  ],
+  "limitations": [
+    "ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
+    "Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object, mount composition and effective middleware are not resolved",
+    "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
+    "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
+    "Python supports static Flask/Blueprint, RESTX Resource and FastAPI routes plus bounded source-derived Flask/FastAPI generation; runtime registry mutation, unsupported decorators and response overrides remain gaps",
+    "Python helper expansion is bounded to depth 3 and 24 calls per route; loops, comprehensions, mutation, exceptions and external dispatch are conservative",
+    "Jinja output requires a verified Flask template binding; unresolved configuration, includes/macros and stored origins remain Review; no runtime execution or SCA",
+    "Analyzer family selection: skipped [], only [command,sql]. Excluded records remain unassessed; existing deterministic findings are retained. This scope choice is not an assessment.",
+    "1 validation records were not sent to the judge: their field-policy gate lacks required evidence, so no answer could change their Review outcome (validation_evidence_missing).",
+    "1 records were not sent to the judge: a scanner blocker fixes their Review outcome and has no resolution question, so no answer could change it (blocker_unresolvable).",
+    "Judged 2 distinct candidate signatures across 2 total entry contexts (0 derived across equivalent entry contexts)."
+  ],
+  "analysis_guidelines": [
+    {
+      "id": "python",
+      "version": "3",
+      "languages": [
+        "python"
+      ]
+    }
+  ],
+  "only_families": [
+    "command",
+    "sql"
+  ],
+  "shared_code": {
+    "version": 1,
+    "places": []
+  }
+}

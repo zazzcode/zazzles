@@ -25,6 +25,7 @@ describe incomplete evidence.
 | `act RUN HEAD ACTION` | Supply the role's seed on stdin. Retain each new head. |
 | `check RUN HEAD EVIDENCE` | Verifier supplies its seed on stdin for fresh verification or finish. |
 | `preflight RUN HEAD HOST` | Inspect a saved host observation without publication. |
+| `review COMMAND DIR REQUEST` | Count attempts per Code Scan item and write the owner's report. See the [review log](review-log.md). |
 
 Read [record formats](records.md) when preparing inputs. Never paste a private
 seed into a prompt, plan, command argument or event. Verify actor identity outside

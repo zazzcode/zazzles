@@ -1,6 +1,13 @@
 # Paths are relative to the repository root. Activities apply across paths.
 # File names are relative to this index.
 standards:
+  - file: project-preferences.md
+    applies_to:
+      paths: []
+      activities:
+        - Planning, making or reviewing any remediation change
+        - Writing a remediation specification or plan
+    purpose: How this team writes code. Read first. Not decided means follow the project.
   - file: sensitive-data-logging.md
     applies_to:
       paths: []

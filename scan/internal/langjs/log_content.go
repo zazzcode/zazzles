@@ -109,61 +109,86 @@ var jsBindingForms = parse.BindingForms{
 	},
 }
 
-// loggerGiven reports whether a logger of a module is made with values that are
-// not visibly harmless and that each of its lines writes: child({...}) of pino,
-// base and mixin of pino, and defaultMeta of winston.
-func (s *moduleSet) loggerGiven(m *sourceModule, n *sitter.Node, depth int) bool {
+// harmlessLogger reports whether the making of a logger is visible, in this file
+// or in one that it imports, and whether the logger got only visibly harmless
+// values: each of its lines can write them.
+func (s *moduleSet) harmlessLogger(m *sourceModule, n *sitter.Node, depth int) bool {
 	n = unwrapTS(n)
 	if n == nil || depth > 4 {
-		return n != nil
+		return false
 	}
-	if n.Kind() == "identifier" {
-		name := n.Utf8Text(m.src)
-		if imp, ok := m.imports[name]; ok && topVariable(m, name) == nil {
-			target := s.importModule(m, imp.module)
-			switch {
-			case target == nil || imp.name == "*":
-				return false
-			case imp.name == "default":
-				return s.loggerGiven(target, defaultExport(target), depth+1)
-			}
-			m, name = target, imp.name
+	switch n.Kind() {
+	case "identifier":
+		return s.harmlessLoggerName(m, n.Utf8Text(m.src), depth)
+	case "call_expression":
+		args := n.ChildByFieldName("arguments")
+		if args == nil {
+			return false
 		}
-		return s.loggerGiven(m, topVariable(m, name), depth+1)
+		var given []*sitter.Node
+		for i := uint(0); i < args.NamedChildCount(); i++ {
+			if a := args.NamedChild(i); a.Kind() != "comment" {
+				given = append(given, a)
+			}
+		}
+		if pinoCreate(m, n) || winstonCreate(m, n) {
+			return len(given) == 0 || m.harmlessLoggerOptions(given[0])
+		}
+		fn := n.ChildByFieldName("function")
+		return fn.Kind() == "member_expression" && memberName(m, fn) == "child" &&
+			(len(given) < 1 || m.visiblyHarmless(given[0], nil, 0)) && (len(given) < 2 || m.harmlessLoggerOptions(given[1])) &&
+			s.harmlessLogger(m, fn.ChildByFieldName("object"), depth+1)
 	}
-	if n.Kind() != "call_expression" {
+	return false
+}
+
+func (s *moduleSet) harmlessLoggerName(m *sourceModule, name string, depth int) bool {
+	if bindingReassigned(m, name) {
 		return false
 	}
-	args := n.ChildByFieldName("arguments")
-	if args == nil || args.NamedChildCount() == 0 {
+	value := unwrapTS(topVariable(m, name))
+	imp, imported := m.imports[name]
+	if value != nil && (!imported || value.Kind() != "call_expression" || value.ChildByFieldName("function").Utf8Text(m.src) != "require") {
+		return s.harmlessLogger(m, value, depth+1)
+	}
+	if !imported {
+		return name == "console"
+	}
+	target := s.importModule(m, imp.module)
+	switch {
+	case target == nil:
+		return true // the logger of the package itself
+	case depth > 4 || imp.name == "*":
+		return false
+	case imp.name == "default":
+		return s.harmlessLogger(target, defaultExport(target), depth+1)
+	}
+	return s.harmlessLoggerName(target, imp.name, depth+1)
+}
+
+// unwrittenLoggerOptions are the options of pino and winston that a line does not
+// write. Each other option has to be visibly harmless.
+var unwrittenLoggerOptions = map[string]bool{"level": true, "levels": true, "format": true, "transport": true, "transports": true, "timestamp": true,
+	"enabled": true, "silent": true, "exitOnError": true, "exceptionHandlers": true, "rejectionHandlers": true}
+
+func (m *sourceModule) harmlessLoggerOptions(n *sitter.Node) bool {
+	n = unwrapTS(n)
+	if n.Kind() == "call_expression" { // pino(pino.destination(1)) has no options
+		fn := n.ChildByFieldName("function")
+		return fn.Kind() == "member_expression" && (memberName(m, fn) == "destination" || memberName(m, fn) == "transport")
+	}
+	if n.Kind() != "object" {
 		return false
 	}
-	first := args.NamedChild(0)
-	if fn := n.ChildByFieldName("function"); fn.Kind() == "member_expression" && memberName(m, fn) == "child" {
-		return !m.visiblyHarmless(first, nil, 0) || s.loggerGiven(m, fn.ChildByFieldName("object"), depth+1)
-	}
-	options := unwrapTS(first)
-	if options.Kind() == "identifier" {
-		options = unwrapTS(topConstInitializer(m, options.Utf8Text(m.src)))
-	}
-	if options == nil || options.Kind() != "object" {
-		return options == nil || options.Kind() != "call_expression" // pino(pino.destination(1)) has no options
-	}
-	for i := uint(0); i < options.NamedChildCount(); i++ {
-		c := options.NamedChild(i)
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		c := n.NamedChild(i)
 		name := c.Utf8Text(m.src)
 		if c.Kind() == "pair" {
 			name = strings.Trim(c.ChildByFieldName("key").Utf8Text(m.src), "'\"")
 		}
-		switch {
-		case c.Kind() == "comment":
-		case c.Kind() == "spread_element", strings.HasPrefix(name, "mixin"):
-			return true
-		case name == "base" || name == "defaultMeta":
-			if c.Kind() != "pair" || !m.visiblyHarmless(c.ChildByFieldName("value"), nil, 0) {
-				return true
-			}
+		if c.Kind() != "comment" && !unwrittenLoggerOptions[name] && !m.visiblyHarmless(c, nil, 0) {
+			return false
 		}
 	}
-	return false
+	return true
 }

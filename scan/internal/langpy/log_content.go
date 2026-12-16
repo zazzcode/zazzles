@@ -20,7 +20,7 @@ var pyCallOptions = map[string]bool{"exc_info": true, "stack_info": true, "stack
 func (l pyLine) visiblyHarmless(call *sitter.Node, levelArgument, packaged bool) bool {
 	m := l.f.module
 	fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
-	if args == nil || args.Kind() != "argument_list" || pyWritesTraceback(m, call) {
+	if args == nil || args.Kind() != "argument_list" || l.writesTraceback(call) {
 		return false
 	}
 	options := pyCallOptions
@@ -48,7 +48,7 @@ func (l pyLine) visiblyHarmless(call *sitter.Node, levelArgument, packaged bool)
 			return false
 		}
 	}
-	return !packaged || l.harmlessLogger(pyField(fn, "object"), 0)
+	return fn.Kind() == "identifier" || l.harmlessLogger(pyField(fn, "object"), packaged, 0)
 }
 
 // harmless reports a literal, a length, a comparison, a recorded part of an address
@@ -128,16 +128,21 @@ func (l pyLine) harmless(n *sitter.Node, names int) bool {
 	return false
 }
 
-// harmlessLogger checks what a logger of a package was made with: each of its lines writes that.
-func (l pyLine) harmlessLogger(n *sitter.Node, names int) bool {
+// harmlessLogger checks that the making of a logger is visible, and that it got
+// only harmless values: each of its lines can write them. The default format of
+// the module logging writes the name of the logger.
+func (l pyLine) harmlessLogger(n *sitter.Node, packaged bool, names int) bool {
 	if n == nil || names > 4 {
 		return false
 	}
 	m := l.f.module
 	switch n.Kind() {
 	case "attribute":
-		return true // the attribute logger of an application or a package
+		return packaged // the attribute logger of an application or a package
 	case "identifier":
+		if l.f.qualified(pyText(m, n)) == "logging" {
+			return true
+		}
 		b := l.once(n)
 		if b == nil {
 			return false
@@ -146,7 +151,7 @@ func (l pyLine) harmlessLogger(n *sitter.Node, names int) bool {
 		case "dotted_name", "aliased_import":
 			return true
 		case "assignment":
-			return b.Field == "left" && l.harmlessLogger(b.Parent.ChildByFieldName("right"), names+1)
+			return b.Field == "left" && l.harmlessLogger(b.Parent.ChildByFieldName("right"), packaged, names+1)
 		}
 	case "call":
 		fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
@@ -166,7 +171,8 @@ func (l pyLine) harmlessLogger(n *sitter.Node, names int) bool {
 				return false
 			}
 		}
-		return makesPackageLogger(l.f.installed(fn)) || l.harmlessLogger(pyField(fn, "object"), names+1)
+		made := l.f.installed(fn)
+		return made == "logging.getLogger" || makesPackageLogger(made) || l.harmlessLogger(pyField(fn, "object"), packaged, names+1)
 	}
 	return false
 }
@@ -219,10 +225,12 @@ func pyFirstLogger(m *pythonModule, n *sitter.Node) *sitter.Node {
 	return n
 }
 
-// pyWritesTraceback reports a log call that also writes the exception that is
+// writesTraceback reports a log call that also writes the exception that is
 // handled. Its text can hold a credential, for example the address of a request.
-func pyWritesTraceback(m *pythonModule, call *sitter.Node) bool {
-	if pyText(m, pyField(call.ChildByFieldName("function"), "attribute")) == "exception" {
+func (l pyLine) writesTraceback(call *sitter.Node) bool {
+	m := l.f.module
+	fn := call.ChildByFieldName("function")
+	if pyText(m, pyField(fn, "attribute")) == "exception" || l.f.qualified(pyText(m, fn)) == "logging.exception" {
 		return true
 	}
 	option := pyKeywordIn(m, call, "exc_info")

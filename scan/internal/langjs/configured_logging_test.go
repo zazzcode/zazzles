@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -200,7 +201,7 @@ func TestLogOfAnUnknownValueBesideAFact(t *testing.T) {
 		{"boolean of an unknown value", "console.info(Boolean(made), !made, made === 'a', typeof made, key.length)", true},
 		{"choice by an unknown value", "console.info(made ? 'a' : 'b', key.length)", true},
 		{"object and json", "console.info(JSON.stringify({ n: key.length, v: VERSION }))", true},
-		{"level", "logger.log(made, 'length ' + key.length)", true},
+		{"level", "logger.log('info', 'length ' + key.length)", true},
 		{"constant of numbers", "console.info(WEEK, key.length)", true},
 		{"text that a function gets", "const x = 'a'; load(x); console.info(x, key.length)", true},
 		{"child logger with known values", "named.info('sent ' + key.length)", true},
@@ -210,12 +211,21 @@ func TestLogOfAnUnknownValueBesideAFact(t *testing.T) {
 		{"constant of a block", "{ const HIDDEN = 'a' } console.info(HIDDEN, key.length)", false},
 		{"second constant with the name", "const n = 5; { const n = made; console.info(n, key.length) }", false},
 		{"spread", "console.info(...made, key.length)", false},
+		{"object in the place of the level", "logger.log({ level: 'info', message: made }, key.length)", false},
+		{"spread in the place of the level", "logger.log(...made, 'length ' + key.length)", false},
+		{"property of an object that is made with a length", "const x = load(key.length); console.info(x.token, key.length)", false},
+		{"entry of a list with a length", "const x = [made, key.length]; console.info(x[0], key.length)", false},
+		{"key that is computed", "console.info({ [made]: 1 }, key.length)", false},
+		{"prefix of a logger", "prefixed.info('sent ' + key.length)", false},
+		{"prefix of a child logger", "renamed.info('sent ' + key.length)", false},
+		{"options of a logger that can change", "late.info('sent ' + key.length)", false},
 
 		{"local length", "const n = key.length; console.info(`${n}`, { n })", true},
 		{"length among two choices", "console.info(made === 'a' ? key.length : 0)", true},
 
 		// Harmless, but the line does not show it. These lines stay in Review.
 		{"project function with a constant result", "console.info(fixed(), key.length)", false},
+		{"variable that is no const", "let x = 'a'; console.info(x, key.length)", false},
 		{"time", "console.info(Date.now(), key.length)", false},
 		{"request field", "console.info(req.body.email, req.path, req.method, key.length)", false},
 		{"name that a closed loop has too", "for (const x of made) { load() } const x = 'a'; console.info(x, key.length)", false},
@@ -233,6 +243,9 @@ import pino from 'pino'; import _ from 'lodash';
 const logger = winston.createLogger({});
 const base = pino({ level: process.env.LEVEL }), child = base.child({ hook: process.env.HOOK }), named = base.child({ module: 'a' });
 const based = pino({ base: { hook: process.env.HOOK } }), meta = winston.createLogger({ defaultMeta: { hook: process.env.HOOK } });
+const prefixed = pino({ msgPrefix: process.env.HOOK }), renamed = base.child({}, { msgPrefix: process.env.HOOK });
+const options = { level: 'info' }, late = pino(options);
+options.base = { hook: process.env.HOOK };
 const WEEK = 60 * 60 * 24 * 7;
 const URLS = { a: process.env.HOOK }, VERSION = '1.2', LIMIT = 5;
 const made = load();
@@ -268,6 +281,55 @@ app.post('/event', (req, res) => {
 				}
 				if fact != tc.onlyFact || noted == tc.onlyFact {
 					t.Errorf("only a derived fact = %v, gap of the value that is not known = %v, want %v and %v", fact, noted, tc.onlyFact, !tc.onlyFact)
+				}
+			}
+			if found != 1 {
+				t.Errorf("%d log records of the key, want 1", found)
+			}
+		})
+	}
+}
+
+// What a logger was made with is read across files. A logger whose making is not
+// visible leads to Review.
+func TestLoggerThatAnotherFileMakes(t *testing.T) {
+	const given = "export const log = pino({ base: { hook: process.env.HOOK } });"
+	for _, tc := range []struct {
+		name, imported, log, base string
+		onlyFact                  bool
+	}{
+		{"known logger", "import { log } from './log';", "import pino from 'pino'; export const log = pino({ level: process.env.LEVEL });", "", true},
+		{"known logger as default", "import log from './log';", "import winston from 'winston'; const log = winston.createLogger({ format: winston.format.json() }); export default log;", "", true},
+		{"logger with a value", "import { log } from './log';", "import pino from 'pino'; " + given, "", false},
+		{"logger that is exported again", "import { log } from './log';", "import { log } from './base'; export { log };", "import pino from 'pino'; " + given, false},
+		{"child of an imported logger", "import { log as base } from './log'; const log = base.child({ module: 'a' });", "import pino from 'pino'; " + given, "", false},
+		{"package with require", "const log = require('winston');", "", "", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			writeSource(t, root, "log.js", tc.log)
+			writeSource(t, root, "base.js", tc.base)
+			writeSource(t, root, "server.js", "import express from 'express'; "+tc.imported+`
+const app = express();
+app.post('/event', (req, res) => {
+  const key = process.env.API_KEY;
+  fetch('https://api.example', { headers: { Authorization: key } });
+  log.info('sent ' + key.length);
+  res.end();
+})`)
+			report, err := Analyze(root, "server.js")
+			if err != nil {
+				t.Fatal(err)
+			}
+			found := 0
+			for _, u := range report.Uses {
+				if !analysis.ConfiguredLog(u) {
+					continue
+				}
+				found++
+				fact := !slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return d.SinkSlot == analysis.ConfiguredUnknownContent })
+				if fact != tc.onlyFact {
+					t.Errorf("only a derived fact = %v, want %v", fact, tc.onlyFact)
 				}
 			}
 			if found != 1 {

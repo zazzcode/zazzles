@@ -41,7 +41,9 @@ JavaScript records the last one in Review, with the gap `log_request_container`.
    `len(key)`, each other part has to be one of these, in the source of the call:
    - text, a number, a truth value or nothing: `"sent"`, `5`, `True`, `None`;
    - a length, a comparison, or a truth value of any value: `len(url)`, `url == ""`, `not url`, `strlen($url)`, `url.length`;
-   - the host, port or scheme of an address, where the flow has recorded that projection: `urlparse(url).hostname`;
+   - the host, port or scheme of an address, where the flow has recorded that projection: `urlparse(url).hostname`. A part of any other object
+     does not count, also when the object was made with a length: `vault.open(len(key)).token`;
+   - in PHP, a hash that the flow records as a fact of its argument: `md5($url)`, `crc32($key)`, `hash('sha256', $key)`;
    - these joined, formatted, put in a list or dictionary in the line itself, or chosen by a condition: `f"{len(key)} of {5}"`,
      `"a" if url else "b"`, `{"n": len(key)}`. `str`, `json.dumps`, `String`, `JSON.stringify`, `sprintf` and `json_encode` of them count too;
    - **a name that is set once**, to one of these and not to a list or dictionary: `n = len(key)`, `LIMIT = 5`, `const n = key.length`, the
@@ -52,7 +54,7 @@ JavaScript records the last one in Review, with the gap `log_request_container`.
    configured value whose use is not known stays in Review as well, with its own note.
 
    **No value is followed for this.** The check reads the arguments of the log call, and for a name its one assignment. It does not list the ways in which
-   code can change a value, so a missed way cannot cause a false Protected. It lives beside each adapter as `visiblyHarmless`.
+   code can change a value, so a form that it does not know leads to Review. It lives beside each adapter as `visiblyHarmless`.
 
    **A name is set once** when each of its occurrences in the function, apart from one plain assignment, is in a place that only
    reads it. The list holds the places that read (an argument, an operand, a condition), so a form that is not in the list counts as a second
@@ -60,11 +62,13 @@ JavaScript records the last one in Review, with the gap `log_request_container`.
    read once for each file. In JavaScript and TypeScript only `const` counts. **In PHP no variable counts**: a function can change
    its argument, and `extract`, `$$x` and an included file can set any variable.
 
-   **What a logger is made with is content of each of its lines**: `bind`, `new` and `get_logger(token=…)` in Python; in JavaScript `child({…})`,
-   `base` and `mixin` of pino, and `defaultMeta` of winston. It has to be visibly harmless too.
+   **What a logger is made with is content of each of its lines**: the name in `getLogger(name)`, `bind`, `new` and `get_logger(token=…)` in Python;
+   in JavaScript `child({…})` and the options of `pino(…)` and `createLogger(…)`. The making has to be visible, also through files that
+   pass the logger on, and harmless. Options that a line does not write, such as `level` and `transports`, may hold any value. They are a
+   list, and an option that is not in it has to be harmless. `format` and `timestamp` are in it, see the limits.
 
-   Options of the call (`level`, `stack_info`, `stacklevel`, `file` and `flush` of `print`) are no content. **A traceback is**:
-   `log.exception(...)`, a true `exc_info`, and `opt(exception=…)` of loguru write the text of the exception, for example the address of a
+   The level of a winston call is content, because the line writes it. Options of the call in Python (`level`, `stack_info`, `stacklevel`, `file` and `flush` of `print`) are no content. **A traceback is**:
+   `log.exception(...)`, also as `from logging import exception`, a true `exc_info`, and `opt(exception=…)` of loguru write the text of the exception, for example the address of a
    failed request. `extra`, `sep`, `end`, `msg` and `args` are content.
 
    The rule decides about the records of configured values only. Records of request data keep their status.
@@ -80,8 +84,9 @@ JavaScript records the last one in Review, with the gap `log_request_container`.
      (`structlog.get_logger()`, `loguru.logger`, `sanic.log.logger`, `get_task_logger(...)`);
    - or it is the attribute `logger` of an object that such a package made (`app.logger` with `app = Flask(...)`, `current_app.logger`).
 
-   The origin must be an import that does not resolve to a file of the project. A file in a folder above the importing module counts too,
-   because Python looks beside the program first. An own class with a method `info`, an own module named
+   The origin must be an import that does not resolve to a file beside the importing module or in a folder above it, because Python looks
+   beside the program first. An own module in any other folder (`libs/common/log.py`) is taken for a package: its record is one too many, and no
+   record is missed. An own class with a method `info`, an own module named
    `logger`, and other objects with methods of these names (`messages.error(request, text)` of Django, `st.error(text)` of Streamlit) stay out.
    An own module that only passes on such a logger (`log = structlog.get_logger()` in `project/log.py`, imported elsewhere) does not count,
    because module-level values are not followed across files for `logging` either. Two forms do: a logger that the own module imports
@@ -112,8 +117,8 @@ libraries. Asking the decision model "is this object a logger?" would find more.
   [visible stops](detection-parity/package-1-following-code/04-visible-stops.md). A log call there can be missed. After rule 1, a send there
   cannot make another record Protected.
 - **A record can still be Protected beside a raw secret** that the line does not show. Python: `structlog.contextvars` and
-  `logger.configure(extra=…)`. JavaScript: a format function of winston, and `setBindings` or `log.defaultMeta = …` that give values to a logger
-  later. PHP: a processor of Monolog. An own class can also change what `==` or `len` returns, and another file can set a constant of this one
+  `logger.configure(extra=…)`. JavaScript: a function given as `format` or `timestamp`, and `setBindings`, `log.defaultMeta = …` or `winston.configure(…)` that give
+  values to a logger later. PHP: a processor of Monolog. An own class can also change what `==` or `len` returns, and another file can set a constant of this one
   (`config.LIMIT = …`).
 - **The price: more lines in Review**, also harmless ones. Examples: `uuid.uuid4()`, `time.time()`, `response.status_code`, a request field, a parameter
   of a helper that logs, the result of a project function, a dictionary that is built before the line, a counter of `while`, each variable
@@ -162,3 +167,7 @@ statement about a form is checked with a small scan first.
   Checked: the cases of both reviews, 13 applications with 4,706 records (none lost, new or changed), and random Python handlers, executed. With one set
   of handlers, 197 records on `stage` were Protected on a line that wrote a raw value, 28 before this step, and 0 after it. Harmless lines in
   Review rose from 363 to 687 of 1,908 records. The handlers are built of such forms, so this is not a rate for real code.
+- 2026-12-16, after review 3: a part of an object that was made with a length counted as a fact of the secret (`vault.open(len(key)).token`). Only
+  the recorded parts of an address count now. A logger has to be visibly harmless, where before only named options were looked at. The level
+  of winston is content. `getLogger(name)`, an imported `exception`, a logger that a file passes on, `require('winston')` and an own `strlen` in a
+  PHP namespace are covered by tests.

@@ -202,3 +202,33 @@ hash_hmac('sha256', 'body', $key);
 		})
 	}
 }
+
+func TestOwnFunctionWithTheNameOfABuiltinIsNoFact(t *testing.T) {
+	root := phpFixture(t, map[string]string{"index.php": `<?php
+namespace App;
+function strlen($x) { return $x; }
+$key = getenv('API_KEY');
+hash_hmac('sha256', 'body', $key);
+error_log(strlen($key));`})
+	report, err := Analyze(root, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := 0
+	for _, u := range report.Uses {
+		if !analysis.ConfiguredLog(u) {
+			continue
+		}
+		found++
+		unknown := false
+		for _, d := range u.Dependencies {
+			unknown = unknown || d.SinkSlot == analysis.ConfiguredUnknownContent || d.SinkSlot == analysis.ConfiguredContent
+		}
+		if !unknown {
+			t.Error("the result of an own strlen counts as a fact")
+		}
+	}
+	if found != 1 {
+		t.Errorf("%d log records of the key, want 1", found)
+	}
+}

@@ -164,14 +164,16 @@ func (p ConfigurationPaths) WritesContent() bool {
 }
 
 // FactAt reports whether the expression at this place gives only a fact of the
-// configured value, as an adapter recorded it: its length, or the host of an address.
+// configured value, as an adapter recorded it: its length, or the host of an
+// address. A part of any other object is no fact, also when the object was made
+// with a length of the value.
 func (p ConfigurationPaths) FactAt(at analysis.Span) bool {
 	return slices.ContainsFunc(p, func(path configurationPath) bool {
 		slot := path.dependency.SinkSlot
-		return (slot == analysis.ConfiguredURLMetadata || slot == analysis.ConfiguredNonContent) &&
-			slices.ContainsFunc(path.dependency.Transfers, func(e analysis.Evidence) bool {
-				return (e.Kind == "configuration_projection" || e.Kind == "non_content") && e.Span == at
-			})
+		return slices.ContainsFunc(path.dependency.Transfers, func(e analysis.Evidence) bool {
+			return e.Span == at && (slot == analysis.ConfiguredURLMetadata && e.Kind == "configuration_projection" ||
+				slot == analysis.ConfiguredNonContent && e.Kind == "non_content")
+		})
 	})
 }
 

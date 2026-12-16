@@ -62,6 +62,7 @@ harmless, in the source of the line itself:
 - a fixed text or number: `"sent"`, `5`
 - a length or a comparison of any value: `len(url)`, `url == ""`, `$made === 'a'`, `made.length`
 - the host, port or scheme of a configured address, such as `urlparse(url).hostname`
+- in PHP, a hash such as `md5($url)` or `hash('sha256', $key)`
 - these joined or formatted, also in a list or dictionary that stands in the line: `f"{len(key)} of {5}"`, `{"n": len(key)}`
 - a name that is set only once, to one of these: `n = len(key)`, `VERSION = "1.2"`, the counter of `for attempt in range(3)`, and in JavaScript
   and TypeScript a `const`. PHP variables do not count
@@ -78,6 +79,9 @@ logging.info("posted %s, key length %s", payload, len(key)) # Review: payload ca
 In Python, `log.exception("failed, key length %s", len(key))` and `exc_info=True` count too, because the traceback contains the
 text of the exception, for example the address of a failed request.
 
+**What a logger was made with counts too**, because each of its lines can write it. `pino({ base: { hook } })`, `log.child({ token })` and
+`logging.getLogger(name)` with an unknown name put their lines in Review. So does a logger whose options are not visible where it is made.
+
 <a id="python-loggers"></a>
 
 **Python finds a logger by where it comes from**, not by a list of libraries. These count:
@@ -93,7 +97,8 @@ The methods are `debug`, `info`, `warning`, `warn`, `error`, `exception`, `criti
 `success` and `notice`. A logger of a package also writes its named arguments, and the values given to `bind` or a similar method:
 `log.info("signup", email=email)` and `log.bind(email=email).info("signup")` are both found.
 
-Your own classes and modules do not count, even when they are named `logger`. Messages for the user, such as `messages.error` of Django,
+Your own classes do not count, and neither do your own modules that lie beside the importing file or in a folder above it, even when they are
+named `logger`. A module of your own in another folder, such as `libs/common/log.py`, is taken for a package and can give a record. Messages for the user, such as `messages.error` of Django,
 do not count either.
 
 ## Recorded and decidable
@@ -136,8 +141,8 @@ The values of `LOG-N06`, `LOG-N07` and `LOG-N08` give no record of their own. Be
 **A line can still be Protected by mistake** when it writes the length of a secret, and also:
 
 - in Python, a value in `structlog.contextvars` or in `logger.configure(extra=...)` of `loguru`
-- in JavaScript and TypeScript, a value that the format function of `winston` adds, or that a logger gets after it is made, with
-  `setBindings` or `log.defaultMeta = ...`
+- in JavaScript and TypeScript, a value that a `format` function of `winston` or a `timestamp` function of `pino` adds, or that a logger gets after
+  it is made, with `setBindings`, `log.defaultMeta = ...` or `winston.configure(...)`
 - in PHP, a value that a processor of Monolog adds
 - in all languages, a constant of the file that another file sets again
 

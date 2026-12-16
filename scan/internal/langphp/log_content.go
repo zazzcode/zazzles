@@ -49,11 +49,11 @@ func (f *phpFlow) visiblyHarmless(n *sitter.Node, paths parse.ConfigurationPaths
 		}
 		return f.visiblyHarmless(phpField(n, "left"), paths) && f.visiblyHarmless(phpField(n, "right"), paths)
 	case "function_call_expression":
-		if paths.FactAt(parse.Span(m.file, n)) {
-			return true
-		}
 		if !f.set.phpDeserializationBuiltin(m, phpCallee(n)) {
 			return false
+		}
+		if paths.FactAt(parse.Span(m.file, n)) {
+			return true
 		}
 		switch strings.ToLower(strings.TrimPrefix(phpText(m, phpCallee(n)), `\`)) {
 		case "strlen", "count", "sizeof", "isset", "empty", "is_numeric", "is_int", "is_string", "is_array", "in_array", "array_key_exists":

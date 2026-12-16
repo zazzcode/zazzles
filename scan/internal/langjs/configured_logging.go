@@ -154,12 +154,7 @@ func (f *flow) configuredLogEmission(n *sitter.Node, binding analysis.Evidence, 
 	args := n.ChildByFieldName("arguments")
 	fn := n.ChildByFieldName("function")
 	var paths parse.ConfigurationPaths
-	// Winston's first argument in the multi-argument form is a level.
-	level := len(values) > 1 && memberName(f.module, fn) == "log" && fn.ChildByFieldName("object").Utf8Text(f.module.src) != "console"
 	for i, v := range values {
-		if i == 0 && level {
-			continue
-		}
 		if len(v.configuration) == 0 {
 			continue
 		}
@@ -167,9 +162,9 @@ func (f *flow) configuredLogEmission(n *sitter.Node, binding analysis.Evidence, 
 		paths = parse.JoinConfiguration(paths, v.configuration.Transfer(operand, ""))
 	}
 	id := fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, f.module.file, n.StartByte())
-	harmless := f.set == nil || !f.set.loggerGiven(f.module, fn.ChildByFieldName("object"), 0)
+	harmless := f.set != nil && f.set.harmlessLogger(f.module, fn.ChildByFieldName("object"), 0)
 	for i := uint(0); i < args.NamedChildCount(); i++ {
-		if a := args.NamedChild(i); a.Kind() != "comment" && !(i == 0 && level) {
+		if a := args.NamedChild(i); a.Kind() != "comment" {
 			harmless = harmless && f.module.visiblyHarmless(a, paths, 0)
 		}
 	}

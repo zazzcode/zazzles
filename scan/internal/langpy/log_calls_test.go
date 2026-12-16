@@ -484,10 +484,16 @@ func TestPythonLogOfAnUnknownValueBesideAFact(t *testing.T) {
 		{"name of an inner class", "class C:\n    HIDDEN = 'a'\nlog.info('%s %s', HIDDEN, len(key))", false},
 		{"list of a constant", "x = ['a']\nlog.info('%s %s', x, len(key))", false},
 		{"own function with the name of a builtin", "len = foreign\nlog.info('%s %s', len(HOOK), bool(key))", false},
+		{"attribute of an object that is made with a length", "x = foreign(len(key))\nlog.info('%s %s', x.token, len(key))", false},
+		{"entry of an object that is made with a comparison", "x = foreign(strict=key is not None)\nlog.info('%s %s', x['token'], len(key))", false},
+		{"entry of a list with a length", "x = [HOOK, len(key)]\nlog.info('%s %s', x[0], len(key))", false},
+		{"traceback of an imported function", "from logging import exception\n" + caught("exception('length %s', len(key))"), false},
+		{"name of the logger", "logging.getLogger(HOOK).info('%s', len(key))", false},
 		{"field of the standard logger", "log.info('%s', len(key), extra={'hook': HOOK})", false},
 		{"traceback that a package logger is told to write", "slog.opt(exception=True).info('x', n=len(key))", false},
 
 		{"local length", "n = len(key)\nlog.info('%s %s', n, f'{n} of {2 * n}')", true},
+		{"known name of the logger", "logging.getLogger('shop.' + __name__).getChild('jobs').info('%s', len(key))", true},
 		{"known fields of the standard logger", "log.info('%s', len(key), extra={'n': len(key)})", true},
 		{"counter of a retry loop", "for attempt in range(1, 4):\n    foreign(2 ** attempt)\n    log.info('%s %s', attempt, len(key))", true},
 

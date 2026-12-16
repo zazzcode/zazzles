@@ -38,7 +38,7 @@ including `extends` chains, resolve imports for every TypeScript project, not on
 | Server Action (`"use server"` module or function) | `POST` entry, surface `server_action` | Path stays unresolved (`next_action_path_dynamic`): actions are posted to any page URL. Every argument is attacker-controlled request body data whatever its TypeScript type |
 | Server Component page `app/**/page.tsx` | `GET` entry, surface `page` | `params` and `searchParams` props are request inputs; `generateMetadata` is a separate `page_metadata` entry for the same path |
 | Pages Router API route `pages/api/**` | `ALL` entry, framework `nextjs-pages` | `export default function handler(req, res)` or a handler factory such as `export default endpoint(['POST'], async (req, res) => ...)` (also imported from a CommonJS `module.exports = { endpoint }`); reuses the Express-shaped `req.query` / `req.body` / `req.cookies` / `req.headers` vocabulary and `res.json` / `res.send` responses |
-| Pages Router page with `getServerSideProps` | `GET` entry, framework `nextjs-pages`, surface `page` | `context.query`, `context.params` and `context.req` are request inputs. The `props` it returns are bound to the default-exported page component, whose server render is analyzed in the same flow (raw HTML and URL sinks as for Server Components; `useState(prop)` renders the prop). Pages without `getServerSideProps` are analyzed as browser modules only |
+| Pages Router page with `getServerSideProps` | `GET` entry, framework `nextjs-pages`, surface `page` | `context.query`, `context.params` and `context.req` are request inputs. The `props` it returns are bound to the default-exported page component, whose server render is analyzed in the same flow (raw HTML and URL sinks as for Server Components; `useState(prop)` renders the prop). Pages without `getServerSideProps` or `getInitialProps` are analyzed as browser modules only |
 | Root `middleware.ts` / `proxy.ts` | Not an entry: a lifecycle stage | Attached only to entries its literal `config.matcher` covers; a regex or `has`/`missing` matcher is `next_matcher_unresolved` |
 
 Folder segments convert to the shared route syntax: `[id]` → `:id`, `[...p]` → `:p*`,
@@ -47,11 +47,12 @@ Folder segments convert to the shared route syntax: `[id]` → `:id`, `[...p]` �
 segment is a Next.js build error and is reported as `next_route_conflict` instead of either entry.
 Literal `rewrites()` in `next.config` add public alias paths to the entries they reach.
 
-`getInitialProps` of a Pages Router page supplies request values; `getStaticProps` runs at build
-time and supplies none. `export * from` in a `route.ts` is followed. Layouts and templates belong to
+`getInitialProps` of a Pages Router page supplies request values when it is written as
+`Page.getInitialProps = ...`. As a static method of a class it is not found: the page gives no entry and
+no gap. `getStaticProps` runs at build time and supplies none. `export * from` in a `route.ts` is followed. Layouts and templates belong to
 the page they wrap and are not entries of their own.
 
-`--routes` lists the file-system entries. A client call such as `api.post("/api/cart", body)` is not a
+`--routes` lists route handlers and `pages/api` only. Pages and Server Actions appear with `--analyze`. A client call such as `api.post("/api/cart", body)` is not a
 route.
 
 ## Request inputs (Web Request API)
@@ -116,8 +117,9 @@ React encodes JSX text and attribute values, so `<h1>{searchParams.q}</h1>` prod
 The sinks recorded in a Server Component are raw HTML (`dangerouslySetInnerHTML`, `iframe srcDoc`)
 and URL attributes (`href`, `src`, `action`, `formAction`) whose value does not start with a fixed
 literal prefix. A literal or constant prefix (`/products/${id}`, `${DOCS_BASE_URL}/...`, a helper
-whose every return is such a URL) fixes the scheme and produces no record. Constant HTML and
-`react-markdown` with its defaults produce no record either.
+whose every return is such a URL) fixes the scheme and produces no record. Constant HTML
+produces no record either. `react-markdown` gives no record, also not with `rehype-raw`, which renders
+HTML: check that use by hand.
 
 `redirect()`, `permanentRedirect()`, `notFound()`, `forbidden()` and `unauthorized()` from
 `next/navigation` throw, so code after `if (bad) redirect("/")` is on the guarded arm only. A local

@@ -63,9 +63,14 @@ finding in the selected entries is judged.
 | Select | Effect |
 | --- | --- |
 | `--entry server.ts` | Entries registered in this file. The path is relative to the target root. Imported code is still read. This limits the work early |
-| `--route '/orders/:id'` | Entries with exactly this HTTP path pattern, as the code registers it: without the prefix of a mounted Express router. Several methods can share it |
+| `--route '/orders/:id'` | Entries with exactly this HTTP path pattern, [as a report shows it](#route-paths). Several methods can share it |
 | `--entry-kind graphql` | `http`, `browser`, `graphql` or `grpc` entries |
 | `--entry-id "$id"` | One entry, by its ID in a report of the same source. An edit can change the ID |
+
+<a id="route-paths"></a>**The path for `--route`.** Take it from a report of `--analyze` with the same `--entry`. The path of a mounted
+Express router has the mount prefix when the router is the default export of another file and is
+imported by name, as in `const r = require('./r')` and `app.use('/api', r)`. Otherwise it has no prefix,
+also with `--entry` on the router's own file. `--routes` always shows the path without the prefix.
 
 Selections combine: an entry has to match all of them. `--route`, `--entry-kind` or `--entry-id`
 without a match exits 1, and so does an `--entry` file that does not exist. **An `--entry` file that
@@ -105,8 +110,9 @@ listed and not analyzed. Folders such as `node_modules`, `vendor`, `dist` and `b
 `--routes` prints `METHOD path file:line` for each route, then the gaps. It is a quick list and not
 the list of entries of a scan:
 
-- It covers Express-style registrations in JavaScript and TypeScript, Next.js files, Flask, Quart,
-  RESTX and FastAPI, PHP files and Symfony routes. Hapi routes, Fastify `route({...})`, Django, Falcon,
+- It covers Express-style registrations in JavaScript and TypeScript, Next.js route handlers and `pages/api`, Flask, Quart,
+  RESTX and FastAPI, PHP files and Symfony routes. Next.js pages and Server
+  Actions, Hapi routes, Fastify `route({...})`, Django, Falcon,
   Bottle, Pyramid, aiohttp, WSGI, browser, GraphQL and gRPC entries appear only with `--analyze`.
 - An Express path has to be a text in the code that starts with `/`, or a list of such texts. A path
   from a constant, an expression or a regular expression gives a `dynamic_path` gap and no route. A text
@@ -168,7 +174,7 @@ file and pass it with `--checks`:
 
 - The file holds a list of 1 to 20 checks and at most 64 KiB. An unknown field is an error.
 - `kind` is `sql_query`, `nosql_query`, `account_creation` or `logging_privacy`.
-- A selector names an HTTP `method` and `path`, a GraphQL `type` and `field`, a gRPC `service` (full
+- A selector names an HTTP `method` and `path` ([as a report shows it](#route-paths)), a GraphQL `type` and `field`, a gRPC `service` (full
   name) and `method`, or a browser `category` and `name` with an optional `event`.
   `registration_file` narrows any of them to one file. In place of `selector`, an HTTP check can
   have `method` and `path` directly.

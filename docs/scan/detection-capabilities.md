@@ -81,7 +81,8 @@ only for the libraries that the page of the weakness names.
 | PHP | Each `.php` and `.phtml` file that the server can serve; Symfony routes from attributes, annotations and YAML | [PHP](php-support.md) · [Symfony](symfony-support.md), with [every form](detection-capabilities/symfony.md) · [Twig templates](detection-capabilities/twig.md) |
 
 **Express routes that are found:** `get`, `post`, `put`, `patch`, `delete`, `all` and `use` with a path
-that is a text starting with `/`, or a list of such texts. `app.options`, `app.head`,
+that is a text starting with `/`, or a list of such texts, also in a loop over a literal list of paths. A
+loop that cannot be read leaves the gap `dynamic_registration_unresolved`. `app.options`, `app.head`,
 `app.route('/path').get(handler)`, and a path from a constant or a regular expression give no entry, no
 record and no gap ([details](analysis/node-inputs.md#supported-http-boundary)).
 

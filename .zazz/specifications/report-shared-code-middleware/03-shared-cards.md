@@ -50,6 +50,7 @@ explicitly scoped fixtures. M means modify and N means new.
 
 | Change | Files | Purpose |
 | --- | --- | --- |
+| M | `R/findings_test.go`, `scan/internal/judge/{sql_components,xss_component_reports}_test.go` | Reconcile affected HTML and text assertions only. Preserve raw JSON, fold, assessment and request checks. |
 | M | `A/{shared_code,setting_scope}.go` | Share the operation collector and setting partition. |
 | N | `A/{homes,homes_test}.go`, `R/{homes,homes_test}.go` | Typed projection, display and parity checks. |
 | M | `R/{review,html,html_types,shared_code,text,findings}.go`, `R/report.html`, `R/report-sort.js` | Replace representative attachment, shared block, navigation and console counts. |
@@ -119,6 +120,10 @@ change log before a material change. A cost signal alone calls for investigation
 | 03.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 
 ## 7. Test strategy
+
+Separate `TestSinkGroups` and `assertComponentReportParity` renderer expectations from
+the unchanged JSON fold count. Compare represented member IDs, individual statuses and
+evidence per home across changed views. Keep controls on missing digests.
 
 Use `scanSharedCodeFixture`, the small-file driver and synthetic same-span records. Compare
 expanded membership sets, never a screenshot alone. Retain the original `TestSharedCodeChangesNothingElse`

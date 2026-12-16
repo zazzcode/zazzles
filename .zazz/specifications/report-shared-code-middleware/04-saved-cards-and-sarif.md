@@ -49,6 +49,7 @@ explicitly scoped fixtures. M means modify and N means new.
 
 | Change | Files | Purpose |
 | --- | --- | --- |
+| M | `R/findings_test.go`, `scan/internal/judge/{sql_components,xss_component_reports}_test.go` | Reconcile affected SARIF assertions only. Preserve raw JSON, fold, assessment and request checks. |
 | M | `A/{analysis,shared_code,shared_code_check,homes,shared_code_test,homes_test}.go` | Emit compact links and verify known variants against the pure projection. |
 | M | `C/{shared_code,shared_code_test,packet_shared,wire_shape}.go`, `agent/cli/scan_packet_shared_test.go` | Validate coverage and handle versions independently. |
 | M | `R/{findings,shared_code,homes,saved,bundle,sarif,flows,grouping,outbound_grouping}.go` | Preserve native membership, prepare a bundle once and index result provenance. |
@@ -81,9 +82,9 @@ explicitly scoped fixtures. M means modify and N means new.
   local owners. Keep distinct proof, rule, entry location and flow association by member,
   including original folded members. Keep run notifications and registration limits.
 - Use `zazzlesProblem/v1` from design section 5 for aggregate results. Use compact Go JSON
-  with file, start byte, end byte, type and optional setting target. Include local owner ID
-  when necessary to distinguish identical local coordinates. Without reliable coordinates use
-  the existing individual key. Test `sinkGroupFingerprint` and `outboundObservationKey` separately.
+  with file, start byte, end byte, type and optional setting target. Append the local owner ID
+  on all local results, as defined in the design. Without reliable coordinates omit the new key. Keep a predecessor key only
+  if present and equivalent. An ordinary singleton may have no fingerprint. Test `sinkGroupFingerprint` and `outboundObservationKey` separately.
   Keep an old key on an equivalent one-to-one result. List ambiguous predecessor keys in
   properties only. Document possible alert churn and the absence of host verification.
 
@@ -121,6 +122,10 @@ change log before a material change. A cost signal alone calls for investigation
 | 04.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 
 ## 7. Test strategy
+
+Separate `TestSinkGroups` and `assertComponentReportParity` renderer expectations from
+the unchanged JSON fold count. Compare represented member IDs, individual statuses and
+evidence per home across changed views. Keep controls on missing digests.
 
 Build the section 2 card fragment from complete neutral records. Assert all IDs and
 relationships after decoding, then mutate single facts and recompute dependent hashes to

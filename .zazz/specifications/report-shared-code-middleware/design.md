@@ -52,13 +52,18 @@ project or distinct application root established by the adapter. Its label descr
 
 | Kind | Producer evidence and presentation |
 | --- | --- |
-| `application` | A project or deployment setting, including a shared session cookie. Keep the environment or deployment qualifier. Say “Application setting · deployment” even if recorded on just one entry. |
+| `application` | A project or deployment setting, including a proven application session cookie. Keep the environment or deployment qualifier. Say “Application setting · deployment” even if recorded on just one entry. |
 | `group` | A bounded directory, prefix, environment-specific subset of routes or other common registration. Say “For these routes” with exact members, or “For this scope” with the recorded qualifier when enumeration is incomplete. |
 | `entry` | One proven registration, including a directory listing recorded at its individual mount. One member is required and equals the use's entry. A single selected caller does not establish this. |
 | `unknown` | Missing, contradictory or unresolved mapping. Show under “Scope not recorded” in the settings part, with the recorded location and any raw qualifier. Do not include in a route's affected count. |
 
 Only configuration uses may carry this object. Require `entry_ids` for `entry`, allow it for a `group` only with exact membership (at least two distinct entries),
-forbid it otherwise. Keep the qualifier in the original scope, avoiding a duplicate string. An environment limiting the whole deployment qualifies `application`. A
+forbid it otherwise. Use the raw scope as qualifier unless an adapter knows a more specific environment or mount.
+For that case only, allow an optional `setting_scope.qualifier` distinct from raw scope, for
+example `{"kind":"application","qualifier":"when@prod"}` on a project cookie. Require a
+valid label under section 2.5 on known kinds only. Both readers enforce these constraints.
+Use the effective qualifier in grouping, presentation, packet and setting target. An
+unrepresentable qualifier makes scope unknown. An environment limiting the whole deployment qualifies `application`. A
 web directory such as `public` qualifies `group` unless proved to cover the application. Both appear in part one. A path string alone cannot distinguish a single
 mount from a prefix. Preserve conflicts as unknown.
 
@@ -170,6 +175,7 @@ entries. Show a shared registration summary at two entries. List known occurrenc
 by the actual enclosing definition, never by the name or the list of routes. A registration with no problem gets a folded factual list. Do not materialize all
 handler use IDs under every registration as proposed in 06c. That product grows with both chain length and handler size and implies ownership.
 
+Use proven application roots even in the absence of settings, following [06](06-middleware.md#4-decisions).
 Neighbors use the same directory of `entry.location.span.file` within a compatible known application boundary. Compare only entries with recorded chains. Exclude
 uncertain chains from negative lists. Distinguish “No middleware recorded” from “Other middleware recorded”. Use “Runs prepare” only for a resolved registration and
 “prepare is not recorded for these routes” for the comparison. Include “What it checks is not established”. Give no status. When the application is unknown, show
@@ -210,8 +216,8 @@ distinguished from a legacy file without independently pinned bytes. For newer r
 ignore unknown roles and withhold unsupported membership. Keep all records accessible. Avoid changing acceptance of existing v1 payloads.
 
 Native v4/p7 HTML uses saved findings. For v1 or no index, derive a local view of the homes from saved facts only, marked “Grouped for this view”. Missing functions
-fall back to exact operations. An explicit notice distinguishes unavailable shared metadata from zero matches. A known legacy project, deployment or session scope
-can be displayed as recorded. Accept a legacy route mount only with matching mount evidence and entry. Otherwise show the qualifier with scope unknown. The Agent
+fall back to exact operations. An explicit notice distinguishes unavailable shared metadata from zero matches. A known legacy project or deployment scope can be displayed as recorded. Show a session
+label without asserting universal reach. Preserve more specific saved scope evidence when unambiguous. Accept a legacy route mount only with matching mount evidence and entry. Otherwise show the qualifier with scope unknown. The Agent
 reads native reports only. With no supported index it returns unknown shared membership and preserves existing place facts. Scanner-only compatibility conversion
 stays labelled regenerated. Never write back to a saved report.
 
@@ -395,8 +401,10 @@ per run. Avoid a scan of all entries or all uses for each result.
 }
 ```
 
-Hash the compact array of file, byte range, primary type and setting target if applicable for `zazzlesProblem/v1`. Exclude status, caller list, representative and
-card ID. Keep a legacy key alongside it only for a unique one-to-one predecessor with the same meaning. `sinkGroupFingerprint` omits status, while
+For `zazzlesProblem/v1` hash compact Go JSON [file, start byte, exclusive end byte, primary type].
+Append the setting target [kind, application ID or null, effective qualifier or null, sorted
+exact entry IDs or null] for settings. For local results append the owner entry ID.
+Without reliable coordinates omit the new key. A singleton can have no fingerprint. Exclude status, incidental callers, representative and card ID. Keep a legacy key alongside it only for a unique one-to-one predecessor with the same meaning. `sinkGroupFingerprint` omits status, while
 `outboundObservationKey` includes it. Two old alerts cannot both be guaranteed to survive a merge. Preserve prior keys as provenance in properties for ambiguous
 cases. Publish a migration note. Compare exports for caller changes, status changes, file moves and mixed proofs. No claim about a host's alert continuity without a
 host test. Do not emit fixes or middleware-only results.

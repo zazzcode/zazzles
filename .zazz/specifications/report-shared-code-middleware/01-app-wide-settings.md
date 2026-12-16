@@ -68,6 +68,10 @@ explicitly scoped fixtures. M means modify and N means new.
 - Scope is a separate sibling of configuration. For example `{"kind":"application","application_id":"app:v1:…" }`
   qualifies the deployment item, while `{"kind":"entry","entry_ids":["e2"]}` names one registration.
   Changing the judged object would invalidate replay.
+- Carry `setting_scope.qualifier` only for a more specific producer qualifier per design 2.1.
+  Symfony `emitCookie` writes raw `project` even under `when@prod`. Use `settingScope` evidence
+  for the environment. In Express require proven reach for a broad session registration.
+  Preserve a scoped mount as such or show unknown. The raw cookie label alone is insufficient.
 - Attach application membership only at a proven boundary. Normalize root-relative slash
   paths and reject traversal. Two known projects get two rosters. An ambiguous root has
   no ID. Never assign every entry to the first project found.
@@ -114,7 +118,9 @@ change log before a material change. A cost signal alone calls for investigation
 
 Reuse `TestSymfonyConfiguration` and `TestDeployConfiguration` in `scan/internal/langphp`.
 Create two unrelated synthetic projects, a deployment job, directory, session option in a
-registration, an entry mount and a conflicting mapping. Exercise `emitConfig` when no
+registration, an entry mount and a conflicting mapping. Round-trip two differently qualified cookies, one under `when@prod`,
+and a prefix-limited session in `TestSettingScopeJourney`. Assert separate headings, unchanged
+judged configuration and rejection of empty, duplicate-raw or invalid qualifiers by both readers. Exercise `emitConfig` when no
 carrier exists. Preserve the old gap, never invent a use. Include a broad setting with a
 carrier outside the known application. Assert app links by membership, keeping a generic
 link for unknown ownership. Test text and HTML, including script off and hostile scope labels.

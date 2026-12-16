@@ -52,18 +52,18 @@ explicitly scoped fixtures. M means modify and N means new.
 
 | Change | Files | Purpose |
 | --- | --- | --- |
-| M | `scan/internal/langjs/{analysis,middleware_context,express_access,router_mounts,route_analysis,next_config,next_handlers,next_stages}.go` | Capture existing registration observations while syntax and bindings are live. |
+| M | `scan/internal/langjs/{analysis,middleware_context,express_access,router_mounts,path_chain,route_analysis,next_config,next_handlers,next_stages,next_project}.go` | Capture existing registration observations while syntax and bindings are live. |
 | N | `scan/internal/langjs/{middleware_records,middleware_records_test}.go`, `scan/cli/testdata/shared-code/middleware/` | Framework cases and neutral applications. |
-| M | `A/{analysis,report_entries,shared_code,shared_code_check,shared_code_test}.go`, `scan/internal/parse/assemble.go` | Transport, intern, serialize and check rule 3. |
+| M | `A/{analysis,entries,report_entries,shared_code,shared_code_check,shared_code_test}.go`, `scan/internal/parse/assemble.go` | Transport, intern, serialize and check rule 3. |
 | N | `A/{middleware,middleware_test}.go`, `C/{wire_middleware,wire_middleware_test}.go` | Relational constraints and roster indexing. |
 | M | `R/{review,homes,shared_code,text,shared_code_test}.go`, `R/report.html`, `R/report-sort.js` | Route rows, links and folded summaries. |
 | M | `C/{shared_code,shared_code_test,packet_shared,packet_v2,packet_context,packet_v2_test,wire_shape}.go`, `agent/cli/scan_packet_v2_test.go` | Native reader, nullable packet fields and limits. |
-| M | `docs/agent/schema/zazzles.agent.scan-packet.v2.schema.json`, `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/references/shared-code.md`, `agent/install/shared_code_guide_test.go`, `docs/scan/interpreting-results.md` | Explain support, registration uncertainty and version behavior. |
+| M | `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/references/shared-code.md`, `agent/install/shared_code_guide_test.go`, `docs/scan/interpreting-results.md` | Explain support, registration uncertainty and version behavior. |
 | M | `A/{saved.go,saved_wire.go,saved_schema_test.go}`, `C/{wire_scan.go,wire_report.go,wire_shape_test.go}` | Native presence, reference accounting, schema and independent Agent validation. |
 | M | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md` | Optional fields, version conditions and legacy examples. |
 | M | `scan/cli/{shared_code_test.go,architecture_baseline_test.go,shared_helper_test.go,strategy_test.go}`, `scan/internal/judge/outbound_components_test.go` | Isolate additive bytes and keep old controls. Only affected captures in `scan/cli/testdata/{shared-code-capture/,strategy-capture/,architecture-baseline.json}` may change. |
 
-**Excluded** · No other frameworks or framework logic in common packages. No new middleware inspection of what a function checks. No unrelated cleanup or refresh of published samples.
+**Excluded** · Do not edit the closed packet schema from 05. No other frameworks or framework logic in common packages. No new middleware inspection of what a function checks. No unrelated cleanup or refresh of published samples.
 
 ## 4. Decisions
 
@@ -75,7 +75,10 @@ explicitly scoped fixtures. M means modify and N means new.
 - Express · collect recorded sites alongside `middlewareContext`, `chainItems`, `scanMounts`
   and `analyzeHTTPHandler`. Retain route arguments, literal arrays in order, applicable
   earlier app and router registrations, parent mounts before children and repeats. Exclude
-  later registrations. Use recorded binding for local imports. A library is external with
+  later registrations. Require the same receiver or a proven ancestor on the exact mount
+  path. A usable receiver elsewhere in the module is insufficient. For intermediate
+  path-chain handlers stop before that handler's argument index. Never list the handler
+  itself or later stages. Use recorded binding for local imports. A library is external with
   import name. A dynamic mount carries `middleware_mount_unresolved`. Preserve a known
   registration site when the applied definition is unresolved. Never invent a span.
 - Conditional branches, loops, nested non-top-level registrations, conditional expressions,
@@ -85,11 +88,19 @@ explicitly scoped fixtures. M means modify and N means new.
   orders null. A definite chain uses contiguous order, retaining repeated registrations.
 - Next.js · use `nextMiddlewareFor` and `nextMiddlewareStages` at `analyzeNextHandler`.
   Retain a supported literal match and the exported definition. Use the recorded matcher
-  site, or middleware export for the implicit case. Computed, grouped regex and `has` cases
+  site, or middleware export for the implicit case. Require full route coverage for a
+  resolved match. A hit or miss on `nextPatternSample` alone cannot establish inclusion or
+  exclusion. Preserve partial overlaps as uncertain and exclude them from comparisons. Computed, grouped regex and `has` cases
   lacking proof stay conditional or carry `next_matcher_unresolved`. No new matcher semantics.
 - Use exact definition span and digest, with argument digest for a known factory variant.
   Inline functions retain their registration site and never form a shared summary. Avoid
   storing argument text. No local definition for external, conditional or unresolved facts.
+- Populate 01's application directory even on projects without settings. For Next.js use
+  the unique `nextProject.dir` associated with the handler. For Express accept a single
+  statically bound application constructor in its module directory and direct registrations
+  or unambiguously mounted descendants traced to that receiver. A router alone is insufficient.
+  Detect competing roots before selection. Reject root attribution for collisions, shared
+  mounts or ambiguous receivers. Keep unrelated applications in separate rows.
 - Replace 7.2 and 7.3 with the inverse resolved directory and folder roster in design 2.4.
   One summary at two distinct entries. Show the registration even without a problem.
   Link a real card by definition coordinate only. Distinguish variant reach from operation
@@ -133,7 +144,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 06.3 · M3 | At least two known entries share a registration. Only eligible neighbors compared. Flask and plain PHP supply no chains. Repeats, no-work entries, unknown application and distinct roots handled. | `TestSharedCodeMiddleware` |
 | 06.4 · M4 | Earlier and future rules have correct notices. Compatible reader skips unsupported membership. Current readers reject corrupt rule 3. HTML, text and installed guidance distinguish every state. | `TestHTMLSharedCodeMiddleware`, `TestMiddlewareText`, existing `TestReadSharedCode` and `TestInstallSharedCodeGuidance` |
 | 06.5 | Example 5 · `requireApiToken` lines 26 and 27 stay one ordinary card for three routes. Separately `GET /orders` and `GET /orders/:id` name `requireLogin` and its definition. Where proven comparable, both checkout entries show “requireLogin is not recorded for these routes”. No inferred protection. | `TestMiddlewareTwoViews` and Folder audit |
-| 06.6 | Selected item and no-work route retain registration, variant, definition and correct uncertainty in v2. No raw arguments, invented finding or extra SARIF result. | `TestPacketV2Middleware` and `TestMiddlewareOutputs` |
+| 06.6 | Selected item and no-work route retain registration, variant, definition and correct uncertainty in v2. Valid under the frozen 05 schema. No raw arguments, invented finding or extra SARIF result. | `TestPacketV2Middleware` and `TestMiddlewareOutputs` |
 | 06.7 | Integrated costs and held-out application recorded. No rule tied to example names. | Folder audit and [00 growth check](00-performance.md#7-test-strategy) |
 | 06.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 06.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
@@ -144,7 +155,9 @@ change log before a material change. A cost signal alone calls for investigation
 app before and after, dynamic mount, two argument variants, repeated registrations, imported
 local and external functions, conditional app use, nested and loop sites, literal array,
 spread and inline. Include Next.js literal, grouped regular expression and conditional matcher,
-Flask and PHP controls. Mutate ID, digest, stray field, gap, nullability, reference, duplicate
+Flask and PHP controls. In `TestMiddlewareDefinitions` require two routers in one module,
+an intermediate handler and a dynamic `/items/:id` against literal `/items/x`. Check that
+the latter remains uncertain without changing any existing stage or access result. Mutate ID, digest, stray field, gap, nullability, reference, duplicate
 definition, order and unsupported role separately. Pin v1 and v2 predecessors. Run a prior
 reader on rule 3 and describe what it actually preserves. Compare v1 and v2 packets.
 
@@ -152,6 +165,9 @@ reader on rule 3 and describe what it actually preserves. Compare v1 and v2 pack
 Count comparable, uncertain and unassigned entries, roster lengths, maximum, median and
 share over ten. Check each example and full-list return by keyboard, print and script off.
 Record usefulness, unknown ownership and display cost. Repeat on a synthetic large directory.
+Require positive cases without settings for both frameworks. For Express include two entries
+with one registration, a definite third neighbor in the same folder and an excluded entry
+owned by another application. Assert exact comparison IDs in `TestSharedCodeMiddleware`.
 Use neutral reconstructed cases when historical split evidence is unavailable and label them.
 
 Start with a small synthetic application and the local stub pattern in `scan/cli/shared_code_test.go`. Pin a new capture alongside the legacy control. Feed identical bytes to `analysis.ReadSaved` and the Agent via `scan-inspect` and `scan-packet`, following `agent/cli/scan_packet_shared_test.go`. Mutate one relation at a time in an unpaired copy so a manifest digest failure cannot mask a reader bug. Also validate an intact pair. Reuse `TestSavedReportSchema`, `TestManifestClosedShapeAndAppliedScope` and the parity gates. Verify redacted diagnostics and no partial success.

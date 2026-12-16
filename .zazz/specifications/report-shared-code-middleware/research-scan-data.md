@@ -149,8 +149,8 @@ measurements of about 431 KB for five items and 232 KB for four DVWA items used 
 Subtracting these runs would confound schema, selection and evidence changes.
 
 A real after measurement requires a writer that does not exist. As a size check, a 5% increase
-on the first pair permits 792,853 and 14,582 additional whole bytes respectively. A second full
-caller list can consume the packet allowance by itself. Compare identical inputs and selections
+on the first pair is about 792,854 and 14,582 additional bytes respectively. A second full
+caller list could exceed that signal by itself. It is no veto. Compare identical inputs and selections
 at each implementation step. `packet.go` limits selected items to 256 and `wire.go` bounds the
 response at 64 MiB. Those ceilings do not make a large packet useful.
 

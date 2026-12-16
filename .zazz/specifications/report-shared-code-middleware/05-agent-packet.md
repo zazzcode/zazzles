@@ -86,8 +86,15 @@ explicitly scoped fixtures. M means modify and N means new.
   roster indexes into `groups` and `sites`, each holding member indexes once. Exclude self
   when reading peers. `linked` contains typed member indexes. Keep local same-function work
   in `other_members` on a card. Use the same deduplicated origins table for member evidence
-  references. Sort directories by ID and lists of indexes ascending. Reserve `middleware:null`
-  on entries and response for 06. Use the same term for unrecorded facts throughout.
+  references. Sort directories by ID and lists of indexes ascending. The closed 05 schema accepts nullable `middleware` on entries and response from day one.
+  Define the complete occurrence and definition arrays from [design 2.4](design.md#24-middleware-registrations),
+  with exactly its fields and nullability. Emit null until 06. Pin a schema test with valid
+  non-null arrays, an unresolved occurrence and an invalid reference for relational checks. Use the same term for unrecorded facts throughout.
+- For `same_operation` cache the first 65 in work-ID order plus selected items. Filter self
+  before taking the first 64 for each item, as `packetIndex.sameOperation` does. Keep per-item
+  `same_operation_omitted` from the full distinct peer count less the emitted peer count.
+  Preserve peer-specific group and link flags by relation. Test the first and last items of
+  one 70-member site in the same selection in `TestPacketV2Expand`.
 - Plan context before materializing evidence. Selected rows and direct facts have priority.
   Traverse cards then places then other relations in stable ID order. Reuse selected or
   already emitted rows. Apply design caps (128 extra entries and 512 extra memberships
@@ -126,7 +133,7 @@ change log before a material change. A cost signal alone calls for investigation
 | ID | Observable result | Verifier |
 | --- | --- | --- |
 | 05.1 | A selected `notify` item shows one named card, line 18 and 40, 42 unique entries once, 112 memberships with status and only requested work selected. | `TestPacketV2Function` |
-| 05.2 | `allow_url_include=on` is application-wide with qualifier preserved. Single mounts, groups, unknown scope, multiple applications and included pages retain their proper owners. | `TestPacketV2Scope` |
+| 05.2 | `allow_url_include=on` is application-wide with qualifier preserved. Two conditional cookies retain distinct effective qualifiers. Single mounts, groups, unknown scope, multiple applications and included pages retain their proper owners. | `TestPacketV2Scope` |
 | 05.3 | `GET /orders` includes recorded `requireLogin` access source when present. No inferred definition, order or verdict. No-item entries and unavailable access remain distinguishable. | `TestPacketV2Access` |
 | 05.4 | Both versions handle legacy, rule 1, rule 2, future and absent data correctly. v1 output and inspection stay byte-stable on pinned input. Each schema rejects the other's envelope and stray keys. | `TestPacketVersions`, existing `TestScanPacketSchema` and `TestScanPacketSharedPlaces` |
 | 05.5 | Exact-limit and one-over selection, context and hard resource cases give deterministic valid indexes, totals and notices or one bounded error with no partial response. Codes 0, 2 and 1 retain success, held and error meaning. | `TestPacketV2Limits` |

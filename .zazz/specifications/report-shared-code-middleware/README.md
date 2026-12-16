@@ -39,12 +39,18 @@ and [size settings](../../settings.yaml) apply per base. Estimates exclude fixtu
 | Slice | Branch | Base | Est. counted | Requires | Boundary check | State of `stage` after merge |
 | --- | --- | --- | ---: | --- | --- | --- |
 | Documents | `report-shared-code-middleware` | `stage` | 12 | Owner review | Only this directory, links and lint | Design, contracts and measurement protocol only |
-| 01 | `report-settings` | `stage` | 29 | Documents and baseline | Scope round trip and request parity | Settings separated, rule 1 and packet v1 |
-| 02 | `report-functions` | `stage` | 27 | Documents and baseline | Four language forms, both readers | Definition references available independently of 01 |
-| 03 | `report-cards` | `stage` | 22 | 01 and 02 merged | ID partition and accessible links | New HTML and text, old JSON membership and SARIF |
-| 04 | `report-card-index` | `report-cards` | 26 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
-| 05 | `report-packet` | `report-card-index` | 19 | 04 | Old and compact packets, installed guidance | v2 available, no inferred middleware |
-| 06 | `report-middleware` | `report-packet` | 38 | 05 | Rule 3, old reports, uncertain chains | Both audiences get recorded middleware |
+| 01 | `report-settings` | `stage` | 38 | Documents and baseline | Scope round trip and request parity | Settings separated, rule 1 and packet v1 |
+| 02 | `report-functions` | `stage` | 33 | Documents and baseline | Four language forms, both readers | Definition references available independently of 01 |
+| 03 | `report-cards` | `stage` | 23 | 01 and 02 merged | ID partition and accessible links | New HTML and text, old JSON membership and SARIF |
+| 04 | `report-card-index` | `report-cards` | 44 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
+| 05 | `report-packet` | `report-card-index` | 25 | 04 | Old and compact packets, installed guidance | v2 available, no inferred middleware |
+| 06 | `report-middleware` | `report-packet` | 55 | 05 | Rule 3, old reports, uncertain chains | Both audiences get recorded middleware |
+
+Estimates include the listed non-fixture paths even where some parity checks may stay
+untouched. At the size warning in 06, check the green boundary after native readers and
+registration facts. Plan to separate the remaining output integration if substantial.
+If only a small final set remains, record why keeping the packet and guidance together
+is easier to review. Apply the base's cap and obtain owner agreement for a new slice.
 
 01 owns the first optional findings additions. 02 owns separate fields on the same schema.
 Whichever sibling lands second reconciles shared schema, fixtures and reader hunks against
@@ -118,6 +124,7 @@ design differs from a straightforward move of today's rows.
 
 - `wireConfiguration` passes the whole configuration object. New metadata goes beside it.
   The approved 01 scope includes narrow producer edits. Scopes include environment keys.
+  Some cookies preserve the environment only in scope evidence. Retain that qualifier separately.
   The fourth Symfony setting describes a privileged scheduled job.
 - `groupSinks` also distinguishes configured logs and outbound proof. Types can overlap.
   `notify` has 112 records across 42 routes. Totals in the examples count different things.

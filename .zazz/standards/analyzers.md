@@ -210,10 +210,11 @@ called supported ([experiments](scan-design.md#experiments-and-measurement);
 | `code`, `redirect`, `upload`, `deserialization` | `interpreterDescriptors` in `code_redirect.go`, with its own list of languages |
 | `outbound` | Text written in Go, in `analysispacks/outbound.go` |
 
-**Input component: find out by a test, not by reading.** Scan a fixture of the new binding under an HTTP entry and look at the saved
-record. When its `analysis_components.failure` says `component applicability conflict`, the selected component does not accept this
-kind. Then give the family its own copy and its own case in `select.go`; never widen a shared component for a new family. Without a
-failure nothing is needed.
+**Input component: find out by a test, not by reading.** Scan a fixture of the new binding under an HTTP entry with
+`scan --analyze --json <fixture>` and look at `uses[].analysis_components.failure`. When it says `component applicability conflict`, the
+selected component does not accept this kind. Then give the family its own copy and its own case in `select.go`; for Python the case
+belongs in the language branch, next to `operandFamily`. Never widen a shared component for a new family. Without a failure nothing is
+needed.
 
 ## Add a form
 

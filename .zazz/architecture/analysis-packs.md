@@ -49,8 +49,8 @@ A protocol is chosen for each record. A family can have more than one, when some
 fits better. `scan/internal/judge/validation.go` (`protocolVersion`) makes the choice.
 
 Several families are designed around an operation and not around a flow: [application-security analyzers](application-security-analyzers.md).
-The evidence and policy rules are in [evidence and claims](evidence-and-claims.md), the request in
-[request size and evidence relevance](request-size-and-evidence-relevance.md). General Inspect, public pack loading and executable plugins
+Evidence is explained in [evidence and claims](evidence-and-claims.md), the request in [trace judgment](trace-judgment.md), and the policy
+in [how a status is decided](decisions.md). General Inspect, public pack loading and executable plugins
 do not exist.
 
 ## Node input interpretation and generic sink contracts

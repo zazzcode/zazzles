@@ -74,21 +74,6 @@ func (p ConfigurationPaths) DestinationOrigins() (paths []analysis.DestinationPa
 	return paths, unresolvedTransform
 }
 
-// Unsure returns a value of which a path was left out without the claim that
-// only a derived fact is left: the content itself can be on the missing path.
-func (p ConfigurationPaths) Unsure() ConfigurationPaths {
-	if !p.Limited() {
-		return p
-	}
-	out := slices.Clone(p)
-	for i := range out {
-		if out[i].dependency.SinkSlot == analysis.ConfiguredNonContent {
-			out[i].dependency.SinkSlot = analysis.ConfiguredUnknownContent
-		}
-	}
-	return out
-}
-
 func (p ConfigurationPaths) Transfer(e analysis.Evidence, content string) ConfigurationPaths {
 	out := slices.Clone(p)
 	for i := range out {
@@ -166,6 +151,8 @@ func sameAcquisition(a, b configurationPath) bool {
 type ConfiguredLogging struct {
 	roles map[analysis.Span][]configuredRole
 	logs  []configuredEmission
+	// gaps name the limits that left out a path or a send of a value.
+	gaps []analysis.Gap
 }
 
 type configuredRole struct {
@@ -179,6 +166,23 @@ type configuredRole struct {
 type configuredEmission struct {
 	use   analysis.CandidateUse
 	paths ConfigurationPaths
+}
+
+// Incomplete records that a limit left out a path or a send of a value in this
+// invocation. Then no log record of it claims that only a derived fact is logged:
+// the content itself can be on the missing part.
+func (l *ConfiguredLogging) Incomplete(gap analysis.Gap) {
+	if l != nil {
+		l.gaps = append(l.gaps, gap)
+	}
+}
+
+// Gaps returns the gaps of Incomplete when a configured value is logged at all.
+func (l *ConfiguredLogging) Gaps() []analysis.Gap {
+	if l == nil || len(l.logs) == 0 {
+		return nil
+	}
+	return l.gaps
 }
 
 // Role records an operand. It reports whether all paths of the value had a place.
@@ -241,6 +245,9 @@ func (l *ConfiguredLogging) Uses() []analysis.CandidateUse {
 	index := make(map[string]int)
 	for _, log := range l.logs {
 		for _, path := range log.paths {
+			if slot := &path.dependency.SinkSlot; len(l.gaps) > 0 && *slot != analysis.ConfiguredContent {
+				*slot = analysis.ConfiguredUnknownContent
+			}
 			conditions := configurationConditions(log.use.Context, path)
 			for _, role := range l.roles[path.dependency.Source.Span] {
 				if !sameAcquisition(path, role.path) || oppositeConfigurationConditions(conditions, role.conditions) {

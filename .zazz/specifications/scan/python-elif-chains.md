@@ -46,7 +46,9 @@ returns was read as if the code after it still ran.
    dropped before others.
    **Above one of these list limits a log record can still be lost, also one that was found before** (owner decision, 2026-12-16). Two things hold then:
    - The entry or the record says so: `dependency_limit` for request data, `work_limit` for configured values.
-   - A log record is never Protected when a path of the logged value was left out. The content can be on that path.
+   - A log record is never Protected when a path of the logged value was left out. The content can be on that path. For configured values
+     this holds for the whole entry: when one of their lists was full anywhere in it, a log of only a derived fact stays in Review. One rule
+     covers the paths, the steps and the places for sends.
 6. The gaps of an `elif` branch that ends, and of an `else` after an `elif`, stay on the entry.
 7. Two other places read an `if`. Route registration in a factory takes the branch whose condition holds; an `elif` whose condition is not
    known may register its routes. The check that a guard always exits reads every branch.

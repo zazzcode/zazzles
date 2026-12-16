@@ -37,7 +37,6 @@ func (f *pythonFlow) configuredLogEmission(n *sitter.Node, levelArgument bool, n
 	}
 	sink := m.evidence("log_sink_candidate", n)
 	f.configuredLimit(paths, sink.Span)
-	paths = paths.Unsure()
 	f.configuredLogs.Emission(analysis.CandidateUse{
 		ID:      fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, m.file, n.StartByte()),
 		EntryID: f.invocation.EntryID, InvocationContextID: f.invocation.ID, Kind: sink.Kind, Sink: sink,
@@ -80,11 +79,11 @@ func pythonKeywordValue(m *pythonModule, call *sitter.Node, nodes []*sitter.Node
 	return nil, pythonValue{}
 }
 
-// configuredLimit tells on the entry that a limit left out a part of a
+// configuredLimit tells the entry that a limit left out a part of a
 // configured value that is logged or sent.
 func (f *pythonFlow) configuredLimit(paths parse.ConfigurationPaths, at analysis.Span) {
 	if paths.Limited() {
-		f.keepGaps([]analysis.Gap{{Kind: "work_limit", Detail: "A configured value can be set in more than 32 ways or 48 steps; a log record of it can be missing", At: at}})
+		f.configuredLogs.Incomplete(analysis.Gap{Kind: "work_limit", Detail: "A configured value can be set in more than 32 ways or 48 steps; a log record of it can be missing", At: at})
 	}
 }
 
@@ -98,7 +97,7 @@ func (f *pythonFlow) configuredRole(paths parse.ConfigurationPaths, slot string,
 		record = f.configuredLogs.LateRole
 	}
 	if !record(paths, slot, e, binding, f.conditions()) {
-		f.keepGaps([]analysis.Gap{{Kind: "work_limit", Detail: "One configured value is sent in more than 48 ways; a log record of it can be missing", At: e.Span}})
+		f.configuredLogs.Incomplete(analysis.Gap{Kind: "work_limit", Detail: "One configured value is sent in more than 48 ways; a log record of it can be missing", At: e.Span})
 	}
 }
 

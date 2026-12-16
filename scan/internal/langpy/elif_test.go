@@ -375,6 +375,11 @@ func TestPythonLimitsNeverProtectALog(t *testing.T) {
 	}
 	const strip = "    if k == 'a':\n        v = 'x'\n    elif k == 'b':\n        v = 'y'\n    else:\n        v = v.strip()\n    logging.info(v + w)\n"
 	send := "    requests.post('https://h.io', headers={'Authorization': v})\n"
+	// The last send of url gets no place after three sends in 16 ways.
+	sendsFull := func(n int) string {
+		return "    key = os.environ['API_KEY']\n" + ways("url", n) + "    if request.args.get('dry'):\n        requests.head(url)\n        requests.get(url)\n        requests.put(url)\n        return 'dry'\n" +
+			"    requests.post(url, headers={'Authorization': key})\n    logging.info('posted to %s, key length %s', url, len(key))\n"
+	}
 	for _, tt := range []struct {
 		name, body string
 		onlyFact   bool // the record claims that only a derived fact is logged
@@ -383,6 +388,9 @@ func TestPythonLimitsNeverProtectALog(t *testing.T) {
 		{"request data, plain", "    w = str(len(request.args.get('email')))\n" + ways("w", 6) + "    logging.info(w + request.args.get('email'))\n", false},
 		{"request data, chain", "    w = str(len(request.args.get('email')))\n" + ways("w", 6) + "    v = request.args.get('email')\n" + strip, false},
 		{"configured, length alone", "    v = url\n    logging.info(str(len(v)))\n" + send, true},
+		{"sends have no place", sendsFull(4), false},
+		{"sends have a place", sendsFull(3), false},
+		{"another log, sends have no place", sendsFull(4) + "    logging.info(str(len(key)))\n", false},
 		{"configured, chain", "    w = str(len(url))\n" + ways("w", 5) + "    v = url\n" + strip + send, false},
 	} {
 		r := elifRead(t, "get", "", tt.body)
@@ -407,6 +415,14 @@ func TestPythonLimitsNeverProtectALog(t *testing.T) {
 		}
 		if !found {
 			t.Errorf("%s: no log record", tt.name)
+		}
+	}
+	for name, body := range map[string]string{
+		"sent in many ways":      ways("url", 6) + "    requests.post(url)\n",
+		"request data is logged": ways("url", 6) + "    requests.post(url)\n    logging.info(str(len(request.args.get('email'))))\n",
+	} {
+		if _, limited := elifLogged(t, "get", "", body); limited {
+			t.Errorf("%s: no configured value is logged, but the entry says that a log record can be missing", name)
 		}
 	}
 	sends := ways("url", 5) + "    if request.args.get('dry'):\n        requests.get(url)\n        requests.head(url)\n        return 'dry'\n    logging.info(url)\n    requests.post(url)\n"

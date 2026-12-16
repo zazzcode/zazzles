@@ -35,8 +35,8 @@ yourself.
 
 **A configured value counts only when the same route logs it and also uses it** in a way that Code Scan recognizes:
 
-- as the address of a request to another service, or in the `Authorization` header of one, with common clients such as Python `requests.post`,
-  JavaScript `axios.post` or PHP `curl_init`
+- as the address of a request to another service, with common clients such as Python `requests.post`, JavaScript `axios.post` or PHP `curl_init`
+- in the `Authorization` header of such a request, in Python and JavaScript; in PHP only with the HTTP client of Symfony
 - as a signing key in JavaScript `jsonwebtoken` or PHP `hash_hmac`
 - as the password in PHP `mysqli_connect`
 
@@ -95,7 +95,7 @@ One configured value also has room for 48 sends, counted for each way. Branches 
 **Above one of these limits, a log record can be missing:**
 
 - **Python says so.** The entry or the record has the gap `work_limit` or `dependency_limit`, and a log record is not Protected when a way was
-  left out. Branches after the first `elif` are left out before others.
+  left out. So a log of only the length of a value can be in Review. Branches after the first `elif` are left out before others.
 - **PHP, JavaScript and TypeScript do not always say so.**
 
 This JavaScript handler is short, but it has more than 32 ways, so its log call is not found:

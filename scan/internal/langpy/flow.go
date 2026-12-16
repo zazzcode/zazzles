@@ -175,6 +175,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	out.InvocationContexts[len(out.InvocationContexts)-1] = f.invocation
 	f.block(r.fn.ChildByFieldName("body"))
 	out.Uses = append(out.Uses, f.configuredLogs.Uses()...)
+	f.keepGaps(f.configuredLogs.Gaps())
 	f.finishValidation()
 	for i := range out.Entries {
 		if out.Entries[i].ID == entry.ID {

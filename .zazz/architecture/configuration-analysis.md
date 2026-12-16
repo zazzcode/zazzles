@@ -6,13 +6,14 @@ This page owns the design of the configuration family: which files are read, how
 where the code stands. The [configuration rules](../../docs/scan/analysis/configuration.md) own the questions, the joined facts
 and the outcomes.
 
-| Records | Protocol | Code |
-| --- | --- | --- |
-| PHP, Symfony and deployment files | `configuration-components-v7` | `scan/internal/langphp/configuration*.go`, readers in `scan/internal/deployconf` |
-| Express session cookies | `configuration-components-v7` | `scan/internal/langjs/configuration.go` |
-| Express directory listing with an inventory of the directory | `configuration-listing-disclosure-v1` | `scan/internal/langjs/configuration.go`, `directory_artifacts.go` |
+| Records | Code |
+| --- | --- |
+| PHP, Symfony and deployment files | `scan/internal/langphp/configuration*.go`, readers in `scan/internal/deployconf` |
+| Express session cookies | `scan/internal/langjs/configuration.go` |
+| Express directory listing with an inventory of the directory, with a protocol of its own | `scan/internal/langjs/configuration.go`, `directory_artifacts.go` |
 
-`ConfigurationProtocolFor` (`analysispacks/configuration.go`) chooses the protocol. The policy is `judge/configuration.go`.
+`ConfigurationProtocolFor` (`analysispacks/configuration.go`) chooses the protocol; the versions are in the
+[analyzer table](analysis-packs.md#current-implementation-status). The policy is `judge/configuration.go`.
 
 A setting is a defect only together with application facts: which directory a listing exposes, which entries change state, which
 file a privileged schedule runs. That is why the family is in Code Scan. It stops at a closed list of files and a closed list of

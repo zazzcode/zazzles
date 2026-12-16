@@ -11,11 +11,13 @@ not "NoSQL" alone ([rule](../standards/scan-design.md#name-the-database)).
 
 There are three ways to a database record. Each has its own request, and the contract on the record chooses it.
 
-| Way | Recognized by | Contract | Protocol |
-| --- | --- | --- | --- |
-| Driver contract | A verified binding of driver, object or model | One for each driver or API, in `analysispacks/contracts.go` and `nosql.go` | `sql-components-v4`, `nosql-components-v2` |
-| [Native MongoDB calls](#database-package-operations-native-mongodb-driver) | The package that the receiver comes from | `mongodb-document-query-v1` | `document-operation-v3` |
-| [SQL statement text](#sql-statement-text-records) | An argument that is SQL text | `sql-text-v1` | `sql-text-operation-v1` |
+| Way | Recognized by | Contract |
+| --- | --- | --- |
+| Driver contract | A verified binding of driver, object or model | One for each driver or API, in `analysispacks/contracts.go` and `nosql.go` |
+| [Native MongoDB calls](#database-package-operations-native-mongodb-driver) | The package that the receiver comes from | `mongodb-document-query-v1` |
+| [SQL statement text](#sql-statement-text-records) | An argument that is SQL text | `sql-text-v1` |
+
+The protocol of each way is in the [analyzer table](analysis-packs.md#current-implementation-status).
 
 For records with a driver contract:
 
@@ -93,7 +95,7 @@ its query language; `mongodb` is the one entry. The result is a may-fact (one de
 - **Limits left to the model.** For these records the scanner's reading limits move from blockers to coverage and are listed in
   `completeness.judged_limits` (`judgeStoreLimits`); such a record is never Protected. An entry chain that is not established and a walk that was cut
   stay blockers.
-- **Its own request** (`judge/document_operation.go`, protocol `document-operation-v3`, selected by contract
+- **Its own request** (`judge/document_operation.go`, selected by contract
   `mongodb-document-query-v1` only). It asks two questions: what the call is, and whether an input exists that changes the operation beyond
   what the code lists. How the answers become a status is in [stored documents](decisions.md#native-mongodb-calls-and-stored-documents).
 - **Entries** it relies on: a Next.js route helper that passes its parameter on; an Express app passed to another module;
@@ -145,7 +147,7 @@ No driver, package or method is named in scanner code or in the request, so a ne
   statement text.
 - **Record.** Kind `sql_query_candidate`, contract `sql-text-v1` (`analysispacks/sql_text.go`), slots `sql_text` and
   `sql_parameters`. The recorder attaches the source excerpts; the judge reads no file.
-- **Its own request** (`judge/sql_text_operation.go`, protocol `sql-text-operation-v1`, selected only by that contract):
+- **Its own request** (`judge/sql_text_operation.go`, selected only by that contract):
   SQL notes, an entry note, the call, the values, the statement reading and the source. Two closed questions,
   `operation` and `request_control`. Values read back from a session or a database are sent apart, as `stored_values`. The policy is in
   [how a status is decided](decisions.md#native-mongodb-calls-and-stored-documents).

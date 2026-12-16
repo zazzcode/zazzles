@@ -75,7 +75,8 @@ JSON keys does not change this.
 
 ## Over the limit
 
-`budgetedPayload` (`client.go`) acts only when the compact request is still too large. It goes on until the request fits:
+These steps run only when the compact request is still too large, until it fits. `budgetedPayload` (`client.go`) does the first two,
+`assess` the others:
 
 1. **Leave out context** (`budgetUse` in `budget.go`), whole pieces only and in a fixed order: first text that is contained in
    another piece, then pieces of other files, the largest first, then pieces of the same file, the farthest from the operation

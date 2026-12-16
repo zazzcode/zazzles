@@ -82,7 +82,7 @@ answer counts only when the evidence that it cites is checked against the reques
 
 | Question | Asked when | What the answer can change |
 | --- | --- | --- |
-| Flow gap, `flow-gap-v2` | A path or SQL record has a flow blocker on a dependency, such as an unresolved call, a PHP loop or a transfer limit. At most four for each record | `value_preserved` with a verified chain through the gap removes the blocker |
+| Flow gap, `flow-gap-v2` | A path or SQL record has a flow blocker on a dependency, such as an unresolved call, a PHP loop or a transfer limit. A record with more than four such blockers gets none of these questions, and the blockers count as unresolvable | `value_preserved` with a verified chain through the gap removes the blocker |
 | Stored origin, `stored-origin-v2` | An XSS or SQL record has `storage_origin_unresolved`, and a listed write is not literal or every store is closed | A cited request write removes the blocker. `no_request_write_in_evidence` gives Protected only when every store is closed |
 | Witness, `witness-citation-v2` | A path record has no unsafe path that the scanner proved | A vulnerable answer whose only contradiction is the missing path stands, with a verified chain without a containing control and without an open gap |
 | Bypass, `bypass-citation-v2` | A command record has guarded paths, unless its single guarded path names itself | `bypass_identified` needs a verified chain on a guarded path. On a shell path whose possible characters are known, these must be able to carry command text ([command bypass](../specifications/scan/command-bypass-support.md)) |
@@ -113,7 +113,7 @@ no fallback to another. A key alone selects no provider. The HTTP transport of J
   first record of each group is sent, at most `--judge-concurrency` at a time (4 unless set). If it does not complete, the next
   record of the group is tried. The last pass walks the records in their fixed order, replays equal ones and writes the traces. So
   the output never depends on which answer came first.
-- **Number.** A run has no cap. Every record that an answer can change is judged.
+- **Number.** A run has no cap. Every record that an answer can change is judged. Only the hidden test flag `--judge-limit` caps a run.
 - **Size.** A request has at most 64 KiB, a response 1 MiB. Evidence that is too large is never cut in the middle or sent silently
   shortened.
 - **Failures.** A timeout, a dropped connection and the HTTP statuses 408, 429, 500, 502, 503, 504 and 529 are tried again, at

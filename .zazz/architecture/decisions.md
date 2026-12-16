@@ -10,7 +10,8 @@ strategy.
 It does not repeat what other pages own:
 
 - The rules: [scan design](../standards/scan-design.md), and
-  [what Protected needs](../standards/analyzers.md#what-protected-needs).
+  [what Protected needs](../standards/analyzers.md#what-protected-needs), the order that the operation-centered families follow.
+  The policies for native MongoDB calls and for SQL text differ; see below.
 - The meaning for a user: [interpreting results](../../docs/scan/interpreting-results.md#how-a-result-is-decided).
 - The questions and outcomes of each weakness: the [analysis guides](../../docs/scan/analysis/README.md).
 
@@ -39,7 +40,7 @@ is what is shown. They can differ, because a scanner rule can give a status with
 | --- | --- | --- | --- |
 | Confirmed | `confirmed_vulnerability` | `finding` | The policy concluded it, no blocking gap is left and, for most kinds, the report knows the protocol |
 | Poor practice | `poor_practice` | `finding` | A scanner rule or a policy established a weak construction |
-| Review | `needs_review` | `analysis` | No assessment was completed and no scanner rule applies. Records that were not sent are here |
+| Review | `needs_review` | `analysis` | No assessment was completed and no scanner rule applies. Records that were not sent are here, except a verified insert of a stored document |
 | Review | `needs_evidence` | `analysis` | The record was judged and neither a problem nor a protection is established, or a protection was withheld |
 | Review | `supported_potential` | `analysis` | A record outside every family, such as `account_creation_candidate`, was answered `insufficient` |
 | Protected | `protected_for_claim` | `protection` | The policy concluded it, or a scanner rule established it for a record that was not judged |
@@ -49,7 +50,8 @@ is what is shown. They can differ, because a scanner rule can give a status with
 
 ## Records that are not sent
 
-A scan has no cap on the number of requests: every record whose status an answer can change is judged. Equal records are judged
+A scan has no cap on the number of requests: every record whose status an answer can change is judged. Only the hidden test flag
+`--judge-limit` caps them; the records past it stay unjudged, and the report and SARIF mark the run as a limited test run. Equal records are judged
 once: `EquivalenceSignature` (`judge/equivalence.go`) finds them, the saved answer is replayed on each of the others, and
 `deduplicated_from` names the origin. The policy still runs for each record.
 
@@ -222,8 +224,9 @@ table. The Agent has a copy, `strategies.json`. Its packet also names a card fil
 ## What must not break
 
 - Every policy ends in Review when nothing else holds, and a new answer value is handled in the policy before it is sent.
-- The rule for Protected stands in three places: the policy, `analysis/saved_protection.go` and
-  `agent/internal/codescan/wire_protection.go`. Change them together.
+- The rule for Protected stands in the policy and in the scanner's rules (`report/*_findings.go`), in the scanner's reader
+  (`analysis/saved.go`, `saved_protection.go`) and in the Agent's reader (`agent/internal/codescan/wire_protection.go`). Change them
+  together.
 - A status is never changed after `describe` by the strategy, the meanings, the grouping or the shared code list.
 - Raw answers and the assessment stay as they were received, also when the shown status differs.
 - Tests that hold these rules: the policy tests in `scan/internal/judge`, `TestEveryConfirmedAnswerHasOneStrategy`,

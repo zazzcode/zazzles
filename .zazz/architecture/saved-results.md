@@ -27,7 +27,7 @@ Decision traces (`--trace-dir`) are separate files with the exact requests and r
 `Enrich` (`findings.go`) builds the readable part of the report from the uses and assessments, in this order: one finding for each
 use (`describe`), links between SSRF and authorization, groups (`groupSinks`), reasons and claim links (`explainOutcomes`), and
 last the shared code list. All views use the same findings. **No view runs a detector, changes a status or turns uncertainty into
-protection.**
+protection.** A new view is added to the list of outputs in `writeBundle` (`bundle.go`).
 
 `WriteBundle` writes into a new private folder `run-*`, with mode 0600 and without replacing anything. Reports contain source text
 of the target and need the same access control as that source.
@@ -62,10 +62,14 @@ survives edits, and no baseline built on one.
 3. **The relations** (`ValidateSaved`, `analysis/saved.go`): unique IDs, one finding for each use, the same entry and invocation
    on both, groups and claim links that point both ways, control indexes in range, spans and file hashes that fit, reuse of an
    answer only from an equal request, and the strategy and shared code rules.
-4. **The meaning of statuses** (`validateSavedResult`, `saved_protection.go`): a Confirmed result needs a matching completed
+4. **The meaning of statuses** (`validateSavedResult` in `saved.go`, with `saved_protection.go`): a Confirmed result needs a matching completed
    assessment without blockers. A Protected result needs its answers, its recorded controls and its roles.
 5. **The groups** (`ValidateSavedGroups`, `report/saved.go`): each member fits its group, and a fresh presentation would not show
    a Protected that the evidence does not support.
+
+**Steps 2 to 5 run only for a native report.** An older report, and a schema 4 report with another presentation version or with
+`source_schema_version`, is converted without these checks, and its views run `Enrich` again from the saved uses and assessments.
+So a Protected in an old report was not checked again.
 
 A file over 512 MiB is refused. A problem is reported with the field and the reason, never with source text.
 
@@ -78,7 +82,7 @@ A file over 512 MiB is refused. A problem is reported with the field and the rea
 | --- | --- | --- |
 | Code | `analysis/saved*.go`, `report/saved.go`, `report/run*.go` | `agent/internal/codescan/wire*.go`, `pair.go` |
 | Used by | `--export-html`, `--export-sarif`, `--validate-run` | `remediate` commands that take a scan bundle |
-| Accepts | Native reports and schema 1 to 3 | Native reports only |
+| Accepts | Native reports, and older ones through the compatibility decoder | Native reports only |
 | Run manifest | Needed for `--validate-run` and `--run-manifest-file` | Optional; without it, or without coverage, the import records a hold |
 | Shared code | Recomputes a list of its own rule version and compares | Checks the shape |
 
@@ -86,8 +90,10 @@ The Agent reader shares no Go type with the scanner, because the installed tools
 rule exists twice, and nothing in the compiler keeps the copies equal:
 
 - A new saved field is validated in both readers in the same change. Until then it passes unseen: both ignore most unknown fields
-  of `findings.json`. Both reject an unknown key in `scan-run.json`.
-- The rule for Protected is in `saved_protection.go` and in `wire_protection.go`, besides the policy
+  of `findings.json`. It touches the type in `analysis/analysis.go`, `savedFieldRequired` in `saved_wire.go` when it is required, the
+  schema `docs/scan/schema/zazzles.scan.findings.v4.schema.json` with `saved_schema_test.go`, the Agent's types in `wire_scan.go`
+  with `wire_shape_test.go`, and `docs/scan/findings-schema.md`. Both reject an unknown key in `scan-run.json`.
+- The rule for Protected is in `saved.go` with `saved_protection.go`, and in `wire_protection.go`, besides the policy and the scanner's rules
   ([what must not break](decisions.md#what-must-not-break)).
 - Both accept a well-formed strategy ID that they do not know, and reject a strategy that breaks its rules.
 - Neither checks the [probability floor](decisions.md#probability-and-confidence) of the two database protocols.
@@ -192,7 +198,8 @@ The entry labels of all views come from `report/entries.go` ([presentation of en
 | Operation | The primary location; registration, handler, schema and up to five shared places are related locations |
 | Traced values | `codeFlows`, only from recorded dependencies |
 | Evidence, assessment, gaps, strategy, entry | Properties that start with `scan.` |
-| Gaps, unjudged records, unverified route proposals | Notifications of the invocation, not results |
+| Gaps, unverified route proposals | Notifications of the invocation, not results |
+| Unjudged record | A result with kind `review`, and a notification |
 
 `executionSuccessful` is false when an assessment failed, when the report has gaps of its own, when a route proposal is unverified
 or when findings were left unjudged by a test run. Grouped results carry a partial fingerprint from kind and operation. It is
@@ -204,7 +211,7 @@ SARIF `fixes` is never used, because no recommendation is a tested patch. Import
 
 Exit 0 says that the scan ran, not that the target is safe. A judge that stops, for example because the key is rejected, exits
 with 1 and keeps what is done, and so does a scan that cannot read the target or write its files. Single assessments that fail are
-named in the report and on stderr, and the scan still exits with 0 (`judgedExit` in `scan/cli/analysis.go`). Wrong arguments exit
+counted on stderr, each record gives its reason, and the scan still exits with 0 (`judgedExit` in `scan/cli/analysis.go`). Wrong arguments exit
 with 2. There is no gate on findings or severity.
 
 ## What must not break

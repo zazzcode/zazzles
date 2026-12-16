@@ -83,7 +83,7 @@ judgments, not runtime exploit confirmation. [Run record](../../../.zazz/evaluat
   Confirmed. Five rows stay in Review: the `/support/logs` directory listing (`JS-CONF-03`,
   `server.ts:302`, weakness left unknown) and the four mass-assignment rows of the generated
   `server.ts:529` routes (`JS-MASS-02` to `05`). Of the comparison's extended 75-row key this
-  report finds 40 ([scanner comparison](../../scan/scanner-comparison.md#owasp-juice-shop)).
+  report finds 40 ([scanner comparison](../../../.zazz/evaluation/scanner-comparison.md#owasp-juice-shop)).
 - **False positives:** three locations. The `.well-known` listing (`server.ts:294`) is still
   Confirmed. The null-byte file read (`routes/fileServer.ts:32`) is now a Confirmed path
   traversal, although the owner's decision of 2026-11-24 is that it cannot leave its directory.
@@ -105,7 +105,7 @@ A full scan of revision `f189f52` with scanner `3318e27` (PR #50) and OpenAI `gp
 
 - **Answer key:** all 41 positives of Code Scan's own key are found. The comparison's extended
   Juice Shop key has 75 rows, of which this report finds 45
-  ([what it misses](../../scan/scanner-comparison.md#what-code-scan-misses)). 38 are Confirmed and 3 are practice findings:
+  ([what it misses](../../../.zazz/evaluation/scanner-comparison.md#what-code-scan-misses)). 38 are Confirmed and 3 are practice findings:
   sensitive logging (`JS-LOG-01`), the profile-image SSRF (`JS-SSRF-01`) and the `b2bOrder` code
   execution (`JS-CODE-02`).
 - **False positives:** four locations in the

@@ -147,8 +147,14 @@ evidence omission describes what was withheld from a bounded request. A
 | `assessment.status`, `assessment.path_groups[].status`, `findings[].assessment_state` | `not_run`, `completed`, `failed`. Reflect the same assessment completion state. |
 | `assessment.answers` | Raw versioned model choices when present. Keep question version and request digest with the answers. |
 | `assessment.finding_status`, `assessment.path_groups[].finding_status` | Recorded assessment outcome when present. It uses the status vocabulary below and can differ from supported presentation. |
+| `findings[].blocking_evidence[]` | For a Review record, what stopped a verdict: `kind`, `detail` and `source`. `policy` is a rule that decides after the judgment. `scanner` is a gap of the record or required evidence that is missing. |
+| `assessment.follow_up.status` | What happened to the one follow-up question of a record: `sent`, `answered_by_contract` (the request already described the item), `unresolved` (the scanned source does not define the item exactly once), `not_sent` (the record is no assessed Review record of its own) or `failed`. Reports from before 2026-12-15 can have `follow_up_cap_reached`. |
 | `findings[].status` | One of the [saved statuses](interpreting-results.md#current-presentation-statuses). |
 | `findings[].record_type` | `finding` for vulnerability and practice outcomes, `protection` for scoped protection, and `analysis` for review and advisory outcomes. |
+
+In SARIF, the properties of a result carry the same facts as `scan.assessmentState`,
+`scan.blockingEvidence` and `scan.linkedUseIds`, and `scan.modelResolved` for a
+[model-resolved record](interpreting-results.md#model-resolved-records).
 
 `findings[].strategy` is optional. A report from a build before strategies has
 none. When present it names the repair pattern that the scanner chose from the

@@ -60,8 +60,8 @@ environment variables and does not load `.env` itself
   provider, is rejected before the scan. The provider can still reject a name that passes this check.
 - A key does not select a provider, and several keys can be set. Without `--judge` no request is sent.
 - There is no fallback to another provider or model.
-- `SCAN_OPENAI_MODEL`, `SCAN_GEMINI_MODEL` and `SCAN_JEV_MODEL` are old settings. A scan with one of
-  them set stops with an error.
+- `SCAN_OPENAI_MODEL`, `SCAN_GEMINI_MODEL` and `SCAN_JEV_MODEL` are old settings. A judged scan with one
+  of them set stops with an error.
 
 **Switch provider** by changing `JUDGE_DECISION_MODEL` and `--judge`. A line that you delete from
 `.env` stays set in a shell that loaded it before: unset it.
@@ -107,8 +107,9 @@ You can scan without any of these settings. A flag wins over the variable.
 | `--judge-rpm` | `JUDGE_RPM` | 0, off | Requests per minute |
 | `--judge-tpm` | `JUDGE_TPM` | 0, off | Estimated input tokens per minute |
 
-- **They change how long a scan takes, not what is judged or what it costs.** The order of the
-  report and the requests are the same at every concurrency.
+- **They change how long a scan takes, not what is judged or what it costs.** One exception: a
+  `JUDGE_TPM` below the estimate of a request leaves that request unsent. The order of the report and
+  the requests are the same at every concurrency.
 - **Set RPM and TPM just under the limits of your account.** One window of a minute is shared by all
   requests, with retries and discovery. A low RPM slows a scan more than concurrency can speed it
   up.

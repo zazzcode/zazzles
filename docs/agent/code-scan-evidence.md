@@ -241,7 +241,7 @@ locally by exact ID and give the coding agent the matching rows and source
 excerpts it needs. Keeping unrelated evidence out of the model context matters
 when provider charges depend on input tokens. Retain the full intake and its
 holds, along with the saved findings and manifest.
-[Saved evidence lookup benchmark](../scan/saved-evidence-benchmark.md)
+[Saved evidence lookup benchmark](../../.zazz/evaluation/saved-evidence-benchmark.md)
 
 ```sh
 jq -c --arg id "$finding_id" '.items[] | select(.finding_id == $id)' private/intake.json

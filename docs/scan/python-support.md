@@ -21,13 +21,13 @@ An entry that has none of these forms is not found, and code that only it reache
 
 | Framework | Entries | Request values that are read |
 | --- | --- | --- |
-| Flask | Decorators of the application and of a Blueprint, [generated routes](#finite-generated-http-routes) | `request.args`, `form`, `values`, `json`, `get_json()`, `cookies`, `headers`, `data`, `files`; `session` |
+| Flask | Decorators of the application and of a Blueprint, [generated routes](#finite-generated-http-routes) | Route parameters (`<name>`), `request.args`, `form`, `values`, `json`, `get_json()`, `cookies`, `headers`, `data`, `files`; `session` |
 | Flask-RESTX | Methods of a `Resource` | As Flask, and `api.payload` |
-| Quart | Decorators | `request.args`, `form`, `get_json()`, `cookies` |
+| Quart | Decorators | Route parameters, `request.args`, `form`, `values`, `json`, `get_json()`, `cookies`, `headers`, `data`, `files` |
 | FastAPI | Decorators, [generated routes](#finite-generated-http-routes) | Parameters of the handler |
-| Django | `path(...)` in the URLconf, when the view is defined in the same file | `request.GET`, `POST`, `META`, `headers` |
+| Django | `path(...)`, `re_path(...)` and `django.conf.urls.url(...)` in the URLconf, when the view is defined in the same file | Route parameters (`<name>`, `<str:name>`), `request.GET`, `POST`, `META`, `headers` |
 | Falcon | `add_route` with a resource | `req.get_param`, `cookies`, `headers` |
-| Bottle | `app.route(path, [methods], callback)` | `request.GET`, `POST`, `json`, `files`, `cookies`, `headers` |
+| Bottle | `app.route(path, [methods], callback)` | Route parameters, `request.GET`, `POST`, `json`, `files`, `cookies`, `headers` |
 | Pyramid | `config.add_route` with `config.add_view(view, route_name=...)`, on `config = Configurator()` | `request.GET`, `POST`, `cookies`, `headers` |
 | aiohttp | `web.get(path, handler)` and `web.post(path, handler)` | `request.rel_url.query`, `cookies`, `headers` |
 | WSGI | Only an application that picks its handler from a registry in a variable named `TRIGGER_MAP` | Query string values read with `parse_qs` |
@@ -37,6 +37,9 @@ An entry that has none of these forms is not found, and code that only it reache
 - Django, Falcon, Bottle, Pyramid and aiohttp: a handler that is defined in another module than its
   registration. A Django view imported into `urls.py` (`from . import views`, then
   `path("run/", views.run)`) gives no entry and no record.
+- Django: a regular expression with groups.
+- Flask: `app.add_url_rule(path, view_func=handler)` outside a loop or a factory. It leaves the gap
+  `python_registration_unresolved`.
 - Bottle: the `@route` and `@app.route` decorators. A method written as a string (`"POST"`) instead of a
   list (`["POST"]`) gives a `GET` entry.
 - aiohttp: `app.router.add_get`, `add_route` and route-table decorators.
@@ -46,9 +49,9 @@ An entry that has none of these forms is not found, and code that only it reache
 
 **Values that are not read:**
 
-- Flask: `request.get_data()`. Quart: `session`.
+- Flask: `request.get_data()`, `path`, `url`, `query_string` and `view_args`. Quart: `session`.
 - Django: `request.COOKIES`, `request.FILES`, `request.body` and `request.session`.
-- Falcon: `req.params`, `get_header` and `media`.
+- Falcon: route parameters (`{name}`), `req.params`, `get_header` and `media`.
 - Bottle: `request.query`, `request.forms`, `request.params` and `get_cookie`.
 - Pyramid: `request.params`, `json_body`, `matchdict` and `session`.
 - aiohttp: `request.query`, `match_info`, `await request.post()` and `await request.json()`.

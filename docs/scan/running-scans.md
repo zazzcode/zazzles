@@ -21,7 +21,8 @@ install, build or start it.
 The scan judges every finding that needs it. Without `--judge` you get the evidence and what the
 scanner's own rules settle ([work offline](#offline-development-and-troubleshooting)).
 
-Each scan writes a new folder and prints its location. It never overwrites another run:
+With an output root, each scan writes a new folder and prints its location. It never overwrites
+another run:
 
 ```text
 zazzles-findings/
@@ -35,7 +36,8 @@ zazzles-findings/
 Open `findings.html` in a browser. [How to read it](interpreting-results.md#read-one-result)
 
 **Where the folders go.** `--output-dir` sets the root for one scan, and the variable
-`SCAN_FINDINGS_DIR` sets it for all. `--output-dir ""` writes no files. A relative path starts at
+`SCAN_FINDINGS_DIR` sets it for all. **There is no default folder:** without both, the result is only
+printed and no file is saved, also after a scan with paid requests. `--output-dir ""` writes no files. A relative path starts at
 the working directory. The folder `app` is the name of the scanned directory, so two checkouts with
 the same name share it. Keep the root outside the target, and protect it like the source: reports
 contain excerpts of it.
@@ -44,8 +46,9 @@ contain excerpts of it.
 well when an output root is set. You can use one of the two.
 
 **Exit codes.** 0: the scan ran to the end, also when single assessments are incomplete. 1: the scan
-could not start or write its files, the selection matched no entry, or [the judge
-stopped](decision-models.md#judged-scan-reliability). 2: a wrong argument. An exit code never says
+could not start or write its files, a [selection](#choose-what-to-scan) had no match, or [the judge
+stopped](decision-models.md#judged-scan-reliability). 2: a wrong argument or an invalid setting, such as
+`JUDGE_RPM`. An exit code never says
 that the application is safe.
 
 For development, `go run ./scan/cmd/scan` takes the same flags as `./bin/scan`.
@@ -64,8 +67,9 @@ finding in the selected entries is judged.
 | `--entry-kind graphql` | `http`, `browser`, `graphql` or `grpc` entries |
 | `--entry-id "$id"` | One entry, by its ID in a report of the same source. An edit can change the ID |
 
-Selections combine: an entry has to match all of them. A selection that matches nothing exits 1. A
-route, kind or ID is applied after the source was read, so it saves model requests but little local
+Selections combine: an entry has to match all of them. `--route`, `--entry-kind` or `--entry-id`
+without a match exits 1, and so does an `--entry` file that does not exist. **An `--entry` file that
+registers nothing exits 0 with no entries,** so check the number of entries. A route, kind or ID is applied after the source was read, so it saves model requests but little local
 work.
 
 ```bash
@@ -102,15 +106,18 @@ listed and not analyzed. Folders such as `node_modules`, `vendor`, `dist` and `b
 the list of entries of a scan:
 
 - It covers Express-style registrations in JavaScript and TypeScript, Next.js files, Flask, Quart,
-  RESTX and FastAPI, PHP files and Symfony routes. Django, Falcon, Bottle, Pyramid, aiohttp, WSGI,
-  browser, GraphQL and gRPC entries appear only with `--analyze`.
-- A path has to be a text in the code that starts with `/`, or a list of such texts. Any other path
-  gives a `dynamic_path` gap and no route. A handler from another file gives an `unresolved_handler`
+  RESTX and FastAPI, PHP files and Symfony routes. Hapi routes, Fastify `route({...})`, Django, Falcon,
+  Bottle, Pyramid, aiohttp, WSGI, browser, GraphQL and gRPC entries appear only with `--analyze`.
+- An Express path has to be a text in the code that starts with `/`, or a list of such texts. A path
+  from a constant, an expression or a regular expression gives a `dynamic_path` gap and no route. A text
+  that does not start with `/`, and the verbs `options` and `head`, give neither. A handler from another file gives an `unresolved_handler`
   gap. A file that cannot be parsed gives `parse_error`.
 - It can list a route that `--analyze` does not analyze, such as
   [`app.route('/path').get(...)`](analysis/node-inputs.md#supported-http-boundary) in Express.
 
-The JSON has `schema_version` 1 with `root`, `routes` and `gaps`. It says nothing about protection.
+The JSON has `schema_version` 1 with `root`, `routes` and `gaps`. A route has `id`, `method`,
+`path_pattern`, `framework`, `registration`, `handler` and `steps`. Positions are the file, lines from
+1 and byte offsets. It says nothing about protection.
 
 ### Rescan one caller during a repair
 

@@ -146,9 +146,11 @@ query:
 - When a MongoDB call **only stores a document**, such as an insert, it is a finding if the request
   chooses the field names (`written_fields`), and Not Applicable if the request can only supply a value
   and the scanner followed the code. Everything else is Review.
-- An SQL call with no driver rules also stays in Review when only stored values reach it, when every
-  request value is passed as a separate parameter (`bound_parameters_only`), or when the tag
+- An SQL call with no driver rules also stays in Review when only stored values reach it.
+- An answer that the request changes the SQL statement gives Review and not a finding in two cases:
+  every request value is passed as a separate parameter (`bound_parameters_only`), or the tag
   function of a tagged template is not in the scanned source (`template_tag_unresolved`).
+- For a MongoDB call, missing required evidence keeps the record in Review whatever the model answers.
 - Code that the scanner did not follow never allows Protected. It does not stop an SQL finding: the
   model reads that code.
 

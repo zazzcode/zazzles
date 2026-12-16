@@ -77,11 +77,13 @@ only for the libraries that the page of the weakness names.
 | Language | Entries | Pages |
 |---|---|---|
 | JavaScript and TypeScript | HTTP handlers in Express, Fastify and Hapi; Next.js routes, pages and Server Actions; browser code; Apollo GraphQL resolvers; unary gRPC methods | [Node.js servers, GraphQL and gRPC](analysis/node-inputs.md) · [Next.js](nextjs-support.md) · [Browser code](analysis/xss.md#stored-and-browser-analysis) |
-| Python | Flask, Flask-RESTX, FastAPI, Quart, Django, Falcon, Bottle, Pyramid and aiohttp, in the listed forms only. A Django view imported into `urls.py` is not an entry | [Python](python-support.md#entries-and-request-values) |
+| Python | Flask, Flask-RESTX, FastAPI, Quart, Django, Falcon, Bottle, Pyramid, aiohttp and WSGI, in the listed forms only. A Django view imported into `urls.py` is not an entry | [Python](python-support.md#entries-and-request-values) |
 | PHP | Each `.php` and `.phtml` file that the server can serve; Symfony routes from attributes, annotations and YAML | [PHP](php-support.md) · [Symfony](symfony-support.md), with [every form](detection-capabilities/symfony.md) · [Twig templates](detection-capabilities/twig.md) |
 
-**Not found in Express:** `app.route('/path').get(handler)`. Such a handler gives no record
-([the forms that are found](analysis/node-inputs.md#supported-http-boundary)).
+**Express routes that are found:** `get`, `post`, `put`, `patch`, `delete`, `all` and `use` with a path
+that is a text starting with `/`, or a list of such texts. `app.options`, `app.head`,
+`app.route('/path').get(handler)`, and a path from a constant or a regular expression give no entry, no
+record and no gap ([details](analysis/node-inputs.md#supported-http-boundary)).
 
 **Access of an entry.** An Express entry records the authentication middleware in its chain, and a
 Symfony route records the access that the security configuration requires. The

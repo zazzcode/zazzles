@@ -30,10 +30,12 @@ as an `unsupported_binding` gap.
   request's `params`, `({ body: b })` binds `b` to its `body`, and a nested pattern such as `({
   query: { page } })` binds one level further. The read keeps the origin of the member it names. A
   rest element, a computed key, a default value or deeper nesting keeps the
-  `request_projection_unresolved` blocker. A chained registration,
-  `app.route('/path').get(handler)`, gives no entry and no gap of its own, so its handler is not
-  analyzed. `--routes` still lists it. Register the route with `app.get('/path', handler)`, or
-  review such handlers by hand. On a route registration, a verified `multer` middleware call without
+  `request_projection_unresolved` blocker. Routes are found for
+  `get`, `post`, `put`, `patch`, `delete`, `all` and `use` with a literal path that starts with `/`, or
+  a list of such paths. `app.options`, `app.head`, a path from a constant or a regular expression, and a
+  chained registration, `app.route('/path').get(handler)`, give no entry and no gap of their own, so
+  their handlers are not analyzed. `--routes` still lists the chained form. Register the route with
+  `app.get('/path', handler)`, or review such handlers by hand. On a route registration, a verified `multer` middleware call without
   a custom `fileFilter` and a call of a listed authentication middleware are middleware with known
   behavior and record no `unresolved_factory` gap; any other call with arguments does. A function a
   scanned module exports, called through its module object, is a known callee: the helper flow

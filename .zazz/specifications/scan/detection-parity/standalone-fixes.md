@@ -4,14 +4,14 @@ Small fixes that stand alone and are not part of the design of the packages. "S"
 one draft pull request, follows the [shared contract](contract.md), and is checked offline on all saved applications before and after.
 Paths are under `scan/internal/`.
 
-The session that wrote this plan may still do S2, S3, S5, S6, S7 and S8. **Each of them may be done before a package starts; check
+The session that wrote this plan may still do S3, S5, S6, S7 and S8. **Each of them may be done before a package starts; check
 `stage`** and the open pull requests, and mark it here. Whatever is open when a package starts and is needed by it is wave 0 of that
 package.
 
 | # | Fix | Needed before | Paid, at most | State, 2026-12-15 |
 | --- | --- | --- | ---: | --- |
 | S1 | A function called through its module | | | Merged, pull request 231. Its follow-ups: 1b is [09](package-1-following-code/09-helper-results.md), 1c is [03](package-1-following-code/03-work-budget.md) |
-| S2 | Password record protected against its own facts | 20 | 0, replay only | May be done before a package starts; check stage |
+| S2 | Password record protected against its own facts | 20 | 0, replay only | Done on branch scan-password-record-basis |
 | S3 | Chained route registration | 13a | 30 | May be done before a package starts; check stage |
 | S5 | PHP fields at a branch join | 05 | 20 | May be done before a package starts; check stage |
 | S6 | WSGI: fixed registry name and a crash | 13a | 30 | May be done before a package starts; check stage |
@@ -27,15 +27,9 @@ S4 is not used: the helper depth in Python is owned by [04](package-1-following-
 
 ## S2 Password record protected against its own facts
 
-`judge/account.go:193-196` makes a password record Protected whenever the model answers "not a password", with any probability, also
-when the record rests on a hasher setting or a hasher class. A weak hasher that is in use could be cleared. It happened: in
-the first scan round the `md5` hasher of a sample application (basis `configuration`) was Protected. The
-same rule stands in both saved-report readers (`analysis/saved_protection.go:99`, `agent/internal/codescan/wire_protection.go:277`).
-
-- For the bases `configuration` and `hasher_class`, the answer `not_password` is a contradiction and the record stays in Review.
-- For the other bases it gives Protected only when nothing in the recorded basis says that the value is a credential; otherwise Review.
-- Tests with stubbed answers for each basis. No request changes. The status changes on saved answers are listed by a replay without new
-  requests. Pass: no record moves toward Protected.
+Done on branch scan-password-record-basis, with its own [specification](../password-record-basis.md). Before it, the answer "not a
+password" made every password record Protected. In the first scan round that cleared the `md5` hasher of a sample application.
+Every basis of a password record names a credential, so the answer is now a contradiction for all of them.
 
 ## S3 Chained route registration
 

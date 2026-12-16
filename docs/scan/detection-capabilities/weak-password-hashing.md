@@ -30,6 +30,7 @@ The digest, its algorithm, the basis and its evidence, and the census field.
 | Gap | Why it is in Review |
 | --- | --- |
 | `password_digest_unmodeled` | `crypt` or `hash_pbkdf2`: their parameters are not modeled |
+| `account_answers_inconsistent` | The model says that the input is not a password, against the recorded basis, or that one fast digest is adaptive |
 
 ## Not recorded
 

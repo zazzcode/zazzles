@@ -15,6 +15,7 @@ type attemptView struct {
 	Detail   *attemptDetail
 	Result   string // open, passed, failed
 	Disputed bool
+	Files    []string // the files its start copied
 }
 
 type outcomeView struct {
@@ -37,6 +38,7 @@ type itemState struct {
 	ID           string
 	FirstScan    string // findings digest of the item's first entry
 	FirstFinding string
+	FirstOp      string // file and lines of the first entry's operation
 	Findings     []string
 	Keys         map[string]bool
 	Last         entry
@@ -48,8 +50,10 @@ type itemState struct {
 	Outcome      *outcomeView // the latest outcome, which may be superseded
 	Live         bool         // the latest outcome still stands
 	Superseded   string
-	Verified     *line // the verifier's acceptance of the live outcome
-	Rejection    *line // the verifier's rejection of the latest outcome
+	Verified     *line  // the verifier's acceptance of the live outcome
+	Rejection    *line  // the verifier's rejection of the latest outcome
+	Rejections   []line // every rejection of the item
+	Reclaimed    bool   // the standing outcome repeats a rejected claim without a new attempt, or is no_change again
 	TestFailure  *line
 	Answer       *line // the latest answer
 	Answers      []line
@@ -67,7 +71,8 @@ type state struct {
 	byFind    map[string]string
 	reported  int // sequence of the last reported line
 	answers   []line
-	logAnswer *line // the owner's answer for every item of a lost log
+	logAnswer *line  // the owner's latest answer for the items of a lost log
+	events    []line // moves and removed unfinished writes, shown in the report
 }
 
 // remaining is the attempts an item has left. After a lost log no item has
@@ -83,6 +88,25 @@ func (s *state) lost() bool { return s.started.Reason == "previous_log_lost" }
 
 func (s *state) logAllows() bool {
 	return s.logAnswer != nil && s.logAnswer.Answer.Decision == "more_attempts"
+}
+
+// logLeaves reports whether the owner's log-wide answer leaves the results of
+// a scan: only the scan the question was asked about, never later findings.
+func (s *state) logLeaves(scan string) bool {
+	return s.logAnswer != nil && s.logAnswer.Answer.Decision == "leave" && s.logAnswer.Scan == scan
+}
+
+// files lists the files that the item's attempts named, in order.
+func (it *itemState) files() []string {
+	var out []string
+	for _, a := range it.Attempts {
+		for _, f := range a.Files {
+			if !slices.Contains(out, f) {
+				out = append(out, f)
+			}
+		}
+	}
+	return out
 }
 
 func (it *itemState) open() *attemptView {
@@ -143,7 +167,8 @@ func (s *state) item(e entry, create, move bool) (*itemState, error) {
 	if _, bound := s.byFind[e.FindingID]; bound && !move {
 		return nil, errors.New("finding already belongs to an item")
 	}
-	it := &itemState{ID: e.Item, FirstScan: e.FindingsSHA256, FirstFinding: e.FindingID, Keys: map[string]bool{}, Unknown: s.lost()}
+	it := &itemState{ID: e.Item, FirstScan: e.FindingsSHA256, FirstFinding: e.FindingID, FirstOp: opKey(e.Operation.File, e.Operation.StartLine, e.Operation.EndLine),
+		Keys: map[string]bool{}, Unknown: s.lost()}
 	s.items[e.Item] = it
 	s.order = append(s.order, e.Item)
 	return it, nil
@@ -157,10 +182,13 @@ func (s *state) apply(l line) error {
 	case eventReported:
 		s.reported = l.Seq
 		return nil
+	case eventMoved, eventUnfinished:
+		s.events = append(s.events, l)
+		return nil
 	}
 	if l.Event == eventAnswer && l.Scope == "log" {
-		if !s.lost() || s.logAnswer != nil {
-			return errors.New("an answer for the whole log needs a lost log and comes once")
+		if !s.lost() {
+			return errors.New("an answer for the whole log needs a lost log")
 		}
 		s.logAnswer = &l
 		s.answers = append(s.answers, l)
@@ -204,6 +232,9 @@ func (s *state) applyEvent(l line, touched []*itemState) error {
 		touched[0].Matches = append(touched[0].Matches, l)
 	case eventAttemptStarted:
 		a := &attemptView{ID: l.Seq, Approach: l.Attempt.Approach, Result: "open"}
+		for _, c := range l.Copies {
+			a.Files = append(a.Files, c.Path)
+		}
 		for _, it := range touched {
 			if it.open() != nil {
 				return errors.New("an attempt starts while another is open")
@@ -230,6 +261,11 @@ func (s *state) applyEvent(l line, touched []*itemState) error {
 	case eventOutcome:
 		for n, it := range touched {
 			it.Outcome = &outcomeView{Seq: l.Seq, Status: l.Items[n].Status, Entry: l.Items[n], Rec: l.Outcome, By: *l.By}
+			it.Reclaimed = false
+			if k := len(it.Rejections); k > 0 && (l.Outcome.Outcome == "repaired" || l.Outcome.Outcome == "no_change") {
+				since := slices.ContainsFunc(it.Attempts, func(a *attemptView) bool { return a.ID > it.Rejections[k-1].Seq })
+				it.Reclaimed = !since || l.Outcome.Outcome == "no_change"
+			}
 			it.Live, it.Superseded, it.Verified, it.Rejection, it.TestFailure = true, "", nil, nil, nil
 		}
 	case eventNote:
@@ -275,8 +311,8 @@ func (it *itemState) supersede(why string) {
 // one. Either way the outcome no longer stands.
 func (it *itemState) verify(l line) error {
 	o := it.live()
-	if o == nil || o.Seq != l.Verified.OutcomeSeq || o.Rec.Outcome != "repaired" && o.Rec.Outcome != "no_change" {
-		return errors.New("a verification checks the item's repaired or no_change outcome that stands")
+	if o == nil || o.Seq != l.Verified.OutcomeSeq || o.Rec.Outcome != "repaired" && o.Rec.Outcome != "no_change" || it.Verified != nil {
+		return errors.New("a verification checks the item's repaired or no_change outcome that stands and is not yet accepted")
 	}
 	if *l.Verified.Agrees {
 		it.Verified = &l
@@ -285,6 +321,7 @@ func (it *itemState) verify(l line) error {
 	it.Failed++
 	it.TotalFailed++
 	it.Rejection = &l
+	it.Rejections = append(it.Rejections, l)
 	it.supersede(supersededRejected)
 	if o.Rec.Outcome == "repaired" {
 		for i := len(it.Attempts) - 1; i >= 0; i-- {
@@ -299,3 +336,10 @@ func (it *itemState) verify(l line) error {
 
 // accepted reports whether a verifier accepted the outcome that stands.
 func (it *itemState) accepted() bool { return it.live() != nil && it.Verified != nil }
+
+func opKey(file *string, start, end int) string {
+	if file == nil {
+		return ""
+	}
+	return fmt.Sprintf("%s\x00%d\x00%d", *file, start, end)
+}

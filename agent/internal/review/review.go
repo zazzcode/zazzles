@@ -25,6 +25,7 @@ const Usage = `  review init DIR REQUEST.json
   review record DIR REQUEST.json
   review answer DIR REQUEST.json
   review report DIR REQUEST.json
+  review move DIR REQUEST.json
   review schema`
 
 const maxRequest = 1 << 20
@@ -79,6 +80,9 @@ func run(cmd, dir, file string, now func() time.Time, diag io.Writer) (any, erro
 		}
 		return map[string]any{"log": dir, "log_id": first.LogID, "reason": req.Reason}, nil
 	}
+	if cmd == "move" {
+		return move(dir, file, now)
+	}
 	handlers := map[string]func(*store, *state, string) (any, error){
 		"check": check, "start": start, "finish": finish, "record": record, "answer": answerCmd, "report": report,
 	}
@@ -99,6 +103,32 @@ func run(cmd, dir, file string, now func() time.Time, diag io.Writer) (any, erro
 		return nil, err
 	}
 	return h(s, st, file)
+}
+
+// move records that the log now lives in dir: moved, or restored on another
+// machine. The old and new directory, who and why are one log line.
+func move(dir, file string, now func() time.Time) (any, error) {
+	var req struct {
+		Schema string `json:"schema"`
+		Reason string `json:"reason"`
+		By     *by    `json:"by"`
+	}
+	if err := readRequest(file, &req); err != nil {
+		return nil, err
+	}
+	s, err := open(dir, now, true)
+	if err != nil {
+		return nil, err
+	}
+	defer s.close()
+	from := s.place()
+	if from == s.resolved {
+		return nil, fmt.Errorf("the log is already recorded at %s", from)
+	}
+	if err := s.append(line{Event: eventMoved, Dir: s.resolved, From: from, Reason: req.Reason, By: req.By}); err != nil {
+		return nil, err
+	}
+	return map[string]any{"log_id": s.lines[0].LogID, "from": from, "dir": s.resolved}, nil
 }
 
 // readRequest reads a bounded request strictly and checks its schema ID.
@@ -255,3 +285,24 @@ func commit(s *store, st *state, l line) error {
 }
 
 func itemOf(st *state, e entry) *itemState { return st.items[e.Item] }
+
+// autoDecide logs each decision the first-entry rule made for a new item, so
+// that the report lists it, and turns the target into that item.
+func autoDecide(s *store, st *state, ts []target, app *application, b *by) error {
+	for i := range ts {
+		t := &ts[i]
+		if t.match != matchNew || len(t.excluded) == 0 {
+			continue
+		}
+		id := fmt.Sprintf("item-%d", len(st.order)+1)
+		m := &match{Different: true, Auto: true, Reason: firstEntryRule}
+		for _, c := range t.excluded {
+			m.Declined = append(m.Declined, c.ID)
+		}
+		if err := commit(s, st, line{Event: eventMatched, Items: []entry{entryOf(id, t.p, app)}, Match: m, By: b}); err != nil {
+			return err
+		}
+		t.it, t.match = st.items[id], matchSame
+	}
+	return nil
+}

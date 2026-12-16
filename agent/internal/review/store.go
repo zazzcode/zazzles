@@ -36,7 +36,21 @@ type store struct {
 	size  int64
 	now   func() time.Time
 	// notice tells the caller that load removed the bytes of an unfinished write.
-	notice string
+	notice    string
+	resolved  string // dir with every link resolved
+	elsewhere bool   // a move command may open a log outside its recorded place
+}
+
+// place is the directory the log was last recorded in: its first line, or
+// its last move line.
+func (s *store) place() string {
+	where := s.lines[0].Dir
+	for _, l := range s.lines {
+		if l.Event == eventMoved {
+			where = l.Dir
+		}
+	}
+	return where
 }
 
 // writeLine writes one encoded line; tests replace it to make a write fail.
@@ -85,6 +99,9 @@ func create(dir string, first line, now func() time.Time) (err error) {
 	if err := os.Chmod(dir, 0o700); err != nil {
 		return err
 	}
+	if first.Dir, err = filepath.EvalSymlinks(dir); err != nil {
+		return err
+	}
 	lock, err := os.OpenFile(filepath.Join(dir, lockFile), os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
@@ -104,11 +121,17 @@ func create(dir string, first line, now func() time.Time) (err error) {
 }
 
 // open checks, locks and verifies the log of dir.
-func open(dir string, now func() time.Time) (*store, error) {
+// open checks, locks and verifies the log of dir. Unless elsewhere, the
+// log must be in the directory its first or last move line names.
+func open(dir string, now func() time.Time, elsewhere ...bool) (*store, error) {
 	if err := checkDir(dir); err != nil {
 		return nil, err
 	}
-	s := &store{dir: dir, now: now}
+	resolved, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return nil, err
+	}
+	s := &store{dir: dir, resolved: resolved, now: now, elsewhere: len(elsewhere) > 0 && elsewhere[0]}
 	if err := s.lockDir(); err != nil {
 		return nil, err
 	}
@@ -203,8 +226,8 @@ func (s *store) load() error {
 		s.lines, s.raw = append(s.lines, l), append(s.raw, raw)
 		prev = digest(raw)
 	}
-	if s.lines[0].Dir != s.dir {
-		return fmt.Errorf("damaged log: this log %s was created at %s; a copy cannot be used from another directory", s.lines[0].LogID, s.lines[0].Dir)
+	if where := s.place(); where != s.resolved && !s.elsewhere {
+		return fmt.Errorf("the log directory %s holds log %s, which is recorded at %s. If it was moved or restored in another place, record that with `review move`; if it is a copy beside the original, use the original", s.resolved, s.lines[0].LogID, where)
 	}
 	h, err := s.readHead()
 	if err != nil {
@@ -213,7 +236,7 @@ func (s *store) load() error {
 	last := len(s.lines)
 	switch {
 	case h.Seq == last && h.SHA256 == prev:
-	case h.Seq == last-1 && h.Seq > 0 && h.SHA256 == s.lines[last-1].Prev && unfinished == nil:
+	case h.Seq == last-1 && h.Seq > 0 && h.SHA256 == s.lines[last-1].Prev:
 	default:
 		if unfinished != nil {
 			return errors.New("damaged log: the last line is cut")
@@ -226,10 +249,10 @@ func (s *store) load() error {
 	return nil
 }
 
-// dropUnfinished removes the bytes after the line the head names. They have
+// dropUnfinished removes the bytes after the last complete line. They have
 // no line end, so their write never completed, its head was never written and
 // no command reported it as done: removing them gives back nothing that was
-// counted.
+// counted. A complete line one past the head stays and counts, as always.
 func (s *store) dropUnfinished(n int) error {
 	f, err := openRegular(filepath.Join(s.dir, logFile), os.O_WRONLY)
 	if err != nil {
@@ -242,8 +265,10 @@ func (s *store) dropUnfinished(n int) error {
 	if err := f.Sync(); err != nil {
 		return err
 	}
+	f.Close()
 	s.notice = fmt.Sprintf("removed %d bytes of an unfinished write after line %d; no command had reported it as done", n, len(s.lines))
-	return nil
+	// The removal is recorded at once, which also writes the head.
+	return s.append(line{Event: eventUnfinished, Bytes: n})
 }
 
 func (s *store) readHead() (head, error) {

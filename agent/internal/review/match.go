@@ -37,8 +37,9 @@ func keys(e entry) []string {
 // file that any of their lines recorded are possible. Without an operation
 // file on either side, every item of the kind is possible. An item whose first
 // entry came from this same scan under another finding ID is certainly
-// another record of that scan and is returned as excluded; an item that
-// reached this scan only through continues stays possible.
+// another record of that scan and is returned as excluded, unless both have
+// the same operation (file and lines): they may be one weakness in shared
+// code. An item that reached this scan only through continues stays possible.
 func (s *state) resolve(p codescan.SavedItem) (string, *itemState, []*itemState, []*itemState) {
 	if id, ok := s.byFind[p.FindingID]; ok {
 		return matchSame, s.items[id], nil, nil
@@ -59,7 +60,7 @@ func (s *state) resolve(p codescan.SavedItem) (string, *itemState, []*itemState,
 		}
 		switch {
 		case !hit:
-		case it.FirstScan == p.FindingsSHA256 && it.FirstFinding != p.FindingID:
+		case it.FirstScan == p.FindingsSHA256 && it.FirstFinding != p.FindingID && !sameOperation(it, p):
 			excluded = append(excluded, it)
 		default:
 			possible = append(possible, it)
@@ -69,4 +70,10 @@ func (s *state) resolve(p codescan.SavedItem) (string, *itemState, []*itemState,
 		return matchPossible, nil, possible, excluded
 	}
 	return matchNew, nil, nil, excluded
+}
+
+// sameOperation reports that the packet item's operation has the file and
+// lines of the item's first entry.
+func sameOperation(it *itemState, p codescan.SavedItem) bool {
+	return it.FirstOp != "" && it.FirstOp == opKey(p.OperationPath, p.OperationStart, p.OperationEnd)
 }

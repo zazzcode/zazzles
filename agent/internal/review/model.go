@@ -27,6 +27,8 @@ const (
 	eventAnswer          = "answer"
 	eventReported        = "reported"
 	eventTestFailed      = "test_failed"
+	eventMoved           = "moved"
+	eventUnfinished      = "unfinished_removed"
 )
 
 const (
@@ -126,7 +128,9 @@ type note struct {
 type verdict struct {
 	Agrees     *bool  `json:"agrees"`
 	Reason     string `json:"reason"`
-	OutcomeSeq int    `json:"outcome_seq,omitempty"`
+	OutcomeSeq int    `json:"outcome_seq"`
+	// UnlistedFiles are files the branch changed that no attempt of the item names.
+	UnlistedFiles []string `json:"unlisted_files,omitempty"`
 }
 
 type answer struct {
@@ -141,6 +145,8 @@ type match struct {
 	Different bool     `json:"different,omitempty"`
 	Declined  []string `json:"declined,omitempty"`
 	Reason    string   `json:"reason,omitempty"`
+	// Auto marks a decision the tool made by the first-entry rule.
+	Auto bool `json:"auto,omitempty"`
 }
 
 type line struct {
@@ -151,6 +157,9 @@ type line struct {
 	Reason    string         `json:"reason,omitempty"`
 	LogID     string         `json:"log_id,omitempty"`
 	Dir       string         `json:"dir,omitempty"`
+	From      string         `json:"from,omitempty"`
+	Bytes     int            `json:"bytes,omitempty"`
+	Scan      string         `json:"scan,omitempty"`
 	Scope     string         `json:"scope,omitempty"`
 	Items     []entry        `json:"items,omitempty"`
 	Tests     []string       `json:"tests,omitempty"`
@@ -180,12 +189,12 @@ func text(s string, max int, multiline bool) error {
 	if strings.TrimSpace(s) == "" || !utf8.ValidString(s) || utf8.RuneCountInString(s) > max {
 		return fmt.Errorf("text must be 1 to %d characters", max)
 	}
-	for _, r := range s {
+	for n, r := range []rune(s) {
 		if r == '\n' && multiline {
 			continue
 		}
 		if hidden(r) {
-			return errors.New("text holds a control character")
+			return fmt.Errorf("text holds the hidden or direction character U+%04X at character %d", r, n+1)
 		}
 	}
 	return nil
@@ -193,8 +202,10 @@ func text(s string, max int, multiline bool) error {
 
 // hidden reports control, invisible and direction-changing characters, which
 // are refused in requests and escaped from packets before the log and report.
+// The joiners U+200C and U+200D are part of words in many scripts and emoji,
+// so they are allowed.
 func hidden(r rune) bool {
-	return r < 0x20 || r == 0x7f || r >= 0x80 && r < 0xa0 || r == 0x061c || r == 0x180e || r >= 0x200b && r <= 0x200f ||
+	return r < 0x20 || r == 0x7f || r >= 0x80 && r < 0xa0 || r == 0x061c || r == 0x180e || r == 0x200b || r == 0x200e || r == 0x200f ||
 		r >= 0x2028 && r <= 0x202e || r >= 0x2060 && r <= 0x206f || r == 0xfeff || r >= 0xfff9 && r <= 0xfffb
 }
 
@@ -338,7 +349,7 @@ func (l line) valid() error {
 		"result": l.Result != "", "attempt": l.Attempt != nil, "copies": len(l.Copies) > 0, "outcome": l.Outcome != nil,
 		"note": l.Note != nil, "verified": l.Verified != nil, "answer": l.Answer != nil, "match": l.Match != nil,
 		"selected": l.Selected != nil, "by": l.By != nil, "log_id": l.LogID != "", "dir": l.Dir != "", "scope": l.Scope != "",
-		"tests": len(l.Tests) > 0}
+		"tests": len(l.Tests) > 0, "from": l.From != "", "bytes": l.Bytes != 0, "scan": l.Scan != ""}
 	need := map[string][]string{
 		eventStarted:         {"reason", "log_id", "dir", "by"},
 		eventMatched:         {"items", "match", "by"},
@@ -350,13 +361,15 @@ func (l line) valid() error {
 		eventAnswer:          {"items", "answer", "by"},
 		eventReported:        {"selected"},
 		eventTestFailed:      {"items", "tests", "by"},
+		eventMoved:           {"dir", "from", "reason", "by"},
+		eventUnfinished:      {"bytes"},
 	}
 	want, ok := need[l.Event]
 	if !ok {
 		return errors.New("unknown event")
 	}
 	if l.Event == eventAnswer && l.Scope != "" {
-		want = []string{"scope", "answer", "by"}
+		want = []string{"scope", "scan", "answer", "by"}
 	}
 	for k, v := range has {
 		if v != slices.Contains(want, k) {
@@ -403,6 +416,12 @@ func (l line) validParts() error {
 		if m.Continues != "" && (m.Continues != l.Items[0].Item || m.Reason != "" || len(m.Declined) != 0) {
 			return errors.New("continues names the item of the line")
 		}
+		if m.Auto {
+			if !m.Different || m.Corrects != "" {
+				return errors.New("an automatic decision only calls an item different")
+			}
+			return l.By.valid("engineer", "verifier", "owner")
+		}
 		return l.By.valid("engineer")
 	case eventAttemptStarted, eventAttemptFinished:
 		if text(l.Attempt.Approach, maxText, false) != nil {
@@ -435,19 +454,41 @@ func (l line) validParts() error {
 	case eventVerified:
 		v := l.Verified
 		if v.Agrees == nil || text(v.Reason, maxText, false) != nil || v.OutcomeSeq < 1 || v.OutcomeSeq >= l.Seq {
-			return errors.New("a verification needs agrees, a reason and the outcome it checks")
+			return errors.New("a verification needs agrees, a reason and the outcome_seq that check returned")
+		}
+		for _, f := range v.UnlistedFiles {
+			if err := relPath(f); err != nil {
+				return fmt.Errorf("unlisted_files: %v", err)
+			}
 		}
 		return l.By.valid("verifier")
 	case eventAnswer:
 		a := l.Answer
-		if !slices.Contains([]string{"change", "leave", "more_attempts"}, a.Decision) ||
-			text(a.Words, maxWords, true) != nil || text(a.EnteredBy, 255, false) != nil {
-			return errors.New("an answer needs change, leave or more_attempts, the owner's words and who entered them")
+		if !slices.Contains([]string{"change", "leave", "more_attempts"}, a.Decision) {
+			return errors.New("an answer's decision is change, leave or more_attempts")
+		}
+		if err := text(a.Words, maxWords, true); err != nil {
+			return fmt.Errorf("words: %v", err)
+		}
+		if err := text(a.EnteredBy, 255, false); err != nil {
+			return fmt.Errorf("entered_by: %v", err)
+		}
+		if l.Scope != "" && !hexDigest.MatchString(l.Scan) {
+			return errors.New("an answer for the whole log names the scan it was asked about")
 		}
 		if l.Scope != "" && (l.Scope != "log" || a.Decision == "change") {
 			return errors.New("an answer for the whole log is more_attempts or leave, for the lost-log question only")
 		}
 		return l.By.valid("owner")
+	case eventMoved:
+		if !filepath.IsAbs(l.Dir) || !filepath.IsAbs(l.From) || l.Dir == l.From || text(l.Reason, maxText, false) != nil {
+			return errors.New("a move names the old and new directory and why")
+		}
+		return l.By.valid("engineer", "owner")
+	case eventUnfinished:
+		if l.Bytes < 1 {
+			return errors.New("bytes must be positive")
+		}
 	case eventTestFailed:
 		for _, test := range l.Tests {
 			if err := text(test, maxText, false); err != nil {

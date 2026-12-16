@@ -37,6 +37,9 @@ func (st *state) block(w *writer, x selected) {
 		where = fmt.Sprintf("file %s line %d", code(*e.Operation.File), e.Operation.StartLine)
 	}
 	w.line("  - Where: %s, %s", code(entryText(e)), where)
+	if x.it != nil && !x.matched {
+		w.line("  - Not matched to a result of this scan; the facts are from the item's last log entry (section 10).")
+	}
 	if it := x.it; it != nil {
 		left := st.remaining(it)
 		w.line("  - Failed attempts: %d in total, %d more allowed now", it.TotalFailed, left)
@@ -45,6 +48,19 @@ func (st *state) block(w *writer, x selected) {
 		}
 		for _, a := range it.Answers {
 			w.line("  - Your answer of %s: %s (%s), entered by %s", a.Time, code(a.Answer.Words), decisionWords[a.Answer.Decision], code(a.Answer.EnteredBy))
+		}
+		for _, r := range it.Rejections {
+			w.line("  - Rejected on %s by %s: %s", r.Time, whoText(*r.By), code(r.Verified.Reason))
+			if files := unlisted(&r); files != "" {
+				w.line("  - **Changed files that no attempt names:** %s", files)
+			}
+		}
+		if files := it.files(); len(files) > 0 {
+			var names []string
+			for _, f := range files {
+				names = append(names, code(f))
+			}
+			w.line("  - Files its attempts named: %s", strings.Join(names, ", "))
 		}
 	} else if st.lost() {
 		w.line("  - Attempts made before this log began are unknown.")
@@ -95,7 +111,8 @@ func (st *state) render(sel []selected, now time.Time) string {
 		}
 	}
 	w.line("- **Needs you:** %d of %d items wait for your answer (sections 2 and 3).", count(sel, waitingCats...), len(sel))
-	w.line("- **Still open:** %d rejected by the verifier and %d without a result yet. The scanner keeps reporting every item until an independent verifier accepts it.", count(sel, catRejected), count(sel, catNoResult))
+	w.line("- **Still open:** %d rejected by the verifier (%d of them claimed again, not yet verified), %d without a result yet and %d scan results that may be earlier items. The scanner keeps reporting every item until an independent verifier accepts it.",
+		count(sel, catRejected, catReclaimed), count(sel, catReclaimed), count(sel, catNoResult), count(sel, catPossible))
 	w.line("- **Done:** %d repaired or found safe, %d of them accepted by an independent verifier; %d left as they are by your decision.", count(sel, catRepaired, catUnchanged), accepted, count(sel, catLeft))
 	w.line("- **How to answer:** reply to the person or agent who runs the repairs, with the item number and your decision: change it, leave it as it is, or allow three more attempts.")
 	w.line("")
@@ -104,7 +121,17 @@ func (st *state) render(sel []selected, now time.Time) string {
 	if st.lost() {
 		why = "an earlier log existed and was lost"
 	}
-	w.line("Written %s. The log %s in %s began %s because %s; %s started it.", now.UTC().Format(time.RFC3339), code(start.LogID), code(start.Dir), start.Time, why, whoText(*start.By))
+	w.line("Written %s. The log %s began %s in %s because %s; %s started it.", now.UTC().Format(time.RFC3339), code(start.LogID), start.Time, code(start.Dir), why, whoText(*start.By))
+	for _, l := range st.events {
+		switch l.Event {
+		case eventMoved:
+			w.line("")
+			w.line("On %s the log was moved from %s to %s by %s: %s", l.Time, code(l.From), code(l.Dir), whoText(*l.By), code(l.Reason))
+		case eventUnfinished:
+			w.line("")
+			w.line("On %s a write that a crash left unfinished (%d bytes) was removed. No command had reported it, so nothing that was counted was lost.", l.Time, l.Bytes)
+		}
+	}
 	if st.lost() {
 		w.line("")
 		w.line("**The earlier log was lost.** Attempts made before %s are unknown. No item gets a new attempt until you allow it.", start.Time)
@@ -197,10 +224,13 @@ func (st *state) renderGaveUp(w *writer, sel []selected) {
 }
 
 func (st *state) renderRejected(w *writer, sel []selected) {
-	st.section(w, "4. Rejected by the verifier, to be done again", "The verifier rejected no item.", filter(sel, catRejected), func(x selected) {
+	st.section(w, "4. Rejected by the verifier", "The verifier rejected no item.", filter(sel, catRejected, catReclaimed), func(x selected) {
 		it := x.it
-		v := it.Rejection
-		w.line("  - The agent recorded %s; %s rejected it: %s", code(it.Outcome.Rec.Outcome), whoText(*v.By), code(v.Verified.Reason))
+		if x.cat == catReclaimed {
+			o := it.live()
+			w.line("  - Claimed again: %s recorded by %s after the rejection, without a new attempt or as no_change again. It is not done until a verifier accepts it.", code(o.Rec.Outcome), whoText(o.By))
+			return
+		}
 		w.line("  - Now: an agent proves the item again; a code change starts a new attempt.")
 	})
 }
@@ -249,6 +279,9 @@ func (st *state) renderSafe(w *writer, sel []selected) {
 		if it.accepted() {
 			v := it.Verified
 			w.line("  - Accepted by %s: %s", whoText(*v.By), code(v.Verified.Reason))
+			if files := unlisted(v); files != "" {
+				w.line("  - **Changed files that no attempt names:** %s", files)
+			}
 			if v.By.Name == "" || o.By.Name == "" {
 				w.line("  - The names of the verifier and the engineer were not both given, so this does not show that someone else checked it.")
 			}
@@ -259,7 +292,7 @@ func (st *state) renderSafe(w *writer, sel []selected) {
 }
 
 func (st *state) renderNoResult(w *writer, sel []selected) {
-	st.section(w, "8. No result yet", "Every item has a result.", filter(sel, catNoResult), func(x selected) {
+	st.section(w, "8. No result yet", "Every item has a result.", filter(sel, catNoResult, catPossible), func(x selected) {
 		it := x.it
 		switch {
 		case it == nil && len(x.possible) > 0:
@@ -267,7 +300,7 @@ func (st *state) renderNoResult(w *writer, sel []selected) {
 			for _, c := range x.possible {
 				ids = append(ids, c.ID)
 			}
-			w.line("  - May be the same as %s; an agent has not decided yet.", strings.Join(ids, ", "))
+			w.line("  - May be the same weakness as %s; an agent has not decided yet. It is counted in its own row, not as a new weakness; the person who runs the repairs settles this before the report.", strings.Join(ids, ", "))
 		case it == nil:
 			w.line("  - Not started.")
 		case it.open() != nil:
@@ -276,6 +309,8 @@ func (st *state) renderNoResult(w *writer, sel []selected) {
 			w.line("  - Reopened by your answer.")
 		case it.Superseded != "":
 			w.line("  - Its earlier result no longer stands: %s.", it.Superseded)
+		case len(it.Attempts) == 0:
+			w.line("  - Not started.")
 		default:
 			w.line("  - Not finished.")
 		}
@@ -308,6 +343,8 @@ func (st *state) renderDecisions(w *writer) {
 			switch {
 			case m.Corrects != "":
 				w.line("- %s was first joined to %s and is its own item now, by %s: %s", id, m.Corrects, whoText(*l.By), code(m.Reason))
+			case m.Auto:
+				w.line("- %s was taken as another item than %s by the tool, when %s used it: %s", id, strings.Join(m.Declined, ", "), whoText(*l.By), plain(m.Reason))
 			case m.Different:
 				w.line("- %s was called a different item from %s by %s: %s", id, strings.Join(m.Declined, ", "), whoText(*l.By), code(m.Reason))
 			default:
@@ -322,52 +359,28 @@ func (st *state) renderDecisions(w *writer) {
 }
 
 func (st *state) renderEarlier(w *writer, sel []selected) {
-	in := map[string]bool{}
+	var ids []string
 	for _, x := range sel {
-		if x.it != nil {
-			in[x.it.ID] = true
+		if x.it != nil && !x.matched {
+			ids = append(ids, x.it.ID)
 		}
 	}
-	var rest []*itemState
-	for _, id := range st.order {
-		if !in[id] {
-			rest = append(rest, st.items[id])
-		}
-	}
-	slices.SortStableFunc(rest, func(a, b *itemState) int {
-		return cmp.Or(cmp.Compare(boolInt(a.accepted()), boolInt(b.accepted())), cmp.Compare(statusRank(a.Last.Status), statusRank(b.Last.Status)))
-	})
 	w.line("")
-	w.line("## 10. Earlier items not in this report")
+	w.line("## 10. Items not matched to a result of this scan")
 	w.line("")
-	if len(rest) == 0 {
-		w.line("Every item of the log is in this report.")
+	if len(ids) == 0 {
+		w.line("Every item of the log matched a selected scan result.")
 		return
 	}
-	w.line("No selected scan result is recorded as one of these items. A weakness the scanner stopped reporting after an incomplete repair stays visible here. One of them may also be a scan result of section 8 whose match is not decided yet. Items without an accepted verification come first; the facts are from the item's last log entry.")
-	w.line("")
-	for _, it := range rest {
-		x := selected{p: savedFromEntry(it.Last), it: it}
-		st.block(w, x)
-		last := "no result yet"
-		if o := it.live(); o != nil {
-			last = o.Rec.Outcome
-		} else if it.Superseded != "" {
-			last = "none that stands (" + it.Superseded + ")"
-		}
-		accepted := "not accepted by a verifier"
-		if it.accepted() {
-			accepted = "accepted by a verifier"
-		}
-		w.line("  - Last result: %s; %s", plain(last), accepted)
-	}
+	w.line("%s are shown in their sections from the log alone. The scanner may no longer report them, for example after a repair that is complete or one that only hides the weakness; their result may not have been selected; or a scan result of section 8 may be one of them. Only an independent verifier closes an item.", strings.Join(ids, ", "))
 }
 
-func boolInt(b bool) int {
-	if b {
-		return 1
+func unlisted(v *line) string {
+	var names []string
+	for _, f := range v.Verified.UnlistedFiles {
+		names = append(names, code(f))
 	}
-	return 0
+	return strings.Join(names, ", ")
 }
 
 func (st *state) renderGuidance(w *writer) {

@@ -112,15 +112,21 @@ const copyExt = ".review-copy"
 func copyPath(dir, sum string) string { return filepath.Join(dir, copiesDir, sum+copyExt) }
 
 // secretFile reports names that hold credentials: environment files, keys
-// and certificates. They are never copied into the log.
+// and certificates. It matches whole names and extensions: .env.example and
+// a source file such as id_rsa_helper.js are ordinary files.
 func secretFile(rel string) bool {
 	base := strings.ToLower(path.Base(rel))
-	if base == ".env" || strings.HasPrefix(base, ".env.") || strings.HasPrefix(base, "id_rsa") || strings.HasPrefix(base, "id_dsa") ||
-		strings.HasPrefix(base, "id_ecdsa") || strings.HasPrefix(base, "id_ed25519") {
+	switch base {
+	case ".env.example", ".env.sample", ".env.template", ".env.dist":
+		return false
+	case ".env", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", ".netrc", ".pgpass", ".npmrc", ".pypirc":
+		return true
+	}
+	if strings.HasPrefix(base, ".env.") {
 		return true
 	}
 	switch path.Ext(base) {
-	case ".pem", ".key", ".crt", ".cer", ".der", ".p12", ".pfx", ".p8", ".jks", ".keystore", ".gpg", ".asc", ".kdbx":
+	case ".pem", ".key", ".crt", ".cer", ".der", ".p12", ".pfx", ".p8", ".jks", ".keystore", ".gpg", ".kdbx":
 		return true
 	}
 	return false

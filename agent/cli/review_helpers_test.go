@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -32,6 +33,11 @@ var reviewRequests []map[string]any
 func runReview(t *testing.T, want int, cmd, dir string, request map[string]any) (map[string]any, string) {
 	t.Helper()
 	args := []string{"review", cmd, dir}
+	if v, ok := request["verified"].(map[string]any); ok && cmd == "record" && v["outcome_seq"] == nil {
+		own := maps.Clone(v)
+		own["outcome_seq"] = standingOutcome(t, dir, request)
+		request["verified"] = own
+	}
 	if request != nil {
 		request["schema"] = reviewSchemaID
 		path := filepath.Join(t.TempDir(), "request.json")
@@ -172,4 +178,12 @@ var synthTitles = map[string]any{
 	"xss_candidate":               "Cross-site scripting supported by source analysis",
 	"ssrf_candidate":              "Server-side request forgery is poor practice",
 	"sql_injection_candidate":     "SQL injection supported by source analysis",
+}
+
+// standingOutcome asks check for the sequence number of the outcome that
+// stands, as a verifier does before recording a verification.
+func standingOutcome(t *testing.T, dir string, request map[string]any) any {
+	t.Helper()
+	result, _ := runReview(t, 0, "check", dir, map[string]any{"packet": request["packet"], "work_ids": request["work_ids"], "application": request["application"]})
+	return itemsOf(result)[0]["outcome_seq"]
 }

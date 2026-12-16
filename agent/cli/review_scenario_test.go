@@ -41,7 +41,7 @@ func runScenario(t *testing.T) scenario {
 	reviewRequests = nil
 	sc := scenario{dir: newReviewLog(t, "first_log"), app: synthApp(t, map[string]string{"src/app.js": scenarioSource})}
 	item := func(n, status, kind, route string) synthItem {
-		return synthItem{"sc-" + n, "finding-" + n, kind, status, "GET", route, "src/app.js", 4}
+		return synthItem{"sc-" + n, "finding-" + n, kind, status, "GET", route, "src/app.js", int(n[0] - '0')}
 	}
 	sc.packet = writeSynthPacket(t, sc.app,
 		item("1-repaired", "confirmed_vulnerability", "command_execution_candidate", "/run"),
@@ -111,7 +111,11 @@ func readReport(t *testing.T, sc scenario) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	text := strings.ReplaceAll(string(raw), sc.dir, "DIR")
+	resolved, err := filepath.EvalSymlinks(sc.dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.ReplaceAll(string(raw), resolved, "DIR")
 	text = regexp.MustCompile("`[0-9a-f]{32}`").ReplaceAllString(text, "`LOG-ID`")
 	return timestamp.ReplaceAllString(text, "TIME")
 }

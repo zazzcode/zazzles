@@ -487,7 +487,8 @@
       "additionalProperties": false,
       "required": [
         "agrees",
-        "reason"
+        "reason",
+        "outcome_seq"
       ],
       "properties": {
         "agrees": {
@@ -499,7 +500,15 @@
         "outcome_seq": {
           "type": "integer",
           "minimum": 1,
-          "description": "Set by the log: the latest outcome the verifier checked. Not part of a request."
+          "description": "The outcome_seq that check returned for the outcome that stands. Refused when it no longer stands or was already accepted."
+        },
+        "unlisted_files": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/relPath"
+          },
+          "description": "Files the branch changed that no attempt of the item names."
         }
       }
     },
@@ -552,6 +561,10 @@
         },
         "corrects": {
           "$ref": "#/$defs/item"
+        },
+        "auto": {
+          "const": true,
+          "description": "A decision the tool made by the first-entry rule; logged so that the report lists it."
         }
       },
       "oneOf": [
@@ -604,14 +617,13 @@
             "verified",
             "answer",
             "reported",
-            "test_failed"
+            "test_failed",
+            "moved",
+            "unfinished_removed"
           ]
         },
         "reason": {
-          "enum": [
-            "first_log",
-            "previous_log_lost"
-          ]
+          "$ref": "#/$defs/text"
         },
         "items": {
           "type": "array",
@@ -680,6 +692,16 @@
           "items": {
             "$ref": "#/$defs/text"
           }
+        },
+        "from": {
+          "$ref": "#/$defs/absolutePath"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "scan": {
+          "$ref": "#/$defs/digest"
         }
       },
       "allOf": [
@@ -700,6 +722,21 @@
             ],
             "not": {
               "anyOf": [
+                {
+                  "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "bytes"
+                  ]
+                },
+                {
+                  "required": [
+                    "scan"
+                  ]
+                },
                 {
                   "required": [
                     "scope"
@@ -766,6 +803,14 @@
                   ]
                 }
               ]
+            },
+            "properties": {
+              "reason": {
+                "enum": [
+                  "first_log",
+                  "previous_log_lost"
+                ]
+              }
             }
           }
         },
@@ -798,6 +843,21 @@
                 {
                   "required": [
                     "dir"
+                  ]
+                },
+                {
+                  "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "bytes"
+                  ]
+                },
+                {
+                  "required": [
+                    "scan"
                   ]
                 },
                 {
@@ -893,6 +953,21 @@
                 },
                 {
                   "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "bytes"
+                  ]
+                },
+                {
+                  "required": [
+                    "scan"
+                  ]
+                },
+                {
+                  "required": [
                     "scope"
                   ]
                 },
@@ -980,6 +1055,21 @@
                 },
                 {
                   "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "bytes"
+                  ]
+                },
+                {
+                  "required": [
+                    "scan"
+                  ]
+                },
+                {
+                  "required": [
                     "scope"
                   ]
                 },
@@ -1056,6 +1146,21 @@
                 {
                   "required": [
                     "dir"
+                  ]
+                },
+                {
+                  "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "bytes"
+                  ]
+                },
+                {
+                  "required": [
+                    "scan"
                   ]
                 },
                 {
@@ -1150,6 +1255,21 @@
                 },
                 {
                   "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "bytes"
+                  ]
+                },
+                {
+                  "required": [
+                    "scan"
+                  ]
+                },
+                {
+                  "required": [
                     "scope"
                   ]
                 },
@@ -1240,6 +1360,21 @@
                 },
                 {
                   "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "bytes"
+                  ]
+                },
+                {
+                  "required": [
+                    "scan"
+                  ]
+                },
+                {
+                  "required": [
                     "scope"
                   ]
                 },
@@ -1324,6 +1459,21 @@
                 {
                   "required": [
                     "dir"
+                  ]
+                },
+                {
+                  "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "bytes"
+                  ]
+                },
+                {
+                  "required": [
+                    "scan"
                   ]
                 },
                 {
@@ -1428,6 +1578,21 @@
                 },
                 {
                   "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "bytes"
+                  ]
+                },
+                {
+                  "required": [
+                    "scan"
+                  ]
+                },
+                {
+                  "required": [
                     "scope"
                   ]
                 },
@@ -1489,6 +1654,220 @@
           "if": {
             "properties": {
               "event": {
+                "const": "moved"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "dir",
+              "from",
+              "reason",
+              "by"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "log_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "bytes"
+                  ]
+                },
+                {
+                  "required": [
+                    "scan"
+                  ]
+                },
+                {
+                  "required": [
+                    "scope"
+                  ]
+                },
+                {
+                  "required": [
+                    "items"
+                  ]
+                },
+                {
+                  "required": [
+                    "tests"
+                  ]
+                },
+                {
+                  "required": [
+                    "attempt_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "result"
+                  ]
+                },
+                {
+                  "required": [
+                    "attempt"
+                  ]
+                },
+                {
+                  "required": [
+                    "copies"
+                  ]
+                },
+                {
+                  "required": [
+                    "outcome"
+                  ]
+                },
+                {
+                  "required": [
+                    "note"
+                  ]
+                },
+                {
+                  "required": [
+                    "verified"
+                  ]
+                },
+                {
+                  "required": [
+                    "answer"
+                  ]
+                },
+                {
+                  "required": [
+                    "match"
+                  ]
+                },
+                {
+                  "required": [
+                    "selected"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "unfinished_removed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "bytes"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "reason"
+                  ]
+                },
+                {
+                  "required": [
+                    "log_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "dir"
+                  ]
+                },
+                {
+                  "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "scan"
+                  ]
+                },
+                {
+                  "required": [
+                    "scope"
+                  ]
+                },
+                {
+                  "required": [
+                    "items"
+                  ]
+                },
+                {
+                  "required": [
+                    "tests"
+                  ]
+                },
+                {
+                  "required": [
+                    "attempt_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "result"
+                  ]
+                },
+                {
+                  "required": [
+                    "attempt"
+                  ]
+                },
+                {
+                  "required": [
+                    "copies"
+                  ]
+                },
+                {
+                  "required": [
+                    "outcome"
+                  ]
+                },
+                {
+                  "required": [
+                    "note"
+                  ]
+                },
+                {
+                  "required": [
+                    "verified"
+                  ]
+                },
+                {
+                  "required": [
+                    "answer"
+                  ]
+                },
+                {
+                  "required": [
+                    "match"
+                  ]
+                },
+                {
+                  "required": [
+                    "selected"
+                  ]
+                },
+                {
+                  "required": [
+                    "by"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event": {
                 "const": "answer"
               }
             }
@@ -1504,14 +1883,24 @@
                   "items"
                 ],
                 "not": {
-                  "required": [
-                    "scope"
+                  "anyOf": [
+                    {
+                      "required": [
+                        "scope"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "scan"
+                      ]
+                    }
                   ]
                 }
               },
               {
                 "required": [
-                  "scope"
+                  "scope",
+                  "scan"
                 ],
                 "not": {
                   "required": [
@@ -1535,6 +1924,16 @@
                 {
                   "required": [
                     "dir"
+                  ]
+                },
+                {
+                  "required": [
+                    "from"
+                  ]
+                },
+                {
+                  "required": [
+                    "bytes"
                   ]
                 },
                 {
@@ -1883,7 +2282,8 @@
           "additionalProperties": false,
           "required": [
             "agrees",
-            "reason"
+            "reason",
+            "outcome_seq"
           ],
           "properties": {
             "agrees": {
@@ -1891,6 +2291,17 @@
             },
             "reason": {
               "$ref": "#/$defs/text"
+            },
+            "outcome_seq": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "unlisted_files": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "$ref": "#/$defs/relPath"
+              }
             }
           }
         },
@@ -1959,7 +2370,7 @@
           "const": "log"
         }
       },
-      "description": "review answer DIR REQUEST.json. Only the owner's own words; by.role is owner. change and more_attempts only while the item waits for the owner. scope log answers the lost-log question once for every item.",
+      "description": "review answer DIR REQUEST.json. Only the owner's own words; by.role is owner. change and more_attempts only while the item waits for the owner. scope log with the packet of the scan asked about answers the lost-log question: more_attempts for every item, leave for that scan's results; a later one replaces it.",
       "oneOf": [
         {
           "required": [
@@ -1974,20 +2385,12 @@
         },
         {
           "required": [
-            "scope"
+            "scope",
+            "packet"
           ],
           "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "packet"
-                ]
-              },
-              {
-                "required": [
-                  "work_ids"
-                ]
-              }
+            "required": [
+              "work_ids"
             ]
           },
           "properties": {
@@ -2034,6 +2437,27 @@
         }
       },
       "description": "review report DIR REQUEST.json. Without work_ids a packet selects all its items. When two packets name one item, the later packet in the list is the newer and its facts are shown."
+    },
+    "move_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "reason",
+        "by"
+      ],
+      "properties": {
+        "schema": {
+          "const": "zazzles.agent.review/v1"
+        },
+        "reason": {
+          "$ref": "#/$defs/text"
+        },
+        "by": {
+          "$ref": "#/$defs/by"
+        }
+      },
+      "description": "review move DIR REQUEST.json records that the log now lives in DIR: moved, or restored on another machine."
     }
   }
 }

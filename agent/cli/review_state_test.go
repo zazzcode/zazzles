@@ -50,8 +50,9 @@ func (f fixture) repair(t *testing.T, work string) {
 	runReview(t, 0, "record", f.dir, f.at(work, "outcome", safeOutcome("repaired"), "by", engineer))
 }
 
+// cmdItem is a command finding; each name has its own operation line.
 func cmdItem(n, route string) synthItem {
-	return synthItem{"sc-" + n, "finding-" + n, "command_execution_candidate", "confirmed_vulnerability", "GET", route, "src/app.js", 4}
+	return synthItem{"sc-" + n, "finding-" + n, "command_execution_candidate", "confirmed_vulnerability", "GET", route, "src/app.js", 2 + len(n) + int(n[0]-'a')}
 }
 
 // TestReviewSupersede is findings 1 and 2: a verifier's rejection gets its
@@ -67,8 +68,10 @@ func TestReviewSupersede(t *testing.T) {
 	runReview(t, 0, "record", f.dir, f.at("sc-b", "verified", accept, "by", namedVerifier))
 	runReview(t, 0, "record", f.dir, f.at("sc-c", "verified", map[string]any{"agrees": false, "reason": "the second caller is open"}, "by", namedVerifier))
 	runReview(t, 0, "check", f.dir, f.at("sc-a", "failing_tests", []any{"rejects a shell operator"}, "by", engineer))
+	stale := standingOutcome(t, f.dir, f.at("sc-b"))
 	runReview(t, 0, "start", f.dir, startRequest(f.packet, f.app, "sc-b"))
-	if _, msg := runReview(t, 1, "record", f.dir, f.at("sc-b", "verified", accept, "by", namedVerifier)); !strings.Contains(msg, "stands") {
+	staleAccept := map[string]any{"agrees": true, "reason": "attack refused", "outcome_seq": stale}
+	if _, msg := runReview(t, 1, "record", f.dir, f.at("sc-b", "verified", staleAccept, "by", namedVerifier)); !strings.Contains(msg, "no longer stands") {
 		t.Fatalf("a superseded outcome was verified: %s", msg)
 	}
 	report := reportText(t, f.dir, f.packet)
@@ -119,6 +122,12 @@ func TestReviewMatchRule(t *testing.T) {
 	_, _, got := checkNext(t, f.dir, f.packet, f.app, "sc-b")
 	if got["match"] != "new" || got["decided_by"] == nil || len(got["excluded"].([]any)) != 1 {
 		t.Fatalf("same scan: %v", got)
+	}
+	a := cmdItem("a", "/run")
+	shared := writeSynthPacket(t, f.app, a, synthItem{"sc-s", "finding-s", a.kind, a.status, "GET", "/other", a.file, a.line})
+	_, why, got := checkNext(t, f.dir, shared, f.app, "sc-s")
+	if got["match"] != "possible" || !strings.Contains(why, "same operation") {
+		t.Fatalf("a finding of the same scan at the same operation must stay possible: %v", got)
 	}
 	runReview(t, 0, "start", f.dir, startRequest(f.packet, f.app, "sc-b"))
 	runReview(t, 0, "finish", f.dir, finishRequest(f.packet, "failed", "sc-b"))
@@ -218,29 +227,36 @@ func TestReviewHiddenCharacters(t *testing.T) {
 	_ = os.Remove
 }
 
-// TestReviewLostLogScope: one owner's sentence settles the lost-log question
-// for every item, also items checked later, and the report asks it once.
+// TestReviewLostLogScope: one owner's sentence settles the lost-log question.
+// more_attempts covers every item, also later ones; leave covers only the
+// scan it was asked about; a later log-wide answer replaces an earlier one.
 func TestReviewLostLogScope(t *testing.T) {
 	f := newFixture(t, "previous_log_lost", cmdItem("a", "/a"), cmdItem("b", "/b"))
 	report := reportText(t, f.dir, f.packet)
 	if q := reportSection(report, "2. Questions for you"); strings.Count(q, "May agents try again") != 1 || !strings.Contains(q, "`sc-a`") || !strings.Contains(q, "`sc-b`") {
 		t.Fatalf("the lost-log question is not asked once for both items:\n%s", q)
 	}
-	scope := map[string]any{"scope": "log", "decision": "more_attempts", "words": "Yes, try again everywhere.", "entered_by": "the lead", "by": owner}
-	if _, msg := runReview(t, 1, "answer", newReviewLog(t, "first_log"), scope); !strings.Contains(msg, "lost-log") {
+	scope := func(decision string) map[string]any {
+		return map[string]any{"scope": "log", "packet": f.packet, "decision": decision, "words": "Owner: " + decision, "entered_by": "the lead", "by": owner}
+	}
+	if _, msg := runReview(t, 1, "answer", newReviewLog(t, "first_log"), scope("leave")); !strings.Contains(msg, "lost log") {
 		t.Fatalf("a log answer on a first log: %s", msg)
 	}
-	runReview(t, 0, "answer", f.dir, scope)
-	if _, msg := runReview(t, 1, "answer", f.dir, scope); !strings.Contains(msg, "once") {
-		t.Fatalf("a second log answer: %s", msg)
+	later := writeScanPacket(t, f.app, strings.Repeat("d", 64), cmdItem("c", "/c"))
+	runReview(t, 0, "answer", f.dir, scope("leave"))
+	if next, why, _ := checkNext(t, f.dir, f.packet, f.app, "sc-a"); next != "skip" || !strings.Contains(why, "leave the results of the scan") {
+		t.Fatalf("leave does not cover the scan it was asked about: %s %s", next, why)
 	}
-	later := writeSynthPacket(t, f.app, cmdItem("c", "/c"))
-	if next, _, got := checkNext(t, f.dir, later, f.app, "sc-c"); next != "work" || got["attempts_left"] != float64(3) {
-		t.Fatalf("an item found after the log answer: %v", got)
+	if next, why, _ := checkNext(t, f.dir, later, f.app, "sc-c"); next != "skip" || !strings.Contains(why, "earlier attempts are unknown") {
+		t.Fatalf("leave covers a later finding: %s %s", next, why)
+	}
+	runReview(t, 0, "answer", f.dir, scope("more_attempts"))
+	if next, why, got := checkNext(t, f.dir, later, f.app, "sc-c"); next != "work" || got["attempts_left"] != float64(3) || !strings.Contains(why, "allows attempts") {
+		t.Fatalf("after the replacing answer: %v", got)
 	}
 	runReview(t, 0, "start", f.dir, startRequest(later, f.app, "sc-c"))
 	report = reportText(t, f.dir, f.packet, later)
-	if strings.Contains(report, "May agents try again") || !strings.Contains(reportSection(report, "9. Answers"), "every item of the lost log") {
-		t.Errorf("after the log answer:\n%s", report)
+	if strings.Contains(report, "May agents try again") || strings.Count(reportSection(report, "9. Answers"), "every item of the lost log") != 2 {
+		t.Errorf("after the log answers:\n%s", report)
 	}
 }

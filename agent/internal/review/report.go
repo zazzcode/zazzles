@@ -17,6 +17,8 @@ const (
 	catGaveUp    = "gave_up"
 	catLost      = "lost"
 	catRejected  = "rejected"
+	catReclaimed = "reclaimed"
+	catPossible  = "possible"
 	catRepaired  = "repaired"
 	catUnchanged = "unchanged"
 	catLeft      = "left"
@@ -28,10 +30,12 @@ var categoryWords = []struct{ key, words string }{
 	{catGaveUp, "Waiting for your answer: gave up after three failed attempts"},
 	{catLost, "Waiting for your answer: earlier attempts unknown"},
 	{catRejected, "Rejected by the verifier, to be done again"},
+	{catReclaimed, "Rejected, claimed again, not yet verified"},
 	{catRepaired, "Repaired"},
 	{catUnchanged, "Left unchanged because the code was found safe"},
 	{catLeft, "Left as it is by your decision"},
 	{catNoResult, "No result yet (not started or still in progress)"},
+	{catPossible, "Scan results that may be an earlier item, not yet decided"},
 }
 
 var waitingCats = []string{catQuestion, catGaveUp, catLost}
@@ -53,6 +57,9 @@ type selected struct {
 	it       *itemState
 	cat      string
 	possible []*itemState
+	// matched is false for a log item that no selected scan result is
+	// recorded as; its facts are then from its last log entry.
+	matched bool
 }
 
 func report(s *store, st *state, file string) (any, error) {
@@ -69,7 +76,10 @@ func report(s *store, st *state, file string) (any, error) {
 	if len(req.Packets) == 0 || len(req.Packets) > 256 {
 		return nil, errors.New("report names 1 to 256 packets")
 	}
-	var sel []selected
+	// The log is the source: every log item is a row. Selected results add
+	// their facts (the later packet wins) or rows of their own.
+	newest := map[string]codescan.SavedItem{}
+	var extra []selected
 	at := map[string]int{}
 	for _, ref := range req.Packets {
 		ps, err := codescan.ReadSavedPacket(ref.Packet, ref.WorkIDs)
@@ -78,22 +88,32 @@ func report(s *store, st *state, file string) (any, error) {
 		}
 		for _, p := range sanitize(ps) {
 			m, it, cands, _ := st.resolve(p)
-			key := "finding\x00" + p.FindingID
 			if m == matchSame {
-				key = it.ID
-			} else {
-				it = nil
-			}
-			x := selected{p, it, st.category(it), cands}
-			// A later packet in the request is the newer one: its facts replace the row's.
-			if n, ok := at[key]; ok {
-				sel[n] = x
+				newest[it.ID] = p
 				continue
 			}
-			at[key] = len(sel)
-			sel = append(sel, x)
+			x := selected{p: p, cat: st.category(nil, p), possible: cands, matched: true}
+			if m == matchPossible {
+				x.cat = catPossible
+			}
+			if n, ok := at[p.FindingID]; ok {
+				extra[n] = x
+				continue
+			}
+			at[p.FindingID] = len(extra)
+			extra = append(extra, x)
 		}
 	}
+	var sel []selected
+	for _, id := range st.order {
+		it := st.items[id]
+		p, ok := newest[id]
+		if !ok {
+			p = savedFromEntry(it.Last)
+		}
+		sel = append(sel, selected{p: p, it: it, cat: st.category(it, p), matched: ok})
+	}
+	sel = append(sel, extra...)
 	body := st.render(sel, s.now())
 	if err := s.replace(reportFile, []byte(body)); err != nil {
 		return nil, err
@@ -109,23 +129,26 @@ func report(s *store, st *state, file string) (any, error) {
 	return map[string]any{"report": filepath.Join(s.dir, reportFile), "selected": n, "totals": totals}, nil
 }
 
-func (st *state) category(it *itemState) string {
+func (st *state) category(it *itemState, p codescan.SavedItem) string {
 	if it == nil {
 		switch {
-		case st.lost() && st.logAnswer == nil:
-			return catLost
-		case st.lost() && !st.logAllows():
+		case st.lost() && st.logLeaves(p.FindingsSHA256):
 			return catLeft
+		case st.lost() && !st.logAllows():
+			return catLost
 		}
 		return catNoResult
 	}
 	if it.open() != nil {
 		return catNoResult
 	}
-	if it.left() || st.lost() && it.Unknown && it.Granted == 0 && st.logAnswer != nil && !st.logAllows() {
+	if it.left() || it.Unknown && it.Granted == 0 && st.logLeaves(it.FirstScan) {
 		return catLeft
 	}
 	if o := it.live(); o != nil {
+		if it.Reclaimed && !it.accepted() {
+			return catReclaimed
+		}
 		return map[string]string{"repaired": catRepaired, "no_change": catUnchanged, "needs_owner": catQuestion, "attempts_used": catGaveUp}[o.Rec.Outcome]
 	}
 	if st.remaining(it) == 0 {

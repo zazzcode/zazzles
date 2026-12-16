@@ -18,6 +18,9 @@ type candidate struct {
 	Failed      int     `json:"failed"`
 	Attempts    int     `json:"attempts"`
 	LastOutcome *string `json:"last_outcome"`
+	// SameOperation: a finding of the same scan with the same operation, which
+	// may be one weakness in shared code.
+	SameOperation bool `json:"same_operation,omitempty"`
 }
 
 type itemReport struct {
@@ -34,6 +37,8 @@ type itemReport struct {
 	PriorAttempts string      `json:"prior_attempts"`
 	OpenAttempt   *int        `json:"open_attempt"`
 	LastOutcome   *string     `json:"last_outcome"`
+	OutcomeSeq    *int        `json:"outcome_seq"`
+	AttemptFiles  []string    `json:"attempt_files"`
 	Answer        *string     `json:"answer"`
 	Next          *string     `json:"next"`
 	Reasons       []string    `json:"reasons"`
@@ -41,6 +46,8 @@ type itemReport struct {
 
 const (
 	lostReason     = "earlier attempts are unknown because the log was lost; only the owner's answer allows an attempt"
+	leftReason     = "the owner said to leave the results of the scan checked after the log was lost"
+	allowedReason  = "the owner's answer for the lost log allows attempts"
 	firstEntryRule = "earlier items whose first entry is another finding of this same scan are other items"
 )
 
@@ -59,22 +66,36 @@ func (st *state) describe(t target, app *application, failing []string) itemRepo
 	switch t.match {
 	case matchPossible:
 		for _, c := range t.cands {
-			r.Candidates = append(r.Candidates, st.candidate(c))
+			cand := st.candidate(c)
+			cand.SameOperation = c.FirstScan == t.p.FindingsSHA256 && sameOperation(c, t.p)
+			if cand.SameOperation {
+				r.Reasons = append(r.Reasons, c.ID+" is a finding of this scan with the same operation; they may be one weakness in shared code")
+			}
+			r.Candidates = append(r.Candidates, cand)
 		}
 		r.Reasons = append(r.Reasons, "compare the code, then repeat check with continues or with different and a reason")
 		return r
 	case matchNew:
 		r.AttemptsLeft = limit
 		next := "work"
-		if st.lost() && !st.logAllows() {
+		switch {
+		case st.lost() && st.logLeaves(t.p.FindingsSHA256):
+			r.AttemptsLeft, next = 0, "skip"
+			r.Reasons = append(r.Reasons, leftReason)
+		case st.lost() && !st.logAllows():
 			r.AttemptsLeft, next = 0, "skip"
 			r.Reasons = append(r.Reasons, lostReason)
+		case st.logAllows():
+			r.Reasons = append(r.Reasons, allowedReason)
 		}
 		r.Next = &next
 		return r
 	}
 	it := t.it
-	r.Item, r.Failed, r.AttemptsLeft = &it.ID, it.Failed, st.remaining(it)
+	r.Item, r.Failed, r.AttemptsLeft, r.AttemptFiles = &it.ID, it.Failed, st.remaining(it), it.files()
+	if o := it.live(); o != nil {
+		r.OutcomeSeq = &o.Seq
+	}
 	if a := it.open(); a != nil {
 		r.OpenAttempt = &a.ID
 	}
@@ -110,8 +131,8 @@ func (st *state) next(it *itemState, status string, app *application, failing []
 	if a := it.open(); a != nil {
 		return "skip", []string{"attempt " + strconv.Itoa(a.ID) + " is open; the lead ends an abandoned one with finish and failed"}
 	}
-	if st.lost() && st.logAnswer != nil && st.logAnswer.Answer.Decision == "leave" && it.Unknown && it.Granted == 0 {
-		return "skip", []string{"the owner said to leave the items of the lost log"}
+	if it.Unknown && it.Granted == 0 && st.logLeaves(it.FirstScan) {
+		return "skip", []string{leftReason}
 	}
 	o := it.live()
 	if it.left() {
@@ -318,6 +339,12 @@ func start(s *store, st *state, file string) (any, error) {
 	defer app.close()
 	copies, err := copyFiles(app, s.dir, req.Files)
 	if err != nil {
+		return nil, err
+	}
+	if err := req.By.valid("engineer"); err != nil {
+		return nil, err
+	}
+	if err := autoDecide(s, st, ts, app, req.By); err != nil {
 		return nil, err
 	}
 	seq := len(s.lines) + 1

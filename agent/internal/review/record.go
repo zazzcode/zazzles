@@ -3,6 +3,8 @@ package review
 import (
 	"errors"
 	"fmt"
+
+	"github.com/zazzcode/zazzles/agent/internal/codescan"
 )
 
 func record(s *store, st *state, file string) (any, error) {
@@ -39,9 +41,7 @@ func record(s *store, st *state, file string) (any, error) {
 		return nil, err
 	}
 	defer app.close()
-	l := line{Items: entries(st, ts, app), By: req.By}
-	switch {
-	case req.Outcome != nil:
+	if req.Outcome != nil {
 		if err := req.Outcome.valid(); err != nil {
 			return nil, err
 		}
@@ -50,6 +50,18 @@ func record(s *store, st *state, file string) (any, error) {
 				return nil, err
 			}
 		}
+	}
+	if req.Verified == nil {
+		if err := req.By.valid("engineer", "verifier"); err != nil {
+			return nil, err
+		}
+		if err := autoDecide(s, st, ts, app, req.By); err != nil {
+			return nil, err
+		}
+	}
+	l := line{Items: entries(st, ts, app), By: req.By}
+	switch {
+	case req.Outcome != nil:
 		l.Event, l.Outcome = eventOutcome, req.Outcome
 	case req.Note != nil:
 		l.Event, l.Note = eventNote, req.Note
@@ -75,22 +87,22 @@ func record(s *store, st *state, file string) (any, error) {
 // A verifier with the engineer's name is refused; without both names the
 // report says that they cannot be told apart.
 func verification(ts []target, v *verdict, b *by) (*verdict, error) {
-	if v.OutcomeSeq != 0 {
-		return nil, errors.New("outcome_seq is set by the log")
+	if v.OutcomeSeq < 1 {
+		return nil, errors.New("verified needs the outcome_seq that check returned for the outcome you checked")
 	}
-	seq := 0
 	for _, t := range ts {
 		o := t.it.live()
-		if o == nil || seq != 0 && o.Seq != seq {
-			return nil, fmt.Errorf("%s: a verification names items whose outcome stands and is shared", t.p.WorkID)
+		if o == nil || o.Seq != v.OutcomeSeq {
+			return nil, fmt.Errorf("%s: outcome %d no longer stands; run check and verify the outcome that stands", t.p.WorkID, v.OutcomeSeq)
+		}
+		if t.it.Verified != nil {
+			return nil, fmt.Errorf("%s: outcome %d is already accepted", t.p.WorkID, v.OutcomeSeq)
 		}
 		if b != nil && b.Name != "" && b.Name == o.By.Name {
 			return nil, fmt.Errorf("%s: the verifier %q recorded this outcome as the engineer; another verifier checks it", t.p.WorkID, b.Name)
 		}
-		seq = o.Seq
 	}
 	out := *v
-	out.OutcomeSeq = seq
 	return &out, nil
 }
 
@@ -132,10 +144,17 @@ func answerCmd(s *store, st *state, file string) (any, error) {
 	}
 	ans := &answer{Decision: req.Decision, Words: req.Words, EnteredBy: req.EnteredBy}
 	if req.Scope != "" {
-		if req.Packet != "" || req.WorkIDs != nil || req.Scope != "log" || !st.lost() || st.logAnswer != nil {
-			return nil, errors.New("scope log answers the lost-log question once, for every item, without a packet")
+		if req.Packet == "" || req.WorkIDs != nil || req.Scope != "log" || !st.lost() {
+			return nil, errors.New("scope log answers the lost-log question for the scan of the named packet, without work IDs, and only in a lost log")
 		}
-		if err := commit(s, st, line{Event: eventAnswer, Scope: "log", Answer: ans, By: req.By}); err != nil {
+		ps, err := codescan.ReadSavedPacket(req.Packet, nil)
+		if err != nil {
+			return nil, err
+		}
+		if len(ps) == 0 {
+			return nil, errors.New("the packet of a log-wide answer must hold the results the owner was asked about")
+		}
+		if err := commit(s, st, line{Event: eventAnswer, Scope: "log", Scan: ps[0].FindingsSHA256, Answer: ans, By: req.By}); err != nil {
 			return nil, err
 		}
 		return map[string]any{"recorded": len(s.lines), "scope": "log"}, nil
@@ -155,6 +174,12 @@ func answerCmd(s *store, st *state, file string) (any, error) {
 		if req.Decision != "leave" && !st.waitsForOwner(t.it) {
 			return nil, fmt.Errorf("%s: change and more_attempts are accepted only while the item waits for the owner", t.p.WorkID)
 		}
+	}
+	if err := req.By.valid("owner"); err != nil {
+		return nil, err
+	}
+	if err := autoDecide(s, st, ts, nil, req.By); err != nil {
+		return nil, err
 	}
 	l := line{Event: eventAnswer, Items: entries(st, ts, nil), By: req.By, Answer: ans}
 	if err := commit(s, st, l); err != nil {

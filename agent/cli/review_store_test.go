@@ -166,7 +166,13 @@ func TestReviewSchema(t *testing.T) {
 	runReview(t, 0, "check", sc.dir, map[string]any{"packet": sc.packet, "work_ids": []any{"sc-1-repaired"}, "application": sc.app,
 		"failing_tests": []any{"rejects a shell operator"}, "by": engineer})
 	lost := newReviewLog(t, "previous_log_lost")
-	runReview(t, 0, "answer", lost, map[string]any{"scope": "log", "decision": "leave", "words": "Leave them.", "entered_by": "lead", "by": owner})
+	runReview(t, 0, "answer", lost, map[string]any{"scope": "log", "packet": sc.packet, "decision": "leave", "words": "Leave them.", "entered_by": "lead", "by": owner})
+	moved := filepath.Join(t.TempDir(), "review")
+	if err := os.Rename(lost, moved); err != nil {
+		t.Fatal(err)
+	}
+	runReview(t, 0, "move", moved, map[string]any{"reason": "restored on a new machine", "by": owner})
+	lost = moved
 	commands := map[string]bool{}
 	for _, r := range reviewRequests {
 		cmd := r["command"].(string)
@@ -175,7 +181,7 @@ func TestReviewSchema(t *testing.T) {
 			t.Errorf("%s request does not validate: %s", cmd, scanJSONText(t, r["request"]))
 		}
 	}
-	if len(commands) != 7 {
+	if len(commands) != 8 {
 		t.Errorf("the scenario sent %v", commands)
 	}
 	events := map[string]bool{}
@@ -201,7 +207,7 @@ func TestReviewSchema(t *testing.T) {
 			t.Errorf("lost-log line does not validate: %s", raw)
 		}
 	}
-	if len(events) != 12 {
+	if len(events) != 13 {
 		t.Errorf("the scenario wrote events %v", events)
 	}
 	for _, bad := range []map[string]any{
@@ -218,10 +224,11 @@ func TestReviewSchema(t *testing.T) {
 	}
 }
 
-// TestReviewUnfinishedWrite: bytes without a line end after the line the
-// head names are a write that never completed and that no command reported.
-// The next command removes them and says so, and the failed attempts stay as
-// they were. Cut bytes after a head that is behind stay an error.
+// TestReviewUnfinishedWrite: bytes without a line end after the last complete
+// line are a write that never completed and that no command reported. The
+// next command removes them, says so and records it, and the report shows it;
+// the failed attempts stay as they were, also after a double crash. Cut bytes
+// after a head further behind stay an error.
 func TestReviewUnfinishedWrite(t *testing.T) {
 	dir := newReviewLog(t, "first_log")
 	app := synthApp(t, map[string]string{"src/app.js": appSource})
@@ -241,18 +248,34 @@ func TestReviewUnfinishedWrite(t *testing.T) {
 		!strings.Contains(stderr.String(), "removed 37 bytes of an unfinished write after line 3") {
 		t.Fatalf("check after an unfinished write: %s", &stderr)
 	}
-	if readFixtureFile(t, logFile) != complete {
-		t.Fatal("the unfinished bytes were not removed")
+	if got := readFixtureFile(t, logFile); !strings.HasPrefix(got, complete) || !strings.Contains(got[len(complete):], `"event":"unfinished_removed","bytes":37`) {
+		t.Fatalf("the unfinished bytes were not removed and recorded:\n%s", got[len(complete):])
 	}
 	if next, _, item := checkNext(t, dir, packet, app, "sc-one"); item["failed"] != float64(1) || next != "work" {
 		t.Fatalf("the failed attempt changed: %v", item)
 	}
 
+	// A double crash: the head is one line behind (the last finish counts) and
+	// a later write was cut. The same rule removes only the cut bytes.
+	complete = readFixtureFile(t, logFile)
 	lines := bytes.Split(bytes.TrimSuffix([]byte(complete), []byte("\n")), []byte("\n"))
 	behind := fmt.Sprintf("{\"seq\":%d,\"sha256\":\"%x\"}\n", len(lines)-1, sha256.Sum256(lines[len(lines)-2]))
 	os.WriteFile(filepath.Join(dir, "head"), []byte(behind), 0o600)
 	os.WriteFile(logFile, []byte(complete+partial), 0o600)
-	if _, msg := runReview(t, 1, "check", dir, map[string]any{"packet": packet, "work_ids": []any{"sc-one"}, "application": app}); !strings.Contains(msg, "cut") {
-		t.Fatalf("cut bytes after a head that is behind: %s", msg)
+	if next, _, item := checkNext(t, dir, packet, app, "sc-one"); item["failed"] != float64(1) || next != "work" {
+		t.Fatalf("after a double crash: %v", item)
+	}
+	if strings.Count(readFixtureFile(t, logFile), "unfinished_removed") != 2 {
+		t.Fatal("the second removal is not recorded")
+	}
+	report := reportText(t, dir, packet)
+	if strings.Count(report, "a crash left unfinished") != 2 {
+		t.Errorf("the report does not show the removals:\n%s", report)
+	}
+	runReview(t, 0, "start", dir, startRequest(packet, app, "sc-one"))
+	os.WriteFile(logFile, []byte(readFixtureFile(t, logFile)+partial), 0o600)
+	os.WriteFile(filepath.Join(dir, "head"), []byte(behind), 0o600)
+	if _, msg := runReview(t, 1, "check", dir, map[string]any{"packet": packet, "work_ids": []any{"sc-one"}, "application": app}); !strings.Contains(msg, "damaged log") {
+		t.Fatalf("cut bytes after a head two lines behind: %s", msg)
 	}
 }

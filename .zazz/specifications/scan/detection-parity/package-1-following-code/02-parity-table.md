@@ -65,7 +65,8 @@ script outside the repository; a separate session cannot rely on it.
    application. It matches records by entry name and place, kind, and sink file and span, never by ID. It prints for each application:
    entries, records, lost, new and changed, and for a changed record the fields that differ. Options: `--json`; `--accept-folded` (a
    lost field validation record is accepted when a new or existing query record of the same entry has the same source);
-   `--match-handler` (entries are matched by the position of their handler, for the renamed entries of 13a); `--max N`
+   `--match-handler` (entries are matched by the position of their handler, for the renamed entries of 13a;
+   entries that share a handler are paired in report order, and the pairing is printed); `--max N`
    lines for each group. Exit code 1 when a record is lost.
 8. **Request sizes.** `recorddiff --requests` compares request digests and sizes by family and language, from a preview of each
    record. It sends nothing. `tools/` cannot import `scan/internal`, so the preview (`Preview`, `judge/trace.go:89`) is a developer flag of

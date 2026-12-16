@@ -121,3 +121,4 @@ Each package README has its own decisions. These hold for the whole plan.
 - 2026-12-15 · Review 4: the entry is fixed by the first walk; the key of the merge; 03 split into 03a and 03b; time limits set from a
   measurement.
 - 2026-12-15 · Review 5, the owner's checkpoint: the key of the merge is the chain of enclosing helper calls.
+- 2026-12-15 · Review 6 and the owner's decision: the merge compares operations, not call paths.

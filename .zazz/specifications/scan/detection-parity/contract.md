@@ -22,13 +22,12 @@ Every specification in this plan follows these rules. A specification states onl
    - **Second walk**: the same entry with the new following of later specifications switched on. It has its own counters, caches and a
      scratch copy of the report and the invocation context, so nothing it does reaches the first walk. It runs only for an entry in
      which the first walk noted a form that new code handles.
-   - **Merge**: a record of the first walk stays byte for byte, with its sources, gaps, kind and IDs. Sources that the second walk finds
-     in addition for the same operation go into an optional saved list `added_dependencies`: shown, not sent; an added request source
-     bars Protected and changes nothing else. **One case is judged anew:** a record for which the first walk found no source at all. It
-     has no judged result that could get lost, so it takes the sources of the second walk, is sent with them, and counts as a changed
-     record in the comparison and the paid check. A record of the second walk for an operation the first walk did not record is added and
-     judged as any record. What the second walk cannot finish is an `unfollowed` stop. Nothing is removed, replaced, settled or
-     shortened.
+   - **Merge, by operation** (owner, 2026-12-15): entry, kind, and position of the operation. A record of the first walk stays byte for
+     byte, with its sources, gaps, kind and IDs. Where today has no record, the second walk's record is added and judged as any record.
+     Where today has one, nothing is added: new sources go into an optional saved list `added_dependencies`, shown and not sent, and an
+     added request source bars Protected and changes nothing else. **One case is judged anew:** an operation whose records of today have
+     no source at all. What the second walk cannot finish is an `unfollowed` stop. Nothing is removed, replaced, settled or shortened.
+     The details and what this gives up are in [03, section 4.3](package-1-following-code/03-work-budget.md#43-two-walks-and-the-merge).
    - The exceptions of [section 9](#9-exceptions-and-replaced-code) settle or rename on purpose, where they are specified, with their
      own pass rule, paid check and the owner's approval. Code that is replaced is replaced only where the comparison shows equal
      records and requests.

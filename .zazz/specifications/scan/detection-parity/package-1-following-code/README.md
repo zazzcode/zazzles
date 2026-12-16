@@ -15,7 +15,7 @@ Everything here is the Go part; no question to the model changes, apart from the
 | --- | --- | --- | --- | ---: | --- | ---: | --- |
 | 02 | [Parity table and record comparison](02-parity-table.md) | `scan-parity-table` | `stage` | 15 | none | 0 | Only tests and a tool change |
 | 03a | [Work budget](03-work-budget.md) | `scan-work-budget` | 02 | 24 | 02 | 100 | Measured table at 2 seconds; no record lost |
-| 03b | [Two walks](03-work-budget.md#43-two-walks-and-the-merge) | `scan-two-walks` | 03a | 18 | 03a | 0 | Second walk off: report equals the parent; test-only follower changes nothing of today |
+| 03b | [Two walks](03-work-budget.md#43-two-walks-and-the-merge) | `scan-two-walks` | 03a | 18 | 03a, its own refined specification and prototype | 0 | Second walk off: report equals the parent; test-only follower changes nothing of today |
 | 05 | [Choice statements](05-branch-paths.md) | `scan-branch-paths` | 03b | 14 | 03b, S5 | 30 | Old `switch` tests unchanged |
 | 13a | [Handler registration](13-handler-registration.md) | `scan-handler-registration` | 03a | 34 | 03a, S3, S6 | 60 | No entry twice; renamed entries matched |
 | 06a | [Elements of collections](06-functions-and-elements.md) | `scan-loop-elements` | `stage` after 05 and 13a | 14 | 05, 13a | 30 | Property test of rule 1.2 |
@@ -109,3 +109,5 @@ Start: tell me the state in five sentences with the agents table for waves 0 to 
 
 - 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.
 - 2026-12-15 · Review 4: 03 split into 03a and 03b. Review 5: the key of the merge; `recorddiff` matches renamed entries.
+- 2026-12-15 · Review 6 and the owner's decision: the merge compares operations, not call paths; 03b is refined, prototyped and reviewed
+  before it is built.

@@ -93,7 +93,7 @@ a method of a project class, a binding gap). The note changes nothing in the fir
 | --- | --- | --- |
 | Report: records, gaps, invocation inputs | `out.Uses`, `out.Gaps`; Python appends inputs to the invocation context (`langpy/input_adapters.go:21-33`) | a scratch report with a copy of the entry's invocation context; only the merge writes back, and only records |
 | Tables that finishing stages read across entries | JavaScript `storageWrites`, `pollutionWrites`, `owned`, `credentialDest`, `tokenMap`, and the tables that a later stage turns into records: `disclosurePending`, `producers`, `next.clientRequests`, `ownAPI`, `signedTokens`, `sqlText` (`sqlTextTwin`, `langjs/flow.go:1253`); Python and PHP `inputs`, `responses`, `sessionWrites`, `storedOnly`, `writes`, PHP `authzChanges` | a shadow copy that nothing reads. What the second walk would add there (a stored value written in a followed callback, the SQL text twin of a record that only it finds) is not used in this plan |
-| Caches and memo tables | JavaScript `modules`, `witnessPlans`, model and origin caches; Python and PHP summary witnesses | keyed by walk, so the second walk of one entry never feeds the first walk of the next |
+| Caches and memo tables | PHP `sqlText` with `absorbed` and `statements`, kept for each invocation (`langphp/sql_text_record.go:66-70`); JavaScript `modules`, `witnessPlans`, model and origin caches; Python and PHP summary witnesses | keyed by walk, so the second walk of one entry never feeds the first walk of the next |
 | Entries, registrations, IDs | created before the walks | unchanged |
 
 **The entry and its invocation context are fixed by the first walk.** The stages after the merge read all records. `FinalizeEntries`
@@ -113,32 +113,34 @@ into every candidate ID and every request (`parse/entry_context.go:93,167-224`, 
 The implementer lists every write outside the flow that the race detector or a read of the code finds, and the pull request shows the
 list. A test runs two entries whose second walks would change a shared table and checks that the first walks of both are unchanged.
 
-**The merge** (`parse.MergeWalks`, one function for the three languages) runs before the IDs are final. The raw ID of a record is made
-of invocation, file, position and sometimes a suffix (`langpy/flow.go:206`, `langphp/flow.go:81`, `langjs/flow.go:1242`). It is not
-unique: a helper that a handler calls twice gives two records with one raw ID. So records match on **raw ID, kind and the chain of helper
-calls that enclose the operation**: the call sites on the walk's own call stack when the record is written, which the runner keeps
-beside the record. The context of the record is not the key. In Python and PHP it also holds the definition and the call site of every
-helper entered earlier in the handler (`langpy/calls.go:254,318`, `langphp/calls.go:763,845`), so a helper that only the second walk
-enters would leave every later record unmatched. Records with an equal key are paired in walk order. A record of the second walk that
-is left over with a key that the first walk has, such as a second reading of the same code, adds its sources to the last paired record
-and is not added itself.
+**The merge** (`parse.MergeWalks`, one function for the three languages) runs before the IDs are final. It compares **operations, not
+call paths** (owner, 2026-12-15): entry, kind, and file and position of the operation. The raw ID of a record holds entry, file and
+position (`langpy/flow.go:206`, `langphp/flow.go:81`, `langjs/flow.go:1242`), so the key is raw ID and kind. Today's walk can have
+several records with one key, for example when a handler calls a helper twice. The merge does not try to tell them apart.
 
-- A record of the first walk stays byte for byte.
-- A matching record of the second walk adds the sources that the first walk's record lacks to an optional saved list
-  `added_dependencies`. They are shown in the HTML report and the Agent packet and are not sent, so the request and the answer of the
-  record do not change. If an added source is a request source, the record cannot be Protected: one check in `applyPolicy` and in both
-  saved-report readers. It never lowers Confirmed. Reason: a value that carries more can move other answers
-  ([following calls](../../../../learnings/detection-generalization/following-calls.md)).
-- **A record without any source in the first walk** (no dependency, whatever its kind) takes the dependencies of the second
-  walk's record, together with the facts of its family that point into them, and is judged with them. Its context stays that of the
-  first walk, so controls and the invocation ID do not move; context that only the second walk has goes to `added_controls`. It keeps its gaps of the first walk and adds those of the second. A request source
-  gained this way bars Protected as above. Its candidate ID changes, because it contains the dependencies
-  ([contract, section 9](../contract.md#9-exceptions-and-replaced-code)). Today such a record is Review or a practice finding by a scanner rule. The practice
-  finding stays whatever the model answers. Test: a record of each family without a source, with a request source added by the second
-  walk: it is sent, and a practice finding is never lost.
-- A record of the second walk with no match is added and judged as any record: a call path that the first walk does not have, or
-  another kind at the same call, which stands beside today's record and is counted.
+- **Every record of the first walk stays byte for byte.**
+- **The first walk has no record with the key:** the records of the second walk with it are added and judged as any record.
+- **The first walk has at least one:** nothing is added. The sources that the second walk finds there and the first walk's records lack
+  go into an optional saved list `added_dependencies` of each of these records. The list is shown in the HTML report and the Agent
+  packet and is not sent, so the request and the answer do not change. If an added source is a request source, the record cannot be
+  Protected: one check in `applyPolicy` and in both saved-report readers. It never lowers Confirmed. Reason: a value that carries more
+  can move other answers ([following calls](../../../../learnings/detection-generalization/following-calls.md)).
+- **One case is judged anew:** none of the first walk's records with the key has any source (no dependency, whatever its kind). Then the
+  first of them takes the dependencies of the first record of the second walk that has a request source, with the family facts built
+  from them (the paths that index dependencies in XSS, command, path and outbound facts, the `input_source` evidence of completeness,
+  `check.fields`), and is judged with them. Sources of further records go into `added_dependencies`. Its context stays that of the first
+  walk, so controls and the invocation ID do not move; context that only the second walk has goes to `added_controls`. It keeps its
+  gaps and adds those of the second walk. The gained request source bars Protected as above. Its candidate ID changes, because it
+  contains the dependencies ([contract, section 9](../contract.md#9-exceptions-and-replaced-code)). A practice finding that a scanner
+  rule gave stays whatever the model answers.
 - Nothing is removed, replaced or shortened.
+
+**What this gives up.** A new unsafe path to an operation that already has a record does not become a finding of its own. It shows as an
+added source, and a Protected record falls to Review. The pull request of every later specification lists the records that gained a
+request source this way. If there are many, the owner decides whether a finer rule is worth it.
+
+**Before 03b is built** it is refined as a specification of its own, starts with a prototype in Python on all saved applications, and
+has its own independent review.
 
 ## 5. Design decisions
 
@@ -149,6 +151,9 @@ and is not added itself.
   each form (reviews 1 and 2).
 - **D-4. Added sources saved, not sent.** *Why:* a request that changes can lower a Confirmed record. *Rejected:* sending the merged
   record.
+- **D-5. Compare operations, not call paths.** *Why:* three reviews found a case in which a key with the call path counts one operation
+  twice: the context of a record, kinds with one record for each operation, helpers replayed from a summary. *Rejected:* raw ID, kind
+  and the chain of enclosing calls.
 
 ## 6. Cost
 
@@ -212,8 +217,9 @@ Each form at three sizes; steps of each walk grow at most 2.5 times for each dou
 | (03b) A test-only follower that, in the second walk, cleans a value, drops a record, enters 24 helpers inside a callback, and walks a choice statement another way | every first-walk record unchanged; new records and `added_dependencies` only | same | same |
 | (03b) Two entries whose second walks write a shared table and a cache | first walks of both unchanged | same | same |
 | (03b) A second walk that adds a record with a branch test in its context, a new input and an entry gap | every candidate ID, invocation ID and request digest of the first walk unchanged | same | same |
-| (03b) A helper called twice from one handler, and a third time only in the second walk, before the other two | the two records of today unchanged, one added | same | same |
-| (03b) A helper that only the second walk enters (the 25th), followed by a command in the handler | the command's record matched, nothing added | same | same |
+| (03b) A helper called twice from one handler, and a third time only in the second walk, with a request source | two records of today unchanged apart from `added_dependencies`; nothing added; neither is Protected | same | same |
+| (03b) A helper past the first walk's limit (the 25th call in JavaScript and Python, depth 5 in PHP), with and without a summary witness, followed by a command in the handler | the command's record unchanged; an operation inside the helper is added only if today has none there | same | same |
+| (03b) A kind with one record for each operation (SQL text and exposure in PHP, configured logging), reached first on a path that only the second walk follows | one record | same | same |
 | (03b) A record without a source that has the gap `work_limit`, and gains a request source | gap kept, sent, not Protected | same | same |
 | (03b) A record that gains a request source in the second walk, with stubbed answers at 0.99 | not Protected; a Confirmed stays Confirmed | same | same |
 
@@ -230,7 +236,7 @@ Each form at three sizes; steps of each walk grow at most 2.5 times for each dou
 | AC-7 (03b) | The property test of contract rule 1.2 holds for the test-only follower on all saved applications | Property test |
 | AC-8 (03b) | The list of writes outside the flow is in the pull request, and each is isolated as section 4.3 says | Review, test of section 7 |
 | AC-9 (03b) | The tests marked 03b in section 7 pass in the three languages | Package tests |
-| AC-10 (03b) | For every saved application: the share of entries that get a second walk with the test-only follower, and its cost in steps and time | Offline comparison |
+| AC-10 (03b) | For every saved application: the share of entries that get a second walk with the test-only follower, and its cost in steps and time. The follower notes every entry (upper bound), then only loops and functions passed as values | Offline comparison |
 
 ## 9. Measurement
 
@@ -257,3 +263,4 @@ JavaScript and PHP follow. Nothing specific: no framework or library is named.
 - 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.
 - 2026-12-15 · Review 4: split into 03a and 03b; the entry and its context are fixed by the first walk; the key of the merge; gaps kept.
 - 2026-12-15 · Review 5: the key is the chain of enclosing helper calls; the context of a record without a source stays; AC-9, AC-10.
+- 2026-12-15 · Review 6 and the owner's decision: the merge compares operations, not call paths.

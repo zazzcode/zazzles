@@ -26,10 +26,10 @@ func TestSavedReaderKnowsEveryRegisteredKind(t *testing.T) {
 	}
 	for kind, want := range kinds {
 		if got := acceptedFacts(kind); !slices.Equal(got, []string{want.Facts}) {
-			t.Errorf("kind %s: the saved report reader accepts the facts %q, want %q; see savedClaimEndpoint in saved.go", kind, got, want.Facts)
+			t.Errorf("kind %s: the saved report reader accepts the facts %q, want %q (empty: a record without a fact object); see savedClaimEndpoint in saved.go", kind, got, want.Facts)
 		}
 		if got := analysis.SavedCompletenessClaim(kind); got != want.Claim {
-			t.Errorf("kind %s: savedCompletenessClaim gives %q, want %q", kind, got, want.Claim)
+			t.Errorf("kind %s: savedCompletenessClaim in saved.go gives %q, want %q", kind, got, want.Claim)
 		}
 	}
 	if got := acceptedFacts("no_such_candidate"); len(got) != 0 {

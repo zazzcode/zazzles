@@ -37,11 +37,14 @@ A family that only observes (`outbound`) needs no advice and no SARIF rule of it
 
 - Each test was seen to fail with its entry removed (in a build overlay), and for an added kind without any entry. The wrong mappings that
   the first review tried (another kind's type, advice, rule, facts or claim, a removed coverage row) fail as well.
-- `TestAnalyzerPillsPreserveFindingStatus` runs over every finding type. It failed for these types before the fix.
+- `TestAnalyzerPillsPreserveFindingStatus` runs over every finding type except input validation, whose label follows its own assessment. It failed for these types before the fix.
 
 ## Not covered
 
 - **The rule for Protected in both readers.** A forgotten rule refuses the saved Protected status, so nothing is wrongly shown as safe.
-  A test needs one saved protected record for each kind; the sample reports have one for 7 of 21.
+  A test needs one saved protected record for each kind; the sample reports have one for 8 of 21.
+- **The claim that a producer writes.** The list is compared with the readers, not with the language packages. A new producer that
+  spells its claim differently is not noticed here. Review 2 compared all 22 kinds by hand; they agree.
+- **The title of another kind.** Titles are compared with those of an unknown kind only.
 - **The analysis guide.** Its text is checked by people.
 - Published sample reports keep the old labels until they are made again.

@@ -30,7 +30,7 @@ func TestReaderKnowsEveryRegisteredKind(t *testing.T) {
 			t.Errorf("kind %s: expectedClaim gives %q, want %q (wire_protection.go)", kind, got, want.Claim)
 		}
 		if got := acceptedFacts(kind); !slices.Equal(got, []string{want.Facts}) {
-			t.Errorf("kind %s: validClaimEndpoint accepts the facts %q, want %q (wire_evidence.go)", kind, got, want.Facts)
+			t.Errorf("kind %s: validClaimEndpoint accepts the facts %q, want %q (empty: a record without a fact object); see wire_evidence.go", kind, got, want.Facts)
 		}
 	}
 	if judgmentFamily("no_such_candidate") != "" || len(acceptedFacts("no_such_candidate")) != 0 {

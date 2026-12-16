@@ -20,7 +20,7 @@ func TestRegisteredKindsHaveTheirOwnFinding(t *testing.T) {
 	taken := map[string]string{}
 	own := func(t *testing.T, kind, place, value string) {
 		if other := taken[place+value]; other != "" {
-			t.Errorf("kinds %s and %s share the %s %q", other, kind, place, value)
+			t.Errorf("kinds %s and %s share the %s %q; give each its own (finding_types.go, guidance.go, sarif.go, account_findings.go)", other, kind, place, value)
 		}
 		taken[place+value] = kind
 	}

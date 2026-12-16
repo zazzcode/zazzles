@@ -303,6 +303,47 @@ app.route('/a/:id')` + verb + ";\n"})
 	}
 }
 
+// TestExpressRouteChainUploadComments checks that an upload belongs to the last
+// handler also when comments surround it. The earlier handler has an entry of its
+// own, and several paths keep the order of the entries from deciding.
+func TestExpressRouteChainUploadComments(t *testing.T) {
+	for _, path := range []string{"/a", "/b", "/c", "/d", "/e", "/f"} {
+		for _, after := range []string{"intake.single('f'), save", "intake.single('f'), /* keep */ save // last\n"} {
+			report := scanSources(t, map[string]string{"server.js": chainHeader + `import fs from 'node:fs';
+import multer from 'multer';
+const intake = multer({ storage: multer.memoryStorage() });
+function save(req, res) { fs.writeFile('/srv/' + req.file.originalname, req.file.buffer, () => res.end()); }
+app.route('` + path + "').post(mark, signedIn, " + after + ");\n"})
+			access, uploads := map[string]string{}, 0
+			for _, e := range report.Entries {
+				if e.Access != nil {
+					access[e.ID] = e.Access.Authentication
+				}
+			}
+			for _, u := range report.Uses {
+				if u.Upload == nil {
+					continue
+				}
+				uploads++
+				if access[u.EntryID] != analysis.AccessRequired {
+					t.Errorf("%s, %s: the upload is on an entry with access %q", path, after, access[u.EntryID])
+				}
+				for _, g := range u.Completeness.Coverage {
+					if g.Kind == "unresolved_handler" {
+						t.Errorf("%s, %s: %+v", path, after, g)
+					}
+				}
+			}
+			if uploads != 1 || len(report.Entries) != 2 {
+				t.Errorf("%s, %s: %d uploads, %d entries", path, after, uploads, len(report.Entries))
+			}
+		}
+	}
+	if report := scanSources(t, map[string]string{"server.js": chainHeader + "app.route('/a').get(/* later */);\n"}); len(report.Entries) != 0 {
+		t.Errorf("a call without a handler gives %q", entryNames(report))
+	}
+}
+
 // TestExpressRouteChainGapsOfMountedRouter checks that the gaps of a router in
 // another file are the same when only the file that mounts it is selected.
 func TestExpressRouteChainGapsOfMountedRouter(t *testing.T) {

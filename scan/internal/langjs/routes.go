@@ -218,7 +218,7 @@ func routesFromCall(file string, src []byte, call *sitter.Node, locals map[strin
 	fn, prop := call.ChildByFieldName("function"), reg.verb
 	method := methods[prop.Utf8Text(src)]
 	args := call.ChildByFieldName("arguments")
-	if args.NamedChildCount() == 0 {
+	if len(reg.arguments()) == 0 {
 		return nil, nil
 	}
 	first := args.NamedChild(0)

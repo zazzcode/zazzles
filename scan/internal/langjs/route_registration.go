@@ -127,20 +127,26 @@ func (m *sourceModule) routeCallEvidence(r routeRegistration) []analysis.Evidenc
 	return []analysis.Evidence{m.evidence("route_registration", r.route)}
 }
 
-// handlers returns the handler arguments of the call. A comment is none in a
-// chain; the direct form keeps it, so its index is the one of the argument.
-func (r routeRegistration) handlers() []*sitter.Node {
+// arguments returns the arguments of the call. A comment is none in a chain; the
+// direct form keeps it.
+func (r routeRegistration) arguments() []*sitter.Node {
 	args := r.call.ChildByFieldName("arguments")
 	if args == nil {
 		return nil
 	}
 	var out []*sitter.Node
-	for i := r.first; i < args.NamedChildCount(); i++ {
+	for i := uint(0); i < args.NamedChildCount(); i++ {
 		if arg := args.NamedChild(i); r.route == nil || arg.Kind() != "comment" {
 			out = append(out, arg)
 		}
 	}
 	return out
+}
+
+// handlers returns the arguments of the call from the first handler on.
+func (r routeRegistration) handlers() []*sitter.Node {
+	args := r.arguments()
+	return args[min(int(r.first), len(args)):]
 }
 
 // last is the index of the last handler: first plus its position in handlers.

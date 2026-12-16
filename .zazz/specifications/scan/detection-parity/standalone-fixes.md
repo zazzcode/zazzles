@@ -23,7 +23,7 @@ package.
 | S12 | JavaScript: a member of `module.exports` that is replaced later | none | 20 | Open |
 | S13 | Express: routes that are dropped without a word | none | 20 | Open |
 | S14 | Express: a guard that does not run before the handler is credited | none | 10 | Open |
-| S15 | Fastify and Hapi: routes in a plugin or on a server made in a function | 13a | 30 | Open |
+| S15 | Fastify and Hapi: routes in a plugin or on a server made in a function | 13a | 30 | Open, pull request PRNUM |
 | S16 | Next.js: a page that is a class | none | 20 | Open |
 | S17 | The limit of references | 90 | 0 | Open |
 
@@ -222,6 +222,8 @@ This is the usual way to write a Fastify application, so a scan of one can look 
   receiver. If 13a is done first, only the plugins remain here.
 - A plugin that cannot be resolved gives a gap at its `register` call.
 - Paid check: the new records, at most 30 requests, standard pass rule.
+
+Done in its own [specification](../fastify-hapi-plugins.md).
 
 ## S16 Next.js: a page that is a class
 

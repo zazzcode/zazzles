@@ -38,6 +38,10 @@ type nodeServer struct {
 	siteIn *sourceModule
 	site   *sitter.Node
 	plugin bool
+	// apart says that the hooks of this plugin do not reach the server that registers
+	// it: Fastify keeps them in the plugin, unless a package function such as
+	// fastify-plugin wraps it.
+	apart bool
 
 	prefix     string
 	openPrefix bool // a prefix that is not read
@@ -45,13 +49,13 @@ type nodeServer struct {
 
 	controls []serverControl
 	children []*nodeServer
+	reached  bool // a route, a plugin or a function with this server was found
 }
 
 // serverControl is a call that can change what runs before the routes of a server.
 type serverControl struct {
-	m      *sourceModule
-	call   *sitter.Node
-	single bool // a register call of one plugin
+	m    *sourceModule
+	call *sitter.Node
 }
 
 // serverUse is one call on a server, or one that passes it on.
@@ -205,6 +209,9 @@ func (s *moduleSet) findNodeServers(selected []string) *nodeServers {
 			}
 		}
 		s.serverUses(found, server, server.m)
+		if server.parent == nil && !server.reached {
+			found.gap(server.m, server.anchor, "no route of this server is read")
+		}
 	}
 	return found
 }
@@ -303,12 +310,18 @@ func (s *moduleSet) serverUses(found *nodeServers, server *nodeServer, m *source
 					server.controls = append(server.controls, serverControl{m: m, call: call})
 				case method != "route" && method != "register" && (server.framework != "fastify" || httpMethod(method) == ""):
 				case behind:
+					server.reached = true
+					if method == "register" { // it can add hooks
+						server.controls = append(server.controls, serverControl{m, call})
+					}
 					found.gap(m, call, "the registration stands behind another call on the server")
 				case method == "register":
-					if count, apart := s.registerPlugin(found, server, m, call); !apart {
-						server.controls = append(server.controls, serverControl{m, call, count == 1})
+					server.reached = true
+					if !s.registerPlugin(found, server, m, call) {
+						server.controls = append(server.controls, serverControl{m, call})
 					}
 				default:
+					server.reached = true
 					found.uses[m.file] = append(found.uses[m.file], serverUse{call, server})
 				}
 				return
@@ -355,6 +368,7 @@ func (s *moduleSet) passServer(found *nodeServers, server *nodeServer, m *source
 	if callHasSpread(call) {
 		return
 	}
+	server.reached = true
 	functions := s.functionsOf(m, callee)
 	if len(functions) == 0 {
 		// It can add hooks; a function of the project can add routes as well.
@@ -364,18 +378,19 @@ func (s *moduleSet) passServer(found *nodeServers, server *nodeServer, m *source
 		}
 	}
 	for _, f := range functions {
-		s.enterServer(found, server, &nodeServer{m: f.m, anchor: f.n, siteIn: m, site: call}, index)
+		if !s.enterServer(found, server, &nodeServer{m: f.m, anchor: f.n, siteIn: m, site: call}, index) {
+			server.controls = append(server.controls, serverControl{m: m, call: call})
+		}
 	}
 }
 
 // registerPlugin follows register(plugin, options), of Hapi also
-// register({ plugin, options, routes }) and a list of plugins. apart says that the
-// hooks of the plugin do not reach the server: Fastify keeps them in the plugin,
-// unless a package function wraps it.
-func (s *moduleSet) registerPlugin(found *nodeServers, server *nodeServer, m *sourceModule, call *sitter.Node) (count int, apart bool) {
+// register({ plugin, options, routes }) and a list of plugins. It reports whether all of
+// them are read.
+func (s *moduleSet) registerPlugin(found *nodeServers, server *nodeServer, m *sourceModule, call *sitter.Node) bool {
 	args := namedArgs(call.ChildByFieldName("arguments"))
 	if len(args) == 0 {
-		return 0, false
+		return false
 	}
 	var options *sitter.Node
 	if len(args) > 1 {
@@ -385,7 +400,7 @@ func (s *moduleSet) registerPlugin(found *nodeServers, server *nodeServer, m *so
 	if server.framework == "hapi" && args[0].Kind() == "array" {
 		plugins = namedArgs(args[0])
 	}
-	apart = server.framework == "fastify"
+	read := true
 	for _, plugin := range plugins {
 		next := nodeServer{siteIn: m, site: call, plugin: true}
 		next.prefix, next.openPrefix = pluginPrefix(m, options, server.framework)
@@ -396,17 +411,16 @@ func (s *moduleSet) registerPlugin(found *nodeServers, server *nodeServer, m *so
 		functions, shared := s.pluginFunctions(m, plugin, 0)
 		if len(functions) == 0 {
 			found.gap(m, call, "the plugin is not read; routes that it adds are missing")
-			apart = false
+			read = false
 			continue
 		}
-		apart = apart && !shared
 		for _, f := range functions {
 			n := next
-			n.m, n.anchor = f.m, f.n
-			s.enterServer(found, server, &n, 0)
+			n.m, n.anchor, n.apart = f.m, f.n, server.framework == "fastify" && !shared
+			read = s.enterServer(found, server, &n, 0) && read
 		}
 	}
-	return len(plugins), apart
+	return read
 }
 
 // pluginFunctions lists the project functions that a plugin expression names. A
@@ -483,33 +497,35 @@ func pluginPrefix(m *sourceModule, options *sitter.Node, framework string) (pref
 	return prefix, !literal
 }
 
-// enterServer adds the server under the name of a parameter.
-func (s *moduleSet) enterServer(found *nodeServers, parent, next *nodeServer, index int) {
+// enterServer adds the server under the name of a parameter. It reports whether the
+// function is read.
+func (s *moduleSet) enterServer(found *nodeServers, parent, next *nodeServer, index int) bool {
 	params := parameterPatterns(next.anchor)
 	if index >= len(params) {
-		return // the function does not take the server
+		return true // the function does not take the server
 	}
 	if params[index] == nil || params[index].Kind() != "identifier" {
 		found.gap(next.siteIn, next.site, "the function takes the server apart; its routes are not read")
-		return
+		return false
 	}
 	next.framework, next.parent, next.depth = parent.framework, parent, parent.depth+1
 	next.name = params[index].Utf8Text(next.m.src)
 	next.key = parameterKey(next.m, next.anchor, index)
 	for p := parent; p != nil; p = p.parent {
 		if p.key == next.key {
-			return // a plugin that registers itself
+			return true // a plugin that registers itself
 		}
 	}
 	if next.depth > maxServerDepth || len(found.all) >= maxNodeServers {
 		found.gap(next.siteIn, next.site, "limit of nested plugins reached")
-		return
+		return false
 	}
 	next.prefix = parent.prefix + strings.TrimRight(next.prefix, "/")
 	next.openPrefix = next.openPrefix || parent.openPrefix
 	next.binding = append(append([]analysis.Evidence{}, parent.binding...), next.siteIn.evidence("plugin_registration", next.site))
 	found.all = append(found.all, next)
 	parent.children = append(parent.children, next)
+	return true
 }
 
 // path joins the prefix of the plugins to the path of a route.

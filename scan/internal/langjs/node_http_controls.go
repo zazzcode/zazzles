@@ -162,19 +162,21 @@ func (s *moduleSet) nodeHTTPControls(m *sourceModule, site *sitter.Node, server 
 		}
 	}
 	// own reads the hooks of one server. A function that got the same server as an
-	// argument adds its hooks at the place of that call.
+	// argument, and a plugin that is not kept apart, add theirs at the place of that call.
 	var own func(n, from *nodeServer, late func(*sourceModule, *sitter.Node) bool)
 	own = func(n, from *nodeServer, late func(*sourceModule, *sitter.Node) bool) {
 		for _, c := range n.controls {
-			if from == nil || !c.single || !sameNode(c.call, from.site) {
-				m = c.m
-				control(n, c.call, late(c.m, c.call))
-			}
+			m = c.m
+			control(n, c.call, late(c.m, c.call))
 		}
 		for _, child := range n.children {
-			if !child.plugin && child != from {
+			if !child.apart && child != from {
 				after := late(child.siteIn, child.site)
+				before := len(out) + len(gaps)
 				own(child, nil, func(*sourceModule, *sitter.Node) bool { return after })
+				if m = child.siteIn; len(out)+len(gaps) > before && !n.runsWith(m, child.site) {
+					addGap(child.site, "conditional/deferred lifecycle applicability is not modeled")
+				}
 			}
 		}
 	}

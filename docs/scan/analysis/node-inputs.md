@@ -73,14 +73,29 @@ as an `unsupported_binding` gap.
   validators. Hapi default/route validation source is supplied; GET/HEAD do not invent parsed
   payload inputs; advanced extensions remain gaps.
 
-Fastify and Hapi routes are found when they are registered at the top level of a file, on a server that is created there. Other forms:
+A Fastify or Hapi server is followed from the call that makes it, `Fastify()` or `Hapi.server()`, at the top level of a file or
+inside a function. Its routes are read
+
+- on the name of the server, also when another file of the project imports it;
+- in a plugin: a function of the project that `register` gets, written there or in another file, also behind a package function such as
+  `fastify-plugin`, and for Hapi an object with `register`, with `plugin`, or a list of plugins;
+- in a function of the project that gets the server as an argument, `routes(app)`.
+
+The `prefix` option is joined to the path: `app.register(routes, { prefix: '/v1' })` with `f.get('/x', h)` gives `GET /v1/x`. A plugin
+that is registered twice gives its entries twice. The evidence shows each `register` call on the way.
+
+A route has the hooks of its own plugin and those of the servers above it. Fastify keeps the hooks of a plugin inside that plugin, so
+the hooks of a neighbor do not count, unless a package function wraps the neighbor. Plugins of Hapi share the extensions of the server.
 
 | Form | Entry | In the report |
 | --- | --- | --- |
-| A registration inside an `if`, a route object with a spread, a Hapi list of routes | no | gap `node_route_unresolved` |
+| A registration inside an `if`, a route object with a spread, a Hapi list of routes, a registration behind another one, `app.register(a).register(b)` | no | gap `node_route_unresolved` |
+| A plugin that is not read: one of a package (also one that loads files, such as `@fastify/autoload`), from a loop, or from a missing file | no | gap `node_route_unresolved` at the `register` call, and `http_hook_unresolved` on the other entries of that server |
+| A function that takes the server apart, `async ({ get }) => { ... }` | no | gap `node_route_unresolved` |
+| A server of which nothing is read: in a class field, assigned later, or returned by a function and used elsewhere | no | gap `node_route_unresolved` where it is made |
+| A `prefix` that is not a literal | yes, with the path without it | gap `dynamic_path` on the entry |
 | A hook or validator that cannot be read, such as a custom compiler or a missing file | yes | gap `http_hook_unresolved` on the entry |
-| Routes inside a plugin: `app.register(async (f) => { f.get(...) })` | no | **nothing** |
-| A server created inside a function, as in Hapi's usual `const init = async () => { const server = Hapi.server() ... }` | no | **nothing** |
+| A file with plugins for `fastify-cli`, without any call that makes a server | no | **nothing** |
 
 These are examples. Any other form can also give no entry and no gap. Review such handlers by hand.
 

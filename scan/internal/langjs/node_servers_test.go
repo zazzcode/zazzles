@@ -52,8 +52,12 @@ func TestNodeServers(t *testing.T) {
 		{"route behind a call", "const app = Fastify(); app.get('/y', read).get('/x', read);", "GET /y", 1},
 		{"server taken apart", "const app = Fastify(); app.register(async ({ get }) => { get('/x', read); });", "", 1},
 
-		{"another object", "const app = Fastify(); function f(client) { client.get('/x', read); } f(axios);", "", 0},
-		{"replaced method", "const app = Fastify(); app.get = other; app.get('/x', read);", "", 0},
+		{"server in a class field", "class Site { constructor() { this.app = Fastify(); this.app.get('/x', read); } }", "", 1},
+		{"server that is assigned later", "let app; app = Fastify(); app.get('/x', read);", "", 1},
+		{"server that a function returns", "function make() { const app = Fastify(); return app; } const app = make(); app.get('/x', read);", "", 1},
+
+		{"another object", "const app = Fastify(); app.get('/y', read); function f(client) { client.get('/x', read); } f(axios);", "GET /y", 0},
+		{"replaced method", "const app = Fastify(); app.get = other; app.get('/x', read);", "", 1},
 
 		{"Hapi: server of a function", "const init = async () => { const server = Hapi.server({ port: 1 }); server.route(list2); server.route({ method: 'GET', path: '/x', handler: read }); }; init();", "GET /x", 1},
 		{"Hapi: plugin object", "const p = { name: 'p', register: async function (server, o) { server.route({ method: 'GET', path: '/x', handler: read }); } }; const server = Hapi.server(); server.register({ plugin: p, options: {}, routes: { prefix: '/v1' } });", "GET /v1/x", 0},
@@ -128,8 +132,7 @@ app.register(async (f: FastifyInstance) => {
 }
 
 // TestNodeServerHooks: a plugin has its own hooks and those of the servers above it.
-// Hooks of a sibling do not reach it, unless a package function wraps the sibling;
-// then the record says that it is not known.
+// Hooks of a sibling do not reach it, unless a package function wraps the sibling.
 func TestNodeServerHooks(t *testing.T) {
 	const routes = "app.register(async (f) => { f.get('/x', read); });"
 	for _, tt := range []struct {
@@ -140,7 +143,10 @@ func TestNodeServerHooks(t *testing.T) {
 		{"of the server above", "const app = Fastify(); app.addHook('onRequest', check); " + routes, true, false},
 		{"of a function that gets the server", "function guard(app) { app.addHook('onRequest', check); } const app = Fastify(); guard(app); app.get('/x', read);", true, false},
 		{"of a sibling", "const app = Fastify(); app.register(async (f) => { f.addHook('onRequest', check); }); " + routes, false, false},
-		{"of a shared sibling", "const app = Fastify(); app.register(fp(async (f) => { f.addHook('onRequest', check); })); " + routes, false, true},
+		{"of a shared sibling", "const app = Fastify(); app.register(fp(async (f) => { f.addHook('onRequest', check); })); " + routes, true, false},
+		{"of a shared sibling under a condition", "const app = Fastify(); if (on) app.register(fp(async (f) => { f.addHook('onRequest', check); })); " + routes, true, true},
+		{"of a function under a condition", "function guard(app) { app.addHook('onRequest', check); } const app = Fastify(); if (on) guard(app); " + routes, true, true},
+		{"of a shared sibling that is not read", "const app = Fastify(); app.register(fp(async ({ addHook }) => { addHook('onRequest', check); })); " + routes, false, true},
 		{"of a package", "import cors from '@fastify/cors'; const app = Fastify(); app.register(cors); " + routes, false, true},
 		{"after the routes", "const app = Fastify(); " + routes + " app.addHook('onRequest', check);", true, true},
 		{"of a package that gets the server", "import { setup } from 'p'; const app = Fastify(); setup(app); app.get('/x', read);", false, true},
@@ -170,5 +176,26 @@ func TestNodePrefixThatIsNotRead(t *testing.T) {
 	report := scanSources(t, map[string]string{"server.js": fastifyHeader + "const app = Fastify(); app.register(async (f) => { f.get('/x', read); }, { prefix: BASE });\n"})
 	if len(report.Entries) != 1 || report.Entries[0].Name != "GET /x" || !gapKind(report.Entries[0].Gaps, "dynamic_path") {
 		t.Errorf("entries %q %+v", entryNames(report), report.Entries)
+	}
+}
+
+// TestHapiPluginsTogether: plugins of Hapi share the extensions of the server. Two
+// plugins that add only routes do not disturb each other.
+func TestHapiPluginsTogether(t *testing.T) {
+	const two = `const a = { name: 'a', register: async (server) => { server.route({ method: 'GET', path: '/a', handler: read }); } };
+const b = { name: 'b', register: async (server) => { %s server.route({ method: 'GET', path: '/b', handler: read }); } };
+const start = async () => { const server = Hapi.server(); await server.register(a); await server.register(b); };
+start();
+`
+	for extension, want := range map[string]bool{"": false, "server.ext('onPreAuth', check);": true} {
+		report := scanSources(t, map[string]string{"server.js": hapiHeader + strings.Replace(two, "%s", extension, 1)})
+		if got := commandRecords(report); got != "GET /a, GET /b" {
+			t.Errorf("records %q", got)
+		}
+		for _, u := range report.Uses {
+			if got := gapKind(u.Gaps, "http_hook_unresolved"); u.Kind == "command_execution_candidate" && got != want {
+				t.Errorf("extension %q: gap %t, want %t", extension, got, want)
+			}
+		}
 	}
 }

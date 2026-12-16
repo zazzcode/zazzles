@@ -42,7 +42,7 @@ reader (`analysis/saved_protection.go:141`). Filling it for new entries would ch
    request that a check before the handler assigned (`req.user = ...`, `g.user = ...`, `request.state.user`); the return value of a
    dependency of the project. The evidence is the assignment or the dependency. A name alone, such as `user`, proves nothing.
 5. **Values from a package call**, such as the payload that a token verifier returns, are `unknown`, shown with the call, and lead at
-   most to Review. They become `caller` only for a call that [29](29-experiment-package-operations.md) classified as `checks_secret`,
+   most to Review. They become `caller` only for a call that [29](29-experiment-package-operations.md) classified as `checks_secret` (the request is built by [15](15-record-operations.md); until 15 is merged the value is `unknown`),
    if 29 passed for that kind. No list of token or session libraries is written.
 6. Values that the request can set without a check, such as a cookie or a header, stay `request`.
 7. `Checks.complete` is true only when the whole chain was read. An entry whose chain holds no check and was read completely has an

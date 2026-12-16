@@ -32,9 +32,13 @@ Every specification in this plan follows these rules. A specification states onl
    - The exceptions of [section 9](#9-exceptions-and-replaced-code) settle or rename on purpose, where they are specified, with their
      own pass rule, paid check and the owner's approval. Code that is replaced is replaced only where the comparison shows equal
      records and requests.
+   - **The entry is fixed by the first walk**: its inputs, controls, gaps and IDs. What only the second walk finds there is saved apart
+     and not sent. Added records come after all records of today, in the report and in judging.
    - **One property test** for every later specification: with the second walk switched off, every parity fixture and saved
      application gives the parent commit's report byte for byte; switched on, every record of the first walk is still there, unchanged
-     apart from `added_dependencies` and from records that had no source.
+     apart from `added_dependencies`, the records that had no source, and the links between records (`grouped_into`, `grouped_use_ids`,
+     `linked_use_ids`). A specification with a row in section 9 runs the test against the parent plus its listed differences. Old code
+     is removed only when the first walk with the general code gives equal records with the second walk off; otherwise it stays.
 
 3. **Known safe forms only.** A rule lists forms whose effect the language or a verified contract defines. Everything else is unknown.
    No rule lists dangerous shapes.
@@ -47,7 +51,7 @@ Every specification in this plan follows these rules. A specification states onl
    chosen per record, and a paid check (section 5). A new saved fact is not sent unless its specification says so.
 7. **Saved reports stay readable** ([saved records](../../../standards/scan-design.md#saved-records-are-contracts)). New saved fields are
    optional. The scanner's report validation and the Agent reader in `agent/internal/codescan` accept them in the same change. Finding
-   IDs, Use IDs and work IDs do not move, except for the renamed entries of section 9.
+   IDs, Use IDs and work IDs do not move, except for the rows of section 9 that say so.
 8. **No sample in the design.** No application name, route, helper, field or expected label in code, prompt, guide, fixture or
    specification. Only [90](90-final-validation.md), run logs and results pages may name applications.
 
@@ -66,7 +70,7 @@ is implemented before it is merged.
 | Walks | Each specification names the cost of every new walk in nodes, calls or arms, its bound, and what happens at the bound |
 | Forbidden | A walk whose cost grows with the number of paths, of arm combinations or of nested copies of a value |
 | At a bound | Keep the broad fallback and the gap, continue with the next entry. No crash, no partial report |
-| Scan time | The handler walk is 15% of the CPU time of the largest saved application (JavaScript), 33% of a Python one and 46% of a PHP one (03, section 6); a second walk of every entry adds at most that. Each specification: at most 5% over its parent on the largest saved application, at most 1 second more on any other. Each package: at most 20% over the commit it started from on the largest application, and at most 50% or 2 seconds, whichever is larger, on any other. Same machine, best of three |
+| Scan time | Measured first: 03b reports the share of entries that get a second walk, and its cost, on all saved applications ([03, section 6](package-1-following-code/03-work-budget.md#share-of-the-handler-walk)). Each package: at most 20% over the commit it started from on the largest saved application, and at most 50% or 2 seconds, whichever is larger, on any other. The first specification that switches on a common form in a language gets its own limit inside that, set from the measurement; every other one at most 5% over its parent on the largest application and 1 second on any other. Same machine, best of three |
 | Request size | Median and largest request of each touched family: at most 5% over the commit the package started from, and no record newly over the request limit |
 
 Tests assert counted steps, not time, because [testing](../../../standards/testing.md#6-concurrency) forbids assertions on time. Each
@@ -171,6 +175,7 @@ following that a later specification adds runs in the second walk of rule 1.2 an
 | --- | --- | --- |
 | 03 | Equal gaps and evidence kept once; limits on dependencies and gaps (section 2) | Request bytes change, no source is dropped; paid check of 03 |
 | 03 | The budget stops hostile code that today's walk cannot finish: records inside helpers called after the stop are lost | Named loss, entry gap `work_limit` |
+| 03b | A record for which the first walk found no source takes the sources of the second walk: candidate ID and request change | By design; counted and in the paid check of the specification that adds the following |
 | 08 | Read standard functions give a known result and lose their gap; the shape rule | **Exception**, applied in the first walk |
 | 11 | A value that can only be a listed literal loses its request source; the tested value of PHP `match` stops being a source | **Exception**, applied in the first walk |
 | 12 | A local module with a package's name is no longer that package: records it gave are removed | Named loss, each listed |

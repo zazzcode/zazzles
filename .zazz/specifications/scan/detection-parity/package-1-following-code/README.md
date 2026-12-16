@@ -14,9 +14,10 @@ Everything here is the Go part; no question to the model changes, apart from the
 | # | Specification | Branch | Base | Est. files | Needs | Paid, at most | Boundary check |
 | --- | --- | --- | --- | ---: | --- | ---: | --- |
 | 02 | [Parity table and record comparison](02-parity-table.md) | `scan-parity-table` | `stage` | 15 | none | 0 | Only tests and a tool change |
-| 03 | [Work budget and two walks](03-work-budget.md) | `scan-work-budget` | 02 | 36 | 02 | 100 | Second walk off: report equals the parent; measured table at 2 seconds |
-| 05 | [Choice statements](05-branch-paths.md) | `scan-branch-paths` | 03 | 14 | 03, S5 | 30 | Old `switch` tests unchanged |
-| 13a | [Handler registration](13-handler-registration.md) | `scan-handler-registration` | 03 | 34 | 03, S3, S6 | 60 | No entry twice; renamed entries matched |
+| 03a | [Work budget](03-work-budget.md) | `scan-work-budget` | 02 | 24 | 02 | 100 | Measured table at 2 seconds; no record lost |
+| 03b | [Two walks](03-work-budget.md#43-two-walks-and-the-merge) | `scan-two-walks` | 03a | 18 | 03a | 0 | Second walk off: report equals the parent; test-only follower changes nothing of today |
+| 05 | [Choice statements](05-branch-paths.md) | `scan-branch-paths` | 03b | 14 | 03b, S5 | 30 | Old `switch` tests unchanged |
+| 13a | [Handler registration](13-handler-registration.md) | `scan-handler-registration` | 03a | 34 | 03a, S3, S6 | 60 | No entry twice; renamed entries matched |
 | 06a | [Elements of collections](06-functions-and-elements.md) | `scan-loop-elements` | `stage` after 05 and 13a | 14 | 05, 13a | 30 | Property test of rule 1.2 |
 | 04 | [Visible stops](04-visible-stops.md) | `scan-visible-stops` | 06a | 40 | 06a | 30 | Both readers load old and new reports |
 | 06b | [Functions as values](06-functions-and-elements.md) | `scan-function-values` | 04 | 18 | 04 | 35 | Property test of rule 1.2 |
@@ -28,9 +29,9 @@ Everything here is the Go part; no question to the model changes, apart from the
 | 13b | [Unknown frameworks](13-handler-registration.md#6-13b-a-framework-nobody-knows) | `scan-unknown-frameworks` | 11 | 16 | 11, 13a | 30 | Status stops at Review |
 | | Validation of the package | | | | all above | 100 | See below |
 
-A base given as a number means the branch of that specification; once it is merged, the base is `stage`. 03 builds the two walks and
-the merge of [contract rule 1.2](../contract.md#1-invariants); they add about 12 files to it. Every later specification here switches
-its following on in the second walk only. Paid total: 800. Pull requests: 13.
+A base given as a number means the branch of that specification; once it is merged, the base is `stage`. 03b builds the two walks and
+the merge of [contract rule 1.2](../contract.md#1-invariants). Every later specification here switches
+its following on in the second walk only. Paid total: 800. Pull requests: 14.
 
 ## Order
 
@@ -38,13 +39,13 @@ its following on in the second walk only. Paid total: 800. Pull requests: 13.
 | --- | --- | --- | --- |
 | 0 | Open standalone fixes S3, S5 and S6, one at a time; S9 if the owner wants it now | | Merged, or moved into this package by the owner |
 | 1 | 02 | | Table runs; `recorddiff` shows zero differences on two equal scans |
-| 2 | 03 | | Every form of the measured table in 03 under 2 seconds; no record lost |
+| 2 | 03a, then 03b | 13a may start after 03a | Every form of the measured table in 03 under 2 seconds; no record lost; the property test holds on all saved applications |
 | 3 | 05, then 06a after 13a | 13a | Rows of patterns 1, 3, 12, 13 and 14 have no `now`; no record lost apart from the renamed entries of 13a |
 | 4 | 04, then 06b, 06c, 07 | | Rows of patterns 2 and 4 to 8 have no `now`; no record lost |
 | 5 | 08, then 09, then 11, then 13b | | Rows of patterns 9, 10 and 29 and the invented framework rows have no `now`; issue 224 criteria met |
 | 6 | Validation of the package | | Below |
 
-**Smallest useful part.** Waves 0 to 3. It stops the scan time problem and builds the two walks (03), brings back Flask applications built in a function,
+**Smallest useful part.** Waves 0 to 3. 03a alone already stops the scan time problem. The rest builds the two walks (03b), brings back Flask applications built in a function,
 handlers in other modules, Bottle decorators, WSGI applications and route chains (13a, S3, S6), values in choice statements (05) and
 loop elements (06a). `stage` may rest after wave 3, after wave 4 and after wave 5.
 

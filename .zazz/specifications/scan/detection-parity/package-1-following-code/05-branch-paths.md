@@ -1,6 +1,6 @@
 # 05 Values through choice statements
 
-Branch `scan-branch-paths`, base `scan-work-budget`. Package 1, wave 3, lane A. Pattern 1, and the recall part of Zazzles issue 168.
+Branch `scan-branch-paths`, base `scan-two-walks`. Package 1, wave 3, lane A. Pattern 1, and the recall part of Zazzles issue 168.
 Parent: [package 1](README.md) · [shared contract](../contract.md)
 
 ## 1. Capability

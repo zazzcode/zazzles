@@ -1,6 +1,7 @@
 # 03 Work budget and two walks
 
-Branch `scan-work-budget`, base `scan-parity-table`. Package 1, wave 2. Pattern 11, fix 1c of the queue, and the mechanism of
+Two pull requests. **03a** `scan-work-budget`, base `scan-parity-table`, package 1, wave 2: sections 4.1 and 4.2, pattern 11, fix 1c of
+the queue. It ends the scan time problem alone. **03b** `scan-two-walks`, base `scan-work-budget`, wave 2: section 4.3, the mechanism of
 [contract, rule 1.2](../contract.md#1-invariants) that every later specification of the plan uses.
 Parent: [package 1](README.md) · [shared contract](../contract.md)
 
@@ -9,7 +10,7 @@ Parent: [package 1](README.md) · [shared contract](../contract.md)
 - Joins no longer copy equal items, and code that today's walk cannot finish stops at a fixed budget with a visible gap.
 - **Two walks and an add-only merge.** Later specifications follow more code in a second walk of the entry. Its records are added to
   those of today's walk, and it can never cut, settle or rename a record of today. Nothing in this specification switches new following
-  on: the second walk runs with test-only followers until 04, 05 and 06 add theirs.
+  on: the second walk runs with test-only followers until 05, 06a and 04 add theirs.
 
 ## 2. Why
 
@@ -65,7 +66,7 @@ joined, a dependency or evidence item copied. Each walk of an entry has its own.
   entry gets one `work_limit` gap; it blocks Protected. Python and PHP already use `work_limit` for their helper limit
   (`langpy/calls.go:243`, `langphp/calls.go:757`), and the families treat it as a reading limit; JavaScript gets the same kind.
 - **Second walk.** Its own budget of the same size and its own helper counters (256 calls, depth 8). At a limit, the followed code stops
-  and, from [04](04-visible-stops.md) on, leaves an `unfollowed` stop.
+  and, from [04](04-visible-stops.md) on, leaves an `unfollowed` stop. Before 04 the run log counts these places.
 - **The number.** The implementer measures the steps of each entry of all saved applications for each language. The budget is the larger
   of 200,000 and four times the largest; if that is above 2,000,000, stop and ask, because the cause is then a slow walk. The constant
   cites the measured figures.
@@ -80,6 +81,8 @@ joined, a dependency or evidence item copied. Each walk of an entry has its own.
 | Python | `analyze` (`langpy/flow.go:106-150`) | the report directly (`addUse`, `langpy/flow.go:200-208`) |
 | PHP | `analyzeEntry` (`langphp/entries.go:62-80`), Symfony controllers (`langphp/symfony_entry.go:18,29`) | the report directly (`langphp/flow.go:70-81`) |
 
+**Browser entries** (`newClientFlow`, `langjs/xss_client.go:166-168`) get no second walk in package 1. Package 3 decides for 28.
+
 **The second walk runs** only for an entry in which the first walk noted a form that a later specification handles. Each later
 specification adds its forms to one list (a stop at a helper limit, a function passed as a value, a choice statement, a loop element,
 a method of a project class, a binding gap). The note changes nothing in the first walk.
@@ -88,30 +91,47 @@ a method of a project class, a binding gap). The note changes nothing in the fir
 
 | State | Examples | Second walk |
 | --- | --- | --- |
-| Report: records, gaps, invocation inputs | `out.Uses`, `out.Gaps`; Python appends inputs to the invocation context (`langpy/input_adapters.go:21-33`) | a scratch report with a copy of the entry's invocation context; only the merge writes back |
-| Tables that finishing stages read across entries | JavaScript `storageWrites`, `pollutionWrites`, `owned`, `credentialDest`, `tokenMap`; Python and PHP `inputs`, `responses`, `sessionWrites`, `storedOnly`, `writes`, PHP `authzChanges` | a shadow copy that nothing reads. What the second walk would add there (a stored value written in a followed callback) is not used in this plan |
-| Caches and memo tables | JavaScript `witnessPlans`, model and origin caches; Python and PHP summary witnesses | keyed by walk, so the second walk of one entry never feeds the first walk of the next |
+| Report: records, gaps, invocation inputs | `out.Uses`, `out.Gaps`; Python appends inputs to the invocation context (`langpy/input_adapters.go:21-33`) | a scratch report with a copy of the entry's invocation context; only the merge writes back, and only records |
+| Tables that finishing stages read across entries | JavaScript `storageWrites`, `pollutionWrites`, `owned`, `credentialDest`, `tokenMap`, and the tables that a later stage turns into records: `disclosurePending`, `producers`, `next.clientRequests`, `ownAPI`, `signedTokens`, `sqlText` (`sqlTextTwin`, `langjs/flow.go:1253`); Python and PHP `inputs`, `responses`, `sessionWrites`, `storedOnly`, `writes`, PHP `authzChanges` | a shadow copy that nothing reads. What the second walk would add there (a stored value written in a followed callback, the SQL text twin of a record that only it finds) is not used in this plan |
+| Caches and memo tables | JavaScript `modules`, `witnessPlans`, model and origin caches; Python and PHP summary witnesses | keyed by walk, so the second walk of one entry never feeds the first walk of the next |
 | Entries, registrations, IDs | created before the walks | unchanged |
+
+**The entry and its invocation context are fixed by the first walk.** The stages after the merge read all records. `FinalizeEntries`
+collects controls from the context of every record and hashes inputs, closures, controls and gaps into the invocation ID, which goes
+into every candidate ID and every request (`parse/entry_context.go:93,167-224`, `judge/entry_context.go:25-86`). So:
+
+- `FinalizeEntries` derives controls, inputs, gaps and the invocation ID from first-walk records only.
+- Inputs and controls that only the second walk finds go into optional saved lists `added_inputs` and `added_controls` of the
+  invocation context. They are not part of any ID and are not sent.
+- Entry gaps of the second walk are not added to the entry, because entry gaps are sent with every record. From 04 on they become
+  `unfollowed` stops; before 04 the run log counts them.
+- Added records stand after all first-walk records, in the report and in the order of judging, so they never lead a group of equal
+  records or take a place of one of today.
+- Every later stage that loops over records of other entries or calls (linking, grouping, comparison of secrets in
+  `langphp/recovery_delivery.go:530`) is read for this effect. The pull request lists them.
 
 The implementer lists every write outside the flow that the race detector or a read of the code finds, and the pull request shows the
 list. A test runs two entries whose second walks would change a shared table and checks that the first walks of both are unchanged.
 
-**The merge** (`parse.MergeWalks`, one function for the three languages). Record IDs are made of invocation, file, position and a
-suffix (`use:<invocation>:<file>:<byte>[:<kind or family>]`, for example `langpy/flow.go:206`, `langphp/flow.go:81`,
-`langjs/flow.go:1200`), so the same operation has the same ID in both walks.
+**The merge** (`parse.MergeWalks`, one function for the three languages) runs before the IDs are final. The raw ID of a record is made
+of invocation, file, position and sometimes a suffix (`langpy/flow.go:206`, `langphp/flow.go:81`, `langjs/flow.go:1242`). It is not
+unique: a helper that a handler calls twice gives two records with one raw ID. So records match on **raw ID, kind and the ordered
+helper call sites in their context**. Records with an equal key are paired in walk order.
 
 - A record of the first walk stays byte for byte.
-- A record of the second walk with the same ID and kind adds the sources that the first walk's record lacks to an optional saved list
+- A matching record of the second walk adds the sources that the first walk's record lacks to an optional saved list
   `added_dependencies`. They are shown in the HTML report and the Agent packet and are not sent, so the request and the answer of the
   record do not change. If an added source is a request source, the record cannot be Protected: one check in `applyPolicy` and in both
   saved-report readers. It never lowers Confirmed. Reason: a value that carries more can move other answers
   ([following calls](../../../../learnings/detection-generalization/following-calls.md)).
-- **A record without any source in the first walk** (no dependency, whatever its kind) takes the dependencies, gaps and evidence of the
-  second walk's record and is judged with them. Today such a record is Review or a practice finding by a scanner rule. The practice
+- **A record without any source in the first walk** (no dependency, whatever its kind) takes the dependencies and evidence of the
+  second walk's record and is judged with them. It keeps its gaps of the first walk and adds those of the second. A request source
+  gained this way bars Protected as above. Its candidate ID changes, because it contains the dependencies
+  ([contract, section 9](../contract.md#9-exceptions-and-replaced-code)). Today such a record is Review or a practice finding by a scanner rule. The practice
   finding stays whatever the model answers. Test: a record of each family without a source, with a request source added by the second
   walk: it is sent, and a practice finding is never lost.
-- A record of the second walk with no match is added and judged as any record.
-- Entry gaps and `unfollowed` stops of the second walk are added to the entry; the first walk's gaps stay.
+- A record of the second walk with no match is added and judged as any record: a call path that the first walk does not have, or
+  another kind at the same call, which stands beside today's record and is counted.
 - Nothing is removed, replaced or shortened.
 
 ## 5. Design decisions
@@ -158,7 +178,10 @@ CPU profile of one offline scan, scanner built from `origin/stage` at `85ba6329`
 | A PHP application | PHP | 1.7 s | 46% (`analyzeEntry`) | 45% |
 | A Python application | Python | 3.8 s | 33% (`pythonSet.analyze`) | 32% |
 
-A second walk of every entry adds at most the value walk; the contract's time limits follow from that.
+The second walk follows more than the first, so it can cost more than the value walk shows, and common forms (loops, functions passed
+as values) will trigger it in most entries. 03b measures both with its test-only follower on all saved applications: the share of
+entries that get a second walk, and its cost. It may note a form only where the form receives or encloses a value from the request.
+The limits of the [contract](../contract.md#2-performance) are set from that.
 
 ### After 03
 
@@ -182,20 +205,23 @@ Each form at three sizes; steps of each walk grow at most 2.5 times for each dou
 | Second walk switched off | report equal to the parent commit, byte for byte | same | same |
 | A test-only follower that, in the second walk, cleans a value, drops a record, enters 24 helpers inside a callback, and walks a choice statement another way | every first-walk record unchanged; new records and `added_dependencies` only | same | same |
 | Two entries whose second walks write a shared table and a cache | first walks of both unchanged | same | same |
+| A second walk that adds a record with a branch test in its context, a new input and an entry gap | every candidate ID, invocation ID and request digest of the first walk unchanged | same | same |
+| A helper called twice from one handler, and a third time only in the second walk | two records of today unchanged, one added | same | same |
+| A record without a source that has the gap `work_limit`, and gains a request source | gap kept, sent, not Protected | same | same |
 | A record that gains a request source in the second walk, with stubbed answers at 0.99 | not Protected; a Confirmed stays Confirmed | same | same |
 
 ## 8. Acceptance criteria
 
 | AC | Criterion | Verified by |
 | --- | --- | --- |
-| AC-1 | Step growth of every form of section 7 at or under 2.5 for each doubling | Tests of section 7 |
-| AC-2 | Each form of the table of section 6 at size 24 finishes in at most 2 seconds; the pull request repeats the table | Measured |
-| AC-3 | Steps of every entry of all saved applications reported for each language; the budget constant cites them | Offline comparison |
-| AC-4 | No record is lost. Records differ only in repeated gaps and evidence now kept once | `recorddiff` |
-| AC-5 | Requests whose text changes only by removed repetition are counted; section 9 applies if any judged request changes | `recorddiff --requests` |
-| AC-6 | Scan time of every saved application is not higher than before, with the second walk off | Offline comparison |
-| AC-7 | The property test of contract rule 1.2 holds for the test-only follower on all saved applications | Property test |
-| AC-8 | The list of writes outside the flow is in the pull request, and each is isolated as section 4.3 says | Review, test of section 7 |
+| AC-1 (03a) | Step growth of every form of section 7 at or under 2.5 for each doubling | Tests of section 7 |
+| AC-2 (03a) | Each form of the table of section 6 at size 24 finishes in at most 2 seconds; the pull request repeats the table | Measured |
+| AC-3 (03a) | Steps of every entry of all saved applications reported for each language; the budget constant cites them | Offline comparison |
+| AC-4 (03a) | No record is lost. Records differ only in repeated gaps and evidence now kept once, and in which dependencies are kept above 64 | `recorddiff` |
+| AC-5 (03a) | Requests whose text changes only by removed repetition are counted; section 9 applies if any judged request changes | `recorddiff --requests` |
+| AC-6 (03a) | Scan time of every saved application is not higher than before, with the second walk off | Offline comparison |
+| AC-7 (03b) | The property test of contract rule 1.2 holds for the test-only follower on all saved applications | Property test |
+| AC-8 (03b) | The list of writes outside the flow is in the pull request, and each is isolated as section 4.3 says | Review, test of section 7 |
 
 ## 9. Measurement
 
@@ -212,11 +238,12 @@ what `added_dependencies` means. The findings schema and both readers accept the
 
 ## 11. Size and what stays specific
 
-About 36 counted files: 24 for the joins and the budget, 12 for the runner in three languages, the merge, the saved field, the policy
-check and both readers. Over the warning limit, the merge and the saved field go first in their own pull request. Nothing specific: no
-framework or library is named.
+03a: about 24 counted files. 03b: about 18, for the runner in three languages, the merge, the saved fields, the policy check and both
+readers. 03b starts with Python, which writes its records directly, and runs the property test on all saved applications before
+JavaScript and PHP follow. Nothing specific: no framework or library is named.
 
 ## 12. Change log
 
 - 2026-12-15 · Drafted. Times measured with the scanner of `e888efd1`.
 - 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.
+- 2026-12-15 · Review 4: split into 03a and 03b; the entry and its context are fixed by the first walk; the key of the merge; gaps kept.

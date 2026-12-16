@@ -21,9 +21,13 @@ package.
 | S10 | URL fetches by functions of PHP in every project | none | 30 | Open |
 | S11 | Deployment files read in every project | 22 | 20 | Open |
 | S12 | JavaScript: a member of `module.exports` that is replaced later | none | 20 | Open |
+| S13 | Express: routes that are dropped without a word | none | 20 | Open |
+| S14 | Express: a guard after the handler counts as a guard | none | 10 | Open |
+| S15 | Fastify and Hapi: routes in a plugin or on a server made in a function | 13a | 30 | Open |
+| S16 | Next.js: a page that is a class | none | 20 | Open |
 
 S4 is not used: the helper depth in Python is owned by [04](package-1-following-code/04-visible-stops.md). Paid total, if all are open:
-150.
+230. S13 to S16 were found on 2026-12-15, after the plan was counted; their 80 requests are not part of its approval.
 
 ## S2 Password record protected against its own facts
 
@@ -150,6 +154,62 @@ although the `exports` name now holds an object that is no longer exported. The 
   write a gap. A replacement from another module needs writes tracked across modules and stays a known miss.
 - Paid check: new and changed records, at most 20 requests, standard pass rule.
 
+## S13 Express: routes that are dropped without a word
+
+On a verified receiver these forms give no entry, no record and no gap in `--analyze` (lead, 2026-12-15):
+
+```js
+app.options('/x', h); app.head('/x', h)          // verbs that are not read
+app.get(PATH, h); app.get(/^\/x/, h)             // the path is no literal text
+app.get('x', h)                                  // the path does not start with "/"
+app.get('/x', h /* note */)                      // a comment after the last handler
+ROUTES.forEach(r => app.get(r.path, r.handler))  // a loop that is not for...of; also a counting loop
+for (const m of LIST) app.use(m)                 // `use` in a loop
+```
+
+- `options` and `head` are read as every other verb. A comment is never taken for a handler or a path.
+- Each other form gives one report gap at its call: `dynamic_path`, or `dynamic_registration_unresolved` in a loop. Reading the loops is
+  the work of [13a](package-1-following-code/13-handler-registration.md).
+- A call that is no registration stays silent, such as `app.get('setting')` with one argument.
+- Paid check: the new records, at most 20 requests, standard pass rule.
+
+## S14 Express: a guard after the handler counts as a guard
+
+In `app.post('/x', work, auth, done)` the function `work` runs before `auth`. Its record says that `auth` guards it (`access`
+`unresolved`, or `required` for a listed middleware). That can hide a missing check. A route chain already has the right order
+([S3](#s3-chained-route-registration)).
+
+- A handler is credited only with what runs before it, as `stagesBefore` gives it, in the direct form as well.
+- Records move only away from Protected. Each changed record is listed in the pull request.
+- Paid check: the changed requests, at most 10, standard pass rule.
+
+## S15 Fastify and Hapi: routes in a plugin or on a server made in a function
+
+```js
+async function routes (fastify) { fastify.get('/x', h) }
+fastify.register(routes)                                        // no entry, no gap
+function build () { const app = Fastify(); app.get('/x', h); return app }   // no entry, no gap
+```
+
+This is the usual way to write a Fastify application, so a scan of one can look clean although nothing was read. The same holds for
+`server.register(plugin)` of Hapi.
+
+- A function of the project that is passed to `register` of a verified server is read with its first parameter as that server. The
+  `prefix` option is joined to the path.
+- A server created in a function is followed as [13a](package-1-following-code/13-handler-registration.md#42-the-receiver) follows a
+  receiver. If 13a is done first, only the plugins remain here.
+- A plugin that cannot be resolved gives a gap at its `register` call.
+- Paid check: the new records, at most 30 requests, standard pass rule.
+
+## S16 Next.js: a page that is a class
+
+A page `class Page extends React.Component` with `static async getInitialProps(ctx)` gives no entry and no gap, also when it renders a
+request value as raw HTML. A page that is a function gives both.
+
+- The class page is an entry as the function page is. `ctx.query` and `ctx.req` are sources, and `this.props` holds the result.
+- What cannot be followed gives a gap at the class.
+- Paid check: the new records, at most 20 requests, standard pass rule.
+
 ## Known misses without a plan
 
 Recorded so that they are not lost. No work is proposed here.
@@ -157,6 +217,7 @@ Recorded so that they are not lost. No work is proposed here.
 - The field rules of a form that one handler renders and another receives (`langpy/validation.go:20-57`); the same in PHP.
 - Conversions and escapes before a SQL call in PHP are not explained to the model ([pattern 34](01-patterns.md#34-conversions-and-escapes-before-sql)).
 - One sink shown several times: two entries times two call ways, plus copies.
+- `react-markdown` with `rehype-raw` renders raw HTML of a request value and gives no record (lead, 2026-12-15).
 - No test notices that a saved-report reader lacks the rule for Protected of a kind. It needs one saved protected record for each kind.
 - An unknown name after `--only-family` gives a message about excluded options and does not say that the name is unknown.
 - Neither saved-report reader checks the floor of 0.95 for Protected of the two database protocols (lead, 2026-12-15).

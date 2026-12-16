@@ -43,8 +43,8 @@ and [size settings](../../settings.yaml) apply per base. Estimates exclude fixtu
 | 02 | `report-functions` | `stage` | 33 | Documents and baseline | Four language forms, both readers | Definition references available independently of 01 |
 | 03 | `report-cards` | `stage` | 23 | 01 and 02 merged | ID partition and accessible links | New HTML and text, old JSON membership and SARIF |
 | 04 | `report-card-index` | `report-cards` | 44 | 03 | Corruptions, SARIF membership and export parity | Rule 2 checked, old packet still usable |
-| 05 | `report-packet` | `report-card-index` | 25 | 04 | Old and compact packets, installed guidance | v2 available, no inferred middleware |
-| 06 | `report-middleware` | `report-packet` | 55 | 05 | Rule 3, old reports, uncertain chains | Both audiences get recorded middleware |
+| 05 | `report-packet` | `report-card-index` | 29 | 04 | Old and compact packets, installed guidance | v2 available, no inferred middleware |
+| 06 | `report-middleware` | `report-packet` | 56 | 05 | Rule 3, old reports, uncertain chains | Both audiences get recorded middleware |
 
 Estimates include the listed non-fixture paths even where some parity checks may stay
 untouched. At the size warning in 06, check the green boundary after native readers and
@@ -133,6 +133,8 @@ design differs from a straightforward move of today's rows.
   stage can already have an order. The order of a whole middleware chain is still unknown.
 - The existing packet repeats peers even without shared places. The published captures
   differ from the development measurements. Use paired measurements, never subtract them.
+- `ReadSavedPacket` also consumes the packet for review. Upgrade it in 05 to preserve
+  the item's entry fields when v2 replaces the embedded entry with a reference.
 - `scan-inspect` consumes one capture. The other commands have distinct comparison,
   relocation and verification roles. A report digest changes work IDs across captures.
 

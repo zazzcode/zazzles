@@ -57,7 +57,7 @@ explicitly scoped fixtures. M means modify and N means new.
 | M | `A/{analysis,entries,report_entries,shared_code,shared_code_check,shared_code_test}.go`, `scan/internal/parse/assemble.go` | Transport, intern, serialize and check rule 3. |
 | N | `A/{middleware,middleware_test}.go`, `C/{wire_middleware,wire_middleware_test}.go` | Relational constraints and roster indexing. |
 | M | `R/{review,homes,shared_code,text,shared_code_test}.go`, `R/report.html`, `R/report-sort.js` | Route rows, links and folded summaries. |
-| M | `C/{shared_code,shared_code_test,packet_shared,packet_v2,packet_context,packet_v2_test,wire_shape}.go`, `agent/cli/scan_packet_v2_test.go` | Native reader, nullable packet fields and limits. |
+| M | `C/{shared_code,shared_code_test,packet_shared,packet_v2,packet_context,packet_v2_test,wire_shape}.go`, `agent/cli/{scan_packet_v2,scan_packet_shared}_test.go` | Native reader, nullable packet fields and limits. |
 | M | `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/references/shared-code.md`, `agent/install/shared_code_guide_test.go`, `docs/scan/interpreting-results.md` | Explain support, registration uncertainty and version behavior. |
 | M | `A/{saved.go,saved_wire.go,saved_schema_test.go}`, `C/{wire_scan.go,wire_report.go,wire_shape_test.go}` | Native presence, reference accounting, schema and independent Agent validation. |
 | M | `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md` | Optional fields, version conditions and legacy examples. |
@@ -72,6 +72,12 @@ explicitly scoped fixtures. M means modify and N means new.
   empty array only for a supported chain with no recorded registration. Preserve occurrences
   on entries with no findings. Keep metadata out of ID inputs, dispatch, `EntryAccess`,
   controls, gaps and request serialization.
+- Translate registration facts at the adapter boundary only. Route arguments map to
+  `route_argument`, router and app use sites to `router_registration` and
+  `application_registration` and project middleware to `project_registration`.
+  Map the existing applicability, mount and matcher uncertainties respectively to
+  `binding_unknown`, `mount_unknown` and `matcher_unknown`. Preserve original gap records.
+  These neutral field values replace the framework names in historical 7.1.
 - Express · collect recorded sites alongside `middlewareContext`, `chainItems`, `scanMounts`
   and `analyzeHTTPHandler`. Retain route arguments, literal arrays in order, applicable
   earlier app and router registrations, parent mounts before children and repeats. Exclude
@@ -79,7 +85,7 @@ explicitly scoped fixtures. M means modify and N means new.
   path. A usable receiver elsewhere in the module is insufficient. For intermediate
   path-chain handlers stop before that handler's argument index. Never list the handler
   itself or later stages. Use recorded binding for local imports. A library is external with
-  import name. A dynamic mount carries `middleware_mount_unresolved`. Preserve a known
+  import name. A dynamic mount yields `mount_unknown`. Preserve a known
   registration site when the applied definition is unresolved. Never invent a span.
 - Conditional branches, loops, nested non-top-level registrations, conditional expressions,
   spreads and nonliteral arrays are uncertain. Use `conditional` for conditional execution,
@@ -91,7 +97,7 @@ explicitly scoped fixtures. M means modify and N means new.
   site, or middleware export for the implicit case. Require full route coverage for a
   resolved match. A hit or miss on `nextPatternSample` alone cannot establish inclusion or
   exclusion. Preserve partial overlaps as uncertain and exclude them from comparisons. Computed, grouped regex and `has` cases
-  lacking proof stay conditional or carry `next_matcher_unresolved`. No new matcher semantics.
+  lacking proof stay conditional or carry `matcher_unknown`. No new matcher semantics.
 - Use exact definition span and digest, with argument digest for a known factory variant.
   Inline functions retain their registration site and never form a shared summary. Avoid
   storing argument text. No local definition for external, conditional or unresolved facts.
@@ -111,6 +117,10 @@ explicitly scoped fixtures. M means modify and N means new.
   `middleware` directory with referenced definitions once, preserving order and uncertainty.
   Use 05's additional-context budget for other callers. Link to the report roster for
   comparisons. No `sibling_of` product. Preserve null on old data. Leave v1 shape unchanged.
+  In `sharedNotes` preserve existing v1 sentences on rules 1 and 2. For rule 3 omit
+  `sharedMiddlewareNote` from v1 because the report now records middleware. Keep general
+  and selection notes. Do not add a string to v1's closed enum. Test the v1 and v2 notes
+  on the same bytes in `TestScanPacketSharedPlaces` and `TestPacketV2Middleware`.
   Say “Middleware is listed for Express and Next.js where recorded. What it checks is not
   established. No recorded middleware does not establish absence.” Label conditional and
   unresolved chains separately. Use a recording-unavailable note on earlier rules.

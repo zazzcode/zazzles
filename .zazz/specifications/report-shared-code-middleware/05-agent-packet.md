@@ -51,12 +51,12 @@ explicitly scoped fixtures. M means modify and N means new.
 
 | Change | Files | Purpose |
 | --- | --- | --- |
-| M | `C/{packet,packet_shared,packet_locations,packet_prose,wire_scan,wire_descriptor,wire_report,wire_shape}.go` | Protocol dispatch, access decoding, common evidence and indexed joins. |
+| M | `C/{packet,packet_saved,packet_shared,packet_locations,packet_prose,wire_scan,wire_descriptor,wire_report,wire_shape}.go` | Protocol dispatch, access decoding, common evidence and indexed joins. |
 | N | `C/{packet_v2,packet_context,packet_v2_test}.go` | Compact response types, selection and limits. |
 | M | `C/{packet,wire_shape}_test.go`, `agent/cli/{scan_packet,scan_packet_shared}_test.go` | Closed v1 compatibility, schema and integration. |
-| N | `agent/cli/scan_packet_v2_test.go`, `docs/agent/schema/zazzles.agent.scan-packet.v2.schema.json` | Paired request and response tests and closed schema. |
-| M | `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/{SKILL.md,references/shared-code.md,references/sources.md}` | Select by version and explain evidence and omissions. |
-| M | `agent/install/{shared_code_guide,source_navigation,routes,strategy_install}_test.go` | Routing, installed bytes and file-list coverage. |
+| N | `agent/cli/{scan_packet_v2,review_packet_versions}_test.go`, `docs/agent/schema/zazzles.agent.scan-packet.v2.schema.json` | Paired request and response tests and closed schema. |
+| M | `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/{SKILL.md,references/shared-code.md,references/sources.md,references/review-log.md}` | Select by version and explain evidence and omissions. |
+| M | `agent/install/{shared_code_guide,source_navigation,routes,strategy_install,review_log}_test.go` | Routing, installed bytes and file-list coverage. |
 
 **Excluded** · No scanner edits, automatic retry with another version, extra selection, group closure or schema relaxation for v1. No unrelated cleanup or refresh of published samples.
 
@@ -65,7 +65,7 @@ explicitly scoped fixtures. M means modify and N means new.
 - `RunPacket` and `readPacketRequest` dispatch on the exact `schema` string. Keep `capture`
   and the existing exclusive sorted distinct `work_ids` or `entry_ids` selector. Example
   fragment · `{"schema":"zazzles.agent.scan-packet/v2","entry_ids":["e1"]}` plus the same
-  complete capture object as v1. Preserve validation order, 256 selected items, empty work
+  complete capture object as v1. Preserve validation order, one to 256 selector IDs and at most 256 selected items, empty work
   cases, holds, safe errors and exit codes. Reject unknown request keys and versions.
 - Inherit v1 response and item fields except for the relations below. Keep binding, pins,
   path base, holds, ledgers, unassessed counts, entries without items and answer meanings.
@@ -77,6 +77,11 @@ explicitly scoped fixtures. M means modify and N means new.
 - Add `home` to each packet. Resolve known settings before membership, then page, card or
   route. Include `setting_scope` for settings only. Keep the original carrier, qualifier,
   exact targets and application reference when known. Unknown scope stays explicit.
+  Put referenced `applications` and `setting_groups` in response directories once, per
+  the design's roster example. Use the saved application ID or a response-local group
+  index for distinct effective targets. Include explicit total, omitted and retained
+  IDs under the same per-roster and global entry caps. A missing exact group roster
+  stays unknown. No reference may point to an omitted entry.
   Without supported membership return the available place facts, null unavailable tables
   and a reason for unknown homes. Never parse a title to infer a function or a chain.
 - Replace `shared_places` with the response `places` directory and item `place_ids`. Each
@@ -88,7 +93,8 @@ explicitly scoped fixtures. M means modify and N means new.
   in `other_members` on a card. Use the same deduplicated origins table for member evidence
   references. Sort directories by ID and lists of indexes ascending. The closed 05 schema accepts nullable `middleware` on entries and response from day one.
   Define the complete occurrence and definition arrays from [design 2.4](design.md#24-middleware-registrations),
-  with exactly its fields and nullability. Emit null until 06. Pin a schema test with valid
+  with exactly its fields and nullability. Also admit the rule 3 notice specified in [06](06-middleware.md#4-decisions) in v2 from
+  the outset, alongside legacy and future notices. Emit null until 06. Pin a schema test with valid
   non-null arrays, an unresolved occurrence and an invalid reference for relational checks. Use the same term for unrecorded facts throughout.
 - For `same_operation` cache the first 65 in work-ID order plus selected items. Filter self
   before taking the first 64 for each item, as `packetIndex.sameOperation` does. Keep per-item
@@ -104,6 +110,11 @@ explicitly scoped fixtures. M means modify and N means new.
   Report full distinct totals and omitted counts for each limited list including group
   and link context. Include operation summaries. Set `context_complete` false on any
   omission. Fail atomically on mandatory overflow of the existing reference or byte budget.
+- Update `ReadSavedPacket` and `savedItem` for both versions. A v2 item resolves its entry
+  from the unique response directory before copying the unchanged review fields. Reject
+  missing, conflicting or duplicate references and unknown schema tags. Preserve the order
+  requested. Only `packets` supplies reviewable work, even if context includes a work ID.
+  Check the [review workflow](../../../agent/assets/remediate/references/review-log.md#requests).
 - Route the installed guide to v2 for the matching binary. Document deliberate v1 selection
   for old binaries, partial and unrecorded data, narrower requests and individual verification.
   Access sources describe observations. They cannot establish what a named function does.
@@ -139,6 +150,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 05.5 | Exact-limit and one-over selection, context and hard resource cases give deterministic valid indexes, totals and notices or one bounded error with no partial response. Codes 0, 2 and 1 retain success, held and error meaning. | `TestPacketV2Limits` |
 | 05.6 | Expanded peers, links, caller locations, claims, status, remedies and holds correspond to v1 evidence. Selecting a card member never closes a peer. | `TestPacketV2Expand` |
 | 05.7 | Installed guide teaches version choice, limits and individual checks. | Existing `TestInstallSharedCodeGuidance` and `TestInstallFileList` plus `TestInstalledPacketVersions` |
+| 05.8 | Save each packet version. Review check, record and report preserve selected items and entry fields. Reject dangling entries, duplicates and context-only selection. | `TestReviewPacketVersions` and installed review-log journey |
 | 05.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 05.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 
@@ -148,7 +160,9 @@ Use the small-application and local-stub pattern from `scan/cli/shared_code_test
 three neutral cases. Produce a paired capture, inspect, select one item then the full entry
 set via `sharedPacket`'s pattern. Verify directory conservation after expansion, including
 repeated links, a selected member past each cutoff, duplicate labels, an empty selection
-result and a held capture. Repeat with pinned old inputs and compare v1 via `checkSharedResponse`.
+result and a held capture. In `TestPacketV2Scope` include two applications, 129 additional
+members, one selected member beyond the cutoff and two settings reusing one group.
+Expand references and verify reach totals, omitted counts and unchanged selection. Repeat with pinned old inputs and compare v1 via `checkSharedResponse`.
 Run a separate sample audit on matching evidence for 05.1–05.3 or identify reconstructed
 counts. Check hostile and oversized labels, invalid selector ordering, malformed known
 indexes, mismatched pins and no stdout leakage. Exercise fresh installed guidance.

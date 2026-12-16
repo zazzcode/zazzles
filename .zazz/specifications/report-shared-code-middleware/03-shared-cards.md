@@ -71,7 +71,9 @@ explicitly scoped fixtures. M means modify and N means new.
 - Reuse `BuildReview`'s occurrence queues, `reviewAnchor` and `reviewClaimLinks`. Preserve each
   proof and incoming place target. Remove `buildSharedCodeView` and the old template section.
   Keep shared transfers as notes and wrappers as folded registration facts. Remove the old
-  first-route placement even if its group spans homes.
+  first-route placement even if its group spans homes. Render aggregate prose only from
+  current members. Label a saved representative summary as original detail. In `TestHomePartition`
+  split an old fold across homes and reject stale counts or origins in HTML and text.
 - Follow design section 4 for sort keys, quiet groups, coverage, language and navigation.
   One shared roster per identical ordered set within a card. Use a labelled CSS checkbox
   after ten links. Keep distinct line and outcome targets inside the deduplicated roster. Keep membership targets in document flow outside closed disclosures.

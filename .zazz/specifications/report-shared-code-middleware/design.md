@@ -155,14 +155,14 @@ successor tests for AC-M1 through AC-M4.
 }
 ```
 
-`applied_by.kind` is `route_argument`, `router_use`, `app_use` or `next_middleware`. Resolution is one of the following. All keys in an occurrence are required.
+`applied_by.kind` is `route_argument`, `router_registration`, `application_registration` or `project_registration`. Resolution is one of the following. All keys in an occurrence are required.
 
 | Resolution | Meaning and permitted fields |
 | --- | --- |
 | `resolved` | A required directory reference names the function that runs. Import and gap are null. A nullable name permits an inline definition. |
 | `external` | A required import label identifies a library. No local definition reference or gap. |
 | `conditional` | Execution depends on a condition, loop, spread or other unproved registration. No reference, import, order or gap. |
-| `unresolved` | No reference, import or order. Require a gap code from `applicable_middleware_unresolved`, `middleware_mount_unresolved` or `next_matcher_unresolved`. |
+| `unresolved` | No reference, import or order. Require a gap code from `binding_unknown`, `mount_unknown` or `matcher_unknown`. |
 
 Omitted entry array means unrecorded. An empty one means no registration recorded within the supported analysis. Neither asserts absence. Preserve repeats. Assign
 contiguous zero-based order only to a fully determined unconditional chain, in execution order. Otherwise every order is null and use deterministic source order for
@@ -253,6 +253,11 @@ services with identical labels.
    subsets without copying the representative's verdict, evidence or counts across them.
    For every entry retain links to its shared and included records, even when it owns no items.
    A missing entry in a converted file gets an unresolved route row. No finding disappears.
+
+Write headlines, counts and origin descriptions from the current membership. `groupSinks`
+already appends aggregate prose to a representative's saved `Summary`. Show that unchanged
+text only as labelled original record detail, never as the message for a new home. Do not
+parse prose to recover fields.
 
 A problem is a distinct operation and primary finding type within its home. Use the first `type_ids` member emitted by `findingTypeIDs`, falling back to the
 underlying check kind or use kind when absent. Keep additional labels searchable. For settings use the setting site, primary type and effective scope with its
@@ -460,8 +465,11 @@ derive self-exclusion from the selected item. Preserve distinct roles, source lo
 evidence semantics. This replaces expanding full peer objects in v2.
 
 Home kinds are `settings`, `shared` (card ID), `route` (owner entry ID, including page exceptions) and `unknown` (state the reason). Each selected setting carries
-the normalized kind, application or exact member references if known and its recorded qualifier. The carrier remains visible. An application selection does not
-create extra work IDs. Project access authentication, roles, source kind, safe bounded label, location, gap codes and `rejects_all` where recorded, once per entry.
+the normalized kind, application or exact member references if known and its recorded qualifier. The carrier remains visible. A referenced application joins to one response `applications` row, for example
+`{"id":"app:v1:abc…","root":"shop","entry_ids":["e1"],"entries_total":1,"entries_omitted":0}`.
+Reference exact group rosters once by target. Apply the 128 additional-entry limit per
+application or group and the global context limits below, with the same counts. Include
+selected members even beyond the cap. No extra work IDs are selected. Project access authentication, roles, source kind, safe bounded label, location, gap codes and `rejects_all` where recorded, once per entry.
 Use null for unavailable access or middleware. Keep access separate from ordered middleware references, whose definitions use the response directory. Include
 requested entries with no work items. Keep the empty-selection and hold semantics.
 
@@ -476,7 +484,9 @@ the existing bounded error without emitting a partial document.
 `agent/internal/codescan/packet.go` owns selection and encoding. `packet_shared.go` indexes selected memberships before allocating rows. Use `wire_descriptor.go`
 and `wire_scan.go` for saved scope and access, keeping descriptor and comparison inputs stable. Update the installed [shared-code
 guide](../../../agent/assets/remediate/references/shared-code.md) and [source guide](../../../agent/assets/remediate/references/sources.md), their routing and
-installation checks. A card helps schedule work. Selection, attempts, holds, comparison and closure stay per item. Preserve `scan-inspect` output for identical
+installation checks. The saved response also feeds `ReadSavedPacket` in `packet_saved.go`. Accept both
+versions and resolve v2 entry references before copying review fields. Only selected items
+may enter the review log. A card helps schedule work. Selection, attempts, holds, comparison and closure stay per item. Preserve `scan-inspect` output for identical
 bytes. Work IDs for different report digests differ by design.
 
 ## 6. Cost and acceptance measurements

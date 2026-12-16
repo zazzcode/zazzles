@@ -79,7 +79,9 @@ explicitly scoped fixtures. M means modify and N means new.
   membership. Regenerated presentations rebuild on a copy and label the change.
 - Split prepared SARIF rendering from the public `SARIF` enrichment path. Call the former
   in `writeBundle`, keeping read-back checks. One result per home problem. Do not merge across
-  local owners. Keep distinct proof, rule, entry location and flow association by member,
+  local owners. In `TestSARIFHomeCoverage` split an old fold across homes and check each
+  message uses only its own totals and origins. Keep original prose as member data.
+  Keep distinct proof, rule, entry location and flow association by member,
   including original folded members. Keep run notifications and registration limits.
 - Use `zazzlesProblem/v1` from design section 5 for aggregate results. Use compact Go JSON
   with file, start byte, end byte, type and optional setting target. Append the local owner ID
@@ -131,6 +133,8 @@ Build the section 2 card fragment from complete neutral records. Assert all IDs 
 relationships after decoding, then mutate single facts and recompute dependent hashes to
 get past syntactic guards. Compare scanner and Agent verdicts. Include converted-only inputs
 on the scanner lane. Keep immutable rule 1 samples separate from writer goldens.
+Replace the hardcoded future version 2 in `TestScanPacketSharedPlaces` with a deliberately
+unsupported version beyond this series. Keep positive coverage of versions 1 and 2.
 Check `TestSARIFPreservesIncompleteAssessments`, `TestSARIFDoesNotInventRegistrationValueFlow`
 and `TestSARIFSharedCode`. Decode results by property membership and compare against 03's
 partition. Exercise equal-status ties, a different outbound proof per caller, changed

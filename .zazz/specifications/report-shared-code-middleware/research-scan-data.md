@@ -116,6 +116,12 @@ and closing each item independently. [Signed inputs](../../../agent/assets/remed
 covers action and evidence records. I found no packet interpretation there. No guide or CLI
 proves that a human followed these checks. Keep planning and closure distinct.
 
+There is also a saved-packet reader. `packet_saved.go`, `ReadSavedPacket` checks the exact
+v1 schema and `savedItem` copies an embedded entry. The review commands in
+`agent/internal/review/{review,record,report}.go` depend on that projection. Merely accepting
+a new schema tag would lose entry fields. [Review requests](../../../agent/assets/remediate/references/review-log.md#requests)
+address selected work IDs, even when the packet mentions other callers.
+
 ## 4. Which identities survive an edit?
 
 | Command | Code and consequence |

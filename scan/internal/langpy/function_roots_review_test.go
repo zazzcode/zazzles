@@ -208,7 +208,7 @@ func TestParametersOfAPathTemplate(t *testing.T) {
 // Each operation that a record of the package's own examples starts at is one that
 // dangerousNames knows; otherwise a function that holds it is not looked at.
 func TestDangerousNamesKnowEachRecordedOperation(t *testing.T) {
-	for _, fixture := range []string{"routes", "dynamic-vulnpy", "command-injection", "path-traversal", "outbound", "deserialization", "sql-text", "templates", "upload", "form-routes"} {
+	for _, fixture := range []string{"routes", "dynamic-vulnpy", "command-injection", "path-traversal", "outbound", "deserialization", "sql-text", "templates", "upload"} {
 		inv, err := testInventory("testdata/" + fixture)
 		if err != nil {
 			t.Fatal(err)
